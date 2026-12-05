@@ -22,6 +22,8 @@
 - Amended: 2026-12-05 — an SFTP or FTP send writes beside its target and
   renames into place, as the file transport does; an SFTP Location follows
   the directory its address names
+- Amended: 2026-12-05 — on Linux a file heard finished is taken at once,
+  and a listing asks a file's stamp only as it needs it
 - Supersedes: ADR-0017 (Exclusiveness)
 - Related: ADR-0010 (contract and transport boundaries), ADR-0012 (the module boundary),
   ADR-0018 (amendment 2026-10-01: a Host Service claims Journeys through the
@@ -1393,3 +1395,63 @@ Provenance: the sequence in the capability, OpenSSH's rename where offered,
 the removal of a target a rename is refused onto, the far ends' telling and
 SFTP's directory read from where the login lands are the assistant's,
 2026-12-05, for the owner to confirm or strike.
+
+## Amendment, 2026-12-05: on Linux a file heard finished is taken at once, and a listing asks a file's stamp only as it needs it
+
+**Provenance.** Open problem 85: on Linux a dropped file waited for the
+one-second sweep, `.src/test/measured/carried.rs` failing its claim bound
+of 10 ms at 1.0007 s, the fastest of five. Its cause, found 2026-12-05:
+the change notification reaches the receive, but where the system cannot
+say whether a writer holds a file the amendment of 2026-10-20 leaves the
+stability check to decide, and a lone file's second listing is the sweep.
+That amendment named the way, a close after writing the watch already
+hears, told by name, as open (it said problem 33, which is problem 85).
+And open problem 330's profile: a listing on Linux asked the stamp of every
+file its directory held, some 28 calls a file through a burst. The owner,
+2026-12-05: *Do it*. The mechanism is the assistant's, for the owner to
+overrule.
+
+- **What the system says of a file by name is told to its transport.** A
+  drop directory's watch on Linux and Android keeps what inotify says of
+  each file by name, in the kernel's order: made or written to, begun;
+  closed after writing or renamed in, finished; the kernel's queue full,
+  everything before it missed (`runtime::directory_watch`,
+  `transport::Heard`). Before each receive the Location tells it to its
+  transport (`Transport::heard`), and the file family's claim keeps each
+  name heard finished with nothing heard begun since
+  (`transport::claim::Claiming::heard`), no longer than the file lies
+  there unclaimed.
+- **A file heard finished is taken by the listing its word wakes**, as
+  Windows takes one no writer holds open: its stamp must still be what the
+  listing found once its turn is held, and anything heard begun of it
+  since puts it back to the stability check. A producer that closes a file
+  and opens it again to write more is clause 5's case still: it writes to
+  a temporary name and renames.
+- **macOS and the BSDs are as they were.** kqueue says the directory
+  changed, never which file, so the stability check decides there, its
+  second listing at the next change or the sweep (open problem 85). The
+  sweep stays (decided 2026-12-06): macOS says nothing of a file closed
+  after writing, and a second listing a short gap after a change would
+  take a file whose writer paused longer than the gap half-written; macOS
+  is a developer platform, its nodes processes only.
+- **A listing asks a file's stamp only as it needs it**
+  (`ClaimSite::stamps_listed`). Windows' directory read carries each
+  file's length and time; Linux's and macOS's carry names and kinds, so a
+  listing there asks the stamp of each file it decides on, and of one it
+  never found before and did not hear finished; one it leaves for the next
+  listing keeps the stamp found before, the stability check's first half.
+  The amendment of 2026-10-20's *a listing asks the file system nothing
+  more per file than the directory read carries* holds on Windows.
+
+Measured after, on the Linux laptop of open problem 328: a lone dropped
+file to its claim, the fastest of five 243 to 353 µs, the median 313 to
+414 µs and the worst 756 µs over 50, in six runs of `carried.rs`'s two
+tests, which pass; before, 1.0007 s. Through a burst of 2,000 files, 3.1
+stamps asked a file against 28.6, and 146 system calls a file side by
+side against 174.
+
+Tests: the transport capability's `claim` tests (a file heard finished
+taken by one listing, one heard begun after it left for the stability
+check, a listing naming no stamps asking each only as it needs it), the
+runtime's `directory_watch` tests on Linux (each file heard begun and
+finished in order), and `carried.rs` in the root's `measured` program.

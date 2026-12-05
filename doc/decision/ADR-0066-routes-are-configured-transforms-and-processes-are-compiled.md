@@ -1561,3 +1561,30 @@ expression, used by routing forming a subscription.*
 Provenance: the owner's words above, which decide the home and the
 direction. The mount, the alias `expression`, and that path drops codec
 are the assistant's, the same day, for the owner to overrule.
+
+## Amendment, 2026-12-05: the send step keeps what waits behind a head as the Work Process step does
+
+**Provenance.** Open problems 101 and 328: the amendment of 2026-11-22 left
+the send step reading its queue whole and claiming again what waited
+behind a head, and a burst of 2,000 files in order cost 5.6 to 6.6 ms of
+processor time a file against 0.8 ms side by side. The owner, 2026-12-05:
+*Do it*. ADR-0018's amendment of the same day says the send step's side;
+this says what `sequence::Heads` learned from it, for both steps.
+
+- **Both steps keep their heads by the one implementation.** The send
+  step keeps, by queue, what waits behind the head of a sequence its
+  Stream holds end to end, handed over as the head moves, and takes the
+  next of a sequence up beside the send ahead of it (`Heads::next_of`).
+- **The one heading a sequence is found wherever it lies in the queue.**
+  A queue's order is not its sequence's: Streams carried side by side are
+  published in the order they end, and one through a Work Process after
+  those behind it. A hand-over hands over whichever kept Message heads the
+  sequence as last read, or as this process saw it head
+  (`sequence::head::seen_heading`), not only the first kept.
+- **The one heading is never cut.** Met past a full page, it is kept and
+  goes; and a sequence cut before the one heading it, nothing kept able
+  to go and none taken up, is read on from the cut though a page waits
+  behind it (`Heads::refill`), the one heading kept past the page.
+
+Tests: the runtime's `sequence::heads` tests, two of them new for the
+last bullet, and its ledger suite's `stream_order`.

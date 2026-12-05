@@ -2411,11 +2411,12 @@ that form's failure is problem 161's. Left: a watch the operating system
 refuses — one inotify instance a process rather than one a watch, and a
 refused watch said rather than polled unsaid.
 
-## 85. On Linux a dropped file is claimed by the receive poll, never by the directory's notice
+## 85. On macOS a lone dropped file is claimed by the receive sweep, never by the directory's notice
 
-**At GA:** after GA. On Linux a dropped file waits for the one-second poll
-instead of the file system's notice, so it arrives under a second late and is
-never lost.
+**At GA:** after GA. On macOS and the BSDs a lone dropped file waits for the
+one-second sweep instead of the file system's notice, so it arrives under a
+second late and is never lost. Linux and Windows take it at once. macOS is
+a developer platform, a node there running as processes only.
 
 Found 2026-11-20 on the Linux build machine in the root's `measured`
 program, and measured again on 2026-11-21 in three runs of three:
@@ -2443,6 +2444,19 @@ in 7 to 40 ms, its own notices waking the second listing. Needed: a file
 that inotify says was closed after writing or renamed in whole taken by the
 listing it wakes, as Windows takes one whose open no writer refuses, and
 kqueue's equivalent on macOS.
+
+*Narrowed 2026-12-05* (ADR-0024, amendment 2026-12-05): on Linux and
+Android the drop directory's watch keeps what inotify says of each file by
+name, and a file heard closed after writing or renamed in is taken by the
+listing its word wakes, unless something heard of it since says it is
+being written again. A lone file reaches its claim in 243 to 353 µs, the
+fastest of five, and `carried.rs`'s two tests pass in six runs of six.
+Open: kqueue says only that the directory changed, never which file, so
+on macOS and the BSDs the stability check decides, a lone file's second
+listing the sweep. Decided 2026-12-06 to keep the one-second sweep there:
+macOS says nothing of a file closed after writing, and a second listing a
+short gap after the change would take a file whose writer paused longer
+than the gap half-written. It stays open for macOS.
 
 ## 86. A post among eight senders is answered in 14 ms on Linux, beside a bound of 5 ms
 
@@ -2582,11 +2596,11 @@ standby's stop ends within the watch, not at once. By the millisecond rule
 that wait is a defect. Needed: a receive in the net library that a stop
 can cancel on Windows too.
 
-## 101. The send step reads its queue whole and claims again what waits behind a head
+## 101. The send step claims again what waits behind a Send Port's or a Group's sequence
 
-**At GA:** required. After a Party's outage a Send Port's backlog is read whole
-and claimed again at every scan, so the catch-up a BizTalk user expects as
-routine drains slowly.
+**At GA:** required. After a Party's outage a Send Port's backlog kept in
+the Port's own order is claimed again at every scan, so the catch-up a
+BizTalk user expects as routine drains slowly.
 
 Found 2026-11-22 by the round's workers, building problem 93 (ADR-0066,
 amendment 2026-11-22): the send step does not keep what waits behind a
@@ -2599,6 +2613,16 @@ for its queue's end, reading on only at its next scan. Putting it on
 `Heads` replaces `send_step::behind` and its take-up with the hand-over,
 keeping the next of a sequence taken up beside the send ahead of it
 (ADR-0018, amendment 2026-11-15), against some thirty send tests.
+
+*Narrowed 2026-12-05* (ADR-0018, amendment 2026-12-05; problem 328): the
+send step reads each queue on from where its reads have gone, never whole
+but at the scan of every queue, and what waits behind the head of a
+sequence its Stream holds end to end, a Receive Location's own, is kept by
+`sequence::Heads` and handed over as the head moves. Open: a Message
+behind its Send Port's, its Send Location's or its Group's sequence is
+still claimed again at each `send_scan` (`send_step::behind`), and a page
+Xmip Storage reads short is still taken for the queue's end, read on at
+the next read.
 
 ## 102. A standby says its primary went silent when the primary closed the connection
 
@@ -5410,39 +5434,6 @@ live view brought into view) and keep the page where the operator left it.
 
 Size: small, an hour or two.
 
-## 328. Files waiting their turn behind a Receive Location's sequence burn the processor
-
-**At GA:** required. A Receive Location that names no Correlation carries
-one Stream at a time end to end, as the owner's sequence has it (ADR-0024,
-amendment 2026-10-22), so a burst of files goes one after another; what is
-not by design is the work meanwhile: 39 ms of processor time a file with
-Storage on an NVMe disk and 4.8 ms with it in memory, against 1.6 ms and
-0.77 ms for the same files side by side.
-
-Found 2026-12-05 measuring Xmip beside other integration platforms on a
-Linux laptop (Intel Core i7-12700H, NVMe, ext4): the getting-started node of
-`.src/test/measured/carried.rs` (a file Receive Location, the Loopback
-Application's Subscription onward, a file Send Port, roles executing and
-storage) and 2,000 files of 1 KB renamed into its drop directory at once,
-three rounds each. In order they went at 18 a second on the disk and 480 in
-memory, whatever their size, while the node held about 0.7 of a core; with
-the Location naming a Correlation keyed by `journey:origin` the same burst
-went at 446 and 5,794 a second. Problem 93 stopped a Work Process's step
-from reading every entry behind a sequence's head and left the send step,
-which takes a Message up the same way (`sequence::may_go` after its claim),
-not looked into; this flow has no Work Process, so the send step is the
-likely place, not yet confirmed. Profiled the same evening (problem 330):
-the time is the node's own work, 4.3 ms of user time a file in order
-against 0.42 ms side by side, while its kernel time barely moves (0.45 ms
-against 0.33) and its system calls rise only from 175 to some 240 a file,
-so something loops in Xmip's own code rather than asking the system.
-Needed: find the step that spends it, keep
-what waits behind a head unread as the Work Process step does since
-2026-11-22, and a measured test holding an ordered burst's processor time a
-file to a side-by-side one's.
-
-Size: medium, a day or two.
-
 ## 329. A larger burst costs more processor a file
 
 **At GA:** required. Dropped at once into a Receive Location going side by
@@ -5513,7 +5504,20 @@ On the NVMe disk the user time doubles, 855 µs a file side by side,
 waiting costing work as in problem 328. A call-level profile (`perf`)
 names the functions; it needs `kernel.perf_event_paranoid` at 1 or less.
 
-Size: large, about five days with 85, 328 and 329.
+*Narrowed 2026-12-05*, the speed round's first four items on the same
+laptop and node: problem 328 is resolved, a file in order 0.90 to 0.95 ms
+of processor time with Storage in memory against 5.6 to 6.6; problem 85
+is narrowed to macOS and the BSDs; a listing on Linux asks a file's stamp
+only as it needs it, 3.1 `statx` calls a file through a burst against 28.6
+(ADR-0024, amendment 2026-12-05); and a notify with no thread waiting asks
+the kernel nothing (`xcore::wake`), 50 futex calls a file side by side
+against 55 and 76 in order against 94. A file side by side now makes 146
+system calls against 174 and costs 0.74 to 0.76 ms (user 0.41, kernel
+0.33). Open: the nonce asked of the kernel at each seal, a send's two
+syncs, the processor clocks, a claim's four directory changes, the 14
+writes of a 100 KB file, and the payload's copies.
+
+Size: large, about four days with 329.
 
 ## 331. Speed against resource usage is no choice an operator makes
 
@@ -5537,6 +5541,32 @@ asked which, said *Do it*); both ends measured by the speed round's tests
 (330).
 
 Size: medium, two days after 330.
+
+## 332. A Message kept in its sequence asks Xmip Storage more than one side by side
+
+**At GA:** required. A Receive Location that names no Correlation sends one
+Stream at a time end to end (ADR-0024, amendment 2026-10-22), and each such
+Message asks Xmip Storage about five reads and two waits more than one side
+by side, each a round trip where the Storage node is across the network.
+
+Found 2026-12-05 resolving problem 328, in the runtime's `measured` program
+on a Linux laptop (`tests/measured/send_drain.rs`): 2,000 Streams of one
+Location sent over Xmip Storage on loopback, the whole program's processor
+time 781 µs a Message in order against 466 side by side, a next at the far
+end in 290 µs. Counted by `fixture::Failing`: a Message in order asked 5.7
+reads of a queue or a head against 1.0 side by side, and the send step's
+watch waited 1.8 times a Message against none. Traced, the reads are the
+head read as a Message is handed over (`sequence::Heads::handed`, about
+1.6), its read by place (`send_step::handing`, 1), its head read again
+before it goes (`sequence::may_go`, 1), and, where it is taken up beside
+the send ahead of it, the head read twice more and the sequence's first
+two read (`send_step::sent`, `SendStep::wait_beside`, about 1.6 together).
+Needed: a head's read at the hand-over carried to the Message's pass, its
+read by place answered from what was read of the queue before, the watch
+asked only for what the node did not do itself, and `send_drain`'s bound
+of twice tightened to half again.
+
+Size: medium, a day or two.
 
 # Suggested order
 
@@ -5567,7 +5597,8 @@ C. A node runs          26   A provider other than core cannot plug in
                              a directory watch the system refuses
                         93   A backlog behind a sequence drains one Message
                              a pass
-                        101  The send step reads its queue whole
+                        101  The send step claims again what waits behind
+                             a Send Port's or a Group's sequence
                         107  A cluster one standby short called fine
                         121  A refused hand-on waits for its claim to lapse
                         123  A standby not named races the named successor
@@ -5606,13 +5637,13 @@ C. A node runs          26   A provider other than core cannot plug in
                              LF or a NUL
                         297  An SMB or NFS send writes straight to its
                              target name
-                        328  Files waiting their turn behind a sequence
-                             burn the processor
                         329  A larger burst costs more processor a file
                         330  No profile of a Message's processor time;
                              its payload copied along its path
                         331  Speed against resource usage is no choice an
                              operator makes
+                        332  A Message kept in its sequence asks Xmip
+                             Storage more than one side by side
 D. What a buyer checks  19   Tracking and message search
                         21   Packaging for surfaces with native libraries
                         28   No node runs under a group Managed Service
@@ -7999,3 +8030,44 @@ before the one at the ceiling, and failed; run alone, the module passed.
 The test assumes the order two arrivals are recorded in. Needed: the test
 waits for what it asserts, or the order is the runtime's to promise and is
 held.
+
+## 328. Files waiting their turn behind a Receive Location's sequence burn the processor — **Resolved**
+
+*Resolved 2026-12-05* (ADR-0018 and ADR-0066, amendments 2026-12-05): the
+send step reads each queue on from where its reads have gone, and what
+waits behind the head of a sequence its Stream holds end to end is kept by
+the head, as the Work Process step's is (`sequence::Heads`), never claimed
+or read again, and handed over the moment the head moves. A queue's first
+is kept where it is (`persist::storage::queue::take_out`), so a read of
+its head no longer steps over every entry taken out since the queue was
+last empty. On the same laptop and node, 2,000 files of 1 KB in order went
+at 3,310 to 3,526 a second with Storage in memory, 0.90 to 0.95 ms of
+processor time a file, against 345 to 413 and 5.6 to 6.6 ms before, and
+at 29 a second and 2.3 ms on the NVMe disk against 18 and 39 ms, what the
+syncs of the hand-on ahead allow; side by side, 0.74 to 0.76 ms. Held by
+the runtime's `measured` program (`send_drain`: 2,000 Streams behind one
+Location's sequence over Xmip Storage on loopback, each next at the far
+end under a millisecond, and a Message in order under twice the processor
+time of one side by side), its ledger suite (`stream_order`: 300 Streams
+handed over one by one past a page) and the `sequence::heads` and
+persist's `storage::queue` tests. Found beside it and open: 332, what a
+Message in order still asks Xmip Storage more than one side by side, and
+101, a Message behind a Send Port's or a Group's sequence claimed again at
+each scan.
+
+Found 2026-12-05 measuring Xmip beside other integration platforms on a
+Linux laptop (Intel Core i7-12700H, NVMe, ext4): the getting-started node of
+`.src/test/measured/carried.rs` (a file Receive Location, the Loopback
+Application's Subscription onward, a file Send Port, roles executing and
+storage) and 2,000 files of 1 KB renamed into its drop directory at once,
+three rounds each. In order they went at 18 a second on the disk and 480 in
+memory, whatever their size, while the node held about 0.7 of a core; with
+the Location naming a Correlation keyed by `journey:origin` the same burst
+went at 446 and 5,794 a second. Profiled the same evening (problem 330):
+the time is the node's own work, 4.3 ms of user time a file in order
+against 0.42 ms side by side, while its kernel time barely moves (0.45 ms
+against 0.33) and its system calls rise only from 175 to some 240 a file,
+so something loops in Xmip's own code rather than asking the system.
+Needed: find the step that spends it, keep what waits behind a head unread
+as the Work Process step does since 2026-11-22, and a measured test
+holding an ordered burst's processor time a file to a side-by-side one's.

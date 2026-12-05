@@ -3640,3 +3640,99 @@ Location that never received costs one receive's own wait, which bounds
 every drain already. The runtime's `receiving::drain` holds the rule once;
 its `tests/ledger/drained.rs` fills a backlog and raises the stop before
 the Location's first receive.
+
+## Amendment, 2026-12-05: the send step reads its queues on, and what waits behind a Stream's own head is kept by the head
+
+**Provenance.** Open problem 328, found 2026-12-05 measuring Xmip beside
+other integration platforms on a Linux laptop: 2,000 files of 1 KB
+dropped at once into a Receive Location that names no Correlation went at
+345 to 413 a second with Xmip Storage in memory, 5.6 to 6.6 ms of
+processor time a file, against 5,121 to 5,203 a second and 0.8 ms for
+the same files side by side; on an NVMe disk 18 a second and 39 ms. A
+sampled profile put four fifths of it in the send step reading every
+queue from its start once for every Stream that ended
+(`SendStep::rescan`), each read meeting again every Message behind the
+head. Open problem 101 asked the same of a Send Port's backlog. The owner,
+2026-12-05: *How are we doing on making Xmip faster*; *Do it*. The
+mechanism is the assistant's, for the owner to overrule.
+
+This supersedes, in the amendment of 2026-11-15, the first bullet for a
+Message behind the head of a sequence its own Stream holds: the head keeps
+it now. One behind its Send Port's, its Send Location's or its Group's
+sequence is taken up as that bullet says.
+
+- **A queue is read on from where its reads have gone**
+  (`send_step::scan`, `send_step::reading`): a read asked by a
+  Publication, a wake or a place freed starts after the last Message due
+  since it was held that a read before passed — what arrived since, and
+  the retries due — and a wake's page is read past what it holds before
+  there. A Message let go of behind that place — a send given back, a
+  claim not answered, one settled while a read was under way — moves it
+  back to its place. A head moved that a Message the step does not keep
+  waits on reads that queue from its start once. Only the scan of every
+  queue, at `[tuning] send_scan`, reads one from its start, the bound on a
+  wake that never came.
+- **What waits behind the head of a sequence its Stream holds end to end
+  is kept by the head**, by the Work Process step's own implementation
+  (`sequence::Heads`; ADR-0066, amendment 2026-11-22): met by a read and
+  kept in its order, identifiers only, never claimed or read again; the
+  head read once; and the moment it moves — a send ended here
+  (`SendStep::moved`, which replaces `rescan`), a pass let go of, the
+  watch on another node — the Message now heading it is handed over, read
+  by its place and claimed (`send_step::handing`). The next of a sequence
+  is still taken up beside the send ahead of it (amendment of
+  2026-11-15), from what the head keeps (`Heads::next_of`).
+- **A queue's order is not its sequence's.** Files a Receive Location
+  carries side by side on its pool are published in the order they end,
+  so a Message heading its sequence may lie in its Send Port's queue
+  after those behind it, as a Stream that went through a Work Process
+  does. What the head keeps hands over whichever kept Message heads the
+  sequence, and never cuts the one heading it (ADR-0066, amendment
+  2026-12-05). Found as this was built: a burst stopped at its 87th file,
+  the scan of every queue passing the one heading it for good.
+- **A queue's first is kept where it is**
+  (`persist::storage::queue::take_out`). A queue keeps the place no entry
+  is held before, and a read of its head or of a place in it reads its
+  index from there; the place stayed where the queue was last empty, so
+  each read stepped over every entry taken out ahead of the rest since,
+  which the store keeps marked until it compacts them — two thirds of the
+  processor time left once the reads went on. The writer moves it one past
+  an entry taken out there, as the queue's index by due time keeps its own
+  first (2026-10-21); one taken out of turn leaves it, and the writer
+  walks no gap.
+
+Measured after, the same laptop and node, three rounds each, 2,000 files
+of 1 KB, processor time a file split into user and kernel time:
+
+| The burst | Before | After |
+| --- | --- | --- |
+| In order, Storage in memory | 345-413 a second; 5.6-6.6 ms (user 5.1-6.1, kernel 0.45-0.51) | 3,214-3,361 a second; 0.94-0.96 ms (user 0.64-0.68, kernel 0.28-0.31) |
+| Side by side, in memory | 5,121-5,203 a second; 0.78-0.80 ms | 5,674-5,834 a second; 0.75 ms |
+| In order, NVMe disk | 18 a second; 38.9 ms | 30 a second; 2.25 ms |
+| Side by side, NVMe disk | 460-482 a second; 1.55 ms | 457-476 a second; 1.57 ms |
+
+Peak resident memory stayed between 92 and 110 MiB. In order on the disk
+a burst goes at what its syncs allow: each send waits for the hand-on
+ahead of it to be durable (the owner's *Wait for the disk*, amendment of
+2026-11-15).
+
+Not built: a page Xmip Storage reads short is still taken for the end of
+the queue, read on at the next read; and a Message behind its Send Port's
+or its Group's sequence is still claimed again at each `send_scan`
+(open problem 101). A Message kept in its sequence still asks Xmip Storage
+about five reads of a head or a place and two waits more than one side by
+side, which a Storage node across the wire makes dear: over loopback, 781
+µs of processor time a Message in order against 466 (open problem 332).
+
+Tests: the runtime's `sequence::heads` tests (the one heading a full
+sequence met again goes and is never cut; a sequence cut before the one
+heading it is read on though a page waits); its ledger suite, among them
+`stream_order` (300 Streams of one Location handed over one by one past a
+page, the scan of every queue ten minutes off), `send_beside` and
+`group_correlation`; its `measured` program (`send_drain`: 2,000 Streams
+behind one Location's sequence sent over Xmip Storage on loopback, each
+next at the far end under a millisecond, 290 µs, and a Message in order
+under twice the processor time of one side by side; `woken`: what is due
+still comes with each wake, never read after it); and persist's `storage::queue`
+tests (a queue's first moved one past an entry taken out there, left for
+one taken out of turn, a head read where it lies).
