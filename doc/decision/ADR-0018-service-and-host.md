@@ -3804,3 +3804,50 @@ two syncs for the eight; a failed sync failing exactly its one caller,
 the seven after it answered by a new one; a sync that panics failing its
 caller and the next a new one; two directories never sharing), the file
 transport's tests unchanged (33), and the archive's (38).
+
+## Amendment, 2026-12-06: a Message is read where it lies, wherever in its queue
+
+**Provenance.** Open problem 329: with the takes of a burst no longer
+listing the drop directory each time (ADR-0024, amendment 2026-12-06),
+20,000 files of 1 KB side by side with Xmip Storage on an NVMe disk still
+cost 3.44 ms of processor time a file, 2.85 of it user time, against 1.55
+for 2,000. A sampled profile put three fifths of it in reads of a send
+queue's index (`persist::storage::queue::placed_from`) stepping over the
+marks `RocksDB` keeps of entries taken out until it compacts them. A
+Message a send claims is read at its own place (`XmipStorage::read_claimed`
+under the send's claim, `read_held` from its place where the send step
+hands it over and where the Work Process step takes its turn); the read
+found it by a range from there, and then read the index again from the
+queue's kept first to say where the queue's first now is. Side by side,
+Messages leave a queue out of turn, so the kept first stays where the
+oldest still waiting is, and each such read stepped over every Message
+taken out after it, once for every Message read. With Storage in memory
+the same reads cost under one percent of the processor time. The
+coordinator's brief, 2026-12-06: fixed where it is bounded. The mechanism
+is the assistant's, for the owner to overrule.
+
+- **One entry asked for is read at its place first, wherever it lies**
+  (`queue::page`): one held there is the one a range from there would
+  find, and no range is read. The amendment of 2026-11-17 did so for a
+  head read from the queue's kept first; now for any place. Only where
+  none is held there is the range read.
+- **A read from past the kept first says the kept first**, before which
+  no entry is held, and no range looks for the true first: a read from
+  the kept first finds it, as a head's read does, and moves the kept
+  first there. `HeldQueue::first` says so. The amendment of 2026-12-05's
+  kept first is unchanged: taking out the entry there moves it one past.
+
+Measured after, the same laptop and node, the burst of 20,000 side by
+side on the NVMe disk: 1.45 ms of processor time a file (user 0.80,
+kernel 0.66) against 3.44 (user 2.85, kernel 0.59); 470 to 478 files a
+second either way, which the disk's syncs bound. With Storage in memory
+nothing changed, 0.78 ms a file. Peak resident memory was 272 to 308 MiB
+through the burst of 20,000 against 104 to 108 for 2,000; `RocksDB`'s
+memory tables and block cache, at its defaults, which neither Xmip nor a
+`[tuning]` key sets, may hold up to some 160 MiB of it (open problem 331).
+
+Tests: persist's `storage::queue` tests (one entry past the first read
+where it lies, its queue's places and the entry, no range; one not held
+there read by one range; a page from the kept first reading one range and
+none for its first) and its `storage` suite (252), and the runtime's
+ledger suite and `measured` program unchanged.

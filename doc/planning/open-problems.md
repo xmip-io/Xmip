@@ -5434,25 +5434,6 @@ live view brought into view) and keep the page where the operator left it.
 
 Size: small, an hour or two.
 
-## 329. A larger burst costs more processor a file
-
-**At GA:** required. Dropped at once into a Receive Location going side by
-side, 20,000 files of 1 KB cost 1.02 ms of processor time a file with
-Storage in memory and 3.06 ms on an NVMe disk, against 0.77 ms and 1.57 ms
-for 2,000; in memory the rate halved, 2,427 a second against 5,794, and the
-node's peak resident memory rose from about 100 MiB to 260 in memory and 290
-on the disk. On the disk the rate held at about 480 a second, which the
-disk's own sync of some 10 ms bounds.
-
-Found 2026-12-05 with problem 328, the same node and Correlation, three
-rounds each. Something done for each file grows with what waits beside it:
-a listing of the drop directory, a Ledger queue read, or the claims and
-their turns. Needed: sample the node through a 20,000-file burst, find
-what grows, and a measured test holding the processor time a file of the
-larger burst near the smaller one's.
-
-Size: medium, a day or two.
-
 ## 330. No profile says where a Message's processor time goes, and its payload is copied along its path
 
 **At GA:** required. A 1 KB file carried through the getting-started node
@@ -5554,6 +5535,15 @@ way the setting would move it. Decided 2026-12-05: (c), both (the owner,
 asked which, said *Do it*); both ends measured by the speed round's tests
 (330).
 
+Found 2026-12-06 resolving 329: a node's peak resident memory grows with
+a burst, on the same laptop and node 104 to 108 MiB through 2,000 files
+side by side, 272 to 308 through 20,000 and 357 through 40,000 with
+Storage in memory, 407 on the NVMe disk. `RocksDB`'s runtime database
+runs at its defaults, which neither Xmip nor a `[tuning]` key sets: memory
+tables of 64 MiB, two while one is flushed, and a block cache of 32 MiB,
+up to some 160 MiB of it; the rest is not yet attributed. Its options are
+the setting's first resources beside the keys.
+
 Size: medium, two days after 330.
 
 ## 332. A Message kept in its sequence asks Xmip Storage more than one side by side
@@ -5581,6 +5571,27 @@ asked only for what the node did not do itself, and `send_drain`'s bound
 of twice tightened to half again.
 
 Size: medium, a day or two.
+
+## 333. A wake on the membership table costs nearly its millisecond
+
+**At GA:** required. A node's membership row written wakes every wait on
+the table, and the wake costs some 850 µs of processor time a round on a
+laptop, so a machine a little busier passes the millisecond, and each
+node of a cluster pays it at every start, stop and switchover.
+
+Found 2026-12-06 in the speed round, persist's `measured` program on a
+Linux laptop (`tests/measured/membership.rs`,
+`a_wait_on_the_membership_is_woken_within_a_millisecond_of_a_row_s_write`):
+the fastest of five 846 to 878 µs of wall clock and 832 to 857 µs of the
+process's processor time a round, a plain wake beside it 69 to 91 µs, the
+same before and after that round's change to persist's queue reads; once,
+the machine busier, 1.20 ms, and the test failed. Writing a row costs 18
+µs (`a_node_s_row_is_written_within_a_millisecond_beyond_storage_s_own_write`),
+so the rest is the wake and what the woken wait reads. Needed: a profile of
+one round, what the wait reads of the table once woken bounded by what
+moved, and the test's figure well under its bound.
+
+Size: small to medium, half a day to a day.
 
 # Suggested order
 
@@ -5651,13 +5662,14 @@ C. A node runs          26   A provider other than core cannot plug in
                              LF or a NUL
                         297  An SMB or NFS send writes straight to its
                              target name
-                        329  A larger burst costs more processor a file
                         330  No profile of a Message's processor time;
                              its payload copied along its path
                         331  Speed against resource usage is no choice an
                              operator makes
                         332  A Message kept in its sequence asks Xmip
                              Storage more than one side by side
+                        333  A wake on the membership table costs nearly
+                             its millisecond
 D. What a buyer checks  19   Tracking and message search
                         21   Packaging for surfaces with native libraries
                         28   No node runs under a group Managed Service
@@ -8085,3 +8097,41 @@ so something loops in Xmip's own code rather than asking the system.
 Needed: find the step that spends it, keep what waits behind a head unread
 as the Work Process step does since 2026-11-22, and a measured test
 holding an ordered burst's processor time a file to a side-by-side one's.
+
+## 329. A larger burst costs more processor a file — **Resolved**
+
+*Resolved 2026-12-06* (ADR-0024 and ADR-0018, amendments 2026-12-06): a
+listing serves the takes after it — what a listing left undecided because
+the take was full is decided on by the takes that follow, each as that
+listing would have decided on it, before the drop directory is listed
+again, where each take listed all of it — and a Message read at its own
+place is read there, wherever in its queue, with no range from the
+queue's kept first stepping over the marks of every Message taken out of
+turn since. On the same laptop and node, 20,000 files of 1 KB side by side
+went at 5,401 to 5,551 a second with Storage in memory, 0.78 to 0.80 ms of
+processor time a file, against 3,396 and 0.89 ms after the round's first
+items (2,427 and 1.02 ms when recorded); 2,000 at 6,202 to 6,357 and 0.74
+to 0.75 ms; 40,000 at 5,304 and 0.81 ms. On the NVMe disk 20,000 cost 1.45
+ms a file against 3.44, at 470 to 478 a second either way, what the disk's
+syncs allow. Held by the transport capability's `measured` program (a file
+of a burst of 20,000 taken a pool's room at a time costs, beyond the far
+end's own work, under one and a half times one of 2,000: 0.75 µs against
+0.66; before, 36.4 against 3.75), its `claim` tests and persist's
+`storage::queue` tests (one entry past the first read where it lies, no
+range). Found beside it and taken into 331: the node's peak resident
+memory grows with the burst.
+
+Dropped at once into a Receive Location going side by side, 20,000 files
+of 1 KB cost 1.02 ms of processor time a file with Storage in memory and
+3.06 ms on an NVMe disk, against 0.77 ms and 1.57 ms for 2,000; in memory
+the rate halved, 2,427 a second against 5,794, and the node's peak
+resident memory rose from about 100 MiB to 260 in memory and 290 on the
+disk. On the disk the rate held at about 480 a second, which the disk's
+own sync of some 10 ms bounds.
+
+Found 2026-12-05 with problem 328, the same node and Correlation, three
+rounds each. Something done for each file grows with what waits beside it:
+a listing of the drop directory, a Ledger queue read, or the claims and
+their turns. Needed: sample the node through a 20,000-file burst, find
+what grows, and a measured test holding the processor time a file of the
+larger burst near the smaller one's.

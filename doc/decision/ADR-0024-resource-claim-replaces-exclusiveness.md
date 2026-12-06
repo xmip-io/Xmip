@@ -24,6 +24,7 @@
   the directory its address names
 - Amended: 2026-12-05 — on Linux a file heard finished is taken at once,
   and a listing asks a file's stamp only as it needs it
+- Amended: 2026-12-06 — a listing serves the takes after it
 - Supersedes: ADR-0017 (Exclusiveness)
 - Related: ADR-0010 (contract and transport boundaries), ADR-0012 (the module boundary),
   ADR-0018 (amendment 2026-10-01: a Host Service claims Journeys through the
@@ -1455,3 +1456,63 @@ taken by one listing, one heard begun after it left for the stability
 check, a listing naming no stamps asking each only as it needs it), the
 runtime's `directory_watch` tests on Linux (each file heard begun and
 finished in order), and `carried.rs` in the root's `measured` program.
+
+## Amendment, 2026-12-06: a listing serves the takes after it
+
+**Provenance.** Open problem 329: dropped at once into a Receive Location
+going side by side, 20,000 files of 1 KB cost more processor time a file
+than 2,000, and the rate fell by half. A sampled profile of the node
+through the burst put a third of its sampled processor time in the
+Location's receive, on the one thread that receives: each take listed the
+whole directory to claim a pool's room of it, so each file was listed once
+for every pool's room ahead of it. The
+coordinator's brief, 2026-12-06: fixed where it is bounded. The mechanism
+is the assistant's, for the owner to overrule.
+
+The claim is unchanged, and so is what the amendment of 2026-10-19 says of
+a listing's room; what changes is when the far end is listed again.
+
+- **What a listing left undecided because the take was full waits in its
+  order, and the takes after it decide on it before the far end is listed
+  again** (`claim::Claiming::take`), each as that listing would have
+  decided on it had the take had room: taken where the far end's word
+  decides — told no writer holds it, as Windows tells (amendment of
+  2026-10-21), or heard finished, as Linux hears (amendment of
+  2026-12-05) — or where the stability check does. Where the listing
+  names stamps, that listing found the stamp a listing before it found;
+  where it names none, a stamp asked now is the one a listing before
+  found. Either way its stamp must still be the one decided on once its
+  turn is held, as always.
+- **Clause 5's two listings stay two listings.** A name that listing found
+  first, which the far end's word does not decide, waits for the next
+  listing, and so does one whose stamp asked now has changed. The far end
+  is listed again once nothing it left is undecided and the take took
+  nothing: a file dropped meanwhile waits behind what the listing before
+  it found, never longer than those take.
+- **Nothing more is remembered.** The names a listing left are the ones
+  it remembered as found already (amendment of 2026-10-19), now in their
+  order.
+
+Measured after, on the Linux laptop of open problem 328, the files side by
+side with Storage in memory, the node's processor time a file split into
+user and kernel time:
+
+| The burst | Before | After |
+| --- | --- | --- |
+| 20,000 files | 3,396 a second; 0.89 ms (user 0.55, kernel 0.34) | 5,401-5,551 a second; 0.78-0.80 ms (user 0.48-0.50, kernel 0.29-0.31) |
+| 2,000 files | 6,050-6,288 a second; 0.74-0.76 ms | 6,202-6,357 a second; 0.74-0.75 ms |
+| 40,000 files | not run | 5,304 a second; 0.81 ms |
+
+On the NVMe disk the burst of 20,000 cost 3.44 ms a file after this
+change alone: what grew there was Xmip Storage's reads, which ADR-0018's
+amendment of 2026-12-06 takes up.
+
+Tests: the transport capability's `claim` tests (one listing serving the
+takes after it where the far end's word decides — heard finished, two
+stamps a file asked; told, one — and where the stability check does, the
+far end naming stamps and naming none; a file dropped meanwhile taken by
+the listing after them; one written again while it waits taken two
+listings later), and its `measured` program: a file of a burst of 20,000
+taken a pool's room at a time costs, beyond the far end's own work, under
+one and a half times one of 2,000, 0.75 µs against 0.66, the fastest of
+five each; before, 36.4 µs against 3.75.
