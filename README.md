@@ -352,8 +352,8 @@ than loaded, and most technology
 repositories are scaffolded and not yet written. The manifest records that
 distinction for every repository, and it belongs in every technical
 evaluation. [`doc/planning/open-problems.md`](doc/planning/open-problems.md)
-lists what is undecided, in order, with options and a recommendation for
-each. Routes are drawn in VS Code's designer and held in an Xmip Application,
+lists what is open, each problem once, with options and a recommendation
+for each, and [`ROADMAP.md`](ROADMAP.md) the order they are taken in. Routes are drawn in VS Code's designer and held in an Xmip Application,
 a section of the cluster's one `cluster.xmip` (ADR-0064); Events are subscribed from any language (ADR-0065) and exported
 over OTLP and Prometheus. The Monitor view is the first operator screen, with
 the Configuration tree and the Topology beside it.
@@ -1270,7 +1270,8 @@ record; propose a new one or an amendment.
 | [`governance/rust-style.md`](doc/governance/rust-style.md), [`governance/powershell-style.md`](doc/governance/powershell-style.md) | style rules, enforced by the suite |
 | [`governance/ui-style.md`](doc/governance/ui-style.md) | what every surface with a user interface follows |
 | [`development/creating-transports-contracts-and-processes.md`](doc/development/creating-transports-contracts-and-processes.md) | adding a transport, a contract or a process |
-| [`doc/planning/open-problems.md`](doc/planning/open-problems.md) | open questions, in order |
+| [`doc/planning/open-problems.md`](doc/planning/open-problems.md) | the register: every open problem, once |
+| [`ROADMAP.md`](ROADMAP.md) | the one order: dated rounds citing the register |
 
 A document whose subject is one module lives with that module
 ([ADR-0020](doc/decision/ADR-0020-documentation-structure.md), clause 3), in

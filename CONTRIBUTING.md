@@ -38,8 +38,9 @@ The estate is governed by its own records, and they are current:
   follows: tooltips for explanation and underlying information, and the
   standard features the owner approved on 2026-11-28. Its gaps are open
   problems, each built to the rule.
-- `doc/planning/open-problems.md` — what is open and in what order. Problem
-  19 and the Suggested order section are the queue.
+- `doc/planning/open-problems.md` — the register: what is open, each problem
+  once. `ROADMAP.md` — the one order: dated rounds, each citing the
+  register's problems, and the queue.
 - `doc/planning/allocation.toml` — the ledger of what moved where. Tested by
   `test/Allocation.Test.ps1`; keep it true when files move.
 

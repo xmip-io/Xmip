@@ -161,11 +161,9 @@ place, so the survey and its correction can both be read.
   ADR-0057.
 - **"The largest product gap is not in the runtime"**, below, is stale:
   the GUI and PowerShell repositories are built. The largest gap is now the
-  runtime itself — no node can run a technology (open-problems.md, Suggested
-  order) — and then transformation.
+  runtime itself — no node can run a technology (`ROADMAP.md`) — and then transformation.
 
-**Table stakes Xmip lacks**, in the order open-problems.md's Suggested order
-takes them (judgment, with the survey behind it):
+**Table stakes Xmip lacks**, in the order `ROADMAP.md` takes them (judgment, with the survey behind it):
 
 1. A node that runs: phases 4-9, a technology in a node, a real Receive
    Location — built in the runtime on 2026-09-28 and driven by its tests;

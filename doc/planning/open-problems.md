@@ -2,6 +2,12 @@
 
 Options per problem, with a lean. Nothing here is decided.
 
+This is the register: what each open problem is, once. The order they are
+taken in is `ROADMAP.md`'s, at the estate's root, and nowhere else (the
+owner, 2026-12-06, agreeing to the register for what and the roadmap for
+when). A decision recorded as decided and not built in an ADR is held by a
+problem here, so that nothing to be done lives only in a record of why.
+
 **A problem keeps its number for life.** The numbers are cited from outside
 this file — ADR-0024 cites 18, ADR-0014 cites 16, ADR-0002 and
 `allocation.toml` cite 19 — so renumbering would silently repoint a citation at
@@ -195,8 +201,8 @@ Three of its items are still open, and this register is where they belong:
   subscribers, an operator's acts, the forwarder and the Event link's
   conversation — `xmip-core-event` keeping what an Event is and running
   nothing (ADR-0058, ADR-0065 and ADR-0067, amendments 2026-11-13). Left:
-  `configure` placing through it, and `[sync]`, read by a node that then
-  joins the plane.
+  `[sync]`, read by a node that then joins the plane; `configure` places
+  its work through it since 2026-11-13 (`placed.rs`).
 - **A typed configuration loader.** The surfaces' library carries every
   transport's declaration and no contract's (problem 48), which is what
   remains. **The
@@ -3825,7 +3831,7 @@ another product's configuration. Migration mounts as a Capability, where
 ADR-0058 had it, though no Message waits for it, the test that clause 4
 asks first. Needed: the owner's word on whether observe's advice is
 diagnosis, the first piece of each (BizTalk's bindings read into an Xmip
-Application, in the Suggested order's phase D, for migration), and
+Application, in `ROADMAP.md`'s phase D, for migration), and
 migration's domain.
 
 Narrowed 2026-12-03: ADR-0076, proposed, makes the capacity advice
@@ -5560,212 +5566,143 @@ asked which, said *Do it*); both ends measured by the speed round's tests
 
 Size: medium, two days after 330.
 
-# Suggested order
+# Decided in a record, not built
 
-Rewritten 2026-12-03 (the owner, 2026-12-03: *For the rest do as you
-recommend*, to mark each open problem by what a BizTalk or MuleSoft user
-needs at GA). The problems marked **At GA:** required come first, in the
-phases of 2026-09-23 below; those marked after GA follow, in the order a
-round chooses; the one marked not needed, problem 20, an operator session's
-host process, waits for the owner to close it.
+Recorded 2026-12-06, when the register became the one place for what is
+to be done (`ROADMAP.md` the order): each holds a decision an ADR records
+as decided and not built, which no problem held. Numbered from 430: 332
+to 429 are kept for the problems recorded in work waiting to land.
 
-```text
-B. One home each        25   One thing in several places: row v, the
-                             OpenTelemetry and Prometheus exporters linked
-                             into the service
-C. A node runs          26   A provider other than core cannot plug in
-                        31   No Xmip path places a node's slice on a
-                             remote node
-                        33   Two authentication mechanisms, no credentials
-                             kept: HTTP receives, client certificates on
-                             sends, SMB signing, a database server
-                        45   Embedded Storage nodes have no witness
-                        47   Debatching on receive is decided, not built
-                        60   What a transport does with what it refuses,
-                             and where it resumes
-                        64   Routes in Xmip Applications, not integrations
-                        68   A receive riding on HTTP terminates no TLS
-                        84   Two root service tests fail under heavy load:
-                             a directory watch the system refuses
-                        93   A backlog behind a sequence drains one Message
-                             a pass
-                        101  The send step reads its queue whole
-                        107  A cluster one standby short called fine
-                        121  A refused hand-on waits for its claim to lapse
-                        123  A standby not named races the named successor
-                        144  A Storage handover leaves no record
-                        150  A node opens no Promote unit a module holds
-                        151  Only Promote and Work Process cross the module
-                             boundary
-                        161  A switchover under load waits for the
-                             stopped primary
-                        196  No network Stream without TLS is received
-                        200  A Journey retried after its timer failed is
-                             written Active
-                        201  A retried Journey goes to the end of its queue
-                        202  Published Instances current only for a node's
-                             own turns
-                        213  A Google Location's bearer token expires within
-                             the hour
-                        248  A designed Work Process names its crate by a
-                             git URL
-                        254  A web host's secure listener takes every
-                             connection
-                        267  A Receive Location's transport does not say it
-                             holds a Message whole
-                        277  A Kafka Location speaks no consumer groups,
-                             compression or idempotent producer
-                        278  Which transports protect their wire and
-                             present who they are: 51 of 86 lack some of
-                             their standard's
-                        285  On the Mac, files dropped into the ftps
-                             drop box are never taken
-                        286  An archive presents no identity a node hands
-                             it
-                        292  An NTLM logon names no workstation, no
-                             target service and no channel binding
-                        295  HTTP/2 takes a field value holding a CR, an
-                             LF or a NUL
-                        297  An SMB or NFS send writes straight to its
-                             target name
-                        328  Files waiting their turn behind a sequence
-                             burn the processor
-                        329  A larger burst costs more processor a file
-                        330  No profile of a Message's processor time;
-                             its payload copied along its path
-                        331  Speed against resource usage is no choice an
-                             operator makes
-D. What a buyer checks  19   Tracking and message search
-                        21   Packaging for surfaces with native libraries
-                        28   No node runs under a group Managed Service
-                             Account
-                        42   The setup packages are not built or signed
-                        52   CMS has no engine (JOSE after GA)
-                        53   No node links an XSLT engine
-                        238  BizTalk migration has its home and no code
-                        242  The Operation Desktop's pages: confirmations
-                        243  The web views: an empty cluster, confirmations
-                        270  No manual for the people who run Xmip
-                        274  Where Xmip lives at GA
-                        275  Stressed and Exhausted said from no load
-                        279  EDI neither acknowledged nor agreed per Party
-                        280  No release signed as a whole or with an SBOM
-                        281  A stored record failing its tag is not audited
-                        326  DSC creates no VMware machines
-                        327  The Desktop's Monitor scrolls itself sideways
-                             while it settles
-```
+## 430. A node refuses every Port and Location that attaches a Preparation Step, Promotion, Demotion or Transformation
 
-After GA, recorded 2026-12-03: 282, `Start-XmipTest` tests the estate of
-the folder it is started in; 283, Xmip's TLS offers one of the three hybrid
-groups, and nothing signs post-quantum; 284, a test computer's copy keeps
-the sender's modification times, so cargo builds stale. Recorded
-2026-12-04: 288, Xmip cannot act for the sender toward a Kerberos service;
-290, the .NET template calls a verification workflow that does not exist;
-291, the SFTP far end answers a key query with a refusal. Recorded
-2026-12-05: 293, a file an SFTP or FTP send could not remove stays where no
-Receive Location of its node lists; 294, an SFTP or FTP Send Location cannot
-write in a folder of its own; 296, a syslog Receive Location addressed
-`syslog+tcp://` listens over UDP.
+**At GA:** required. A BizTalk user's pipelines and port maps, and a Mule
+user's DataWeave, are refused by every node.
 
-Phase D of 2026-09-23 named two things no problem recorded until
-2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
-SBOM with the signed release (problem 280).
+Decided 2026-10-22 (ADR-0066, amendment 2026-10-22): a node runs compiled
+units for Preparation, Promotion, Demotion, Transformation and Debatch,
+attached to Ports and Locations. Not built: every attachment is refused at
+start (`configure::step::unrun`, called from the runtime's
+`src/running/starting.rs`). Pieces are held apart — a Promote unit from a
+module (150), the other tables across the module boundary (151), Debatch
+(47), the CMS and XSLT engines (52, 53); this problem holds the whole, a
+node that runs what is attached.
 
-Rewritten 2026-09-23, and corrected to what is built on 2026-11-10. The
-owner asked what Xmip needs against the competition; the answer, surveyed
-that day with sources, is in `market-position.md` section 8. It sorts into
-phases, and the phases are the order:
+## 431. A node refuses a Location that names a contract, so nothing is validated on receive
 
-```text
-B. One home each        problem 25's list; dead code deleted or wired
-C. A node runs          item 1 below: whether a surface may run a node
-                        (problem 20)
-D. What a buyer checks  transformation (XSLT first: BizTalk maps are XSLT);
-                        tracking and message search; EDI acknowledgements
-                        and Party agreements; sign, encrypt, compress
-                        (prepare); the OpenTelemetry exporter linked into
-                        the service; a signed release with an SBOM (the
-                        Cyber Resilience Act's reporting duties began
-                        2026-09-11); BizTalk artifact import
-```
+**At GA:** required. A BizTalk disassembler, or a Mule validation step,
+checks each interchange against its schema as it arrives.
 
-Phase D's transformation and prepare: a node runs none of their standard
-units (ADR-0066, amendment 2026-10-22), and CMS, JOSE and XSLT have no
-engine (problems 50 to 53).
+Decided 2026-10-22 (ADR-0031, amendment 2026-10-22): a Location's
+`contract`, `contract_settings` and `validate`. Built: `contract` and
+`contract_settings` are read and checked (`xmip-core-configure`). Not
+built: a node naming a contract is refused at start, holding no Stream to
+a contract at arrival (the runtime's `src/startup.rs`), and `validate` is
+no key. Open, the owner's: whether `validate` stays a Location's key or the
+Validate unit of ADR-0066 replaced it. Problems 47 and 217 wait on it.
 
-Phase D's BizTalk import has its home, `xmip-core-migrate`, mounted on
-2026-11-28 with no code (problem 238), and a visual mapper none in the
-surfaces; the owner decides each.
+## 432. A reading names its artifact by stage word, not by kind and name
 
-The 2026-09-05 order follows; its entries sit inside phases C and D.
+**At GA:** required. A BizTalk operator finds a failing Receive Location
+beneath its Receive Port, as the Administration Console shows it.
 
-Rewritten 2026-09-05. The 2026-08-30 list had gone stale the way its own
-predecessor did: its first two entries — the .NET verification gate and the
-GUI — were both done, and two of the session's largest pieces, the operator
-boundary and configuration editing, were nowhere on it. An order nobody
-retires entries from stops being an order.
+Decided 2026-10-06 (ADR-0027, amendment 2026-10-06): a scope names an
+artifact by kind and name — `ReceivePort/<name>/ReceiveLocation/<name>`,
+`WorkProcess`, `SendPortGroup`, `SendPort/<name>/SendLocation/<name>` —
+the node's segment optional. Not built: `xmip-core-node`'s `stage.rs`
+still writes `receive`, `process` and `send`, as ADR-0027's amendment of
+2026-11-11 says.
 
-**Done since the last rewrite, and off the list:**
+## 433. An operator's role is granted by name alone, never by a directory group or a Kerberos ticket
 
-- **The .NET verification gate.** `Test-XmipDotnetModule` builds and tests
-  every `.csproj`; `cli`, `powershell` and `gui` land verified, no `-All`.
-- **The GUI, both hosts.** One `Xmip.Gui` component library; a Blazor web host
-  (monitoring) and the MAUI desktop host Xmip.Operations (monitoring and configuration), ADR-0014.
-  Health tree, severity shading, pause and resume.
-- **The operator boundary.** `xmip_operate.h`, ADR-0027: health, measurement,
-  pause, resume, and the `xmip_start_v1` / `xmip_validate_v1` lifecycle exports.
-- **Node configuration read and validated.** `xmip-core-configure` parses it,
-  the runtime validates it (startup phases 1–3), `xmip_validate_v1` checks a
-  document without applying it — the desktop editor's Validate.
-- **The desktop configuration editor.** `Xmip.Operations` opens a node TOML,
-  edits cluster, execution style, processes and locations as fields, and has
-  Validate, Save and Start node (ADR-0014, amendment 2026-09-05). This entry
-  stood as undone until 2026-09-08 while the screen existed; retired then.
+**At GA:** required. BizTalk grants operators by membership of its
+Operators and Administrators Windows groups.
 
-```text
-1. Run a node for real                 a surface's `xmip_start_v1` validates
-                                       and plans a node and runs none
-                                       (`runtime::start`); whether a surface
-                                       may run one at all is problem 20
-2. Protocol implementations            a second SSH cipher suite
-                                       (`xmip-core-library-ssh` speaks
-                                       `aes256-ctr` alone), `tls-unique`
-                                       (ADR-0054: `tls-server-end-point` is
-                                       the only channel type built), and
-                                       peppol's SMP lookup
-3. The three views and the exact scope a role from a real directory: which
-                                       directory group means which role, the
-                                       callers Kerberos and Active Directory
-                                       prove, and the account behind an SSH
-                                       key (ADR-0014, Reach) (ADR-0009,
-                                       amendment 2026-10-06); the System Tests'
-                                       directory is the fake
-                                       `TesterDirectory`
-4. Tracking and message search         problem 19: finding a Message by a
-                                       promoted property, its laid-out
-                                       columns waiting on the owner
-5. Cluster coordination and placement  problem 19: the consolidation the
-                                       owner agreed on 2026-11-07, begun
-                                       2026-11-13 — the cluster crate is
-                                       Platform and its pure part built,
-                                       membership through Xmip Storage
-                                       built, persist on its Rotation, the
-                                       sync plane moved into it; left:
-                                       configure placing by it, [sync]
-6. Cross-compilation                   paused by the owner's choice of
-                                       2026-11-02, Windows only: the other
-                                       targets are written and not run until
-                                       he lifts it (compatibility.md)
-7. Organization and second owner       problem 15, independent of all the above
-```
+From the order of 2026-09-05, item 3, now in `ROADMAP.md`, held by no
+problem until 2026-12-06: which directory group means which role, and the
+callers Kerberos and Active Directory prove. Today a role is granted to
+listed names (`[operate]` `observers`, `operators` and `developers`;
+ADR-0009, amendment 2026-11-07), and an operator's door proves only
+`mutual-tls` or `peer-credentials` (amendment 2026-11-13); the `kerberos`
+and `ldap` modules serve the message path alone. The account behind an
+SSH key is met as far as read: a command over SSH runs as the account sshd
+logged in, which the local endpoint proves (ADR-0014, amendment
+2026-10-21), not yet proven end to end.
 
-**The vocabulary is settled** (the owner, 2026-09-26, confirming
-`terminology.md` as written): the Xmip Service rules a node and no Message
-passes through it; Xmip Host Services do the work; a Work Process is the
-integration process a Subscription starts. Phases 4-9 name their code after
-it.
+## 434. A Peppol Send Location finds an access point only in its own directory, never through the SML and SMP
 
+**At GA:** required. A user sending e-invoices reaches only the receivers
+typed in by hand.
+
+From the order of 2026-09-05, item 2, held by no problem until 2026-12-06:
+peppol's SMP lookup. `xmip-core-transport-peppol` says the SMP lookup is
+not written (`src/lib.rs`).
+
+## 435. A channel binding is checked only as `tls-server-end-point`
+
+**At GA:** after GA. The peers a BizTalk or MuleSoft user meets bind to
+`tls-server-end-point`, which is built; `tls-exporter`, TLS 1.3's binding,
+can follow.
+
+From the order of 2026-09-05, item 2, which named `tls-unique` (ADR-0054:
+`tls-server-end-point` is the only channel type built). TLS 1.3 defines no
+`tls-unique`; RFC 9266 gives it `tls-exporter` instead, so what is needed
+is `tls-exporter`, not `tls-unique`.
+
+## 436. The MCP server says what Xmip holds, never how to talk to it
+
+**At GA:** after GA. An operator already reads a node from an MCP client;
+answers on how to talk to this installation can follow.
+
+Decided 2026-10-14 (ADR-0014, amendment 2026-10-14): an MCP server that
+answers how to talk to Xmip — prompts, resources and tools — in one
+implementation, its questions per installation. Built: `xmip mcp` answers
+tools, the read commands, and resources, the scopes (`xmip-core-cli`'s
+`src/mcp/server.rs`). Not built: prompts, and the questions per
+installation.
+
+## 437. Nothing spawns an Xmip Host Subprocess, so no work runs apart from its Host Service
+
+**At GA:** after GA. Work a BizTalk user keeps in a host instance of its own
+runs in the node's one Host Service meanwhile.
+
+Decided 2026-10-06 (ADR-0018 and ADR-0053, amendments 2026-10-06): an Xmip
+Host Subprocess, named `<parent>-<short word>`. Not built: nothing in the
+runtime spawns one.
+
+## 438. A Send Port configures retry alone, and no other resilience guard
+
+**At GA:** after GA. A BizTalk Send Port's retry and backup transport are
+there (`retry`, `failover = "next"`); circuit breakers and rate limits can
+follow.
+
+Decided 2026-11-14 (ADR-0048, amendment 2026-11-14): a Send Port Group, a
+Send Port and a Send Location each configure guards as Polly's are —
+timeout, circuit breaker, fallback, rate and concurrency limits, hedging.
+Built: a Send Port's `retry` (`xmip-core-configure`'s `port.rs`). Not
+built: the other guards, and a refusal by how a send completes. Problem 58
+holds making resilience pluggable, not these.
+
+## 439. The web host runs on the operator's computer, never on a node declaring the monitoring role
+
+**At GA:** after GA. A BizTalk operator runs the Administration Console from
+their own computer too.
+
+Decided 2026-11-13 (ADR-0056, amendment 2026-11-13): the monitoring role
+gathers the cluster, and the web host runs on the monitoring node itself.
+Built: a monitoring node reads the others over the operate plane. Not
+built: `Start-XmipOperationWeb` starts the web host on the operator's
+computer, and no deploy hosts it on a node.
+
+## 440. A node serves no alive listener, so no heartbeat passes between nodes
+
+**At GA:** after GA. Membership through Xmip Storage already says which
+nodes are up, as BizTalk reads its host instances from the MessageBox.
+
+Decided 2026-10-13 (ADR-0067, amendment 2026-10-13): a listener per
+purpose — operate, alive, Storage and sync. Built: operate, and Storage
+(2026-10-22). Not built: nothing reads `[alive]`; `[sync]` is problem 19's.
+Open, the owner's: whether an alive listener is still wanted now that
+membership runs through Xmip Storage.
 
 ---
 
