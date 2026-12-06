@@ -139,7 +139,8 @@ function Invoke-XmipDistribution {
         else {
             Join-Path $Source $mount
         }
-        $target = Join-Path $repository ($item.Path ? $item.Path : (Split-Path -Leaf $item.From))
+        [string] $within = $item.Path ? $item.Path : (Split-Path -Leaf $item.From)
+        $target = Join-Path $repository $within
 
         if (-not (Test-Path -LiteralPath $from)) { $outcome = 'source-missing' }
         elseif (-not (Test-Path -LiteralPath $repository -PathType Container)) {
@@ -166,12 +167,16 @@ function Invoke-XmipDistribution {
             # history still holds every one of them. Copy, add, and remove
             # from the source. The past stays findable where it happened.
             Copy-Item -LiteralPath $from -Destination $target -Force
-            Invoke-XmipGit -At $repository -Arguments @('add', '--', $item.Path) | Out-Null
+            Invoke-XmipGit -At $repository -Arguments @('add', '--', $within) | Out-Null
             # --force because git rm refuses a locally modified file, and
             # the copy into the target is already made by this point.
             [string[]] $remove = @('rm', '--quiet', '--force', '--', $item.From)
             Invoke-XmipGit -At $Source -Arguments $remove | Out-Null
-            [void] $touched.Add($item.To)
+            # The repository the file was added in, committed there: until
+            # 2026-12-06 the name was kept and the commit made in
+            # <Destination>/<name>, never the mount the add used (the estate
+            # code review).
+            [void] $touched.Add($repository)
         }
 
         $results.Add([pscustomobject]@{
@@ -180,9 +185,8 @@ function Invoke-XmipDistribution {
             })
     }
 
-    foreach ($repository in $touched) {
-        $at = Join-Path $Destination $repository
-        if ($PSCmdlet.ShouldProcess($repository, 'Commit adopted files')) {
+    foreach ($at in $touched) {
+        if ($PSCmdlet.ShouldProcess($at, 'Commit adopted files')) {
             Invoke-XmipGit -At $at -Arguments @('commit', '--quiet', '-m',
                 'Adopt the files this repository owns, per Xmip allocation.toml') | Out-Null
         }

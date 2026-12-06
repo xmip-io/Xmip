@@ -295,7 +295,10 @@ git add -A; git commit -m "Pin core: ..."; git push origin main
 ```
 
 Two commits in two repositories, child first. Always. `xgit` does this for
-the whole estate in one step, and is what a session should normally use.
+the whole estate in one step, and is what a session should normally use: it
+pushes only `main`, moves a pin only forward, to a commit origin has, and
+gives every push `push.recurseSubmodules=check` itself, whatever the clone
+is configured with (ADR-0016, amendment 2026-12-06).
 
 **Estate commands**
 
