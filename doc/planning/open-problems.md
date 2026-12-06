@@ -7135,29 +7135,6 @@ that says the session broke.
 
 Size: small to medium, a day.
 
-## 364. A revocation asked with a certificate nobody checked
-
-**At GA:** required. Anyone who can reach the cluster's own authority can
-revoke any node's certificate and cut it off its cluster, where a moving
-user expects only the certificate's holder, or the account it was issued
-to, to revoke it.
-
-Found 2026-12-06 by the estate code review: the cluster authority's ACME
-`revokeCert`, signed by the certificate's own key, checks that the request
-is signed by the key it names and that the certificate it carries holds
-that key, and never that the certificate is one this authority issued
-(`module/core/capability/provision/internal-ca/src/renewals.rs`, lines 93
-to 105). The register then revokes by the serial alone
-(`module/core/capability/provision/.src/register.rs`, lines 237 to 261). A
-certificate anyone makes and signs, carrying the serial of a node's real
-certificate and the maker's own key, so revokes the real one; the serial is
-in every certificate a node presents. Needed: the certificate a revocation
-names held against the one the register keeps under its serial, and
-refused in words where they differ; a test that a self-signed certificate
-under a real serial revokes nothing.
-
-Size: small, half a day.
-
 ## 365. The ACME service's own certificate is never renewed
 
 **At GA:** required. A cluster whose authority runs longer than one
@@ -7179,12 +7156,19 @@ Clock moved past the lifetime.
 
 Size: small to medium, a day.
 
-## 366. The ACME, CRL and Prometheus listeners serve one connection at a time
+## 366. The Prometheus listener serves one connection at a time
 
-**At GA:** required. One slow or silent client holds the cluster's
-certificate issuance, renewal and revocation, or a node's metrics, for as
-long as it likes, which a moving user's security review rejects as it
-rejects the web host's listener (problem 254).
+**At GA:** required. One slow or silent client holds a node's metrics, and
+its stop, for as long as it likes, which a moving user's security review
+rejects as it rejects the web host's listener (problem 254).
+
+*The ACME and revocation list listeners resolved 2026-12-06:* both answer
+through `acme::Listening`, which takes its connections by `net::accepting`,
+each on a thread of its own, at most 64 at once, each bounded whole to ten
+seconds from the moment it is taken (`tls::bounded::deadline`,
+`handshaken_by`, `Bounded`, `Exchange`), so an http-01 check stalls only
+the connection that asked it. The Prometheus endpoint below is what is
+left.
 
 Found 2026-12-06 by the estate code review: the ACME server and the
 authority's plain-HTTP publication of its revocation list each answer
@@ -11321,3 +11305,24 @@ runs at its defaults, which neither Xmip nor a `[tuning]` key sets: memory
 tables of 64 MiB, two while one is flushed, and a block cache of 32 MiB,
 up to some 160 MiB of it; the rest is not yet attributed. Its options are
 the setting's first resources beside the keys.
+
+## 364. A revocation asked with a certificate nobody checked — **Resolved**
+
+*Resolved 2026-12-06:* the certificate a revocation presents is held byte
+for byte to the one the register keeps under its serial
+(`provision::Register::issued`), and refused in words where they differ,
+whether the request is signed by the account the certificate was issued to
+or by the certificate's own key (`internal-ca/src/renewals.rs`); a
+certificate carrying a node's serial and another key revokes nothing, held
+by `a_certificate_under_a_serial_this_authority_signed_is_revoked_only_as_it_was_signed`.
+
+Found 2026-12-06 by the estate code review: the cluster authority's ACME
+`revokeCert`, signed by the certificate's own key, checked that the request
+was signed by the key it names and that the certificate it carries holds
+that key, and never that the certificate was one this authority issued
+(`module/core/capability/provision/internal-ca/src/renewals.rs`, lines 93
+to 105). The register then revoked by the serial alone
+(`module/core/capability/provision/.src/register.rs`, lines 237 to 261). A
+certificate anyone makes and signs, carrying the serial of a node's real
+certificate and the maker's own key, so revoked the real one; the serial is
+in every certificate a node presents.

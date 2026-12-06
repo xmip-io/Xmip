@@ -153,10 +153,8 @@ every module pluggable, and no Message lost or held when a node stops.
 - **357.** A pooled receive waits for most of its room, or for good
 - **359.** One MQTT client identifier shared by every connection
 - **360.** A panic on a number or byte a peer or a file chooses
-- **364.** A revocation asked with a certificate nobody checked
 - **365.** The ACME service's own certificate is never renewed
-- **366.** The ACME, CRL and Prometheus listeners serve one connection at a
-  time
+- **366.** The Prometheus listener serves one connection at a time
 - **367.** A waiting transport's receive rests not at all after a failure
 - **368.** A Work Process flow's turn that never finishes
 - **369.** A token, password or key presented over a channel in the clear
