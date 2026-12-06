@@ -281,3 +281,43 @@ under the old names. Before Xmip's first release nothing is migrated.
 
 The owner, 2026-11-02: *If keyed BLAKE3 is secure enough go with it, I only
 have experience with HMAC, but I can learn.*
+
+## Amendment, 2026-12-06: a key store that does not answer is refused before the node starts
+
+**Provenance.** Open problem 226, and the owner, 2026-12-06: *What about the
+failures on the macOS machine, what can I do?* Decided by the assistant
+while fixing, to be told to the owner.
+
+- **Asked at phase 3.** A node keeping Xmip Storage itself asks the key
+  store `[store]` names, as it validates its start (phase 3, before any host
+  service starts), whether it keeps and gives the Storage node's
+  key-encryption key: `KeyStore::reached`, the key read where the store
+  keeps it, or made where it holds none yet, as the first wrap would make
+  it. One that does not is refused in its own words, with the key stores
+  the node was built with named in its place: *[store] names the key store
+  'xmip-core-secret-keychain', which does not answer: key store: keychain:
+  locked; ...; [store] key_store may name xmip-core-secret-file instead*.
+  Until this amendment the same node got as far as accepting work (phase 9)
+  and was refused there, as its databases' data key did not unwrap.
+- **Every store answers it.** `reached` is part of `KeyStore`, and `Held`,
+  every store keeping its key-encryption key as bytes, answers it as its
+  wrap gets that key: DPAPI, the file, the keychain. A hardware module or a
+  vault answers it the same way when one is written. Reading alone would
+  not do: the keychain, locked, says it holds no such key, and refuses
+  only when the key is made.
+- **The keychain says when it is locked.** macOS keeps a key-encryption key
+  in the login keychain, which opens only when its owner logs in at the
+  Mac's screen: a node started over ssh or as a launchd daemon has no login
+  session, and the keychain answers the key's making with
+  `errSecInteractionNotAllowed`. The keychain says so: *keychain: locked;
+  the login keychain opens only when
+  its owner logs in at this Mac's screen, and a process started over ssh or
+  as a launchd daemon has no login session*. Which key store a macOS node
+  started outside a login session takes by default is still open
+  (problem 226).
+
+Proved by the key home's test of a store reached without its key made and
+refused as a wrap would be, the runtime's test of a key store that does
+not answer refused at phase 3 naming the others, and the keychain's own
+tests run over ssh on a macOS 15 test computer, where it said it was
+locked.

@@ -18,7 +18,8 @@
     Over ssh the account's own shell, bash or zsh, starts pwsh, and pwsh runs
     the computer's side (Invoke-XmipTestComputerRemote), so the computer is
     Linux or macOS with pwsh, rsync, tar and git, which its first probe asks
-    for, refusing a computer that lacks one by name. It receives a send into
+    for, refusing a computer that lacks one by name, and one whose git is
+    below the floor prerequisite.toml sets, in words. It receives a send into
     the mirror, or makes the copy, <folder>/xmip, the mirror as sent with
     what runs left in it kept, gives a run the environment it builds in and
     one of the computer's build slots, and starts pwsh in the copy. One run
@@ -186,9 +187,16 @@ function Invoke-XmipTestComputerShell {
         [string] $Given = ''
     )
 
+    $layout = Get-XmipEstateLayout
     [hashtable] $asking = @{
         Asked = $Asked; Folder = $Computer.Folder; Slots = $Computer.Slots; Given = $Given
-        Work  = Split-Path -Leaf -Path (Get-XmipEstateLayout).Work
+        Work  = Split-Path -Leaf -Path $layout.Work
+    }
+
+    # A probe asks for git at the floor prerequisite.toml sets (open problem
+    # 220).
+    if ($Asked -eq 'probe') {
+        $asking.Floor = [string] (Read-XmipToml -Path $layout.Prerequisite).prerequisite.git.minimum
     }
     [hashtable] $made = @{ Script = Get-XmipTestComputerRemoteScript; Asked = $asking }
     [string] $command = New-XmipTestComputerRemoteCommand @made

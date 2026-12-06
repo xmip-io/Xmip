@@ -45,6 +45,9 @@
 - Amended: 2026-12-05 — the demo's Desktop is started as an operator starts
   it, `Start-XmipOperationWeb -Desktop`, and acts over the roll; the
   extension part builds and loads the language server's runtime library
+- Amended: 2026-12-06 — a test computer's git is at the estate's floor
+- Amended: 2026-12-06 — the drop box is read as a node reads its
+  Locations, and a file taken late is told from one never taken
 - Related: ADR-0018 (the Service and the Host Services), ADR-0027 (the operator
   boundary), ADR-0010 (contract and transport boundaries), ADR-0025 (when a
   Module loads), ADR-0052 (the views' "show test clusters" box, its
@@ -2619,3 +2622,73 @@ library and handing its path to the server), and
 and the tester directory, no web host started, a snapshot that is no
 roll's told none, the web host's switches refused beside it, and the start
 refused off Windows). The check itself was not run with this amendment.
+
+## Amendment, 2026-12-06: a test computer's git is at the estate's floor
+
+**Provenance.** Open problem 220, and the owner, 2026-12-06: *What about
+the failures on the macOS machine, what can I do?* Decided by the
+assistant while fixing, to be told to the owner.
+
+- **The probe asks for git at its floor.** A probe is sent git's floor,
+  the minimum `prerequisite.toml` sets, and refuses a computer whose git,
+  the first on the path of the account ssh logs in to, is below it, by the
+  floor's one rule, `Install-XmipPrerequisite`'s `Test-XmipFloor`, sent
+  with the computer's side: *REFUSED. Darwin here runs git version
+  2.39.5, below git 2.56, the estate's floor; ...*, exit
+  code 6, as a computer lacking a tool. The amendment of 2026-11-27 asked
+  for git and no version of it, and macOS's own, Apple's 2.39.5, failed
+  five of Core.Estate's tests there on what `Get-XmipStatus` asks of git.
+- **macOS's git needs no administrator.** On macOS `prerequisite.toml`
+  names no Homebrew for git, which an administrator installs:
+  `Install-XmipPrerequisite` prints the command that builds kernel.org's
+  release, its SHA-256 checked, for the account alone under `~/.local`,
+  with the command-line tools' compiler and make, and puts `~/.local/bin`
+  first on every shell's path, an ssh command's included.
+
+Proved by `test/TestComputer.Test.ps1`: a probe is sent the floor, and a
+git of the test's own, first on the path, is refused below the floor in
+words and taken at it.
+
+## Amendment, 2026-12-06: the drop box is read as a node reads its Locations, and a file taken late is told from one never taken
+
+**Provenance.** Open problem 285, and the owner, 2026-12-06: *What about
+the failures on the macOS machine, what can I do?* Decided by the
+assistant while fixing, to be told to the owner.
+
+- **What was found.** Every file the roll said was never taken had been
+  taken, after its grace. The roll judged each file ten seconds after its
+  drop and cleared its records, so a signature written later was left with
+  nothing to judge it: on the macOS test computer on 2026-12-04 the
+  signatures left behind matched the never-taken counts, and on the Linux
+  test computer on 2026-12-06 the same roll left 311 behind, ftp 81 and
+  ftps 230, by its 121st round. They were late because a receiving node
+  read every Location once a round, after its round trip, and FTP and FTPS
+  every second round: a brutal round rests two seconds, and a file is
+  taken at the second listing that finds it, so on a computer of four
+  processors a burst waited up to four rounds.
+- **Read as a node reads.** A receiving node reads each Party's directory
+  over each protocol on a thread of its own (`src/drop_box/taker.rs`),
+  resting between two receives as a node's Receive Location rests where
+  its `[tuning]` says nothing (`schedule::pace`): not at all after a
+  receive that took something, a second after one that found nothing, five
+  after one that failed. None waits on the node's round or on another
+  directory, and each stops as a node's stop stops its Locations
+  (`runtime::stopping`). This supersedes the text above where it says FTP
+  and FTPS are read every second round.
+- **Late is told from never.** A file is judged once its grace, ten
+  seconds, has passed and a node has signed it, by when the first
+  signature was written: in time, or late and how late. One no node has
+  signed is waiting until a minute has passed, and is then never taken.
+  The judgment says the slowest take beside the split; a file late or
+  waiting makes the protocol Stressed, and one taken twice or never, Done.
+
+Proved by `drop_box.rs`'s two nodes racing through their takers, every
+file taken once within its grace over every protocol, and `judged.rs`'s
+file taken after its grace judged late and one never taken waiting out
+its minute. Rolled on the Linux test computer for 197 rounds: 12,480 files,
+7,800 over file and 1,560 over each server, each taken once within its
+grace, the slowest 2.2 seconds after its drop, and no signature left
+behind. Rolled on the macOS test computer as on 2026-12-04, one node of
+every role but storage at brutal, for 424 rounds: 26,979 files, 16,840
+over file, 3,400 over FTP, 3,379 over FTPS and 3,360 over SFTP, each taken
+once within its grace, the slowest 2.6 seconds after its drop.

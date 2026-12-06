@@ -23,8 +23,12 @@ winget install --id Git.Git --exact                  # Windows
 sudo apt-get install --yes powershell git            # Debian, Ubuntu
 sudo dnf install --assumeyes powershell git          # Fedora, RHEL, AlmaLinux
 brew install --cask powershell                       # macOS
-brew install git                                     # macOS
 ```
+
+On macOS, Apple's git of the command-line tools clones the estate. It is
+below the estate's floor, and `Install-XmipPrerequisite` prints the command
+that builds git's own release for your account alone, under `~/.local`,
+with no administrator.
 
 The estate's own command installs the rest, Rust and the .NET SDK among it.
 

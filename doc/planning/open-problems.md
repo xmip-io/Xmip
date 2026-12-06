@@ -3470,43 +3470,6 @@ Stream for a Class A device until its next uplink, and sending it in that
 uplink's first window, timed from its `tmst`, as a confirmed uplink's
 answer already is; and a device's class a setting.
 
-## 220. macOS's own git is below the estate's floor
-
-**At GA:** after GA. Git below the floor on macOS touches only the estate's own
-macOS test computer; a node needs no git.
-
-Found 2026-11-27 running Core.Estate on a macOS 15 test computer (ADR-0028,
-amendment 2026-11-27): its git is Apple's, 2.39.5 of the Xcode command-line
-tools, where `prerequisite.toml` sets 2.56 and the estate needs 2.41's
-`for-each-ref --format=%(ahead-behind:HEAD)`, which `Get-XmipStatus` counts
-commits ahead and behind with. Five tests fail there on it, one of
-`test/Invoke-XmipGit.Test.ps1` and four of `test/Publish-XmipChange.Test.ps1`,
-each with git's *fatal: unknown field name: ahead-behind:HEAD*.
-`prerequisite.toml` installs git on macOS through Homebrew, which that
-computer has not, and which an administrator installs. Needed: a git at the
-floor on a macOS test computer, for its account alone, or the probe refusing
-a git below it.
-
-2026-12-03: XMIP-MAC01 has git 2.56.1 for its account, built from
-kernel.org's release under `~/.local` and first on its `PATH`, its digest
-checked against kernel.org's list, with no administrator (the device-local
-`install-user-git.sh` beside its other scripts). Left: `prerequisite.toml`
-still installs git on macOS through Homebrew alone, and the probe does not
-refuse a git below the floor.
-
-## 221. The deployment's tests fail on macOS before what they test
-
-**At GA:** after GA. Deployment tests failing on a macOS test computer before
-what they test are the estate's rig's matter; no user runs them.
-
-Found 2026-11-27 running Core.Estate on a macOS 15 test computer: five tests
-of `test/DeployEnvironment.Test.ps1` — a second run of the environment
-refused, twice, and three of msdsc's — reach `Get-XmipDeployHypervisor`,
-which refuses a host making no virtual machine Xmip deploys, as macOS makes
-none (ADR-0015, amendment 2026-11-25), before the lock and the steps they
-test. Needed: those tests given a host's hypervisor, or said SKIPPED where
-the host makes none.
-
 ## 222. The System Tests do not run on a test computer
 
 **At GA:** after GA. Starting the System Tests on a test computer is the
@@ -3623,6 +3586,28 @@ login session was not tried. The keychain crate's README still says *Not
 run on macOS*. Needed: the key store a macOS node takes by default opening
 without a login session, or the node refusing it in words before it
 starts; and the keychain crate's tests run on macOS.
+
+Narrowed 2026-12-06: the node refuses it in words before it starts. A node
+keeping its own Storage asks its key store at phase 3, before any host
+service starts, whether it keeps and gives the Storage node's
+key-encryption key (`KeyStore::reached`, the key read or made as the first
+wrap would make it), and one that does not is refused there, the key stores
+the node was built with named in its place (ADR-0063, amendment
+2026-12-06). Over ssh the login keychain answers a key it does not hold as
+not found and refuses the key's making with `errSecInteractionNotAllowed`,
+which the keychain now says in words: *keychain: locked; the login keychain
+opens only when its owner logs in at this Mac's screen, and a process
+started over ssh or as a launchd daemon has no login session*. On the
+macOS test computer the same day, over ssh with nobody logged in at its
+screen, the keychain's tests said so in those words and skipped their round
+trips, the key home's and the keychain's internal tests passing there; the
+runtime's test of a key store that does not answer, refused at phase 3
+naming the others, passed on the Linux test computer. A node of every role
+with its own Storage was not started on the Mac again. Still needed: the keychain's round trip, a key made, kept and read back,
+run on macOS where the login keychain is open, which over ssh takes the
+account's password (`security unlock-keychain`) or a login at the screen;
+and which key store a macOS node started outside a login session takes by
+default, the keychain refused in words today.
 
 ## 229. Bluetooth is proven on no radio and against no other RFCOMM stack
 
@@ -4512,37 +4497,6 @@ Fixed the same day (its tests store through `Client::put_new`, which takes
 bytes). Needed: a quick landing's check naming, beside each changed module,
 every module that depends on one, as `architecture.toml` lists them.
 
-## 273. RoundTrip on the Mac's one node faults every leaf on a contract
-
-**At GA:** after GA. A moving user runs nodes on Windows Server or Linux, as
-BizTalk and Mule run in production, and RoundTrip passes there; the macOS fault
-can follow.
-
-Found 2026-11-27 running one node with all roles on XMIP-MAC01 by hand,
-recorded 2026-12-03: after one round every RoundTrip leaf was done with a
-contract fault there, where the same scenarios pass on Linux and Windows. Not
-investigated. The Mac has not run a check since that day: 1269b455,
-e03837fe and this round landed verified on pluto alone. Needed: the fault's
-cause found, and a check on the Mac in a landing's round.
-
-Narrowed 2026-12-03: not every leaf faulted. The line read so was the
-worst leaf's, an injected fault; what failed every time was the unix-socket
-technology's receive, 20 of 20 leaves, each `setting the read timeout:
-Invalid argument`. Its sender writes and closes before the accept, and
-macOS refuses every option on a socket whose peer has gone (`EINVAL`, which
-POSIX allows for a socket shut down), where Linux and Windows set it. The
-one place a connection's reads are bounded, `transport::socket::settle`,
-takes that refusal as no failure where the system says the peer has hung
-up, for TCP and Unix domain sockets alike; held by its tests and
-unix-socket's, which bind on macOS now too: a test's name in their folder's
-label had made a socket's path longer than the 104 bytes macOS gives it.
-The Mac's one node then rolled 127 rounds of RoundTrip, started from a
-shell that waited on the roll (problem 225), and every unix-socket leaf
-was fine. What failed there beside the injected faults is not known to be
-macOS's: serial's sends, *what was taken back differs*, as on 2026-11-27,
-and the ftps drop box's files never taken, still growing at the end.
-Still needed: a check on the Mac in a landing's round.
-
 ## 274. Where Xmip lives at GA, its issues as issues and its changes as pull requests
 
 **At GA:** required. BizTalk users report defects to Microsoft support and Mule
@@ -5177,25 +5131,6 @@ files built it right.
 
 **Lean: A.**
 
-## 285. On the Mac, files dropped into the ftps drop box are never taken
-
-**At GA:** required. A Receive Location that leaves a Party's files lying
-fails that Party on every system; whether the fault is Xmip's, the Mac's or
-the roll's judgment is not known yet, and only Xmip's stays required.
-
-Found 2026-12-04 on XMIP-MAC01, one node of every role but storage rolling
-RoundTrip at brutal (problem 273's run) for 127 rounds. The roll judges each
-file a Party drops into the drop box the receiving nodes share: taken by
-exactly one node within its grace (`drop_box/judged.rs`). Over file, ftp
-and sftp, files of the first bursts were never taken and the counts stopped
-there: file 24 of 4,265 by round 111, ftp 80 of 880, sftp 7. Over ftps they
-kept growing: 79 never taken of 400 by round 50, 114 of 880 by round 111,
-MC1 taking the rest once each. No Linux run since 2026-11-25 holds a drop
-box to compare. Not looked into: whether the node took them after the grace,
-a slow ftps listing or handshake on the Mac, or never, which the node's audit
-of the ftps Receive Location's arrivals tells. Needed: that answer, and the
-same run on Linux.
-
 ## 286. An archive presents no identity a node hands it
 
 **At GA:** required. A BizTalk user's tracking database and a Mule user's
@@ -5538,6 +5473,33 @@ asked which, said *Do it*); both ends measured by the speed round's tests
 
 Size: medium, two days after 330.
 
+## 332. RoundTrip's rounds over one in-process bus take each other's frames
+
+**At GA:** after GA. The fault is the System Test's own, in its loopbacks;
+no Location on a real line or bus shares its medium with a round of
+another.
+
+Found 2026-12-06 looking for what is left of problem 273 on the Mac, where
+serial's sends said *sent, but what was taken back differs*. Linux says the
+same: a roll of RoundTrip at brutal on the Linux test computer, one node of
+every role but storage, gave that fault on 19 of serial's send leaves, and
+on zigbee's, CAN's, M-Bus's, HART's and their wireless kinds', EtherCAT's,
+PROFINET's, IO-Link's and Thread's leaves, 109 leaves in one run and 84 in
+another. Each of
+those technologies' `loopback()` stands one medium for every round, a
+line, a radio, a bus session or a device (`serial/src/lib.rs`, an
+in-memory `Wire`; `zigbee`, a `LoopbackRadio`; `can-bus`, a `Session`), and
+the relay drives a round's pairs from `stress.workers()` threads at once
+(`relay.rs`), so two rounds over one technology write to one medium and each
+reads whichever frame comes first. `exchange.rs` says an adapter *holds a
+directory or nothing, never a live socket*; these hold a live medium. The
+socket technologies bind a far end of their own each round and do not meet
+it. Needed: each round on a medium of its own, or the rounds over one
+medium taken in turn, as one master takes a real line; the faults the roll
+injects then the only ones these leaves show. The macOS test computer's
+roll of the same day, 424 rounds, said the same over the same technologies
+(problem 273).
+
 # Suggested order
 
 Rewritten 2026-12-03 (the owner, 2026-12-03: *For the rest do as you
@@ -5596,8 +5558,6 @@ C. A node runs          26   A provider other than core cannot plug in
                         278  Which transports protect their wire and
                              present who they are: 51 of 86 lack some of
                              their standard's
-                        285  On the Mac, files dropped into the ftps
-                             drop box are never taken
                         286  An archive presents no identity a node hands
                              it
                         292  An NTLM logon names no workstation, no
@@ -5644,7 +5604,8 @@ the sender's modification times, so cargo builds stale. Recorded
 2026-12-05: 293, a file an SFTP or FTP send could not remove stays where no
 Receive Location of its node lists; 294, an SFTP or FTP Send Location cannot
 write in a folder of its own; 296, a syslog Receive Location addressed
-`syslog+tcp://` listens over UDP.
+`syslog+tcp://` listens over UDP. Recorded 2026-12-06: 332, RoundTrip's
+rounds over one in-process bus take each other's frames.
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
@@ -7999,3 +7960,143 @@ before the one at the ceiling, and failed; run alone, the module passed.
 The test assumes the order two arrivals are recorded in. Needed: the test
 waits for what it asserts, or the order is the runtime's to promise and is
 held.
+
+## 220. macOS's own git is below the estate's floor — **Resolved**
+
+*Resolved 2026-12-06:* a test computer's probe refuses a git below the floor
+in words, and `prerequisite.toml` installs git on macOS with no
+administrator (ADR-0028, amendment 2026-12-06). The probe is sent git's
+floor from `prerequisite.toml` and holds the first git on the path of the
+account ssh logs in to to it by the floor's one rule, `Test-XmipFloor`:
+*REFUSED. Darwin here runs git version 2.39.5, below git 2.56, the
+estate's floor; a test computer runs git at its floor, first on the path of
+the account ssh logs in to. Install-XmipPrerequisite there says how*, exit
+code 6. On macOS `Install-XmipPrerequisite` prints, in place of
+Homebrew, the command that builds kernel.org's 2.56.1, its SHA-256 checked,
+under `~/.local` with the command-line tools and puts `~/.local/bin` first
+on every shell's path, the steps the macOS test computer's own git was
+built by. Held by `test/TestComputer.Test.ps1`. On the macOS test computer
+the same day, its probe passing its own git, `test/TestComputer.Test.ps1`,
+`test/Invoke-XmipGit.Test.ps1` and `test/Publish-XmipChange.Test.ps1`
+passed, none failing. The Linux test computer's
+git, Ubuntu 24.04's own 2.43.0, was below the floor too: it has 2.56.1 for
+its account the same way, under `~/.local` with no administrator, linked
+against Ubuntu's own zlib and libcurl, their headers taken from Ubuntu's
+archive by `apt-get download`. `Install-XmipPrerequisite` on Ubuntu 24.04
+still installs the distribution's git, below the floor; an administrator
+adds the git-core PPA, or the account builds its own as here.
+
+Found 2026-11-27 running Core.Estate on a macOS 15 test computer (ADR-0028,
+amendment 2026-11-27): its git is Apple's, 2.39.5 of the Xcode command-line
+tools, where `prerequisite.toml` sets 2.56 and the estate needs 2.41's
+`for-each-ref --format=%(ahead-behind:HEAD)`, which `Get-XmipStatus` counts
+commits ahead and behind with. Five tests fail there on it, one of
+`test/Invoke-XmipGit.Test.ps1` and four of `test/Publish-XmipChange.Test.ps1`,
+each with git's *fatal: unknown field name: ahead-behind:HEAD*.
+`prerequisite.toml` installs git on macOS through Homebrew, which that
+computer has not, and which an administrator installs. Needed: a git at the
+floor on a macOS test computer, for its account alone, or the probe refusing
+a git below it.
+
+2026-12-03: XMIP-MAC01 has git 2.56.1 for its account, built from
+kernel.org's release under `~/.local` and first on its `PATH`, its digest
+checked against kernel.org's list, with no administrator (the device-local
+`install-user-git.sh` beside its other scripts). Left: `prerequisite.toml`
+still installs git on macOS through Homebrew alone, and the probe does not
+refuse a git below the floor.
+
+## 221. The deployment's tests fail on macOS before what they test — **Resolved**
+
+*Resolved 2026-12-06:* the tests that run a deployment are given the
+environment's own hypervisor. `Invoke-Deploy`, through which msdsc's tests
+run, and the two tests that refuse a second run of the environment mock
+`Get-XmipDeployHypervisor` with the hypervisor `New-XmipTestEnvironment`
+gives the environment, so a run on a host that makes no virtual machine,
+macOS among them, reaches the lock and the steps they test. The command is
+unchanged: a macOS host is refused in words (ADR-0015, amendment
+2026-11-25), which `test/DeployHost.Test.ps1` holds. On the macOS test
+computer the same day `test/DeployEnvironment.Test.ps1` and
+`test/DeployHost.Test.ps1` passed, none failing.
+
+Found 2026-11-27 running Core.Estate on a macOS 15 test computer: five tests
+of `test/DeployEnvironment.Test.ps1` — a second run of the environment
+refused, twice, and three of msdsc's — reach `Get-XmipDeployHypervisor`,
+which refuses a host making no virtual machine Xmip deploys, as macOS makes
+none (ADR-0015, amendment 2026-11-25), before the lock and the steps they
+test. Needed: those tests given a host's hypervisor, or said SKIPPED where
+the host makes none.
+
+## 285. On the Mac, files dropped into the ftps drop box are never taken — **Resolved**
+
+*Resolved 2026-12-06:* the files were taken, late, and the fault was the
+roll's, not a Receive Location's (ADR-0028, amendment 2026-12-06). A
+receiving node of the roll read every Party's directories once a round,
+after its round trip, FTP and FTPS every second round, and a file is taken
+at the second listing that finds it, so on a test computer of four
+processors a burst waited past its ten seconds; the roll judged each file
+at its grace and cleared its records, so a signature written later was
+judged by nothing and its file said never taken. The signatures left
+behind matched the never-taken counts on the macOS test computer, and the
+same roll on the Linux test computer left 311 behind by its 121st round. A
+receiving node now reads each Party's directory over each protocol on a
+thread of its own at a node's pace (`drop_box/taker.rs`, `schedule::pace`),
+and a file is judged by when it was signed: in time, late and how late, or,
+a minute after its drop, never. Rolled on the Linux test computer for 197
+rounds: 12,480 files, each taken once within its grace, the slowest 2.2
+seconds after its drop. Rolled on the macOS test computer as on 2026-12-04
+for 424 rounds: 26,979 files, 3,379 of them over FTPS, each taken once
+within its grace, the slowest 2.6 seconds after its drop.
+
+Found 2026-12-04 on XMIP-MAC01, one node of every role but storage rolling
+RoundTrip at brutal (problem 273's run) for 127 rounds. The roll judges each
+file a Party drops into the drop box the receiving nodes share: taken by
+exactly one node within its grace (`drop_box/judged.rs`). Over file, ftp
+and sftp, files of the first bursts were never taken and the counts stopped
+there: file 24 of 4,265 by round 111, ftp 80 of 880, sftp 7. Over ftps they
+kept growing: 79 never taken of 400 by round 50, 114 of 880 by round 111,
+MC1 taking the rest once each. No Linux run since 2026-11-25 holds a drop
+box to compare. Not looked into: whether the node took them after the grace,
+a slow ftps listing or handshake on the Mac, or never, which the node's audit
+of the ftps Receive Location's arrivals tells. Needed: that answer, and the
+same run on Linux.
+
+## 273. RoundTrip on the Mac's one node faults every leaf on a contract — **Resolved**
+
+*Resolved 2026-12-06:* nothing left of it is macOS's. With this round's
+sources the Mac's one node of every role but storage rolled RoundTrip at
+brutal for 424 rounds, from a shell that waited on the roll (problem 225):
+every unix-socket send and receive was fine, and the drop box took every
+file once within its grace over every protocol (problem 285). The leaves
+that were not fine said the faults the roll injects, contract, transport,
+addressing and identity faults, or what the Linux test computer's roll of
+the same day said over the same technologies: *sent, but what was taken
+back differs* and answers out of turn over serial, CANopen, EtherCAT,
+M-Bus, Bluetooth and other loopbacks, where rounds over one in-process
+medium take each other's frames (problem 332). The keychain's
+and the key home's internal tests ran on the Mac in the same round
+(problem 226).
+
+Found 2026-11-27 running one node with all roles on XMIP-MAC01 by hand,
+recorded 2026-12-03: after one round every RoundTrip leaf was done with a
+contract fault there, where the same scenarios pass on Linux and Windows. Not
+investigated. The Mac has not run a check since that day: 1269b455,
+e03837fe and this round landed verified on pluto alone. Needed: the fault's
+cause found, and a check on the Mac in a landing's round.
+
+Narrowed 2026-12-03: not every leaf faulted. The line read so was the
+worst leaf's, an injected fault; what failed every time was the unix-socket
+technology's receive, 20 of 20 leaves, each `setting the read timeout:
+Invalid argument`. Its sender writes and closes before the accept, and
+macOS refuses every option on a socket whose peer has gone (`EINVAL`, which
+POSIX allows for a socket shut down), where Linux and Windows set it. The
+one place a connection's reads are bounded, `transport::socket::settle`,
+takes that refusal as no failure where the system says the peer has hung
+up, for TCP and Unix domain sockets alike; held by its tests and
+unix-socket's, which bind on macOS now too: a test's name in their folder's
+label had made a socket's path longer than the 104 bytes macOS gives it.
+The Mac's one node then rolled 127 rounds of RoundTrip, started from a
+shell that waited on the roll (problem 225), and every unix-socket leaf
+was fine. What failed there beside the injected faults is not known to be
+macOS's: serial's sends, *what was taken back differs*, as on 2026-11-27,
+and the ftps drop box's files never taken, still growing at the end.
+Still needed: a check on the Mac in a landing's round.

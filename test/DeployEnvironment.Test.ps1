@@ -44,7 +44,11 @@
 
     What this host gives, and the machine list, are test/DeployHost.Test.ps1.
     The machines themselves are proved by running the command:
-    deploy/dsc/README.md.
+    deploy/dsc/README.md. A run here is given the environment's own
+    hypervisor rather than the host's, so what it tests is tested on every
+    system: macOS makes no virtual machine Xmip deploys, and until
+    2026-12-06 five of these tests were refused there before what they test
+    (ADR-0015, amendment 2026-11-25; open problem 221).
 
     Style: doc/governance/powershell-style.md
 #>
@@ -99,6 +103,8 @@ BeforeAll {
                 $script:Facts = $Environment.Facts
                 $script:Answer = $Answer
                 $script:Value = $Value
+                $script:Hypervisor = $Environment.Hypervisor
+                Mock Get-XmipDeployHypervisor { $script:Hypervisor }
                 Mock Get-XmipDeployRunFolder { [string] $TestDrive }
                 Mock Get-XmipDeployStateFolder { [string] $TestDrive }
                 Mock Get-XmipDeployHost { $script:Facts }
@@ -196,6 +202,8 @@ Describe 'The cluster file''s environment' {
                 param($Made)
                 $script:Called = [Collections.Generic.List[string]]::new()
                 $script:Facts = $Made.Facts
+                $script:Hypervisor = $Made.Hypervisor
+                Mock Get-XmipDeployHypervisor { $script:Hypervisor }
                 Mock Get-XmipDeployRunFolder { [string] $TestDrive }
                 Mock Get-XmipDeployStateFolder { [string] $TestDrive }
                 Mock Get-XmipDeployHost { $script:Facts }
@@ -711,6 +719,8 @@ Describe 'The private state' {
         InModuleScope Xmip -Parameters @{ Made = $made; Folder = $folder } {
             param($Made, $Folder)
             $script:Folder = $Folder
+            $script:Hypervisor = $Made.Hypervisor
+            Mock Get-XmipDeployHypervisor { $script:Hypervisor }
             Mock Get-XmipDeployRunFolder { $script:Folder }
             Mock Get-XmipDeployStateFolder { $script:Folder }
             Mock Test-XmipDeployElevated { $true }

@@ -43,6 +43,14 @@
 [string] $script:XmipTestComputerLack = ('REFUSED. {0} here lacks what a test computer ' +
     'needs: {1}. A test computer is Linux or macOS, with pwsh, rsync, tar and git.')
 
+# What a computer whose git is below the estate's floor, prerequisite.toml's
+# minimum, is told, {0} its system, {1} what its git says and {2} the floor:
+# macOS's own, Apple's 2.39.5, lacks what Get-XmipStatus asks of git (open
+# problem 220).
+[string] $script:XmipTestComputerOld = ('REFUSED. {0} here runs {1}, below git {2}, the ' +
+    'estate''s floor; a test computer runs git at its floor, first on the path of the ' +
+    'account ssh logs in to. Install-XmipPrerequisite there says how.')
+
 
 function Invoke-XmipTestComputerRemote {
     <#
@@ -56,7 +64,8 @@ function Invoke-XmipTestComputerRemote {
             account's home or whole; SlotFolder, where the slots' locks are,
             the home where it is not said; Slots; Work, the working area's
             name (Get-XmipEstateLayout); Given, for receive whole or
-            difference, for start and observe the pwsh command, encoded.
+            difference, for start and observe the pwsh command, encoded;
+            Floor, for probe, git's floor (prerequisite.toml).
     #>
     [CmdletBinding()]
     [OutputType([int])]
@@ -79,7 +88,7 @@ function Invoke-XmipTestComputerRemote {
 
     switch ($asked.Asked) {
         'probe' {
-            return Test-XmipTestComputerReady -Folder $folder
+            return Test-XmipTestComputerReady -Folder $folder -Floor ([string] $asked['Floor'])
         }
         'receive' {
             return Receive-XmipTestComputerEstate -Folder $folder -How $asked.Given
@@ -156,7 +165,7 @@ function Get-XmipTestComputerRemoteScript {
     [string[]] $text = @(
         foreach ($name in 'Lock-XmipFile', 'Invoke-XmipGit', 'Invoke-XmipTestComputerRemote',
             'Receive-XmipTestComputerEstate', 'Start-XmipTestComputerRun',
-            'Lock-XmipTestComputerRun', 'Wait-XmipBuildSlot') {
+            'Lock-XmipTestComputerRun', 'Wait-XmipBuildSlot', 'Test-XmipFloor') {
             [Management.Automation.Language.Ast] $root = (
                 Get-Command -Name $name -CommandType Function).ScriptBlock.Ast
 
@@ -176,25 +185,44 @@ function Test-XmipTestComputerReady {
     <#
         .SYNOPSIS
             The probe: refuses a computer lacking what a test computer
-            needs, naming it, and one whose copy a run holds; otherwise says
-            held where the mirror of an earlier send is there, else none.
+            needs, naming it, one whose git is below -Floor, in words, and
+            one whose copy a run holds; otherwise says held where the mirror
+            of an earlier send is there, else none.
+
+        .PARAMETER Floor
+            git's floor, as prerequisite.toml sets it; none is asked where
+            it is empty.
     #>
     [CmdletBinding()]
     [OutputType([int])]
     param(
         [Parameter(Mandatory)]
-        [string] $Folder
+        [string] $Folder,
+
+        [Parameter()]
+        [AllowEmptyString()]
+        [string] $Floor = ''
     )
 
     [string[]] $missing = @('rsync', 'tar', 'git' | Where-Object {
             $null -eq (Get-Command -Name $_ -CommandType Application -ErrorAction Ignore)
         })
+    # Linux or Darwin, as uname -s says it in the ssh command's words.
+    [string] $system = [Runtime.InteropServices.RuntimeInformation]::OSDescription.Split(' ')[0]
 
     if ($missing.Count -gt 0) {
-        # Linux or Darwin, as uname -s says it in the ssh command's words.
-        [string] $system = [Runtime.InteropServices.RuntimeInformation]::OSDescription.Split(' ')[0]
         [string] $lacking = $script:XmipTestComputerLack -f $system, ($missing -join ', ')
         Write-XmipTestComputerLine -Stream Error -Text $lacking
+
+        return $script:XmipTestComputerLacking
+    }
+
+    # The floor's one rule, Install-XmipPrerequisite's (Test-XmipFloor).
+    [string] $git = Test-XmipCommand -Probe 'git --version'
+
+    if (-not (Test-XmipFloor -Name 'git' -Found $git -Minimum $Floor)) {
+        Write-XmipTestComputerLine -Stream Error -Text ($script:XmipTestComputerOld -f $system,
+            $git, $Floor)
 
         return $script:XmipTestComputerLacking
     }

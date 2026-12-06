@@ -2220,6 +2220,9 @@ dependency = ["xmip-core-library-codec"]
       "xmip-core-route",
       "xmip-core-route-content",
       "xmip-core-runtime",
+      # How a receiving node rests between two reads of the drop box, the
+      # rule a node's own Receive Location takes (`drop_box/taker.rs`).
+      "xmip-core-schedule",
       "xmip-core-secret",
       "xmip-core-secret-dpapi",
       "xmip-core-secret-file",

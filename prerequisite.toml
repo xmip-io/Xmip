@@ -78,8 +78,14 @@ minimum = "2.56"
 [prerequisite.git.windows]
 winget = "Git.Git"
 
+# macOS's own git, Apple's of the command-line tools (2.39.5 in macOS 15), is
+# below the floor, and Homebrew is installed by an administrator. So git's own
+# release is built for the account alone, under ~/.local, with the
+# command-line tools' compiler and make, and put first on the path of every
+# shell, an ssh command's included (open problem 220). The release and its
+# SHA-256 are kernel.org's (sha256sums.asc), raised with the floor.
 [prerequisite.git.macos]
-brew = "git"
+command = "mkdir -p ~/.local/src && cd ~/.local/src && curl -fsSLO https://mirrors.edge.kernel.org/pub/software/scm/git/git-2.56.1.tar.xz && echo 'f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f  git-2.56.1.tar.xz' | shasum -a 256 -c && tar -xf git-2.56.1.tar.xz && make -C git-2.56.1 -j\"$(sysctl -n hw.ncpu)\" prefix=\"$HOME/.local\" NO_GETTEXT=YesPlease NO_TCLTK=YesPlease all && make -C git-2.56.1 prefix=\"$HOME/.local\" NO_GETTEXT=YesPlease NO_TCLTK=YesPlease install && (grep -qs '.local/bin' ~/.zshenv || echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshenv)"
 
 [prerequisite.git.linux]
 apt = "git"

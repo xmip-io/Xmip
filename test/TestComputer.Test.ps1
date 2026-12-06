@@ -371,6 +371,32 @@ Describe 'The estate travels as a difference' {
         $said.Err | Should -BeLike ('REFUSED. * here lacks what a test computer needs: ' +
             'rsync, tar, git. A test computer is Linux or macOS, with pwsh, rsync, tar and git.*')
     }
+
+    It 'refuses a git below the floor in words, and takes one at it' -Skip:($IsWindows -or
+        $null -eq (Get-Command -Name rsync -CommandType Application -ErrorAction Ignore)) {
+        # 2026-11-27: macOS's own git, Apple's 2.39.5, is below the estate's
+        # floor and lacks what Get-XmipStatus asks of git (open problem 220).
+        # A git of the test's own, first on the path, says what it is.
+        [string] $floor = Get-XmipTestFloor -Name 'git'
+        [string] $bin = Join-Path $TestDrive 'old-git'
+        [string] $git = Join-Path $bin 'git'
+        New-Item -ItemType Directory -Path $bin -Force | Out-Null
+        Set-Content -LiteralPath $git -Value "#!/bin/sh`necho 'git version 2.39.5'"
+        [IO.File]::SetUnixFileMode($git, [IO.UnixFileMode] 'UserRead, UserWrite, UserExecute')
+        [hashtable] $asked = @{
+            Asked = 'probe'; Folder = (Join-Path $TestDrive 'old'); Slots = 2
+            Work  = '.local-work'; Given = ''; Floor = $floor
+        }
+        [hashtable] $path = @{ PATH = $bin + [IO.Path]::PathSeparator + $env:PATH }
+        $said = & $script:Remote -Asked $asked -Environment $path
+
+        $said.Code | Should -Be (InModuleScope Xmip { $script:XmipTestComputerLacking })
+        $said.Err | Should -BeLike ("REFUSED. * here runs git version 2.39.5, below git $floor, " +
+            'the estate''s floor; *')
+
+        Set-Content -LiteralPath $git -Value "#!/bin/sh`necho 'git version $floor.0'"
+        (& $script:Remote -Asked $asked -Environment $path).Out.Trim() | Should -Be 'none'
+    }
 }
 
 Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
@@ -586,6 +612,24 @@ Describe 'What crosses to the computer and back' {
                     $all -match "$pwsh /dev/null$" -and $all -notmatch 'EncodedCommand' -and
                     ($told -join ' ') -eq 'observe xmip-test 2 .local-work Zm9v'
             }
+        }
+    }
+
+    It 'asks a probe for git at the floor prerequisite.toml sets' {
+        [string] $floor = Get-XmipTestFloor -Name 'git'
+
+        InModuleScope Xmip -Parameters @{ Computer = $script:Computer; Floor = $floor } {
+            param($Computer, $Floor)
+
+            # ssh answers what it was given, so what the probe asked is read.
+            Mock ssh { $args -join ' ' }
+            [string] $line = (Invoke-XmipTestComputerShell -Computer $Computer -Asked probe).Out
+            [string] $asked = [regex]::Match($line, '-Encoded "([A-Za-z0-9+/=]+)"').Groups[1]
+            $given = [System.Management.Automation.PSSerializer]::Deserialize(
+                [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($asked)))
+
+            $given.Asked | Should -Be 'probe'
+            $given.Floor | Should -Be $Floor
         }
     }
 

@@ -550,7 +550,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 451105 lines of production
+Where each repository mounts and what it holds: 451339 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -732,10 +732,10 @@ hold no source to count.
 │   │   │   │   ├── mac                           86
 │   │   │   │   ├── contract                      68
 │   │   │   │   └── ssh-key                       63
-│   │   │   ├── secret                          1303
+│   │   │   ├── secret                          1320
 │   │   │   │   ├── dpapi                        238
 │   │   │   │   ├── file                         114
-│   │   │   │   ├── keychain                      77
+│   │   │   │   ├── keychain                      95
 │   │   │   │       declared, not built 5
 │   │   │   │       aws-kms  azure-key-vault  keyring  pkcs11  vault
 │   │   │   ├── contract                         987
@@ -885,7 +885,7 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            56597
+│       ├── runtime                            56628
 │       ├── persist                            26448
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
@@ -895,7 +895,7 @@ hold no source to count.
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        19506
+        ├── system-test                        19674
         └── module                                83
 ```
 

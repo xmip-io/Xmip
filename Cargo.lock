@@ -7846,6 +7846,7 @@ dependencies = [
  "xmip-core-route",
  "xmip-core-route-content",
  "xmip-core-runtime",
+ "xmip-core-schedule",
  "xmip-core-secret",
  "xmip-core-secret-dpapi",
  "xmip-core-secret-file",
