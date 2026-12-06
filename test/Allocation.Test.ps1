@@ -337,3 +337,82 @@ Describe 'ADR-0020: six architecture documents' {
         }
     }
 }
+
+Describe 'Distribute commits in the repository it added to' {
+    BeforeAll {
+        # git's settings for these tests alone, given back after.
+        [hashtable] $script:GitSetting = @{
+            GIT_CONFIG_COUNT   = '2'
+            GIT_CONFIG_KEY_0   = 'user.name'
+            GIT_CONFIG_VALUE_0 = 'Xmip test'
+            GIT_CONFIG_KEY_1   = 'user.email'
+            GIT_CONFIG_VALUE_1 = 'test@example.invalid'
+        }
+        [hashtable] $script:GitBefore = @{}
+
+        foreach ($name in $script:GitSetting.Keys) {
+            $script:GitBefore[$name] = [Environment]::GetEnvironmentVariable($name)
+            [Environment]::SetEnvironmentVariable($name, $script:GitSetting[$name])
+        }
+    }
+
+    AfterAll {
+        foreach ($name in $script:GitBefore.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $script:GitBefore[$name])
+        }
+    }
+
+    It 'commits a moved file in the module it is mounted at, with or without a path' {
+        # The estate code review, 2026-12-06: the file was added in the
+        # module's mount and the commit made in <Destination>/<name>, where
+        # nothing was added; and a [[move]] naming no path added '', which git
+        # refuses.
+        [string] $source = Join-Path -Path $TestDrive -ChildPath 'distribute/source'
+        [string] $module = Join-Path -Path $source -ChildPath 'module/x'
+        [string] $elsewhere = Join-Path -Path $TestDrive -ChildPath 'distribute/elsewhere'
+        $null = New-Item -ItemType Directory -Path "$source/doc", $module, $elsewhere -Force
+
+        Set-Content -LiteralPath "$source/doc/a.md" -Value 'a'
+        Set-Content -LiteralPath "$source/doc/b.md" -Value 'b'
+        Set-Content -LiteralPath "$source/.gitmodules" -Value @(
+            '[submodule "module/x"]'
+            '    path = module/x'
+            '    url = https://example.invalid/xmip-x.git'
+        )
+        Set-Content -LiteralPath "$module/README.md" -Value 'x'
+        [string] $allocation = Join-Path -Path $TestDrive -ChildPath 'distribute/allocation.toml'
+        Set-Content -LiteralPath $allocation -Value @(
+            '[[move]]'
+            'from = "doc/a.md"'
+            'to = "xmip-x"'
+            'path = "doc/a.md"'
+            ''
+            '[[move]]'
+            'from = "doc/b.md"'
+            'to = "xmip-x"'
+        )
+
+        foreach ($repository in $source, $module) {
+            $null = & git -C $repository init --quiet --initial-branch main
+            $null = & git -C $repository add -- ':(exclude)module'
+            $null = & git -C $repository commit --quiet -m 'one'
+        }
+
+        [hashtable] $given = @{
+            Allocation = $allocation; Source = $source; Destination = $elsewhere
+        }
+        [object[]] $results = @(
+            InModuleScope Xmip -Parameters @{ Given = $given } {
+                param([hashtable] $Given)
+
+                Invoke-XmipDistribution @Given 6>$null
+            }
+        )
+
+        @($results | ForEach-Object -MemberName outcome) | Should -Be @('moved', 'moved')
+        @(& git -C $module log --format=%s) |
+            Should -Be @('Adopt the files this repository owns, per Xmip allocation.toml', 'one')
+        @(& git -C $module ls-files) | Should -Be @('README.md', 'b.md', 'doc/a.md')
+        @(Get-ChildItem -LiteralPath $elsewhere -Force).Count | Should -Be 0
+    }
+}
