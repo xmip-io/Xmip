@@ -918,4 +918,9 @@ was pushed and pinned; a pin moving back was refused under `-Pin` and the
 landing, then pinned by `-Rewind`, which refused a name it did not know;
 `-Pin` committed a gitlink and left a root edit; `-Pin` refused a commit
 origin lacked; a side branch, a missing module and a local `main` holding
-a commit were refused, nothing pushed and `main` kept.
+a commit were refused, nothing pushed and `main` kept. It ran again the
+same day on Windows, the same nine cases, git and PowerShell alone: the
+audit builds the operator module and the runtime's library where a clone
+has none, so dotnet was left off the path and the audit warned and went
+on, as it does wherever it cannot be reached. The same seventeen checks
+held.
