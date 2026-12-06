@@ -35,6 +35,11 @@ function Publish-XmipUnpushed {
             whatever branch it was on, and -Pin pushed it too; -Pin now pins
             only what origin has (the estate code review, 2026-12-06).
 
+            A module that holds modules is pushed after them, since git
+            refuses to push a commit that pins a nested commit origin lacks:
+            the first landing with the reviewed tool, 2026-12-06, pushed
+            archive before its eight nested modules and stopped.
+
         .PARAMETER RepositoryRoot
             The Xmip working tree.
 
@@ -52,7 +57,12 @@ function Publish-XmipUnpushed {
         [string[]] $Module
     )
 
-    foreach ($name in $Module) {
+    # A nested module's path is longer than the path of the module holding it.
+    [string[]] $deepestFirst = @($Module | Sort-Object -Property @{
+            Expression = { ($_ -split '/').Count }; Descending = $true
+        } -Stable)
+
+    foreach ($name in $deepestFirst) {
         [string] $path = Join-Path -Path $RepositoryRoot -ChildPath $name
 
         Write-Host "   pushing $name, committed and not on origin..." -ForegroundColor DarkGray

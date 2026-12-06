@@ -1038,6 +1038,29 @@ Describe 'A module the estate is about to pin is on origin first' {
         $push | Should -Not -BeNullOrEmpty -Because 'the push runs through Push-XmipMain'
     }
 
+    It 'pushes a nested module before the module that holds it' {
+        # 2026-12-06: the first landing with the reviewed tool pushed archive
+        # before its eight nested modules, and git refused the push.
+        Mock -ModuleName Xmip Switch-XmipMain { }
+        Mock -ModuleName Xmip Push-XmipMain { }
+
+        [string[]] $pushed = & (Get-Module Xmip) {
+            param($Root)
+
+            Publish-XmipUnpushed -RepositoryRoot $Root -Module @(
+                'module/foundation/abi'
+                'module/core/operation/archive'
+                'module/core/operation/archive/aws-s3'
+            ) 6>$null
+        } $TestDrive
+
+        $pushed | Should -Be @(
+            'module/core/operation/archive/aws-s3'
+            'module/core/operation/archive'
+            'module/foundation/abi'
+        )
+    }
+
     It 'completes a commit rather than making one' {
         # It completes a commit the operator already made. Making one here
         # would land untested work under a message nobody wrote.
