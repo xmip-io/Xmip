@@ -271,3 +271,95 @@ Describe 'Stop-XmipTest stops a build' {
         }
     }
 }
+
+Describe 'What the tooling starts in the background writes its own files' {
+    It 'goes on writing its log once the pwsh that started it has ended' {
+        # Open problem 225: off Windows, Start-Process handed a redirected
+        # process pipes its starter copied into the files, so a roll that
+        # outlived its build's pwsh failed its first line after it and died
+        # of it, its log empty (macOS 2026-11-27, Linux 2026-12-06). The
+        # starter here starts a pwsh that waits for the starter to end,
+        # then says one line.
+        [string] $log = Join-Path -Path $TestDrive -ChildPath 'outliving.log'
+        [string] $shell = [Environment]::ProcessPath
+        [hashtable] $given = @{
+            Text = @(
+                (Join-Path -Path $script:Root -ChildPath 'Xmip/Xmip.psd1'), $shell, $log,
+                [IO.Path]::ChangeExtension($log, '.err')
+            )
+        }
+        [string[]] $literal = InModuleScope Xmip -Parameters $given {
+            param([string[]] $Text)
+
+            $Text | ForEach-Object -Process { ConvertTo-XmipLiteral -Text $_ }
+        }
+        [string] $template = @'
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+Import-Module -Name {0}
+[hashtable] $launch = @{{
+    FilePath               = {1}
+    ArgumentList           = @('-NoProfile', '-NonInteractive', '-Command',
+        "Wait-Process -Id $PID -ErrorAction Ignore; 'after its starter'")
+    RedirectStandardOutput = {2}
+    RedirectStandardError  = {3}
+    PassThru               = $true
+}}
+$started = & (Get-Module -Name Xmip) {{
+    param([hashtable] $Launch) Start-XmipHiddenProcess -Launch $Launch
+}} $launch
+$started.Id
+'@
+        [string] $starter = $template -f $literal
+        [string] $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($starter))
+        [string[]] $said = @(& $shell -NoProfile -NonInteractive -EncodedCommand $encoded)
+        $LASTEXITCODE | Should -Be 0 -Because ($said -join [Environment]::NewLine)
+        [int] $id = $said[-1]
+
+        try {
+            Wait-Process -Id $id -Timeout 30 -ErrorAction Ignore
+            Get-Content -LiteralPath $log | Should -Be 'after its starter'
+        }
+        finally {
+            Get-Process -Id $id -ErrorAction Ignore | ForEach-Object -Process { $_.Kill() }
+        }
+    }
+
+    It 'reads a launch as Start-Process does, every argument whole' {
+        InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
+            param([string] $Area)
+
+            $env:XMIP_TEST_LAUNCH_TAKEN = 'set'
+            Push-Location -LiteralPath $Area
+
+            try {
+                [hashtable] $environment = @{
+                    XMIP_TEST_LAUNCH_GIVEN = 'given'; XMIP_TEST_LAUNCH_TAKEN = $null
+                }
+                [hashtable] $launch = @{
+                    FilePath     = 'program'
+                    ArgumentList = @('-Command', 'two words')
+                    Environment  = $environment
+                }
+                [Diagnostics.ProcessStartInfo] $start = New-XmipProcessStart -Launch $launch
+
+                $start.FileName | Should -Be (Join-Path -Path $Area -ChildPath 'program')
+                $start.WorkingDirectory | Should -Be (Get-Location).ProviderPath
+                @($start.ArgumentList) | Should -Be @('-Command', 'two words')
+                $start.Environment['XMIP_TEST_LAUNCH_GIVEN'] | Should -Be 'given'
+                $start.Environment.ContainsKey('XMIP_TEST_LAUNCH_TAKEN') | Should -BeFalse
+            }
+            finally {
+                Pop-Location
+                Remove-Item -Path 'Env:XMIP_TEST_LAUNCH_TAKEN' -ErrorAction Ignore
+            }
+        }
+    }
+
+    It 'refuses a launch naming what it cannot give a process on every system' {
+        InModuleScope Xmip {
+            { Start-XmipHiddenProcess -Launch @{ FilePath = 'program'; Wait = $true } } |
+                Should -Throw -ExpectedMessage '*REFUSED*never Wait*'
+        }
+    }
+}
