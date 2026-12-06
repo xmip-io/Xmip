@@ -5512,6 +5512,31 @@ random bits for identifiers. Open: those identifiers' calls, the processor clock
 claim's four directory changes, the 14 writes of a 100 KB file, and the
 payload's copies.
 
+*Narrowed 2026-12-06, the cost of a byte*: what makes a byte dear is not
+the payload's copies but RocksDB's checksums. RocksDB checksums what it
+writes and reads with CRC32C, and compiled for cargo's x86-64 baseline it
+computes each in software, 26.5% of the node's sampled processor time
+through 1,000 files of 100 KB side by side, on the same laptop and node
+with Storage in memory. Compiled with the processor's CRC32C, a 100 KB
+file cost 1.40 ms of processor time against 1.53 to 1.56, 3,721 to 3,810
+files a second against 2,727 to 2,796, the checksum 0.5% of the time; but
+RocksDB chooses the instructions as it is compiled, not as it runs, so
+that build runs on no x86-64 processor without them: open problem 336.
+
+The payload's copies, profiled with the C library's frames kept on the
+build checksumming in the processor, are a small share: Xmip's own copies
+of a 100 KB file (`StreamChunk`'s bytes, the seal's copy of its plaintext,
+a chunk read back with `to_vec`, the Ledger's read growing its buffer)
+some 3% of the sampled processor time, allocations and frees, RocksDB's
+among them, some 7%, and RocksDB's own copy into its memory table 5%, of
+its 16% inserting there. A payload held to one buffer along its path, read
+into the place its sealed record keeps it and sealed there, would spare at
+most some 3 to 5% of a 100 KB file's processor time and less of a 1 KB
+file's, and reaches across the runtime, persist and secret. Open: that
+buffer, measured against this bound before it is built; the identifiers'
+`getrandom` calls, the processor clocks, a claim's four directory changes
+and the 14 writes of a 100 KB file.
+
 Size: large, about four days with 329.
 
 ## 332. A Message kept in its sequence asks Xmip Storage more than one side by side
@@ -5606,6 +5631,36 @@ never looking every 50 ms; and the snapshot published when what it says
 changed, or at a pace a `[tuning]` key sets and `favor` may move.
 
 Size: small, half a day.
+
+## 336. RocksDB checksums in software on x86-64, and chooses no instruction as it runs
+
+**At GA:** after GA. RocksDB checksums what it writes and reads with
+CRC32C. Compiled for cargo's x86-64 baseline, as Xmip compiles it, it
+computes each in software: 26.5% of a node's sampled processor time
+through 1,000 files of 100 KB side by side (2026-12-06, one Linux laptop,
+the getting-started node with Storage in memory). Compiled with SSE 4.2
+and carry-less multiply, a 100 KB file cost 1.40 ms of processor time
+against 1.53 to 1.56, and the node took 3,721 to 3,810 such files a second
+against 2,727 to 2,796; a 1 KB file cost the same. But RocksDB chooses its
+checksum's instructions as it is compiled, never as it runs: `Choose_Extend`
+in `util/crc32c.cc` decides by `__SSE4_2__` and `__PCLMUL__`, and its
+HISTORY.md says so since 8.3.0 (PR #11419: *For x86, CPU features are no
+longer detected at runtime nor in build scripts*). Built that way, Xmip
+would run on no x86-64 processor without the two instructions; compiling
+`crc32c.cc` alone with them moves that floor into one file rather than
+lifting it, since with `__SSE4_2__` defined even its fallback uses the
+instruction. Whether Xmip requires them is the owner's question, asked
+2026-12-06.
+
+Needed: a choice as it runs, patched into `librocksdb-sys`'s copy of
+`util/crc32c.cc`: the hardware functions compiled for the two instructions
+by a target attribute (MSVC's intrinsics need none), and `Choose_Extend`
+asking the processor by CPUID. It is carried as a `[patch]` of the crate,
+offered to RocksDB upstream, and held by a test that a node compiled for
+the baseline checksums in the processor where it can.
+
+Size: medium, a day, and the patch carried at each RocksDB release until
+upstream takes it.
 
 # Suggested order
 
@@ -5715,7 +5770,8 @@ Receive Location of its node lists; 294, an SFTP or FTP Send Location cannot
 write in a folder of its own; 296, a syslog Receive Location addressed
 `syslog+tcp://` listens over UDP. Recorded 2026-12-06: 334, what a node
 favors moves none of `RocksDB`'s memory, and Pressure does not name it;
-335, an idle node spends 3.5 ms of processor time a second.
+335, an idle node spends 3.5 ms of processor time a second; 336, RocksDB
+checksums in software on x86-64, and chooses no instruction as it runs.
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
