@@ -1849,6 +1849,7 @@ Describe 'What a web host reads' {
             Mock -CommandName Start-Process -MockWith { [PSCustomObject]@{ Id = 1 } }
             Mock -CommandName Test-XmipOperationWebAnswering -MockWith { $false }
             Mock -CommandName Get-XmipTestStatus -MockWith { $rolling }
+            Mock -CommandName Build-XmipRuntimeLibrary -MockWith { '' }
 
             Start-XmipOperationWeb -WarningVariable said -WarningAction SilentlyContinue
             "$said" | Should -BeLike "*will not show the roll $Name*Get-XmipTestStatus |*"

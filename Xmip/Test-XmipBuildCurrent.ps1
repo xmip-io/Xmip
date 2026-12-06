@@ -11,26 +11,21 @@
     start, and a build with nothing to do still cost 14 to 34 seconds for the
     web host and 108 for the Desktop app at Idle (measured 2026-12-05, the
     owner's demo run: *That will not cut it on demo time*). A successful build
-    leaves a stamp in the project's obj folder naming the program it built,
-    dated when the build started, so a file changed while it built is newer
-    and builds again. The start is current when the program is there and no
-    input is newer than the stamp: every file of each project in the
-    project's ProjectReference closure, bin and obj aside, and every
-    Directory.Build.props, Directory.Build.targets, Directory.Packages.props,
-    global.json and NuGet.Config from each project's folder up to the estate
-    root.
+    leaves a stamp in the project's obj folder, dated when the build started,
+    naming the program it built and listing what it was built from. The start
+    is current when the program is there, no input is newer than the stamp, so
+    a file changed while it built builds again, and the inputs are the ones the
+    stamp lists, so a file removed or added since builds again too, whatever
+    its time says. The inputs are Get-XmipBuildInput's: the files of the
+    project's ProjectReference closure, the build settings above them, and
+    what the program ships that is built elsewhere, the runtime library first,
+    which a start has cargo bring up to date before it asks
+    (Build-XmipRuntimeLibrary -Fresh).
 
     Style: doc/governance/powershell-style.md
 #>
 
 Set-StrictMode -Version Latest
-
-# The files MSBuild and dotnet read from a project's folder and every folder
-# above it, which change a build without changing a project's own files.
-[string[]] $script:XmipBuildSettingName = @(
-    'Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props'
-    'global.json', 'NuGet.Config', 'nuget.config'
-)
 
 # The stamp's name in a project's obj folder.
 [string] $script:XmipBuildStampName = 'xmip.program'
@@ -39,17 +34,23 @@ Set-StrictMode -Version Latest
 function Test-XmipBuildCurrent {
     <#
         .SYNOPSIS
-            True when Output is there and no input of Project is newer than
-            it; false otherwise, Write-Verbose naming the first newer input.
+            True when Output is there, no input of Project is newer than it
+            and the inputs are the ones it lists; false otherwise,
+            Write-Verbose saying why.
 
         .PARAMETER Project
             The project's folder, or its .csproj.
 
         .PARAMETER Output
-            The file whose time is the build's: the stamp a build left.
+            The stamp a build left: its time is the build's, and its second
+            line lists what the build was built from (Get-XmipBuildListing).
 
         .PARAMETER Root
             The estate's root, where the walk up for build settings stops.
+
+        .PARAMETER Shipped
+            The files the program ships that are built elsewhere, the runtime
+            library among them.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
@@ -61,7 +62,11 @@ function Test-XmipBuildCurrent {
         [string] $Output,
 
         [Parameter()]
-        [string] $Root = (Get-XmipRepositoryRoot)
+        [string] $Root = (Get-XmipRepositoryRoot),
+
+        [Parameter()]
+        [AllowEmptyCollection()]
+        [string[]] $Shipped = @()
     )
 
     if (-not (Test-Path -LiteralPath $Output -PathType Leaf)) {
@@ -70,23 +75,20 @@ function Test-XmipBuildCurrent {
     }
 
     [datetime] $built = [System.IO.File]::GetLastWriteTimeUtc($Output)
-    [string[]] $folders = @(Get-XmipProjectClosure -Project $Project)
-    [string[]] $settings = @(Get-XmipBuildSetting -Folder $folders -Root $Root)
+    [string[]] $inputs = @(Get-XmipBuildInput -Project $Project -Root $Root -Shipped $Shipped)
 
-    foreach ($setting in $settings) {
-        if ([System.IO.File]::GetLastWriteTimeUtc($setting) -gt $built) {
-            Write-Verbose "not current: $setting is newer than $Output"
+    foreach ($path in $inputs) {
+        if ([System.IO.File]::GetLastWriteTimeUtc($path) -gt $built) {
+            Write-Verbose "not current: $path is newer than $Output"
             return $false
         }
     }
 
-    foreach ($folder in $folders) {
-        [string] $newer = Find-XmipNewerFile -Folder $folder -Since $built
+    [string[]] $stamped = @(Get-Content -LiteralPath $Output -TotalCount 2)
 
-        if (-not [string]::IsNullOrEmpty($newer)) {
-            Write-Verbose "not current: $newer is newer than $Output"
-            return $false
-        }
+    if ($stamped.Count -lt 2 -or $stamped[1] -ne (Get-XmipBuildListing -File $inputs)) {
+        Write-Verbose "not current: a file was removed or added since $Output was written"
+        return $false
     }
 
     return $true
@@ -101,12 +103,26 @@ function Get-XmipCurrentBuild {
 
         .PARAMETER Project
             The project's folder.
+
+        .PARAMETER Root
+            The estate's root, where the walk up for build settings stops.
+
+        .PARAMETER Shipped
+            The files the program ships that are built elsewhere, the runtime
+            library among them.
     #>
     [CmdletBinding()]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
-        [string] $Project
+        [string] $Project,
+
+        [Parameter()]
+        [string] $Root = (Get-XmipRepositoryRoot),
+
+        [Parameter()]
+        [AllowEmptyCollection()]
+        [string[]] $Shipped = @()
     )
 
     [string] $stamp = Get-XmipBuildStampPath -Project $Project
@@ -124,7 +140,9 @@ function Get-XmipCurrentBuild {
         return ''
     }
 
-    if (-not (Test-XmipBuildCurrent -Project $Project -Output $stamp)) {
+    [hashtable] $asked = @{ Project = $Project; Output = $stamp; Root = $Root; Shipped = $Shipped }
+
+    if (-not (Test-XmipBuildCurrent @asked)) {
         return ''
     }
 
@@ -132,11 +150,39 @@ function Get-XmipCurrentBuild {
 }
 
 
+function Get-XmipBuildListing {
+    <#
+        .SYNOPSIS
+            What a build was built from, as the one line its stamp keeps: the
+            SHA-256 of its inputs' full paths, sorted, so a file removed or
+            added changes it.
+
+        .PARAMETER File
+            The build's inputs, Get-XmipBuildInput's.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [string[]] $File
+    )
+
+    [string[]] $sorted = [string[]]::new($File.Count)
+    $File.CopyTo($sorted, 0)
+    [System.Array]::Sort($sorted, [System.StringComparer]::Ordinal)
+    [byte[]] $text = [System.Text.Encoding]::UTF8.GetBytes(($sorted -join "`n"))
+
+    return [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($text))
+}
+
+
 function Set-XmipBuildStamp {
     <#
         .SYNOPSIS
             Leaves the stamp of a successful build in Project's obj folder:
-            the program it made, dated when the build started.
+            the program it made and the listing of what it was built from,
+            dated when the build started.
 
         .PARAMETER Project
             The project's folder.
@@ -146,6 +192,11 @@ function Set-XmipBuildStamp {
 
         .PARAMETER Started
             When the build started, in UTC.
+
+        .PARAMETER Listing
+            What the build was built from, taken before it started
+            (Get-XmipBuildListing), so a file removed while it built is seen
+            at the next start.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
@@ -157,7 +208,10 @@ function Set-XmipBuildStamp {
         [string] $Program,
 
         [Parameter(Mandatory)]
-        [datetime] $Started
+        [datetime] $Started,
+
+        [Parameter(Mandatory)]
+        [string] $Listing
     )
 
     [string] $stamp = Get-XmipBuildStampPath -Project $Project
@@ -167,7 +221,7 @@ function Set-XmipBuildStamp {
     }
 
     $null = New-Item -ItemType Directory -Path (Split-Path -Path $stamp -Parent) -Force
-    Set-Content -LiteralPath $stamp -Value $Program -NoNewline
+    Set-Content -LiteralPath $stamp -Value "$Program`n$Listing" -NoNewline
     [System.IO.File]::SetLastWriteTimeUtc($stamp, $Started)
 }
 
@@ -191,207 +245,4 @@ function Get-XmipBuildStampPath {
     [string] $folder = Get-XmipProjectFolder -Project $Project
 
     return Join-Path -Path $folder -ChildPath "obj/$script:XmipBuildStampName"
-}
-
-
-function Get-XmipProjectFolder {
-    <#
-        .SYNOPSIS
-            A project's folder, full, from the folder or its .csproj.
-
-        .PARAMETER Project
-            The project's folder, or its .csproj.
-    #>
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Project
-    )
-
-    [string] $full = [System.IO.Path]::GetFullPath($Project)
-
-    if (Test-Path -LiteralPath $full -PathType Leaf) {
-        return Split-Path -Path $full -Parent
-    }
-
-    return $full.TrimEnd([char[]] @('/', '\'))
-}
-
-
-function Get-XmipProjectClosure {
-    <#
-        .SYNOPSIS
-            The folders of Project and every project it references, directly
-            or through another, each once.
-
-        .PARAMETER Project
-            The project's folder, or its .csproj.
-    #>
-    [CmdletBinding()]
-    [OutputType([string[]])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Project
-    )
-
-    $seen = [System.Collections.Generic.HashSet[string]]::new(
-        [System.StringComparer]::OrdinalIgnoreCase)
-    $pending = [System.Collections.Generic.Stack[string]]::new()
-    $pending.Push((Get-XmipProjectFolder -Project $Project))
-
-    while ($pending.Count -gt 0) {
-        [string] $folder = $pending.Pop()
-
-        if (-not $seen.Add($folder)) {
-            continue
-        }
-
-        foreach ($referenced in @(Get-XmipProjectReference -Folder $folder)) {
-            $pending.Push($referenced)
-        }
-    }
-
-    return [string[]] @($seen)
-}
-
-
-function Get-XmipProjectReference {
-    <#
-        .SYNOPSIS
-            The folders of the projects each .csproj in Folder references by
-            ProjectReference, full; none where the folder holds no project.
-
-        .PARAMETER Folder
-            A project's folder.
-    #>
-    [CmdletBinding()]
-    [OutputType([string[]])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Folder
-    )
-
-    [string[]] $found = @()
-
-    if (-not (Test-Path -LiteralPath $Folder -PathType Container)) {
-        return $found
-    }
-
-    foreach ($file in @(Get-ChildItem -LiteralPath $Folder -Filter '*.csproj' -File)) {
-        [xml] $document = Get-Content -LiteralPath $file.FullName -Raw
-        $references = $document.SelectNodes('//*[local-name()="ProjectReference"]')
-
-        foreach ($reference in @($references)) {
-            [string] $include = $reference.GetAttribute('Include').Replace('\', '/')
-            [string] $joined = Join-Path -Path $Folder -ChildPath $include
-            $found += Get-XmipProjectFolder -Project ([System.IO.Path]::GetFullPath($joined))
-        }
-    }
-
-    return $found
-}
-
-
-function Get-XmipBuildSetting {
-    <#
-        .SYNOPSIS
-            Every build settings file read by a project in Folder: each one
-            named in $script:XmipBuildSettingName in a folder or any folder
-            above it, up to Root where the folder is under it.
-
-        .PARAMETER Folder
-            The projects' folders.
-
-        .PARAMETER Root
-            The estate's root.
-    #>
-    [CmdletBinding()]
-    [OutputType([string[]])]
-    param(
-        [Parameter(Mandatory)]
-        [AllowEmptyCollection()]
-        [string[]] $Folder,
-
-        [Parameter(Mandatory)]
-        [string] $Root
-    )
-
-    $found = [System.Collections.Generic.HashSet[string]]::new(
-        [System.StringComparer]::OrdinalIgnoreCase)
-    [string] $top = [System.IO.Path]::GetFullPath($Root).TrimEnd([char[]] @('/', '\'))
-
-    foreach ($start in $Folder) {
-        [string] $here = $start
-
-        while (-not [string]::IsNullOrEmpty($here)) {
-            # By name, never by listing: a folder above may be a temp folder
-            # of thousands. Both spellings of NuGet's, for a case-sensitive
-            # file system; one file on Windows, kept once.
-            foreach ($name in $script:XmipBuildSettingName) {
-                [string] $candidate = Join-Path -Path $here -ChildPath $name
-
-                if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-                    $null = $found.Add((Get-Item -LiteralPath $candidate).FullName)
-                }
-            }
-
-            if ($here -eq $top) {
-                break
-            }
-
-            $here = Split-Path -Path $here -Parent
-        }
-    }
-
-    return [string[]] @($found)
-}
-
-
-function Find-XmipNewerFile {
-    <#
-        .SYNOPSIS
-            The first file under Folder written after Since, bin and obj
-            folders aside; empty where there is none.
-
-        .PARAMETER Folder
-            A project's folder.
-
-        .PARAMETER Since
-            The build's time, in UTC.
-    #>
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Folder,
-
-        [Parameter(Mandatory)]
-        [datetime] $Since
-    )
-
-    if (-not (Test-Path -LiteralPath $Folder -PathType Container)) {
-        return ''
-    }
-
-    $pending = [System.Collections.Generic.Stack[string]]::new()
-    $pending.Push($Folder)
-
-    while ($pending.Count -gt 0) {
-        [string] $here = $pending.Pop()
-
-        foreach ($file in [System.IO.Directory]::EnumerateFiles($here)) {
-            if ([System.IO.File]::GetLastWriteTimeUtc($file) -gt $Since) {
-                return $file
-            }
-        }
-
-        foreach ($child in [System.IO.Directory]::EnumerateDirectories($here)) {
-            if ([System.IO.Path]::GetFileName($child) -notin @('bin', 'obj')) {
-                $pending.Push($child)
-            }
-        }
-    }
-
-    return ''
 }

@@ -77,10 +77,11 @@ function Start-XmipOperationWeb {
             is named when it first publishes.
 
             It builds the web host first when anything it is built from
-            changed since its last build, and launches what is built, so the
-            host is the source as it is; a start with nothing changed builds
-            nothing (Test-XmipBuildCurrent), and -Desktop does the same for the
-            app. It binds to 127.0.0.1 by default rather than localhost,
+            changed since its last build, the runtime library it ships among
+            them, and launches what is built, so the host is the source as it
+            is; a start with nothing changed builds nothing
+            (Test-XmipBuildCurrent), and -Desktop does the same for the app.
+            It binds to 127.0.0.1 by default rather than localhost,
             because a browser that cached HSTS for localhost from another app
             silently forces https and the plain-http server then looks dead.
             Get-XmipOperationWeb lists what is running and Stop-XmipOperationWeb

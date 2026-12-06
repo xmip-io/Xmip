@@ -16,8 +16,12 @@ function Build-XmipOperationWeb {
             saw. Until 2026-12-05 it built on every start, and a build with
             nothing to do cost 14 to 34 seconds of the demo's start: now the
             last build's stamp says whether anything changed
-            (Test-XmipBuildCurrent). A project that is not there, or one that
-            does not build, is refused in words.
+            (Test-XmipBuildCurrent). The runtime library the host ships is
+            one of its inputs, built first where its Rust changed, cargo
+            deciding (Build-XmipRuntimeLibrary -Fresh), so a change to the
+            Rust alone builds the host again and its bin never keeps the old
+            library. A project that is not there, or one that does not build,
+            is refused in words.
 
         .PARAMETER Root
             The estate's root, which holds the web host's project.
@@ -42,13 +46,16 @@ function Build-XmipOperationWeb {
         throw "No web project at $project."
     }
 
-    [string] $current = Get-XmipCurrentBuild -Project $project
+    [string[]] $native = @(Build-XmipRuntimeLibrary -Root $Root -Fresh)
+    [hashtable] $asked = @{ Project = $project; Root = $Root; Shipped = $native }
+    [string] $current = Get-XmipCurrentBuild @asked
 
     if (Test-XmipSamePath -Left $current -Right $Program) {
         Write-Verbose "the web host is current, not built: $Program"
         return
     }
 
+    [string] $listing = Get-XmipBuildListing -File @(Get-XmipBuildInput @asked)
     [datetime] $started = [datetime]::UtcNow
     [string[]] $building = @('build', $project, '--verbosity', 'quiet', '--nologo')
     [pscustomobject] $built = Invoke-XmipTool -Tool dotnet -Argument $building -Output Keep
@@ -57,5 +64,6 @@ function Build-XmipOperationWeb {
         throw "REFUSED. The web host did not build:`n$($built.Said -join "`n")"
     }
 
-    Set-XmipBuildStamp -Project $project -Program $Program -Started $started -Confirm:$false
+    [hashtable] $stamp = @{ Project = $project; Program = $Program; Started = $started }
+    Set-XmipBuildStamp @stamp -Listing $listing -Confirm:$false
 }

@@ -86,7 +86,7 @@ function Start-XmipOperationDesktop {
     }
 
     $layout = Get-XmipSystemTestLayout
-    [string] $program = Build-XmipOperationDesktop -Project $layout.Desktop
+    [string] $program = Build-XmipOperationDesktop -Project $layout.Desktop -Root $layout.Root
     [string] $folder = Split-Path -Path $program -Parent
     [hashtable] $document = @{
         Source   = Join-Path -Path $layout.Desktop -ChildPath 'gui.toml'
@@ -145,25 +145,36 @@ function Build-XmipOperationDesktop {
             Core.Demo had no app to start). A build with nothing to do still
             cost 108 seconds at Idle (2026-12-05), so a successful build
             leaves its stamp naming the program, and the next start takes it
-            when nothing changed (Test-XmipBuildCurrent).
+            when nothing changed (Test-XmipBuildCurrent). The runtime library
+            the app ships is one of its inputs, built first where its Rust
+            changed, cargo deciding (Build-XmipRuntimeLibrary -Fresh).
 
         .PARAMETER Project
             The app's project folder.
+
+        .PARAMETER Root
+            The estate's root, where cargo builds the runtime library.
     #>
     [CmdletBinding()]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
-        [string] $Project
+        [string] $Project,
+
+        [Parameter(Mandatory)]
+        [string] $Root
     )
 
-    [string] $current = Get-XmipCurrentBuild -Project $Project
+    [string[]] $native = @(Build-XmipRuntimeLibrary -Root $Root -Fresh)
+    [hashtable] $asked = @{ Project = $Project; Root = $Root; Shipped = $native }
+    [string] $current = Get-XmipCurrentBuild @asked
 
     if (-not [string]::IsNullOrEmpty($current)) {
         Write-Verbose "the Desktop operations app is current, not built: $current"
         return $current
     }
 
+    [string] $listing = Get-XmipBuildListing -File @(Get-XmipBuildInput @asked)
     [datetime] $started = [datetime]::UtcNow
     [string[]] $building = @(
         'build', $Project, '-f', $script:XmipOperationDesktopFramework, '--nologo'
@@ -191,7 +202,8 @@ function Build-XmipOperationDesktop {
             "there ('$program'); it said: $($said -join ' | ')")
     }
 
-    Set-XmipBuildStamp -Project $Project -Program $program -Started $started -Confirm:$false
+    [hashtable] $stamp = @{ Project = $Project; Program = $program; Started = $started }
+    Set-XmipBuildStamp @stamp -Listing $listing -Confirm:$false
 
     return $program
 }

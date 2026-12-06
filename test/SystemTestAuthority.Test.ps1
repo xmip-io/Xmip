@@ -115,6 +115,7 @@ Describe 'A web host over a roll' {
             # project, or the next real start would take it for current.
             Mock -CommandName Get-XmipCurrentBuild -MockWith { '' }
             Mock -CommandName Set-XmipBuildStamp -MockWith { }
+            Mock -CommandName Build-XmipRuntimeLibrary -MockWith { 'kept/xmip_core_operate.dll' }
             Mock -CommandName Test-XmipOperationWebAnswering -MockWith { $false }
             Mock -CommandName Initialize-XmipSystemTestAuthority -MockWith {
                 [PSCustomObject]@{
