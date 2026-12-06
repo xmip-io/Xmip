@@ -3564,13 +3564,13 @@ errors empty, whether the ssh session that started it had ended or not; a
 probe started by `Start-Process -RedirectStandardOutput` from a pwsh that
 then ended failed its first `echo` with *I/O error*.
 
-## 226. A node's own Storage does not open on macOS outside a login session
+## 226. The macOS keychain's round trip is run inside no login session
 
-**At GA:** after GA. BizTalk never ran on macOS, and a macOS node started as a
-daemon already refuses in words and can start with the file key store
-meanwhile.
+**At GA:** after GA. BizTalk never ran on macOS, and a macOS node takes the
+file key store by default, the keychain only where its `[store]` names it.
 
-Found 2026-11-27 on a macOS 15 test computer, over ssh, with nobody logged
+Found 2026-11-27, as *a node's own Storage does not open on macOS outside a
+login session*, on a macOS 15 test computer, over ssh, with nobody logged
 in at its screen: a node of every role, its own Storage node, refused at
 accept-work, *did not open: the store's data key: key store: keychain: User
 interaction is not allowed.* A `[store]` naming no key store takes the
@@ -3603,11 +3603,17 @@ screen, the keychain's tests said so in those words and skipped their round
 trips, the key home's and the keychain's internal tests passing there; the
 runtime's test of a key store that does not answer, refused at phase 3
 naming the others, passed on the Linux test computer. A node of every role
-with its own Storage was not started on the Mac again. Still needed: the keychain's round trip, a key made, kept and read back,
-run on macOS where the login keychain is open, which over ssh takes the
-account's password (`security unlock-keychain`) or a login at the screen;
-and which key store a macOS node started outside a login session takes by
-default, the keychain refused in words today.
+with its own Storage was not started on the Mac again.
+
+Narrowed again 2026-12-06: a node's own Storage opens on macOS outside a
+login session. Where `[store]` names no key store, every Unix, macOS among
+them, takes the file, `xmip-core-secret-file`, by one rule,
+`configure::store::PLATFORM_KEY_STORE`, and the keychain is a node's where
+`[store]` names it (ADR-0063, amendment 2026-12-06; agreed the same day as
+recommended). Still needed: the keychain's round trip, a key
+made, kept and read back, run on macOS where the login keychain is open,
+which over ssh takes the account's password (`security unlock-keychain`)
+or a login at the screen.
 
 ## 229. Bluetooth is proven on no radio and against no other RFCOMM stack
 

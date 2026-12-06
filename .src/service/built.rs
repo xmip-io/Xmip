@@ -173,8 +173,11 @@ pub fn administration() -> Option<LinkedEngine> {
     }
 }
 
-/// The key stores this build carries: the platform's (ADR-0063 clause 4),
-/// each where its crate is more than empty.
+/// The key stores this build carries, each where its crate is more than
+/// empty: the platform's default, DPAPI on Windows and the private file on
+/// every Unix (`xmip_configure::store::PLATFORM_KEY_STORE`), and on macOS
+/// the keychain, a node's where its `[store]` names it (ADR-0063 clause 4,
+/// amendment 2026-12-06).
 #[allow(
     unused_mut,
     clippy::vec_init_then_push,

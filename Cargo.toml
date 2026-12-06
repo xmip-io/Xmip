@@ -754,8 +754,9 @@ provision-internal-ca = ["dep:xmip-provision", "dep:xmip-provision-internal-ca"]
 # store is always sealed (ADR-0063).
 persist-rocksdb = ["persist", "secret", "dep:xmip-persist-rocksdb"]
 persist-sqlite = ["persist", "secret", "dep:xmip-persist-sqlite"]
-# The platform's key store (ADR-0063 clause 4): DPAPI on Windows, a private
-# file on Linux and every Unix, the keychain on macOS. Each crate is empty
+# The key stores (ADR-0063 clause 4, amendment 2026-12-06): DPAPI on Windows
+# and a private file on every Unix, each its platform's default, and the
+# keychain on macOS where a node's [store] names it. Each crate is empty
 # off its own platform, so each is a dependency of its own platform alone, in
 # the target tables below (ADR-0062, amendment 2026-11-19).
 secret =["dep:xmip-secret", "dep:xmip-secret-dpapi", "dep:xmip-secret-file", "dep:xmip-secret-keychain"]

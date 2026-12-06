@@ -282,11 +282,13 @@ under the old names. Before Xmip's first release nothing is migrated.
 The owner, 2026-11-02: *If keyed BLAKE3 is secure enough go with it, I only
 have experience with HMAC, but I can learn.*
 
-## Amendment, 2026-12-06: a key store that does not answer is refused before the node starts
+## Amendment, 2026-12-06: a key store that does not answer is refused before the node starts, and every Unix takes the file by default
 
 **Provenance.** Open problem 226, and the owner, 2026-12-06: *What about the
 failures on the macOS machine, what can I do?* Decided by the assistant
-while fixing, to be told to the owner.
+while fixing, to be told to the owner; the default on macOS was put as a
+question the same day and agreed as recommended, the file as on Linux,
+one rule for every Unix.
 
 - **Asked at phase 3.** A node keeping Xmip Storage itself asks the key
   store `[store]` names, as it validates its start (phase 3, before any host
@@ -312,12 +314,22 @@ while fixing, to be told to the owner.
   `errSecInteractionNotAllowed`. The keychain says so: *keychain: locked;
   the login keychain opens only when
   its owner logs in at this Mac's screen, and a process started over ssh or
-  as a launchd daemon has no login session*. Which key store a macOS node
-  started outside a login session takes by default is still open
-  (problem 226).
+  as a launchd daemon has no login session*.
+- **The file by default on every Unix.** Where `[store]` names no key
+  store, a node's is the platform's: DPAPI on Windows, and on every Unix,
+  macOS among them, the file readable by the Service Identity alone,
+  `xmip-core-secret-file`, at `<data>/key`. A node is a service, on macOS a
+  launchd daemon outside any login session, where the keychain does not
+  open. The keychain is a node's where `[store] key_store` names
+  `xmip-core-secret-keychain`, for a node run inside its owner's login
+  session, and the program on macOS still links it. One rule says the
+  default, `configure::store::PLATFORM_KEY_STORE`: Windows, else the file.
+  This supersedes clause 4 where it names the macOS keychain the platform's
+  key store by default.
 
 Proved by the key home's test of a store reached without its key made and
 refused as a wrap would be, the runtime's test of a key store that does
-not answer refused at phase 3 naming the others, and the keychain's own
+not answer refused at phase 3 naming the others, the keychain's own
 tests run over ssh on a macOS 15 test computer, where it said it was
-locked.
+locked, and the configuration's test that every Unix takes the file where
+`[store]` names none and the keychain where it is named.
