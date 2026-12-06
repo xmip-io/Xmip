@@ -28,33 +28,33 @@ file = "scene-02.wav"
 
 [[scene.caption]]
 text = "Different roles need different answers."
-start = 0.05
-duration = 2.29375
+start = 0.1
+duration = 2.8
 
 [[scene.caption]]
 text = "For the CEO, it is business continuity when an exchange fails."
-start = 2.34375
-duration = 4.1586539
+start = 2.85
+duration = 4.561999999999999
 
 [[scene.caption]]
 text = "For the CIO, it is control over the platform and where it runs."
-start = 6.502404
-duration = 3.954327
+start = 7.412
+duration = 4.438
 
 [[scene.caption]]
 text = "Developers need a practical way to build integrations."
-start = 10.4567311
-duration = 3.6298078
+start = 11.85
+duration = 3.75
 
 [[scene.caption]]
 text = "Operators need to see what happened and recover when something goes wrong."
-start = 14.0865389
-duration = 4.2067309
+start = 15.6
+duration = 4.450000000000001
 
 [[scene.caption]]
 text = "Xmip brings those views together."
-start = 18.2932699
-duration = 2.3086539
+start = 20.05
+duration = 2.7749999999999986
 
 [[scene]]
 file = "scene-03.wav"
@@ -154,76 +154,76 @@ file = "scene-04.wav"
 
 [[scene.caption]]
 text = "Acceptance marks the handover of responsibility."
-start = 0.05
-duration = 3.3894232
+start = 0.1
+duration = 3.737
 
 [[scene.caption]]
 text = "Before acceptance, the incoming stream, the raw data being transferred, remains the sender's responsibility."
-start = 3.4394232
-duration = 6.4163463
+start = 3.787
+duration = 6.7
 
 [[scene.caption]]
 text = "If Xmip refuses it, the response explains where and why."
-start = 9.8557695
-duration = 4.1485578
+start = 10.487
+duration = 4.050000000000001
 
 [[scene.caption]]
 text = "Once accepted, the message is written to storage before processing begins."
-start = 14.0043274
-duration = 4.9019232
+start = 14.537
+duration = 4.874999999999998
 
 [[scene.caption]]
 text = "Each delivery to a destination is tracked as a Journey."
-start = 18.9062506
-duration = 3.4375001
+start = 19.412
+duration = 3.875
 
 [[scene.caption]]
 text = "Its outcome is Completed, Failed, or Dismissed by an operator."
-start = 22.3437508
-duration = 4.5552886
+start = 23.287
+duration = 4.449999999999999
 
 [[scene.caption]]
 text = "Failed deliveries can be retried."
-start = 26.8990394
-duration = 2.3557693
+start = 27.737
+duration = 2.8500000000000014
 
 [[scene.caption]]
 text = "If no Subscription matches, the message waits in the Dead Message Queue."
-start = 29.2548087
-duration = 4.2437501
+start = 30.587
+duration = 4.538
 
 [[scene.caption]]
 text = "Correct the routing, then replay it."
-start = 33.4985589
-duration = 2.5721154
+start = 35.125
+duration = 2.7749999999999986
 
 [[scene.caption]]
 text = "The audit records every step."
-start = 36.0706743
-duration = 2.1384616
+start = 37.9
+duration = 2.6000000000000014
 
 [[scene]]
 file = "scene-05.wav"
 
 [[scene.caption]]
 text = "Xmip configuration is written in TOML, a plain-text format designed to be easy to read."
-start = 0.05
-duration = 5.8514425
+start = 0.1
+duration = 5.862
 
 [[scene.caption]]
 text = "One cluster file describes the nodes, routes, and requirements for each piece of work."
-start = 5.9014425
-duration = 5.5528848
+start = 5.912
+duration = 5.388000000000001
 
 [[scene.caption]]
 text = "Teams can version it, compare changes, and review it alongside their code."
-start = 11.4543273
-duration = 4.7475963
+start = 11.3
+duration = 4.661999999999999
 
 [[scene.caption]]
 text = "Configuration is validated on save, and each node receives the part it needs."
-start = 16.2019236
-duration = 5.2403848
+start = 15.962
+duration = 5.263000000000002
 
 [[scene]]
 file = "scene-06.wav"
@@ -258,53 +258,53 @@ file = "scene-07.wav"
 
 [[scene.caption]]
 text = "Here is the path every message takes."
-start = 0.05
-duration = 2.4740385
+start = 0.1
+duration = 2.912
 
 [[scene.caption]]
 text = "A Party, an external system Xmip knows by its identity, sends to a receiving node."
-start = 2.5240385
-duration = 5.564904
+start = 2.962
+duration = 5.625
 
 [[scene.caption]]
 text = "A processing node does the work in between, such as a Work Process, and a sending node delivers to the Party that receives."
-start = 8.0889426
-duration = 6.9350964
+start = 8.587
+duration = 7.038
 
 [[scene.caption]]
 text = "An executing node does all three on its own, for low latency."
-start = 15.024039
-duration = 3.9423078
+start = 15.625
+duration = 4.350000000000001
 
 [[scene.caption]]
 text = "A node is a running Xmip program; the Reference Environment runs three receiving and three sending nodes."
-start = 18.9663468
-duration = 5.9975963
+start = 19.975
+duration = 6.161999999999999
 
 [[scene.caption]]
 text = "Beneath the path, Xmip Storage keeps every hand-over between nodes, so the work belongs to the cluster, not to a node."
-start = 24.9639432
-duration = 6.7908656
+start = 26.137
+duration = 7.037999999999997
 
 [[scene.caption]]
 text = "If a node fails, another takes its work over when its claim expires."
-start = 31.7548088
-duration = 4.5932693
+start = 33.175
+duration = 4.600000000000001
 
 [[scene.caption]]
 text = "The primary Storage node has a standby that follows every write."
-start = 36.3480782
-duration = 3.9283655
+start = 37.775
+duration = 4.312000000000005
 
 [[scene.caption]]
 text = "Stopped in order, the primary hands over and waits for as long as it hears the standby working."
-start = 40.2764437
-duration = 5.4326925
+start = 42.087
+duration = 5.474999999999994
 
 [[scene.caption]]
 text = "If it vanishes, takeover waits the safety interval, so there are never two primaries."
-start = 45.7091362
-duration = 5.0620194
+start = 47.562
+duration = 5.400000000000006
 
 [[scene]]
 file = "scene-08.wav"
@@ -397,33 +397,33 @@ file = "scene-10.wav"
 
 [[scene.caption]]
 text = "Xmip is designed to run offline."
-start = 0.05
-duration = 2.3903847
+start = 0.1
+duration = 2.875
 
 [[scene.caption]]
 text = "Build the packages where internet access is available, then bring them into your environment."
-start = 2.4403847
-duration = 5.4682694
+start = 2.925
+duration = 5.5249999999999995
 
 [[scene.caption]]
 text = "Installation, operation, and runtime execution need no internet connection."
-start = 7.9086541
-duration = 5.1442309
+start = 8.45
+duration = 5.275
 
 [[scene.caption]]
 text = "The runtime does not download modules or contact a license server."
-start = 13.052885
-duration = 4.0504809
+start = 13.725
+duration = 4.450000000000001
 
 [[scene.caption]]
 text = "A node that needs external access must declare the online capability."
-start = 17.103366
-duration = 4.3750001
+start = 18.175
+duration = 4.661999999999999
 
 [[scene.caption]]
 text = "Without it, the node stays offline."
-start = 21.4783661
-duration = 2.3076923
+start = 22.837
+duration = 2.8629999999999995
 
 [[scene]]
 file = "scene-11.wav"
@@ -473,106 +473,106 @@ file = "scene-12.wav"
 
 [[scene.caption]]
 text = "Reports present the information Xmip already holds."
-start = 0.05
-duration = 3.4115385
+start = 0.1
+duration = 3.775
 
 [[scene.caption]]
 text = "The Audit Report shows what every Xmip program recorded, and the Dead Messages Report shows the messages no Subscription matched."
-start = 3.4615385
-duration = 7.3677887
+start = 3.825
+duration = 7.337000000000001
 
 [[scene.caption]]
 text = "Quests inspect an installation and produce reports from their findings."
-start = 10.8293273
-duration = 4.3990386
+start = 11.162
+duration = 4.4879999999999995
 
 [[scene.caption]]
 text = "The Regulation Quest takes the regulation as a parameter."
-start = 15.2283659
-duration = 3.6177885
+start = 15.65
+duration = 4.162000000000001
 
 [[scene.caption]]
 text = "Given GDPR, the General Data Protection Regulation, it shows the evidence, the gaps, and the actions needed for each requirement."
-start = 18.8461545
-duration = 7.8485579
+start = 19.812
+duration = 8.212999999999997
 
 [[scene.caption]]
 text = "It does not certify compliance."
-start = 26.6947125
-duration = 2.2120193
+start = 28.025
+duration = 2.7870000000000026
 
 [[scene.caption]]
 text = "That assessment remains with your organization."
-start = 28.9067318
-duration = 3.1004808
+start = 30.812
+duration = 3.3749999999999964
 
 [[scene.caption]]
 text = "Every Report is in one list, on every operator surface."
-start = 32.0072127
-duration = 4.0144232
+start = 34.187
+duration = 4.100000000000001
 
 [[scene]]
 file = "scene-13.wav"
 
 [[scene.caption]]
 text = "Xmip extensions use a C ABI."
-start = 0.05
-duration = 2.9548078
+start = 0.1
+duration = 3.2119999999999997
 
 [[scene.caption]]
 text = "ABI stands for application binary interface: the agreement that lets compiled code call into a module."
-start = 3.0048078
-duration = 6.7788464
+start = 3.262
+duration = 6.638
 
 [[scene.caption]]
 text = "Using the C interface allows modules written in different languages to work with the same node."
-start = 9.7836542
-duration = 5.3725963
+start = 9.9
+duration = 5.574999999999999
 
 [[scene.caption]]
 text = "Work Processes, Transformations, Prepare steps, and other units are loaded as libraries."
-start = 15.1562505
-duration = 5.877404
+start = 15.475
+duration = 5.886999999999999
 
 [[scene.caption]]
 text = "You can write them in Rust, C#, C++, or another language that exports the required C functions."
-start = 21.0336546
-duration = 7.1634618
+start = 21.362
+duration = 6.850000000000001
 
 [[scene.caption]]
 text = "The Xmip Designer generates Rust from a visual design."
-start = 28.1971164
-duration = 3.5937501
+start = 28.212
+duration = 3.9130000000000003
 
 [[scene.caption]]
 text = "Events are notifications about what happened in Xmip."
-start = 31.7908665
-duration = 3.6298078
+start = 32.125
+duration = 3.661999999999999
 
 [[scene.caption]]
 text = "They use the same interface, with bindings for C, C++, Java, Python, and C#."
-start = 35.4206743
-duration = 5.9254809
+start = 35.787
+duration = 6.338000000000001
 
 [[scene.caption]]
 text = "Remote clients connect through the HTTP/2 API."
-start = 41.3461553
-duration = 4.0144232
+start = 42.125
+duration = 4.1370000000000005
 
 [[scene.caption]]
 text = "An API is the programming interface a client uses to call the platform."
-start = 45.3605785
-duration = 4.5322117
+start = 46.262
+duration = 4.8629999999999995
 
 [[scene.caption]]
 text = "The connection uses mutual TLS: both sides prove their identity, and the traffic is encrypted."
-start = 49.8927902
-duration = 6.477404
+start = 51.125
+duration = 6.399999999999999
 
 [[scene.caption]]
 text = "Every sign-in mechanism, mutual TLS among them, is a module of its own, which checks an identity coming in and presents one going out."
-start = 56.3701943
-duration = 7.7884618
+start = 57.525
+duration = 8.286999999999999
 
 [[scene]]
 file = "scene-14.wav"
@@ -637,43 +637,43 @@ file = "scene-15.wav"
 
 [[scene.caption]]
 text = "Xmip measures the work it adds around a message, separately from the cost of carrying the data."
-start = 0.05
-duration = 5.4187502
+start = 0.1
+duration = 5.7250000000000005
 
 [[scene.caption]]
 text = "That work stays under a millisecond."
-start = 5.4687502
-duration = 2.5240385
+start = 5.775
+duration = 2.9369999999999994
 
 [[scene.caption]]
 text = "In the recorded test, a stream was carried into and out of one node."
-start = 7.9927887
-duration = 4.266827
+start = 8.712
+duration = 4.550000000000001
 
 [[scene.caption]]
 text = "Xmip's own work took a median of four hundred and thirty microseconds across twenty runs."
-start = 12.2596158
-duration = 5.0841348
+start = 13.262
+duration = 5.562999999999999
 
 [[scene.caption]]
 text = "The storage device's sync time was measured separately."
-start = 17.3437506
-duration = 3.3533655
+start = 18.825
+duration = 3.75
 
 [[scene.caption]]
 text = "As of December fifth, the assembled service includes eighty-six transports."
-start = 20.6971161
-duration = 5.0000001
+start = 22.575
+duration = 5.125
 
 [[scene.caption]]
 text = "Each has been verified carrying data through a node to its destination."
-start = 25.6971163
-duration = 4.0985578
+start = 27.7
+duration = 4.474999999999998
 
 [[scene.caption]]
 text = "Some transports depend on Linux interfaces, so the available set depends on the operating system."
-start = 29.7956741
-duration = 6.0697117
+start = 32.175
+duration = 6.412000000000006
 
 [[scene]]
 file = "scene-16.wav"

@@ -129,6 +129,18 @@ with formants preserved. His approved four-percent-faster pace and every track's
 sample count are retained. Emma's tracks are unchanged. The earlier lower-pitch
 and half-semitone previews were not published.
 
+Later on 2026-12-06 the owner selected Guy after comparing alternative male
+voices with Emma. Guy replaces Brian in all eight male scenes, at his natural
+pitch and default speaking rate, as auditioned. Emma's eight recordings are
+unchanged. The sentence timings, captions and scene lengths follow the new
+recordings. The full Reference Environment map remains in scene 7.
+PowerShell invokes the installed edge-tts command-line client for this rebuild's
+speech requests. The existing animated scenes are retimed to Guy's recordings;
+their caption band is redrawn from the new sentence boundaries. Scene intermediates
+are lossless, and the final encode uses H.264 High at CRF 20 and AAC at 128 kb/s.
+Adjacent captions are clipped at the next sentence's start when the service's
+sentence durations overlap, so two captions do not flash on screen together.
+
 ### Logo credits
 
 Each logo is unmodified, its owner's, and implies no endorsement of Xmip.
@@ -266,11 +278,8 @@ narration before synthesis only, the longest term first and only as a whole
 word; the slides and the captions keep the written form. A narration that uses
 a term the lexicon lacks gets the term added before it is narrated.
 The current tracks use Microsoft's en-US-EmmaMultilingualNeural (female) and
-en-US-BrianMultilingualNeural (male). Emma uses the default rate; Brian is four
-percent faster. Brian's recording is shifted up 1.5 semitones with formants and
-duration preserved; Emma's pitch is unchanged. Normalize loudness after the pitch
-shift. Apply the shift once to an original recording, not again to the already
-adjusted checked-in WAV. The voice identities, rates and pitch adjustments
+en-US-GuyNeural (male). Both use their natural pitch and default speaking rate.
+Emma's existing recordings are retained. The voice identities, rates and pitch adjustments
 are in `story.toml`. The owner authorized sending the complete narration to
 Microsoft on 2026-11-28. Speech is generated a scene at a time, preserving sentence
 context and natural pauses. Microsoft's sentence boundaries are checked against
