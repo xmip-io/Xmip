@@ -22,6 +22,9 @@
 - Amended: 2026-12-05 — an SFTP or FTP send writes beside its target and
   renames into place, as the file transport does; an SFTP Location follows
   the directory its address names
+- Amended: 2026-12-05 — on Linux a file heard finished is taken at once,
+  and a listing asks a file's stamp only as it needs it
+- Amended: 2026-12-06 — a listing serves the takes after it
 - Supersedes: ADR-0017 (Exclusiveness)
 - Related: ADR-0010 (contract and transport boundaries), ADR-0012 (the module boundary),
   ADR-0018 (amendment 2026-10-01: a Host Service claims Journeys through the
@@ -1445,3 +1448,123 @@ following its file through a rename).
 Provenance: SMB's and NFS's steps, the far ends' hand-up and NFS's numbered
 handles are the assistant's, 2026-12-05, for the owner to confirm or
 strike.
+
+## Amendment, 2026-12-05: on Linux a file heard finished is taken at once, and a listing asks a file's stamp only as it needs it
+
+**Provenance.** Open problem 85: on Linux a dropped file waited for the
+one-second sweep, `.src/test/measured/carried.rs` failing its claim bound
+of 10 ms at 1.0007 s, the fastest of five. Its cause, found 2026-12-05:
+the change notification reaches the receive, but where the system cannot
+say whether a writer holds a file the amendment of 2026-10-20 leaves the
+stability check to decide, and a lone file's second listing is the sweep.
+That amendment named the way, a close after writing the watch already
+hears, told by name, as open (it said problem 33, which is problem 85).
+And open problem 330's profile: a listing on Linux asked the stamp of every
+file its directory held, some 28 calls a file through a burst. The owner,
+2026-12-05: *Do it*. The mechanism is the assistant's, for the owner to
+overrule.
+
+- **What the system says of a file by name is told to its transport.** A
+  drop directory's watch on Linux and Android keeps what inotify says of
+  each file by name, in the kernel's order: made or written to, begun;
+  closed after writing or renamed in, finished; the kernel's queue full,
+  everything before it missed (`runtime::directory_watch`,
+  `transport::Heard`). Before each receive the Location tells it to its
+  transport (`Transport::heard`), and the file family's claim keeps each
+  name heard finished with nothing heard begun since
+  (`transport::claim::Claiming::heard`), no longer than the file lies
+  there unclaimed.
+- **A file heard finished is taken by the listing its word wakes**, as
+  Windows takes one no writer holds open: its stamp must still be what the
+  listing found once its turn is held, and anything heard begun of it
+  since puts it back to the stability check. A producer that closes a file
+  and opens it again to write more is clause 5's case still: it writes to
+  a temporary name and renames.
+- **macOS and the BSDs are as they were.** kqueue says the directory
+  changed, never which file, so the stability check decides there, its
+  second listing at the next change or the sweep (open problem 85). The
+  sweep stays (decided 2026-12-06): macOS says nothing of a file closed
+  after writing, and a second listing a short gap after a change would
+  take a file whose writer paused longer than the gap half-written; macOS
+  is a developer platform, its nodes processes only.
+- **A listing asks a file's stamp only as it needs it**
+  (`ClaimSite::stamps_listed`). Windows' directory read carries each
+  file's length and time; Linux's and macOS's carry names and kinds, so a
+  listing there asks the stamp of each file it decides on, and of one it
+  never found before and did not hear finished; one it leaves for the next
+  listing keeps the stamp found before, the stability check's first half.
+  The amendment of 2026-10-20's *a listing asks the file system nothing
+  more per file than the directory read carries* holds on Windows.
+
+Measured after, on the Linux laptop of open problem 328: a lone dropped
+file to its claim, the fastest of five 243 to 353 µs, the median 313 to
+414 µs and the worst 756 µs over 50, in six runs of `carried.rs`'s two
+tests, which pass; before, 1.0007 s. Through a burst of 2,000 files, 3.1
+stamps asked a file against 28.6, and 146 system calls a file side by
+side against 174.
+
+Tests: the transport capability's `claim` tests (a file heard finished
+taken by one listing, one heard begun after it left for the stability
+check, a listing naming no stamps asking each only as it needs it), the
+runtime's `directory_watch` tests on Linux (each file heard begun and
+finished in order), and `carried.rs` in the root's `measured` program.
+
+## Amendment, 2026-12-06: a listing serves the takes after it
+
+**Provenance.** Open problem 329: dropped at once into a Receive Location
+going side by side, 20,000 files of 1 KB cost more processor time a file
+than 2,000, and the rate fell by half. A sampled profile of the node
+through the burst put a third of its sampled processor time in the
+Location's receive, on the one thread that receives: each take listed the
+whole directory to claim a pool's room of it, so each file was listed once
+for every pool's room ahead of it. The
+coordinator's brief, 2026-12-06: fixed where it is bounded. The mechanism
+is the assistant's, for the owner to overrule.
+
+The claim is unchanged, and so is what the amendment of 2026-10-19 says of
+a listing's room; what changes is when the far end is listed again.
+
+- **What a listing left undecided because the take was full waits in its
+  order, and the takes after it decide on it before the far end is listed
+  again** (`claim::Claiming::take`), each as that listing would have
+  decided on it had the take had room: taken where the far end's word
+  decides — told no writer holds it, as Windows tells (amendment of
+  2026-10-21), or heard finished, as Linux hears (amendment of
+  2026-12-05) — or where the stability check does. Where the listing
+  names stamps, that listing found the stamp a listing before it found;
+  where it names none, a stamp asked now is the one a listing before
+  found. Either way its stamp must still be the one decided on once its
+  turn is held, as always.
+- **Clause 5's two listings stay two listings.** A name that listing found
+  first, which the far end's word does not decide, waits for the next
+  listing, and so does one whose stamp asked now has changed. The far end
+  is listed again once nothing it left is undecided and the take took
+  nothing: a file dropped meanwhile waits behind what the listing before
+  it found, never longer than those take.
+- **Nothing more is remembered.** The names a listing left are the ones
+  it remembered as found already (amendment of 2026-10-19), now in their
+  order.
+
+Measured after, on the Linux laptop of open problem 328, the files side by
+side with Storage in memory, the node's processor time a file split into
+user and kernel time:
+
+| The burst | Before | After |
+| --- | --- | --- |
+| 20,000 files | 3,396 a second; 0.89 ms (user 0.55, kernel 0.34) | 5,401-5,551 a second; 0.78-0.80 ms (user 0.48-0.50, kernel 0.29-0.31) |
+| 2,000 files | 6,050-6,288 a second; 0.74-0.76 ms | 6,202-6,357 a second; 0.74-0.75 ms |
+| 40,000 files | not run | 5,304 a second; 0.81 ms |
+
+On the NVMe disk the burst of 20,000 cost 3.44 ms a file after this
+change alone: what grew there was Xmip Storage's reads, which ADR-0018's
+amendment of 2026-12-06 takes up.
+
+Tests: the transport capability's `claim` tests (one listing serving the
+takes after it where the far end's word decides — heard finished, two
+stamps a file asked; told, one — and where the stability check does, the
+far end naming stamps and naming none; a file dropped meanwhile taken by
+the listing after them; one written again while it waits taken two
+listings later), and its `measured` program: a file of a burst of 20,000
+taken a pool's room at a time costs, beyond the far end's own work, under
+one and a half times one of 2,000, 0.75 µs against 0.66, the fastest of
+five each; before, 36.4 µs against 3.75.

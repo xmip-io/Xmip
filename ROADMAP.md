@@ -87,11 +87,11 @@ every module pluggable, and no Message lost or held when a node stops.
 - **319.** No Location calls a Logic technology
 - **323.** A MySQL-family login under TLS once waited ten seconds for the far
   end's handshake
-- **328.** Files waiting their turn behind a sequence burn the processor
-- **329.** A larger burst costs more processor a file
 - **330.** No profile of a Message's processor time; its payload copied along
   its path
-- **331.** Speed against resource usage is no choice an operator makes
+- **332.** A Message kept in its sequence asks Xmip Storage more than one side
+  by side
+- **333.** A wake on the membership table costs nearly its millisecond
 
 ### What a buyer checks
 

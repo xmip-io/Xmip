@@ -2413,11 +2413,12 @@ that form's failure is problem 161's. Left: a watch the operating system
 refuses — one inotify instance a process rather than one a watch, and a
 refused watch said rather than polled unsaid.
 
-## 85. On Linux a dropped file is claimed by the receive poll, never by the directory's notice
+## 85. On macOS a lone dropped file is claimed by the receive sweep, never by the directory's notice
 
-**At GA:** after GA. On Linux a dropped file waits for the one-second poll
-instead of the file system's notice, so it arrives under a second late and is
-never lost.
+**At GA:** after GA. On macOS and the BSDs a lone dropped file waits for the
+one-second sweep instead of the file system's notice, so it arrives under a
+second late and is never lost. Linux and Windows take it at once. macOS is
+a developer platform, a node there running as processes only.
 
 Found 2026-11-20 on the Linux build machine in the root's `measured`
 program, and measured again on 2026-11-21 in three runs of three:
@@ -2445,6 +2446,19 @@ in 7 to 40 ms, its own notices waking the second listing. Needed: a file
 that inotify says was closed after writing or renamed in whole taken by the
 listing it wakes, as Windows takes one whose open no writer refuses, and
 kqueue's equivalent on macOS.
+
+*Narrowed 2026-12-05* (ADR-0024, amendment 2026-12-05): on Linux and
+Android the drop directory's watch keeps what inotify says of each file by
+name, and a file heard closed after writing or renamed in is taken by the
+listing its word wakes, unless something heard of it since says it is
+being written again. A lone file reaches its claim in 243 to 353 µs, the
+fastest of five, and `carried.rs`'s two tests pass in six runs of six.
+Open: kqueue says only that the directory changed, never which file, so
+on macOS and the BSDs the stability check decides, a lone file's second
+listing the sweep. Decided 2026-12-06 to keep the one-second sweep there:
+macOS says nothing of a file closed after writing, and a second listing a
+short gap after the change would take a file whose writer paused longer
+than the gap half-written. It stays open for macOS.
 
 ## 86. A post among eight senders is answered in 14 ms on Linux, beside a bound of 5 ms
 
@@ -2584,11 +2598,11 @@ standby's stop ends within the watch, not at once. By the millisecond rule
 that wait is a defect. Needed: a receive in the net library that a stop
 can cancel on Windows too.
 
-## 101. The send step reads its queue whole and claims again what waits behind a head
+## 101. The send step claims again what waits behind a Send Port's or a Group's sequence
 
-**At GA:** required. After a Party's outage a Send Port's backlog is read whole
-and claimed again at every scan, so the catch-up a BizTalk user expects as
-routine drains slowly.
+**At GA:** required. After a Party's outage a Send Port's backlog kept in
+the Port's own order is claimed again at every scan, so the catch-up a
+BizTalk user expects as routine drains slowly.
 
 Found 2026-11-22 by the round's workers, building problem 93 (ADR-0066,
 amendment 2026-11-22): the send step does not keep what waits behind a
@@ -2601,6 +2615,16 @@ for its queue's end, reading on only at its next scan. Putting it on
 `Heads` replaces `send_step::behind` and its take-up with the hand-over,
 keeping the next of a sequence taken up beside the send ahead of it
 (ADR-0018, amendment 2026-11-15), against some thirty send tests.
+
+*Narrowed 2026-12-05* (ADR-0018, amendment 2026-12-05; problem 328): the
+send step reads each queue on from where its reads have gone, never whole
+but at the scan of every queue, and what waits behind the head of a
+sequence its Stream holds end to end, a Receive Location's own, is kept by
+`sequence::Heads` and handed over as the head moves. Open: a Message
+behind its Send Port's, its Send Location's or its Group's sequence is
+still claimed again at each `send_scan` (`send_step::behind`), and a page
+Xmip Storage reads short is still taken for the queue's end, read on at
+the next read.
 
 ## 102. A standby says its primary went silent when the primary closed the connection
 
@@ -5804,58 +5828,6 @@ live view brought into view) and keep the page where the operator left it.
 
 Size: small, an hour or two.
 
-## 328. Files waiting their turn behind a Receive Location's sequence burn the processor
-
-**At GA:** required. A Receive Location that names no Correlation carries
-one Stream at a time end to end, as the owner's sequence has it (ADR-0024,
-amendment 2026-10-22), so a burst of files goes one after another; what is
-not by design is the work meanwhile: 39 ms of processor time a file with
-Storage on an NVMe disk and 4.8 ms with it in memory, against 1.6 ms and
-0.77 ms for the same files side by side.
-
-Found 2026-12-05 measuring Xmip beside other integration platforms on a
-Linux laptop (Intel Core i7-12700H, NVMe, ext4): the getting-started node of
-`.src/test/measured/carried.rs` (a file Receive Location, the Loopback
-Application's Subscription onward, a file Send Port, roles executing and
-storage) and 2,000 files of 1 KB renamed into its drop directory at once,
-three rounds each. In order they went at 18 a second on the disk and 480 in
-memory, whatever their size, while the node held about 0.7 of a core; with
-the Location naming a Correlation keyed by `journey:origin` the same burst
-went at 446 and 5,794 a second. Problem 93 stopped a Work Process's step
-from reading every entry behind a sequence's head and left the send step,
-which takes a Message up the same way (`sequence::may_go` after its claim),
-not looked into; this flow has no Work Process, so the send step is the
-likely place, not yet confirmed. Profiled the same evening (problem 330):
-the time is the node's own work, 4.3 ms of user time a file in order
-against 0.42 ms side by side, while its kernel time barely moves (0.45 ms
-against 0.33) and its system calls rise only from 175 to some 240 a file,
-so something loops in Xmip's own code rather than asking the system.
-Needed: find the step that spends it, keep
-what waits behind a head unread as the Work Process step does since
-2026-11-22, and a measured test holding an ordered burst's processor time a
-file to a side-by-side one's.
-
-Size: medium, a day or two.
-
-## 329. A larger burst costs more processor a file
-
-**At GA:** required. Dropped at once into a Receive Location going side by
-side, 20,000 files of 1 KB cost 1.02 ms of processor time a file with
-Storage in memory and 3.06 ms on an NVMe disk, against 0.77 ms and 1.57 ms
-for 2,000; in memory the rate halved, 2,427 a second against 5,794, and the
-node's peak resident memory rose from about 100 MiB to 260 in memory and 290
-on the disk. On the disk the rate held at about 480 a second, which the
-disk's own sync of some 10 ms bounds.
-
-Found 2026-12-05 with problem 328, the same node and Correlation, three
-rounds each. Something done for each file grows with what waits beside it:
-a listing of the drop directory, a Ledger queue read, or the claims and
-their turns. Needed: sample the node through a 20,000-file burst, find
-what grows, and a measured test holding the processor time a file of the
-larger burst near the smaller one's.
-
-Size: medium, a day or two.
-
 ## 330. No profile says where a Message's processor time goes, and its payload is copied along its path
 
 **At GA:** required. A 1 KB file carried through the getting-started node
@@ -5907,30 +5879,182 @@ On the NVMe disk the user time doubles, 855 µs a file side by side,
 waiting costing work as in problem 328. A call-level profile (`perf`)
 names the functions; it needs `kernel.perf_event_paranoid` at 1 or less.
 
-Size: large, about five days with 85, 328 and 329.
+*Narrowed 2026-12-05*, the speed round's first four items on the same
+laptop and node: problem 328 is resolved, a file in order 0.90 to 0.95 ms
+of processor time with Storage in memory against 5.6 to 6.6; problem 85
+is narrowed to macOS and the BSDs; a listing on Linux asks a file's stamp
+only as it needs it, 3.1 `statx` calls a file through a burst against 28.6
+(ADR-0024, amendment 2026-12-05); and a notify with no thread waiting asks
+the kernel nothing (`xcore::wake`), 50 futex calls a file side by side
+against 55 and 76 in order against 94. A file side by side now makes 146
+system calls against 174 and costs 0.74 to 0.76 ms (user 0.41, kernel
+0.33). Open: the nonce asked of the kernel at each seal, a send's two
+syncs, the processor clocks, a claim's four directory changes, the 14
+writes of a 100 KB file, and the payload's copies.
 
-## 331. Speed against resource usage is no choice an operator makes
+*Narrowed 2026-12-06*: the sends into one directory share its sync
+(ADR-0018, amendment 2026-12-06), a burst side by side on the NVMe disk
+462 to 489 files a second against 443 to 454, its directory syncs some
+430 for 2,000 files where there were 2,000; each file's own sync stays
+one a file. The nonce is decided too: a key derived for each context a
+data key draws, as XAES-256-GCM derives one, and an IV counted under it,
+built in commits of their own that land after the demo (2026-12-18), since
+every Storage database is made anew once; ADR-0063 records it with them.
+Measured with it, a file side by side makes 116 system calls against
+147.5, the `getrandom` calls left, some 9 a file, the `uuid` crate's
+random bits for identifiers. Open: those identifiers' calls, the processor clocks, a
+claim's four directory changes, the 14 writes of a 100 KB file, and the
+payload's copies.
 
-**At GA:** required. The owner, 2026-12-05: *Speed vs resource usage, put
-it in the list, roadmap.* A node trades one for the other in many of its
-54 `[tuning]` keys (`module/platform/runtime/src/tuning.rs`): threads per
-hardware thread for receive, send and work, chunks per thread, the large
-pool, byte budgets, scans and polls. Each is set apart, none says what it
-costs, and no one setting says which a node should favor. Measured
-2026-12-05 on one laptop: 2,000 files at once went at 5,794 a second with
-about 4.4 cores busy and 102 MiB at peak; 20,000 at 2,427 a second with
-about 2.5 cores and 260 MiB.
+*Narrowed 2026-12-06, the cost of a byte*: what makes a byte dear is not
+the payload's copies but RocksDB's checksums. RocksDB checksums what it
+writes and reads with CRC32C, and compiled for cargo's x86-64 baseline it
+computes each in software, 26.5% of the node's sampled processor time
+through 1,000 files of 100 KB side by side, on the same laptop and node
+with Storage in memory. Compiled with the processor's CRC32C, a 100 KB
+file cost 1.40 ms of processor time against 1.53 to 1.56, 3,721 to 3,810
+files a second against 2,727 to 2,796, the checksum 0.5% of the time; but
+RocksDB chooses the instructions as it is compiled, not as it runs, so
+that build runs on no x86-64 processor without them: open problem 336.
 
-Options: (a) one setting per node and per cluster naming what it favors,
-speed or resources, which moves only the defaults of the `[tuning]` keys,
-any key set by hand still winning; (b) each key documented with what it
-costs and gains, measured, and no setting above them; (c) both.
-Recommended: (c), a node's figures under Pressure (ADR-0076) saying which
-way the setting would move it. Decided 2026-12-05: (c), both (the owner,
-asked which, said *Do it*); both ends measured by the speed round's tests
-(330).
+The payload's copies, profiled with the C library's frames kept on the
+build checksumming in the processor, are a small share: Xmip's own copies
+of a 100 KB file (`StreamChunk`'s bytes, the seal's copy of its plaintext,
+a chunk read back with `to_vec`, the Ledger's read growing its buffer)
+some 3% of the sampled processor time, allocations and frees, RocksDB's
+among them, some 7%, and RocksDB's own copy into its memory table 5%, of
+its 16% inserting there. A payload held to one buffer along its path, read
+into the place its sealed record keeps it and sealed there, would spare at
+most some 3 to 5% of a 100 KB file's processor time and less of a 1 KB
+file's, and reaches across the runtime, persist and secret. Open: that
+buffer, measured against this bound before it is built; the identifiers'
+`getrandom` calls, the processor clocks, a claim's four directory changes
+and the 14 writes of a 100 KB file.
 
-Size: medium, two days after 330.
+Size: large, about four days with 329.
+
+## 332. A Message kept in its sequence asks Xmip Storage more than one side by side
+
+**At GA:** required. A Receive Location that names no Correlation sends one
+Stream at a time end to end (ADR-0024, amendment 2026-10-22), and each such
+Message asks Xmip Storage about five reads and two waits more than one side
+by side, each a round trip where the Storage node is across the network.
+
+Found 2026-12-05 resolving problem 328, in the runtime's `measured` program
+on a Linux laptop (`tests/measured/send_drain.rs`): 2,000 Streams of one
+Location sent over Xmip Storage on loopback, the whole program's processor
+time 781 µs a Message in order against 466 side by side, a next at the far
+end in 290 µs. Counted by `fixture::Failing`: a Message in order asked 5.7
+reads of a queue or a head against 1.0 side by side, and the send step's
+watch waited 1.8 times a Message against none. Traced, the reads are the
+head read as a Message is handed over (`sequence::Heads::handed`, about
+1.6), its read by place (`send_step::handing`, 1), its head read again
+before it goes (`sequence::may_go`, 1), and, where it is taken up beside
+the send ahead of it, the head read twice more and the sequence's first
+two read (`send_step::sent`, `SendStep::wait_beside`, about 1.6 together).
+Needed: a head's read at the hand-over carried to the Message's pass, its
+read by place answered from what was read of the queue before, the watch
+asked only for what the node did not do itself, and `send_drain`'s bound
+of twice tightened to half again.
+
+Size: medium, a day or two.
+
+## 333. A wake on the membership table costs nearly its millisecond
+
+**At GA:** required. A node's membership row written wakes every wait on
+the table, and the wake costs some 850 µs of processor time a round on a
+laptop, so a machine a little busier passes the millisecond, and each
+node of a cluster pays it at every start, stop and switchover.
+
+Found 2026-12-06 in the speed round, persist's `measured` program on a
+Linux laptop (`tests/measured/membership.rs`,
+`a_wait_on_the_membership_is_woken_within_a_millisecond_of_a_row_s_write`):
+the fastest of five 846 to 878 µs of wall clock and 832 to 857 µs of the
+process's processor time a round, a plain wake beside it 69 to 91 µs, the
+same before and after that round's change to persist's queue reads; once,
+the machine busier, 1.20 ms, and the test failed. Writing a row costs 18
+µs (`a_node_s_row_is_written_within_a_millisecond_beyond_storage_s_own_write`),
+so the rest is the wake and what the woken wait reads. Needed: a profile of
+one round, what the wait reads of the table once woken bounded by what
+moved, and the test's figure well under its bound.
+
+Size: small to medium, half a day to a day.
+
+## 334. What a node favors moves none of RocksDB's memory, and Pressure does not name it
+
+**At GA:** after GA. `[tuning] favor` (ADR-0031, amendment 2026-12-06)
+moves the defaults of `[tuning]` keys, and `RocksDB`'s runtime database
+has none: it runs at its own defaults, memory tables of 64 MiB, two while
+one is flushed, and a block cache of 32 MiB, which neither Xmip nor a key
+sets. Measured 2026-12-06 on one Linux laptop, the getting-started node
+with Storage in memory and its files side by side: memory tables of 16
+MiB held 4 to 11% less memory at the peak (95 MiB against 105 to 108
+through 2,000 files of 1 KB, 247 to 250 against 270 to 277 through
+20,000) and cost 100 KB files 8 to 16% more processor time; of 8 MiB, 9
+to 16% less memory for 20 to 35% more processor time, 20,000 files a
+quarter slower; a block cache of 8 MiB changed nothing through a burst,
+which fills little of it. And a node's figures under Pressure (ADR-0076)
+do not say which way `favor` would move them, which problem 331's
+recommendation put beside its options.
+
+Needed: the runtime database's memory tables a `[tuning]` key, opened
+with it (`LinkedEngine`'s open handed the node's tuning, `RocksDb::open`
+taking it), which `favor = "resources"` may move once a smaller table's
+processor time is weighed; and Pressure's advice naming `favor` where a
+resource the node bounds is Stressed.
+
+Size: small to medium, a day.
+
+## 335. An idle node spends 3.5 ms of processor time a second
+
+**At GA:** after GA. Left idle, the getting-started node spends 3.5 to 3.7 ms
+of processor time a second, its threads put on a processor some 28 times
+a second (2026-12-06, one Linux laptop, `/proc/<pid>/task/*/schedstat`
+over thirty seconds). Two threads are most of it, and no `[tuning]` key
+paces either: the held work's loop (`runtime/src/held_work.rs`) wakes
+every 50 ms to look whether the node is stopping, 20 times a second at
+some 88 µs each, 1.8 ms a second; and the service publishes its snapshot
+every 250 ms whether anything changed or not (`.src/service/publication.rs`,
+`EVERY`), 4 times a second at some 370 µs each, 1.5 ms a second. The keys
+that pace the rest do little: `receive_sweep` and `send_scan` at 10
+seconds take 1 and 3 of the 28 off, and every scan and beat set long
+together 7% of the processor time.
+
+Needed: the held work woken by the node's stop as it is by a resume,
+never looking every 50 ms; and the snapshot published when what it says
+changed, or at a pace a `[tuning]` key sets and `favor` may move.
+
+Size: small, half a day.
+
+## 336. RocksDB checksums in software on x86-64, and chooses no instruction as it runs
+
+**At GA:** after GA. RocksDB checksums what it writes and reads with
+CRC32C. Compiled for cargo's x86-64 baseline, as Xmip compiles it, it
+computes each in software: 26.5% of a node's sampled processor time
+through 1,000 files of 100 KB side by side (2026-12-06, one Linux laptop,
+the getting-started node with Storage in memory). Compiled with SSE 4.2
+and carry-less multiply, a 100 KB file cost 1.40 ms of processor time
+against 1.53 to 1.56, and the node took 3,721 to 3,810 such files a second
+against 2,727 to 2,796; a 1 KB file cost the same. But RocksDB chooses its
+checksum's instructions as it is compiled, never as it runs: `Choose_Extend`
+in `util/crc32c.cc` decides by `__SSE4_2__` and `__PCLMUL__`, and its
+HISTORY.md says so since 8.3.0 (PR #11419: *For x86, CPU features are no
+longer detected at runtime nor in build scripts*). Built that way, Xmip
+would run on no x86-64 processor without the two instructions; compiling
+`crc32c.cc` alone with them moves that floor into one file rather than
+lifting it, since with `__SSE4_2__` defined even its fallback uses the
+instruction. Whether Xmip requires them is the owner's question, asked
+2026-12-06.
+
+Needed: a choice as it runs, patched into `librocksdb-sys`'s copy of
+`util/crc32c.cc`: the hardware functions compiled for the two instructions
+by a target attribute (MSVC's intrinsics need none), and `Choose_Extend`
+asking the processor by CPUID. It is carried as a `[patch]` of the crate,
+offered to RocksDB upstream, and held by a test that a node compiled for
+the baseline checksums in the processor where it can.
+
+Size: medium, a day, and the patch carried at each RocksDB release until
+upstream takes it.
 
 ## 332. A hand-over between several nodes on both its ends carries no measured traffic
 
@@ -8341,3 +8465,135 @@ seven, Xmip's own included, and a Party's key never reached Event Grid.
 Needed: each feature links the presenter of what its technology carries,
 with the check of 304 made general, so every presenter module is held to
 every transport carrying one of its forms.
+
+## 328. Files waiting their turn behind a Receive Location's sequence burn the processor — **Resolved**
+
+*Resolved 2026-12-05* (ADR-0018 and ADR-0066, amendments 2026-12-05): the
+send step reads each queue on from where its reads have gone, and what
+waits behind the head of a sequence its Stream holds end to end is kept by
+the head, as the Work Process step's is (`sequence::Heads`), never claimed
+or read again, and handed over the moment the head moves. A queue's first
+is kept where it is (`persist::storage::queue::take_out`), so a read of
+its head no longer steps over every entry taken out since the queue was
+last empty. On the same laptop and node, 2,000 files of 1 KB in order went
+at 3,310 to 3,526 a second with Storage in memory, 0.90 to 0.95 ms of
+processor time a file, against 345 to 413 and 5.6 to 6.6 ms before, and
+at 29 a second and 2.3 ms on the NVMe disk against 18 and 39 ms, what the
+syncs of the hand-on ahead allow; side by side, 0.74 to 0.76 ms. Held by
+the runtime's `measured` program (`send_drain`: 2,000 Streams behind one
+Location's sequence over Xmip Storage on loopback, each next at the far
+end under a millisecond, and a Message in order under twice the processor
+time of one side by side), its ledger suite (`stream_order`: 300 Streams
+handed over one by one past a page) and the `sequence::heads` and
+persist's `storage::queue` tests. Found beside it and open: 332, what a
+Message in order still asks Xmip Storage more than one side by side, and
+101, a Message behind a Send Port's or a Group's sequence claimed again at
+each scan.
+
+Found 2026-12-05 measuring Xmip beside other integration platforms on a
+Linux laptop (Intel Core i7-12700H, NVMe, ext4): the getting-started node of
+`.src/test/measured/carried.rs` (a file Receive Location, the Loopback
+Application's Subscription onward, a file Send Port, roles executing and
+storage) and 2,000 files of 1 KB renamed into its drop directory at once,
+three rounds each. In order they went at 18 a second on the disk and 480 in
+memory, whatever their size, while the node held about 0.7 of a core; with
+the Location naming a Correlation keyed by `journey:origin` the same burst
+went at 446 and 5,794 a second. Profiled the same evening (problem 330):
+the time is the node's own work, 4.3 ms of user time a file in order
+against 0.42 ms side by side, while its kernel time barely moves (0.45 ms
+against 0.33) and its system calls rise only from 175 to some 240 a file,
+so something loops in Xmip's own code rather than asking the system.
+Needed: find the step that spends it, keep what waits behind a head unread
+as the Work Process step does since 2026-11-22, and a measured test
+holding an ordered burst's processor time a file to a side-by-side one's.
+
+## 329. A larger burst costs more processor a file — **Resolved**
+
+*Resolved 2026-12-06* (ADR-0024 and ADR-0018, amendments 2026-12-06): a
+listing serves the takes after it — what a listing left undecided because
+the take was full is decided on by the takes that follow, each as that
+listing would have decided on it, before the drop directory is listed
+again, where each take listed all of it — and a Message read at its own
+place is read there, wherever in its queue, with no range from the
+queue's kept first stepping over the marks of every Message taken out of
+turn since. On the same laptop and node, 20,000 files of 1 KB side by side
+went at 5,401 to 5,551 a second with Storage in memory, 0.78 to 0.80 ms of
+processor time a file, against 3,396 and 0.89 ms after the round's first
+items (2,427 and 1.02 ms when recorded); 2,000 at 6,202 to 6,357 and 0.74
+to 0.75 ms; 40,000 at 5,304 and 0.81 ms. On the NVMe disk 20,000 cost 1.45
+ms a file against 3.44, at 470 to 478 a second either way, what the disk's
+syncs allow. Held by the transport capability's `measured` program (a file
+of a burst of 20,000 taken a pool's room at a time costs, beyond the far
+end's own work, under one and a half times one of 2,000: 0.75 µs against
+0.66; before, 36.4 against 3.75), its `claim` tests and persist's
+`storage::queue` tests (one entry past the first read where it lies, no
+range). Found beside it and taken into 331: the node's peak resident
+memory grows with the burst.
+
+Dropped at once into a Receive Location going side by side, 20,000 files
+of 1 KB cost 1.02 ms of processor time a file with Storage in memory and
+3.06 ms on an NVMe disk, against 0.77 ms and 1.57 ms for 2,000; in memory
+the rate halved, 2,427 a second against 5,794, and the node's peak
+resident memory rose from about 100 MiB to 260 in memory and 290 on the
+disk. On the disk the rate held at about 480 a second, which the disk's
+own sync of some 10 ms bounds.
+
+Found 2026-12-05 with problem 328, the same node and Correlation, three
+rounds each. Something done for each file grows with what waits beside it:
+a listing of the drop directory, a Ledger queue read, or the claims and
+their turns. Needed: sample the node through a 20,000-file burst, find
+what grows, and a measured test holding the processor time a file of the
+larger burst near the smaller one's.
+
+## 331. Speed against resource usage is no choice an operator makes — **Resolved**
+
+*Resolved 2026-12-06* (ADR-0031, amendment 2026-12-06): `[tuning] favor`,
+`"speed"` (the default) or `"resources"`, per cluster and per node, the
+node's own winning, moves only the defaults of the keys whose meaning says
+so (`tuning::favor::SPARING`), a key set by hand winning over either:
+today a Receive Location's pool, one thread a hardware thread against two.
+It moves no key that changes what the node takes: the node's carries at
+once and the chunks held for each spare as much memory, but they make the
+node's ceiling, which would fall from 41 MB to between 5 and 21 on the
+same laptop. Each key that trades one for the other is measured, a value
+either side of its default, and documented in `deployment-model.md`
+section 8. Measured on one Linux laptop of 20 hardware threads, the
+getting-started node with Storage in memory and its files side by side,
+`resources` against `speed`: 2,000 files of 1 KB with 77 to 78 MiB at the
+peak against 104 to 108, 2.5% fewer a second; 20,000 with 209 MiB against
+278, 4% fewer; 1,000 of 100 KB with 127 MiB against 144, as fast; and 3
+to 4% less processor time a file throughout. Held by the runtime's
+`tuning::favor` tests (`resources` moving only the defaults it names, the
+node's ceiling unchanged, a key set by hand winning, another word refused;
+the cluster's `favor` and a node's own; every key it moves saying so in its
+meaning). Found beside it and open: 334, `RocksDB`'s memory tables and
+block cache no key `favor` moves, and Pressure not naming `favor`; 335, an
+idle node's 3.5 ms of processor time a second, which no key paces.
+
+The owner, 2026-12-05: *Speed vs resource usage, put it in the list,
+roadmap.* A node trades one for the other in many of its 54 `[tuning]`
+keys (`module/platform/runtime/src/tuning.rs`): threads per hardware
+thread for receive, send and work, chunks per thread, the large pool, byte
+budgets, scans and polls. Each is set apart, none says what it costs, and
+no one setting says which a node should favor. Measured 2026-12-05 on one
+laptop: 2,000 files at once went at 5,794 a second with about 4.4 cores
+busy and 102 MiB at peak; 20,000 at 2,427 a second with about 2.5 cores
+and 260 MiB.
+
+Options: (a) one setting per node and per cluster naming what it favors,
+speed or resources, which moves only the defaults of the `[tuning]` keys,
+any key set by hand still winning; (b) each key documented with what it
+costs and gains, measured, and no setting above them; (c) both.
+Recommended: (c), a node's figures under Pressure (ADR-0076) saying which
+way the setting would move it. Decided 2026-12-05: (c), both (the owner,
+asked which, said *Do it*); both ends measured by the speed round's tests
+(330).
+
+Found 2026-12-06 resolving 329: a node's peak resident memory grows with
+a burst, on the same laptop and node 104 to 108 MiB through 2,000 files
+side by side, 272 to 308 through 20,000 and 357 through 40,000 with
+Storage in memory, 407 on the NVMe disk. `RocksDB`'s runtime database
+runs at its defaults, which neither Xmip nor a `[tuning]` key sets: memory
+tables of 64 MiB, two while one is flushed, and a block cache of 32 MiB,
+up to some 160 MiB of it; the rest is not yet attributed. Its options are
+the setting's first resources beside the keys.

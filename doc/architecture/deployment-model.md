@@ -814,6 +814,71 @@ hardware thread, idle times, the most one caller's turn on a Receive
 Location takes, the Storage client's timeouts — is configured there, per
 cluster and per node, under `[tuning]`.
 
+**What a node favors, speed or resources, is one setting**, `[tuning]
+favor` (the owner, 2026-12-05: *Speed vs resource usage*; ADR-0031,
+amendment 2026-12-06), for the cluster and for each node, the node's own
+winning as with every key. `speed`, the default, keeps every key at its
+default; `resources` moves the defaults of the keys whose meaning says so,
+today a Receive Location's pool, one thread a hardware thread against two,
+and no other; a key set by hand wins over either. Measured on one Linux
+laptop of 20 hardware threads, the getting-started node with Storage in
+memory and its files side by side, `resources` against `speed`: 2,000
+files of 1 KB with 77 to 78 MiB of memory at the peak against 104 to 108,
+2.5% fewer files a second; 20,000 with 209 MiB against 278, 4% fewer;
+1,000 of 100 KB with 127 MiB against 144, as fast; and 3 to 4% less
+processor time a file throughout.
+
+Each key that might trade one for the other was measured the same way, a
+value either side of its default. A figure is against the default's; a
+blank is the default's within its spread, some 3%.
+
+| Key | Default | Tried | Files a second | Processor time a file | Memory at the peak |
+| --- | --- | --- | --- | --- | --- |
+| `receive_threads_per_hardware_thread` | 2 | 1, what `resources` sets | 2 to 4% fewer | 2 to 5% less | 12 to 27% less |
+| | | 4 | 5 to 8% fewer | 9 to 13% more | 5 to 11% more |
+| `node_receive_threads_per_hardware_thread` | 4 | 1 | 2 to 6% fewer | 2 to 4% less | 12 to 28% less |
+| | | 2, 8 | | | |
+| `receive_chunks_per_thread` | 8 | 2 | 5 to 9% fewer, 1 KB files | 5 to 7% less | 11 to 14% less |
+| | | 32 | | | |
+| `send_threads_per_hardware_thread` | 2 | 1 | 7 to 9% fewer | 7 to 10% more | 4% less |
+| | | 4 | | | |
+| `send_chunks_per_thread` | 16 | 4, 64 | | | |
+| `segments` | 44, a 64 KB chunk | 11, 16 KB | | 12 to 16% more, 100 KB files | 7% less |
+| | | 176, 256 KB | | 2 to 5% less, 100 KB files | 7 to 9% more |
+| `receive_idle`, `send_idle` | 1 minute | 5 seconds | | | the same twenty seconds after a burst, its threads ended |
+
+`resources` moves neither the node's carries at once nor the chunks held
+for each, which spare as much as the pool: the node's ceiling, the most of
+one Message it holds whole and above which a Message is large, is the
+smaller of its byte budgets, which those keys make, so favoring resources
+through them would change what the node takes, on that laptop from 41 MB
+to between 5 and 21, not only what it costs. Fewer send threads cost
+processor time rather than spare it, a smaller chunk costs processor time
+a byte, and a shorter idle ends threads but keeps their memory.
+
+An idle node costs some 3.5 ms of processor time a second, its threads put
+on a processor some 28 times a second. The keys that pace it do little:
+`receive_sweep` and `send_scan` at 10 seconds take 1 and 3 of those times
+off, all of `receive_sweep`, `send_scan`, `work_scan`, `storage_beat`,
+`sync_watch` and `sync_beat` set long together 4 of them and 7% of the
+processor time, and `work_scan`, `storage_beat`, `sync_watch`, `sync_beat` and
+`operate_act` alone none on a node without a Work Process, a standby or a
+cluster link; the rest is two threads that no key paces (open problem
+335).
+
+Not measured, and why: `work_threads_per_hardware_thread`, as the Send
+pool's kind, on a node with a Work Process; `large_threads` and
+`large_chunks_per_thread`, which only large Messages use;
+`storage_kept`, `storage_unwaited` and `storage_writer_kept`, which hold
+memory for a Storage node serving others; and the bounds — timeouts,
+handshakes, connections, `pressure_window`, `exhausted_share`,
+`failed_window` — which say how long or how many before something is
+refused or said, not what the node spends. `RocksDB`'s own memory, its
+memory tables and block cache, is no key yet: memory tables of 16 MiB
+against 64 held 4 to 11% less at the peak and cost 100 KB files 8 to 16%
+more processor time; a block cache of 8 MiB against 32 changed nothing
+through a burst (open problem 334).
+
 **Desired state configuration does not replace Xmip TOML.** It orchestrates
 installation and places the configuration; the TOML remains the node and runtime
 configuration source. A configured node has Xmip installed, its store paths
