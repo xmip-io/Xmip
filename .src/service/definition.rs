@@ -54,13 +54,13 @@ pub fn node_service(configuration: &Path) -> Result<(String, ServiceDefinition),
     let configuration =
         std::path::absolute(configuration).map_err(|error| format!("{shown}: {error}"))?;
     let audit = audit_directory(&document.service.data_directory(&configuration))?;
-    let node = document.service.node_name;
+    let (cluster, node) = (document.service.cluster_name, document.service.node_name);
     let configured = document
         .operate
         .as_ref()
         .and_then(|operate| operate.local.as_deref());
     let service = ServiceDefinition::for_node(
-        &node,
+        (&cluster, &node),
         &text(&executable),
         &text(&configuration),
         &text(&installed_root(&executable)),
@@ -138,9 +138,10 @@ mod tests {
 
     #[test]
     fn each_manager_gets_its_own_form_of_the_one_definition() {
-        let node = xmip_configure::fixture::test_cluster().node(0).name.clone();
+        let cluster = xmip_configure::fixture::test_cluster();
+        let node = cluster.node(0).name.clone();
         let service = ServiceDefinition::for_node(
-            &node,
+            (&cluster.name, &node),
             "/opt/xmip/bin/xmip-service",
             "/opt/xmip/config/node.xmip",
             "/opt/xmip",

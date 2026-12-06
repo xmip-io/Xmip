@@ -213,6 +213,7 @@
           <TableColumnHeader><Label>Purpose</Label><Width>8</Width></TableColumnHeader>
           <TableColumnHeader><Label>Declared</Label><Width>8</Width></TableColumnHeader>
           <TableColumnHeader><Label>Started</Label><Width>11</Width></TableColumnHeader>
+          <TableColumnHeader><Label>Description</Label><Width>44</Width></TableColumnHeader>
           <TableColumnHeader><Label>Location</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries>
@@ -223,6 +224,7 @@
               <TableColumnItem><ScriptBlock>if ([string]::IsNullOrEmpty($_.Purpose)) { 'unsaid' } else { $_.Purpose }</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>Declared</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>if ($null -eq $_.Started) { 'unknown' } else { $_.Started.ToString('MM-dd HH:mm') }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>if ([string]::IsNullOrEmpty($_.Description)) { 'unsaid' } else { $_.Description }</ScriptBlock></TableColumnItem>
               <TableColumnItem><ScriptBlock>if ([string]::IsNullOrEmpty($_.Location)) { 'unsaid' } else { $_.Location }</ScriptBlock></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>

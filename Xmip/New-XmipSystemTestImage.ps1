@@ -9,8 +9,11 @@ Set-StrictMode -Version Latest
 # makes them, which costs a directory entry rather than twenty-one megabytes a
 # node, and copies where it will not. They live under .local-work, device-local
 # and never in the repository (CONTRIBUTING.md), and go when the roll does.
+# The images the roll and the cluster make beside these for each node and far
+# end are copies on Windows, each saying which one it is where Task Manager
+# lists it (test/core/system-test, src/image.rs).
 #
-# ADR-0053, amendment 2026-09-20.
+# ADR-0053, amendments 2026-09-20 and 2026-12-06.
 
 function Get-XmipSystemTestImageArea {
     <#

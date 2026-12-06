@@ -6558,6 +6558,7 @@ dependencies = [
  "xmip-core-configure",
  "xmip-core-library-file",
  "xmip-core-library-net",
+ "xmip-core-node",
  "xmip-core-process",
  "xmip-core-process-bpmn",
 ]

@@ -550,7 +550,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 451105 lines of production
+Where each repository mounts and what it holds: 452314 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -817,7 +817,7 @@ hold no source to count.
 │   │   │   └── migrate                            8
 │   │   ├── library/
 │   │   │   ├── net                            10287
-│   │   │   ├── codec                           6415
+│   │   │   ├── codec                           6950
 │   │   │   ├── tls                             4816
 │   │   │   ├── ssh                             2223
 │   │   │   ├── mariadb                         1939
@@ -826,15 +826,15 @@ hold no source to count.
 │   │   │   ├── postgresql                       963
 │   │   │   ├── jose                             881
 │   │   │   ├── asn1                             686
-│   │   │   └── file                             318
+│   │   │   └── file                             384
 │   │   └── operation/
-│   │       ├── operate                        53648  C# 33311 · Rust 20337
-│   │       ├── cli                            12615
+│   │       ├── operate                        53675  C# 33338 · Rust 20337
+│   │       ├── cli                            12620
 │   │       ├── observe                         8830
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   332
 │   │       ├── gui                             8801
-│   │       │   └── vscode                      3422
+│   │       │   └── vscode                      3423
 │   │       ├── powershell                      3951  C# 3951 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
@@ -878,14 +878,14 @@ hold no source to count.
 │   │   │   ├── text                              59
 │   │   │   ├── edi-tradacoms                     56
 │   │   │   └── binary                            38
+│   │   ├── node                                1696
 │   │   ├── event                               1392
-│   │   ├── node                                1385
 │   │   ├── context                             1149
 │   │   ├── journey                              751
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            56597
+│       ├── runtime                            56716
 │       ├── persist                            26448
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
@@ -895,7 +895,7 @@ hold no source to count.
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        19506
+        ├── system-test                        19651
         └── module                                83
 ```
 

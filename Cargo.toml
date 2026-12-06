@@ -351,7 +351,8 @@ edition.workspace = true
 license.workspace = true
 repository = "https://github.com/xmip-io/Xmip"
 description = "The Xmip platform, assembled from its modules."
-# Links the Xmip mark into each executable as its Windows icon.
+# Links into xmip-service on Windows what it says it is: its icon and its
+# version resource (ADR-0053, amendment 2026-12-06).
 build = ".src/build.rs"
 
 [lib]
@@ -906,6 +907,14 @@ xmip-transport-wireless-m-bus = { workspace = true, optional = true }
 # Windows console, SIGINT, SIGTERM and SIGHUP on Linux and macOS, which is how
 # systemd and launchd stop a service. Its unsafe is its own; this crate has none.
 ctrlc = { version = "3.5", features = ["termination"], optional = true }
+
+# What xmip-service says it is, linked into it by `.src/build.rs`: its
+# words and the bytes of its resource file are xmip-core-node's
+# `executable`, the file written and linked by xmip-core-library-file's
+# `linked` (ADR-0053, amendment 2026-12-06).
+[build-dependencies]
+xmip-node = { workspace = true }
+xmip-file = { workspace = true }
 
 [dev-dependencies]
 # The test cluster's names, from its `cluster.xmip` (`configure::fixture`;

@@ -694,8 +694,8 @@ Describe 'Every cargo and dotnet the module runs takes twelve of the machine, se
 
             (Invoke-XmipTool -Tool cargo -Argument @('build') -Output Keep).Said |
                 Should -Be 'jobs=12 threads=12'
-            $env:CARGO_BUILD_JOBS | Should -BeNullOrEmpty
-            $env:RUST_TEST_THREADS | Should -BeNullOrEmpty
+            Test-Path -LiteralPath 'Env:CARGO_BUILD_JOBS' | Should -BeFalse
+            Test-Path -LiteralPath 'Env:RUST_TEST_THREADS' | Should -BeFalse
         }
     }
 
@@ -713,6 +713,34 @@ Describe 'Every cargo and dotnet the module runs takes twelve of the machine, se
         }
     }
 
+    # What Windows lists as ".NET Host" minutes after a build (the owner,
+    # 2026-12-06: *Now I see names like .NET, what is that?*; ADR-0053,
+    # amendment 2026-12-06).
+    It 'leaves no .NET build server running after a dotnet call, and puts the variables back' {
+        InModuleScope Xmip {
+            $env:MSBUILDDISABLENODEREUSE = $null
+            $env:UseSharedCompilation = $null
+            $env:DOTNET_CLI_USE_MSBUILD_SERVER = 'kept'
+            Mock dotnet {
+                "reuse=$env:MSBUILDDISABLENODEREUSE server=$env:DOTNET_CLI_USE_MSBUILD_SERVER"
+                "shared=$env:UseSharedCompilation"
+                $global:LASTEXITCODE = 0
+            }
+
+            try {
+                (Invoke-XmipTool -Tool dotnet -Argument @('build') -Output Keep).Said |
+                    Should -Be @('reuse=1 server=0', 'shared=false')
+                # Absent again, not set empty, which Linux would keep.
+                Test-Path -LiteralPath 'Env:MSBUILDDISABLENODEREUSE' | Should -BeFalse
+                Test-Path -LiteralPath 'Env:UseSharedCompilation' | Should -BeFalse
+                $env:DOTNET_CLI_USE_MSBUILD_SERVER | Should -Be 'kept'
+            }
+            finally {
+                $env:DOTNET_CLI_USE_MSBUILD_SERVER = $null
+            }
+        }
+    }
+
     It 'says a failed call failed' {
         InModuleScope Xmip {
             Mock cargo { $global:LASTEXITCODE = 101 }
@@ -726,6 +754,24 @@ Describe 'Every cargo and dotnet the module runs takes twelve of the machine, se
             Where-Object { $_.Name -ne 'Invoke-XmipTool.ps1' } |
             Select-String -Pattern '^\s*[^#]*&\s*(cargo|dotnet)\b' |
             ForEach-Object { "$($_.Filename):$($_.LineNumber)" })
+
+        $calling | Should -BeNullOrEmpty
+    }
+
+    It 'is how every Pester file, the estate''s and each module''s, runs dotnet' {
+        # The PowerShell module's own file ran dotnet itself and left MSBuild's
+        # server and VBCSCompiler running on pluto after its build (2026-12-06;
+        # ADR-0053, amendment 2026-12-06, clause 13).
+        [string] $root = $script:Root
+        [string[]] $folder = @(Join-Path $root 'test') + @(
+            InModuleScope Xmip -Parameters @{ Root = $root } {
+                Get-XmipSubmodule -Root $Root -Recurse |
+                    ForEach-Object { Join-Path $Root $_.Path 'tests' }
+            })
+        [string[]] $calling = @($folder | Where-Object { Test-Path -LiteralPath $_ } |
+            Get-ChildItem -Filter '*.ps1' -Recurse -File |
+            Select-String -Pattern '^\s*[^#]*&\s*dotnet\b' |
+            ForEach-Object { "$($_.Path):$($_.LineNumber)" })
 
         $calling | Should -BeNullOrEmpty
     }

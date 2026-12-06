@@ -30,6 +30,22 @@
 # compiles and takes most; .NET and Pester build little and mostly wait.
 [hashtable] $script:XmipShare = @{ Rust = 8; '.NET' = 2; Pester = 2 }
 
+# No .NET build server outlives the build that started it: MSBuild's nodes
+# are not kept for reuse, MSBuild's own server is not started, and the
+# compiler runs in the build rather than in VBCSCompiler. Left, they are the
+# rows Windows lists as ".NET Host" and Linux as MSBuild and VBCSCompiler,
+# minutes after any Xmip build ended, and a test computer's slot is held by
+# them (2026-11-20). Set for each dotnet this runs and only for it, never
+# by `dotnet build-server shutdown` after it, which stops every build server
+# of the account, a build running beside this one's among them (the owner,
+# 2026-12-06: *Now I see names like .NET, what is that?*; ADR-0053,
+# amendment 2026-12-06).
+[hashtable] $script:XmipBuildServer = @{
+    MSBUILDDISABLENODEREUSE       = '1'
+    DOTNET_CLI_USE_MSBUILD_SERVER = '0'
+    UseSharedCompilation          = 'false'
+}
+
 # What libtest prints, once, of a test that has run for a minute.
 [string] $script:XmipHungTest = '^test (\S+) has been running for over 60 seconds'
 
@@ -83,14 +99,20 @@ function Invoke-XmipTool {
         $given += "-m:$jobs"
     }
 
-    [hashtable] $before = @{
-        CARGO_BUILD_JOBS  = $env:CARGO_BUILD_JOBS
-        RUST_TEST_THREADS = $env:RUST_TEST_THREADS
+    [hashtable] $before = @{}
+    [string[]] $kept = @('CARGO_BUILD_JOBS', 'RUST_TEST_THREADS') + @($script:XmipBuildServer.Keys)
+    foreach ($name in $kept) {
+        $before[$name] = [Environment]::GetEnvironmentVariable($name)
     }
 
     if ($Tool -eq 'cargo') {
         $env:CARGO_BUILD_JOBS = "$jobs"
         $env:RUST_TEST_THREADS = "$jobs"
+    }
+    else {
+        foreach ($server in $script:XmipBuildServer.GetEnumerator()) {
+            [Environment]::SetEnvironmentVariable($server.Key, $server.Value)
+        }
     }
 
     # A test serves and reaches nodes' local endpoints, outside any service
@@ -121,8 +143,17 @@ function Invoke-XmipTool {
         [bool] $passed = $LASTEXITCODE -eq 0
     }
     finally {
-        $env:CARGO_BUILD_JOBS = $before.CARGO_BUILD_JOBS
-        $env:RUST_TEST_THREADS = $before.RUST_TEST_THREADS
+        # One that was absent is removed: PowerShell hands a .NET method an
+        # empty string for $null, which Linux keeps as a variable set empty
+        # (pluto, 2026-12-06).
+        foreach ($name in $before.Keys) {
+            if ($null -eq $before[$name]) {
+                Remove-Item -LiteralPath "Env:$name" -ErrorAction Ignore
+            }
+            else {
+                [Environment]::SetEnvironmentVariable($name, $before[$name])
+            }
+        }
     }
 
     if ($hung) {

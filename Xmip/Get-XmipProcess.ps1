@@ -28,6 +28,15 @@ function Get-XmipProcess {
             A process that declared nothing is still listed, by its name, with
             Declared false: the name is the rule, the declaration the courtesy.
 
+            Description is what the process says it is, in words: its
+            declaration's description, such as "Xmip test node <node>,
+            cluster <cluster>", else, on Windows, its executable's own, as
+            Task Manager shows it (ADR-0053, amendment 2026-12-06). The
+            owner, 2026-12-06:
+            *The processes that Xmip starts needs a name and a relevant
+            description.* Linux and macOS keep no description of a process,
+            so there the declaration is the only one.
+
             A process that publishes a snapshot says where, and Snapshot is
             it: an xmip-service node publishes to snapshot.xmip in its data
             directory (ADR-0018, amendment 2026-09-30), so the listing pipes
@@ -102,16 +111,52 @@ function Get-XmipProcess {
         $started = try { $process.StartTime } catch { $null }
 
         [PSCustomObject]@{
-            PSTypeName = 'Xmip.Process'
-            Name       = $process.ProcessName
-            Id         = $process.Id
-            Purpose    = if ($stated) { (Get-Culture).TextInfo.ToTitleCase($stated) } else { '' }
-            Location   = [string](Get-TomlValue -Node $said -Name 'location' -Default '')
-            Snapshot   = [string](Get-TomlValue -Node $said -Name 'snapshot' -Default '')
-            Started    = $started
-            Declared   = $null -ne $said
+            PSTypeName  = 'Xmip.Process'
+            Name        = $process.ProcessName
+            Id          = $process.Id
+            Purpose     = if ($stated) { (Get-Culture).TextInfo.ToTitleCase($stated) } else { '' }
+            Description = Get-XmipProcessDescription -Process $process -Said $said
+            Location    = [string](Get-TomlValue -Node $said -Name 'location' -Default '')
+            Snapshot    = [string](Get-TomlValue -Node $said -Name 'snapshot' -Default '')
+            Started     = $started
+            Declared    = $null -ne $said
         }
     }
+}
+
+function Get-XmipProcessDescription {
+    <#
+        .SYNOPSIS
+            What a process says it is, in words: its declaration's
+            description, else its executable's, where the system keeps one
+            (Windows), else nothing.
+
+        .PARAMETER Process
+            The process.
+
+        .PARAMETER Said
+            What it declared, as Read-XmipProcessDeclaration reads it; null
+            where it declared nothing.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [System.Diagnostics.Process] $Process,
+
+        [Parameter()]
+        [AllowNull()]
+        $Said
+    )
+
+    [string] $described = [string](Get-TomlValue -Node $Said -Name 'description' -Default '')
+    if ($described) {
+        return $described
+    }
+
+    # A process another user runs, or an elevated one seen from a session
+    # that is not, shows no module: it says nothing.
+    try { [string] $Process.MainModule.FileVersionInfo.FileDescription } catch { '' }
 }
 
 function Read-XmipProcessDeclaration {
