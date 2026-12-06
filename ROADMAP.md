@@ -38,7 +38,7 @@ The roadmap is architecture-led. Ordering may change when requirements or depend
 - Durable execution state and disaster recovery.
 - Scheduling, priorities, overload handling and capability-aware failover.
 - Resilience, and artifact claims at the endpoint (ADR-0024).
-- Speed, one round once the demo is ready (2026-12-10), begun 2026-12-05 with files waiting their turn no longer burning the processor (open problem 328) and a lone file claimed at once on Linux (85; macOS keeps its one-second sweep): a profile of where a Message's processor time goes; a Message kept in its sequence asking Xmip Storage no more than one side by side (332); a larger burst no dearer a file (329); and a Message's payload one buffer that every step views, never copies, the idea of .NET's Span in Rust's slices (330); and speed against resource usage one choice an operator makes per node and cluster (331).
+- Speed, one round once the demo is ready (2026-12-10), begun 2026-12-05 with files waiting their turn no longer burning the processor (open problem 328) and a lone file claimed at once on Linux (85; macOS keeps its one-second sweep), and on 2026-12-06 the sends into one directory sharing its sync (330), a seal's nonce counted under a key of its own for each start following after the demo (2026-12-18): a profile of where a Message's processor time goes; a Message kept in its sequence asking Xmip Storage no more than one side by side (332); a larger burst no dearer a file (329); and a Message's payload one buffer that every step views, never copies, the idea of .NET's Span in Rust's slices (330); and speed against resource usage one choice an operator makes per node and cluster (331).
 
 ## 5. Technologies
 

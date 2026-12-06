@@ -3736,3 +3736,71 @@ under twice the processor time of one side by side; `woken`: what is due
 still comes with each wake, never read after it); and persist's `storage::queue`
 tests (a queue's first moved one past an entry taken out there, left for
 one taken out of turn, a head read where it lies).
+
+## Amendment, 2026-12-06: the sends into one directory share its sync
+
+**Decided 2026-12-06: the assistant's choice (B for the nonce; the shared
+directory sync as drafted), told to the owner the same day; his to
+overrule before landing.** The nonce is recorded in ADR-0063 with its
+commits, which land after the demo (2026-12-18); this is the directory's
+sync.
+
+**Provenance.** Open problem 330's profile of 2026-12-05: a file send makes
+two syncs that nothing shares, the sent file's own and its directory's
+after the rename into place (`transport/file/src/sending.rs`,
+`file::synced::directory`), where the Ledger shares each of its syncs among
+six to eight files (`persist::storage::commit::Syncer`, amendment of
+2026-10-21). With Storage on an NVMe disk a burst side by side went at 443
+to 454 files a second. The coordinator's brief, 2026-12-05: the two syncs
+shared as the Ledger's are, durability kept.
+
+- **A directory's sync is shared by every name put in it before the sync
+  began.** `file::synced::directory`, the one call that puts a renamed or
+  linked name on disk (ADR-0044, amendment 2026-11-19), groups its callers
+  by directory: a caller whose rename has returned is answered by a sync of
+  the directory that begins after it asks; where none runs, it runs one
+  itself for every caller waiting then, and those that ask while it runs
+  wait for the next, which one of them runs for them all, as the Ledger's
+  sync thread makes every batch handed to it meanwhile durable at once. No
+  thread of its own and nothing kept between bursts: the group of a
+  directory is there while one waits on it. The file transport's sends and
+  the archive's `whole` share it alike, unchanged.
+- **The promise is the same.** A send is answered only once a sync that
+  began after its rename has returned, as before, so a machine that stops
+  after the send was acknowledged finds the file under its name. A sync
+  that fails fails exactly the sends it was for, which a send again
+  replaces, as before; the next caller's sync is a new one. A sync that
+  panics fails its callers and leaves none waiting.
+- **The file's own sync stays one a file.** Its bytes must be on disk
+  before its name points at them, or a stop between the rename and a
+  shared sync could leave the name on a file not whole, which a receiver
+  takes. It already overlaps the Ledger's sync, the rename waiting for the
+  Message to be durable (amendment of 2026-10-20). A sync of the whole file
+  system at once (`syncfs` on Linux) would share it, at the cost of every
+  other writer's dirty data on the same file system and on Linux alone:
+  not taken.
+
+Measured after, the same laptop and node, three rounds each, 2,000 files
+of 1 KB dropped at once:
+
+| The burst | Before | After |
+| --- | --- | --- |
+| Side by side, NVMe disk | 443-454 a second; 1.54-1.56 ms a file | 462-489 a second; 1.55 ms |
+| Side by side, Storage in memory | 6,020-6,098 a second; 0.74-0.76 ms | 6,050-6,288 a second; 0.74-0.76 ms |
+| In order, in memory | 3,311-3,526 a second; 0.90-0.95 ms | 3,181-3,392 a second; 0.93-0.95 ms |
+| In order, NVMe disk | 29.1 a second; 2.26 ms | 29.5 a second; 2.21 ms |
+
+Counted by `strace -f -c` through the burst side by side in memory, the
+`fsync` calls went from 4,057 to 2,431: each file's own 2,000 kept, the
+directory's from some 2,000 to some 430. In order a send waits for the one
+ahead, so nothing is shared and the calls stay 4,066, as drafted. What
+bounds a burst on the disk now is each file's own sync and the Ledger's;
+the processor time a file and peak resident memory (89 to 104 MiB) are
+unchanged.
+
+Tests: `xmip-core-library-file`'s `synced` tests (eight callers at once,
+each answered by a sync begun after it asked and ended before its answer,
+two syncs for the eight; a failed sync failing exactly its one caller,
+the seven after it answered by a new one; a sync that panics failing its
+caller and the next a new one; two directories never sharing), the file
+transport's tests unchanged (33), and the archive's (38).

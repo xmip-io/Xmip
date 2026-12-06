@@ -5517,6 +5517,20 @@ system calls against 174 and costs 0.74 to 0.76 ms (user 0.41, kernel
 syncs, the processor clocks, a claim's four directory changes, the 14
 writes of a 100 KB file, and the payload's copies.
 
+*Narrowed 2026-12-06*: the sends into one directory share its sync
+(ADR-0018, amendment 2026-12-06), a burst side by side on the NVMe disk
+462 to 489 files a second against 443 to 454, its directory syncs some
+430 for 2,000 files where there were 2,000; each file's own sync stays
+one a file. The nonce is decided too: a key derived for each context a
+data key draws, as XAES-256-GCM derives one, and an IV counted under it,
+built in commits of their own that land after the demo (2026-12-18), since
+every Storage database is made anew once; ADR-0063 records it with them.
+Measured with it, a file side by side makes 116 system calls against
+147.5, the `getrandom` calls left, some 9 a file, the `uuid` crate's
+random bits for identifiers. Open: those identifiers' calls, the processor clocks, a
+claim's four directory changes, the 14 writes of a 100 KB file, and the
+payload's copies.
+
 Size: large, about four days with 329.
 
 ## 331. Speed against resource usage is no choice an operator makes
