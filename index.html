@@ -4,6 +4,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Xmip Video</title>
+<script>
+if (new URLSearchParams(location.search).get("view") === "presentation") {
+  const source = "https://media.githubusercontent.com/media/xmip-io/Xmip/main/asset/brand/presentation/Xmip-overview_en-US.pptx";
+  location.replace("https://view.officeapps.live.com/op/view.aspx?src=" + encodeURIComponent(source));
+}
+</script>
 <style>
   :root { font: 16px/1.5 system-ui, sans-serif; color: #242424; background: #f5f3ee; }
   body { max-width: 1200px; margin: auto; padding: 24px; }
@@ -27,10 +33,11 @@
 <main>
   <video controls autoplay playsinline preload="metadata" aria-label="Xmip project overview">
     <source
-      src="https://media.githubusercontent.com/media/xmip-io/Xmip/fe1d9c8c793496e9573367b9ab6f14642e8cc436/asset/brand/presentation/Xmip-overview.mp4"
+      src="https://media.githubusercontent.com/media/xmip-io/Xmip/main/asset/brand/presentation/Xmip-overview_en-US.mp4"
       type="video/mp4">
     Your browser does not support this video player.
   </video>
 </main>
 <footer>Press Play if playback does not start automatically. Use the player controls for full screen.</footer>
 </html>
+
