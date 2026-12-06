@@ -61,8 +61,12 @@ pub fn opened<'a>(
         let each: Vec<String> = operate.iter().map(Listener::address).collect();
         each.join(" and ")
     });
-    let authority =
-        authority::serve(running.provision(), Path::new(configuration)).map_err(refused)?;
+    let authority = authority::serve(
+        running.provision(),
+        running.nodes(),
+        Path::new(configuration),
+    )
+    .map_err(refused)?;
     Ok(Opened {
         publisher,
         operate,

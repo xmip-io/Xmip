@@ -2,9 +2,11 @@
 //! ACME service (ADR-0034, amendment 2026-10-22): a node whose
 //! `[provision.node]` names `internal-ca` and `serve` answers ACME there
 //! and publishes its revocation list over plain HTTP, `--listening` says
-//! both ports, and a client on the premises obtains a certificate from it,
-//! is told when to renew it and revokes it into the list, while the node
-//! runs; the authority is kept beside the configuration.
+//! both ports, and a client on the premises obtains a certificate from it
+//! for a node of the cluster and none for another name (ADR-0034,
+//! amendment 2026-12-06), is told when to renew it and revokes it into the
+//! list, while the node runs; the authority is kept beside the
+//! configuration.
 
 use std::io::{BufReader as Reading, Write};
 
@@ -13,12 +15,19 @@ use xmip_provision_acme::{Challenge, Channel, Client};
 use super::*;
 
 /// The node's configuration in `directory`, serving the authority on
-/// `serve` and publishing on `publish`, asking http-01 on `challenge`.
+/// `serve` and publishing on `publish`, asking http-01 on `challenge`; its
+/// cluster's nodes itself and `localhost`, the node the client on the
+/// premises stands for.
 fn serving(directory: &Path, serve: &str, publish: &str, challenge: u16) -> PathBuf {
     // A Receive Location listens as the node starts (the owner,
     // 2026-11-16, *Bind at open*): an address of its own, one it can bind.
     let configuration = written(directory, &unheld().to_string());
-    let text = xmip_runtime::fixture::unsigned(&configuration);
+    let node = node_name();
+    let text = xmip_runtime::fixture::unsigned(&configuration).replacen(
+        &format!("node_name = \"{node}\"\n"),
+        &format!("node_name = \"{node}\"\nnodes = [\"{node}\", \"localhost\"]\n"),
+        1,
+    );
     let table = format!(
         "\n[provision.node]\nsource = \"xmip-core-provision-internal-ca\"\n\
          names = \"localhost\"\nlifetime = \"2160h\"\nauthority_lifetime = \"87600h\"\n\
@@ -80,6 +89,13 @@ fn the_service_answers_acme_for_the_premises_and_publishes_its_list() {
     let answer = Challenge::Http01 {
         listen: challenge.to_string(),
     };
+    let stranger = ["stranger.localhost".to_string()];
+    assert!(
+        client
+            .certificate(&stranger, &answer, Duration::from_secs(10))
+            .is_err(),
+        "issued to a name that is none of the cluster's nodes"
+    );
     let (chain, _) = client
         .certificate(&["localhost".to_string()], &answer, Duration::from_secs(10))
         .expect("issued by the node's authority");

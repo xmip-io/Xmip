@@ -550,7 +550,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 451105 lines of production
+Where each repository mounts and what it holds: 452283 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -585,11 +585,11 @@ hold no source to count.
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2937
 │   │   │   │   ├── http                        2681
+│   │   │   │   ├── opc-ua                      2558
 │   │   │   │   ├── db2                         2555
-│   │   │   │   ├── opc-ua                      2551
 │   │   │   │   ├── lorawan                     2496
 │   │   │   │   ├── bluetooth                   2482
-│   │   │   │   ├── sftp                        2244
+│   │   │   │   ├── sftp                        2365
 │   │   │   │   ├── nfs                         2235
 │   │   │   │   ├── ftp                         2031
 │   │   │   │   ├── serial                      1985
@@ -623,12 +623,12 @@ hold no source to count.
 │   │   │   │   ├── pop3                        1010
 │   │   │   │   ├── ethernet-ip                  983
 │   │   │   │   ├── azure-service-bus            982
+│   │   │   │   ├── j1939                        982
 │   │   │   │   ├── hart                         968
 │   │   │   │   ├── aws-sqs                      965
 │   │   │   │   ├── azure-event-grid             961
 │   │   │   │   ├── google-pub-sub               957
-│   │   │   │   ├── j1939                        955
-│   │   │   │   ├── uds                          948
+│   │   │   │   ├── uds                          951
 │   │   │   │   ├── redis-streams                914
 │   │   │   │   ├── file                         900
 │   │   │   │   ├── profinet                     888
@@ -693,9 +693,9 @@ hold no source to count.
 │   │   │   │   ├── basic                        157
 │   │   │   │   ├── certificate                  153
 │   │   │   │   └── mutual-tls                   130
-│   │   │   ├── provision                       3831
-│   │   │   │   ├── internal-ca                 2553
-│   │   │   │   ├── acme                        1150
+│   │   │   ├── provision                       3877
+│   │   │   │   ├── internal-ca                 2607
+│   │   │   │   ├── acme                        1278
 │   │   │   │   ├── self-signed                   81
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
@@ -712,7 +712,7 @@ hold no source to count.
 │   │   │   │       handlebars  jolt  jq  jsonata  liquid  mustache  tera
 │   │   │   │       xquery
 │   │   │   ├── expression                      2111
-│   │   │   ├── identify                        1596
+│   │   │   ├── identify                        1609
 │   │   │   │   ├── saml                         395
 │   │   │   │   ├── ip                           246
 │   │   │   │   ├── api-key                      226
@@ -743,7 +743,7 @@ hold no source to count.
 │   │   │   │   ├── graphql-schema               906
 │   │   │   │   ├── xml-schema                   889
 │   │   │   │   ├── avro                         828
-│   │   │   │   ├── toon                         748
+│   │   │   │   ├── toon                         760
 │   │   │   │   ├── protobuf                     741
 │   │   │   │   ├── sql                          663
 │   │   │   │   ├── edi-x12                      659
@@ -804,7 +804,7 @@ hold no source to count.
 │   │   │   │   ├── timeout                       74
 │   │   │   │   └── fallback                      66
 │   │   │   ├── logic                            164
-│   │   │   │   ├── matter                      1129
+│   │   │   │   ├── matter                      1140
 │   │   │   │   ├── soap                         271
 │   │   │   │   ├── http-api                     259
 │   │   │   │   └── grpc                         178
@@ -818,8 +818,8 @@ hold no source to count.
 │   │   ├── library/
 │   │   │   ├── net                            10287
 │   │   │   ├── codec                           6415
-│   │   │   ├── tls                             4816
-│   │   │   ├── ssh                             2223
+│   │   │   ├── tls                             4910
+│   │   │   ├── ssh                             2769
 │   │   │   ├── mariadb                         1939
 │   │   │   ├── sql                             1304
 │   │   │   ├── ntlm                             995
@@ -885,13 +885,13 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            56597
-│       ├── persist                            26448
+│       ├── runtime                            56607
+│       ├── persist                            26492
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6479
+│       ├── configure                           6541
 │       └── cluster                             5218
 └── test/
     └── core/

@@ -25,7 +25,7 @@ use xmip_persist::storage::{
 use xmip_persist_sqlite::Sqlite;
 use xmip_runtime::ledger::CHUNK;
 
-use super::authority::{authority, issue};
+use super::authority::{authority, issue, nodes};
 use super::{
     TestNode, directory, heard, journey, percentiles, spawn, test_node, test_node_over, timed,
 };
@@ -34,11 +34,11 @@ use super::{
 const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// `node` served on a port of its own, presenting an identity the
-/// authority in `place` issued.
+/// authority in `place` issued, to the cluster's one node.
 pub fn serve(node: Arc<TestNode>, place: &Path) -> StorageServer {
     let authority = place.parent().expect("the test's directory");
     let listener = TcpListener::bind("127.0.0.1:0").expect("bound");
-    StorageServer::start(node, listener, &issue(authority)).expect("served")
+    StorageServer::start(node, listener, &issue(authority), &nodes()).expect("served")
 }
 
 #[test]

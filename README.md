@@ -820,7 +820,8 @@ Certificate page makes the request over it, shares it, and keeps the chain
 the authority signs; every handshake is signed by the keeper.
 The cluster's authority is the premises' own ACME service, offline: a node
 serves it where its `[provision.node]` says, with renewal information and
-revocation for any standard client, and `xmip certificate`,
+revocation for any standard client a node of the cluster runs, issuing to
+the cluster's nodes alone, as every slice lists them, and `xmip certificate`,
 the PowerShell module's certificate cmdlets and the desktop's Authority
 page set it up, inspect it, revoke from it, hand its anchor out and back it
 up; a node no network reaches it from carries its request to it in a file

@@ -842,3 +842,46 @@ owner to strike.
    the cluster's authority (clause 6).
 
 Open problem 27, step 5, holds the work.
+
+## Amendment, 2026-12-06: the cluster's authority issues node certificates to the cluster's nodes alone
+
+**Provenance.** The estate's code review of 2026-12-06 found that the
+cluster's ACME service issued a node's certificate, for server and client
+authentication, to any client on the premises that proved a name, and that
+Xmip Storage admitted any certificate of the cluster's authority that
+authenticates servers as a node's. So any machine on the premises could
+obtain one and then read and write the cluster's Xmip Storage. Decided by the
+assistant on 2026-12-06, for the owner to overrule.
+
+1. **Clause 3 of the amendment of 2026-10-22 is narrowed for node
+   certificates.** The service still answers any standard client, but it
+   issues a node's certificate only to a node of the cluster. It takes an
+   order only where the order's first name, the certificate's subject, is one
+   of the cluster's nodes, and answers any other with `rejectedIdentifier`.
+   Names are compared as host names are, ignoring ASCII case
+   (`tls::Name::one_of`), because the service writes an order's name in lower
+   case while a certificate issued as a node is deployed
+   (`provision::node::issue_into`) writes the name as the cluster's file
+   does. A standard client that a node runs orders with the node's name
+   first.
+2. **The cluster's nodes are its file's `[nodes]`, carried by every slice.**
+   The slicing writes every node the file declares, in the file's order,
+   into each node's `[service] nodes`, derived once from `[nodes]`. A
+   `[service]` of the file that lists nodes by hand is refused
+   (`configure::cluster::slice`). A document that no slice wrote lists none
+   and is a cluster of its one node, and a node always counts as one of its
+   own cluster's nodes (`ServiceConfiguration::cluster_nodes`).
+3. **Xmip Storage admits as a node only a certificate whose common name is
+   one of them.** A certificate that authenticates servers but names another
+   node, or none, is admitted to nothing, as a person's is (`persist`'s
+   `server/admitted.rs`). ADR-0009's amendment of 2026-10-29, *the Storage
+   wire admits nodes alone*, now says which nodes, by name.
+4. **A relayed public name is not affected.** A public name relayed to a
+   public authority (the amendments of 2026-11-22 and 2026-12-05) is a
+   `[provision.receive]` certificate, never a node's, and nothing here
+   changes it.
+
+Each part is held by a test that failed before 2026-12-06: `tls`'s
+`name.rs`, `configure`'s `cluster.rs` and `service.rs`, `internal-ca`'s
+`orders.rs`, `persist`'s `server/admitted.rs` and `storage/client.rs`, and
+the service's `test/service/authority.rs`.

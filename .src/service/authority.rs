@@ -2,8 +2,9 @@
 //! own ACME service (ADR-0034, amendment 2026-10-22). Where the node's
 //! `[provision.node]` names `xmip-core-provision-internal-ca` and `serve`,
 //! `xmip-service` answers ACME (RFC 8555, with ACME Renewal Information,
-//! RFC 9773) there for every client on the premises — the cluster's other
-//! nodes and any third party's — and, where it names `publish`, its
+//! RFC 9773) there for every standard client a node of the cluster runs,
+//! issuing to the cluster's nodes alone, as the slice it runs lists them
+//! (ADR-0034, amendment 2026-12-06) — and, where it names `publish`, its
 //! revocation list and certificate over plain HTTP, both until the node
 //! drains. Provisioning beside the node's path, never on it (ADR-0045
 //! clause 1): nothing here reaches beyond the cluster. The node serves it
@@ -76,18 +77,23 @@ pub fn listens(provision: &Provision) -> Vec<(String, &'static str)> {
 }
 
 /// Serve the authority `provision`, the `[provision]` of the slice the node
-/// configured at `configuration` runs, names; `None` where it names none to
+/// configured at `configuration` runs, names, issuing to the cluster's
+/// `nodes` alone, as that slice lists them; `None` where it names none to
 /// serve. Held until the node drains.
 ///
 /// # Errors
 ///
 /// The table is refused, the authority cannot be kept, or an address
 /// cannot be bound; or this build does not link the cluster's authority.
-pub fn serve(provision: &Provision, configuration: &Path) -> Result<Option<Served>, String> {
+pub fn serve(
+    provision: &Provision,
+    nodes: &[String],
+    configuration: &Path,
+) -> Result<Option<Served>, String> {
     if listens(provision).is_empty() {
         return Ok(None);
     }
-    served(provision, configuration).map(Some)
+    served(provision, nodes, configuration).map(Some)
 }
 
 /// Say where the cluster's authority `served` answers, on the console, and
@@ -113,7 +119,11 @@ pub fn said(program: &str, audit: &ProgramAudit, served: &Served) {
 
 cfg_select! {
     feature = "provision-internal-ca" => {
-        fn served(provision: &Provision, configuration: &Path) -> Result<Served, String> {
+        fn served(
+            provision: &Provision,
+            nodes: &[String],
+            configuration: &Path,
+        ) -> Result<Served, String> {
             use xmip_provision_internal_ca::{InternalCa, SETTINGS};
 
             let said = |why: String| format!("[provision.{NODE}]: {why}");
@@ -125,7 +135,7 @@ cfg_select! {
             let keep = configuration.parent().unwrap_or_else(|| Path::new("."));
             let serving = match ca.serves_on() {
                 Some(listen) => ca
-                    .serve(keep, listen, &names, None)
+                    .serve(keep, listen, &names, nodes, None)
                     .map_err(|failure| said(failure.message))?,
                 None => return Err(said("publish names no serve beside it".to_string())),
             };
@@ -144,7 +154,7 @@ cfg_select! {
         }
     }
     _ => {
-        fn served(_: &Provision, _: &Path) -> Result<Served, String> {
+        fn served(_: &Provision, _: &[String], _: &Path) -> Result<Served, String> {
             Err(format!(
                 "[provision.{NODE}] serves the cluster's authority ({TECHNOLOGY}), which this \
                  build does not link"
