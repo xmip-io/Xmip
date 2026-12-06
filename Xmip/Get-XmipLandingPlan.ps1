@@ -75,7 +75,9 @@ function Get-XmipLandingPlan {
 
     [object[]] $modules = @($estate | Where-Object { $_.Module -ne '.' })
     [object] $root = $estate | Where-Object { $_.Module -eq '.' } | Select-Object -First 1
-    [string[]] $new = @($modules | Where-Object -Property New | ForEach-Object -Process { $_.Module })
+    [string[]] $new = @(
+        $modules | Where-Object -Property New | ForEach-Object -Process { $_.Module }
+    )
     [string[]] $changed = @()
     [string[]] $unpushed = @()
 
@@ -308,7 +310,9 @@ function Assert-XmipCommitSet {
         [void] $commit.Add($name)
     }
 
-    foreach ($name in @($Changed) + @($Unpushed) + @($Move | ForEach-Object -Process { $_.Module })) {
+    [string[]] $moved = @($Move | ForEach-Object -Process { $_.Module })
+
+    foreach ($name in @($Changed) + @($Unpushed) + $moved) {
         Get-XmipModuleHolder -Module $name -Declared $declared | ForEach-Object {
             [void] $commit.Add($_)
         }
