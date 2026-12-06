@@ -41,6 +41,9 @@ its location and its purpose, test or runtime, so that one line finds them
 all and one line stops them all (ADR-0053). Where there are many of a kind,
 `<what>` says which: a System Tests process carries its suite, its cluster and
 what it is, so a list of twenty reads as a tree (amendment 2026-09-20).
+Each also says what it is in words, `Xmip test node <node>, cluster
+<cluster>`, and on Windows shows the Xmip mark with a badge for what it
+does, where Task Manager lists it (amendment 2026-12-06).
 
 When a person writes or says **Process** without qualification and the meaning
 is not clear, the correct response is to ask whether they mean **System

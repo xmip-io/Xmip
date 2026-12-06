@@ -8,10 +8,13 @@
     Icons. For the VS Code extension and executables and what not?*
     asset/brand/brand.toml names each surface: what it shows, the copy it
     keeps where it is a repository of its own, and the file that names it.
-    Held here: the icon and the resource made from the mark are what
-    Write-XmipBrand makes of it now, each copy is the source byte for byte,
-    and each surface's file names what it shows. Sync-XmipEstate -Brand
-    writes what differs.
+    Held here: the icons made from the mark, plain and with each purpose's
+    badge, are what Write-XmipBrand makes of it now, each purpose has one
+    badge a surface carries, each copy is the source byte for byte, and
+    each surface's file names what it shows. Sync-XmipEstate -Brand writes
+    what differs. The owner, 2026-12-06: *Also the processes started by Xmip
+    has to have the Xmip icon. It would be great if the icon could have a
+    sub icon. Sub icon for what it does.*
 #>
 
 BeforeAll {
@@ -31,17 +34,30 @@ Describe 'The brand' {
         $script:Surface.Count | Should -BeGreaterThan 0
     }
 
-    It 'holds the icon and resource made from the mark as they are made now' {
-        [byte[]] $icon = InModuleScope Xmip -Parameters @{ Brand = $script:Brand } {
-            param($Brand) ConvertTo-XmipIcon -Brand $Brand
+    It 'holds the icons made from the mark as they are made now' {
+        $made = InModuleScope Xmip -Parameters @{ Root = $script:Root } {
+            param($Root) Get-XmipBrandMade -Root $Root
         }
-        [byte[]] $resource = InModuleScope Xmip -Parameters @{ Brand = $script:Brand } {
-            param($Brand) ConvertTo-XmipIconResource -Brand $Brand
+        $made.Count | Should -BeGreaterThan 1
+        foreach ($name in $made.Keys) {
+            Test-XmipSameByte -Path (Join-Path $script:Brand $name) -Content $made[$name] |
+                Should -BeTrue -Because "Sync-XmipEstate -Brand writes $name"
         }
-        Test-XmipSameByte -Path (Join-Path $script:Brand 'xmip-x.ico') -Content $icon |
-            Should -BeTrue -Because 'Sync-XmipEstate -Brand writes it'
-        Test-XmipSameByte -Path (Join-Path $script:Brand 'xmip-x.res') -Content $resource |
-            Should -BeTrue -Because 'Sync-XmipEstate -Brand writes it'
+    }
+
+    It 'gives each purpose one badge, and a surface carries each' {
+        $badge = @(InModuleScope Xmip { Get-XmipBrandBadge })
+        [string[]] $purpose = @($badge.Purpose)
+        $purpose.Count | Should -BeGreaterThan 0
+        @($purpose | Sort-Object -Unique).Count | Should -Be $purpose.Count
+        [string[]] $shown = @($script:Surface.From)
+        foreach ($one in $badge) {
+            $one.Shape.Count | Should -BeGreaterThan 0 -Because "$($one.Purpose) draws a glyph"
+            [string] $file = "icon/xmip-x-$($one.Purpose)"
+            [string[]] $carried = @("$file.ico", "$file.png")
+            @($shown | Where-Object { $_ -in $carried }).Count |
+                Should -BeGreaterThan 0 -Because "a process shows the $($one.Purpose) badge"
+        }
     }
 
     It 'holds every copy byte for byte as asset/brand holds its source' {

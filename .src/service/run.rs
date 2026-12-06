@@ -118,9 +118,14 @@ pub fn serve(
     }
     let snapshot = publication::place(&running).display().to_string();
 
-    // What this process says of itself while it runs (ADR-0053); the file
+    // What this process says of itself while it runs (ADR-0053): which node
+    // of which cluster, in words, as its service is named and, in the System
+    // Tests, its image says it on Windows (amendment 2026-12-06); the file
     // goes when `declared` does, after the drain.
+    let said = xmip_node::executable::node(running.node(), running.cluster(), arguments.purpose);
     let declared = Declaration::new(program, location.as_str(), arguments.purpose)
+        .map(|declaration| declaration.described(said.description))
+        .and_then(|declaration| declaration.with("node", running.node()))
         .and_then(|declaration| declaration.with("configuration", configuration))
         .and_then(|declaration| declaration.with("snapshot", snapshot.as_str()))
         .and_then(|declaration| match listening.as_deref() {

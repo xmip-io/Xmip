@@ -27,8 +27,10 @@ function Get-XmipSystemTestLayout {
             cluster: a process name is its image file's name, so a name that
             says which cluster and which node is a file per instance (ADR-0053,
             amendment 2026-09-20). They are hard links to the built binaries,
-            never copies of the repository, and they are device-local like
-            everything else a run writes here.
+            and on Windows each node's, cluster's and far end's a copy that
+            says which one it is (ADR-0053, amendment 2026-12-06); never
+            copies of the repository, and device-local like everything else
+            a run writes here.
 
             Authority is the System Tests' own certificate authority, one for
             every roll in the area: the web host is served https under it, a

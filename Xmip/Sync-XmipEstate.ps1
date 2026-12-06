@@ -24,6 +24,9 @@
     Sync-XmipEstate -Brand
 
 .EXAMPLE
+    Sync-XmipEstate -Brand -Preview .local-work/icon-preview.png
+
+.EXAMPLE
     Sync-XmipEstate -Workflow
 
 .EXAMPLE
@@ -175,9 +178,14 @@ function Sync-XmipEstate {
         # would create repositories instead of rewriting Cargo.toml.
         [switch] $Cargo,
         # The brand carried to every surface asset/brand/brand.toml names:
-        # the icon and resource made from the mark, and each repository's
-        # copy (Write-XmipBrand). Local; alone, GitHub is not asked.
+        # the icons made from the mark, plain and with each purpose's badge,
+        # and each repository's copy (Write-XmipBrand). Local; alone, GitHub
+        # is not asked.
         [switch] $Brand,
+        # With -Brand, only the sheet of every icon at 16, 32 and 256 on a
+        # light and a dark ground, written to this path to judge a badge by;
+        # the brand is not written (ADR-0053, amendment 2026-12-06).
+        [string] $Preview = '',
         # Each module repository's .github/workflows/verify.yml written from
         # its template's (Write-XmipWorkflow). Local; alone, GitHub is not
         # asked.
@@ -205,7 +213,11 @@ function Sync-XmipEstate {
     $ErrorActionPreference = 'Stop'
     if (-not $ReportPath) { $ReportPath = Join-Path $WorkingDirectory 'architecture-report.json' }
 
-    if ($Brand) { Write-XmipBrand }
+    if ($Brand) {
+        [string] $sheet = ''
+        if ($Preview) { $sheet = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Preview) }
+        Write-XmipBrand -Preview $sheet
+    }
     if ($Workflow) { Write-XmipWorkflow }
     if ($Cargo) { Update-XmipWorkspace -RepositoryRoot (Get-XmipRepositoryRoot) }
 
