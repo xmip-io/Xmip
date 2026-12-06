@@ -6056,7 +6056,7 @@ the baseline checksums in the processor where it can.
 Size: medium, a day, and the patch carried at each RocksDB release until
 upstream takes it.
 
-## 332. A hand-over between several nodes on both its ends carries no measured traffic
+## 337. A hand-over between several nodes on both its ends carries no measured traffic
 
 **At GA:** after GA. The Topology of a cluster with more than one processing
 node shows its hand-overs still while Messages pass; the words on each line

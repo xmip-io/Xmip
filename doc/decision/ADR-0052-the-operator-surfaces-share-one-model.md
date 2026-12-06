@@ -3444,7 +3444,7 @@ Left: the operation node's lines still pass nodes they do not join, three
 now, where the map draws one line from the operators to the cluster (open
 problem 250); and a hand-over with several nodes on both its ends, as
 *More EX* gives, says what was measured and carries no volume (open
-problem 332).
+problem 337).
 
 Who decided what. The owner's: the map and its order — the path row, Xmip
 in the center with its RX, EX and TX nodes, the executing lane, Storage at
