@@ -10,8 +10,7 @@
 ## In brief
 
 - Theme: What Xmip is at runtime
-- Subject: When each kind of design becomes something that runs, and the one
-  expression language they share
+- Subject: When each kind of design becomes something that runs, and the one expression language they share
 - Name: Routes are configured; transforms and processes are compiled
 - Order: 16
 - Concepts: expression; compiled at start; compiled at design time; compiled unit
@@ -23,6 +22,13 @@ designs is compiled at design time into an artifact a node loads, so a
 mistake in one is found when it is built, not when a Message arrives. Both
 use one expression language, Xmip's own and deliberately small, owned by one
 crate.**
+
+*Amended 2026-12-05: the filter is text in the cluster's `cluster.xmip`,
+where the Xmip Application's section moved (ADR-0064, amendment
+2026-10-03); an Xmip Process is an Xmip Work Process since 2026-10-06
+(ADR-0018), designed in BPMN 2.0 and compiled to a unit (amendment
+2026-10-22); and the crate is the expression capability,
+`xmip-core-expression` (amendment 2026-11-28).*
 
 ## Context
 
@@ -1561,3 +1567,88 @@ expression, used by routing forming a subscription.*
 Provenance: the owner's words above, which decide the home and the
 direction. The mount, the alias `expression`, and that path drops codec
 are the assistant's, the same day, for the owner to overrule.
+
+## Amendment, 2026-12-05: a unit's crate takes the process capability by path
+
+**Provenance.** Open problem 248, under the owner's ruling of 2026-11-28 that
+an estate crate depends on another by path and the git-main form is retired
+(ADR-0005, amendment 2026-11-28: *Do as recommended*). Which folder the path
+names was decided by the assistant while building, to be told to the owner.
+
+Clause 4's crate, which `process::generate` writes and the VS Code
+extension puts beside a design, named `xmip-core-process` by its git URL on
+`branch = "main"`. That manifest inherits its version, edition and license
+from the estate's root (ADR-0016, amendment 2026-11-27), which the
+repository alone does not hold, so cargo failed at its first step, *failed
+to find a workspace root*, and a design never became a running unit; no
+test read the generated manifest.
+
+- **The crate takes `xmip-core-process` by path**, as every estate crate
+  takes another: `process = { package = "xmip-core-process", path = "<folder>" }`,
+  and nothing else of the estate. The path is the process capability's own
+  folder in the working tree the generator was built from
+  (`CARGO_MANIFEST_DIR`), written in the TOML codec's quoting like every
+  value of the manifest (open problem 251). Cargo reads that folder's
+  manifest through the estate's root above it, and each estate crate it
+  takes through the root's `[workspace.dependencies]`, as the workspace
+  does.
+- **That folder, and no other.** The program's bytes are written by the
+  engine the generator is part of, and the unit reads them with the engine
+  it is built against; naming the generator's own folder builds the unit
+  against the engine that compiled the design, where a folder the developer
+  chose could hold another. The developer builds the language server from
+  the estate's working tree (`xmip-core-gui-vscode`'s README, *Building*),
+  so the folder is on the developer's machine. The extension passes what
+  the developer chose, the design and the module's name, and nothing more.
+- **The crate stays a workspace of its own** (`[workspace]`), so it builds
+  in whatever folder the developer keeps it, the estate's tree included,
+  and its own lock resolves the third parties.
+
+Held by two tests in `process::generate`: the dependency is a package and a
+path alone, and the path is the folder the estate's root resolves
+`xmip-core-process` to; and `cargo metadata --offline`, run by the cargo
+running the tests on the generated crate written in a folder outside the
+estate, resolves, every id naming `xmip-core-process` a path source's and no
+package a git source's. The library the crate builds is the one the
+runtime's example `approval_unit` and the System Tests' `order_approval`
+build (amendments 2026-11-21 and 2026-11-24).
+
+**What it retires.** ADR-0016's amendment of 2026-12-04 said the crate takes
+`xmip-core-process` from the URL its own `Cargo.toml` says
+(`CARGO_PKG_REPOSITORY`); it takes the folder instead.
+
+**What it costs.** The crate builds only on a machine holding the working
+tree its generator was built from, at that path. A language server built
+elsewhere, as one published to an extension registry would be (ADR-0075
+clause 2), names a folder the developer does not have; a published
+`xmip-core-process` is then the dependency to name (open problem 247).
+
+Followed the same day: `xmip-core-process`'s README and getting started,
+`xmip-core-gui-vscode`'s README and the extension's README.
+
+## Amendment, 2026-12-05: the send step keeps what waits behind a head as the Work Process step does
+
+**Provenance.** Open problems 101 and 328: the amendment of 2026-11-22 left
+the send step reading its queue whole and claiming again what waited
+behind a head, and a burst of 2,000 files in order cost 5.6 to 6.6 ms of
+processor time a file against 0.8 ms side by side. The owner, 2026-12-05:
+*Do it*. ADR-0018's amendment of the same day says the send step's side;
+this says what `sequence::Heads` learned from it, for both steps.
+
+- **Both steps keep their heads by the one implementation.** The send
+  step keeps, by queue, what waits behind the head of a sequence its
+  Stream holds end to end, handed over as the head moves, and takes the
+  next of a sequence up beside the send ahead of it (`Heads::next_of`).
+- **The one heading a sequence is found wherever it lies in the queue.**
+  A queue's order is not its sequence's: Streams carried side by side are
+  published in the order they end, and one through a Work Process after
+  those behind it. A hand-over hands over whichever kept Message heads the
+  sequence as last read, or as this process saw it head
+  (`sequence::head::seen_heading`), not only the first kept.
+- **The one heading is never cut.** Met past a full page, it is kept and
+  goes; and a sequence cut before the one heading it, nothing kept able
+  to go and none taken up, is read on from the cut though a page waits
+  behind it (`Heads::refill`), the one heading kept past the page.
+
+Tests: the runtime's `sequence::heads` tests, two of them new for the
+last bullet, and its ledger suite's `stream_order`.

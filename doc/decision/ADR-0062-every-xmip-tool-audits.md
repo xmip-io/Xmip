@@ -20,8 +20,7 @@
 ## In brief
 
 - Theme: What Xmip is at runtime
-- Subject: Which Xmip programs audit, through what, and where a record goes
-  when audit itself fails
+- Subject: Which Xmip programs audit, through what, and where a record goes when audit itself fails
 - Name: Every Xmip tool audits
 - Order: 14
 - Concepts: audit; audit sink; the operating system's log; Xmip tool

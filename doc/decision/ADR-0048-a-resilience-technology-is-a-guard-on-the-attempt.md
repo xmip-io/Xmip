@@ -9,8 +9,7 @@
 ## In brief
 
 - Theme: Modules and the boundary
-- Subject: What the six resilience technologies are, and the trait they
-  implement
+- Subject: What the six resilience technologies are, and the trait they implement
 - Name: A resilience technology is a guard on the attempt
 - Order: 9
 - Concepts: Guard; attempt; decision; fallback; resilience technology

@@ -6,18 +6,19 @@ Stated by the owner, 2026-08-30. Everything below this section is evidence;
 this is the claim the evidence serves.
 
 **Xmip is the replacement for BizTalk, MuleSoft and their kind. On-premises
-first, cloud-installable.**
+first, installable at a hosting provider.**
 
 Each word carries weight. *Replacement*, not migration target: the vocabulary
 is deliberately BizTalk's — Receive Locations, Send Ports, promoted properties
 — so twenty years of operator knowledge transfers rather than expires, minus
 the parts BizTalk got wrong, each recorded in a decision with its reason.
 *On-premises first*: the deployment model's primary shapes are the single
-server and the on-prem cluster, because the estates Xmip is for cannot move —
-law, latency, air gaps, other people's data. *Cloud-installable*, not cloud
-native and not cloud hosted: a cloud node is one more place a node runs
-(`deployment-model.md`), never a dependency, and nothing in Xmip phones
-anywhere to work. Section 2 below is why this position is open at all:
+server and the on-premises cluster, because the estates Xmip is for cannot
+move — law, latency, air gaps, other people's data. *Installable at a hosting
+provider*, not built for one and not a hosted service: a hosted node is one
+more place a node runs (`deployment-model.md`, the `hosted` target), never a
+dependency, and nothing in Xmip phones anywhere to work. Section 2 below is
+why this position is open at all:
 Microsoft's path is to the cloud only, and every competitor sentence in
 section 4 leads with a hosted service.
 
@@ -61,7 +62,7 @@ has no first-party option at all.
 - The stated concern is the US CLOUD Act reaching data that is physically
   resident in the EU.
 
-A Swedish, on-premises-capable, source-available integration platform is aligned
+A Swedish, on-premises-capable, open-source integration platform is aligned
 with a market condition that did not exist five years ago. **This is the single
 strongest thing Xmip has going for it and it is not a technical property.**
 
@@ -73,13 +74,15 @@ having it is the whole market.
 
 **CData Arc** markets itself as *the on-premises-first EDI and MFT platform that
 replaces BizTalk without forcing a cloud migration*. Proprietary, visual-designer
-led, EDI and MFT focused, shipping quarterly.
+led, focused on EDI (electronic data interchange) and MFT (managed file
+transfer), shipping quarterly.
 
 That is Xmip's positioning, taken, by an incumbent with a product. Worth studying
 properly rather than dismissing — specifically, what they do **not** cover.
 
 The broader field — MuleSoft, Boomi, IBM webMethods, SAP Integration Suite,
-Workato — is iPaaS and sells the cloud. iPaaS is $9.24B in 2026 heading to
+Workato — is iPaaS (integration platform as a service) and sells the cloud.
+iPaaS is $9.24B in 2026 heading to
 $20.93B by 2031. None of them competes for the estate that will not move.
 
 ## 5. Healthcare's default open-source engine went commercial
@@ -93,7 +96,9 @@ and the **Open Integration Engine**, under a non-profit steering committee.
 Neither is an incumbent.
 
 Healthcare interoperability was $4.8B in 2025 and is projected past $7.5B by
-2028. Xmip already covers HL7 v2 and FHIR.
+2028. A node carries HL7 v2 over MLLP, and Xmip has HL7 v2 and FHIR
+Contracts and paths; holding a Stream to a Contract at a Location is
+[decided, not built](../architecture/estate-map.md#arrival-validation).
 
 ## 6. AS4 stopped being optional
 
@@ -105,10 +110,11 @@ Healthcare interoperability was $4.8B in 2025 and is projected past $7.5B by
 | 2028-01-01 | Germany: all companies. Belgium adds continuous transaction reporting, likely 5-corner. |
 | 2030 | ViDA: EN 16931 structured invoices and near-real-time cross-border B2B reporting. |
 
-Peppol runs on **AS4**. `xmip-core-authenticate/doc/identity-by-technology.md`
-added `xmip-core-transport-as2` and `xmip-core-transport-as4` to the manifest and
-recorded them as absent. That was the right call before there was a timetable;
-there is now a legislated one.
+Peppol runs on **AS4**. A node runs Xmip's `as2`, `as4` and `peppol`
+transports ([built, in the assembled service](../architecture/estate-map.md#linked-transports));
+AS2's S/MIME signing and encryption take a signer the certificate
+authenticator is to supply, and none is built yet, so a node's AS2 is
+unsigned.
 
 ## 7. Nobody is building an integration platform in Rust
 
@@ -125,7 +131,8 @@ of them is ours to write, in a language with no incumbent library for any of it.
 The owner asked what Xmip needs against the competition. Sections 1-7 were
 re-checked against their sources and newer ones; they stand as written on
 2026-08-27, and where they no longer hold, it is said here rather than in
-place, so the survey and its correction can both be read.
+place, so the survey and its correction can both be read. What they say of
+Xmip itself is kept current in place.
 
 **What no longer holds.**
 
@@ -147,8 +154,7 @@ place, so the survey and its correction can both be read.
   server, encryption at rest and hash-chained, tamper-evident logs, and runs
   on Linux and macOS through its Java edition.
 - **Section 5.** The Open Integration Engine shipped 4.6.0 on 2026-07-09 and
-  applied to the Eclipse Foundation. And "Xmip already covers HL7 v2 and
-  FHIR" overclaims: the technologies exist, no node runs them.
+  applied to the Eclipse Foundation.
 - **Section 6.** France requires receiving through a DGFiP-registered
   platform, which a Peppol access point alone is not; Germany has required
   every business to receive since 2025-01-01, and e-mail counts; ViDA was
@@ -159,34 +165,29 @@ place, so the survey and its correction can both be read.
 - **Section 7.** Still narrowly true, but Apache Iggy (incubating) now has a
   Rust connector runtime that loads plugins dynamically, the pattern of
   ADR-0057.
-- **"The largest product gap is not in the runtime"**, below, is stale:
-  the GUI and PowerShell repositories are built. The largest gap is now the
-  runtime itself — no node can run a technology (open-problems.md, Suggested
-  order) — and then transformation.
 
-**Table stakes Xmip lacks**, in the order open-problems.md's Suggested order
-takes them (judgment, with the survey behind it):
+**The table stakes**, in the order the survey ranked them (judgment, with the
+survey behind it), each with where Xmip stands:
 
-1. A node that runs: phases 4-9, a technology in a node, a real Receive
-   Location — built in the runtime on 2026-09-28 and driven by its tests;
-   the executable that starts one outside a test is next. Every row below
-   depends on it. Built 2026-11-24 for transports and Work Processes: the
-   assembled service runs 86 of the 88 declared transports, where it ran
-   six, each proven carrying a file through a node to its own far end
-   (52 on 2026-11-24, 28 more on 2026-11-25, the vendors' ten presenting
-   the secret their Location names, and six on 2026-11-27: wireless
-   M-Bus through a USB receiver stick on a serial port, LoRaWAN, a node
-   the network server behind a gateway's packet forwarder, Bluetooth
-   through the kernel's L2CAP sockets on Linux, and Thread, Zigbee and
-   WirelessHART on an IEEE 802.15.4 interface of Linux's kernel), and
-   a Work Process unit through the C ABI (README, *Security and assurance*;
-   `estate-map.md`, `linked-transports` and `process-execution`).
+1. A node that runs. **Built**: the assembled service runs 86 of the 88
+   declared transports, each proven carrying a file through a node to its own
+   far end ([built, in the assembled service](../architecture/estate-map.md#linked-transports)),
+   and a Work Process unit through the C ABI.
 2. Transformation. BizTalk estates are thousands of XSLT 1.0 maps; CData sells
-   reusing them and Microsoft ships a map converter. All seventeen `transform`
-   technologies are reserved.
-3. Durable state across restart, deduplication, and Journey replay.
+   reusing them and Microsoft ships a map converter. One of the nine
+   `transform` technologies, `xrust`, is written, the other eight are
+   reserved, and a Transform on a Port or Location is
+   [decided, not built](../architecture/estate-map.md#artifact-steps).
+3. Durable state across restart, deduplication, and Journey replay. Every
+   Message and Journey is kept in Xmip Storage and replayed by an operator's
+   act; a duplicate is a Work Process's business decision, not the platform's
+   (`runtime-model.md` section 9, *Duplicates are a business decision*).
 4. Tracking and message search: find a Message by promoted property, see its
-   body, resubmit it. Every audit, report and observe sink is reserved.
+   body, resubmit it. A Message the Dead Message Queue keeps is opened with its
+   promoted properties and replayed; searching every Message by a promoted
+   property is not built. The audit's file, syslog and Windows Event Log sinks
+   and the OTLP and Prometheus exporters are written; every Report format is
+   reserved.
 5. EDI completeness: interchange control numbers, acknowledgements (997, 999,
    TA1, CONTRL), batching, agreement-driven validation — Party
    agreements in `party`.
@@ -194,35 +195,44 @@ takes them (judgment, with the survey behind it):
    Administration Database, sealed at rest, keys in the platform key stores
    (ADR-0019 and ADR-0063, amendments 2026-10-29); PKCS#11 and a vault are
    reserved. Nothing in the manifest holds a secret.
-7. Sign, encrypt, compress: all twenty `prepare` technologies are reserved,
-   and AS2 and AS4 need S/MIME, WS-Security and compression.
-8. One orchestration technology with correlation, timeouts and compensation.
-9. Polling schedules for a Receive Location (SFTP, FTP, SQL, calendar).
-10. High availability and placement.
-11. An OpenTelemetry exporter. Built 2026-09-26 — OTLP metrics
-    (`xmip-core-observe-otlp`) and a Prometheus scrape endpoint
-    (`xmip-core-observe-prometheus`) — and waiting on item 1 for a running
-    node to hand them its figures.
-12. A signed release with an SBOM and a vulnerability policy: the Cyber
-    Resilience Act's reporting duties for manufacturers began 2026-09-11.
+7. Sign, encrypt, compress: one of the ten `prepare` technologies, OpenPGP's
+   `rpgp`, is written, the other nine are reserved, and AS2 and AS4 need
+   S/MIME, WS-Security and compression.
+8. One orchestration technology with correlation, timeouts and compensation:
+   a BPMN 2.0 design compiles to a Work Process a node runs
+   ([built, in the assembled service](../architecture/estate-map.md#process-execution)).
+9. Polling schedules for a Receive Location (SFTP, FTP, SQL, calendar): a
+   Receive Location polls its transport at a configured pace; a calendar
+   schedule is not built.
+10. High availability and placement: Storage nodes as a primary and its
+    standbys ([built, in the assembled service](../architecture/estate-map.md#storage-standby)),
+    with no automatic failover until a witness exists; placing a node's
+    slice on another node is
+    [decided, not built](../architecture/estate-map.md#configuration-delivery).
+11. An OpenTelemetry exporter: OTLP metrics (`xmip-core-observe-otlp`) and a
+    Prometheus scrape endpoint (`xmip-core-observe-prometheus`) are written,
+    and no node links either yet.
+12. A signed release with an SBOM (software bill of materials) and a
+    vulnerability policy: the Cyber Resilience Act's reporting duties for
+    manufacturers began 2026-09-11.
 13. BizTalk artifact import — bindings, schemas including flat-file
-    annotations, maps. The highest-leverage item outside the runtime, and
-    **needs a home**.
+    annotations, maps. The highest-leverage item outside the runtime; its
+    home is `xmip-core-migrate`, which holds no code yet.
 
 **Worth keeping, because nobody else has them:** running disconnected with no
 control plane; refusals that carry place and reason; `never_satisfiable`;
 identity isolation that fails closed at startup; the breadth of industrial
 transports (OPC UA, IEC 61850, Modbus, PROFINET, M-Bus), which no iPaaS here
-covers — the first three in a node since 2026-11-24, the last two reaching
-no device a node drives yet. Tamper-evident audit is no longer unique, so it must be matched, not
-claimed.
+covers — all five in a node, proven against their own far ends, none yet on
+a real device. Tamper-evident audit is no longer unique, so it must be
+matched, not claimed.
 
 **Deliberately not:** a hosted control plane; metering or telemetry that phones
 home; a catalogue of SaaS connectors (generic HTTP and OpenAPI, and the ABI
 for third parties, instead); an API-management product; a language model in
 the message path — an MCP server over the read-only operator boundary is the
-credible step, built 2026-10-12 as `xmip mcp` (ADR-0071); being a certified Peppol access point, which is an
-organization's certification, not software.
+credible step, built as `xmip mcp` (ADR-0071); being a certified Peppol access
+point, which is an organization's certification, not software.
 
 Sources for this section are listed under **Sources, 2026-09-23** at the end.
 
@@ -238,17 +248,16 @@ right gets used for.
 
 Settled. Not open.
 
-### The largest product gap is not in the runtime
+### The visual designer
 
 Every competitor leads with a visual designer. Boomi, MuleSoft, CData Arc, Mirth,
 Rhapsody — without exception.
 
-`xmip-core-gui` and `xmip-core-powershell` are empty repositories. ADR-0014
-declares them .NET 11 and `xmip-template-dotnet` now exists, so the obstacle is
-work rather than a decision.
-
-**Judgment, not fact:** this gap is wider than any runtime feature currently
-open, including the Ledger.
+Xmip's designers are views of the one `cluster.xmip`, in the VS Code
+extension and the Operation Desktop, and a Work Process is designed in BPMN
+2.0 (ADR-0064). Sorting out a sample and putting a path together in the
+designers, fluent and interactive, is decided, not built (ADR-0064,
+amendment 2026-12-04).
 
 ## What to say out loud
 
@@ -257,14 +266,16 @@ Three properties were searched for in the market and not found:
 **Identity-context isolation, enforced at startup, failing closed.** ADR-0022. In
 BizTalk, separating receive, process and send into different hosts is convention
 applied by an administrator who knows to do it — nothing enforces it and nothing
-reports when it has not been done. Xmip refuses to start.
+reports when it has not been done. Xmip refuses to start
+([decided, not built](../architecture/estate-map.md#security-profile)).
 
 **Declines that explain themselves.** `xmip-core-route` records why every
 Subscription passed on a Message. In BizTalk that answer lives in MessageBox rows
 needing a separate tool to read.
 
 **`never_satisfiable`.** A filter naming a property no deployed Contract can
-promote is found before deployment, with no traffic. In BizTalk the Subscription
+promote is found before deployment, with no traffic: `xmip-core-route` finds
+it, and no designer or node asks it yet. In BizTalk the Subscription
 is accepted, never matches, and the first symptom is a Message going nowhere
 months later. **No product was found that does this.**
 

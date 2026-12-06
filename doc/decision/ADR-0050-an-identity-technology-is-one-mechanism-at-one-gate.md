@@ -11,12 +11,10 @@
 ## In brief
 
 - Theme: Identity and security
-- Subject: What the fifty-one technologies under `identify`, `authenticate`
-  and `authorize` are, and which trait each implements
+- Subject: What the fifty-one technologies under `identify`, `authenticate` and `authorize` are, and which trait each implements
 - Name: An identity technology is one mechanism at one gate
 - Order: 7
-- Concepts: Identity technology; identifier; authenticator; authorizer;
-  mechanism; gate
+- Concepts: Identity technology; identifier; authenticator; authorizer; mechanism; gate
 
 **ADR-0019 orders three gates — who is claimed, is the claim true, may this
 true identity do this — and the capabilities behind them already carry one
@@ -28,6 +26,10 @@ identity is resolved to a Party (ADR-0019, amendment 2026-11-11, and the
 amendment of that day below). An authorize technology is one policy that
 decides an attempt at one layer. Nineteen, eighteen and fourteen of them,
 each its own repository.**
+
+*Amended 2026-12-05: twenty-three authenticate technologies, fifty-six in
+all, and an authenticate technology presents its mechanism outward as well
+as checking it inward (ADR-0019, amendment 2026-12-04).*
 
 ## Context
 
@@ -740,3 +742,22 @@ until then; `test/Unsafe.Test.ps1` holds it unchanged.
 Provenance: the owner, 2026-11-27, *let's do your best for now*; the file
 in net's folder, rather than a crate of its own, is the assistant's choice
 for the owner to strike or keep.
+
+## Amendment, 2026-12-05: twenty-three authenticate technologies, and each presents too
+
+Section 4's eighteen, and the counts in the In brief and the Subject, no
+longer hold. Since ADR-0019's amendment of 2026-12-04 every sign-in
+mechanism is a module of its own, and five moved out of the transports
+that wrote them: `aws-sigv4`, `azure-sas`, `azure-shared-key`,
+`mysql-native-password` and `caching-sha2-password`. `xmip-core-authenticate`
+mounts twenty-three, so the three capabilities hold fifty-six: nineteen,
+twenty-three and fourteen (each capability's `.gitmodules`).
+
+An authenticate technology is still one mechanism at the authentication
+gate, and it is now that mechanism in both directions: its `Authenticator`
+checks a presented claim inward, and its `Presenter`
+(`authenticate::present`) says the identity outward, for a Send Location
+(ADR-0019, amendment 2026-12-04; ADR-0068, amendment 2026-12-04). Each of
+the five implements both. A mechanism is declared by the module that
+implements it (`Mechanism::declare`), no longer in one list in `xcore`.
+Written 2026-12-05 in the revision of the estate's Markdown.

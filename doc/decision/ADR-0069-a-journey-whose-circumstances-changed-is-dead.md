@@ -10,8 +10,7 @@
 ## In brief
 
 - Theme: What Xmip is at runtime
-- Subject: What a Replay or a Retry does when what the Journey ran under has
-  changed
+- Subject: What a Replay or a Retry does when what the Journey ran under has changed
 - Name: A Journey whose circumstances changed is a Dead Message
 - Order: 18
 - Concepts: Replay; Retry; Dead Message; configuration change

@@ -11,6 +11,7 @@ Accepted.
 - Name: Module and repository naming
 - Order: 1
 - Concepts: Handler, a runtime role and not a name; Naming, modules and repositories
+- Note: supersedes ADR-0001
 
 ```text
 xmip-<provider>-<module>-<standard>

@@ -10,8 +10,7 @@
 ## In brief
 
 - Theme: Modules and the boundary
-- Subject: What the Logic capability is, in one sentence, and why it is not
-  process
+- Subject: What the Logic capability is, in one sentence, and why it is not process
 - Name: Logic is the method
 - Order: 6
 - Concepts: Logic; operation; invocation; outcome; the method axis

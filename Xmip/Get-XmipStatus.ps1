@@ -108,7 +108,7 @@ function Get-XmipStatus {
         [string[]] $built = @(
             $git.Entry |
                 Where-Object { Test-XmipBuildOutput -At $path -Path $_.Path -State $_.State } |
-                ForEach-Object -MemberName Path |
+                ForEach-Object -Process { $_.Path } |
                 Sort-Object -Unique
         )
 

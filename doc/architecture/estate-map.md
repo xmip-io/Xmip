@@ -91,7 +91,7 @@ the refused attempt with its claim; and a file Receive Location accepting
 `circumstance` receives a dropped file, the `location` policy admits it and
 the Send Location the node starts, and a file Send Location writes it in the
 directory its address names under the name it was dropped under. No
-authenticator a credential store sets up is linked, so a Location accepting a
+authenticator a secret store sets up is linked, so a Location accepting a
 password-shaped mechanism is refused as the node starts (open problem 33).
 Records: ADR-0019 (amendments 2026-10-19 and 2026-10-20), ADR-0024 (amendment
 2026-10-20), ADR-0033 (amendments 2026-10-19 and 2026-10-20), ADR-0050
@@ -104,8 +104,10 @@ Records: ADR-0019 (amendments 2026-10-19 and 2026-10-20), ADR-0024 (amendment
 serves https with them, and Xmip Storage's client and server speak mutual TLS
 with them. `xmip-service` presents the node's `[provision.receive]`
 certificate on a tcp Receive Location that terminates TLS and verifies a
-Party's against the anchors given there; a Send Location presents none yet.
-Records: ADR-0033 (amendment 2026-10-19), ADR-0063.
+Party's against the anchors given there. A Send Location presents its
+certificate over FTPS, MySQL, MariaDB, db2, Kafka, Redpanda and IBM MQ; HTTP's
+sends present none yet (open problem 278). Records: ADR-0033 (amendment
+2026-10-19), ADR-0063, ADR-0019 (amendment 2026-12-04).
 
 #### `configuration-saving`
 
@@ -191,30 +193,32 @@ aws-kinesis, aws-s3, aws-sns and aws-sqs signing with Signature Version 4,
 azure-blob with Shared Key, azure-event-grid with its topic key,
 azure-event-hubs and azure-service-bus with a Shared Access Signature,
 google-cloud-storage and google-pub-sub with a bearer token — present the
-secret their Location names, a `password` secret read through
-`transport::secured::presented` at each request, beside the Location's
-`access_key_id`, `account` or `key_name` where the protocol names who signs,
-and their far ends check a value the test draws and sets through the node as
-an operator does; so does ftp's, which admits the user its address names with
-the password the Location's secret holds; lorawan's far end is a device behind
-a gateway pointed at the node, its network server, over Semtech's UDP packet
-forwarder protocol, both the technology's own, the node listening where its
-Send Port's address says and the session's keys the secret it names, drawn and
-set as the vendors' are; bluetooth's far end listens on the second of two
-virtual controllers its crate makes over the kernel's `/dev/vhci`, answering
-the kernel's HCI commands itself, and the node's Send Location connects from
-the first, on Linux alone, where `/dev/vhci` is the user's and `bluetoothd`
-powers the controllers; file is carried by every other test of the service,
-and sftp by the System Tests' far ends. The HTTP technologies, and the
-vendors' riding on HTTP, are linked with TLS, Xmip's own, each through its own
-`tls` feature, so a Send Location reaches https://, as2s, as4s, msmqs and
-webdavs, and a vendor's https:// endpoint, as its address chooses, which the
-service test `encrypted.rs` proves over https:// to a far end in Xmip's TLS; a
-Receive Location riding on HTTP terminates no TLS yet. Not linked: aws and
-azure, what their vendors' transports speak and no transports. Records:
-ADR-0015 (amendments 2026-11-24, 2026-11-25, 2026-11-27 and 2026-12-02),
-ADR-0019 (amendment 2026-10-29), ADR-0024 (amendment 2026-12-02), ADR-0051
-(amendment 2026-11-27), ADR-0064 (amendment 2026-10-28).
+identity their Location or its Party holds through its mechanism's presenter,
+the `authenticate::present::Presenter` of aws-sigv4, azure-shared-key,
+azure-sas or bearer (ADR-0068), the secret read as each request is signed,
+beside the Location's `access_key_id`, `account` or `key_name` where the
+protocol names who signs, and their far ends check a value the test draws and
+sets through the node as an operator does; so does ftp's, which admits the
+user its address names with the password the Location's secret holds;
+lorawan's far end is a device behind a gateway pointed at the node, its
+network server, over Semtech's UDP packet forwarder protocol, both the
+technology's own, the node listening where its Send Port's address says and
+the session's keys the secret it names, drawn and set as the vendors' are;
+bluetooth's far end listens on the second of two virtual controllers its crate
+makes over the kernel's `/dev/vhci`, answering the kernel's HCI commands
+itself, and the node's Send Location connects from the first, on Linux alone,
+where `/dev/vhci` is the user's and `bluetoothd` powers the controllers; file
+is carried by every other test of the service, and sftp by the System Tests'
+far ends. The HTTP technologies, and the vendors' riding on HTTP, are linked
+with TLS, Xmip's own, each through its own `tls` feature, so a Send Location
+reaches https://, as2s, as4s, msmqs and webdavs, and a vendor's https://
+endpoint, as its address chooses, which the service test `encrypted.rs` proves
+over https:// to a far end in Xmip's TLS; a Receive Location riding on HTTP
+terminates no TLS yet. Not linked: aws and azure, what their vendors'
+transports speak and no transports. Records: ADR-0015 (amendments 2026-11-24,
+2026-11-25, 2026-11-27 and 2026-12-02), ADR-0019 (amendment 2026-10-29),
+ADR-0024 (amendment 2026-12-02), ADR-0051 (amendment 2026-11-27), ADR-0064
+(amendment 2026-10-28).
 
 #### `module-loading`
 
@@ -447,10 +451,15 @@ out, and no reading shows the Party involved. Records: ADR-0027 (amendment
 #### `artifact-steps`
 
 **Prepare, Contract, Promote, Transform, Demote and Assignment on Ports,
-Locations and Work Processes.** The keys are decided and none is read;
-Assignment and Transformation have the Message's generations ready in
-`xmip-core-message` and the runtime's `generation.rs`, with no caller outside
-tests. Records: ADR-0031 (amendment 2026-10-05), runtime-model.md section 20.
+Locations and Work Processes.** The keys are decided. A Port or Location names
+its Preparation Steps, Promotion, Demotion and Transformation by entry, each
+held to the unit its module declares, and a node attaching any refuses to
+start (`configure::step::unrun`): running one there is not built. An
+Assignment runs in a Work Process (`assign::apply`, the runtime's
+`work_step/acts.rs`), making a new Message generation; the generations for
+Ports and Locations are ready in `xmip-core-message` and the runtime's
+`generation.rs`, with no caller outside tests. Records: ADR-0031 (amendment
+2026-10-05), runtime-model.md section 20.
 
 #### `audit-through-storage`
 
@@ -470,10 +479,12 @@ section 7.
 #### `bounded-audit-channel`
 
 **A bounded asynchronous audit channel with a capacity policy.** The keeper
-`xmip-core-audit` runs is an unbounded queue on one thread, used by Event
-delivery records alone, and a program's own record waits for it to drain; no
-capacity, discard, sampling or back-pressure policy exists. Records:
-audit-record.md, Performance.
+`xmip-core-audit` runs is one thread with an inbox bounded at `keeper::INBOX`
+(4,096) hand-overs, used by Event delivery records alone: one handing over to
+a full inbox waits for room and nothing is dropped, and a program's own record
+waits for the inbox to drain. No configured capacity policy exists: no
+discard, reduced detail, throttling or sampling, and no Warning or Error
+record kept apart. Records: audit-record.md, Performance.
 
 #### `configuration-delivery`
 
@@ -550,7 +561,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 451339 lines of production
+Where each repository mounts and what it holds: 454345 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -580,46 +591,46 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      11804
+│   │   │   ├── transport                      12205
 │   │   │   │   ├── kafka                       3833
 │   │   │   │   ├── ibm-mq                      3098
-│   │   │   │   ├── amqp                        2937
+│   │   │   │   ├── amqp                        2936
 │   │   │   │   ├── http                        2681
 │   │   │   │   ├── db2                         2555
 │   │   │   │   ├── opc-ua                      2551
 │   │   │   │   ├── lorawan                     2496
 │   │   │   │   ├── bluetooth                   2482
+│   │   │   │   ├── nfs                         2463
 │   │   │   │   ├── sftp                        2244
-│   │   │   │   ├── nfs                         2235
+│   │   │   │   ├── smb                         2207
 │   │   │   │   ├── ftp                         2031
 │   │   │   │   ├── serial                      1985
-│   │   │   │   ├── smb                         1985
 │   │   │   │   ├── mssql                       1694
-│   │   │   │   ├── snmp                        1504
+│   │   │   │   ├── snmp                        1505
 │   │   │   │   ├── wireless-m-bus              1454
-│   │   │   │   ├── nats-jetstream              1422
+│   │   │   │   ├── nats-jetstream              1423
 │   │   │   │   ├── as4                         1396
 │   │   │   │   ├── oracle                      1389
 │   │   │   │   ├── dns                         1302
 │   │   │   │   ├── s7comm                      1280
-│   │   │   │   ├── webdav                      1271
+│   │   │   │   ├── webdav                      1272
 │   │   │   │   ├── secs-gem                    1263
-│   │   │   │   ├── activemq                    1259
-│   │   │   │   ├── imap                        1243
+│   │   │   │   ├── activemq                    1260
+│   │   │   │   ├── imap                        1244
 │   │   │   │   ├── mqtt                        1231
 │   │   │   │   ├── canopen                     1207
 │   │   │   │   ├── dicom                       1167
 │   │   │   │   ├── iec-61850                   1148
 │   │   │   │   ├── aws-s3                      1143
 │   │   │   │   ├── azure-blob                  1131
-│   │   │   │   ├── nats                        1091
+│   │   │   │   ├── nats                        1090
 │   │   │   │   ├── aws-sns                     1063
 │   │   │   │   ├── google-cloud-storage        1062
 │   │   │   │   ├── m-bus                       1034
 │   │   │   │   ├── ethercat                    1032
 │   │   │   │   ├── aws-kinesis                 1018
 │   │   │   │   ├── as2                         1015
-│   │   │   │   ├── smtp                        1013
+│   │   │   │   ├── smtp                        1014
 │   │   │   │   ├── pop3                        1010
 │   │   │   │   ├── ethernet-ip                  983
 │   │   │   │   ├── azure-service-bus            982
@@ -628,18 +639,18 @@ hold no source to count.
 │   │   │   │   ├── azure-event-grid             961
 │   │   │   │   ├── google-pub-sub               957
 │   │   │   │   ├── j1939                        955
-│   │   │   │   ├── uds                          948
+│   │   │   │   ├── uds                          949
+│   │   │   │   ├── file                         941
 │   │   │   │   ├── redis-streams                914
-│   │   │   │   ├── file                         900
 │   │   │   │   ├── profinet                     888
-│   │   │   │   ├── msmq                         884
+│   │   │   │   ├── msmq                         887
 │   │   │   │   ├── cotp                         883
 │   │   │   │   ├── wireless-hart                874
 │   │   │   │   ├── dhcp                         867
 │   │   │   │   ├── zigbee                       864
 │   │   │   │   ├── peppol                       825
+│   │   │   │   ├── syslog                       816
 │   │   │   │   ├── knx                          804
-│   │   │   │   ├── syslog                       779
 │   │   │   │   ├── io-link                      778
 │   │   │   │   ├── iso-tp                       766
 │   │   │   │   ├── iec-60870-5-104              765
@@ -651,9 +662,9 @@ hold no source to count.
 │   │   │   │   ├── obd-ii                       676
 │   │   │   │   ├── redpanda                     669
 │   │   │   │   ├── ssdp                         656
+│   │   │   │   ├── coap                         645
 │   │   │   │   ├── ethernet                     645
 │   │   │   │   ├── azure-event-hubs             644
-│   │   │   │   ├── coap                         644
 │   │   │   │   ├── modbus                       641
 │   │   │   │   ├── can-bus                      530
 │   │   │   │   ├── bacnet                       510
@@ -699,7 +710,7 @@ hold no source to count.
 │   │   │   │   ├── self-signed                   81
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── process                         2864
+│   │   │   ├── process                         2876
 │   │   │   │   └── bpmn                        3498
 │   │   │   ├── prepare                         2422
 │   │   │   │   ├── rpgp                         255
@@ -732,7 +743,7 @@ hold no source to count.
 │   │   │   │   ├── mac                           86
 │   │   │   │   ├── contract                      68
 │   │   │   │   └── ssh-key                       63
-│   │   │   ├── secret                          1320
+│   │   │   ├── secret                          1321
 │   │   │   │   ├── dpapi                        238
 │   │   │   │   ├── file                         114
 │   │   │   │   ├── keychain                      95
@@ -799,13 +810,13 @@ hold no source to count.
 │   │   │   ├── resilience                       166
 │   │   │   │   ├── circuit-breaker              147
 │   │   │   │   ├── rate-limit                   117
-│   │   │   │   ├── bulkhead                      83
+│   │   │   │   ├── bulkhead                      86
 │   │   │   │   ├── retry                         82
 │   │   │   │   ├── timeout                       74
 │   │   │   │   └── fallback                      66
 │   │   │   ├── logic                            164
 │   │   │   │   ├── matter                      1129
-│   │   │   │   ├── soap                         271
+│   │   │   │   ├── soap                         272
 │   │   │   │   ├── http-api                     259
 │   │   │   │   └── grpc                         178
 │   │   │   ├── promote                          160
@@ -816,7 +827,7 @@ hold no source to count.
 │   │   │   │       aws-s3  azure-blob  file  google-cloud-storage  sql
 │   │   │   └── migrate                            8
 │   │   ├── library/
-│   │   │   ├── net                            10287
+│   │   │   ├── net                            10363
 │   │   │   ├── codec                           6415
 │   │   │   ├── tls                             4816
 │   │   │   ├── ssh                             2223
@@ -826,14 +837,14 @@ hold no source to count.
 │   │   │   ├── postgresql                       963
 │   │   │   ├── jose                             881
 │   │   │   ├── asn1                             686
-│   │   │   └── file                             318
+│   │   │   └── file                             449
 │   │   └── operation/
-│   │       ├── operate                        53648  C# 33311 · Rust 20337
+│   │       ├── operate                        53648  C# 33312 · Rust 20336
 │   │       ├── cli                            12615
-│   │       ├── observe                         8830
+│   │       ├── observe                         9275
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   332
-│   │       ├── gui                             8801
+│   │       ├── gui                             8806
 │   │       │   └── vscode                      3422
 │   │       ├── powershell                      3951  C# 3951 · PowerShell 0
 │   │       ├── audit                           3596
@@ -857,11 +868,11 @@ hold no source to count.
 │   │       │   ├── mariadb                      101
 │   │       │   ├── postgresql                    62
 │   │       │   └── mssql                         59
-│   │       ├── declaration                      140
+│   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                 8494  C# 4714 · Rust 3400 · PowerShell 380
-│   │   ├── core                                4716
+│   │   ├── abi                                 8503  C# 4719 · Rust 3404 · PowerShell 380
+│   │   ├── core                                4741
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
 │   │   │   ├── json                             257
@@ -885,17 +896,17 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            56628
-│       ├── persist                            26448
+│       ├── runtime                            57711
+│       ├── persist                            26718
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6479
+│       ├── configure                           6481
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        19674
+        ├── system-test                        19677
         └── module                                83
 ```
 

@@ -3,18 +3,10 @@
 What belongs inside the Xmip runtime, what must be a loadable Module, and how
 the boundary between them works.
 
-This replaces `kernel-boundary.md`, `modularity.md`, `runtime-modularity.md`,
-`module-loading.md` (both copies of it), and the module sections of
-`platform-system-definition.md`. The normative C ABI stays in
-`module-abi-specification.md` and moves to `xmip-core-abi` with the header it
-describes; this document is the model, that one is the contract.
-
-**"Kernel" is retired.** All six source documents used it for the stable runtime
-core. There is no Kernel repository and there will not be one: ADR-0018 folded
-service and host into `xmip-core-runtime`, which is the thing every one of those
-documents meant. The word also collides with the operating system kernel in a
-product that discusses System Processes on every page. Read "the runtime" or
-`xmip-core-runtime` wherever an older document says Kernel.
+The normative C ABI (application binary interface) is
+`module/foundation/abi/doc/specification.md`, in
+`xmip-core-abi` beside the header it describes; this document is the model,
+that one is the contract.
 
 ## 1. The four things, kept separate
 
@@ -46,7 +38,7 @@ is what makes "which copy of the FTP handler actually ran this" answerable.
 ### What a Module may be written in
 
 ```text
-Rust    C    C++    COM    DCOM    PowerShell    .NET    Java
+Rust    C    C++    COM    DCOM    PowerShell    .NET    Java    Go    Python
 native binaries    legacy enterprise adapters    industrial adapters
 ```
 
@@ -117,7 +109,7 @@ the second one: a process hop is serialization, a copy and a context switch.
 HTTP        MQTT        SMTP        SFTP        file system adapters
 XML         JSON        EDI         business transformations
 process and orchestration implementations
-cloud provider specifics            database persistence providers
+hosted service specifics            database persistence providers
 observability exporters             UI tooling
 ```
 
@@ -168,19 +160,22 @@ node's TOML names it.
 
 ## 6. The manifest
 
-Each Module carries a manifest, `xmip-module.toml`, beside its library. What
-identifies the Module — provider, module, standard, the ABI handshake and the
-trait and module versions — is the descriptor ADR-0012 defines and
-`module/foundation/abi/doc/specification.md` specifies, stated once there and
-not repeated in the manifest; the manifest adds what the runtime needs before
-it loads anything: platform, binary path, required capabilities, supported
-technologies, trust requirement and isolation requirement. There is no module
-kind: ADR-0012 clause 5 removed it, and the descriptor's module name is the
-kind.
+A node opens the Modules its configuration declares, each a `[[modules]]`
+entry whose `manifest` says what the runtime needs before it loads anything
+(`abi::ModuleManifest`): the Module's name and version, each capability it
+claims with the host it runs in and whether it requires trust, its
+entrypoint — a library and its symbol, or an executable — that it works
+offline, and the compiled units it provides. What identifies the Module
+across the boundary — provider, module, standard, the ABI handshake and the
+trait versions — is the descriptor ADR-0012 defines and
+`module/foundation/abi/doc/specification.md` specifies, stated once there
+and not repeated in the manifest. There is no module kind: ADR-0012 clause 5
+removed it, and the descriptor's module name is the kind.
 
-The runtime reads manifests from the module roots node configuration names and
-loads each library by the absolute path the specification requires (section 3,
-*Finding the library*); it never searches for one.
+The runtime opens each library by the path its entry names, the file named
+as the node's own system names a library (ADR-0025, amendment 2026-11-21;
+the specification's section 3, *Finding the library*); it never searches for
+one.
 
 ### Communication layering
 
@@ -193,7 +188,7 @@ Communication Medium -> Transport -> Protocol -> Interaction Pattern -> Capabili
 
 | Layer | Examples |
 | --- | --- |
-| Medium | IP network, CAN network, serial, file system, broker or cloud service, wireless/IoT |
+| Medium | IP network, CAN network, serial, file system, broker or hosted service, wireless/IoT |
 | Transport | TCP, UDP, CANBUS, RS-232, RS-485 |
 | Protocol | HTTP, FTP, AMQP, MQTT, MLLP, DNS, SNMP, CoAP, J1939, CANopen |
 | Interaction pattern | REST, SOAP, Web API, WebHook, queue, topic, subject, stream, polling, event-driven |
@@ -207,8 +202,8 @@ five layers exist precisely so that no false inheritance is needed to describe
 them.
 
 `repository-model.md` section 4 declares the dependencies that do exist —
-HTTP on TCP, MLLP on TCP — and those are real because both sit on the IP
-medium. They are declared, never inferred.
+AS2 on HTTP, J1939 on CAN bus — and those are real because each sits on the
+other's medium. They are declared, never inferred.
 
 ## 7. Handler lineage
 

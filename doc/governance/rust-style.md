@@ -17,8 +17,8 @@ TLS client, an error taxonomy, a claim model and a header parser. Every one of
 those is a thing; none of them is "transport".
 
 **The estate already declares this shape one level up.** `architecture.toml`
-gives each protocol its own repository — `xmip-core-transport-kafka` and eighty
-siblings. One file per subject is the same principle inside a crate, and it is
+gives each protocol its own repository — `xmip-core-transport-kafka` and
+eighty-seven siblings. One file per subject is the same principle inside a crate, and it is
 what makes lifting a subject out into its own repository a move rather than a
 rewrite.
 
@@ -48,8 +48,8 @@ that reached sixteen entries, adjusted four times consecutively, catching
 nothing, while the line-length rule caught twenty-five real violations in the
 same period.
 
-Length is also the wrong shape. `core/identity.rs` is 705 lines of which most
-is a catalog of mechanisms — one `pub fn` per mechanism, each three lines.
+Length is also the wrong shape. `core/identity.rs` was 705 lines of which most
+was a catalog of mechanisms — one `pub fn` per mechanism, each three lines.
 That is a table, not complexity. A short function with four nested `match`
 arms is worse and would sail through.
 
@@ -199,6 +199,11 @@ overflow-checks = true
 incremental = true
 codegen-units = 256
 ```
+
+The System Tests' crate, `xmip-core-test-system-test`, is built whole in
+both, never incrementally: built incrementally after the runtime changed
+under it, its programs failed to link on Windows, a compiler defect
+(2026-11-02).
 
 **What the estate depends on builds optimized, even in a debug build**
 (`[profile.dev.package."*"]`, the owner, 2026-09-26): unoptimized, a parser
@@ -351,7 +356,7 @@ runtime's timing holds sat behind one.
 
 ## 5d. A test that runs a minute fails the landing
 
-Every `cargo test` of a landing runs through `Invoke-XmipCargoTest`. The
+Every `cargo test` of a landing runs through `Invoke-XmipTool`. The
 first time libtest says a test *has been running for over 60 seconds*, the
 run is stopped with every process beneath it, the test is named, and the
 module fails. The minute is libtest's own word, not a limit Xmip sets: no

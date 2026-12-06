@@ -78,10 +78,20 @@ It is also **the source of real measurement**: Streams in, Journeys through,
 Messages out, per stage and per pair, into the snapshot the operator boundary
 reads. Until it runs, a throughput card shows a dash.
 
+*Amended since: the repository is `xmip-core-test-system-test`, mounted at
+`test/core/system-test` (amendments 2026-09-23 and 2026-11-23). It runs as
+two suites over the Reference Environment: the System Tests, `Core.System`,
+test the internals with every node a process on one computer, and the
+Systems Tests, `Core.Systems`, test how nodes interact on an environment's
+machines; `-Process`, `-VirtualMachine` and `-Container` say where they and
+the demo run (amendments 2026-11-23, 2026-11-25 and 2026-11-26). A verdict
+is a mood (ADR-0041).*
+
 ## Context
 
-ROADMAP section 7 lists contract and conformance tests, failure and recovery
-tests, and performance and overload tests, all as things a release does. The
+Section 7 of the roadmap of 2026-09 listed contract and conformance tests,
+failure and recovery tests, and performance and overload tests, all as
+things a release does; the System Tests replaced it. The
 owner's requirement, 2026-09-05, is the same thing running all the time: *[the System
 Tests], constantly activating receive locations, monitoring send, for all
 transport protocols and content contracts.*
@@ -242,7 +252,8 @@ rather than felt as a complaint.
 System Tests spin processes, and the operating system already isolates them.
 Virtualization would add a dependency to the one tool whose job is to have none.
 
-**A test suite run at release.** What ROADMAP section 7 describes. Not rejected
+**A test suite run at release.** What section 7 of the roadmap of 2026-09
+described, before the System Tests replaced it. Not rejected
 — it still happens — but it finds a regression at release rather than the hour
 it landed, and it produces no measurement in between.
 

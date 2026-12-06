@@ -35,6 +35,10 @@ long legitimate chain. Cycle detection over artifact identities is the better
 answer and it needs the chain persisted and cheap to walk, which is a
 `xmip-core-persist` question nobody has answered.
 
+*Since 2026-10-06 an Xmip Process is an Xmip Work Process, and the refusal
+names the Subscription and the Work Process (ADR-0018, amendment of that
+date).*
+
 ## Context
 
 Recovered from `message-runtime-context.md` during the ADR-0020 consolidation on

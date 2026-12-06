@@ -363,7 +363,7 @@ function Update-XmipPromptFollowing {
     }
 
     [string[]] $rolling = @(
-        Get-XmipTestStatus | ForEach-Object -MemberName Snapshot |
+        Get-XmipTestStatus | ForEach-Object -Process { $_.Snapshot } |
             Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
     )
 

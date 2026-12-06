@@ -1,8 +1,6 @@
 #requires -PSEdition Core
 #requires -Version 7.7.0
 
-using namespace System.Collections.Generic
-
 <#
 .SYNOPSIS
     What the estate's repositories need instead of `git status` and `git push`.
@@ -18,10 +16,12 @@ using namespace System.Collections.Generic
 
     This file holds the second; since 2026-09-22 the parts it is made of are
     files of their own, each named for what it defines — Get-XmipStatus,
-    Get-XmipDeclaredModule (what lands, in what order), Test-XmipChangeTree
-    (verifying the tree: Test-XmipRustChange, Test-XmipDotnetChange and the
-    root's test/, side by side), Submit-XmipModule (landing one) and
-    Publish-XmipPin.
+    Get-XmipDeclaredModule (what lands, in what order), Get-XmipLandingPlan
+    (what a landing commits and pushes, and every refusal),
+    Get-XmipEstateState (what each repository would commit), Get-XmipPinMove
+    (where each gitlink moves), Test-XmipChangeTree (verifying the tree:
+    Test-XmipRustChange, Test-XmipDotnetChange and the root's test/, side by
+    side), Submit-XmipModule (landing one) and Publish-XmipPin.
 
     `xmip-git` and `xgit` are aliases for the second; the foot of this file
     says why.
@@ -62,13 +62,29 @@ function Publish-XmipChange {
             run with nothing pushed, and only then is each module landed,
             dependencies first, the root last.
 
+            **What is committed is what was verified** (ADR-0060, amendment
+            2026-12-06). What every repository would commit is read before the
+            verification and again after it, and a change made meanwhile,
+            build output among it, is refused in words with nothing landed;
+            each commit then stages exactly what was read
+            (Get-XmipEstateState). A clean module with commits origin lacks is
+            verified with the rest and pushed only from main. Every refusal
+            that can come first comes before the verification
+            (Get-XmipLandingPlan); one after it fails the run.
+
             **Build output is refused rather than committed.** On 2026-08-27 a
             hand-run loop pushed 105 files of `target/` to xmip-core: it checked
             whether a module was dirty and never what was dirty. On 2026-11-19
             a landing committed 483 files of .NET build output below a
             module's root, which the check did not see. Every repository is
-            asked, file by file, before anything is verified; a deletion
-            lands, as build output leaves (Test-XmipBuildOutput).
+            asked, file by file, before anything is verified and again after;
+            a deletion lands, as build output leaves (Test-XmipBuildOutput).
+
+            **A pin moves forward, to what origin has** (ADR-0016, amendment
+            2026-12-06). A gitlink moves only to a commit that descends from
+            the one pinned, unless -Rewind names its module, and only to a
+            commit on its origin's main; every push carries
+            push.recurseSubmodules=check (Get-XmipPinMove, Push-XmipMain).
 
             **Generated documents first.** The estate map, the decision index
             and, where the landing verifies, the workspace's Cargo.lock at the
@@ -101,12 +117,15 @@ function Publish-XmipChange {
             compiler can check.
 
         .PARAMETER Pin
-            Move the superproject's gitlinks and push, and do nothing else.
+            Move the superproject's gitlinks and push, and do nothing else:
+            only gitlinks are staged, nothing is regenerated, no module is
+            pushed, and a gitlink is moved only to a commit its origin has.
 
             The repair path. A run that stopped halfway leaves modules on origin
             and the superproject still pointing at where they were, which reads
             as a dirty working tree that `git add` cannot explain. This is
-            `git submodule update` in the other direction.
+            `git submodule update` in the other direction. A module committed
+            and not pushed is landed with -m, which verifies it first.
 
             There is deliberately no `-Commit` without `-Push`. A module that
             is committed and not pushed is a pin no other clone of the estate
@@ -116,6 +135,11 @@ function Publish-XmipChange {
             is not in the working tree. git can
             separate the two because git has no such rule; here the pair is one
             operation.
+
+        .PARAMETER Rewind
+            The modules, by path from the root, whose gitlink may move to a
+            commit that does not descend from the one pinned: back, or to
+            another line. Every other such move is refused.
 
         .PARAMETER RepositoryRoot
             The Xmip working tree.
@@ -134,6 +158,9 @@ function Publish-XmipChange {
 
         .EXAMPLE
             xgit -Pin
+
+        .EXAMPLE
+            xgit -Pin -Rewind module/foundation/core
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Low')]
     [OutputType('Xmip.Change')]
@@ -152,6 +179,9 @@ function Publish-XmipChange {
         [switch] $Pin,
 
         [Parameter()]
+        [string[]] $Rewind = @(),
+
+        [Parameter()]
         [ValidateNotNullOrEmpty()]
         [string] $RepositoryRoot = (Get-XmipRepositoryRoot)
     )
@@ -167,8 +197,7 @@ function Publish-XmipChange {
         break
     }
 
-    # On main before anything is generated or verified, and each changed module too.
-
+    # On main before anything is generated or verified.
     Assert-XmipLandable -At $RepositoryRoot
 
     # The estate map and the decision index first, before the estate is read
@@ -176,138 +205,70 @@ function Publish-XmipChange {
     # being landed and the pin commits them with it. A source change used to
     # fail EstateMap.Test.ps1 on every landing until someone saved the map;
     # four landings did on 2026-10-13. The lock where the landing verifies.
-    Update-XmipGeneratedDocument -RepositoryRoot $RepositoryRoot -Lock:(-not ($Pin -or $NoVerify))
-
-    # Not $all. PowerShell variable names are case-insensitive, so that name
-    # overwrites the -All switch parameter and the next call hands an array to
-    # a [switch].
-    #
-    # Read before the -Pin branch, not after. -Pin is the repair path and it
-    # pins whatever the gitlinks say, so it can publish an unpushed module
-    # exactly as the landing path could. Asking what the estate looks like is
-    # the first thing either path needs.
-    [object[]] $estate = @(Get-XmipStatus -RepositoryRoot $RepositoryRoot -Short)
-
-    # Before anything is verified or committed, the repair path's commits too.
-    Assert-XmipNoBuildOutput -Status $estate
-
-    # The platform repository is landed by the pin step rather than as a
-    # module, because its commit has to be last: it records where the modules
-    # ended up.
-    [object[]] $status = @($estate | Where-Object { $_.Module -ne '.' -and $_.Changed -gt 0 })
-
-    foreach ($module in $status) {
-        Assert-XmipLandable -At (Join-Path -Path $RepositoryRoot -ChildPath $module.Module)
+    # -Pin moves gitlinks and nothing else, so it regenerates nothing.
+    if (-not $Pin) {
+        Update-XmipGeneratedDocument -RepositoryRoot $RepositoryRoot -Lock:(-not $NoVerify)
     }
 
-    # Ahead means committed and not pushed — from an interrupted run, usually.
-    #
-    # This used to warn and carry on, and carrying on is what made it a defect:
-    # the pin step stages every moved gitlink whether or not this run landed the
-    # module, so the estate was pinned to commits origin had never seen. Pushed
-    # first, before anything can pin them. See Publish-XmipUnpushed.
-    # Modules only. The platform repository being ahead is Publish-XmipPin's
-    # own case and it has a branch for it — pushing the superproject here would
-    # take that decision away from the step whose commit it is.
-    [object[]] $unpushed = @(
-        $estate | Where-Object { $_.Module -ne '.' -and $_.Changed -eq 0 -and $_.AheadBy -gt 0 }
-    )
+    # Every refusal that can come before the verification, the repair path's
+    # too: a missing module, build output, a gitlink moving back, a branch
+    # other than main, a repository behind origin (Get-XmipLandingPlan).
+    [hashtable] $planned = @{ RepositoryRoot = $RepositoryRoot; Rewind = $Rewind; Pin = $Pin }
+    [pscustomobject] $plan = Get-XmipLandingPlan @planned
 
-    foreach ($module in $unpushed) {
-        Write-Warning ("$($module.Module) is $($module.AheadBy) commit(s) ahead of origin " +
-            'and has nothing uncommitted.')
-    }
-
-    # Pushed here only on the repair path. A landing pushes them after the
-    # tree verifies, so a failure pushes nothing (an external review,
-    # 2026-10-05).
     if ($Pin) {
-        if ($unpushed.Count -gt 0) {
-            Publish-XmipUnpushed -RepositoryRoot $RepositoryRoot -Module @($unpushed.Module)
-        }
-
-        Publish-XmipPin -RepositoryRoot $RepositoryRoot -Message $Message
+        Publish-XmipPin -RepositoryRoot $RepositoryRoot -Message $Message -Rewind $plan.Rewind
 
         return
     }
 
-    [object[]] $stale = @($estate | Where-Object { $_.BehindBy -gt 0 })
+    # A clean module with commits origin lacks lands like a changed one:
+    # verified with the rest, then pushed. The platform repository is landed
+    # by the pin step rather than as a module, because its commit has to be
+    # last: it records where the modules ended up.
+    [string[]] $changed = @($plan.Changed)
+    [string[]] $landing = @($changed + @($plan.Unpushed))
 
-    foreach ($module in $stale) {
-        Write-Warning ("$($module.Module) is $($module.BehindBy) commit(s) behind origin. " +
-            'Pull before landing.')
-    }
-
-    [object[]] $platform = @($estate | Where-Object { $_.Module -eq '.' -and $_.Changed -gt 0 })
-
-    if ($status.Count -eq 0 -and $platform.Count -eq 0) {
+    if ($landing.Count -eq 0 -and -not $plan.Platform) {
         Write-Host 'Nothing to land.' -ForegroundColor DarkGray
         return
     }
 
-    if ($status.Count -eq 0) {
-        Write-Host 'Only the platform repository has changes.' -ForegroundColor Cyan
+    [string[]] $consumers = @()
+    [string[]] $ordered = @()
 
+    if ($landing.Count -eq 0) {
         # The same verification as any landing, with no module in it: the root
         # crate built and tested, and test/ against the runtime built from the
-        # working tree, never a stale one. Test-XmipChangeTree says why it
-        # stopped.
-        [hashtable] $rootOnly = @{
-            RepositoryRoot = $RepositoryRoot
-            Ordered        = @()
-            Consumer       = @()
-            Platform       = $true
-            All            = $All
-            NoVerify       = $NoVerify
-            Message        = $Message
-        }
-
-        if ((Test-XmipChangeTree @rootOnly).Failed) {
-            return
-        }
-
-        if ($unpushed.Count -gt 0) {
-            Publish-XmipUnpushed -RepositoryRoot $RepositoryRoot -Module @($unpushed.Module)
-        }
-
-        Publish-XmipPin -RepositoryRoot $RepositoryRoot -Message $Message
-
-        # Landed is empty and that is correct: it counts modules and no module
-        # changed. Platform says the run did something, because `Landed {}` on
-        # its own reads as a failed run — which is how a successful landing was
-        # reported as nothing happening on 2026-08-29. Verified says whether the
-        # root was tested, as it does for a module landing.
-        return [PSCustomObject]@{
-            PSTypeName = 'Xmip.Change'
-            Landed     = @()
-            Skipped    = @()
-            Platform   = $true
-            Verified   = -not $NoVerify
-        }
+        # working tree, never a stale one.
+        Write-Host 'Only the platform repository has changes.' -ForegroundColor Cyan
     }
+    else {
+        # What changed lands; what consumes it, unchanged, is compiled and
+        # linted against it so a broken API shows before anything is pushed. A
+        # module whose change is comments and prose alone cannot break a
+        # consumer, so its consumers are not checked for it (Test-XmipCodeChange).
+        [string[]] $coded = @(
+            $landing | Where-Object {
+                Test-XmipCodeChange -RepositoryRoot $RepositoryRoot -Module $_
+            }
+        )
+        $consumers = @(
+            Get-XmipModuleConsumer -RepositoryRoot $RepositoryRoot -Module $coded |
+                Where-Object { $landing -notcontains $_ }
+        )
+        $ordered = @(
+            Sort-XmipModuleDependency -RepositoryRoot $RepositoryRoot -Module (
+                @($landing) + $consumers)
+        )
 
-    # What changed lands; what consumes it, unchanged, is compiled and linted
-    # against it so a broken API shows before anything is pushed. A module
-    # whose change is comments and prose alone cannot break a consumer, so
-    # its consumers are not checked for it (Test-XmipCodeChange).
-    [string[]] $coded = @(
-        $status.Module | Where-Object {
-            Test-XmipCodeChange -RepositoryRoot $RepositoryRoot -Module $_
+        Write-Host "Landing $($landing.Count) module(s), dependencies first:" -ForegroundColor Cyan
+        $ordered | Where-Object { $consumers -notcontains $_ } | ForEach-Object {
+            Write-Host "  $_"
         }
-    )
-    [string[]] $consumers = @(
-        Get-XmipModuleConsumer -RepositoryRoot $RepositoryRoot -Module $coded |
-            Where-Object { $status.Module -notcontains $_ }
-    )
-    [string[]] $ordered = @(
-        Sort-XmipModuleDependency -RepositoryRoot $RepositoryRoot -Module (
-            @($status.Module) + $consumers)
-    )
-
-    Write-Host "Landing $($status.Count) module(s), dependencies first:" -ForegroundColor Cyan
-    $ordered | Where-Object { $consumers -notcontains $_ } | ForEach-Object { Write-Host "  $_" }
-    [string] $against = "Checking $($consumers.Count) unchanged consumer(s) against them."
-    Write-Host $against -ForegroundColor Cyan
+        [string] $against = "Checking $($consumers.Count) unchanged consumer(s) against them."
+        Write-Host $against -ForegroundColor Cyan
+    }
 
     # The dependency tree is verified whole, then landed whole (the owner,
     # 2026-10-05: *Do dependency tree build and stop when a leaf fails*).
@@ -315,60 +276,49 @@ function Publish-XmipChange {
         RepositoryRoot = $RepositoryRoot
         Ordered        = $ordered
         Consumer       = $consumers
-        Platform       = $platform.Count -gt 0
+        Platform       = $plan.Platform
         All            = $All
         NoVerify       = $NoVerify
         Message        = $Message
     }
     [pscustomobject] $checked = Test-XmipChangeTree @tree
-    [List[string]] $landed = [List[string]]::new()
-    [List[string]] $skipped = [List[string]]::new()
-    $checked.Skipped | ForEach-Object { $skipped.Add($_) }
-    [string[]] $verified = $checked.Verified
+    [string[]] $skipped = @($checked.Skipped)
+    [string[]] $verified = @($checked.Verified)
 
     if ($checked.Failed) {
         return [PSCustomObject]@{
             PSTypeName = 'Xmip.Change'
             Landed     = @()
-            Skipped    = $skipped.ToArray()
+            Skipped    = $skipped
             Platform   = $false
             Verified   = $false
         }
     }
 
-    # A new module is verified with the rest and is no repository to commit
-    # to: run in its folder, git would commit it into the one around it.
-    [string[]] $new = @($status | Where-Object -Property New | ForEach-Object -MemberName Module)
+    # Verified, and nothing pushed yet: a new module, build output or a change
+    # made while the tree verified, or a pin origin would lack, is refused
+    # here, and the refusal fails the run (Assert-XmipLandingVerified). Until
+    # 2026-12-06 a new module's refusal returned as a success.
+    Assert-XmipLandingVerified -RepositoryRoot $RepositoryRoot -Plan $plan -Verified $verified
 
-    if ($new.Count -gt 0) {
-        Write-Host 'REFUSED. Verified, and nothing landed. No repository yet:' -ForegroundColor Red
-        $new | ForEach-Object { Write-Host "  $_" }
-        Write-Host 'Create and compose each (Sync-XmipEstate), then run again.'
+    # The whole tree verified: push what is committed and not on origin, then
+    # land what changed, dependencies first, without building again.
+    [string[]] $unpushed = @($plan.Unpushed | Where-Object { $verified -contains $_ })
+    Publish-XmipUnpushed -RepositoryRoot $RepositoryRoot -Module $unpushed | Out-Null
 
-        return [PSCustomObject]@{
-            PSTypeName = 'Xmip.Change'
-            Landed     = @()
-            Skipped    = $skipped.ToArray()
-            Platform   = $false
-            Verified   = -not $NoVerify
-        }
+    [hashtable] $submit = @{
+        RepositoryRoot = $RepositoryRoot
+        Module         = @($verified | Where-Object { $changed -contains $_ })
+        Message        = $Message
+        Verified       = $plan.State
+        Rewind         = $plan.Rewind
     }
+    [string[]] $landed = @(Submit-XmipModule @submit) + $unpushed
 
-    # The whole tree verified: push what an interrupted run left committed,
-    # then land what changed, dependencies first, without building again.
-    if ($unpushed.Count -gt 0) {
-        Publish-XmipUnpushed -RepositoryRoot $RepositoryRoot -Module @($unpushed.Module)
-    }
-
-    foreach ($module in @($verified | Where-Object { $consumers -notcontains $_ })) {
-        [string[]] $result = @(
-            Submit-XmipModule -RepositoryRoot $RepositoryRoot -Module @($module) -Message $Message
-        )
-
-        $result | ForEach-Object { $landed.Add($_) }
-    }
-
-    Publish-XmipPin -RepositoryRoot $RepositoryRoot -Message $Message
+    # Every repository commits what was verified, and each gitlink moves
+    # forward to what origin has.
+    [hashtable] $pinning = @{ Rewind = $plan.Rewind; Verified = $plan.State }
+    Publish-XmipPin -RepositoryRoot $RepositoryRoot -Message $Message @pinning
 
     if ($skipped.Count -gt 0) {
         Write-Host "SKIPPED, unverifiable here: $($skipped -join ', ')" -ForegroundColor DarkGray
@@ -381,10 +331,10 @@ function Publish-XmipChange {
         Subject  = $Message
     }
 
-    [PSCustomObject]@{
+    return [PSCustomObject]@{
         PSTypeName = 'Xmip.Change'
-        Landed     = $landed.ToArray()
-        Skipped    = $skipped.ToArray()
+        Landed     = $landed
+        Skipped    = $skipped
         Platform   = $true
         Verified   = -not $NoVerify
     }

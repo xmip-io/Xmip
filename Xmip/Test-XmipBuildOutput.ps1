@@ -117,18 +117,29 @@ function Assert-XmipNoBuildOutput {
     <#
         .SYNOPSIS
             Refuses a landing that would commit build output in any
-            repository, naming each and its first such files, before
-            anything is verified or committed.
+            repository, naming each and its first such files: before
+            anything is verified or committed, and again once the tree has
+            verified, since a verification builds (dotnet test writes a
+            project's bin and obj).
 
         .PARAMETER Status
-            The estate as Get-XmipStatus -Short reads it.
+            The estate as Get-XmipStatus -Short reads it, or each repository
+            of a state that would commit build output
+            (Get-XmipStateBuildOutput).
+
+        .PARAMETER Verified
+            Asked after the verification: the refusal says the tree verified
+            and the build output is what it left.
     #>
     [CmdletBinding()]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [object[]] $Status
+        [object[]] $Status,
+
+        [Parameter()]
+        [switch] $Verified
     )
 
     [int] $first = 5
@@ -138,8 +149,15 @@ function Assert-XmipNoBuildOutput {
         return
     }
 
-    [string[]] $said = @(
+    [string] $when = if ($Verified) {
+        'REFUSED. Verified, and these would now commit build output; nothing was landed:'
+    }
+    else {
         'REFUSED. These would commit build output, and nothing was verified or landed:'
+    }
+
+    [string[]] $said = @(
+        $when
 
         foreach ($repository in $carrying) {
             [string[]] $file = @($repository.BuildOutput)

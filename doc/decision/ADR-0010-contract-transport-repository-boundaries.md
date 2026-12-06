@@ -6,6 +6,8 @@ Accepted.
 
 Renumbered from ADR-0005, which collided with ADR-0005 pre-alpha refactor discipline.
 
+Supersedes ADR-0004, the handler universe.
+
 The repository naming patterns in clauses 3, 6, 7, 8 and 9 are superseded by ADR-0011. Every other decision in this ADR stands.
 
 ## In brief
@@ -15,6 +17,7 @@ The repository naming patterns in clauses 3, 6, 7, 8 and 9 are superseded by ADR
 - Name: Contract and transport boundaries
 - Order: 2
 - Concepts: Handler, a runtime role and not a name; Transport, direction-neutral
+- Note: supersedes ADR-0004
 
 `receive` and `send` own orchestration. A separate `transport` capability owns
 direction-neutral transport contracts, and each transport implementation

@@ -91,7 +91,8 @@ Mapped to the operator surfaces (ADR-0014):
 
 The roles are cumulative in what they may read and do: Observer watches;
 Operator also configures; Developer also builds. Each includes what the one
-before it can do.
+before it can do. *Withdrawn 2026-12-05: the roles are independent, none
+includes another, and a person may hold several (amendment 2026-12-05).*
 
 The set is three — **Observer, Operator, Developer** — the owner's wording,
 2026-09-06. The former **Executer** security role is retired: running work is a
@@ -981,3 +982,84 @@ and after (`--lib`, every test of the library):
 test design::tests::a_signed_slice_takes_the_cluster_and_authority_its_argument_names ... ok
 test result: ok. 211 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
 ```
+
+## Amendment, 2026-12-05: the roles are independent
+
+The owner, 2026-12-05, on the live cluster design (ROADMAP, *Vision*): *A
+person might have the developer role, another the Monitoring role. A person
+might have both roles*; *Monitor, Observer, lets just call it Observer*;
+and, asked whether the roles should stay a ladder, each including the one
+before it, or become separate grants: *Yes so it shall be, Observer,
+Operator & Developer. An Observer can only observe, an operator can
+interact with Xmip, a Developer can change Xmip's behaviour.*
+
+- **No role includes another.** The three are separate grants, not steps:
+  an **Observer** only observes; an **Operator** interacts with Xmip; a
+  **Developer** changes Xmip's behaviour. The amendment of 2026-09-06's
+  *cumulative* and *each includes what the one before it can do* are
+  withdrawn. The one role that holds the others is the fourth, the
+  **Administrator** of ADR-0077, who can do everything from where it is
+  granted down.
+- **A person holds any of them, or several.** A name listed under two or
+  three of `[operate] observers`, `operators` and `developers` holds each,
+  and the start's refusal of a name listed twice (amendment 2026-11-07)
+  goes. A caller no list names still holds no role and is refused every
+  call.
+- **A role is held domain-wide or for an Xmip subdomain.** The
+  owner, the same day: *I think the way to do it is to incorporate the word
+  domain*; *An Observer, Operator & Developer can act within their domain
+  in the cluster*; then, weighing the domain as the cluster: *we need a word
+  above cluster, it could be domain*; *The different Xmip domains have to
+  share resources*; *And then the roles matrix expands. Xmip Observer,
+  Operator, Developer, cut into each domain and cluster*; *it has to be
+  thought out*. The direction, not yet designed: an Xmip domain outside the
+  clusters that refer to it, domains sharing resources, and each role granted for the whole
+  of Xmip, an Xmip domain or one cluster. The word is qualified, *Xmip
+  domain*, as ADR-0035 has an overloaded word: it is not Storage's data
+  domains, a directory's or the network's domain; ADR-0007's Communication
+  Domain and ADR-0008's *larger Xmip or organizational domain* are where
+  the design starts. The term joins `terminology.md` as it is settled. The
+  design is ADR-0077, proposed the same day.
+- **A combination, built on the standard.** Asked whether to take one of
+  the others' ways, a combination or Xmip's own, the owner, the same day:
+  *So a combination it is with links to the source in the md-files.* Each
+  piece is taken from where it is done best:
+  - role-based access control with scopes, the standard:
+    [INCITS 359-2012](https://webstore.ansi.org/standards/incits/incits3592012),
+    from [NIST's model](https://csrc.nist.gov/projects/role-based-access-control);
+  - a grant's reach, domain-wide or an Xmip subdomain such as HR,
+    declared in the Xmip domain and carried to its clusters, grants only
+    adding:
+    [Rancher's global permissions](https://documentation.suse.com/cloudnative/rancher-manager/latest/en/rancher-admin/users/authn-and-authz/manage-role-based-access-control-rbac/global-permissions.html)
+    and [cluster and project roles](https://documentation.suse.com/cloudnative/rancher-manager/latest/en/rancher-admin/users/authn-and-authz/manage-role-based-access-control-rbac/cluster-and-project-roles.html),
+    and [Azure's scopes](https://learn.microsoft.com/azure/role-based-access-control/scope-overview);
+  - a shared resource owned by one Xmip domain, the others granted its use
+    and not its administration:
+    [AWS Resource Access Manager](https://docs.aws.amazon.com/ram/latest/userguide/security-scp.html);
+  - grants to groups from the organization's directory, provisioned by
+    SCIM ([RFC 7643](https://www.rfc-editor.org/rfc/rfc7643),
+    [RFC 7644](https://www.rfc-editor.org/rfc/rfc7644));
+  - Xmip's own: the words, and the grants signed by an authority and
+    carried in signed slices (ADR-0031).
+
+  Compared and not taken:
+  [MuleSoft's business groups](https://docs.mulesoft.com/access-management/business-groups),
+  whose roles stay within their group, and
+  [OpenFGA](https://www.cncf.io/blog/2025/11/11/openfga-becomes-a-cncf-incubating-project/),
+  relationship-based and a CNCF incubating project, which would add a party
+  for what role-based access control covers; and a cap as
+  [AWS Organizations' service control policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps.html)
+  narrow an account, dropped by the owner the same day (ADR-0077) since a
+  change is authorized by another than its proposer anyway.
+- **The rights follow, talked through first.** Which act each role grants
+  within Xmip, and how a role reaches other Xmip clusters, is the next
+  talk (the owner: *Then we can talk about these roles' rights within Xmip
+  or cast those questions to other Xmip clusters*). Read by the owner's
+  words, configuring changes Xmip's behaviour and so is the Developer's,
+  where the amendment of 2026-09-06 gave it to the Operator; the talk
+  settles it.
+- **Not built.** `plane::role::Role` and `Xmip.Surface`'s `Role` are ranked
+  least first and every check asks for a role and up; one role crosses the
+  C boundary and each surface shows one; `configure::operate` refuses a
+  name listed twice; `authorize::plane::granted` grants the least a
+  caller's entries are listed with. Open problem 324.

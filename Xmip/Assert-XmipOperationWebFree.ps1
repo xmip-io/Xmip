@@ -27,7 +27,7 @@ function Assert-XmipOperationWebFree {
         return
     }
 
-    [string] $held = (Get-XmipOperationWeb | ForEach-Object -MemberName Id) -join ', '
+    [string] $held = (Get-XmipOperationWeb | ForEach-Object -Process { $_.Id }) -join ', '
     [string] $who = 'another process holds it'
 
     if ($held) {

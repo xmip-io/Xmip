@@ -31,6 +31,13 @@ file names the technology, Microsoft DSC v3 or Ansible, that makes an
 environment's machines and its nodes, in one command, and the environment
 keeps it: the other one is refused there (amendment 2026-11-11).
 
+*Amended 2026-12-05: since 2026-11-25 no environment file is left. Where a
+cluster runs on virtual machines is its cluster file's `[environment]`
+table; the technology is `Deploy-XmipEnvironment`'s `-Technology`,
+Microsoft DSC v3 where left out, still kept by the environment; and the
+environment is named for the cluster its file names (amendments 2026-11-25
+and 2026-11-28).*
+
 ## Context
 
 install/install-local.ps1 and install-local.sh create a directory layout and write a node configuration. They install no binary, and they say so: the message they print is that a layout was initialized. deploy/ carries an Ansible role and a DSC configuration, which are the fleet layer and call something underneath them.
@@ -2446,6 +2453,35 @@ syslog's over the carrier their setting chose; the runtime's
 `a_receive_location_listens_over_what_its_technology_says`; the root's
 `a_udp_location_is_said_over_udp_beside_a_tcp_one_on_its_port`, built with
 `transport-udp`; and `test/SystemTestContainer.Test.ps1`.
+
+## Amendment, 2026-12-05: a syslog Location's scheme says its carrier
+
+**Provenance.** Open problem 296, found 2026-12-05 resolving 173: a syslog
+Receive Location addressed `syslog+tcp://` with no `carrier` setting bound
+UDP, and `--listening` said so, while a send handed the whole target read
+the scheme. Through the runtime neither side read it: a Location's address
+reached the technology with its scheme taken off (`Configured::own_terms`),
+so a Send Location so addressed sent over UDP as well. Every detail below
+was decided by the assistant while building, to be told to the owner.
+
+- **The scheme says the carrier, on both sides.** One rule reads a syslog
+  address and a send's target (`addressed`, syslog's `src/lib.rs`):
+  `syslog+tcp://` is TCP and `syslog://` UDP, and a bare `host:port` is
+  what the `carrier` setting chose, UDP when left out. Syslog keeps its
+  address whole (`own_terms`), so the rule sees the scheme. *DNS and syslog
+  say the carrier their `carrier` setting chose … Nothing reads it from a
+  scheme*, in the amendment above, is struck for syslog; DNS has one scheme
+  and keeps its setting.
+- **A setting the scheme disagrees with refuses the Location**, in words
+  naming both — `syslog://` with `carrier = "tcp"`, or `syslog+tcp://` with
+  `carrier = "udp"` — rather than one of the two passed over. A setting
+  that agrees is accepted.
+
+Proved by syslog's
+`the_address_says_the_carrier_on_both_sides_and_a_setting_against_it_is_refused`:
+a Receive Location addressed `syslog+tcp://` listens over TCP and a Send
+Location so addressed reaches it, both built as the runtime builds them;
+each disagreement is refused; an agreeing setting is taken.
 
 ## Amendment, 2026-12-05: the material shows local processes and the environments DSC creates, every one the same to Xmip
 
