@@ -23,6 +23,10 @@ says otherwise, and a test that needs the internet reads that switch and stays
 silent without it: the estate's tests work offline, and only the ones that
 need the internet run online.**
 
+*Amended 2026-11-24: the switch is the Node capability `online`, which a
+node with internet access declares in its cluster's file; a node that
+declares nothing is offline. A test reads its own switch, `XMIP_ONLINE`.*
+
 ## Context
 
 The deployment model has said since 2026-08 that an Xmip node may be an

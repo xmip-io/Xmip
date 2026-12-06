@@ -2,11 +2,12 @@
 
 The same set of templates as `deploy/dsc/msdsc`, in Ansible: an Xmip
 environment's machines, made on the host their hypervisor runs on, the
-names of the cluster and its nodes on the DNS server, and on each node
-machine, Windows and AlmaLinux alike, its node. Both technologies cover both
-systems; Ansible is kept for the people who know it and for the project's
-support, and an environment uses one of the two, never a mix (ADR-0015,
-amendments 2026-10-09 and 2026-10-21; the owner, 2026-10-21: *dotnet is
+names of the cluster and its nodes on the Domain Name System (DNS) server,
+and on each node machine, Windows and AlmaLinux alike, its node. Both
+technologies cover both systems; Ansible is kept for the people who know it
+and for the project's support, and an environment uses one of the two,
+never a mix (architecture decision record ADR-0015, amendments 2026-10-09
+and 2026-10-21; the owner, 2026-10-21: *dotnet is
 cross platform, so is Blazor, MAUI and DSC. We keep Ansible and other tech
 for familiarity and support for the project.*). It is a template for
 creating Xmip environments, never a lab.
@@ -25,18 +26,19 @@ run folder, generated and never configuration, and runs the playbook.
 | --- | --- |
 | `environment.yml` | the playbook: the machines, the way out through the gateway machine, the names on the DNS server, every node, one machine at a time, then every node started together |
 | `roles/xmip_machine` | the machines on their hypervisor, one installation at a time: `tasks/libvirt.yml` on a Linux host, `tasks/hyperv.yml` on a Windows one |
-| `roles/xmip_gateway` | on the network's gateway machine, where the cluster file's `[environment]` names a `gateway`: NAT out of its uplink, which is kept out of the domain, `deploy/dsc/machine/WindowsGateway.ps1` handed whole to `win_powershell` |
+| `roles/xmip_gateway` | on the network's gateway machine, where the cluster file's `[environment]` names a `gateway`: network address translation (NAT) out of its uplink, which is kept out of the domain, `deploy/dsc/machine/WindowsGateway.ps1` handed whole to `win_powershell` |
 | `roles/xmip_name` | on the DNS server, a Windows DNS server: the zone, and an A record for the cluster and for each node |
 | `roles/xmip_node` | one node on its machine: `tasks/windows.yml` and `tasks/linux.yml`, the same steps on each system |
 
 The role `xmip_machine` makes on libvirt, through `community.libvirt`
-(`virt_net`, `virt_pool`, `virt`), the network with NAT whose DHCP and DNS
-give each machine its address and name and the pool, each started and, in
-a task of its own, started with the host — the two modules answer a task
-naming a state before they look at `autostart`; each machine's
-installation is `deploy/dsc/machine/LibvirtInstallation.ps1`'s, the code
-Microsoft DSC's machine resource runs, asked through `machine.ps1`: its ISO
-checked against its SHA-256, a new disk and its answer medium put in the
+(`virt_net`, `virt_pool`, `virt`), the network with NAT whose Dynamic Host
+Configuration Protocol (DHCP) and DNS give each machine its address and
+name and the pool, each started and, in a task of its own, started with the
+host — the two modules answer a task naming a state before they look at
+`autostart`; each machine's installation is
+`deploy/dsc/machine/LibvirtInstallation.ps1`'s, the code Microsoft Desired
+State Configuration's (DSC) machine resource runs, asked through
+`machine.ps1`: its installation image checked against its SHA-256, a new disk and its answer medium put in the
 pool whole, its domain defined and started, then, once it answers from its
 disk, its media taken out, its answer medium deleted and its domain's
 metadata recording it installed and by which technology, its description
@@ -83,7 +85,8 @@ the active configuration runs, and is tried again at the next start
 every Receive Location and
 Send Port the cluster's file designs placed over the inventory's
 `xmip_nodes`, round robin by their roles, each Receive Location listening
-on its node and each Send Port bound over SFTP to the far end that receives
+on its node and each Send Port bound over the Secure Shell (SSH) File
+Transfer Protocol (SFTP) to the far end that receives
 of its turn, `xmip_far_end`, each a user of its own there (ADR-0028,
 amendment 2026-11-22); a firewall opening
 for exactly the ports `xmip-service --listening` says, and none it no
@@ -106,8 +109,8 @@ asked `xmip-service --activation`, and fails the run, in the node's words,
 until it runs the slice it was shipped: a service that started does not
 say its slice took (ADR-0031, amendment 2026-11-12). A node that ran before
 the run, which the run restarts — its slice or certificate changed, or a
-package of another build installed over it, an `.rpm` or on Windows an MSI
-whose product code is not installed — is restarted once, after the last
+package of another build installed over it, an `.rpm` or on Windows a
+Windows Installer package whose product code is not installed — is restarted once, after the last
 task that changes what it runs, not again where its package's install
 restarted it, and waited for once until it is ready
 before the next host is deployed, as `xmip-service --readiness --within
@@ -130,8 +133,8 @@ SYSTEM and the administrators in full control and the node's account with
 Modify, set once the package has registered the service its virtual account
 exists with.
 
-ansible-core (checked 2026-11-11: 2.22.0 of 2026-11-02, which needs Python
-3.13) runs the Windows modules in PowerShell 7 where
+ansible-core, at least the release `prerequisite.toml`'s
+`[prerequisite.ansible]` names, runs the Windows modules in PowerShell 7 where
 `ansible_pwsh_interpreter` says, and the AlmaLinux ones in the machine's own
 `/usr/bin/python3`, named by `ansible_python_interpreter` rather than
 discovered, as the inventory does. The tasks read a machine's facts through
@@ -154,9 +157,10 @@ value is kept in the Xmip Administration Database, set with
 
 Ansible's control node does not run on Windows
 (<https://docs.ansible.com/ansible/latest/os_guide/intro_windows.html>), so
-the controller is a Linux machine: the WSL AlmaLinux guest, which reads
-this clone at `/mnt/d/Repos/Xmip`. WSL is not what Ansible supports for
-production; here it is a test level 2 controller. `Deploy-XmipEnvironment`
+the controller is a Linux machine: on a Windows host, an AlmaLinux guest of
+the Windows Subsystem for Linux (WSL), which reads the clone under
+`/mnt/<drive>/`. WSL is not what Ansible supports for production; here it
+is a test level 2 controller. `Deploy-XmipEnvironment`
 on Windows refuses `-Technology ansible` and names the command to run in
 the guest, which carries the Windows host's kind, `-Hypervisor hyperv`, and
 `-WindowsHost`. Once, there, `prerequisite.toml`'s `[prerequisite.ansible]`, its
@@ -165,10 +169,11 @@ bin on `PATH`, and `deploy/dsc/README.md`'s *Before the first run*.
 ## Running it
 
 ```text
-pwsh -Command "Import-Module /mnt/d/Repos/Xmip/Xmip/Xmip.psd1; Deploy-XmipEnvironment -Path /mnt/d/Repos/Xmip/test/core/system-test/configuration/Xmip-reference-environment.xmip -Technology ansible"
+pwsh -Command "Import-Module -Name <clone>/Xmip/Xmip.psd1; Deploy-XmipEnvironment -Path <clone>/test/core/system-test/configuration/Xmip-reference-environment.xmip -Technology ansible"
 ```
 
-on a Linux host, the hypervisor its own, libvirt. `-WhatIf` runs the playbook with
+`<clone>` is the estate's clone as the controller reads it. On a Linux host
+the hypervisor is its own, libvirt. `-WhatIf` runs the playbook with
 `--check --diff`, which says what differs: every task that only reads runs
 (`check_mode: false`), and every command that changes names in `removes`
 the file it needs, which is how the command module says under `--check`
@@ -194,7 +199,7 @@ The package is staged on a node machine in Ansible's own folder,
 Microsoft DSC's template stages in.
 
 On Hyper-V the controller reaches the Windows host at `-WindowsHost`, given
-once and kept in the environment's state, over WinRM, as
+once and kept in the environment's state, over Windows Remote Management, as
 `ANSIBLE_REMOTE_USER`; the account and its rights wait on the owner's
 Hyper-V run.
 

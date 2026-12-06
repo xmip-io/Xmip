@@ -19,8 +19,7 @@
 - Subject: One Service per node, and it stays out of the message path
 - Name: The Service and the Host Services
 - Order: 5
-- Concepts: Budget, what a node holds beside its pools; Ceiling, one Message held whole; turned away, a caller; Durable, a Publication
-  answered before its sync; Host Service; Service, the Xmip Service
+- Concepts: Budget, what a node holds beside its pools; Ceiling, one Message held whole; turned away, a caller; Durable, a Publication answered before its sync; Host Service; Service, the Xmip Service
 
 The Xmip Service is the master and the only thing the operating system starts.
 It reads the node configuration, builds and validates the execution tree, then
@@ -575,9 +574,9 @@ Location, one for the Xmip Process step and one for send.
 
 The owner, 2026-10-05, asked whether an Xmip Process should run in a
 process engine on another runtime: *Xmip Service or Xmip Hosts does not run
-other runtimes inhouse, they run outhouse. I know that is a performance
+other runtimes in-house, they run outhouse. I know that is a performance
 penalty but that is what it takes. The only runtime, for now that I'd
-considder taking inprocess is dotnet. We will see, we can have a
+consider taking in process is dotnet. We will see, we can have a
 configurable switch. InProcess = true | false*
 
 - No Xmip Service or Xmip Host Service loads another language runtime — a

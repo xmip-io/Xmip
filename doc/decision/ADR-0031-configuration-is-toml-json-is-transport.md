@@ -485,7 +485,7 @@ does — and restarts whole host instances. Not built.
 ## Amendment, 2026-10-05: the Xmip Service beside the editor ships the slices
 
 The owner, 2026-10-05, asked which side starts a slice's journey to a node
-on another machine: *The Operation Desktop, or rater the Xmip Service where
+on another machine: *The Operation Desktop, or rather the Xmip Service where
 the Operation Desktop is running on ships it.* The Xmip Service on the
 machine the editor runs on pushes each node's slice to that node's Xmip
 Service, over gRPC on TCP between machines (ADR-0052, amendment

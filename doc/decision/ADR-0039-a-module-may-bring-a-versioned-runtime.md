@@ -9,8 +9,7 @@
 ## In brief
 
 - Theme: Modules and the boundary
-- Subject: Hosting a Module written in a managed language may require loading its
-  runtime, and that is accepted
+- Subject: Hosting a Module written in a managed language may require loading its runtime, and that is accepted
 - Name: A Module may bring a versioned runtime
 - Order: 4
 - Concepts: Language runtime; managed Module; runtime version; native Module

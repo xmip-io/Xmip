@@ -32,7 +32,8 @@
 function Start-XmipOperationDesktop {
     <#
         .SYNOPSIS
-            Builds the Desktop operations app, writes its deployed gui.toml to
+            Builds the Desktop operations app when anything it is built from
+            changed since its last build, writes its deployed gui.toml to
             read the clusters named, starts it in its own folder and returns
             at once, its start audited with its pid (ADR-0062). REFUSED off
             Windows.
@@ -130,8 +131,10 @@ function Start-XmipOperationDesktop {
 function Build-XmipOperationDesktop {
     <#
         .SYNOPSIS
-            Builds the Desktop operations app and returns the program the
-            build wrote; throws with the build's first error.
+            Builds the Desktop operations app when anything it is built from
+            changed since its last build, and returns the program; returns
+            the last build's program, building nothing, when that build is
+            current. Throws with the build's first error.
 
         .DESCRIPTION
             dotnet build -t:Build -getProperty:TargetPath says where the build
@@ -139,7 +142,10 @@ function Build-XmipOperationDesktop {
             of its own; the program is that assembly's executable beside it.
             The target is named because -getProperty without one evaluates
             the project and builds nothing (found 2026-12-04: a fresh clone's
-            Core.Demo had no app to start).
+            Core.Demo had no app to start). A build with nothing to do still
+            cost 108 seconds at Idle (2026-12-05), so a successful build
+            leaves its stamp naming the program, and the next start takes it
+            when nothing changed (Test-XmipBuildCurrent).
 
         .PARAMETER Project
             The app's project folder.
@@ -151,6 +157,14 @@ function Build-XmipOperationDesktop {
         [string] $Project
     )
 
+    [string] $current = Get-XmipCurrentBuild -Project $Project
+
+    if (-not [string]::IsNullOrEmpty($current)) {
+        Write-Verbose "the Desktop operations app is current, not built: $current"
+        return $current
+    }
+
+    [datetime] $started = [datetime]::UtcNow
     [string[]] $building = @(
         'build', $Project, '-f', $script:XmipOperationDesktopFramework, '--nologo'
         '-t:Build', '-getProperty:TargetPath'
@@ -176,6 +190,8 @@ function Build-XmipOperationDesktop {
         throw ("the Desktop operations app built, and dotnet named no program that is " +
             "there ('$program'); it said: $($said -join ' | ')")
     }
+
+    Set-XmipBuildStamp -Project $Project -Program $program -Started $started -Confirm:$false
 
     return $program
 }

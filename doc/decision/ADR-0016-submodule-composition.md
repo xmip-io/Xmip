@@ -23,6 +23,9 @@
 - Amended: 2026-12-04, decision 3 — every repository lives in the GitHub
   organization `xmip-io`, said once as `owner` in `architecture.toml`;
   `xmip-local` stays private with the owner
+- Amended: 2026-12-05, decision 4 — each template's shared workflow
+  verifies a module inside the estate: `rust-verify.yml` since 2026-11-28,
+  and `dotnet-verify.yml`, written, waiting for the owner's push
 - Supersedes: `.gitmodules.planned`, `Invoke-SynchronizeSubmodules` in `Sync-XmipEstate.ps1`
 - Related: ADR-0010 (direction-neutral transport), ADR-0011 (naming), ADR-0015 (packaging),
   ADR-0018 (amendment 2026-11-20: the build profiles of the one workspace)
@@ -847,3 +850,39 @@ decided by the assistant while building, to be told to the owner.
 
 Followed the same day: every README's links, CONTRIBUTING (*Getting a
 working estate*) and `doc/getting-started.md`.
+
+## Amendment, 2026-12-05: each template's shared workflow verifies a module inside the estate
+
+**Provenance.** Open problem 290: the .NET template's workflow calls
+`dotnet-verify.yml@v1` in `xmip-io/.github`, which did not exist. The
+`.github` repository is not part of the estate's tree, and moving its `v1`
+and pushing are the owner's. Every detail below that quotes no word of his
+was decided by the assistant while building, to be told to the owner.
+
+- **`rust-verify.yml` verifies a Rust module inside the estate, and has
+  since 2026-11-28** (the `.github` repository's b70330d; the owner,
+  2026-11-28: *Do as recommended*), on `v1` since: it checks out
+  `xmip-io/Xmip` with every submodule, puts the calling repository's commit
+  at its mount, installs the toolchain the root names and runs format,
+  check, clippy, build and test in that crate. The amendment of 2026-11-27
+  left it *Left to the owner*, and the amendment of 2026-12-02 still called
+  it unchanged; neither holds now.
+- **`dotnet-verify.yml` verifies a .NET module the same way**: the estate
+  checked out, the calling commit at its mount, the SDK the module's
+  `global.json` names, which is the estate's one, every .NET repository
+  held to one version (`test/Dotnet.Target.Test.ps1`), then a restore from
+  each project's lock, a build and the `*.Test.csproj` tests, Release, over
+  every project the module's own repository tracks, none inside a `dotnet
+  new` template's content, as a landing finds them
+  (`Find-XmipModuleProject`). A module with no project fails it, as a
+  landing's *nothing to build or test* does. It takes no input, as the
+  template's call passes none. A surface's Pester files, which a landing
+  runs beside its projects, it does not run.
+- **Written, not on GitHub.** It is in the `.github` repository's clone,
+  uncommitted; the template's `uses:` names it at `@v1`, and problem 290
+  stays open until the owner pushes it and moves `v1` to it. Checked by
+  reading against `rust-verify.yml` and GitHub's reusable-workflow syntax
+  only: a workflow does not run here.
+- **Pushed the same day.** It is on the `.github` repository's `main`,
+  commit 5ebe56c, and `v1` holds it (the owner, 2026-12-05: *Yes, push it
+  and move v1*); problem 290 is resolved.

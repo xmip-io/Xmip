@@ -29,12 +29,10 @@
 ## In brief
 
 - Theme: Operating Xmip
-- Subject: What the `xmip` executable, the two GUIs, the PowerShell module
-  and the VS Code extension have in common, and where that lives
+- Subject: What the `xmip` executable, the two GUIs, the PowerShell module and the VS Code extension have in common, and where that lives
 - Name: The operator surfaces share one model
 - Order: 10
-- Concepts: Xmip.Surface; the scope tree; Holding says why; the surface is
-  chosen, never guessed; runtime discovery
+- Concepts: Xmip.Surface; the scope tree; Holding says why; the surface is chosen, never guessed; runtime discovery
 
 **Every operator surface reads the same operator boundary and shows the same
 tree of scopes, moods and evidence. What they share — the surface over the
@@ -46,6 +44,15 @@ is Holding says why on the spot: the worst leaf beneath it and that leaf's
 evidence, at the banner, at the tile, at the row. The web GUI offers what
 the desktop offers, by role (amendment 2026-09-14). Paused is a mood. The surface a host reads is chosen in
 its configuration, never guessed from a file in a temp directory.**
+
+*Amended 2026-11-16 to 2026-11-18: `Xmip.Surface` lives in
+xmip-core-operate, not beside the binding in `xmip-core-abi`, and keeps
+only the shapes .NET reads. What every surface shares is decided once in
+Rust, `operate::surface`, which the command line calls and the .NET
+surfaces reach through `xmip_operate.h` section 28; a TOML document is read
+and written by the runtime, through section 27; and the runtime library is
+the one an invocation states, else `XMIP_RUNTIME_LIBRARY`, else the one
+beside the executable.*
 
 ## Context
 
@@ -3355,3 +3362,96 @@ once on a computer, and two clusters at once are two files (open problem
 its tooltip naming the short name only where it is not the cluster's name,
 and the link a chooser draws keeps the cluster's name, which the address
 carries.
+
+## Amendment, 2026-12-05: the Topology is laid out as the Reference Environment map
+
+The owner, 2026-12-05, of the Topology: *The major messaging takes place
+from external TXs handled by Xmip going to external RXs*; *The DSs are a
+support service to Xmip*; *I do not mind the DS nodes being there. It is
+just not the focus an Xmip user wants. Xmip in center and its RX, EX and
+TXs*; and *Check around, work has been done*, pointing at the Reference
+Environment map he agreed the same day, the first slide of
+`asset/brand/presentation/Xmip-reference-environment.pptx`. The map is the
+model, and this amendment copies it. It replaces the map and the relations
+to Storage of the amendment of 2026-11-13, *the cluster's nodes related and
+stood by role*, and of ADR-0056's amendment of that date, and where the
+primary stands of 2026-11-25; the operation lines, the Parties, the order
+within a column and the rest of each stand.
+
+- **The map** (`observe::topology::layout`): one path row of columns, left
+  to right — the TX-Parties, the receiving nodes, the processing node, the
+  sending nodes, the RX-Parties — each node serving one stage in that
+  stage's column, a column with fewer nodes than the path has rows centered
+  down them, so the processing node stands between the receiving and the
+  sending nodes as EX1 does on the map; the operation band on top;
+  executing, or two stage roles, in a lane of its own below the path; and
+  Xmip Storage at the bottom, the support beside the path and not in its
+  middle, each Storage node in the middle of an equal share of the row, as
+  DS1 and DS2 halve it on the map, the primary first — the one reporting
+  itself the primary as it runs, else the first `[storage] nodes` lists,
+  else the first declared — and its standbys to its right. The processing
+  band over Storage and the standby rows are deleted, and the search that
+  shifted the processing band across with them.
+- **Across the ABI, changed in place** (pre-GA, no `_v2`; held by the drift
+  tests in Rust and .NET): `XmipTopologyBand` is `OPERATION`, `PATH`,
+  `EXECUTING`, `STORAGE` and `INSIDE`, 0 to 4, and `XmipTopologyColumn` 2 is
+  `PROCESSING`, which inside a node is the Work Process stage's column as
+  before.
+- **Links run stage to stage** (`observe::topology::relate`): a node serving
+  a stage *hands work to* each node serving the next and not the one before
+  — receiving to processing, processing to sending, or receiving to sending
+  where no node but one serving every stage processes
+  (`relate::handed_over`); a node serving every stage, the executing lane,
+  keeps its hand-overs within itself. A hand-over goes through Xmip Storage
+  and says so in its words: written into the configured primary, what is
+  placed on each end's stages, and which standby is asked if the primary is
+  gone. No configured line runs into Storage: every node's *writes into* the
+  primary and the primary's *hands work to* are deleted; *copies to* and
+  the operation lines stand.
+- **What a Storage node measured rides the hand-overs**
+  (`relate::carried`). The *writes into* and *hands work to* a running
+  Storage node draws between itself and each node (amendment 2026-11-11)
+  move onto the hand-over at that node — the one handed to it where it is
+  handed one, else the one it hands where it hands one — as measured,
+  never apportioned between lines, and each is said in the line's words. A
+  measurement at a node no hand-over reaches, the executing lane's, stays
+  drawn as measured. Both gatherers ask it once they have merged what each
+  node drew of itself and before their window states what moved: the
+  runtime's (`plane::gather::Gathered::assembled`) and the System Tests'
+  roll (`roll::drawn`).
+- **Every surface takes it from observe.** The Web and the Desktop scale
+  the places the runtime library lays out (`TopologyGraph.Place.cs`), and
+  each line's tooltip is its words; the command line and PowerShell draw no
+  map.
+
+Tested in observe (`topology::layout`:
+`the_reference_environment_stands_as_its_map` holds the bands top to
+bottom, the three path columns, the processing node centered, DS1 and DS2
+halving the row, every hand-over from one path column to the next, and no
+line into Storage but the copy and the operation lines; `topology::relate`:
+work handed stage to stage with nothing into Storage, receiving to sending
+where nothing but the executing lane processes, and what Storage measured
+riding the hand-overs while the executing lane's stays), the ABI
+(`every_value_is_the_headers`), the operate library (`ffi::layout`: a
+receiving node on the path and Xmip Storage beneath it; `wire`), its .NET
+reader (`RuntimePublicationsTest`), the runtime's gatherer
+(`plane::gather`: the hand-over joins configured and measured, and no line
+runs into Storage) and the shared pages (`TopologyRolesTest`: Storage
+beneath the path, the standby right of its primary, after a switchover
+too).
+
+Left: the operation node's lines still pass nodes they do not join, three
+now, where the map draws one line from the operators to the cluster (open
+problem 250); and a hand-over with several nodes on both its ends, as
+*More EX* gives, says what was measured and carries no volume (open
+problem 332).
+
+Who decided what. The owner's: the map and its order — the path row, Xmip
+in the center with its RX, EX and TX nodes, the executing lane, Storage at
+the bottom as the support it is — and the messaging running from the
+Parties that send to the Parties that receive. The assistant's, while
+building, for the owner to change: no line into Storage but the copy and
+the operation lines, the map drawing none; the Storage row's equal shares;
+receiving handing to sending where nothing processes; and what Storage
+measured carried on the hand-overs, the executing lane's left drawn where
+no hand-over reaches it.

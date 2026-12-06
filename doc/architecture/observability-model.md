@@ -3,9 +3,6 @@
 How Xmip records what it did, and how an operator finds out what is happening
 now.
 
-This replaces `Xmip-Audit-Architecture.md`, `audit-and-correlation.md`,
-`audit-directive.md` and `Xmip-Observer-Architecture.md`.
-
 ## 1. Five things, and two of them hold payloads
 
 | | Answers | Holds payloads | Module |
@@ -20,7 +17,7 @@ This replaces `Xmip-Audit-Architecture.md`, `audit-and-correlation.md`,
 for inspection and replay, and Audit the Message an act was on and its
 Stream's bytes, spelled out as they were, with the Stream's digest so the copy
 is verified when read (ADR-0070, amendment 2026-10-09). They are the two that
-can hold personal data, credentials in transit, medical records and commercial
+can hold personal data, secrets in transit, medical records and commercial
 terms; retention is controlled separately from the other four.
 
 A correction to earlier vocabulary: `terminology.md` retired "Tracking" in
@@ -103,10 +100,8 @@ Processes and Send Locations beneath it.
 
 **Party and Endpoint are a second axis, not levels in that tree.** A Party is
 reachable through many Endpoints on many Nodes, so it filters across the tree
-rather than sitting in it, and observation is navigable both ways. This
-paragraph named Parties and Endpoints as though they were containment until
-2026-09-03, which put two different hierarchies in one document — see ADR-0027
-clause 4.
+rather than sitting in it, and observation is navigable both ways (ADR-0027
+clause 4).
 
 Health is a **mood**, not a color (ADR-0041): it names what a human gets out of
 a thread, process, node or cluster — the resource under load, not the machine —
@@ -159,7 +154,8 @@ a scrape renders the last snapshot at the moment it arrives. They are as
 near real time as publication is: a figure reaches them when the node
 publishes it. The operating system's log is not an exporter — it is
 audit's (section 9) — and OTLP carries metrics, not traces, until
-observation holds the correlation a trace is made of (section 4).
+observation holds the correlation a trace is made of (section 4). Both
+exporters are written, and `xmip-service` links neither yet.
 
 `xmip-core-report` is the historical counterpart: observation answers *what is
 happening*, reporting answers *what happened over a period*.
@@ -185,13 +181,10 @@ same resolution the audit directive already uses in section 2, stated once here
 so that metrics, tracing and retention can use it too rather than each inventing
 a scope of its own.
 
-**One tree, because there was briefly more than one.** This read
-`installation → cluster → node → module → action` while section 6 named Parties
-and Endpoints, and below the node those are different shapes. Naming the
-execution tree settles it against something that exists in code rather than
-against a diagram: a Module is loaded *into* a Host Service and an action
-happens *in* a Location or a Process, so neither was a level of containment in
-its own right. ADR-0027 clause 4.
+**One tree, the one in code.** A Module is loaded *into* a Host Service and
+an action happens *in* a Location or a Process, so neither is a level of
+containment in its own right; and Parties and Endpoints are the second axis
+of section 6 (ADR-0027 clause 4).
 
 **The written form is an Xmip URI**, RFC 3986 compliant:
 
@@ -208,7 +201,7 @@ So `xmip:///transport/ftp?phase=receive` addresses the FTP transport across
 every node, as whoever is asking.
 
 Two things this is not. It is **not a transport** — nothing is sent to an
-`xmip://` address, and it does not compete with the gRPC inter-cluster protocol.
+`xmip://` address, and it does not compete with the operate plane's gRPC.
 And it is **not a replacement for trace context**: a Trace carries standard
 correlation identifiers, and the URI names the component the span belongs to.
 They answer different halves of the same question.
@@ -233,9 +226,6 @@ a tooltip. It replaces the stage segments a node writes today,
 `…/receive/<Location>`, `…/send/<Location>` and `…/process/<name>`
 ([decided, not built](estate-map.md#artifact-scope)).
 
-Recovered from the `_origins` design export, 2026-08-26, where it was the only
-addressing model Xmip had written down anywhere.
-
 ## 8. Reports
 
 `xmip-core-report` answers *what happened over a period* and *what an
@@ -243,17 +233,16 @@ installation shows*: every Report in one list, on every surface, each
 derived from configuration and records, never authored by hand (ADR-0072,
 amendment 2026-11-10). A Report presents existing data; a Quest probes for
 data to present in a Report (the owner, 2026-11-07; `doc/terminology.md`,
-*Report and Quest*). Each entry says with a small icon and its words which
-it is: **quick**, presenting data that already exists — the Audit, the Dead
-Messages, the Locations, the Subscriptions — or **takes longer**,
-presenting what a Quest probes first, with how long its last probe took.
-An entry not built yet is listed and says *not yet available*: the Parties,
-the expiring certificates and secrets, and every Quest but the Regulation
-Quest's. Two are mandatory, because a security review board and an auditor
-need them before they know to ask: the Firewall Report and the Identity and
-isolation Report (ADR-0022 clause 5), both in the list on every
-installation and both not yet available. Which Reports there are, and how
-each is derived, is `module/core/operation/report/doc/reports.md`. Every
+*Report and Quest*). Each entry says which it is: a **Report**, presenting
+data that already exists — the Audit and the Dead Messages among them — or
+a **Probing report**, presenting what a Quest probes first, with how long
+its last probe took. An entry not built yet is listed and says *not yet
+available*. Two are mandatory, because a security review board and an
+auditor need them before they know to ask: the Firewall Report and the
+Security Report, identity and isolation (ADR-0022 clause 5), both in the
+list on every installation and both not yet available. Which Reports there
+are, which are available, and how each is derived, is
+`module/core/operation/report/doc/reports.md`. Every
 Quest probes an installation handed to it and changes nothing; the first is
 the Regulation Quest, its regulation a parameter and GDPR the first, and
 the Regulation Report presents what it probes: evidence and gaps per

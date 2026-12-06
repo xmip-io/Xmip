@@ -14,8 +14,7 @@
 ## In brief
 
 - Theme: Operating Xmip
-- Subject: How a developer designs routes, transforms and processes, and where the
-  design lives
+- Subject: How a developer designs routes, transforms and processes, and where the design lives
 - Name: Developers design in VS Code
 - Order: 20
 - Concepts: Xmip Application; Integration; designer; binding; Send Location target, destination::OWN
@@ -468,8 +467,8 @@ the extension.
   designers then show.
 - **Fluent, not a traditional wizard.** The owner, 2026-11-07: *I'd like
   the wizards and guides to be more of a fluent UI, not like traditional
-  Wizzards and Guides*; *For example the Flat-file wizard in biztalk, not
-  very intuative*. That wizard asks for delimiters, tags and records page
+  Wizards and Guides*; *For example the Flat-file wizard in BizTalk, not
+  very intuitive*. That wizard asks for delimiters, tags and records page
   by page, in the abstract, and shows only at its end whether the schema
   reads the file. Here the work is on the sample itself: Xmip proposes its
   reading first, overlaid on the sample — records, fields, the header, what

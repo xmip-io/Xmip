@@ -4,6 +4,8 @@
 - Date: 2026-09-06
 - Amended: 2026-11-23 — named the System Tests and the Systems Tests (ADR-0028,
   amendment of that date)
+- Amended: 2026-12-05 — the repository is core's, `xmip-core-test-system-test`,
+  mounted at `test/core/system-test`; the two keys stand
 - Related: ADR-0016 (submodule composition), ADR-0028 (the Xmip System Tests),
   ADR-0011 (module and repository naming), doc/architecture/repository-model.md
 
@@ -21,6 +23,10 @@ estate root as `test/system-test`, not under `module/`, and they are declared
 optional: the estate builds and runs without them.** Two new manifest keys carry
 this: `mount` overrides the computed path, `optional` marks a repository the core
 gate does not require.
+
+*Amended 2026-12-05: since 2026-09-23 the repository is
+`xmip-core-test-system-test`, mounted under its provider at
+`test/core/system-test`; the two keys stand.*
 
 ## Context
 
@@ -75,3 +81,16 @@ The requirement is the owner's, 2026-09-06: the System Tests in a repository of 
 mounted as an optional submodule, at the estate root under a test path. The
 `mount`/`optional` mechanism and the deferral of the optional tooling are the
 assistant's drafting of it, on the instruction to proceed and write it down.
+
+## Amendment, 2026-12-05: the System Tests mount under their provider
+
+Clause 1's mount and clause 3's namespace no longer hold. Since 2026-09-23
+the System Tests are core's: the repository is `xmip-core-test-system-test`,
+declared under `[xmip.core.test.system-test]` with
+`mount = "test/core/system-test"`, and another provider's System Tests
+mount beside it at `test/<theirs>/system-test` (ADR-0028, amendments
+2026-09-23 and 2026-09-24; ADR-0061 decision 7). What this record decided
+stands: `mount` overrides the computed path, and `optional = true` marks a
+repository the estate builds and runs without, which the System Tests
+still declare (`architecture.toml`). Written 2026-12-05 in the revision of
+the estate's Markdown.

@@ -11,12 +11,10 @@
 ## In brief
 
 - Theme: Modules and the boundary
-- Subject: What the message technologies are, why TOML and YAML are not
-  among them, and the trait they implement
+- Subject: What the message technologies are, why TOML and YAML are not among them, and the trait they implement
 - Name: A message technology is the shape of content
 - Order: 8
-- Concepts: Shape; part; message type; message technology; configuration
-  format
+- Concepts: Shape; part; message type; message technology; configuration format
 
 **A transport delivers bytes. Before any contract validates them or any path
 selects inside them, a shape says what they are: one JSON document, a

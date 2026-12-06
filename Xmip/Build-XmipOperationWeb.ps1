@@ -5,24 +5,34 @@ Set-StrictMode -Version Latest
 function Build-XmipOperationWeb {
     <#
         .SYNOPSIS
-            Builds the web host before it is started, so it runs the source as
-            it is.
+            Builds the web host before it is started when anything it is
+            built from changed since its last build, so it runs the source as
+            it is; builds nothing when the last build is current.
 
         .DESCRIPTION
             Start-XmipOperationWeb builds the host as Start-XmipTest builds a
             roll. Until 2026-09-29 it ran whatever bin held, and xgit builds
             elsewhere, so a fix landed the day before was not what the owner
-            saw. A project that is not there, or one that does not build, is
-            refused in words.
+            saw. Until 2026-12-05 it built on every start, and a build with
+            nothing to do cost 14 to 34 seconds of the demo's start: now the
+            last build's stamp says whether anything changed
+            (Test-XmipBuildCurrent). A project that is not there, or one that
+            does not build, is refused in words.
 
         .PARAMETER Root
             The estate's root, which holds the web host's project.
+
+        .PARAMETER Program
+            The web host's program the build makes, which the start launches.
     #>
     [CmdletBinding()]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
-        [string] $Root
+        [string] $Root,
+
+        [Parameter(Mandatory)]
+        [string] $Program
     )
 
     [string] $source = 'module/core/operation/gui/src/Xmip.Gui.Web'
@@ -32,10 +42,20 @@ function Build-XmipOperationWeb {
         throw "No web project at $project."
     }
 
+    [string] $current = Get-XmipCurrentBuild -Project $project
+
+    if (Test-XmipSamePath -Left $current -Right $Program) {
+        Write-Verbose "the web host is current, not built: $Program"
+        return
+    }
+
+    [datetime] $started = [datetime]::UtcNow
     [string[]] $building = @('build', $project, '--verbosity', 'quiet', '--nologo')
     [pscustomobject] $built = Invoke-XmipTool -Tool dotnet -Argument $building -Output Keep
 
     if (-not $built.Passed) {
         throw "REFUSED. The web host did not build:`n$($built.Said -join "`n")"
     }
+
+    Set-XmipBuildStamp -Project $project -Program $Program -Started $started -Confirm:$false
 }

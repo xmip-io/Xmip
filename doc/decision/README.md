@@ -1,6 +1,6 @@
 # What Xmip has decided
 
-Seventy-six decisions, read as one document.
+Seventy-seven decisions, read as one document.
 
 **Generated from the records by `New-XmipDecisionIndex`.** Every summary
 below is the `## In brief` section of the record it links to, so the two
@@ -84,8 +84,6 @@ and reports to its parent Receive Port.
 
 ### One Service per node, and it stays out of the message path
 
-answered before its sync; Host Service; Service, the Xmip Service
-
 The Xmip Service is the master and the only thing the operating system starts.
 It reads the node configuration, builds and validates the execution tree, then
 supervises the Xmip Host Services. **No Stream, Message or Journey passes
@@ -109,8 +107,6 @@ Consul, etcd, Redis or ZooKeeper.
 → [Exclusiveness, in full](ADR-0017-exclusiveness.md) — **superseded by [ADR-0024](ADR-0024-resource-claim-replaces-exclusiveness.md)**
 
 ### A claim at the endpoint, not a lease inside Xmip
-
-artifact; Exclusiveness, leases, renewal (retired); Journey claim
 
 `xmip-core-exclusiveness` is retired — the module, the repository, the four
 scopes, the lease and its renewal. `ResourceClaim` in `xmip-core-transport`
@@ -156,6 +152,10 @@ long legitimate chain. Cycle detection over artifact identities is the better
 answer and it needs the chain persisted and cheap to walk, which is a
 `xmip-core-persist` question nobody has answered.
 
+*Since 2026-10-06 an Xmip Process is an Xmip Work Process, and the refusal
+names the Subscription and the Work Process (ADR-0018, amendment of that
+date).*
+
 → [Bounding a publication chain, in full](ADR-0026-bounding-a-publication-chain.md)
 
 ### Retention ends at archiving; deleting data is not Xmip's responsibility
@@ -169,8 +169,6 @@ archive owner's decision, not Xmip's.**
 → [Xmip retains and archives, it does not delete, in full](ADR-0040-xmip-retains-and-archives-it-does-not-delete.md)
 
 ### Health names a mood, not a color, and the worst does not roll up
-
-Holding the rollup; a leaf's mood does not propagate
 
 **Health is a mood, not a color — it names what a human gets out of a thread,
 process, node or cluster (the resource under load, not the machine) and what to
@@ -188,21 +186,22 @@ the parent is displeased and reports `Holding` — drill in. A parent is only ev
 
 ### What a node says it can do, in the terms work is matched against
 
-authentication capability; runtime capability; placement criteria;
-  requirement; placement; Rotation;
-  Storage role, Xmip Storage; primary and standby Storage nodes, epoch
-
 **A node declares its capabilities, and work is placed on a node whose
 capabilities satisfy what the work requires. There are four kinds: online,
 feature, authentication and runtime. They are the criteria placement works
 with, and a requirement no node satisfies is refused with both sides
 named, never placed somewhere that cannot serve it.**
 
+*Amended 2026-12-05: what a node declares today is its roles, which give
+the stages it serves (amendment 2026-10-01), and its Node capabilities,
+words naming what its environment gives it, which work names in `requires`
+(amendment 2026-11-24). Online is one Node capability, no kind of its own.
+Feature, authentication and runtime capability are not modeled
+(`node::Capability`).*
+
 → [A node declares what it can do, in full](ADR-0056-a-node-declares-what-it-can-do.md)
 
-### Which Xmip programs audit, through what, and where a record goes
-
-when audit itself fails
+### Which Xmip programs audit, through what, and where a record goes when audit itself fails
 
 **Every Xmip program records what it does and every failure through
 `xmip-core-audit` — the runtime and its node, the web and desktop monitors,
@@ -233,9 +232,7 @@ audited.**
 
 → [Events are subscribed from any language, in full](ADR-0065-events-are-subscribed-from-any-language.md)
 
-### When each kind of design becomes something that runs, and the one
-
-expression language they share
+### When each kind of design becomes something that runs, and the one expression language they share
 
 **A route is configuration: its filter is text in the Xmip Application's
 TOML, compiled once when a node starts and evaluated from the compiled form.
@@ -244,6 +241,13 @@ designs is compiled at design time into an artifact a node loads, so a
 mistake in one is found when it is built, not when a Message arrives. Both
 use one expression language, Xmip's own and deliberately small, owned by one
 crate.**
+
+*Amended 2026-12-05: the filter is text in the cluster's `cluster.xmip`,
+where the Xmip Application's section moved (ADR-0064, amendment
+2026-10-03); an Xmip Process is an Xmip Work Process since 2026-10-06
+(ADR-0018), designed in BPMN 2.0 and compiled to a unit (amendment
+2026-10-22); and the crate is the expression capability,
+`xmip-core-expression` (amendment 2026-11-28).*
 
 → [Routes are configured; transforms and processes are compiled, in full](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md)
 
@@ -260,9 +264,7 @@ node answers.**
 
 → [A node has one address, in full](ADR-0067-a-node-has-one-address.md)
 
-### What a Replay or a Retry does when what the Journey ran under has
-
-changed
+### What a Replay or a Retry does when what the Journey ran under has changed
 
 **Xmip does not replay or retry a Journey whose circumstances have changed.
 Where a Work Process, or the Pub/Sub configuration, changed between when the
@@ -338,10 +340,7 @@ not the pipeline, and not universal.
 
 → [Certificate provisioning versus usage, in full](ADR-0034-certificate-provisioning-versus-usage.md)
 
-### What the fifty-one technologies under `identify`, `authenticate`
-
-and `authorize` are, and which trait each implements
-  mechanism; gate
+### What the fifty-one technologies under `identify`, `authenticate` and `authorize` are, and which trait each implements
 
 **ADR-0019 orders three gates — who is claimed, is the claim true, may this
 true identity do this — and the capabilities behind them already carry one
@@ -354,11 +353,13 @@ amendment of that day below). An authorize technology is one policy that
 decides an attempt at one layer. Nineteen, eighteen and fourteen of them,
 each its own repository.**
 
+*Amended 2026-12-05: twenty-three authenticate technologies, fifty-six in
+all, and an authenticate technology presents its mechanism outward as well
+as checking it inward (ADR-0019, amendment 2026-12-04).*
+
 → [An identity technology is one mechanism at one gate, in full](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md)
 
-### How a user principal name and a service principal name are read,
-
-written and compared, whichever mechanism carried them
+### How a user principal name and a service principal name are read, written and compared, whichever mechanism carried them
 
 **Identification and authentication by user principal name and by service
 principal name are supported wherever a mechanism can carry one. The two
@@ -383,6 +384,25 @@ new `secret` capability, the operating system's key store by default, and
 PKCS#11 and vaults as further technologies of it.**
 
 → [Xmip encrypts its own traffic and its own storage, in full](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md)
+
+### The Xmip domain outside the clusters, and who may do what through it
+
+**An Xmip domain stands outside the clusters, and many clusters refer to
+it; a cluster refers to one. It is incorporated by the organization's
+directory service, such as Active Directory or eDirectory, and in it one
+declares which persons hold which role, and that carries to the clusters,
+their nodes and services. A person holds Observer, Operator and Developer
+independently, each declared domain-wide or for an Xmip subdomain: a
+cluster marked HR is HR's work, and a role within HR touches nothing else.
+An Administrator can do everything from where it is granted down. Nothing
+stands above an Xmip domain, which is named by a DNS name its organization
+holds and written in an Xmip URI's host. Grants go to directory groups
+first and only add. A shared resource has one owning Xmip domain; others
+are granted its use. A change is an ITIL change: a Developer proposes it, a
+change authority other than its proposer authorizes it, the deploy makes it
+and Quests verify it.**
+
+→ [Clusters refer to an Xmip domain, in full](ADR-0077-clusters-refer-to-an-xmip-domain.md) — **still Proposed**
 
 ---
 
@@ -426,9 +446,7 @@ is loaded into; this decides when. Neither constrains the other.
 
 → [When a Module loads, in full](ADR-0025-when-a-module-loads.md)
 
-### Hosting a Module written in a managed language may require loading its
-
-runtime, and that is accepted
+### Hosting a Module written in a managed language may require loading its runtime, and that is accepted
 
 **The module boundary is a C ABI, so a Module may be written in any language that
 can produce or call a stable C entry point — Rust, C, C++, and equally .NET, Java
@@ -442,10 +460,7 @@ excluded and any other runtime only when configuration invites it (amendment
 
 → [A Module may bring a versioned runtime, in full](ADR-0039-a-module-may-bring-a-versioned-runtime.md)
 
-### What a contract technology claims, where its versions live, and
-
-who may author one
-  contract languages
+### What a contract technology claims, where its versions live, and who may author one
 
 **Every contract technology makes two claims. Well-formedness is a given: a
 Stream that reaches the contract is checked for being what it says it is — JSON
@@ -460,9 +475,7 @@ process unless configuration invites it (amendment 2026-10-05).**
 
 → [A contract holds well-formedness always and conformance when named, in full](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md)
 
-### What the Logic capability is, in one sentence, and why it is not
-
-process
+### What the Logic capability is, in one sentence, and why it is not process
 
 **A Logic technology turns a Stream that arrived on a transport into a named
 operation with typed arguments, and an operation's result back into a Stream,
@@ -492,10 +505,7 @@ itself one line of Xmip's expression language (ADR-0066).*
 
 → [A route technology is a source the filter reads, in full](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md)
 
-### What the message technologies are, why TOML and YAML are not
-
-among them, and the trait they implement
-  format
+### What the message technologies are, why TOML and YAML are not among them, and the trait they implement
 
 **A transport delivers bytes. Before any contract validates them or any path
 selects inside them, a shape says what they are: one JSON document, a
@@ -508,9 +518,7 @@ is a contract, so they leave `message` and join `contract`.**
 
 → [A message technology is the shape of content, in full](ADR-0047-a-message-technology-is-the-shape-of-content.md)
 
-### What the six resilience technologies are, and the trait they
-
-implement
+### What the six resilience technologies are, and the trait they implement
 
 **An operation is attempted. A guard is asked before each attempt whether it
 may go, must wait, is refused, or is answered by the fallback instead; and
@@ -534,11 +542,13 @@ loader second, because that is where the saving is. `authenticate` is wave
 two, at trait version 1.0, and nothing follows it until a loader has loaded
 one.**
 
+*Amended 2026-09-19 and 2026-09-28: the loader is built, and a node opens
+each module its configuration names through it at startup phase 6; since
+2026-12-02 it judges every trait's table and starts every module it opens.*
+
 → [A vtable is a promise; only a loader is a saving, in full](ADR-0057-a-vtable-is-a-promise-only-a-loader-is-a-saving.md)
 
-### What a provider other than core builds against, where its license
-
-ends, where it declares what it ships, and what the SDK is
+### What a provider other than core builds against, where its license ends, where it declares what it ships, and what the SDK is
 
 **A provider builds against the capability its module belongs to — a
 contract against `xmip-core-contract`, a transport against
@@ -554,7 +564,8 @@ simulators, emulators and, for now, the local ACME server.**
 *As first decided the same day, the SDK held the traits and the export; the
 owner then ruled that it holds simulators only. Decisions 1, 2, 4, 8 and 10
 below record the first ruling and are superseded by the amendment at the
-end; 3, 6, 7 and 9 stand.*
+end; 3, 6, 7 and 9 stand. No local ACME server was written into the SDK:
+the cluster's own authority answers ACME (amendment 2026-12-05).*
 
 → [A provider builds against the capabilities; the SDK simulates, in full](ADR-0061-a-provider-builds-against-the-sdk.md)
 
@@ -661,6 +672,10 @@ optional: the estate builds and runs without them.** Two new manifest keys carry
 this: `mount` overrides the computed path, `optional` marks a repository the core
 gate does not require.
 
+*Amended 2026-12-05: since 2026-09-23 the repository is
+`xmip-core-test-system-test`, mounted under its provider at
+`test/core/system-test`; the two keys stand.*
+
 → [The System Tests are optional scaffolding, in full](ADR-0036-system-test-is-optional-scaffolding.md)
 
 ### A message-carrying error type is declared once, not per crate
@@ -684,9 +699,7 @@ and there the locale is the Party's declared convention, never the server's.**
 
 → [Locale-neutral internally, in full](ADR-0038-locale-neutral-internally.md)
 
-### Where code two technologies both need lives, and where it never
-
-does
+### Where code two technologies both need lives, and where it never does
 
 **Code that two technologies both need lives in the crate both already
 depend on: their parent capability, or the technology they both ride on. A
@@ -695,9 +708,7 @@ the same rule through the System Tests' own shared modules.**
 
 → [A technology shares through its capability, in full](ADR-0044-a-technology-shares-through-its-capability.md)
 
-### Where a Capability crate's own source lives once its directory
-
-also holds the Technology repositories mounted under it
+### Where a Capability crate's own source lives once its directory also holds the Technology repositories mounted under it
 
 **A directory that holds more than one kind of thing does not put its own
 source in `src`. `module/capability/transport` is eighty-four transport
@@ -705,6 +716,10 @@ repositories and, beside them, the crate that defines what a transport is.
 The crate's source steps aside as `.src`, so the listing reads as the
 technologies it mounts and the one directory that is not a technology says
 so by its name. A crate that hosts nothing keeps `src`.**
+
+*The transport directory is `module/core/capability/transport` since
+ADR-0016's mount rule of 2026-09-23, and it holds more transports than it
+did; the rule is unchanged.*
 
 → [A crate that hosts technologies keeps its source in `.src`, in full](ADR-0049-a-crate-that-hosts-technologies-keeps-its-source-in-dot-src.md)
 
@@ -823,6 +838,13 @@ file names the technology, Microsoft DSC v3 or Ansible, that makes an
 environment's machines and its nodes, in one command, and the environment
 keeps it: the other one is refused there (amendment 2026-11-11).
 
+*Amended 2026-12-05: since 2026-11-25 no environment file is left. Where a
+cluster runs on virtual machines is its cluster file's `[environment]`
+table; the technology is `Deploy-XmipEnvironment`'s `-Technology`,
+Microsoft DSC v3 where left out, still kept by the environment; and the
+environment is named for the cluster its file names (amendments 2026-11-25
+and 2026-11-28).*
+
 → [Packaging and distribution, in full](ADR-0015-packaging.md)
 
 ### Current platforms only
@@ -876,6 +898,10 @@ boundary reads them, which is section 6's rule — the thing that watches must
 not be able to stop the thing it watches — stated as a property of the boundary
 rather than as an aspiration in a document.
 
+*Amended 2026-12-05: health is a mood, and a parent is only `Fine` or
+`Holding`, as ADR-0041 decided; the configuration format is TOML, and the
+cluster's file is edited through this boundary (ADR-0031).*
+
 → [The operator boundary, in full](ADR-0027-the-operator-boundary.md)
 
 ### The System Tests exercise everything, all the time
@@ -895,6 +921,15 @@ node and the role is the isolation — it never touches a production node.
 It is also **the source of real measurement**: Streams in, Journeys through,
 Messages out, per stage and per pair, into the snapshot the operator boundary
 reads. Until it runs, a throughput card shows a dash.
+
+*Amended since: the repository is `xmip-core-test-system-test`, mounted at
+`test/core/system-test` (amendments 2026-09-23 and 2026-11-23). It runs as
+two suites over the Reference Environment: the System Tests, `Core.System`,
+test the internals with every node a process on one computer, and the
+Systems Tests, `Core.Systems`, test how nodes interact on an environment's
+machines; `-Process`, `-VirtualMachine` and `-Container` say where they and
+the demo run (amendments 2026-11-23, 2026-11-25 and 2026-11-26). A verdict
+is a mood (ADR-0041).*
 
 → [The Xmip System Tests and Systems Tests, in full](ADR-0028-the-xmip-system-test.md)
 
@@ -921,9 +956,7 @@ a short, published, bounded list for watching, never the full Message for replay
 
 → [Recent activity, in full](ADR-0032-recent-activity.md)
 
-### Where the dance that makes a transport its own counterparty is
-
-written, and who drives it
+### Where the dance that makes a transport its own counterparty is written, and who drives it
 
 **A transport that can be both ends of one exchange on this machine says so
 in its own crate, by implementing the capability's `Loopback` trait: stand
@@ -935,10 +968,7 @@ constructor in its crate and one line in the System Tests' list.**
 
 → [A transport brings its own far end, in full](ADR-0051-a-transport-brings-its-own-far-end.md)
 
-### What the `xmip` executable, the two GUIs, the PowerShell module
-
-and the VS Code extension have in common, and where that lives
-  chosen, never guessed; runtime discovery
+### What the `xmip` executable, the two GUIs, the PowerShell module and the VS Code extension have in common, and where that lives
 
 **Every operator surface reads the same operator boundary and shows the same
 tree of scopes, moods and evidence. What they share — the surface over the
@@ -950,6 +980,15 @@ is Holding says why on the spot: the worst leaf beneath it and that leaf's
 evidence, at the banner, at the tile, at the row. The web GUI offers what
 the desktop offers, by role (amendment 2026-09-14). Paused is a mood. The surface a host reads is chosen in
 its configuration, never guessed from a file in a temp directory.**
+
+*Amended 2026-11-16 to 2026-11-18: `Xmip.Surface` lives in
+xmip-core-operate, not beside the binding in `xmip-core-abi`, and keeps
+only the shapes .NET reads. What every surface shares is decided once in
+Rust, `operate::surface`, which the command line calls and the .NET
+surfaces reach through `xmip_operate.h` section 28; a TOML document is read
+and written by the runtime, through section 27; and the runtime library is
+the one an invocation states, else `XMIP_RUNTIME_LIBRARY`, else the one
+beside the executable.*
 
 → [The operator surfaces share one model, in full](ADR-0052-the-operator-surfaces-share-one-model.md)
 
@@ -973,11 +1012,13 @@ says otherwise, and a test that needs the internet reads that switch and stays
 silent without it: the estate's tests work offline, and only the ones that
 need the internet run online.**
 
+*Amended 2026-11-24: the switch is the Node capability `online`, which a
+node with internet access declares in its cluster's file; a node that
+declares nothing is offline. A test reads its own switch, `XMIP_ONLINE`.*
+
 → [Offline is the default, in full](ADR-0045-offline-is-the-default.md)
 
-### What a System Process Xmip owns is called, and what it says of
-
-itself
+### What a System Process Xmip owns is called, and what it says of itself
 
 **Every System Process and every service Xmip owns is named `xmip-<what>`,
 and declares three things about itself: its name, its location and its
@@ -986,9 +1027,7 @@ stops them all: `Get-Process xmip-* | Stop-Process -Force`.**
 
 → [Every System Process Xmip owns says whose it is, in full](ADR-0053-every-system-process-xmip-owns-says-whose-it-is.md)
 
-### When an operator surface checks what it was given, and what it
-
-says when the answer is no
+### When an operator surface checks what it was given, and what it says when the answer is no
 
 **Every operator surface — the PowerShell module, the CLI and the web GUI
 — checks what it was given at the earliest point it can, and refuses in
@@ -998,10 +1037,7 @@ known, the surface offers that set and takes nothing else.**
 
 → [Bad input is refused at the door, in full](ADR-0055-bad-input-is-refused-at-the-door.md)
 
-### What a test suite is called, who may add one, what it means to
-
-run one without naming tests, and how a filter selects among them
-  wildcard on a filter
+### What a test suite is called, who may add one, what it means to run one without naming tests, and how a filter selects among them
 
 **A test suite is named `<Provider>.<Name>`, the same rule that names every
 module (ADR-0011): `Core.System` is the name, and it is what the estate
@@ -1012,9 +1048,7 @@ runs the whole suite, for every suite and every provider.**
 
 → [A test suite carries its provider, in full](ADR-0059-a-test-suite-carries-its-provider.md)
 
-### How a developer designs routes, transforms and processes, and where the
-
-design lives
+### How a developer designs routes, transforms and processes, and where the design lives
 
 **A developer designs graphically in VS Code, as in BizTalk: routes first,
 then transforms, then processes. What they draw belongs to an Xmip
@@ -1116,6 +1150,11 @@ that makes closing it possible. Mirth Connect went commercial-only in March
 No contributor license agreement is needed, because there is no second license
 to grant. Some buyers will refuse Xmip on license grounds alone, knowingly.
 
+*Amended 2026-11-24 and 2026-11-28: the module boundary, what a developer's
+module compiles into itself, and the examples are Apache-2.0; the rest of
+Xmip stays AGPL-3.0-or-later. Each piece of code still has one license, and
+nothing is offered under a second.*
+
 → [AGPL-3.0-or-later, in full](ADR-0023-licensing-model.md)
 
 ### Memory lives in the repository
@@ -1140,6 +1179,7 @@ You have a word. This gives you the decision that governs it.
 | a bound schema | [A contract holds well-formedness always and conformance when named](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md) |
 | a contract version | [A contract holds well-formedness always and conformance when named](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md) |
 | a definition has no verb | [Foundation is a noun; Platform is a lifecycle](ADR-0058-foundation-is-a-noun-platform-is-a-lifecycle.md) |
+| a leaf's mood does not propagate | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
 | ABI-friendly trait | [A vtable is a promise; only a loader is a saving](ADR-0057-a-vtable-is-a-promise-only-a-loader-is-a-saving.md) |
 | ABI, C header, `xmip_module.h` | [The module boundary](ADR-0012-module-boundary.md) |
 | ABI, the interface into Xmip | [The operator surfaces](ADR-0014-operator-surfaces.md) |
@@ -1147,6 +1187,7 @@ You have a word. This gives you the decision that governs it.
 | act, an operator's: taken, refused or asked | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | Activity, recent items | [Recent activity](ADR-0032-recent-activity.md) |
 | Actor | [The Communication Domain model](ADR-0007-communication-domain-model.md), [Entities as Actors](ADR-0008-xmip-entities-as-actors.md) |
+| Administrator | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
 | Alignment, misalignment | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md) |
 | alive | [A node has one address](ADR-0067-a-node-has-one-address.md) |
 | American English | [Languages beyond American English are an opportunity](ADR-0073-languages-beyond-american-english-are-an-opportunity.md) |
@@ -1160,6 +1201,7 @@ You have a word. This gives you the decision that governs it.
 | audit database | [An audit record holds what it audits](ADR-0070-an-audit-record-holds-what-it-audits.md) |
 | audit sink | [Every Xmip tool audits](ADR-0062-every-xmip-tool-audits.md) |
 | Audit, the durable record | [The operator surfaces](ADR-0014-operator-surfaces.md) |
+| authentication capability | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | Authentication, authorization, and their order | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md) |
 | authenticator | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
 | authorizer | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
@@ -1172,19 +1214,21 @@ You have a word. This gives you the decision that governs it.
 | capacity request | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
 | Ceiling, one Message held whole | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | Certificates, mutual-TLS | [Certificates on Receive and Send](ADR-0033-certificates-on-receive-and-send.md) |
+| change authority | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
 | Change notification, a drop directory told | [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
-| Claim, claimable | [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
+| Claim, claimable artifact | [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
 | CLI, `xmip`, Rust | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | Cluster's name, declared by its file, the test cluster | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | Communication Domain | [The Communication Domain model](ADR-0007-communication-domain-model.md) |
 | compiled at design time | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
 | compiled at start | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
 | compiled unit | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
-| configuration | [A message technology is the shape of content](ADR-0047-a-message-technology-is-the-shape-of-content.md) |
 | configuration change | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
+| configuration format | [A message technology is the shape of content](ADR-0047-a-message-technology-is-the-shape-of-content.md) |
 | Configuration, TOML | [Configuration is TOML; JSON is transport](ADR-0031-configuration-is-toml-json-is-transport.md) |
 | conformance | [A contract holds well-formedness always and conformance when named](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md) |
 | consolidation | [One error declaration](ADR-0037-one-error-declaration.md) |
+| contract languages | [A contract holds well-formedness always and conformance when named](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md) |
 | copied files | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
 | Core.Internal, test computer | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | Dead Message | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
@@ -1205,7 +1249,7 @@ You have a word. This gives you the decision that governs it.
 | Documentation, one document per subject | [The documentation structure](ADR-0020-documentation-structure.md) |
 | door, an operator's act's | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | dotnet new template | [Packages for developers](ADR-0075-packages-for-developers.md) |
-| Durable, a Publication | [The Service and the Host Services](ADR-0018-service-and-host.md) |
+| Durable, a Publication answered before its sync | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | encryption at rest | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
 | encryption in transit | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
 | environment template, environment table | [Packaging and distribution](ADR-0015-packaging.md) |
@@ -1217,6 +1261,7 @@ You have a word. This gives you the decision that governs it.
 | Event subscription | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |
 | every Report in one list | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | evidence | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| Exclusiveness, leases, renewal | retired — [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
 | expression | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
 | fallback | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | far end | [A transport brings its own far end](ADR-0051-a-transport-brings-its-own-far-end.md) |
@@ -1224,16 +1269,20 @@ You have a word. This gives you the decision that governs it.
 | Fine, Paused, Working, Stressed, Exhausted, Done | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
 | gap | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | garbage collection | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
+| gate | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
 | GDPR | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | globalization | [Languages beyond American English are an opportunity](ADR-0073-languages-beyond-american-english-are-an-opportunity.md) |
 | Globalization, scope | [Locale-neutral internally](ADR-0038-locale-neutral-internally.md) |
+| grant | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
 | Guard | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | Handler, a runtime role and not a name | [Contract and transport boundaries](ADR-0010-contract-transport-repository-boundaries.md), [Module and repository naming](ADR-0011-module-naming.md) |
 | Health as a mood | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
 | Health, worst active state | [The operator boundary](ADR-0027-the-operator-boundary.md) |
 | History, an observation series | [Observation has history](ADR-0029-observation-has-history.md) |
 | Holding says why | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
+| Holding the rollup | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
 | Host crate | [A crate that hosts technologies keeps its source in `.src`](ADR-0049-a-crate-that-hosts-technologies-keeps-its-source-in-dot-src.md) |
+| Host Service | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | identifier | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
 | Identity context, co-residency | [Identity classes and runtime isolation](ADR-0022-identity-classes-and-runtime-isolation.md) |
 | Identity technology | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
@@ -1241,6 +1290,7 @@ You have a word. This gives you the decision that governs it.
 | Integration | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
 | interface | [Every dependency is a trait, handed in](ADR-0068-every-dependency-is-a-trait-handed-in.md) |
 | invocation | [Logic is the method](ADR-0043-logic-is-the-method.md) |
+| Journey claim | [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
 | Journey, Journey states | [The Journey model](ADR-0013-journey-model.md) |
 | Kerberos | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md), [Identity classes and runtime isolation](ADR-0022-identity-classes-and-runtime-isolation.md) |
 | landing time | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
@@ -1259,6 +1309,7 @@ You have a word. This gives you the decision that governs it.
 | managed Module | [A Module may bring a versioned runtime](ADR-0039-a-module-may-bring-a-versioned-runtime.md) |
 | MariaDB | [An audit record holds what it audits](ADR-0070-an-audit-record-holds-what-it-audits.md) |
 | MCP, the Model Context Protocol | [Xmip is reached over MCP through the command line](ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md) |
+| mechanism | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
 | message catalog | [Languages beyond American English are an opportunity](ADR-0073-languages-beyond-american-english-are-an-opportunity.md) |
 | message technology | [A message technology is the shape of content](ADR-0047-a-message-technology-is-the-shape-of-content.md) |
 | message type | [A message technology is the shape of content](ADR-0047-a-message-technology-is-the-shape-of-content.md) |
@@ -1297,11 +1348,14 @@ You have a word. This gives you the decision that governs it.
 | Party | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md) |
 | Pester, PowerShell, .NET, Rust versions | [Current platforms only](ADR-0021-current-platforms-only.md) |
 | Phone app, APK | [The operator surfaces](ADR-0014-operator-surfaces.md) |
+| placement | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
+| placement criteria | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | plane | [A node has one address](ADR-0067-a-node-has-one-address.md) |
 | Platform is not the default | [Foundation is a noun; Platform is a lifecycle](ADR-0058-foundation-is-a-noun-platform-is-a-lifecycle.md) |
 | prefix external, not internal | [Prefix external names, not internal ones](ADR-0030-prefix-external-names.md) |
 | pressure | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
 | Previous journey | [The Journey model](ADR-0013-journey-model.md) |
+| primary and standby Storage nodes, epoch | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | principal evidence | [A principal name is read one way](ADR-0054-a-principal-name-is-read-one-way.md) |
 | process declaration | [Every System Process Xmip owns says whose it is](ADR-0053-every-system-process-xmip-owns-says-whose-it-is.md) |
 | promoted property | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
@@ -1324,13 +1378,16 @@ You have a word. This gives you the decision that governs it.
 | regulation | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Remote operation, WinRM, SSH | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | Replay | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
-| requirement | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| requirement | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md), [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | resilience technology | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | Retention | [Xmip retains and archives, it does not delete](ADR-0040-xmip-retains-and-archives-it-does-not-delete.md) |
 | retention hold | [An audit record holds what it audits](ADR-0070-an-audit-record-holds-what-it-audits.md) |
 | Retention window | [Observation has history](ADR-0029-observation-has-history.md) |
 | Retry | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
+| Rotation | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | route technology | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
+| runtime capability | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
+| runtime discovery | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | runtime version | [A Module may bring a versioned runtime](ADR-0039-a-module-may-bring-a-versioned-runtime.md) |
 | Rust | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
 | schema version, upgrade | [Packaging and distribution](ADR-0015-packaging.md) |
@@ -1341,13 +1398,16 @@ You have a word. This gives you the decision that governs it.
 | Send Location target, destination::OWN | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
 | Send Location, Send Port | [Send-side identity inheritance](ADR-0006-send-side-identity-inheritance.md) |
 | service principal name, SPN | [A principal name is read one way](ADR-0054-a-principal-name-is-read-one-way.md) |
+| Service, the Xmip Service | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | Shape | [A message technology is the shape of content](ADR-0047-a-message-technology-is-the-shape-of-content.md) |
 | Shared code | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
 | shared declaration | [One error declaration](ADR-0037-one-error-declaration.md) |
+| shared resource | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
 | simulated node, real node, test level | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | simulator | [A provider builds against the capabilities; the SDK simulates](ADR-0061-a-provider-builds-against-the-sdk.md) |
 | Source | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
 | source, deployment | [Certificate provisioning versus usage](ADR-0034-certificate-provisioning-versus-usage.md) |
+| Storage role, Xmip Storage | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | Stream digest | [An audit record holds what it audits](ADR-0070-an-audit-record-holds-what-it-audits.md) |
 | Stream-first | [Runtime flow](ADR-0003-runtime-flow.md) |
 | Stream, Message, Journey | [Recent activity](ADR-0032-recent-activity.md) |
@@ -1378,7 +1438,7 @@ You have a word. This gives you the decision that governs it.
 | the prefix | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
 | the Regulation Quest | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the scope tree | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
-| the surface is | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
+| the surface is chosen, never guessed | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | the vendor crate | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
 | the whole suite | [A test suite carries its provider](ADR-0059-a-test-suite-carries-its-provider.md) |
 | third-party backend, its one crate | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
@@ -1396,7 +1456,10 @@ You have a word. This gives you the decision that governs it.
 | Wave two | [A vtable is a promise; only a loader is a saving](ADR-0057-a-vtable-is-a-promise-only-a-loader-is-a-saving.md) |
 | Well-formedness | [A contract holds well-formedness always and conformance when named](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md) |
 | whether capacity helps | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
+| wildcard on a filter | [A test suite carries its provider](ADR-0059-a-test-suite-carries-its-provider.md) |
 | Xmip Application | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
+| Xmip domain | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| Xmip subdomain | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
 | Xmip tool | [Every Xmip tool audits](ADR-0062-every-xmip-tool-audits.md) |
 | Xmip URI as a resource | [Xmip is reached over MCP through the command line](ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md) |
 | Xmip URI, scope | [The operator boundary](ADR-0027-the-operator-boundary.md) |
@@ -1406,16 +1469,14 @@ You have a word. This gives you the decision that governs it.
 | Xmip.Templates | [Packages for developers](ADR-0075-packages-for-developers.md) |
 | XML reader, the one | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
 
-Concepts with **no decision recorded yet**, and where they live instead:
-Event and Schedule
-([`runtime-model.md`](../architecture/runtime-model.md) section 17),
+The one concept with **no decision recorded yet**, and where it lives instead:
 delivery semantics
-([`runtime-model.md`](../architecture/runtime-model.md) section 15), and the
-node configuration format
-([`open-problems.md`](../planning/open-problems.md) problem 14).
+([`runtime-model.md`](../architecture/runtime-model.md) section 15).
 
 The Xmip URI left this list on 2026-09-03: ADR-0027 clause 3 makes it the
 addressing form of the operator boundary, which is the record it never had.
+Event (ADR-0065), Schedule (ADR-0058, amendment 2026-11-13) and the node
+configuration format (ADR-0031) left it on 2026-12-05, found governed.
 
 ---
 
@@ -1437,8 +1498,8 @@ is nowhere else.
 | [0007](ADR-0007-communication-domain-model.md) | The Communication Domain model | |
 | [0008](ADR-0008-xmip-entities-as-actors.md) | Entities as Actors | |
 | [0009](ADR-0009-security-roles-vs-actor-capabilities.md) | Security roles versus Actor capabilities | |
-| [0010](ADR-0010-contract-transport-repository-boundaries.md) | Contract and transport boundaries | |
-| [0011](ADR-0011-module-naming.md) | Module and repository naming | |
+| [0010](ADR-0010-contract-transport-repository-boundaries.md) | Contract and transport boundaries | supersedes ADR-0004 |
+| [0011](ADR-0011-module-naming.md) | Module and repository naming | supersedes ADR-0001 |
 | [0012](ADR-0012-module-boundary.md) | The module boundary | |
 | [0013](ADR-0013-journey-model.md) | The Journey model | **Proposed** |
 | [0014](ADR-0014-operator-surfaces.md) | The operator surfaces | |
@@ -1504,3 +1565,4 @@ is nowhere else.
 | [0074](ADR-0074-the-runtime-stays-in-rust.md) | The runtime stays in Rust | |
 | [0075](ADR-0075-packages-for-developers.md) | Packages for developers | |
 | [0076](ADR-0076-capacity-is-explained-and-requested-never-taken.md) | Capacity is explained and requested, never taken | |
+| [0077](ADR-0077-clusters-refer-to-an-xmip-domain.md) | Clusters refer to an Xmip domain | **Proposed** |

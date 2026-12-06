@@ -1,28 +1,32 @@
 # Xmip machines on Hyper-V, with Microsoft DSC v3
 
-A template for the virtual machines an Xmip environment runs on, for one
-virtualization technology: Hyper-V on a Windows host. It makes the network
-and, for each machine, a VM that installs its operating system unattended
-from the publisher's ISO. Another technology gets a folder of its own beside
-this one, `deploy/dsc/msdsc/<technology>`, as `libvirt` is for a Linux
-host; Ansible's desired state is `deploy/dsc/ansible`, and an environment
-uses one of the two, never a mix (ADR-0015, amendment 2026-10-09).
+A template, in Microsoft Desired State Configuration (DSC) v3, for the
+virtual machines an Xmip environment runs on, for one virtualization
+technology: Hyper-V on a Windows host. It makes the network and, for each
+machine, a virtual machine (VM) that installs its operating system
+unattended from the publisher's installation image, an ISO file. Another
+technology gets a folder of its own beside this one,
+`deploy/dsc/msdsc/<technology>`, as `libvirt` is for a Linux host;
+Ansible's desired state is `deploy/dsc/ansible`, and an environment uses one
+of the two, never a mix (architecture decision record ADR-0015, amendment
+2026-10-09).
 
 What runs inside a machine once it is installed is not this template's. The
-Xmip nodes and the names of the cluster and its nodes are the environment
-templates', `deploy/dsc/msdsc/environment` and, the same set in Ansible,
-`deploy/dsc/ansible`, each for Windows and AlmaLinux alike (ADR-0015,
-amendment 2026-10-21); the domain and PostgreSQL are not written yet.
+Xmip nodes, the names of the cluster and its nodes, the domain and the way
+out are the environment templates', `deploy/dsc/msdsc/environment` and, the
+same set in Ansible, `deploy/dsc/ansible`, each for Windows and AlmaLinux
+alike (ADR-0015, amendment 2026-10-21).
 
 The template's resources are Xmip's own: PowerShell 7 behind resource
 manifests, as the libvirt template's and `Xmip.Node` are, asking Hyper-V's
-and Windows's own commands. Every rule about a switch, an address, a NAT or
-a VM is theirs (ADR-0015, amendment 2026-11-11).
+and Windows's own commands. Every rule about a switch, an address, a
+network address translation (NAT) or a VM is theirs (ADR-0015, amendment
+2026-11-11).
 
 | Resource | Is |
 | --- | --- |
 | `Xmip.HyperV/Network` | an internal switch, the host's address on it, the machines' gateway, and outbound NAT for the network's prefix; or, where a gateway machine is the way out, no NAT and the uplink found, an external switch, never made |
-| `Xmip.HyperV/Machine` | one machine, a generation 2 VM installed unattended from its ISO, a gateway machine with its second adapter on the uplink |
+| `Xmip.HyperV/Machine` | one machine, a generation 2 VM installed unattended from its ISO file, a gateway machine with its second adapter on the uplink |
 
 Each answers what is not there yet as absent — `_exist` false, and a
 finding that says so — never as a failure, so `get` and `test` read a host
@@ -33,10 +37,9 @@ account Hyper-V does not let manage VMs, is an error.
 
 The `[environment]` table of the Reference Environment, which
 `Deploy-XmipEnvironment` reads (`deploy/dsc/README.md`, *The environment
-table*), describes the 21 machines of the owner's node plan of 2026-11-22,
-the Mac beside them aside: the machines of their own, the far ends and every
-node of the file, OP1 on the plan's operator machine (ADR-0028, amendment
-2026-11-25). Windows Server is Server Core, Linux is installed minimal but
+table*), describes the 21 machines of the owner's node plan of 2026-11-22:
+the machines of their own, the far ends and every node of the file, OP1 on
+the plan's operator machine (ADR-0028, amendment 2026-11-25). Windows Server is Server Core, Linux is installed minimal but
 on the one developer machine with a desktop. Memory is what a machine
 starts with and, dynamic, the least and the most Hyper-V gives it, the most
 the plan's figure; the file says each figure where it differs from
@@ -73,7 +76,8 @@ command picks on the host and keeps in the environment's state. The host
 is the range's first address, the one manual IPv4 address of the switch's
 host adapter, and the machines take the next in the order above, the
 machines of their own in the file's order; the domain is `xmip.test`, and
-the `domain_controller`'s address is the DNS server every machine is given.
+the `domain_controller`'s address is the Domain Name System (DNS) server
+every machine is given.
 The `gateway`, XMIP-DC01 in the owner's plan, is the network's way out: a
 second adapter, `Uplink`, on the host's external switch, behind your
 firewall, with NAT on it (`deploy/dsc/README.md`, *The way out*). Only the
@@ -83,10 +87,9 @@ reaches the network alone, the host on it included. Name no `gateway`, and
 the host's own NAT is the way out where any node is online. The plan's
 Linux developer machine takes an image of the same DVD installing
 `workstation-product-environment`. Each far end runs on its machine, as
-the plan has it, for the System Tests and the Systems Tests alike; the far
-end the System Tests served on the host for nodes on machines is deleted
-from the rig. What runs inside a machine is the environment templates'
-business; its role is said in its Notes (below).
+the plan has it, for the System Tests and the Systems Tests alike. What
+runs inside a machine is the environment templates' business; its role is
+said in its Notes (below).
 
 ## What each machine is given
 
@@ -99,13 +102,15 @@ and in its Notes its role and its operating system in one line, the role
 from what the cluster file declares and the system from its image's
 `name`, such as *Receiving node RX1 · AlmaLinux 10* (`deploy/dsc/README.md`,
 *The environment table*); its one
-adapter on the switch with a static MAC made from its address (00-15-5D and
-the address's last three octets), and the gateway machine a second,
-`Uplink`, on the uplink, its MAC the same with its first octet 02, a
-locally administered address no vendor's adapter holds, which your
-network's DHCP addresses; Secure Boot on with the template its image
-names — `MicrosoftWindows` for Windows, `MicrosoftUEFICertificateAuthority`
-for AlmaLinux — and a virtual TPM where its image asks for one (Windows 11).
+adapter on the switch with a static media access control (MAC) address made
+from its address (00-15-5D and the address's last three octets), and the
+gateway machine a second, `Uplink`, on the uplink, its MAC the same with its
+first octet 02, a locally administered address no vendor's adapter holds,
+which your network's Dynamic Host Configuration Protocol (DHCP) server
+addresses; Secure Boot on with the template its image names —
+`MicrosoftWindows` for Windows, `MicrosoftUEFICertificateAuthority` for
+AlmaLinux — and a virtual Trusted Platform Module (TPM) where its image asks
+for one (Windows 11).
 Two DVD drives, and the boot order disk first, then the two drives, then
 its own adapter, never the uplink. The hardware is set only while the VM is
 off: one running and differing is refused, never stopped, and so is one
@@ -120,7 +125,7 @@ the disk; every later boot starts from the disk.
 
 - **Windows**: the answer medium holds `autounattend.xml`, which Windows
   Setup reads from the root of a removable medium. It partitions the disk for
-  UEFI, installs the image the parameters name as `edition` (the image's
+  the Unified Extensible Firmware Interface (UEFI), installs the image the parameters name as `edition` (the image's
   `NAME` in the ISO's `sources\install.wim`), sets the computer name, the
   static address, the DNS server and, where the machine has a gateway, a
   route out through it, enables the built-in Administrator with the password
@@ -137,8 +142,8 @@ the disk; every later boot starts from the disk.
   group its image names, `minimal-environment` where it names none, a
   desktop started to its graphical target: the host name in the domain, the
   static address on the adapter with the static MAC, the gateway where the
-  machine has one, the DNS server, the Linux account with the SSH key and
-  sudo without a password, root locked, sshd and firewalld on, and chrony
+  machine has one, the DNS server, the Linux account with the Secure Shell
+  (SSH) key and sudo without a password, root locked, sshd and firewalld on, and chrony
   keeping Hyper-V's clock (`refclock PHC /dev/ptp_hyperv`, the device udev
   names for the guest's `hyperv` clock), since a machine with no way out
   reaches no pool.
@@ -156,13 +161,13 @@ anew.
 ## Before the first run
 
 Once, in an elevated Xmip PowerShell Console, then restart the host:
-Hyper-V, Microsoft DSC v3, and your account a member of the host's Hyper-V
-Administrators group (its SID is `S-1-5-32-578` in every language), which
-lets it manage VMs unelevated:
+Hyper-V, Microsoft DSC v3 by the command `prerequisite.toml`'s
+`[prerequisite.dsc.windows]` gives, and your account a member of the
+host's Hyper-V Administrators group (its security identifier is
+`S-1-5-32-578` in every language), which lets it manage VMs unelevated:
 
 ```powershell
 Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All
-Add-AppxPackage -Path https://github.com/PowerShell/DSC/releases/download/v3.4.0-preview.3/DSC-3.4.0-preview.3-Win.msixbundle
 [string] $account = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 Add-LocalGroupMember -SID 'S-1-5-32-578' -Member $account
 ```
@@ -208,7 +213,7 @@ and waits until each is installed; `-WhatIf` says what differs and changes
 nothing, on a fresh host too:
 
 ```powershell
-[string] $cluster = 'D:\Repos\Xmip\test\core\system-test\configuration\Xmip-reference-environment.xmip'
+[string] $cluster = './test/core/system-test/configuration/Xmip-reference-environment.xmip'
 Deploy-XmipEnvironment -Path $cluster -WhatIf
 Deploy-XmipEnvironment -Path $cluster
 ```
@@ -243,7 +248,7 @@ controller, the command naming the one to run there.
 | `../../machine/MachineGuest.ps1` | what the hypervisor gives its guest, its dynamic memory and chrony's clock line, shared with the libvirt template |
 | `../../machine/autounattend.template.xml` | the Windows answer `MachineAnswer.ps1` fills in |
 
-Each document requires DSC `^3.4.0-preview.3`, the latest release.
+Each document requires the release of DSC `prerequisite.toml` names.
 
 `test/MsdscHyperV.Test.ps1` holds what can be held without Hyper-V: the
 documents read as YAML by DSC, their parameters and elevation, the

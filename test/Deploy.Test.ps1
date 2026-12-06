@@ -64,6 +64,9 @@ BeforeAll {
         }
 
         $read.Declared = @(Get-XmipDeclaredModule -RepositoryRoot $Root)
+        # Each [workspace.dependencies] key to its package, which a crate's
+        # source names another crate by.
+        $read.Workspace = Get-XmipWorkspaceDependency -RepositoryRoot $Root
 
         [string] $sites = Join-Path $Root 'deploy/site'
 
@@ -85,6 +88,219 @@ BeforeAll {
         } {
             param($Root, $Site, $Manifest)
             Resolve-XmipSite -Root $Root -Site $Site -Manifest $Manifest
+        }
+    }
+
+    # Each crate's Rust source, read once.
+    $script:Source = @{}
+
+    # The text of every Rust file under the crate `Package`'s `src`, or a
+    # capability's `.src`; nothing where it has neither.
+    function Read-XmipTestSource {
+        param([string] $Package)
+
+        if ($script:Source.ContainsKey($Package)) {
+            return $script:Source[$Package]
+        }
+
+        [string] $text = ''
+        [string] $directory = $script:Read.Crate[$Package]
+
+        foreach ($folder in 'src', '.src') {
+            [string] $source = if ($directory) { Join-Path $directory $folder } else { '' }
+
+            if ($source -and (Test-Path -LiteralPath $source)) {
+                $text = (Get-ChildItem -LiteralPath $source -Filter '*.rs' -File -Recurse |
+                    Get-Content -Raw) -join "`n"
+                break
+            }
+        }
+
+        $script:Source[$Package] = $text
+        return $text
+    }
+
+    # The packages the crate `Package` names through the workspace
+    # (`<key> = { workspace = true }`).
+    function Get-XmipTestDependency {
+        param([string] $Package)
+
+        [string] $manifest = Join-Path $script:Read.Crate[$Package] 'Cargo.toml'
+        [string] $entry = '(?m)^(?<key>[\w-]+)\s*=\s*\{[^}\r\n]*\bworkspace\s*=\s*true'
+
+        [regex]::Matches((Get-Content -LiteralPath $manifest -Raw), $entry) |
+            ForEach-Object { $script:Read.Workspace[$_.Groups['key'].Value] } |
+            Where-Object { $_ }
+    }
+
+    # The crates a constant a path names may be written in, read in the
+    # crate `Package`: the crate its first segment names, `ssh` in
+    # `ssh::userauth::PUBLICKEY`; else `Package` and the crates it names.
+    function Get-XmipTestCandidate {
+        param([string] $Package, [string] $Path)
+
+        [string] $key = (($Path -split '::')[0]) -replace '_', '-'
+
+        if ($Path -match '::' -and $script:Read.Workspace.ContainsKey($key)) {
+            return $script:Read.Workspace[$key]
+        }
+
+        $Package
+        Get-XmipTestDependency -Package $Package
+    }
+
+    # The text the `&str` expression `Expression` reads, in the crate
+    # `Package`: a string literal, or the constant a path names, where it is
+    # written; nothing where it is neither.
+    function Resolve-XmipTestText {
+        param([string] $Expression, [string] $Package, [int] $Depth = 0)
+
+        if ($Expression -match '^\s*"(?<text>[^"]*)"\s*$') {
+            return $Matches['text']
+        }
+
+        if ($Depth -gt 4 -or $Expression -notmatch '^\s*(?<path>(?:\w+::)*(?<name>\w+))\s*$') {
+            return $null
+        }
+
+        [string] $path = $Matches['path']
+        [string] $written = "const\s+$($Matches['name'])\s*:\s*&(?:'static\s+)?str\s*=\s*([^;]+);"
+
+        foreach ($crate in @(Get-XmipTestCandidate -Package $Package -Path $path)) {
+            $found = [regex]::Match((Read-XmipTestSource -Package $crate), $written)
+
+            if ($found.Success) {
+                $named = @{ Expression = $found.Groups[1].Value; Package = $crate }
+                return Resolve-XmipTestText @named -Depth ($Depth + 1)
+            }
+        }
+
+        return $null
+    }
+
+    # The forms the expression `Expression` lists, read in the crate
+    # `Package`, each its frame and its name: every
+    # `Form::new(Frame::<frame>, <name>)` it writes, or else every constant
+    # form or slice of forms it names, `aws::signing::OWN`, where written.
+    function Get-XmipTestForm {
+        param([string] $Expression, [string] $Package, [int] $Depth = 0)
+
+        [string] $made = 'Form::new\(\s*(?:\w+::)*Frame::(?<frame>\w+)\s*,' +
+            '\s*(?<name>[^,)]+?)\s*,?\s*\)'
+        $written = [regex]::Matches($Expression, $made)
+
+        foreach ($one in $written) {
+            [pscustomobject] @{
+                Frame = $one.Groups['frame'].Value
+                Name  = Resolve-XmipTestText -Expression $one.Groups['name'].Value -Package $Package
+            }
+        }
+
+        if ($written.Count -gt 0 -or $Depth -gt 4) {
+            return
+        }
+
+        [string[]] $mentioned = @(
+            [regex]::Matches($Expression, '(?:\w+::)*\w+') | ForEach-Object Value
+        )
+
+        foreach ($path in $mentioned) {
+            [string] $name = ($path -split '::')[-1]
+            [string] $form = "const\s+$name\s*:\s*&?(?:'static\s+)?\[?\s*(?:\w+::)*Form\s*\]?\s*="
+
+            foreach ($crate in @(Get-XmipTestCandidate -Package $Package -Path $path)) {
+                $found = [regex]::Match((Read-XmipTestSource -Package $crate), "$form\s*([^;]+);")
+
+                if ($found.Success) {
+                    $named = @{ Expression = $found.Groups[1].Value; Package = $crate }
+                    Get-XmipTestForm @named -Depth ($Depth + 1)
+                    break
+                }
+            }
+        }
+    }
+
+    # The frames the crate `Package` carries an identity in, as its source
+    # declares them (`transport::Configured::FRAMES`; ADR-0019, amendment
+    # 2026-12-04): each `Frame::<name>` a `const FRAMES` of its lists, or,
+    # where one names another crate's, `kafka::KafkaTransport::FRAMES`, that
+    # crate's. A SQL technology declaring none carries its wire's default,
+    # `transport::sql::Wire::FRAMES`, read where the capability declares it.
+    function Get-XmipTestFrame {
+        param([string] $Package)
+
+        [string] $declared = 'const\s+FRAMES\s*:[^=]*=\s*(?<value>[^;]+);'
+        [string] $text = Read-XmipTestSource -Package $Package
+        $found = [regex]::Matches($text, $declared)
+
+        if ($found.Count -eq 0 -and $text -match '\bSqlTransport<') {
+            [string] $wire = Join-Path $script:Read.Crate['xmip-core-transport'] '.src/sql/wire.rs'
+            $found = [regex]::Matches((Get-Content -LiteralPath $wire -Raw), $declared)
+        }
+
+        foreach ($one in $found) {
+            [string] $value = $one.Groups['value'].Value
+            [string[]] $frame = @(
+                [regex]::Matches($value, '\bFrame::(?<frame>\w+)') |
+                    ForEach-Object { $_.Groups['frame'].Value }
+            )
+
+            if ($frame.Count -gt 0) {
+                $frame
+            } elseif ($value -match '^\s*(?<key>\w+)::[\w:]*\bFRAMES\s*$' -and
+                $script:Read.Workspace.ContainsKey($Matches['key'])) {
+                Get-XmipTestFrame -Package $script:Read.Workspace[$Matches['key']]
+            }
+        }
+    }
+
+    # The forms the crate `Package`'s own secret goes out in, as its source
+    # declares them (`transport::Configured::OWN`), each its frame and name.
+    function Get-XmipTestOwn {
+        param([string] $Package)
+
+        [string] $declared = 'const\s+OWN\s*:[^=]*=\s*(?<value>[^;]+);'
+
+        foreach ($one in [regex]::Matches((Read-XmipTestSource -Package $Package), $declared)) {
+            Get-XmipTestForm -Expression $one.Groups['value'].Value -Package $Package
+        }
+    }
+
+    # The forms the crate `Package` carries an identity in, each its frame
+    # and name: in a frame its own secret's forms name, those forms; in every
+    # other frame it carries, any form of the frame, named `*`.
+    function Get-XmipTestCarried {
+        param([string] $Package)
+
+        [object[]] $own = @(Get-XmipTestOwn -Package $Package)
+
+        foreach ($frame in @(Get-XmipTestFrame -Package $Package | Sort-Object -Unique)) {
+            [object[]] $named = @($own | Where-Object Frame -CEQ $frame)
+
+            if ($named.Count -gt 0) {
+                $named
+            } else {
+                [pscustomobject] @{ Frame = $frame; Name = '*' }
+            }
+        }
+    }
+
+    # `Feature` and every feature of the root crate it turns on, as cargo
+    # expands them.
+    function Get-XmipTestFeature {
+        param([string] $Feature, [hashtable] $Seen = @{})
+
+        if ($Seen.ContainsKey($Feature)) {
+            return
+        }
+
+        $Seen[$Feature] = $true
+        $Feature
+
+        foreach ($item in @($script:Read.Cargo.Enables[$Feature])) {
+            if ($item -and $script:Read.Cargo.Enables.ContainsKey($item)) {
+                Get-XmipTestFeature -Feature $item -Seen $Seen
+            }
         }
     }
 }
@@ -311,6 +527,92 @@ Describe 'The deploy''s site links what the Reference Environment''s Parties are
             $plan.Features | Should -Contain "authenticate-$name" -Because (
                 "a Party is identified under $name, and $site must link its module")
         }
+    }
+}
+
+# A Location is handed a Party's identity only where a linked presenter says
+# it in a frame the technology carries, and Xmip's own certificate only where
+# a presenter of one is linked (module/platform/runtime/src/presenting.rs).
+# Twelve transports that log in linked no password presenter (open problem
+# 304), seven that present a client certificate no mutual-tls one, and
+# Event Grid no api-key one (open problem 321): a Party's identity, and
+# Xmip's own certificate, reached none of them in the service the root
+# builds (ADR-0019, amendment 2026-12-05; the owner, 2026-12-05: *Yes, link
+# them all*). A transport carries each frame it declares in the forms its
+# own secret goes out in where it names them, and any form of the frame
+# where not; what each carries and what each presenter says are read from
+# their own declarations, never listed here.
+Describe 'Every transport links the presenter of each secret it presents' {
+    It 'links each presenter that says an identity in a form a transport carries' {
+        [string] $declares = 'pub\s+const\s+\w+\s*:\s*Form\s*=\s*(Form::new\([^;]+);'
+        [object[]] $presenter = @(
+            foreach ($entry in $script:Read.Cargo.Linked.GetEnumerator()) {
+                [string] $text = Read-XmipTestSource -Package $entry.Key
+                [object[]] $form = @(
+                    [regex]::Matches($text, $declares) | ForEach-Object {
+                        Get-XmipTestForm -Expression $_.Groups[1].Value -Package $entry.Key
+                    }
+                )
+
+                if ($text -match '\bimpl\s+(?:\w+::)*Presenter\s+for\b' -and $form.Count -gt 0) {
+                    [pscustomobject] @{ Package = $entry.Key; Feature = $entry.Value; Form = $form }
+                }
+            }
+        )
+
+        $presenter.Count | Should -BeGreaterThan 10 -Because 'the root links modules that present'
+        @($presenter | Where-Object Package -CEQ 'xmip-core-authenticate-password').Form.Frame |
+            Should -Contain 'Login' -Because 'the password''s presenter says one in a login'
+
+        [string[]] $unread = @(
+            foreach ($one in $presenter) {
+                $one.Form | Where-Object { $null -eq $_.Name } |
+                    ForEach-Object { "$($one.Package) says a $($_.Frame) form" }
+            }
+        )
+        [string[]] $carrier = @()
+        [string[]] $unlinked = @(
+            foreach ($entry in $script:Read.Cargo.Linked.GetEnumerator()) {
+                [object[]] $carried = @(Get-XmipTestCarried -Package $entry.Key)
+
+                if ($carried.Count -eq 0) {
+                    continue
+                }
+
+                $carrier += $entry.Key
+                $unread += @(
+                    $carried | Where-Object { $null -eq $_.Name } |
+                        ForEach-Object { "$($entry.Key) goes out in a $($_.Frame) form" }
+                )
+                [string[]] $closure = @(Get-XmipTestFeature -Feature $entry.Value)
+
+                foreach ($one in $presenter) {
+                    [string[]] $says = @(
+                        foreach ($form in $one.Form) {
+                            [object[]] $in = @($carried | Where-Object {
+                                    $_.Frame -ceq $form.Frame -and
+                                    ($_.Name -ceq '*' -or $_.Name -ceq $form.Name)
+                                })
+
+                            if ($in.Count -gt 0) {
+                                "$($form.Frame) '$($form.Name)'"
+                            }
+                        }
+                    )
+
+                    if ($says.Count -gt 0 -and $one.Feature -cnotin $closure) {
+                        "$($entry.Value) carries $($says -join ', ') and links no $($one.Feature)"
+                    }
+                }
+            }
+        )
+
+        $carrier.Count | Should -BeGreaterThan 20 -Because (
+            'every transport that presents is read, so the check is not passing on nothing')
+        $unread | Should -BeNullOrEmpty -Because 'each form''s name is read where it is written'
+        $unlinked | Should -BeNullOrEmpty -Because (
+            "a Party's identity goes out only where its presenter is linked:`n" +
+            ($unlinked -join "`n"))
     }
 }
 

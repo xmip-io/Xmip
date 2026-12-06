@@ -4,9 +4,9 @@ Xmip is under active architectural development. Security reports should be handl
 
 ## Reporting a vulnerability
 
-Do not open a public issue containing exploit details, credentials, secrets, private keys, personal data or instructions that would enable abuse.
+Do not open a public issue containing exploit details, secrets (passwords, keys, certificates' private keys), tokens, personal data or instructions that would enable abuse.
 
-Report the vulnerability to the project owner through a private GitHub security advisory when available. Include:
+Report it privately through GitHub: on [xmip-io/Xmip's Security tab](https://github.com/xmip-io/Xmip/security), choose **Report a vulnerability**, whichever of Xmip's repositories it affects. Only the owner sees the report until an advisory is published. Include:
 
 - affected repository and version or commit;
 - affected platform and runtime;
@@ -19,16 +19,16 @@ Report the vulnerability to the project owner through a private GitHub security 
 
 Security-sensitive areas include:
 
-- authentication and authorization;
-- credential, certificate and token handling;
-- transport security;
+- authentication and authorization, at a Receive Location, at a node's operate listener and local endpoint, and on every operator surface;
+- secrets (passwords, keys and certificates), tokens, and certificate provisioning;
+- transport security: Xmip's own TLS, and mutual TLS between nodes;
 - message integrity and immutability;
 - deserialization and contract validation;
-- plugin and script execution boundaries;
+- the module boundary: Modules, Extensions, and another runtime's code run beside Xmip;
 - node and cluster communication;
-- configuration distribution;
-- durable storage, deduplication and recovery;
-- logging, tracking and accidental disclosure.
+- configuration saving, slicing and delivery, and a node's signed slice;
+- Xmip Storage, the Ledger, deduplication and recovery;
+- logs, audit, retention and accidental disclosure.
 
 ## Supported versions
 

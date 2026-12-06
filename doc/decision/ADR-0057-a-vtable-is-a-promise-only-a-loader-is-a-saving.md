@@ -29,6 +29,10 @@ loader second, because that is where the saving is. `authenticate` is wave
 two, at trait version 1.0, and nothing follows it until a loader has loaded
 one.**
 
+*Amended 2026-09-19 and 2026-09-28: the loader is built, and a node opens
+each module its configuration names through it at startup phase 6; since
+2026-12-02 it judges every trait's table and starts every module it opens.*
+
 ## Context
 
 The owner, 2026-09-19: *If the ABI were more solid, you do not have to work

@@ -3,10 +3,7 @@
 Xmip uses one term for one concept, in code, configuration, documentation and
 diagnostics.
 
-This is the only vocabulary. `doc/glossary.md` was empty and is deleted.
-`doc/architecture/glossary.md` was 363 lines written under the Interchange
-vocabulary that ADR-0013 replaced; everything in it that survives is below, and
-the file is deleted. If a term is not here, it is not defined.
+This is the only vocabulary: if a term is not here, it is not defined.
 
 ## Process terminology
 
@@ -89,7 +86,7 @@ type in the code and **roll** had never been written down here at all.
 | **Test level** | Where a test's nodes run: level 1 one computer, `-Process`, the System Tests' and the Systems Tests' nodes processes of `xmip-service` on loopback where the run builds it and simulated where not, and the estate's tests (ADR-0028, amendment 2026-10-22); level 2 the Reference Environment's nodes on virtual machines of their own, `-VirtualMachine`, an environment template's, the same scenarios with real nodes (ADR-0028, amendment 2026-11-25); level 3 an end user's own environment (the owner, 2026-10-19). A level is never a *circumstance*: that word is implied identity's (ADR-0050), what a drop folder's path says of a file. |
 | **Reference Environment** | Xmip's one definition of an environment: the cluster file the System Tests and the Systems Tests use, `test/core/system-test/configuration/Xmip-reference-environment.xmip`, with its nodes, their roles, its Parties and its Xmip Applications, and in its environment table the far ends, the machines and the network they run on, drawn in the Reference Environment deck (`asset/brand/presentation/Xmip-reference-environment.pptx`). The System Tests, the Systems Tests and the demo run it, as processes on one computer (`-Process`), on the virtual machines an environment template deployed from it (`-VirtualMachine`) or in containers (`-Container`); an end user's own environment, test level 3, is measured against it. Every node in it is optional, and one node with all roles is the smallest Xmip. It declares its short name, `[service] short_name`, and no `cluster_name`, so its short name is its cluster's name everywhere — the scope root `xmip:///<cluster>`, the run's own cluster file `<Path>/<cluster>.xmip`, the snapshot `<cluster>-snapshot.xmip`, each local endpoint `xmip-<cluster>-<node>`, each process `xmip-system-test-<cluster>-node-<node>`, `.local-work/deploy/<cluster>` and the network `Xmip-<cluster>` — and every surface shows it, each surface's tooltip carrying the rest (ADR-0028, amendment 2026-11-28). It is every test's cluster: Rust's `configure::fixture::test_cluster`, .NET's `TestCluster.Read` and PowerShell's `Get-XmipTestCluster` read it, a test of two clusters takes the second's name from its fixture, and it grows whenever a test needs something it lacks. Named by the owner, 2026-11-26: *Yes, go with the reference environment* (ADR-0028, amendment 2026-11-26). Never the *test estate* or an *Estate Cluster*: the estate is the repositories. |
 | **Environment template** | A desired-state template that creates an Xmip environment, never a lab: the machines (`deploy/dsc/msdsc/hyperv` and `libvirt`) and what runs inside them (`deploy/dsc/msdsc/environment`), and the same set in Ansible, `deploy/dsc/ansible`, each for Windows and Linux alike (ADR-0015, amendments 2026-10-09, 2026-10-21 and 2026-11-11). Which node runs on which machine is the cluster file's own `[environment]` table, the **environment table**, which slicing gives no node: the network, the domain, every machine's defaults, the machines that differ or run no node, and the far ends, which `Deploy-XmipEnvironment -Path <cluster file>` reads, the environment named for the cluster that file declares, the technology, msdsc or ansible, and the hypervisor its parameters, msdsc and the host's kind where left out (`deploy/dsc/README.md`); the environment keeps the technology that made it and refuses the other (ADR-0015, amendment 2026-11-25). |
-| **Role** | What something is permitted or expected to be. A Node has `NodeRole`, eight of them: Receiving, Processing and Sending serve one stage of the message path each; Executing is their sum, all three in one process, the low-latency role; Operational changes runtime state, Monitoring reads it, Development is the System Tests'; Storage is Xmip Storage, the doorway every other node calls for all storage (ADR-0056, amendments 2026-10-01). A node declares its roles and never has one read from its name. An operator has a role at a surface: Observer, Operator, Developer (ADR-0009). Neither has anything to do with a roll. Executor, Reader and Writer were `deployment-model.md`'s names for node roles until 2026-10-01 and are not words any more. |
+| **Role** | What something is permitted or expected to be. A Node has `NodeRole`, eight of them: Receiving, Processing and Sending serve one stage of the message path each; Executing is their sum, all three in one process, the low-latency role; Operational changes runtime state, Monitoring reads it, Development is the System Tests'; Storage is Xmip Storage, the doorway every other node calls for all storage (ADR-0056, amendments 2026-10-01). A node declares its roles and never has one read from its name. A person holds security roles, Observer, Operator and Developer, each independently, and the Administrator, who can do everything from where it is granted down; each domain-wide or for an Xmip subdomain (ADR-0009, amendment 2026-12-05; the *Xmip domain and cluster* section below). Neither has anything to do with a roll. Executor, Reader and Writer were `deployment-model.md`'s names for node roles until 2026-10-01 and are not words any more. |
 
 A node's **capability** is what it declares in ADR-0056's terms — its roles,
 which say the stages of the message path it serves, and its Node
@@ -140,6 +137,22 @@ gathered it and how many of its nodes it reached (`plane::gather`,
 **gathered view** and answers for the whole cluster; reaching any other, that
 node's own publication. The node's answer decides, never its name (ADR-0052,
 amendment 2026-11-13).
+
+## Xmip domain and cluster
+
+Three levels, each with one job, and nothing above an Xmip domain (ADR-0077, proposed 2026-12-05). *Domain*
+alone is never written for the first: it is also Storage's data domains, a
+directory's domain and the network's DNS domain (ADR-0035).
+
+| Term | Meaning |
+| --- | --- |
+| **Xmip domain** | Stands outside the clusters and sets each role's rights: many clusters refer to it, a cluster to one, and a person who holds a role has its rights in every cluster that refers to it. Incorporated by the organization's directory service, such as Active Directory or eDirectory, whose persons it declares roles for: a role is held by belonging to a directory group, one for each role and Xmip subdomain, such as *Xmip HR Observer*. Holds who holds each role and for which Xmip subdomain, its change authority, and the resources it owns and shares. Named by a DNS name its organization holds and written in an Xmip URI's host, `xmip://finance.example.com/CRE`; an omitted host is the caller's own. |
+| **Cluster** | The level that runs: its nodes, Xmip Storage's three databases, membership and failover, and its Xmip Applications, referring to one Xmip domain. Its one file is the TOML of both test levels (ADR-0028). |
+| **Administrator** | The fourth security role, belonging to the group Administrators: can do everything from where it is granted down, domain-wide everything in the Xmip domain, for HR everything within HR. Whoever creates the first node is the first domain-wide Administrator (ADR-0077). |
+| **Grant** | A security role (Observer, Operator, Developer), who holds it, a directory group first, and its reach: domain-wide or an Xmip subdomain; declared in the Xmip domain, carried to clusters, nodes and services; grants only add and Xmip has no deny rule (ADR-0009, amendment 2026-12-05; ADR-0077). |
+| **Xmip subdomain** | A part of an Xmip domain, HR, that a cluster is marked with: the work done on its nodes is the subdomain's; not a DNS subdomain. A role declared for HR reaches every cluster marked HR and nothing else, so an HR person may not touch Ordering, Store or Web Store. Never read from a cluster's name. |
+| **Shared resource** | A database server, machine, Party or module several Xmip domains use, owned by one, which grants the others its use and keeps its administration. |
+| **Change authority** | The group an Xmip domain or a cluster names to authorize a change a Developer proposes, never the proposer; a standard change is authorized beforehand (ITIL's Change Enablement). |
 
 ## Target and Site
 
@@ -243,10 +256,15 @@ right of the nodes whose send stages deliver to it (ADR-0052, amendment
 2026-09-29).
 
 How two of a cluster's nodes are related is a **relation**, by the roles
-each declares and the order of `[storage] nodes`, never by a name: *writes
-into*, *hands work to*, *copies to*, *operates*, *monitors*, *operates and
-monitors* (ADR-0052 and ADR-0056, amendments 2026-11-13). A node's
-**purpose** is what its roles are for, each said with its meaning
+each declares and the order of `[storage] nodes`, never by a name: *hands
+work to*, *copies to*, *operates*, *monitors*, *operates and monitors*, and
+*writes into*, which a Storage node measures (ADR-0052 and ADR-0056,
+amendments 2026-11-13). A **hand-over** is a *hands work to* between two
+nodes, from one serving a stage to one serving the next — receiving to
+processing, processing to sending — through Xmip Storage; the Topology
+draws work running from hand-over to hand-over and no line into Storage,
+as the Reference Environment map does (ADR-0052, amendment 2026-12-05).
+A node's **purpose** is what its roles are for, each said with its meaning
 (`node::NodeRole::purpose`), shown on hover over it on every surface.
 
 Another system or organization that sends to or receives from Xmip is a
@@ -285,7 +303,7 @@ source a node's configuration names (ADR-0034; ADR-0033, amendment
 | **Source** | Where a purpose's certificate comes from: an ACME directory, the cluster's authority, the node itself (self-signed), or an operator's files. A technology of `xmip-core-provision`; none is a default. |
 | **Provisioner** | One purpose's certificate kept in its place and obtained again at two thirds of the life it was issued with. |
 | **Cluster authority** | The cluster's own certificate authority (`internal-ca`), whose certificate every node holds as its anchor; it issues node certificates, answers ACME — the premises' own ACME service, with renewal information and revocation, for Xmip's nodes and any third party's client — and signs an operator certificate's request and a carried request. Every node certificate comes from it; Let's Encrypt serves the public server side alone (ADR-0034, amendment 2026-10-22). |
-| **Register** | What the cluster authority keeps beside its key: every certificate it signed, each revocation and the revocation list it publishes at the plain-HTTP address its certificates name. Inspected, revoked from, exported and backed up from every surface. |
+| **Register** | What the cluster authority keeps beside its key: every certificate it signed, each revocation and the revocation list it publishes at the plain-HTTP address its certificates name. Inspected, revoked from, exported and backed up from the command line, PowerShell and the Operation Desktop's Authority page; the web views and the phone keep no authority (ADR-0034, amendment 2026-10-22). |
 | **Renewal due** | A certificate two thirds through its life: when a provisioner obtains again, the window ACME Renewal Information (RFC 9773) opens, and what a node's health says at `<node>/certificate/<use>`, Stressed, so an air-gapped node's operator makes the next request. |
 | **Carried request** | A node's certificate request written to a file where no network reaches the cluster authority, carried to it and signed there, the chain carried back and imported on the node; each step checks the file it is given and is audited. |
 | **Local endpoint** | A node's operate listener on its own machine — a named pipe on Windows, a Unix domain socket elsewhere — and the one way a surface on that machine reaches the node. Its caller is **proven by the operating system**: the account the connecting process runs as, lent for identification alone on Windows, the kernel's word on the peer on Unix, verified as `peer-credentials` by the authentication gate (ADR-0009, amendment 2026-11-01); only the node's account, the machine's administrators and whom `[operate] admit` names may open it, on Unix a socket `0660` of `[operate] group` where `admit` names anyone (ADR-0014, amendment 2026-10-21). Not **loopback**: a tcp connection over loopback proves where a caller is, not who, and presents a certificate like any other (ADR-0009, amendment 2026-10-21). |
@@ -616,8 +634,8 @@ presents existing data, a Quest probes for data to present in a Report.*
 
 | Term | Meaning |
 | --- | --- |
-| **Report** | Presents data: what already exists (configuration and records), or what a Quest probed for it; read and never authored by hand (`xmip-core-report`, `module/core/operation/report/doc/reports.md`). Every Report is in one list, on every surface, and says with a small icon and its words whether it is quick, presenting data that already exists, or takes longer, presenting what a Quest probes first (the owner, 2026-11-10; ADR-0072, amendment 2026-11-10); one not built yet is listed as not yet available. |
-| **Quest** | Probes for data a Report then presents: it acts on an installation to find out. Named by the owner 2026-11-05 and cut to what is needed on 2026-11-12, none designed yet: the Firewall, Security, Resilience and Dependency Quests (ADR-0072, amendment 2026-11-12). The **Regulation Quest** (agreed 2026-11-08) takes the regulation as a parameter — GDPR, the patient data law, the Cyber Resilience Act, NIS2, the AI Act — and a module may add one. For each of the regulation's requirements it probes for the evidence or the gap, and for the actions that close a gap. The operator applies an action; the Quest never does. The Regulation Report presents the evidence and gaps it finds and never says "compliant": compliance is the customer's legal judgment. It reads at three levels (agreed 2026-11-08): the regulation with its tally of evidence, gaps and not applicable; a row per requirement with its state; one requirement with the Locations, Streams and settings behind it and the actions that close it. GDPR is the first regulation, and the Quest seam every Quest uses is ADR-0072. The **Dependency Quest** (agreed 2026-11-11; the owner: *a dependency tree, a Quest, to tell me how things are connected within Xmip*) reads at three levels: the cluster with its tally of integrations, things, connections and gaps; a row per **Integration**, which works or has its gaps, never the installation; and one integration in full, each step with what it needs and what needs it, each link live or not, its replay entry points and the audit events each step writes. Every gap is reported, every time, with the action that closes it, which the operator applies (ADR-0072, amendment 2026-11-11); decided, not built (open problem 65). |
+| **Report** | Presents data: what already exists (configuration and records), or what a Quest probed for it; read and never authored by hand (`xmip-core-report`, `module/core/operation/report/doc/reports.md`). Every Report is in one list, on every surface, and says which of two kinds it is, by a small icon where a surface draws one and by its name where a surface shows text: a **Report**, presenting data that already exists, or a **Probing report**, presenting what a Quest probes first, with how long its last probe took (`Kind` in `module/core/operation/report/src/catalog.rs`; the owner, 2026-11-10 and 2026-11-12; ADR-0072, amendments 2026-11-10 and 2026-11-12); one not built yet is listed as not yet available. |
+| **Quest** | Probes for data a Report then presents: it acts on an installation to find out. Named by the owner 2026-11-05 and cut to what is needed on 2026-11-12: the Firewall, Security, Resilience and Dependency Quests (ADR-0072, amendment 2026-11-12). The **Regulation Quest** (agreed 2026-11-08) takes the regulation as a parameter — GDPR, the patient data law, the Cyber Resilience Act, NIS2, the AI Act — and a module may add one. For each of the regulation's requirements it probes for the evidence or the gap, and for the actions that close a gap. The operator applies an action; the Quest never does. The Regulation Report presents the evidence and gaps it finds and never says "compliant": compliance is the customer's legal judgment. It reads at three levels (agreed 2026-11-08): the regulation with its tally of evidence, gaps and not applicable; a row per requirement with its state; one requirement with the Locations, Streams and settings behind it and the actions that close it. GDPR is the first regulation, and the Quest seam every Quest uses is ADR-0072. The **Dependency Quest** (agreed 2026-11-11; the owner: *a dependency tree, a Quest, to tell me how things are connected within Xmip*) reads at three levels: the cluster with its tally of integrations, things, connections and gaps; a row per **Integration**, which works or has its gaps, never the installation; and one integration in full, each step with what it needs and what needs it, each link live or not, its replay entry points and the audit events each step writes. Every gap is reported, every time, with the action that closes it, which the operator applies (ADR-0072, amendment 2026-11-11); decided, not built (open problem 65). |
 
 ## Pressure and capacity
 
@@ -646,10 +664,10 @@ of them: in Xmip it is obtaining a certificate (ADR-0034).
 
 One term is deliberately not resolved above.
 
-**The Interchange family.** Half decided, and the deciding record was found
-after this note was first written.
+**The Interchange family.** Half decided.
 
-`architecture/glossary.md` described a *tree*: a root interchange per incoming
+The retired `architecture/glossary.md`, written under the Interchange
+vocabulary ADR-0013 replaced, described a *tree*: a root interchange per incoming
 Message, a **child interchange with a new id** per transformation or
 assignment, and the persisted history of everything sprung from the original.
 

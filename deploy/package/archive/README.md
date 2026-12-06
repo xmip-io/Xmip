@@ -1,6 +1,7 @@
 # Xmip, the portable archive
 
-For people who want no installer (ADR-0015 clause 5). The archive holds one
+For people who want no installer (architecture decision record ADR-0015
+clause 5). The archive holds one
 folder, `xmip`, with three programs in `bin`:
 
 | file | what it is |
@@ -15,8 +16,8 @@ below.
 Unpack it where the node should live. The folder becomes the installed
 layout: `bin`, `config`, `modules`, `data` and `logs` (ADR-0015 clause 10).
 
-Only the Windows archive is built today. Linux and macOS archives follow
-the same layout and are not built yet: builds are Windows-only for now.
+Only the Windows archive, a zip, is built today. Archives for Linux and
+macOS follow the same layout and are not built yet.
 
 ## Run it as a service
 

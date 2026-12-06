@@ -110,6 +110,11 @@ Describe 'A web host over a roll' {
                 [PSCustomObject]@{ Id = 1 }
             }
             Mock -CommandName dotnet -MockWith { $global:LASTEXITCODE = 0 }
+
+            # A build dotnet only pretended must leave no stamp on the real
+            # project, or the next real start would take it for current.
+            Mock -CommandName Get-XmipCurrentBuild -MockWith { '' }
+            Mock -CommandName Set-XmipBuildStamp -MockWith { }
             Mock -CommandName Test-XmipOperationWebAnswering -MockWith { $false }
             Mock -CommandName Initialize-XmipSystemTestAuthority -MockWith {
                 [PSCustomObject]@{

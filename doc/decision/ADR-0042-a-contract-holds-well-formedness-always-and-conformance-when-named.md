@@ -11,12 +11,10 @@
 ## In brief
 
 - Theme: Modules and the boundary
-- Subject: What a contract technology claims, where its versions live, and
-  who may author one
+- Subject: What a contract technology claims, where its versions live, and who may author one
 - Name: A contract holds well-formedness always and conformance when named
 - Order: 5
-- Concepts: Well-formedness; conformance; a bound schema; a contract version;
-  contract languages
+- Concepts: Well-formedness; conformance; a bound schema; a contract version; contract languages
 
 **Every contract technology makes two claims. Well-formedness is a given: a
 Stream that reaches the contract is checked for being what it says it is — JSON

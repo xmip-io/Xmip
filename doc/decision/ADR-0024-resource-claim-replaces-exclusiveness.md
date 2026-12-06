@@ -33,8 +33,7 @@
 - Subject: A claim at the endpoint, not a lease inside Xmip
 - Name: A claim at the endpoint
 - Order: 7
-- Concepts: Change notification, a drop directory told; Claim, claimable
-  artifact; Exclusiveness, leases, renewal (retired); Journey claim
+- Concepts: Change notification, a drop directory told; Claim, claimable artifact; Exclusiveness, leases, renewal (retired); Journey claim
 - Note: supersedes ADR-0017
 
 `xmip-core-exclusiveness` is retired — the module, the repository, the four
@@ -1393,3 +1392,56 @@ Provenance: the sequence in the capability, OpenSSH's rename where offered,
 the removal of a target a rename is refused onto, the far ends' telling and
 SFTP's directory read from where the login lands are the assistant's,
 2026-12-05, for the owner to confirm or strike.
+
+## Amendment, 2026-12-05: an SMB or NFS send writes beside its target and renames into place
+
+**Provenance.** Open problem 297, found 2026-12-05 resolving 276, which left
+them unchecked: an SMB Send Location created its target's name, replacing a
+file lying there, and wrote the body into it; an NFS one created and wrote
+it, as the amendment of 2026-10-19 found them. A Party's own poller could
+take a file half written, and a send that failed left a part under the real
+name.
+
+**What stands.**
+
+- **SMB and NFS put a sent file in place by the file family's one
+  sequence** (`claim::Claimant::place`, the amendment above), each step in
+  its own words (`claim::Placing`): SMB's `CREATE` with `FILE_CREATE`,
+  `WRITE`s and `CLOSE`, then `CREATE` with `FILE_OPEN`, `SET_INFO` with
+  `FileRenameInformation` and `ReplaceIfExists`, and `CLOSE`; NFS's
+  `CREATE`, `WRITE`s and `COMMIT`, then `RENAME`. Both replace a target
+  lying there at once — SMB2 where `ReplaceIfExists` asks it (MS-FSCC
+  section 2.4.37.2), NFS's `RENAME` always (RFC 1813 section 3.3.14) — so
+  neither removes the target first; a server that cannot replace it refuses
+  the rename, and the send fails with the target as it was. A failed send
+  removes what it wrote: SMB opens it to delete and closes it, NFS
+  `REMOVE`s it. *SMB creates and NFS creates and writes, each in place*, in
+  the amendment of 2026-10-19, is superseded for both.
+- **SMB and NFS hold back** (`Transport::holds_back`), as the file
+  transport, SFTP and FTP do (ADR-0018, amendment 2026-10-20).
+- **A send's file is named for its node** once the node hands the Location
+  its start (`Configured::on_node`, `Claimant::of`), for this process
+  before, as every claimed name is.
+- **Their receives pass over a file a send is still writing**
+  (`claim::may_arrive`), as the file family's listings do.
+- **Xmip's own far ends hand a sent file up once it is in place**, never
+  under the name it was written as: SMB's session as the handle that
+  renamed it is closed, the send's last step, and NFS's as it is renamed,
+  never as it is committed beside its target. NFS's far end gives each file
+  a numbered handle, since a sent file's name beside its target is longer
+  than the sixty-four bytes RFC 1813 allows a handle, which until now was
+  the name.
+- **What a failed send could not remove** — its connection broke first —
+  lies under the mark. SMB and NFS claim nothing (`NoNativeClaim`), so no
+  Location of the node removes it as the node starts again: open problem
+  299.
+
+Proved by SMB's tests (a file renamed into place, the file lying there
+replaced, a short body leaving the target and nothing beside it, a receive
+passing over a file being written; a rename's `SET_INFO` read back) and
+NFS's (the same; a `RENAME`'s arguments and results read back; a handle
+following its file through a rename).
+
+Provenance: SMB's and NFS's steps, the far ends' hand-up and NFS's numbered
+handles are the assistant's, 2026-12-05, for the owner to confirm or
+strike.

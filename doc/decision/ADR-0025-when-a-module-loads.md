@@ -286,3 +286,27 @@ loader kept that for a contract alone.
   `ffi::loaded_work_process::tests::a_table_that_disagrees_with_its_descriptor_is_refused_before_any_call`,
   a table a major and a minor apart refused naming both, with neither
   `declared` nor `advance` called.
+
+## Amendment, 2026-12-05: a module is included by path, C ABI, interface and enumeration, with no catalogue
+
+**Provenance.** Asked on 2026-11-27 for open problem 217 whether a
+contract's format is named by its word (`xml-schema`) or by its module's
+name, the owner answered the same day: *neither, the other way around: a
+module is included by path, C ABI, interface and enumeration; no catalogue
+at all: the surfaces ask the systems by Quest, as set up and sliced.* The
+ruling went unrecorded until the Markdown revision of 2026-12-05 found it.
+
+- **A module is included by path.** A node and a surface find what a path
+  holds by enumerating its modules, open each through the C ABI (ADR-0012),
+  and know it by the interface its table carries. Nothing lists the modules
+  beforehand, and nothing names one by a second word beside its own.
+- **There is no catalogue.** The amendment of 2026-09-28 has a node carry
+  each technology's settings declaration into a catalogue as it loads, and
+  ADR-0064 has the surfaces read it. A surface instead asks the systems
+  themselves, by Quest (ADR-0072), as they are set up and sliced.
+- **Not built.** The runtime still keeps its catalogue
+  (`runtime::catalogue::carry`), the operate library answers
+  `xmip_technology_catalogue_v1` from it (`operate::catalogue`). Deleting
+  the catalogue with every use, and enumerating a path's modules through
+  the C ABI in its place, is the work left, which open problem 217,
+  narrowed to it the same day, holds.

@@ -275,7 +275,7 @@ with `*>`.** No `Start-Transcript`, no `-LogPath` parameter, no logging
 framework. PowerShell already has redirection and it works on any command.
 
 ```powershell
-& { ... } 6>&1 5>&1 4>&1 3>&1 2>&1 | Tee-Object -FilePath D:\Repos\land.log
+& { ... } 6>&1 5>&1 4>&1 3>&1 2>&1 | Tee-Object -FilePath ./land.log
 ```
 
 There are six redirectable streams, and a seventh that cannot be redirected:
@@ -382,8 +382,8 @@ it interrupted waited.
 A rule whose only output is maintenance of its own exception list is not
 enforcing anything.
 
-Length was also the wrong measure. `New-XmipTransactionReport` is thirty-eight lines
-of which twenty are a single hashtable literal — that is a shape, not
+Length was also the wrong measure. `New-XmipTransactionReport` was thirty-eight lines
+of which twenty were a single hashtable literal — that is a shape, not
 complexity — while a short function with deeply nested branches sails through.
 So the report prints **branches** beside length: `if` and `elseif` clauses,
 loops, `switch` clauses, `catch` blocks, ternaries, and `-and` / `-or`, which

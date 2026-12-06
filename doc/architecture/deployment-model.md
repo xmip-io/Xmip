@@ -2,12 +2,6 @@
 
 Where Xmip runs, what it runs as, how it is installed, and how it recovers.
 
-This replaces `deployment-profiles.md`, `runtime-profiles.md`,
-`runtime-roles-and-isolation.md`, `installer.md`, `service-identities.md`,
-`desired-state-configuration.md`, `database-selection.md` and
-`disaster-recovery.md` — eight documents, two of which described the same two
-databases in almost the same words.
-
 ## 1. The deployment range
 
 Xmip runs from a microcontroller to a provider's virtual machines, and the
@@ -26,9 +20,8 @@ range is said as **five targets**, each a profile under
 Storage, the nodes declaring the Storage role (sections 3 and 7). Behind
 them is a database server IT runs, or, on a single machine or an edge site,
 one embedded Storage node keeping both RocksDB, for the runtime database,
-and SQLite, for the administration database. The pairing of `edge` and
-`computer` with SQLite as the runtime store is superseded (ADR-0015,
-amendment 2026-10-01).
+and SQLite, for the administration database (ADR-0015, amendment
+2026-10-01).
 
 **A cluster and a hybrid are arrangements of nodes, not targets.** An
 on-premises cluster is servers; a hybrid deployment is servers on one side
@@ -83,15 +76,12 @@ Nothing here reopens that: an ARM64 build is a current Rust stable build for a
 different architecture, and Xmip integrating with hardware from the 1970s over
 Modbus still does not mean Xmip runs on it.
 
-Recovered from the `_origins` design export, 2026-08-26. The target list existed
-nowhere else, and ARM and industrial hardware are exactly the two nobody adds
-retroactively without regret.
-
 **The code and its tests are as operating-system agnostic as they can be**
-(the owner, 2026-10-01: *it has to be as OS agnostic as it can*). Running the
-tests on Windows alone is temporary: *We are temporarily only running Windows
-tests, for time reasons. When we are over this hurdle we will run at least
-Windows & Linux. I do not have an OS X machine.*
+(the owner, 2026-10-01: *it has to be as OS agnostic as it can*). The
+internal tests run on Windows and on a Linux or macOS test computer
+(ADR-0028, amendments 2026-11-23 and 2026-11-27); the continuous
+integration builds on Windows alone. Which target runs what is
+`doc/planning/compatibility.md`.
 
 ## 2. Two ways to build the runtime
 
@@ -265,17 +255,11 @@ reached over the wire are
 Storage nodes as a primary and its standbys
 [built, in the assembled service](estate-map.md#storage-standby).
 
-**Executor, Reader and Writer are gone.** This section named three runtime
-roles until 2026-10-01 — Executor, Reader, Writer — for the subject
-`NodeRole` names, and two vocabularies for one thing is one too many.
-Executor is receiving, processing, sending or executing; Reader is
-monitoring; Writer is operational; development had no counterpart. The rule
-that stood here — *do not create a role per capability*, with receive, send
-and process hosts named among the capabilities it kept out — is overruled for
-those three by the owner's ruling above. It stands for the rest:
-preservation host, recovery coordinator and cluster coordinator are
-capabilities or operational responsibilities, implemented by Artifact
-Instances, Modules or profiles, and they do not extend the role model.
+**No role per capability**, but for the three stages, which the owner's
+ruling above makes roles: preservation host, recovery coordinator and
+cluster coordinator are capabilities or operational responsibilities,
+implemented by Artifact Instances, Modules or profiles, and they do not
+extend the role model.
 
 **A role also picks what is built.** `deploy/profile/role/<role>.toml`, one
 per role, says which capabilities a deployment's program carries for it,
@@ -381,8 +365,8 @@ listen = "0.0.0.0:7401"             # the node's address, the plane's port
 certificate = "tls/node.pem"
 key = "tls/node.key"
 anchors = "tls/cluster-anchor.pem"  # what a surface's certificate reaches
-operators = ['CONTOSO\jane', "CN=jane@example.org"]  # who acts; observers, developers alike
-admit = ['CONTOSO\xmip-operators']  # who else may open the local endpoint
+operators = ['EXAMPLE\an-operator', "CN=an-operator@example.org"]  # who acts; observers, developers alike
+admit = ['EXAMPLE\xmip-operators']  # who else may open the local endpoint
 group = "xmip-operators"            # on Unix, the socket's group; the node's own if left out
 ```
 
@@ -455,9 +439,8 @@ running is preferable to running unobserved, and the runtime must be able to act
 on that decision rather than log its regret.
 
 **The profile is declared, not inferred.** Xmip does not guess that an estate is
-regulated because it sees Kerberos. Recovered from the `_origins` design export,
-2026-08-26; the source called this out and it is right — an inferred security
-posture is one nobody has agreed to.
+regulated because it sees Kerberos: an inferred security posture is one nobody
+has agreed to.
 
 ## 5. Service Identity
 
@@ -480,7 +463,7 @@ Identity natively:
 | Windows | Managed Service Account, group MSA (supported wherever it exists: ADR-0019, amendment 2026-09-25), domain or local service account |
 | Linux | dedicated service user, systemd user, LDAP-backed identity, Kerberos principal |
 | Containers, Kubernetes | container runtime identity, service account, workload identity, mounted token |
-| Cloud | managed identity, service principal, IAM role |
+| Hosting provider | managed identity, service principal, an identity and access management (IAM) role |
 | Edge, embedded | device identity or provisioned certificate |
 
 This is the operator-facing half of ADR-0019: a Service Identity is what Xmip
@@ -494,25 +477,28 @@ transport handler the runtime's own permissions.
 packages, macOS package manager, container image flow. Manual archive
 installation may exist; it is not the preferred path.
 
-The installer places runtime binaries, management binaries, default TOML
-configuration, service definitions where the platform has them, and the two
-bundled databases:
+The installer places the programs, the default TOML configuration and the
+service definitions where the platform has them:
 
 ```text
 xmip/
     bin/
     config/
+        cluster.xmip
+        node.xmip
     modules/
     data/
-        persistence-rocksdb/
-        management.sqlite
+        storage/
+        audit/
     logs/
 ```
 
-It creates the layout, initializes both databases, installs default
-configuration, and registers the Xmip Service where services exist.
+`data/` is where the node's configuration says, beside `config/` where it
+says nothing; an embedded Storage node keeps its three databases under
+`data/storage` unless its configuration names another place (section 7),
+each brought to the build's schema version as it opens.
 
-**Every package does that by running one command**, `xmip-service --install`
+**Every package lays the node out by running one command**, `xmip-service --install`
 (ADR-0015, amendment 2026-10-13; `deploy/package`): it lays the node out,
 writes a starter cluster `cluster.xmip` where there is none — one node,
 offline, operated at its local endpoint `xmip-<node>`, which always starts,
@@ -678,10 +664,8 @@ and RocksDB for runtime*) keeps its administration and audit databases in
 SQLite in memory and its runtime database in RocksDB, on disk in the test's directory,
 so a kill test still proves the runtime database durable.
 
-**The engine is no longer a node's choice.** The `[store] engine` choice is
-removed: an embedded Storage node's runtime database is always RocksDB, and
-the record of 2026-09-30 that let a node name SQLite as its runtime engine
-is superseded (ADR-0015 and ADR-0018, amendments 2026-10-01).
+**The engine is not a node's choice**: an embedded Storage node's runtime
+database is always RocksDB (ADR-0015 and ADR-0018, amendments 2026-10-01).
 
 **Configuration is TOML, read as a Host Service starts; the Subscriptions
 are shared through Xmip Storage** (the owner, 2026-10-02: *Routes are
@@ -701,7 +685,7 @@ changed TOML file takes effect when the Host Service that reads it is
 started again, never mid-flight (ADR-0031, amendments 2026-10-01 and
 2026-10-02).
 
-**Later, only if option A's latency is too slow:**
+**Beyond option A:**
 
 - **Option C** — an embedded engine on each Storage node, Xmip copying from a
   claimed primary to standbys asynchronously, and a witness holding the
@@ -729,7 +713,9 @@ failover returns with a witness (the owner, 2026-11-08; ADR-0056,
 amendment 2026-11-08; open problem 45). A primary stopped in order hands
 over: every write handed on, its stop drained, it names a standby holding
 every one its successor, which keeps the next epoch and is promoted at
-once, the former primary not asked once it acknowledged that epoch, and
+once, the former primary not asked once it acknowledged that epoch, which
+its stop waits for as long as the successor says it is keeping it, a slow
+disk lengthening the stop (ADR-0056, amendment 2026-12-05), and
 the former primary follows it on from where it stopped once it is back;
 only a Storage node listed follows, by the certificate it proves (the
 owner, 2026-11-23 and 2026-11-24; ADR-0056, amendments 2026-11-23 and
@@ -765,8 +751,8 @@ store is a table of sealed records, so "queried arbitrarily" is answered by
 reading records through persist, not by SQL over the file, and a query the
 administration views need is an index persist keeps for it.
 
-**Proposed 2026-10-09: laid-out columns, in the clear** (the owner, the same
-day: *Store it in the clear*; *All columns shall be laid out*). Each table a
+**Laid-out columns, in the clear** (the owner, 2026-10-09: *Store it in the
+clear*; *All columns shall be laid out*). Each table a
 search reads — Journey, Message, held, Dead Message Queue, audit and
 administration — keeps every single value of its record in a column of its
 own, in the clear, beside the body: identifiers as the keys are kept, names
@@ -830,7 +816,7 @@ cluster and per node, under `[tuning]`.
 
 **Desired state configuration does not replace Xmip TOML.** It orchestrates
 installation and places the configuration; the TOML remains the node and runtime
-configuration source. A configured node has Xmip installed, both store paths
+configuration source. A configured node has Xmip installed, its store paths
 present, config and module folders present, node TOML present, and the service
 registered and running where services are supported. A package gets a node
 there with `xmip-service --install` (section 6), and desired state that
@@ -971,9 +957,8 @@ Xmip Service starts
 
 **Recovery is cluster-scoped.** Any capable node may resume work if it can
 satisfy the required capabilities. **The same Journey must never be recovered by
-two nodes at once** — open until 2026-10-01, and answered then by claims
-through Xmip Storage (the owner, 2026-10-01, validated part by part with the
-assistant, and re-decided later the same day).
+two nodes at once**, and claims through Xmip Storage see to it (the owner,
+2026-10-01).
 
 **A claim is a time-limited conditional update in the database behind Xmip
 Storage** — set the owner where the owner is empty or lapsed — renewed while

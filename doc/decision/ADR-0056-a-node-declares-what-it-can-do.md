@@ -21,16 +21,20 @@
 - Subject: What a node says it can do, in the terms work is matched against
 - Name: A node declares what it can do
 - Order: 13
-- Concepts: node capability; node role; online capability; feature capability;
-  authentication capability; runtime capability; placement criteria;
-  requirement; placement; Rotation;
-  Storage role, Xmip Storage; primary and standby Storage nodes, epoch
+- Concepts: node capability; node role; online capability; feature capability; authentication capability; runtime capability; placement criteria; requirement; placement; Rotation; Storage role, Xmip Storage; primary and standby Storage nodes, epoch
 
 **A node declares its capabilities, and work is placed on a node whose
 capabilities satisfy what the work requires. There are four kinds: online,
 feature, authentication and runtime. They are the criteria placement works
 with, and a requirement no node satisfies is refused with both sides
 named, never placed somewhere that cannot serve it.**
+
+*Amended 2026-12-05: what a node declares today is its roles, which give
+the stages it serves (amendment 2026-10-01), and its Node capabilities,
+words naming what its environment gives it, which work names in `requires`
+(amendment 2026-11-24). Online is one Node capability, no kind of its own.
+Feature, authentication and runtime capability are not modeled
+(`node::Capability`).*
 
 ## Context
 
@@ -2459,3 +2463,81 @@ file reads no `Instant`, held by `test/Clock.Test.ps1`.
 **Provenance.** The finding, confirmed against the code; the owner,
 2026-12-02: *Yes, go ahead*. The interval and the wording are the
 assistant's, for the owner to overrule.
+
+## Amendment, 2026-12-05: a stopping primary waits for its successor for as long as it hears it
+
+**Provenance.** Open problem 161: the root crate's
+`failover::every_file_dropped_arrives_once…` missed files once in a full
+Linux run of the internal tests, and passed in every rerun. Narrowed the
+same day: late, not lost, and by the switchover's design. A primary
+stopped in order waited for its successor's answer, that it kept the next
+epoch, only within the silence (the amendment of 2026-11-23, *within the
+silence*; that of 2026-11-24, *that wait is bounded by the silence*), and
+the successor answers only once it has synced what it took and kept that
+epoch, durable: disk syncs a loaded machine stalls past the silence. The
+primary then ended without acknowledging the epoch, the successor was
+promoted only where every Storage node listed answered, the stopped
+primary among them, and the cluster had no primary until the former one
+returned; every write waited meanwhile. The owner, 2026-12-05: *Yes, keep
+waiting while the successor works.* The build is the assistant's, the
+same day. This amends the amendments of 2026-11-23 and 2026-11-24, whose
+hand-over is otherwise as it was.
+
+1. **The successor says it is keeping the epoch.** Named, it syncs what
+   it took and keeps the next epoch as before, while a thread beside it
+   says so on the hand-over's connection each `[tuning] storage_beat`:
+   `Succeeding::Keeping`, a third answer beside `Kept` and `Declined`. The
+   answer is said by the thread that kept the epoch, and nothing is said
+   after it, so no wake stands between the epoch kept and its answer; a
+   disk done within a beat says nothing more than before.
+2. **The primary waits for as long as it hears it.** Its hand-over reads
+   on past each `Keeping`, the silence counted again from each, as the
+   estate's watched connection counts it (`net::watched`); its stop, and
+   an operation asked of it meanwhile, wait as long
+   (`StorageNode::settle_while_heard`). The disk's time is never held to a
+   bound (ADR-0018, amendment 2026-11-09): a slow disk lengthens the stop
+   rather than leaving the cluster without a primary.
+3. **Only silence ends the wait.** A successor nothing is heard of for
+   `[tuning] storage_silence` — paused, cut off, gone — is left as before:
+   the primary ends without acknowledging the epoch, and the successor
+   asks it as it asks every other Storage node listed (amendment
+   2026-11-24), so at most one is promoted in the epoch.
+4. **No new channel, no new key.** The answer travels on the connection
+   the hand-over already holds. The beat is also how often a successor
+   says it is keeping its epoch, and the silence also how long its primary
+   waits to hear it, as `xmip-core-configure`'s `doc/node-configuration.md`
+   says.
+
+**What it costs.** A thread for each hand-over a successor answers,
+started as it reads its primary's stop and ended with its answer, and a
+frame for each beat its keeping takes. A service manager's own bound on a
+stop still ends one whose successor's disk never answers: the primary is
+then killed, as one past that bound always was.
+
+**Not closed.** With three Storage nodes or more, a standby not named
+rests a beat and asks the others; while the named one keeps its epoch on a
+slow disk, the one not named can be promoted first, and the named one then
+follows it. At most one is promoted in the epoch, and open problem 123
+stays open.
+
+Held by persist's `standby/tests/handover.rs`: a successor whose disk
+stalls for three silences, heard each beat, holds its primary's stop that
+long, is acknowledged and promoted with its former primary gone, and the
+former primary, back, follows it in the new epoch; and one heard less
+often than its primary's silence, its beat longer, as one paused or cut
+off says nothing, ends the stop within the silence unacknowledged and
+leaves one primary of the epoch as its former primary comes back first,
+the outcome that test held for every slow successor until this day. And
+by `shipped.rs`, the new answer's form.
+
+The root crate's failover test, run five times alone on Linux the same
+day, the stop in order taking 224 to 268 ms each time:
+
+```text
+test failover::every_file_dropped_arrives_once_when_the_primary_storage_node_stops_in_order_and_returns ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 11.21s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 10.28s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 10.30s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 10.42s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 10.35s
+```

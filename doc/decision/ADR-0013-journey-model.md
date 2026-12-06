@@ -102,7 +102,8 @@ therefore almost always implied.
 Identity travels on the transport, on the message, or on both; the line between them, the
 per-layer authorization, and the alignment policy when they disagree are all specified in
 **ADR-0019**. They were written here first and moved once they outgrew a record about
-disposition. `doc/architecture/identity-by-technology.md` sorts the estate by that rule.
+disposition. `module/core/capability/authenticate/doc/identity-by-technology.md` sorts the
+estate by that rule.
 
 What remains below is what this ADR is for: what Xmip *keeps* at each point of refusal.
 
@@ -126,7 +127,7 @@ replay.
 ### 2. A retained faulty Stream is held by `xmip-core-retain`
 
 The retention service owns it. No separate store, no new module. This settles *where* it lives
-and *how long*, since retention already has policy, ageing and expiry.
+and *how long*, since retention already has policy, aging and expiry.
 
 ### 3. A Message that fails Validation is stored, answered, and goes no further
 
