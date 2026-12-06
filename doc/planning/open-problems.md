@@ -1715,9 +1715,11 @@ vendor crates aws and azure, and the 20 contracts have the feature, each
 declaration in `src/declaration.rs`. Step 3 built the same day: the
 gathering crate `xmip-core-declaration`, linked by xmip-core-operate's node
 build, gathers every transport, so the language server, the desktop and
-`xmip validate` suggest and check every transport's settings. Open: the
-contracts' carrying (problem 217), and whether the other capabilities'
-technologies carry a declaration to the surfaces at all.
+`xmip validate` suggest and check every transport's settings. The
+gathering list is overruled as the way (ADR-0025 and ADR-0064, amendments
+2026-12-06): a module takes part by its library on the path, and the
+surfaces ask the modules, which problem 217 holds, the contracts and the
+other capabilities' technologies with it.
 
 ## 50. Validation and the path languages hold a Stream whole
 
@@ -3422,7 +3424,7 @@ transports, nine of the twenty contracts — and stops with an error on
 http. No gate builds the documentation that way. Needed: a crate's root
 documentation whole in either build, and a gate that builds it.
 
-## 217. The runtime's catalogue carries no contract
+## 217. A technology takes part by a list, not by its library on the path
 
 **At GA:** after GA. The editors cannot list the contracts a Validate step may
 name, so an author types `xml-schema` or `csv` by hand meanwhile.
@@ -3434,9 +3436,29 @@ schemes alone, so no surface can offer a step's `format`; and no process
 carries a contract at all — a node's start carries transports only, since
 it refuses a Location naming a contract (arrival validation is decided,
 not built), so a Location's contract settings are held to no
-declaration. Needed: whether `Carried` takes the name or `format` names
-the module, and the gathering crate's `CONTRACTS` carried as
-`Capability::Contract`.
+declaration.
+
+The question asked then, how the catalogue carries a contract, the owner
+overruled on 2026-11-27, recorded 2026-12-06 (ADR-0025 and ADR-0064,
+amendments 2026-12-06): no list is the rule; a module takes part by its
+library on the path fulfilling the C ABI, its interfaces and its
+enumerations, and the VS Code designer caches the module libraries and
+the language server asks them. Needed, after the demo of 2026-12-18:
+
+1. Enumerating a path's module libraries, through the runtime's loader
+   (`xmip_module_probe_v1` opens one by its path today).
+2. The C ABI answering what a module provides beyond its descriptor: its
+   name and settings, its recognition of a sample and its fit, and reading
+   a sample (`xmip_module.h` section 12 answers a contract's `load`,
+   `validate` and `implies` alone).
+3. Whether the built-in technologies, linked into the program today,
+   become libraries on the path, or the program answers those it links
+   through the same enumeration: the owner's.
+4. `xmip-lsp` caching the path's libraries when the designer starts and
+   asking them, and the gathering crate's list and the catalogue replaced,
+   not kept beside it (ADR-0064, amendment 2026-11-26, decisions 15 to 17).
+5. The C ABIs, interfaces and enumerations that clear a module made
+   outside Xmip, which differ from those that clear Xmip's own.
 
 ## 218. Wireless M-Bus is proven on no receiver stick
 

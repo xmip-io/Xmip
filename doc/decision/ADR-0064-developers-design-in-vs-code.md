@@ -1163,3 +1163,66 @@ to say FPD*.
 
 Provenance: the name is the owner's, 2026-12-05; the reading of its two
 words is the assistant's, offered to him the same day and not overruled.
+
+## Amendment, 2026-12-06: the designer asks the modules; the FPD is a canvas of the cluster
+
+The owner, 2026-11-27 (ADR-0025, amendment 2026-12-06): *When the VS Code
+designer starts it's not a bad idea to cache the Xmip binaries with the
+correct C ABIs, interfaces and enumerations*; *Caching the modules for
+design purposes*. And 2026-12-06, walking through what blocks the Floating
+Predictable Designers: *Why not let the language server help out*; *Sort
+it*; and of what the developer works in: *I'd like a canvas in VS Code
+reflecting the cluster.xmip file. Drillable to change each artifact*;
+*That is Floating Predictable Design, FPD*; *The end user, developer.
+Draws, changes the cluster. Node exists or not*.
+
+- **No list is the rule.** What a surface suggests and checks comes from
+  the modules on the path (ADR-0025, amendment of this date), never from a
+  list. The amendment of 2026-11-26's decisions 15 to 17 — the gathering
+  crate `xmip-core-declaration` listing each technology, carried into the
+  runtime's catalogue, the catalogue checked on every surface — are
+  overruled as the way; checking on every surface stays, its source the
+  modules. They are replaced when what replaces them is built, not kept
+  beside it; until then the language server goes on suggesting every
+  transport's settings, which the demo of 2026-12-18 shows. The crate is
+  not deleted; what it holds then is settled as it is built.
+- **The language server caches the modules and asks them.** When the
+  designer starts, `xmip-lsp`, which already loads the runtime's library by
+  its path, caches the module libraries of the path the cluster's file
+  names, and asks each through the C ABI what it is and what it provides,
+  through the runtime's loader, the one a node opens them with (ADR-0025,
+  amendment 2026-11-17). It holds the module itself, never a description
+  of it, so what the designers need is the module's own answer:
+  1. *its name and settings*, so that a Validate step's `format` and a
+     Location's contract settings are offered and checked as a transport's
+     are;
+  2. *recognition*: the contract's own code reads a sample and answers
+     what it most likely is, how sure, and why; the signs declared as data
+     (the amendment of 2026-11-07) are its fast way, never a second
+     reading;
+  3. *fit*: which contracts read its form, and what comes before and after
+     it;
+  4. *a sample read and run*: the reading overlaid on the sample, and a
+     sample carried through a route, a transform or a Work Process, by the
+     runtime's own code over the cached modules, never a copy of it for
+     design.
+
+  Clause 5 holds: the rules are the runtime's, reached through its library;
+  the language server places, caches and asks; the extension draws.
+- **The FPD is a canvas of the cluster's file.** The developer, the end
+  user here, draws and changes the cluster on one canvas reflecting
+  `cluster.xmip` — its nodes, Locations, Ports, Xmip Applications and every
+  other artifact — and drills into each artifact to change it, in place,
+  where the Floating Predictable Designers come. Whether a node exists or
+  not does not matter: the canvas is the file's, never a running
+  cluster's, and a node drawn is a node of the file. The Xmip cluster
+  designer of the amendment of 2026-10-03, one view per artifact kind, is
+  what the canvas grows from, and every edit stays `xmip_cluster_edit_v1`'s,
+  the one text edit that makes it (clause 4).
+
+Decided, not built; built after the demo of 2026-12-18. Open problem 217
+holds the modules' part. The canvas's form — what it shows first, how a
+drill opens — is asked of the owner before it is drawn. Provenance: the
+ruling, the cache and the canvas are the owner's; the four answers, the
+language server's part and the canvas growing from the cluster designer
+are the assistant's drafting, for the owner to overrule.
