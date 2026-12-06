@@ -1226,6 +1226,25 @@ database server client, is not built: each data domain's table is read and
 checked, and a node naming a server is refused as it starts
 (`database-server`, decided).
 
+Found 2026-12-06 by the estate code review: three authenticators that wait
+to be linked admit what their standards refuse. Kerberos reads a
+decrypted ticket's realm, client, times and session key and never its
+flags (`module/core/capability/authenticate/kerberos/src/enc_ticket_part.rs`,
+lines 68 to 104), so a ticket the KDC marked `INVALID`, postdated and not
+yet validated, is accepted. Signature Version 4 and Azure's Shared Key
+check the signature over the request and never its date against the
+node's clock (`module/core/capability/authenticate/aws-sigv4/src/admit.rs`,
+lines 58 to 88 and 127 to 160;
+`module/core/capability/authenticate/azure-shared-key/src/admit.rs`, lines
+55 and 123), so a request recorded once is admitted again whenever it is
+sent, where AWS refuses one more than 15 minutes from its clock. And
+Digest keeps every nonce it issued for its lifetime with no cap
+(`module/core/capability/authenticate/digest/src/nonce.rs`, lines 55 to
+60), so a sender asking for challenges without answering them grows the
+book without a bound. Needed: the ticket's flags read and `INVALID`
+refused; the signed date held to a window of the clock; the nonces a
+node holds bounded, the oldest given up first.
+
 ## 36. A green root CI run is not evidence for the composed estate
 
 **At GA:** after GA. A moving user never runs Xmip's root CI or its landing
@@ -1579,6 +1598,20 @@ Three things are left:
 - **The loss window of a kill.** The owner accepted it on 2026-10-01; it is
   unmeasured. Proposed: a kill test that says how many writes a killed
   primary had not handed on, under load.
+
+Found 2026-12-06 by the estate code review: a whole copy can never finish
+under load. The copy notes the next write's number as it begins and
+replays from it once the pages are sent
+(`module/platform/persist/.src/storage/standby/ship.rs`, lines 172 to
+235), while the primary keeps only `[tuning] storage_kept` of writes,
+dropping the oldest as it goes
+(`module/platform/persist/.src/storage/standby/copies.rs`, lines 57 to
+61). Where more than that is written while the pages go over, the writes
+from the noted number are gone when the copy ends, so the standby is
+copied whole again, and again: under steady load a standby of a large
+database is never ready. Needed: the writes from a whole copy's start
+held for it until it has replayed them, bounded by what the primary may
+hold, or the copy taken from a snapshot the writes are kept beside.
 
 ## 46. A delivery across nodes is 1.2 ms behind one node's in the System Tests
 
