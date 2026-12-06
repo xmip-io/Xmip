@@ -18,6 +18,8 @@ male_voice = "en-US-BrianMultilingualNeural"
 female_rate_percent = 0
 male_rate_percent = 4
 pitch_adjustment_hz = 0
+female_pitch_adjustment_semitones = 0
+male_pitch_adjustment_semitones = 1.5
 
 [[section]]
 title = "Xmip"
@@ -94,16 +96,16 @@ alt = "A screenshot of the VS Code designer drawing the route Order to cash from
 accessibility_notes = "The female host gently flexes their arms to emphasize designing in VS Code."
 
 [[section]]
-title = "The message path"
-headline = "Xmip in the middle, from sender to receiver"
-screen = "A Party sends to a receiving node; processing and sending nodes carry the message on to the Party that receives. Xmip Storage keeps every hand-over."
+title = "The Reference Environment node map"
+headline = "Every node is optional: Xmip runs on one node with all roles"
+screen = "No node count is needed. EX1 works between RX and TX; EXn does all three at low latency; split as security, firewall and load need."
 voice = "male"
 power = false
 narration = "Here is the path every message takes. A Party, an external system Xmip knows by its identity, sends to a receiving node. A processing node does the work in between, such as a Work Process, and a sending node delivers to the Party that receives. An executing node does all three on its own, for low latency. A node is a running Xmip program; the Reference Environment runs three receiving and three sending nodes. Beneath the path, Xmip Storage keeps every hand-over between nodes, so the work belongs to the cluster, not to a node. If a node fails, another takes its work over when its claim expires. The primary Storage node has a standby that follows every write. Stopped in order, the primary hands over and waits for as long as it hears the standby working. If it vanishes, takeover waits the safety interval, so there are never two primaries."
-sources = ["doc/terminology.md", "doc/architecture/runtime-model.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md", "test/core/system-test/configuration/Xmip-reference-environment.xmip"]
-note = ""
-layout = ["scene", "path"]
-alt = "The message path from left to right: Parties that send, the external TX; the receiving nodes RX1, RX2 and RXn; the processing node EX1, with EXn beneath it, which receives, processes and sends at low latency; the sending nodes TX1, TX2 and TXn; Parties that receive, the external RX. Lime arrows run along the path. Beneath it, Xmip Storage, keeping every hand-over: DS1, the primary, and DS2, the standby that follows every write. To the left, what the letters say: RX receives, EX processes, TX sends, DS stores. Below, two cases: stopped in order, the primary hands over and waits while it hears the standby; vanished, DS2 waits it out, so there are never two primaries."
+sources = ["doc/terminology.md", "doc/architecture/runtime-model.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md", "test/core/system-test/configuration/Xmip-reference-environment.xmip", "asset/brand/presentation/Xmip-reference-environment.pptx"]
+note = "The complete editable map from slide 1 of Xmip-reference-environment.pptx. The host is off-screen so the map fills the area above the captions. Node suffix n indicates expansion; the diagram is not a mandatory node count."
+layout = ["reference-map", "Xmip-reference-environment.pptx", "1"]
+alt = "The complete Reference Environment node map. Every node is optional; Xmip can run on one node with all roles. Developer and operator machines and remote operators surround cluster CRE. Sending Parties connect to receiving nodes RX1, RX2 and RXn; EX1 processes between RX and TX, with More EX as load needs; TX1, TX2 and TXn send to receiving Parties. EXn receives, processes and sends at low latency. DS1 is primary Storage; DS2 follows as standby. Optional internet connections, package storage XMIP-FS01 and domain controller and DNS XMIP-DC01 are included. Solid lines mark dependencies; dashed lines mark options. Node letters are reminders; configuration determines roles."
 
 [[section]]
 title = "Roles and Node capabilities"

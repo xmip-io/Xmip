@@ -118,6 +118,17 @@ decks; the message path spells out RX, EX, TX and DS, and the inner EXn of
 the map became *More EX*, so EXn names the low-latency node alone. Scenes 7
 and 9 were voiced again.
 
+On 2026-12-06 scene 7 replaced its reduced message-path figure with the complete
+Reference Environment node map, copied as editable shapes from slide 1 of the
+reference deck. Both the overview and the video now include the developer and
+operator machines, remote operators, additional processing nodes, optional internet
+connections, package storage and domain services. The map fills the scene above
+the caption band; the speaking host is off-screen while the map is shown.
+Brian's pitch is raised by 1.5 semitones from the original Microsoft recording,
+with formants preserved. His approved four-percent-faster pace and every track's
+sample count are retained. Emma's tracks are unchanged. The earlier lower-pitch
+and half-semitone previews were not published.
+
 ### Logo credits
 
 Each logo is unmodified, its owner's, and implies no endorsement of Xmip.
@@ -256,7 +267,10 @@ word; the slides and the captions keep the written form. A narration that uses
 a term the lexicon lacks gets the term added before it is narrated.
 The current tracks use Microsoft's en-US-EmmaMultilingualNeural (female) and
 en-US-BrianMultilingualNeural (male). Emma uses the default rate; Brian is four
-percent faster. Their natural pitch is unchanged. The voice identities and rates
+percent faster. Brian's recording is shifted up 1.5 semitones with formants and
+duration preserved; Emma's pitch is unchanged. Normalize loudness after the pitch
+shift. Apply the shift once to an original recording, not again to the already
+adjusted checked-in WAV. The voice identities, rates and pitch adjustments
 are in `story.toml`. The owner authorized sending the complete narration to
 Microsoft on 2026-11-28. Speech is generated a scene at a time, preserving sentence
 context and natural pauses. Microsoft's sentence boundaries are checked against
