@@ -561,7 +561,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 451895 lines of production
+Where each repository mounts and what it holds: 454108 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -591,7 +591,7 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      11804
+│   │   │   ├── transport                      12205
 │   │   │   │   ├── kafka                       3833
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2936
@@ -640,8 +640,8 @@ hold no source to count.
 │   │   │   │   ├── google-pub-sub               957
 │   │   │   │   ├── j1939                        955
 │   │   │   │   ├── uds                          949
+│   │   │   │   ├── file                         941
 │   │   │   │   ├── redis-streams                914
-│   │   │   │   ├── file                         900
 │   │   │   │   ├── profinet                     888
 │   │   │   │   ├── msmq                         887
 │   │   │   │   ├── cotp                         883
@@ -649,7 +649,7 @@ hold no source to count.
 │   │   │   │   ├── dhcp                         867
 │   │   │   │   ├── zigbee                       864
 │   │   │   │   ├── peppol                       825
-│   │   │   │   ├── syslog                       817
+│   │   │   │   ├── syslog                       816
 │   │   │   │   ├── knx                          804
 │   │   │   │   ├── io-link                      778
 │   │   │   │   ├── iso-tp                       766
@@ -837,14 +837,14 @@ hold no source to count.
 │   │   │   ├── postgresql                       963
 │   │   │   ├── jose                             881
 │   │   │   ├── asn1                             686
-│   │   │   └── file                             318
+│   │   │   └── file                             449
 │   │   └── operation/
-│   │       ├── operate                        53648  C# 33311 · Rust 20337
+│   │       ├── operate                        53648  C# 33312 · Rust 20336
 │   │       ├── cli                            12615
-│   │       ├── observe                         8830
+│   │       ├── observe                         9275
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   332
-│   │       ├── gui                             8801
+│   │       ├── gui                             8806
 │   │       │   └── vscode                      3422
 │   │       ├── powershell                      3951  C# 3951 · PowerShell 0
 │   │       ├── audit                           3596
@@ -868,11 +868,11 @@ hold no source to count.
 │   │       │   ├── mariadb                      101
 │   │       │   ├── postgresql                    62
 │   │       │   └── mssql                         59
-│   │       ├── declaration                      141
+│   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                 8497  C# 4714 · Rust 3403 · PowerShell 380
-│   │   ├── core                                4716
+│   │   ├── abi                                 8503  C# 4719 · Rust 3404 · PowerShell 380
+│   │   ├── core                                4741
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
 │   │   │   ├── json                             257
@@ -896,8 +896,8 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            56597
-│       ├── persist                            26708
+│       ├── runtime                            57680
+│       ├── persist                            26718
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
@@ -906,7 +906,7 @@ hold no source to count.
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        19506
+        ├── system-test                        19509
         └── module                                83
 ```
 
