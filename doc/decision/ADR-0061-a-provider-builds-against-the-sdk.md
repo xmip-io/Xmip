@@ -10,6 +10,8 @@
 - Amended: 2026-11-24 — the packages a developer installs, and their
   registries, are ADR-0075's; what a module compiles into itself, the
   module boundary, is Apache-2.0
+- Amended: 2026-12-05 — no local ACME server is in the SDK; the cluster's
+  own authority answers ACME
 - Related: ADR-0012 (the module boundary and the C ABI), ADR-0016 (submodule
   composition: what starts Xmip mounts without a provider), ADR-0021 (latest
   everywhere until the first release), ADR-0023 (AGPL-3.0-or-later, and no
@@ -21,8 +23,7 @@
 ## In brief
 
 - Theme: Modules and the boundary
-- Subject: What a provider other than core builds against, where its license
-  ends, where it declares what it ships, and what the SDK is
+- Subject: What a provider other than core builds against, where its license ends, where it declares what it ships, and what the SDK is
 - Name: A provider builds against the capabilities; the SDK simulates
 - Order: 11
 - Concepts: SDK; provider; license boundary; simulator
@@ -41,7 +42,8 @@ simulators, emulators and, for now, the local ACME server.**
 *As first decided the same day, the SDK held the traits and the export; the
 owner then ruled that it holds simulators only. Decisions 1, 2, 4, 8 and 10
 below record the first ruling and are superseded by the amendment at the
-end; 3, 6, 7 and 9 stand.*
+end; 3, 6, 7 and 9 stand. No local ACME server was written into the SDK:
+the cluster's own authority answers ACME (amendment 2026-12-05).*
 
 ## Context
 
@@ -143,8 +145,8 @@ and declined.
   in the change that moves that trait: no alias, no re-export (the owner,
   2026-09-22, on shims).
 - A node must load every table, not only the contract's, before a provider's
-  module is usable; that is phase C of open-problems.md's suggested order, and
-  problem 26 holds the list.
+  module is usable; that is open problem 26, which holds the list and which
+  [ROADMAP.md](../../ROADMAP.md) queues.
 - The SDK's version is a promise the estate did not make before. A test holds
   the tag to the traits it describes.
 
@@ -277,3 +279,16 @@ license that grants it.
   its permissive route is the `xmip-module` crate ADR-0075 names, not built.
 
 ADR-0023's one license and ADR-0012 clause 9 are amended the same day.
+
+## Amendment, 2026-12-05: no local ACME server is in the SDK
+
+The amendment of 2026-09-24 (later) put a local ACME server in the SDK, for
+the System Tests' `identity-local` test. None was written there. The
+cluster's own authority, `xmip-core-provision-internal-ca`, serves ACME
+itself, and what `identity-local` was to prove — a node that is not online
+obtains its certificate by ACME and presents it on mutual TLS — is proved
+in that module's own tests against its ACME server, offline, with nothing
+installed (ADR-0034, amendment 2026-10-13). The SDK holds its simulated
+media alone, `sdk::serial` and `sdk::broadcast` (`sdk/README.md`). Whether
+it should still hold an ACME server is the owner's to say. Written
+2026-12-05 in the revision of the estate's Markdown.

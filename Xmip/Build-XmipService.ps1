@@ -127,11 +127,12 @@ function Build-XmipService {
 
         .EXAMPLE
             $release = '--release'
-            Build-XmipService -Site personal-computer -CargoArgument $release -Package msi, archive
+            Build-XmipService -Site personal-computer -CargoArgument $release -Package archive
 
             Builds a person's computer's xmip-service, optimized, with the
-            runtime library and xmip beside it, and makes its x64 MSI,
-            winget manifest and zip under .local-work/package.
+            runtime library and xmip beside it, and zips the portable layout
+            under .local-work/package. -Package msi is REFUSED until WiX 7's
+            end-user license agreement is accepted (deploy/package/README.md).
 
         .EXAMPLE
             Build-XmipService -Extension VsCode
@@ -145,12 +146,12 @@ function Build-XmipService {
             the two libraries Xmip.Operations packages for Android.
 
         .EXAMPLE
-            Build-XmipService -Remote Android -Package apk -Address 10.77.0.53:7401
+            Build-XmipService -Remote Android -Package apk -Address '<host>:<port>'
 
             Builds the phone host for Android, the runtime's two libraries
             first, into one APK to side-load that follows the node at
-            10.77.0.53:7401: adb install -r <apk>, or the file copied to the
-            phone and opened there.
+            <host>:<port>, its operate listener: adb install -r <apk>, or the
+            file copied to the phone and opened there.
 
         .EXAMPLE
             Build-XmipService -Remote iOS -WhatIf
@@ -290,7 +291,7 @@ function Build-XmipService {
         }
         Write-XmipAudit -Action 'Build-XmipService' -Phase Finished -Property @{
             Site    = $plan.Site
-            Package = (@($plan.Package | ForEach-Object -MemberName Path) -join ', ')
+            Package = (@($plan.Package | ForEach-Object -Process { $_.Path }) -join ', ')
         }
     }
 

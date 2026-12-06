@@ -1013,8 +1013,9 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
                 'Workload updates are available. Run dotnet workload list for more information.'
             )
             Mock Invoke-XmipTool { [pscustomobject]@{ Passed = $true; Said = $script:Said } }
+            Mock Build-XmipRuntimeLibrary { '' }
 
-            Build-XmipOperationDesktop -Project $Area | Should -Be $Exe
+            Build-XmipOperationDesktop -Project $Area -Root $Area | Should -Be $Exe
             Select-XmipBuiltTarget -Said @($script:Said[0], $script:Said[2]) | Should -Be ''
 
             # -getProperty without a target evaluates and builds nothing: a

@@ -383,7 +383,7 @@ function Start-XmipSystemTestRoll {
 
     if ($null -ne $prompt -and $snapshot -ne '') {
         [string[]] $beside = @(
-            Get-XmipTestStatus -Path $Path | ForEach-Object -MemberName Snapshot |
+            Get-XmipTestStatus -Path $Path | ForEach-Object -Process { $_.Snapshot } |
                 Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
         )
         $prompt::Follow($snapshot, $beside)

@@ -85,7 +85,7 @@ doc/
 
 Five architecture documents in the root. The sixth, identity per technology
 against the standards, lives with the repository that owns its subject, at
-`module/capability/authenticate/doc/identity-by-technology.md`, by clause 3
+`module/core/capability/authenticate/doc/identity-by-technology.md`, by clause 3
 (`doc/planning/allocation.toml` records the move; the tree above was
 corrected on 2026-09-12). A further one requires a reason that is not "this
 document got long", because length is solved by sections.

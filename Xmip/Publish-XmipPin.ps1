@@ -27,6 +27,33 @@ function Publish-XmipPin {
             seventh leaves six stale gitlinks, and a later run that lands
             nothing still has six to pin. Told "nothing landed", the pin would
             skip; asked "what is dirty", it does the right thing either way.
+
+            A gitlink moves only forward, to a commit that descends from the
+            one pinned, but where -Rewind names its module, and only to a
+            commit its origin has (Assert-XmipStagedPin); the push carries
+            git's own check of the second (Push-XmipMain).
+
+            Within a landing, -Verified given, each repository commits what
+            `git add -A` stages, which has to be what was verified. Alone, as
+            `Publish-XmipChange -Pin`, it stages and commits gitlinks and
+            nothing else: until 2026-12-06 it ran `git add -A` in every
+            parent and the root, and a half-finished edit there went to
+            origin as "Pin the estate" (the estate code review).
+
+        .PARAMETER RepositoryRoot
+            The Xmip working tree.
+
+        .PARAMETER Message
+            The commit's subject; "Pin N module(s)" when empty.
+
+        .PARAMETER Rewind
+            The full paths of the modules whose gitlink may move to a commit
+            not descending from its pin.
+
+        .PARAMETER Verified
+            What every repository would commit, read before the landing
+            verified (Get-XmipEstateState); omitted, gitlinks alone are
+            staged.
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Low')]
     param(
@@ -34,7 +61,14 @@ function Publish-XmipPin {
         [string] $RepositoryRoot,
 
         [Parameter()]
-        [string] $Message
+        [string] $Message,
+
+        [Parameter()]
+        [AllowEmptyCollection()]
+        [string[]] $Rewind = @(),
+
+        [Parameter()]
+        [hashtable] $Verified = $null
     )
 
     if (-not $PSCmdlet.ShouldProcess('the estate', 'pin and push')) {
@@ -47,11 +81,10 @@ function Publish-XmipPin {
     # chain of nesting settles from the bottom up; then the superproject below
     # sees each parent's own gitlink move and pins that.
     foreach ($parent in @(Get-XmipNestedParent -RepositoryRoot $RepositoryRoot)) {
-        [hashtable] $nested = @{
-            At      = Join-Path -Path $RepositoryRoot -ChildPath $parent
-            Message = $Message
-            Saying  = "   pinning nested in $parent..."
-        }
+        [string] $at = Resolve-XmipEstatePath -RepositoryRoot $RepositoryRoot -Module $parent
+        [hashtable] $nested = Get-XmipPinCommit -At $at -Rewind $Rewind -Verified $Verified
+        $nested.Message = $Message
+        $nested.Saying = "   pinning nested in $parent..."
 
         Submit-XmipRepositoryChange @nested | Out-Null
     }
@@ -63,7 +96,10 @@ function Publish-XmipPin {
     # Staged, not dirty: counting a submodule that holds only an untracked
     # file meant committing nothing, printing git's "no changes added to
     # commit" at the operator, and calling it a pin.
-    [string[]] $staged = @(Submit-XmipRepositoryChange -At $RepositoryRoot -Message $Message)
+    [string] $root = Resolve-XmipEstatePath -RepositoryRoot $RepositoryRoot -Module '.'
+    [hashtable] $estate = Get-XmipPinCommit -At $root -Rewind $Rewind -Verified $Verified
+    $estate.Message = $Message
+    [string[]] $staged = @(Submit-XmipRepositoryChange @estate)
 
     if ($staged.Count -eq 0) {
         # Committed is not pushed. On 2026-08-30 a rebase left the pin commit
@@ -74,6 +110,7 @@ function Publish-XmipPin {
 
         if ($ahead -gt 0) {
             Write-Host "   pushing $ahead committed pin(s) to origin..." -ForegroundColor DarkGray
+            Switch-XmipMain -At $RepositoryRoot
             Push-XmipMain -At $RepositoryRoot
 
             Write-Host 'OK. Estate pushed.' -ForegroundColor Green
@@ -102,4 +139,52 @@ function Publish-XmipPin {
         [string] $said = "OK. Platform repository landed, $($pins.Count) $noun pinned."
         Write-Host $said -ForegroundColor Green
     }
+}
+
+
+function Get-XmipPinCommit {
+    <#
+        .SYNOPSIS
+            How the pin commits in one repository, as
+            Submit-XmipRepositoryChange's arguments: within a landing,
+            everything, held to what was verified; alone, the gitlinks of the
+            modules it mounts that are checked out, and nothing else.
+
+        .PARAMETER At
+            The repository holding the gitlinks.
+
+        .PARAMETER Rewind
+            The full paths of the modules whose gitlink may move anywhere.
+
+        .PARAMETER Verified
+            The landing's state; $null outside a landing.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $At,
+
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [string[]] $Rewind,
+
+        [Parameter(Mandatory)]
+        [AllowNull()]
+        [hashtable] $Verified
+    )
+
+    if ($null -ne $Verified) {
+        return @{ At = $At; Stage = 'All'; Verified = $Verified; Rewind = $Rewind }
+    }
+
+    [string[]] $mounted = @(
+        Get-XmipSubmodule -Root $At |
+            Where-Object {
+                Test-Path -LiteralPath (Join-Path -Path $At -ChildPath "$($_.Path)/.git")
+            } |
+            ForEach-Object -Process { $_.Path }
+    )
+
+    return @{ At = $At; Stage = 'Gitlink'; Path = $mounted; Rewind = $Rewind }
 }

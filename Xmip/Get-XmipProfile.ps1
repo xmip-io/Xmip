@@ -143,6 +143,8 @@ function Get-XmipRootCargo {
             Unix).
             Required is xmip-service's [[bin]] required-features, the one
             place that says what the program cannot be built without.
+            Enables maps each feature to what it turns on, as [features]
+            lists it: other features, `dep:<alias>` and `<alias>/<feature>`.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -165,10 +167,14 @@ function Get-XmipRootCargo {
     }
 
     [hashtable] $linked = @{}
+    [hashtable] $enables = @{}
 
     foreach ($feature in @(Get-TomlKey -Node $features)) {
-        foreach ($item in @(Get-TomlValue -Node $features -Name $feature -Default @())) {
-            if ([string] $item -match '^dep:(.+)$' -and $packageOf[$Matches[1]] -like 'xmip-*') {
+        [string[]] $turnsOn = @(Get-TomlValue -Node $features -Name $feature -Default @())
+        $enables[$feature] = $turnsOn
+
+        foreach ($item in $turnsOn) {
+            if ($item -match '^dep:(.+)$' -and $packageOf[$Matches[1]] -like 'xmip-*') {
                 $linked[$packageOf[$Matches[1]]] = $feature
             }
         }
@@ -181,5 +187,6 @@ function Get-XmipRootCargo {
         Features = @(Get-TomlKey -Node $features | Where-Object { $_ -cne 'default' })
         Linked   = $linked
         Required = @(Get-TomlValue -Node $service -Name 'required-features' -Default @())
+        Enables  = $enables
     }
 }

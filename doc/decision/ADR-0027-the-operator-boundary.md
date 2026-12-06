@@ -50,6 +50,10 @@ boundary reads them, which is section 6's rule — the thing that watches must
 not be able to stop the thing it watches — stated as a property of the boundary
 rather than as an aspiration in a document.
 
+*Amended 2026-12-05: health is a mood, and a parent is only `Fine` or
+`Holding`, as ADR-0041 decided; the configuration format is TOML, and the
+cluster's file is edited through this boundary (ADR-0031).*
+
 ## Context
 
 ADR-0014's amendment of 2026-08-26 made `xmip-core-abi` the interface *into*
@@ -923,3 +927,30 @@ Built 2026-12-03, the assistant's. Held by xmip-core-abi's tests of the
 header, xmip-core-operate's tests of each export, `Xmip.Abi.Test`,
 `Xmip.Operate.Test`, `Xmip.Surface.Test`, `Xmip.Gui.Test`, the command
 line's tests and the PowerShell module's.
+
+## Amendment, 2026-12-05: health is a mood, and configuration is authored here
+
+Two clauses, and the In brief that repeats them, state what later records
+made false:
+
+- **Clause 7 and the amendment *three states, no fourth*.** Health is no
+  longer green, yellow and red with the worst state propagating upward. It
+  is a mood — `Fine`, `Paused`, `Working`, `Stressed`, `Exhausted` or
+  `Done` — and a parent is only `Fine` or `Holding`: a leaf's mood does not
+  propagate (ADR-0041, which supersedes the three-state amendment). A node
+  that does not answer is `Done`, no longer red (ADR-0041, amendment
+  2026-12-03). What clause 7 keeps is that every state drills down to its
+  evidence.
+- **Clause 9's reason.** The node configuration format is no longer an
+  open question: configuration is TOML, one `cluster.xmip` per cluster,
+  sliced to each node (ADR-0031, amendments 2026-10-03 and 2026-11-04). And
+  configuration is authored through this boundary: the Operation Desktop
+  views and edits the cluster's file through `xmip_operate.h` section 10
+  and saves it through the one slicing (ADR-0031, amendment 2026-10-05,
+  *only `cluster.xmip` is edited*), and every TOML document .NET reads or
+  writes crosses section 27 to the runtime (ADR-0052, amendment
+  2026-11-17).
+
+Clause 8's *there is no inter-node protocol* is amended by this record's
+own amendments of 2026-11-10 and 2026-11-13. Written 2026-12-05 in the
+revision of the estate's Markdown, from the records named.

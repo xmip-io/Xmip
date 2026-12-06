@@ -7,19 +7,11 @@ generated from, and reconciled against, the live repositories, and any document
 that lists repositories is a second source of truth that will be wrong within a
 week. This document holds only what the manifest cannot: the reasoning.
 
-It replaces five documents written before `architecture.toml` existed —
-`doc/repository-model.md`, `doc/crate-boundaries.md`,
-`doc/architecture/repository-architecture.md`,
-`doc/architecture/repository-structure.md` and
-`doc/architecture/repository-and-crate-plan.md` — together with sections 9 to
-15 of the architecture specification. All five used pre-ADR-0011 names
-(`xmip-abi`, `xmip-service`, `xmip-host`), a submodule layout ADR-0016
-replaced, and a `-Apply` mode that no longer exists. Their history is in git.
-
 ## 1. Classification
 
-Five architectural domains hold Xmip, and `Example` holds what shows how a
-module is built on it (ADR-0016, amendment 2026-11-28). The domain
+Six architectural domains hold Xmip, and `Example` holds what shows how a
+module is built on it (ADR-0016, amendment 2026-11-28); `architecture.toml`'s
+`[classification]` names them. The domain
 **explains** a repository and does not **name** it —
 `xmip-core-transport-ftp`, never `xmip-technology-transport-ftp`, per
 ADR-0011.
@@ -43,28 +35,19 @@ xmip-core-audit-file      ->  module/file   a submodule of xmip-core-audit
 
 Two paths in two repositories. The leaf namespace is per-parent, so it is the
 parent that makes it unique, and a parent has no two children with one name.
-
-That property held across every declared repository before anything enforced
-it, and it is invisible from the tree — which is why it was reported as a bug by
-someone reading the tree, on 2026-08-29. `Sync-XmipEstate.Test.ps1` now asserts
-that no two repositories resolve to one mount, so the next name that would break
-it fails a test rather than a clone.
+The property is invisible from the tree, so `Sync-XmipEstate.Test.ps1`
+asserts that no two repositories resolve to one mount: the next name that
+would break it fails a test rather than a clone.
 
 That layout is for human navigation. Cargo dependencies define the technical
 graph, and **no runtime behavior reads a folder name**. Two tests do —
 `Rust.Style.Test.ps1` takes a file's crate from its path, and the mount test
-above — because both are about names and have nothing else to read. This
-paragraph previously said nothing read a folder name at all, which stopped being
-true the moment the first of those was written.
-
-*Corrected 2026-08-26. This paragraph read "it does not place it on disk", which
-contradicted the owner's own layout, grouped by domain, then drawn in the
-repository creation blueprint (retired 2026-09-12; section 7 below is the
-layout's home). The scoping error was mine: ADR-0011 is about names.*
+above — because both are about names and have nothing else to read.
 
 | Domain | What it holds | Examples |
 | --- | --- | --- |
 | **Foundation** | things Xmip *is* | `xmip-core`, `xmip-core-abi`, `xmip-core-stream`, `xmip-core-message`, `xmip-core-context`, `xmip-core-journey`, `xmip-core-node`, `xmip-core-party`, `xmip-core-event` |
+| **Library** | what capabilities are built out of: the estate's own third-party code, holding no noun of Xmip's (ADR-0058, amendment 2026-11-13) | `xmip-core-library-tls`, `xmip-core-library-net`, `xmip-core-library-codec` |
 | **Capability** | things Xmip *does* | `xmip-core-receive`, `xmip-core-send`, `xmip-core-transport`, `xmip-core-logic`, `xmip-core-prepare`, `xmip-core-identify`, `xmip-core-authenticate`, `xmip-core-authorize`, `xmip-core-contract`, `xmip-core-path`, `xmip-core-expression`, `xmip-core-assign`, `xmip-core-transform`, `xmip-core-route`, `xmip-core-process`, `xmip-core-resilience`, `xmip-core-sdk` |
 | **Technology** | how a capability is implemented | `xmip-core-transport-ftp`, `xmip-core-path-xpath` |
 | **Operation** | running and governing Xmip | audit, observe, report, archive, CLI, PowerShell, GUI |
@@ -81,41 +64,30 @@ Platform because a store is opened and closed; `xmip-core-journey` is
 Foundation because a Journey's state is true of the Journey.
 
 **The test between Capability and Operation is the message path.** If a
-Message waits for it, it is a Capability. `xmip-core-retain` moved on
-2026-08-26 for that reason: `disposition.rs` calls it at a gate — *"Stream, by
-xmip-core-retain"* when Message creation is refused, *"Message, by
-xmip-core-retain"* when validation fails — so nothing proceeds until retention
-has taken it.
+Message waits for it, it is a Capability. `xmip-core-retain` is one:
+`disposition.rs` calls it at a gate — *"Stream, by xmip-core-retain"* when
+Message creation is refused, *"Message, by xmip-core-retain"* when validation
+fails — so nothing proceeds until retention has taken it.
 
 `audit`, `observe` and `report` stay in Operation because ADR-0014 clause 4
 says observation never sits in the message path. `archive` stays too: it moves
 *already-retained* data on a schedule, and no Message waits for it.
 
-`retain` had been classified by the company it kept rather than by what it does,
-and its `xmip-core-event` dependency was the tell — eventing is for the
-asynchronous family it was sitting with, not for something called synchronously
-at a gate.
+`xmip-core-resilience` is a Capability by both tests at once. A Message waits
+for a retry and for a timeout — the guard runs inside the attempt, and nothing
+proceeds until it decides (ADR-0048) — so the message-path test makes it a
+Capability; nothing starts, supervises or stops it, so the lifecycle test
+keeps it out of Platform.
 
-`xmip-core-resilience` moved from Platform to Capability on 2026-09-19, by both
-tests at once. A Message waits for a retry and for a timeout — the guard runs
-inside the attempt, and nothing proceeds until it decides (ADR-0048) — so the
-message-path test makes it a Capability. Nothing starts, supervises or stops
-it, so the lifecycle test keeps it out of Platform. Its shape had been saying
-so since ADR-0049: a `.src/` host crate with six technologies mounted beside
-it, which is the shape of `xmip-core-authenticate` and of no platform service.
-It sat in Platform because nothing had written the Foundation-Platform test
-down, and anything runtime-shaped landed there by default.
-
-`xmip-core-cluster` moved the other way, from Foundation to Platform, on
-2026-11-13, by the lifecycle test: it runs the sync plane — the listener,
+`xmip-core-cluster` is Platform, by the lifecycle test: it runs the sync
+plane — the listener,
 the link to each member, the following of who they are — which is started,
 supervised and stopped, and whose subject is the node (the owner,
-2026-11-07; ADR-0058, amendment 2026-11-13), moved in from `event` the
-same day behind the default feature `sync`. Delivery followed it the same
-day, behind the feature `delivery` that `sync` includes: the hub, its
-subscribers and their gate, an operator's acts, the forwarder and the
-Event link's conversation are started, held and stopped for a node, and
-they took the audit, authorize, observe and resilience crates that
+2026-11-07; ADR-0058, amendment 2026-11-13), behind its default feature
+`sync`. Event delivery is its feature `delivery`, which `sync` includes:
+the hub, its subscribers and their gate, an operator's acts, the forwarder
+and the Event link's conversation are started, held and stopped for a node,
+and they take the audit, authorize, observe and resilience crates that
 Foundation may not (ADR-0058 clause 3; ADR-0065, amendment 2026-11-13).
 `event` keeps what an Event is — the Event, its taxonomy, its filter and
 its wire form — and depends on Foundation and Library alone. The
@@ -123,21 +95,23 @@ cluster's pure part — the members, placement, the one rotation and the
 plane's timing — opens nothing, and `configure` and `persist` take it with
 `default-features = false`.
 
-`xmip-core-sdk` was declared Foundation and is a Capability since
-2026-11-13, by the message-path test asked first (ADR-0058 clause 4; ADR-0058
-and ADR-0061, amendments 2026-11-13). Its simulated media are not only what a
-module is tested on: every CAN technology opens its bus on `sdk::broadcast`
-where the build has no kernel CAN interface, and HART its `loopback` line on
-`sdk::serial`, so a Message waits for them. Nothing moved: it still mounts at
-`sdk/`, which its manifest entry declares, so the domain does not compute its
-place (ADR-0061 decision 3), and its dependency on `xmip-core-transport`,
-whose `Line` a simulated bus is, is a Capability's on a Capability.
+`xmip-core-sdk` is a Capability, by the message-path test asked first
+(ADR-0058 clause 4; ADR-0058 and ADR-0061, amendments 2026-11-13). Its
+simulated media are not only what a module is tested on: every CAN
+technology opens its bus on `sdk::broadcast` where the build has no kernel
+CAN interface, and HART its `loopback` line on `sdk::serial`, so a Message
+waits for them. It mounts at `sdk/`, which its manifest entry declares, so
+the domain does not compute its place (ADR-0061 decision 3), and its
+dependency on `xmip-core-transport`, whose `Line` a simulated bus is, is a
+Capability's on a Capability.
 
-Every Technology repository is a direct child of exactly one Capability
-repository. That is what makes the name computable from the tree, and the tree
-computable from the name.
+Every Technology repository is a direct child of exactly one parent
+repository: a Capability's, or the Foundation, Library, Operation or Platform
+module it implements — `xmip-core-message-json`, `xmip-core-library-tls`,
+`xmip-core-audit-file`, `xmip-core-persist-rocksdb`. That is what makes the
+name computable from the tree, and the tree computable from the name.
 
-Two corrections against earlier drafts. **Service and Host are not separate
+Two things are not repositories. **Service and Host are not separate
 platform repositories** — ADR-0018 folded both into `xmip-core-runtime`, which
 already owns `ExecutionTree`, `HostServicePlan` and `HostBitness`; ten
 kilobytes that always change together do not need three repositories, three CI
@@ -167,9 +141,7 @@ misread as if they were one rule contradicting itself.
 
 ### The grammar of a name
 
-The whole namespace as one tree — the grammar, not the inventory. Folded in
-from `doc/planning/naming-hierarchy.md` on 2026-08-30, because a grammar is
-this document's subject and not a plan.
+The whole namespace as one tree — the grammar, not the inventory.
 
 ```text
 xmip
@@ -211,29 +183,23 @@ ADR-0012 clause 11. Everyone else's modules *must* carry the standard, because
 claims an implementation of something nameable, and only the second can be
 held to anything.
 
-*The planning file drew `xmip-template` as a single platform-level repository;
-that was true until 2026-08-27, when it became one template per language.*
-
 ## 3. Maturity
 
 Repository existence is independent of implementation maturity. The manifest
-uses two words today — `reserved`, for a repository that is named and nothing
-more, and `scaffolded` — and a repository that is gone is simply not declared.
-The full vocabulary the estate module validates, from `planned` through
-`supported`, is declared once
-in `Xmip/Xmip.psm1`, and what each word means is defined once in ADR-0060,
-amendment 2026-09-19.
+uses three words today — `planned`, `reserved`, for a repository that is named
+and nothing more, and `scaffolded` — and a repository that is gone is simply
+not declared. The full vocabulary the estate module validates, from `planned`
+through `supported`, is declared once in `Xmip/Xmip.psm1`, and what each word
+means is defined once in ADR-0060, amendment 2026-09-19.
 
-**Every repository states its own maturity; none is defaulted.** `[default]`
-supplied `reserved` until 2026-09-19, which made *nobody said* read as
-*deliberately reserved* — 156 repositories said nothing and 79 of them were
-composed and holding source. `test/Sync-XmipEstate.Test.ps1` now fails on a
-declaration that does not state one.
+**Every repository states its own maturity; none is defaulted**, so *nobody
+said* never reads as *deliberately reserved*. `test/Sync-XmipEstate.Test.ps1`
+fails on a declaration that does not state one.
 
 The complete taxonomy is declared from the beginning. Maturity describes
 implementation and support state, not whether the repository belongs in the
-architecture. That is why most of the repositories the manifest names are
-reserved: the manifest is the design, and creation follows need. How many are
+architecture. That is why repositories the manifest names may be reserved:
+the manifest is the design, and creation follows need. How many are
 declared and how many exist is the manifest's answer, and any number written
 here would be wrong within a week.
 
@@ -250,8 +216,8 @@ amendment 2026-11-13). Beyond that:
 - A Capability must not depend on its own Technology children.
 - A Technology repository may depend on its parent Capability.
 - Technology sibling dependencies require explicit architectural
-  justification, and must be declared in the manifest. HTTP on TCP and SOAP on
-  HTTP are real and are declared; they are not inferred.
+  justification, and must be declared in the manifest. AS2 on HTTP and J1939
+  on CAN bus are real and are declared; they are not inferred.
 - A Capability's or Foundation module's technology depends on another
   module's technology only as a contract technology on the shape technology
   of its own standard, both declaring the `standard` in the manifest, or on
@@ -271,24 +237,24 @@ The technology tree is a dependency graph, not a directory hierarchy. Transport,
 content and Contract stay independent and are composed by configuration:
 
 ```text
-HTTP  depends on TCP
-MLLP  depends on TCP
+AS2   depends on HTTP
+J1939 depends on CAN bus
 SOAP  request/response logic uses HTTP
 FHIR  instances may travel over HTTP, FILE or any other transport
 JSON  instances may travel over HTTP, FILE, FTP, MQ or any other transport
 ```
 
-Credential and identity presentation is security functionality, not a transport
+Presenting a secret or an identity is security functionality, not a transport
 technology. That distinction is why `xmip-core-authenticate-kerberos` is not
 `xmip-core-transport-kerberos`.
 
 ## 5. Boundaries between the capabilities that overlap
 
-Five capabilities look similar from a distance and are constantly confused:
+Seven capabilities look similar from a distance and are constantly confused:
 
 - `xmip-core-receive` owns Receive Ports, Receive Locations and inbound
   orchestration.
-- `xmip-core-send` owns Send Ports, Send Groups, Send Locations and outbound
+- `xmip-core-send` owns Send Ports, Send Port Groups, Send Locations and outbound
   orchestration.
 - `xmip-core-transport` owns direction-neutral transport contracts, per
   ADR-0010. `xmip-core-transport-<technology>` implements one technology and
@@ -314,7 +280,10 @@ protocol independently exists and more than one thing builds on it.**
 
 TCP qualifies: HTTP, FTP, MLLP, AMQP and SMTP all sit on it, and it was
 specified, implemented and standardized without reference to any of them. So do
-UDP, HTTP and CAN bus. Those dependencies are declared, and they are real.
+UDP, HTTP and CAN bus. Those dependencies are real: the sockets every network
+transport opens are the Library's, `xmip-core-library-net`, and a transport
+built on another declares it — AS2, AS4 and WebDAV on HTTP, DDS on UDP,
+CANopen and J1939 on CAN bus.
 
 What does not qualify is a layer extracted because two protocols resemble each
 other. Modbus RTU and Modbus TCP share function codes — but there is no
@@ -376,7 +345,7 @@ payload is not obviously business data.
 There is a real distinction nearby, and it is not this one: a runtime that
 *uses* a discovery protocol to locate an endpoint and bind a Receive Location
 to it is doing self-configuration, not transport. Same protocol, different
-feature. See `doc/planning/open-problems.md`.
+feature. See `doc/planning/open-problems.md`, problem 16.
 
 ## 5b. What a technology repository implements
 
@@ -388,12 +357,12 @@ manifest says which:
 specification = "IETF RFC 9293"
 
 [xmip.core.transport.http]
-dependency = ["xmip-core-transport-tcp"]
-specification = "IETF RFC 9110, with the applicable HTTP/1.1, HTTP/2 and HTTP/3 documents"
+specification = "IETF RFC 9110; HTTP/1.1 (RFC 9112) and HTTP/2 (RFC 9113, HPACK RFC 7541) built, HTTP/3 (RFC 9114) open problem 30"
 ```
 
 It sits beside `dependency` because it answers the neighboring question. The
-dependency says HTTP is built on TCP; the specification says which HTTP.
+dependency says what a technology is built on; the specification says which
+standard it is — which HTTP.
 Together they are what somebody picking up an unimplemented repository needs
 before they write a line — and the alternative is that each implementer decides
 privately which document they are working from, which is how two transports end
@@ -409,10 +378,6 @@ Most repositories have no `specification`, and that is correct: a capability
 implements an Xmip contract rather than an external standard, and vendor
 technologies have documentation rather than specifications. The field is for
 where a normative external document exists.
-
-Recovered from `handler-specification-map.md` during the ADR-0020
-consolidation, 2026-08-26. It was the only record of which RFC each transport
-implements, and it had been classified for deletion.
 
 ## 6. Crates
 
@@ -478,8 +443,8 @@ purpose (the owner, 2026-09-23):
 
 ```text
 Xmip/
-├── sdk/                      simulators and emulators a module is tested on,
-│                             and the test ACME server, not built (ADR-0061)
+├── sdk/                      simulators and emulators a module is tested on
+│                             (ADR-0061)
 ├── example/                  what shows a module built on Xmip, no part of it
 │   └── contract-c_cpp   contract-go   contract-java   contract-python
 ├── module/
@@ -490,47 +455,31 @@ Xmip/
 │   │   └── runtime   configure   persist   cluster
 │   └── core/                 the provider core: everything else it ships
 │       ├── library/
-│       │   └── asn1   codec   mariadb   net   ntlm   postgresql   sql   ssh   tls
+│       │   ├── asn1   codec   file   jose   mariadb   net
+│       │   └── ntlm   postgresql   sql   ssh   tls
 │       ├── capability/
 │       │   ├── receive   send   transport   logic   prepare   identify
 │       │   ├── authenticate   authorize   contract   path   expression   assign
 │       │   ├── promote   demote   transform   route   process   retain   resilience
-│       │   └── secret   schedule   migrate
+│       │   └── secret   schedule   migrate   provision   unit
 │       └── operation/
 │           ├── audit   observe   report   archive   diagnose
-│           └── cli   powershell   gui
+│           └── cli   powershell   gui   operate   declaration
 ├── test/
 │   └── core/
-│       └── system-test       the Xmip System Tests, ADR-0028
+│       ├── system-test       the Xmip System Tests, ADR-0028
+│       └── module            an external module the runtime's loader is tested against
 └── template/
     ├── rust     what a Rust module repository is generated from
     └── dotnet   what a .NET one is
 ```
 
-The tree is drawn from `architecture.toml` as of 2026-09-24 and the manifest
-wins where they differ: `Sync-XmipEstate -Compose` mounts what the manifest
-declares, at the provider and domain the manifest gives it. (`retain` sat under
-`operation/` here until 2026-09-14, a month after it became a Capability, and
-four modules were missing — the drawing had rotted exactly as clause 5 of
-ADR-0020 predicts a drawing will.)
-
-*Redrawn 2026-09-19. `migrate`, `diagnose` and `schedule` left the tree that
-day: three repositories with no implementation, unmounted on the owner's
-instruction. ADR-0058, amendment 2026-09-19.*
-
-*Redrawn 2026-11-13. `cluster` moved from `foundation/` to `platform/`:
-ADR-0058, amendment 2026-11-13. The same day `schedule` came back, a
-Capability at `capability/schedule`, with the runtime's receive rest and
-retry due times, the estate's first scheduling: ADR-0058, amendment
-2026-11-13, on `xmip-core-schedule`.*
-
-*Redrawn 2026-11-28. `expression` joined `capability/`, Xmip's expression
-language moved out of `path` into a capability of its own: ADR-0066,
-amendment 2026-11-28.* The same day `migrate` and `diagnose` came back to
-`capability/` and `operation/` before their first code, and the examples, no
-part of Xmip, mounted at `example/`. The owner, that day: *Mount the rest,
-they should have code*, and *If a repo is a sample it should be mounted under
-Xmip/example* (ADR-0058 and ADR-0016, amendments 2026-11-28).
+The manifest wins where the drawing differs: `Sync-XmipEstate -Compose`
+mounts what the manifest declares, at the provider and domain the manifest
+gives it, and a drawing rots as clause 5 of ADR-0020 predicts. The owner,
+2026-11-28: *Mount the rest, they should have code*, and *If a repo is a
+sample it should be mounted under Xmip/example* (ADR-0058 and ADR-0016,
+amendments 2026-11-28).
 
 **What starts Xmip carries no provider; everything else does, provider
 before purpose.** The owner, 2026-09-23, reading the estate map: *there is no
@@ -565,20 +514,17 @@ language is its own `primaryLanguage` in `architecture.toml` (ADR-0058,
 amendment 2026-11-17).
 
 **This tree is where things mount, and it is two levels deep.** The estate is
-larger than that: on 2026-11-28 the manifest declares 336 repositories, 282
-of them technologies, and none of those appears above. [`estate-map.md`](estate-map.md)
+larger than that: no technology appears above. [`estate-map.md`](estate-map.md)
 is the whole of it — every declared repository, grouped by domain and under the
 repository that hosts it, with its maturity and whether it is composed in this
 working tree. It is generated by `New-XmipEstateMap` from `architecture.toml`
-and the `.gitmodules` files, which is why it does not rot the way this drawing
-did (ADR-0060; ADR-0020 clause 5).
+and the `.gitmodules` files, which is why it does not rot the way a drawing
+does (ADR-0060; ADR-0020 clause 5).
 
-**The templates are submodules of the estate, not neighbors of it.** They sat
-beside `Xmip/` until 2026-08-29, which meant cloning the estate did not get
-them, nothing measured them, and a rename could break repository creation
-without anything noticing — which it did. Under `template/` they are surveyed by
-`Get-XmipStatus`, landed by `Publish-XmipChange` and measured by the Rust style
-rule like anything else.
+**The templates are submodules of the estate, not neighbors of it**, so
+cloning the estate gets them and a rename cannot break repository creation
+unnoticed. Under `template/` they are surveyed by `Get-XmipStatus`, landed by
+`Publish-XmipChange` and measured by the Rust style rule like anything else.
 
 They are **not** under `module/`: `module/` is what a provider ships, and a
 template belongs to no provider — its name has none, `xmip-template-rust` —
@@ -603,7 +549,7 @@ amended 2026-09-07):
 
 ```text
 xmip-core-path/
-├── src/
+├── .src/
 ├── xpath/
 ├── json-pointer/
 └── index/
@@ -622,11 +568,7 @@ never use uncontrolled `git submodule update --remote`.
 
 Depth three is populated as technologies are written: each is its own
 repository (ADR-0010), mounted inside its capability, and the manifest's
-maturity says which exist. This paragraph said until 2026-09-14 that no
-implementation repository existed and that a technology earned one only on a
-second consumer or a separate release cadence; both stopped being true in
-September 2026, when the technology repositories were written, and the
-sentence was one more count that rotted.
+maturity says which exist.
 
 Earlier drafts proposed a flat integration checkout —
 `submodules/platform/`, `handlers/`, `content/`, `stores/`. That is rejected:
@@ -643,7 +585,9 @@ and on disk:
 Sync-XmipEstate -Create      # remote: create what the manifest names and GitHub lacks
 Sync-XmipEstate -Configure   # remote: description, topics, features
 Sync-XmipEstate -Compose     # local: wire the submodule hierarchy of section 7
+Sync-XmipEstate -Cargo       # local: the one workspace's members and dependencies
 Sync-XmipEstate -Workflow    # local: each module's verify.yml from its template
+Sync-XmipEstate -Brand       # local: the brand carried to every surface's assets
 ```
 
 **A reserved repository that does not exist is not drift.** It is section 3
@@ -660,13 +604,8 @@ or something left behind under a name the manifest has since changed. The report
 names it and stops — deciding which it is needs a person, and the two responses
 are opposites.
 
-The owner's repositories outside the `xmip-` namespace are not the estate's
-business and are never reported.
-
-*Until 2026-08-26 this number was the literal `@()`. Nothing could have been
-reported, because the estate only ever asked GitHub about names the manifest
-already knew — so a repository under a superseded name was invisible by
-construction, and every run said "0 unexpected" truthfully and uselessly.*
+Repositories outside the `xmip-` namespace are not the estate's business and
+are never reported.
 
 An operation switch means do it. `-WhatIf` means do not. There is no `-Apply`
 and no plan mode — git does not work that way and neither should this. With no
@@ -684,35 +623,22 @@ document and source file in the repository that owns it.
 
 ## 9. Source layout inside a repository
 
-Organize by **deployable capability**, never by technical layer. The same
-shape repeats at every level — repository, module, feature — so a developer
-opening any part of Xmip recognizes what they are looking at.
-
-```text
-feature/
-├── contracts/        the public shape: traits, types, the capability surface
-├── runtime/          behavior
-├── configuration/    how it is configured and bound
-├── preservation/     what it persists and how it is recovered
-├── observability/    audit, logs, traces, metrics
-└── test/
-```
-
-**Use only what the feature needs.** A small feature is `contracts/`,
-`runtime/`, `test/` and nothing else; an empty `preservation/` directory is
-noise pretending to be structure.
+Organize by **capability**, never by technical layer. The repository is the
+first level: `architecture.toml` gives each capability and each technology a
+repository of its own. Inside one, the same principle is a file per subject,
+named for what it defines in the estate's own words, and a subject grown past
+one file is a folder of that name, as the runtime's `work_step.rs` and
+`work_step/` are: [rust-style.md](../governance/rust-style.md), sections 1
+and 5, and for PowerShell, a file named for the command it defines
+([powershell-style.md](../governance/powershell-style.md), section 1).
 
 Do not organize around `controllers`, `services`, `repositories`, `models`,
 `utils` or `helpers` unless one of those genuinely names a capability. Those
 names describe how a framework thinks, not what Xmip does, and a `utils`
 directory is where cohesion goes to die.
 
-The convention is language-independent. A `xmip-core-powershell` module and a
-Rust crate hold the same shape for the same reason.
-
-The outcome to aim at: opening any feature answers, without asking anyone,
-what capability it provides and where its contracts, behavior, persistence,
-observability and tests live.
+The outcome to aim at: opening any repository answers, without asking anyone,
+what capability it provides, and its file names say where each subject lives.
 
 ## 10. Sequence
 
@@ -731,10 +657,11 @@ One component at a time, and the order is not arbitrary:
 domain contracts, and a contract that changes after its dependents exist is
 paid for by all of them.
 
-Step 2 is the owner's act. A repository is created on origin under his
-account — `Sync-XmipEstate -Create` from the manifest, or `gh repo create` by
-hand — and an assistant declares, scaffolds and implements but does not
-create. Step 3 starts from the template of section 7 for the language, never
+Step 2 is the owner's act. A repository is created on origin in the
+organization `architecture.toml` names as its owner, `xmip-io` (ADR-0016,
+amendment 2026-12-04) — `Sync-XmipEstate -Create` from the manifest, or
+`gh repo create` by hand — and an assistant declares, scaffolds and
+implements but does not create. Step 3 starts from the template of section 7 for the language, never
 from a copy of a sibling repository: a sibling carries its own dialect, and a
 copied file is the defect ADR-0044 exists to remove.
 
@@ -750,5 +677,4 @@ on origin; its README states its responsibility and its exclusions; its crate
 or project is named for the repository and declares its dependencies; it is
 registered in `architecture.toml` and, where it is mounted, in `Xmip`; and a
 clean recursive clone builds and tests. Until then it is a declaration, and
-`architecture.toml` says so through its maturity. (The gate of the retired
-creation blueprint, kept here in current terms.)
+`architecture.toml` says so through its maturity.

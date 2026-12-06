@@ -1412,7 +1412,7 @@ page is drawn twice, and the shell holds no rule for finding the address.
 ## Amendment, 2026-11-05: the Rust command line's ten choices, as decided on 2026-10-12
 
 The owner, 2026-10-12, on the choices the move of the command line to Rust
-needed: *I'm not that tech savy, you decide, I'll change later if needed.*
+needed: *I'm not that tech savvy, you decide, I'll change later if needed.*
 Decided then as recommended, and not recorded until now:
 
 1. **Finding the runtime library** before it loads is one rule, written in
@@ -1805,3 +1805,28 @@ and tests, the repository's `global.json`, `nuget.config` and
 Every package carries `xmip` beside `xmip-service` and puts it on `PATH`
 where it has an installer, and none ships the repository's `cli.toml`:
 ADR-0015, amendment 2026-11-19.
+
+## Amendment, 2026-12-05: no JavaScript, Node.js or npm outside the extension
+
+The owner, 2026-12-05, told where JavaScript, Node.js and npm stood in the
+estate: *Good, great. We do not want JavaScript, node.js or npm anywhere
+else.* The amendment of 2026-10-22 kept TypeScript to the extension's shell;
+this one keeps Node.js and npm there too.
+
+- **The extension is the one place.** Its TypeScript, `package.json`,
+  `package-lock.json` and `tsconfig.json` files stay in
+  `module/core/operation/gui/vscode/extension/`, built by
+  `Build-XmipExtension` without Node.js or npm. The extension's own GitHub
+  workflow compiles and tests the shell and raises its lock with Node.js,
+  on GitHub alone.
+- **Everything else is Rust for the runtime and .NET for operations**
+  (the owner, the same day: *Rust for runtime, .NET for operations*),
+  PowerShell among the latter. No script, workflow or program the estate
+  tracks starts `node`, `npm` or `npx`, or runs JavaScript in another
+  program's Node.js
+  (`ELECTRON_RUN_AS_NODE`). The overview presentation's media tooling,
+  JavaScript on Node.js until that day, is PowerShell driving ffmpeg and the
+  installed Edge's command line.
+- **A test holds it.** `test/JavaScript.Test.ps1` fails on a tracked `.js`,
+  `.mjs` or `.cjs` file anywhere, on TypeScript or an npm manifest outside
+  the extension, and on a tracked command that starts Node.js or npm.

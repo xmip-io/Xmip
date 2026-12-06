@@ -14,8 +14,7 @@
 ## In brief
 
 - Theme: Operating Xmip
-- Subject: Where the dance that makes a transport its own counterparty is
-  written, and who drives it
+- Subject: Where the dance that makes a transport its own counterparty is written, and who drives it
 - Name: A transport brings its own far end
 - Order: 9
 - Concepts: Loopback; far end; near end; the one adapter

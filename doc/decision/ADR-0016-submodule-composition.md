@@ -23,6 +23,12 @@
 - Amended: 2026-12-04, decision 3 — every repository lives in the GitHub
   organization `xmip-io`, said once as `owner` in `architecture.toml`;
   `xmip-local` stays private with the owner
+- Amended: 2026-12-05, decision 4 — each template's shared workflow
+  verifies a module inside the estate: `rust-verify.yml` since 2026-11-28,
+  and `dotnet-verify.yml` since the owner pushed it the same day
+- Amended: 2026-12-06, decision 5 — only `main` is pushed; a pin moves a
+  gitlink only forward, to a commit its origin has; `-Pin` stages gitlinks
+  alone
 - Supersedes: `.gitmodules.planned`, `Invoke-SynchronizeSubmodules` in `Sync-XmipEstate.ps1`
 - Related: ADR-0010 (direction-neutral transport), ADR-0011 (naming), ADR-0015 (packaging),
   ADR-0018 (amendment 2026-11-20: the build profiles of the one workspace)
@@ -847,3 +853,113 @@ decided by the assistant while building, to be told to the owner.
 
 Followed the same day: every README's links, CONTRIBUTING (*Getting a
 working estate*) and `doc/getting-started.md`.
+
+## Amendment, 2026-12-05: each template's shared workflow verifies a module inside the estate
+
+**Provenance.** Open problem 290: the .NET template's workflow calls
+`dotnet-verify.yml@v1` in `xmip-io/.github`, which did not exist. The
+`.github` repository is not part of the estate's tree, and moving its `v1`
+and pushing are the owner's. Every detail below that quotes no word of his
+was decided by the assistant while building, to be told to the owner.
+
+- **`rust-verify.yml` verifies a Rust module inside the estate, and has
+  since 2026-11-28** (the `.github` repository's b70330d; the owner,
+  2026-11-28: *Do as recommended*), on `v1` since: it checks out
+  `xmip-io/Xmip` with every submodule, puts the calling repository's commit
+  at its mount, installs the toolchain the root names and runs format,
+  check, clippy, build and test in that crate. The amendment of 2026-11-27
+  left it *Left to the owner*, and the amendment of 2026-12-02 still called
+  it unchanged; neither holds now.
+- **`dotnet-verify.yml` verifies a .NET module the same way**: the estate
+  checked out, the calling commit at its mount, the SDK the module's
+  `global.json` names, which is the estate's one, every .NET repository
+  held to one version (`test/Dotnet.Target.Test.ps1`), then a restore from
+  each project's lock, a build and the `*.Test.csproj` tests, Release, over
+  every project the module's own repository tracks, none inside a `dotnet
+  new` template's content, as a landing finds them
+  (`Find-XmipModuleProject`). A module with no project fails it, as a
+  landing's *nothing to build or test* does. It takes no input, as the
+  template's call passes none. A surface's Pester files, which a landing
+  runs beside its projects, it does not run.
+- **Written, not on GitHub.** It is in the `.github` repository's clone,
+  uncommitted; the template's `uses:` names it at `@v1`, and problem 290
+  stays open until the owner pushes it and moves `v1` to it. Checked by
+  reading against `rust-verify.yml` and GitHub's reusable-workflow syntax
+  only: a workflow does not run here.
+- **Pushed the same day.** It is on the `.github` repository's `main`,
+  commit 5ebe56c, and `v1` holds it (the owner, 2026-12-05: *Yes, push it
+  and move v1*); problem 290 is resolved.
+
+## Amendment, 2026-12-06: only main is pushed, and a pin moves forward to what origin has
+
+Decision 5 says the pin is a commit, and said nothing of how the landing
+moves it. The estate code review of 2026-12-06 read the landing at
+`d46a3577` and found it moved a pin any way at all:
+
+- a clean module with commits not on origin was pushed to origin's `main`
+  from whatever it was on, a side branch included, and then pinned;
+- the pin staged gitlinks with `git add -A` however they had moved, so a
+  root pulled without `git submodule update` re-pinned its modules' older
+  commits and pushed them, undoing landings; a repository behind origin
+  was only warned about;
+- a changed module the verification skipped was pinned and not pushed, and
+  the root's push did not carry `push.recurseSubmodules=check`, so the
+  superproject could name commits no remote had;
+- `-Pin`, the repair path, ran `git add -A` in every nested parent and in
+  the root, and committed and pushed whatever half-finished edit it found
+  there as "Pin the estate";
+- a declared module whose folder was missing was only warned about, and
+  the pin staged its gitlink's deletion while `.gitmodules` still named it;
+- putting a detached module on `main` ran `git checkout -B main`, resetting
+  a local `main` that held unpushed commits.
+
+Decision 5 now also says:
+
+1. **Only `main` is pushed.** A landing pushes a repository from `main` and
+   from nothing else (`Push-XmipMain`). Before anything is verified, it
+   reads every repository it would commit to or push from, and refuses one
+   on another branch, one behind origin, and a clean module with commits
+   origin lacks that are not on its `main`, attached or detached at
+   `main`'s commit. Such a module's commits are verified with the rest.
+2. **No local commit is lost.** A detached module is put on `main` only
+   when its local `main` holds no commit that is neither at the head nor on
+   origin; otherwise the landing is refused, naming the newest.
+3. **A pin moves only forward,** to a commit that descends from the one
+   pinned (`git merge-base --is-ancestor`), checked before anything is
+   verified and again at the commit. `-Rewind <module>` pins a named module
+   where it is anyway, on purpose; a name that is no declared module is
+   refused.
+4. **Nothing is pinned that is not pushed.** A moved gitlink is pinned only
+   at a commit on its origin's `main`, or one this landing verified and
+   pushed; any other is refused after verification, naming each. Every push
+   carries `-c push.recurseSubmodules=check` itself, whatever the clone's
+   configuration says.
+5. **`-Pin` stages gitlinks alone,** with `git add -- <path>` and
+   `git commit --only`, in each nested parent and then the root. Every
+   moved gitlink must already be on its origin's `main`; it pushes no
+   module, regenerates nothing (ADR-0060, amendment 2026-12-06) and refuses
+   root commits ahead of origin that change more than gitlinks.
+6. **A declared module whose folder is missing is refused,** naming it,
+   before anything is read or verified.
+
+`test/Landing.Test.ps1` holds each on an estate of git repositories under
+the test's drive, each origin a bare repository beside it, nothing reaching
+a real remote; `test/Publish-XmipChange.Test.ps1` holds that a push names
+`push.recurseSubmodules=check` and that nothing but `main` is pushed.
+
+The changed tool ran once end to end before it was trusted, on 2026-12-06,
+unmocked, on a scratch estate on Linux whose origins were bare repositories
+beside it, landing under `-NoVerify`: the verification itself builds the
+runtime's library, which only the estate holds. Seventeen checks in nine
+cases held: a change landed with the root committing its gitlink alone; a
+technology landed through its capability; a clean module ahead on `main`
+was pushed and pinned; a pin moving back was refused under `-Pin` and the
+landing, then pinned by `-Rewind`, which refused a name it did not know;
+`-Pin` committed a gitlink and left a root edit; `-Pin` refused a commit
+origin lacked; a side branch, a missing module and a local `main` holding
+a commit were refused, nothing pushed and `main` kept. It ran again the
+same day on Windows, the same nine cases, git and PowerShell alone: the
+audit builds the operator module and the runtime's library where a clone
+has none, so dotnet was left off the path and the audit warned and went
+on, as it does wherever it cannot be reached. The same seventeen checks
+held.

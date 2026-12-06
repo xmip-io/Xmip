@@ -191,8 +191,9 @@ is in the request envelope, readable before deserialization. A WS-Security
 header inside a SOAP envelope is message, because reading it means parsing the
 body, and Xmip does not parse content from an unauthorized sender.
 
-`doc/architecture/identity-by-technology.md` sorts the whole estate by this
-rule, per transport and per representation, against the standards.
+[`identity-by-technology.md`](../../module/core/capability/authenticate/doc/identity-by-technology.md)
+sorts the whole estate by this rule, per transport and per representation,
+against the standards.
 
 ### 6. Where both exist, both are recorded and neither is discarded
 
@@ -290,7 +291,7 @@ the mechanism's class and assurance, which are ADR-0022's.
 
 Both values are declared by the module that did the work and are never
 configurable, for the reason ADR-0022 clause 1 gives about class: an operator who
-could relabel an inferred identity as passed would have relabelled away the only
+could relabel an inferred identity as passed would have relabeled away the only
 thing the record is for. When a Journey is disputed, *was it proven* answers
 whether the claim held; this answers why there was a claim at all, and a record
 with only the first cannot tell a forged certificate from a folder that anyone on
@@ -1314,3 +1315,69 @@ problem 292).
 
 Provenance: the owner's three sentences, 2026-12-04; the frames, their
 names and the refusals' words are the assistant's, 2026-12-04.
+
+## Amendment, 2026-12-05: every transport links the presenter of each secret it presents
+
+The owner, 2026-12-05, asked whether every transport that carries a login
+should link the password's presenter, as Kafka and SFTP do: *Yes, link them
+all.* Until this day a transport brought the presenters of the forms its
+own secret goes out in (the amendment of 2026-12-04), and no other. So
+twelve transports that carry a login linked no `authenticate-password`:
+ActiveMQ, AMQP, Db2, FTP, IBM MQ, IMAP, MQTT, SQL Server, Oracle
+Database, POP3, PostgreSQL and RabbitMQ (open problem 304). Seven that
+present a TLS client certificate linked no `authenticate-mutual-tls`:
+FTP, Db2, IBM MQ, Kafka, Redpanda, MySQL and MariaDB. Azure Event Grid,
+which carries a key, linked no `authenticate-api-key` (open problem 321).
+A Location's own secret went out over each, read as held. A Party's
+identity was passed over, or refused the node where the Send Location named
+the Party. And Xmip's own certificate goes out only where a presenter of
+one is linked (`runtime::presenting`, `xmip`), so it reached none of the
+seven unless the site happened to name `mutual-tls`, as the deploy's site
+does for the inward check of its Parties (the amendment of 2026-12-04).
+
+- **A transport brings the presenter of each secret it presents.** A
+  technology carries each frame it declares (`Configured::FRAMES`) in the
+  forms its own secret goes out in where it names them (`Configured::OWN`),
+  and in any form of the frame where it names none. Its root feature,
+  `transport-<name>`, turns on every presenter module that says an identity
+  in one of those forms: `password` for a login or SASL, `mutual-tls` for a
+  TLS client certificate, `api-key` for a key, and the forms the amendment
+  of 2026-12-04 named, HTTP's Basic, the Google transports' Bearer, the AWS
+  ones' Signature Version 4, Azure's Shared Key and Shared Access
+  Signature, the MySQL login plugins, SSH's public key and NTLM. So
+  `xmip-service`, built for any site, presents a Party's identity there as
+  it presents the Location's own secret, and Xmip's own certificate where
+  the node names one. The presentation is the transport's, not the site's:
+  a site names the mechanisms it checks inward.
+- **The links are held to the declarations.** `test/Deploy.Test.ps1` reads
+  each presenter module's forms from its code (`pub const …: Form`) and
+  each linked technology's frames and own forms from its own declarations.
+  It follows a frame or a form named in another crate
+  (`kafka::KafkaTransport::FRAMES`, `aws::signing::OWN`) and the SQL wire's
+  default (`transport::sql::Wire::FRAMES`), and reads a form's name where
+  its constant is written. A transport feature that carries a presenter's
+  form without turning that presenter on fails it. What goes out is held
+  where it is made: each presenter's forms by its module's tests; a Party's
+  password in a login, for the user its identity names, by the transport
+  capability's `presenting::tests::a_partys_login_goes_out_for_the_user_it_names`,
+  through `transport::presenting::logged_in`, the one way each of them
+  logs in; a certificate in the handshake by FTP's, Db2's, MySQL's and
+  MariaDB's own tests; Xmip's own by the runtime's
+  `presenting::tests::xmips_own_certificate_is_presented_where_nothing_names_a_holder_and_read_as_it_connects`;
+  and a Party's key by Event Grid's.
+
+Decided by the assistant while building, for the owner to overrule: Oracle
+Database and PostgreSQL, which carry the SQL family's default frame, a
+login, and were not among the ten open problem 304 named, are linked as
+the rest; POP3, which only receives, is linked too, by the same reading of
+its declaration, though a Receive Location presents its own secret alone,
+so the presenter says nothing there until a POP3 Location presents a
+Party's; and in a frame where a technology names its own secret's forms,
+it is held to those forms' presenters alone. So HTTP, which names Basic,
+is held to Basic: Signature Version 4 and Azure's keys sign a request only
+their own transports lay out, and whether a Party's bearer token goes out
+over HTTP is for HTTP to declare. Not built: a node sending to each far end
+as a Party, end to end.
+
+Provenance: the owner's sentence, 2026-12-05; the features, the reading of
+the frames and forms and the test are the assistant's, 2026-12-05.

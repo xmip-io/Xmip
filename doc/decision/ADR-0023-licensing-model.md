@@ -24,6 +24,11 @@ that makes closing it possible. Mirth Connect went commercial-only in March
 No contributor license agreement is needed, because there is no second license
 to grant. Some buyers will refuse Xmip on license grounds alone, knowingly.
 
+*Amended 2026-11-24 and 2026-11-28: the module boundary, what a developer's
+module compiles into itself, and the examples are Apache-2.0; the rest of
+Xmip stays AGPL-3.0-or-later. Each piece of code still has one license, and
+nothing is offered under a second.*
+
 ## Context
 
 Every Xmip repository is AGPL-3.0-or-later. That was settled early and has never

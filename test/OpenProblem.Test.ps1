@@ -155,3 +155,57 @@ Describe 'OpenProblem: what GA needs of each problem' {
         $wrong | Should -BeNullOrEmpty -Because 'resolved problems stay at the end, under Resolved'
     }
 }
+
+Describe 'OpenProblem: the roadmap is the queue of what GA requires' {
+    # ROADMAP.md lists, phase by phase, every problem the register marks
+    # required at GA, and only those: the owner, 2026-12-05, *Not only
+    # updated, used*. Problem 84, marked after GA on 2026-12-05, stayed in the
+    # register's own order until these tests were written.
+    BeforeAll {
+        [string] $roadmapPath = Join-Path -Path $script:Root -ChildPath 'ROADMAP.md'
+        [System.Collections.Generic.List[int]] $listed = @()
+        [bool] $fenced = $false
+
+        foreach ($line in (Get-Content -LiteralPath $roadmapPath)) {
+            if ($line.StartsWith('```')) {
+                $fenced = -not $fenced
+                continue
+            }
+
+            if (-not $fenced -and $line -match '^- \*\*(\d+)\.\*\* \S') {
+                $listed.Add([int] $Matches[1])
+            }
+        }
+
+        [int[]] $script:Listed = $listed.ToArray()
+        [int[]] $script:Required = @($script:Unresolved |
+                Where-Object { $_.First -match '^\*\*At GA:\*\* required\.' } |
+                ForEach-Object { $_.Number })
+    }
+
+    It 'lists problems' {
+        $script:Listed.Count | Should -BeGreaterThan 0 -Because 'GA still needs work'
+    }
+
+    It 'lists each problem once' {
+        [string[]] $twice = $script:Listed | Group-Object | Where-Object { $_.Count -gt 1 } |
+            ForEach-Object { $_.Name }
+
+        $twice | Should -BeNullOrEmpty -Because 'a problem has one place in the queue'
+    }
+
+    It 'lists only problems the register marks required at GA' {
+        [string[]] $wrong = $script:Listed | Where-Object { $_ -notin $script:Required } |
+            ForEach-Object { "$_" }
+
+        $wrong | Should -BeNullOrEmpty -Because (
+            'a resolved problem, or one after GA, leaves the queue')
+    }
+
+    It 'lists every problem the register marks required at GA' {
+        [string[]] $missing = $script:Required | Where-Object { $_ -notin $script:Listed } |
+            ForEach-Object { "$_" }
+
+        $missing | Should -BeNullOrEmpty -Because 'a problem GA requires has its place in a phase'
+    }
+}

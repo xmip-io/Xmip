@@ -3,15 +3,16 @@
 `deploy/dsc` holds the templates that create Xmip environments, never a
 lab: the machines an environment runs on and the Xmip node each machine
 runs, Windows and AlmaLinux alike. Two technologies hold the same set, side
-by side, and an environment is made by one of them, never a mix (ADR-0015,
-amendments 2026-10-09 and 2026-10-21; the owner, 2026-10-08: *it is either
-DSC V3 or Ansible, not a mix*):
+by side, and an environment is made by one of them, never a mix
+(architecture decision record ADR-0015, amendments 2026-10-09 and
+2026-10-21; the owner, 2026-10-08: *it is either DSC V3 or Ansible, not a
+mix*):
 
 | Folder | Is |
 | --- | --- |
-| `msdsc/` | Microsoft DSC v3, the standalone `dsc`: `libvirt` and `hyperv` make the machines, `environment` what runs inside them, PowerShell 7 resources behind manifests |
+| `msdsc/` | Microsoft Desired State Configuration (DSC) v3, the standalone `dsc`: `libvirt` and `hyperv` make the machines, `environment` what runs inside them, PowerShell 7 resources behind manifests |
 | `ansible/` | ansible-core: the role `xmip_machine` makes the machines, `xmip_name` the names, `xmip_node` each node |
-| `machine/` | what a machine is, for both: the network, pool and domain definitions, the kickstart, the Windows answer file and the answer medium, what the hypervisor gives its guest (its memory and chrony's clock), each step of a libvirt machine's installation and how the Windows machines' secret is read, plain PowerShell 7 that DSC's resources dot-source and Ansible's role asks through `machine.ps1`; and what runs on a Windows host or machine under Windows PowerShell, which both hand over whole: the key a Windows ISO's prompt is answered with, the uplink found (`HyperVUplink.ps1`) and the gateway machine made (`WindowsGateway.ps1`) |
+| `machine/` | what a machine is, for both: the network, pool and domain definitions, the kickstart, the Windows answer file and the answer medium, what the hypervisor gives its guest (its memory and chrony's clock), each step of a libvirt machine's installation and how the Windows machines' secret is read, plain PowerShell 7 that DSC's resources dot-source and Ansible's role asks through `machine.ps1`; and what runs on a Windows host or machine under Windows PowerShell, which both hand over whole: the key a Windows installation image's prompt is answered with, the uplink found (`HyperVUplink.ps1`) and the gateway machine made (`WindowsGateway.ps1`) |
 
 ## The environment table
 
@@ -26,8 +27,8 @@ node of the file and every far end on a virtual machine of its own, OP1 on
 the operator's machine, and the domain controller, the file storage and the
 developers' machines beside them. A smaller plan is a smaller cluster file.
 The plan is drawn, with its machines and the four ways to run it — local
-processes, containers, virtual machines on Hyper-V, KVM with libvirt or
-VMware, and physical machines (ADR-0015, amendment 2026-11-24) — in
+processes, containers, virtual machines on Hyper-V, the Kernel-based
+Virtual Machine (KVM) with libvirt or VMware, and physical machines (ADR-0015, amendment 2026-11-24) — in
 [the Reference Environment deck](../../asset/brand/presentation/Xmip-reference-environment.pptx);
 every node in it is optional, and Xmip runs on one node with all roles.
 
@@ -39,18 +40,18 @@ and the host's facts are the command's defaults (*The command*, below).
 | Key | Is |
 | --- | --- |
 | `network` | optional, `"<prefix>/<length>"`: the machines' network. Left out, the command picks a free private /24 on the host and keeps it in the environment's state. The host takes the range's first address, then the machines in order: the `[environment.machines]` entries that run no node and no far end, in the file's order, then the far ends, senders then receivers, then the nodes, in the file's order |
-| `domain` | the machines' DNS domain, `xmip.test` where left out |
+| `domain` | the machines' Domain Name System (DNS) domain, `xmip.test` where left out |
 | `domain_controller` | optional: a Windows machine of the environment made the first domain controller of a new Active Directory forest of `domain` and the network's DNS server; every other Windows machine is joined to it, each restarted. AlmaLinux machines are not joined. Without one, the host answers the machines' names |
-| `gateway` | optional: a Windows machine of the environment that is the network's way out in the host's place, NAT on it out of a second adapter on the host's uplink — on Hyper-V an external switch onto one of the host's adapters, on libvirt a bridge of the host's — behind the owner's firewall (*The way out*, below); it is given no gateway on the network. Refused: a name that is no Windows machine of the environment. Left out, the host's own NAT is the way out where any node is online, and the network is isolated otherwise: a network has one way out |
+| `gateway` | optional: a Windows machine of the environment that is the network's way out in the host's place, network address translation (NAT) on it out of a second adapter on the host's uplink — on Hyper-V an external switch onto one of the host's adapters, on libvirt a bridge of the host's — behind the owner's firewall (*The way out*, below); it is given no gateway on the network. Refused: a name that is no Windows machine of the environment. Left out, the host's own NAT is the way out where any node is online, and the network is isolated otherwise: a network has one way out |
 | `[environment.machine]` | every virtual machine's defaults, the keys below: `os`, `cpu`, `memory_gb`, `dynamic_memory` and `disk_gb`. Built in: `cpu` 2, `memory_gb` 2 and `disk_gb` 64; no `os` |
 | `[environment.machines.<name>]` | the same keys. For a node or a far end of that name: its machine, where it differs from the defaults. Any other name is a machine of its own that runs no node and no far end, such as the domain controller, the file storage or a person's machine, and needs an `os`; it may say a `purpose`, which its description gives where it is neither the domain controller nor the gateway |
-| `[environment.far_ends]` | `senders = [...]` and `receivers = [...]`: the far ends of the System Tests and the Systems Tests, each run on a virtual machine of its own as the service `xmip-<name>` (msdsc's `far-end.dsc.yaml`). Each Receive Location listens over HTTP on its own node, where the senders push to it, and each Send Port puts over SFTP on the receiver of its turn, in the order `receivers` lists them (ADR-0028, amendment 2026-11-22) |
+| `[environment.far_ends]` | `senders = [...]` and `receivers = [...]`: the far ends of the System Tests and the Systems Tests, each run on a virtual machine of its own as the service `xmip-<name>` (msdsc's `far-end.dsc.yaml`). Each Receive Location listens over the Hypertext Transfer Protocol (HTTP) on its own node, where the senders push to it, and each Send Port puts over the Secure Shell (SSH) File Transfer Protocol (SFTP) on the receiver of its turn, in the order `receivers` lists them (ADR-0028, amendment 2026-11-22) |
 | `[environment.images.<os>]` | an installation image an `os` names: `name`, the system in plain words, which each machine's description gives; `sha256`, by which the command finds the image in the image folder, never by a path; `family`, `Windows` or `Linux`; `edition`, a Windows image's `NAME` in its `sources\install.wim`; `secureBootTemplate`, `tpm` and `environment`, below |
 | `os` | on a machine: the name of the image it is installed from |
 | `cpu`, `disk_gb` | on a machine: its virtual processors, and its disk in GiB |
 | `memory_gb`, `dynamic_memory` | on a machine: the memory it starts with and installs with, in GiB, static; and `{ minimum_gb, maximum_gb }`, in steps of 2 MiB, `minimum_gb <= memory_gb <= maximum_gb`: on Hyper-V the least and the most it is given as it uses it; on libvirt `maximum_gb` is the domain's memory, of which its virtio balloon starts with `memory_gb` and gives back up to the most as the machine runs short, the host given back every page it frees; libvirt has no least. Windows has no balloon driver of its own, so on libvirt a Windows machine's `dynamic_memory` is refused and its memory is static |
 | `environment` | on a Linux image: the kickstart's environment group, `minimal-environment` where it names none; one with a desktop starts to its graphical target |
-| `tpm` | on an image: `true` gives its machines a virtual TPM 2.0, as Windows 11's Setup asks; on libvirt swtpm's, refused where the host has no `swtpm`. Left out, none. `secureBootTemplate` is Hyper-V's: libvirt's firmware enrolls both of Microsoft's certificate authorities |
+| `tpm` | on an image: `true` gives its machines a virtual Trusted Platform Module (TPM) 2.0, as Windows 11's Setup asks; on libvirt swtpm's, refused where the host has no `swtpm`. Left out, none. `secureBootTemplate` is Hyper-V's: libvirt's firmware enrolls both of Microsoft's certificate authorities |
 
 **Derived, never written.** A machine is named `XMIP-<name>`: XMIP-RX1 for
 the node RX1, XMIP-DC01 for the entry DC01. The network, the switch and the
@@ -83,7 +84,8 @@ to internet for those machines that needs it*, *A good choice would be the
 DC*). A domain controller on two networks is a known cause of DNS and
 Active Directory trouble; the owner, told so: *The DC would be behind my
 firewall*. So its second adapter, the uplink, is on his network behind his
-firewall, addressed by its DHCP, and the templates keep it out of the
+firewall, addressed by its Dynamic Host Configuration Protocol (DHCP)
+server, and the templates keep it out of the
 domain, each by Microsoft's own setting, every one in
 `machine/WindowsGateway.ps1`, which both technologies run on the machine:
 
@@ -137,10 +139,10 @@ domain, each by Microsoft's own setting, every one in
 The machine of each node that declares the Node capability `online` is
 given the gateway's address as its gateway, every other none. The step runs after
 the domain's controller, whose DNS server it settles, and before the names.
-Not yet run on a machine: whether Netlogon registers the uplink's address
-again in its hourly registration, which each later run then finds and
-removes, and whether RRAS's NAT passes the replies the inbound rule lets
-through, the first Hyper-V run shows.
+Not yet run on a machine (open problem 182): whether Netlogon registers the
+uplink's address again in its hourly registration, which each later run
+then finds and removes, and whether Routing and Remote Access's NAT passes
+the replies the inbound rule lets through; the first Hyper-V run shows.
 
 ## The command
 
@@ -164,13 +166,14 @@ amendment 2026-11-25):
 | `-ImageFolder` | the installation images, each found there by the SHA-256 its `[environment.images]` gives, and the archives Microsoft DSC brings to each machine, each found there by the name `prerequisite.toml` gives | the one the state keeps, else the account's Xmip folder's `images`: `%LOCALAPPDATA%\Xmip\images` on Windows, `xmip/images` under `$XDG_STATE_HOME` or `~/.local/state` elsewhere |
 | `-DiskFolder` | where the machines' disks are, `Xmip-<cluster>` in it | the one the state keeps, else Hyper-V's virtual hard disk path, or `/var/lib/libvirt/images` |
 | `-Uplink` | where `gateway` is named: the switch or bridge its second adapter is on | the one the state keeps, else the host's one external switch on Hyper-V, or its one bridge on Linux; refused where there is none or several, naming the switches found |
-| `-WindowsHost` | for Ansible on Hyper-V: the Windows host as the controller reaches it over WinRM | the one the state keeps |
+| `-WindowsHost` | for Ansible on Hyper-V: the Windows host as the controller reaches it over Windows Remote Management | the one the state keeps |
 | `-Operator` | who else operates the nodes, each a certificate's subject, `CN=<person>`, as `New-XmipCertificate -Operator` names it, or an account: listed among every node's `[operate] operators` (`xmip-service --slice --operators`) beside this account's person, whose certificate the command makes (below) | the ones the state keeps; with none, this account's person alone, since a node's operate listener grants no one by default (ADR-0009) |
 
 What it takes with no parameter:
 
 - the packages a node is installed from — the `.rpm` for Linux, the
-  portable archive for Windows (the MSI once it is built) — the module
+  portable archive for Windows (the Windows Installer package once it is
+  built) — the module
   libraries the cluster file names, built for each system and carried
   beside every node's configuration, the far ends' program,
   `xmip-system-test-external`, for each system, and the slicer, this
@@ -208,8 +211,8 @@ Refused in words before anything is made: on a Linux host, every Windows
 machine, naming ADR-0015's third amendment of 2026-11-22, by which Windows
 machines are not made from a Linux host yet — a smaller plan is a smaller
 cluster file; and `-Technology ansible` on Windows, naming the command to
-run in the WSL guest, which carries `-Hypervisor hyperv` and
-`-WindowsHost`.
+run in the Windows Subsystem for Linux (WSL) guest, which carries
+`-Hypervisor hyperv` and `-WindowsHost`.
 
 It keeps the environment's private state: on Linux under
 `xmip/deploy/<cluster>` of `$XDG_STATE_HOME` or `~/.local/state`, on
@@ -294,8 +297,9 @@ refused, naming the WSL command to run instead, which carries the Windows
 host's kind, `-Hypervisor hyperv`, and `-WindowsHost`. WSL is not what
 Ansible supports for production; it is a test level 2 controller here.
 
-One line is written per step, or per play: ETD, ATD and ETA, then the time
-elapsed, left and in all. Everything DSC or Ansible says goes to the run
+One line is written per step, or per play: its estimated and actual times
+of departure and its estimated time of arrival (ETD, ATD and ETA), then the
+time elapsed, left and in all. Everything DSC or Ansible says goes to the run
 folder's `run.log`. `-WhatIf` tests and changes nothing, on a host where
 nothing is made yet too: msdsc's resources answer what is not there as
 absent; Ansible runs `--check`, where every read runs, every step that
@@ -310,7 +314,8 @@ the WSL AlmaLinux guest included, KVM and libvirt as
 `msdsc/libvirt/README.md` says. Then, neither elevated nor with sudo:
 
 - PowerShell 7.7 and the Xmip module's prerequisites;
-- for msdsc, Microsoft DSC 3.4.0-preview.3 on `PATH`;
+- for msdsc, Microsoft DSC on `PATH`, at least the release
+  `prerequisite.toml`'s `[prerequisite.dsc]` names;
 - for ansible, `prerequisite.toml`'s `[prerequisite.ansible]`, with its bin
   on `PATH`;
 - the build the command takes what it ships from, under
@@ -410,16 +415,16 @@ and the nodes alike, its role for a far end's machine not yet written; on
 Windows the command refuses it and names the command to run there
 (`ansible/README.md`). The rest are the same.
 
-**What has run.** The one-file way above is written and has not yet run on
-a machine; the Hyper-V environment is made again from nothing, its machines
-deleted on 2026-11-25. With Ansible it waits on how the Linux controller is
-given the Windows machines' Administrator password, which a secret file
-cannot carry off Windows. The Windows machines take the portable archive
-until the MSI is built, which WiX 7 does only once its license is accepted
-(`../package/README.md`). The AlmaLinux machines take the `.rpm`, built on
-a Linux machine. A machine without its package runs no node. The libvirt
-way on a Linux host ran from nothing in both technologies from the
-environment file of that day (ADR-0015, amendment 2026-11-11).
+**What has run.** The one-file way above has not yet run whole on a
+machine. With Ansible it waits on how the Linux controller is given the
+Windows machines' Administrator password, which a secret file cannot carry
+off Windows. The Windows machines take the portable archive until the
+Windows Installer package is built, which WiX 7 does only once its license
+is accepted (`../package/README.md`). The AlmaLinux machines take the
+`.rpm`, built on a Linux machine. A machine without its package runs no
+node. The libvirt way on a Linux host ran from nothing in both
+technologies from the environment file of that day (ADR-0015, amendment
+2026-11-11).
 
 ## Starting again from nothing
 
@@ -449,6 +454,4 @@ Then the run and state folders, the state's `technology`, `deployed.toml`,
 the authority and every certificate with them, so either technology may
 make the environment again, under an authority made anew, and
 `Start-XmipTest -VirtualMachine` is refused until one has. The images are
-kept. On 2026-11-25 the owner had
-the Hyper-V environment's every machine deleted, and the coordinator
-accepted making it again from nothing.
+kept.

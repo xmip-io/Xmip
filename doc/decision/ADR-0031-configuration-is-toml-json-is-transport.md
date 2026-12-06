@@ -485,7 +485,7 @@ does — and restarts whole host instances. Not built.
 ## Amendment, 2026-10-05: the Xmip Service beside the editor ships the slices
 
 The owner, 2026-10-05, asked which side starts a slice's journey to a node
-on another machine: *The Operation Desktop, or rater the Xmip Service where
+on another machine: *The Operation Desktop, or rather the Xmip Service where
 the Operation Desktop is running on ships it.* The Xmip Service on the
 machine the editor runs on pushes each node's slice to that node's Xmip
 Service, over gRPC on TCP between machines (ADR-0052, amendment
@@ -1255,3 +1255,49 @@ surface that offers the others:
    percent, a Stressed resource holds when it is said Exhausted.
 
 The defaults and why are ADR-0076's, clause 2.
+
+## Amendment, 2026-12-06: what a node favors, speed or resources
+
+Open problem 331, decided 2026-12-05 as both (c): one setting per node and
+per cluster saying what the node favors, which moves only the defaults of
+the `[tuning]` keys, and each key's cost and gain measured and documented.
+
+1. **`[tuning] favor`**, `"speed"` (the default) or `"resources"`, per
+   cluster and per node as every key of `[tuning]`, the node's own winning.
+   Declared once in `tuning::TUNING` as a choice of the two words, refused
+   at phase 3 as any other word, and offered with its meaning by every
+   surface that offers the other keys. `speed` keeps every key at its
+   default. `resources` moves the defaults of the keys
+   `tuning::favor::SPARING` names, and no other: today one, a Receive
+   Location's pool, `receive_threads_per_hardware_thread`, one thread a
+   hardware thread against two. A key set by hand, for the cluster or the
+   node, wins over either, and every key it moves says so in its meaning,
+   the tooltip every surface shows.
+2. **It moves no key that changes what the node takes.** The node's
+   ceiling, the most of one Message it holds whole and above which a
+   Message is large, is the smaller of its two byte budgets, which the
+   node's carries at once, the chunks held for each, the send threads and
+   their chunks make. `node_receive_threads_per_hardware_thread` and
+   `receive_chunks_per_thread` spare as much memory as the pool, but
+   favoring resources through them would lower the ceiling, on a laptop of
+   20 hardware threads from 41 MB to 21 with half the carries, to 10 with
+   two chunks for each and to 5 with both, and so what a Receive Location
+   without `allow_large_message` takes.
+3. **Each key that trades one for the other is measured and documented**
+   in `deployment-model.md` section 8: one value either side of its
+   default, on one Linux laptop of 20 hardware threads, the
+   getting-started node with Storage in memory and its files side by side,
+   through 2,000 and 20,000 files of 1 KB and 1,000 of 100 KB, and an idle
+   node over thirty seconds. Measured with `resources`: 2,000 files of 1
+   KB with 77 to 78 MiB at the peak against 104 to 108 and 2.5% fewer a
+   second, 20,000 with 209 MiB against 278 and 4% fewer, 1,000 of 100 KB
+   with 127 MiB against 144 and as fast; 3 to 4% less processor time a
+   file throughout.
+
+`RocksDB`'s own memory, its memory tables and block cache, is no key yet
+(open problem 334).
+
+**Provenance.** The owner, 2026-12-05: *Speed vs resource usage, put it in
+the list, roadmap*; asked which of the options, *Do it*, both. The word
+`favor`, its two values, which key `resources` moves and why no other are
+the assistant's, measured 2026-12-06, for the owner to overrule.

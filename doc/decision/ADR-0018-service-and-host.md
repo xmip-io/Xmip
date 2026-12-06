@@ -19,8 +19,7 @@
 - Subject: One Service per node, and it stays out of the message path
 - Name: The Service and the Host Services
 - Order: 5
-- Concepts: Budget, what a node holds beside its pools; Ceiling, one Message held whole; turned away, a caller; Durable, a Publication
-  answered before its sync; Host Service; Service, the Xmip Service
+- Concepts: Budget, what a node holds beside its pools; Ceiling, one Message held whole; turned away, a caller; Durable, a Publication answered before its sync; Host Service; Service, the Xmip Service
 
 The Xmip Service is the master and the only thing the operating system starts.
 It reads the node configuration, builds and validates the execution tree, then
@@ -575,9 +574,9 @@ Location, one for the Xmip Process step and one for send.
 
 The owner, 2026-10-05, asked whether an Xmip Process should run in a
 process engine on another runtime: *Xmip Service or Xmip Hosts does not run
-other runtimes inhouse, they run outhouse. I know that is a performance
+other runtimes in-house, they run outhouse. I know that is a performance
 penalty but that is what it takes. The only runtime, for now that I'd
-considder taking inprocess is dotnet. We will see, we can have a
+consider taking in process is dotnet. We will see, we can have a
 configurable switch. InProcess = true | false*
 
 - No Xmip Service or Xmip Host Service loads another language runtime — a
@@ -3640,3 +3639,215 @@ Location that never received costs one receive's own wait, which bounds
 every drain already. The runtime's `receiving::drain` holds the rule once;
 its `tests/ledger/drained.rs` fills a backlog and raises the stop before
 the Location's first receive.
+
+## Amendment, 2026-12-05: the send step reads its queues on, and what waits behind a Stream's own head is kept by the head
+
+**Provenance.** Open problem 328, found 2026-12-05 measuring Xmip beside
+other integration platforms on a Linux laptop: 2,000 files of 1 KB
+dropped at once into a Receive Location that names no Correlation went at
+345 to 413 a second with Xmip Storage in memory, 5.6 to 6.6 ms of
+processor time a file, against 5,121 to 5,203 a second and 0.8 ms for
+the same files side by side; on an NVMe disk 18 a second and 39 ms. A
+sampled profile put four fifths of it in the send step reading every
+queue from its start once for every Stream that ended
+(`SendStep::rescan`), each read meeting again every Message behind the
+head. Open problem 101 asked the same of a Send Port's backlog. The owner,
+2026-12-05: *How are we doing on making Xmip faster*; *Do it*. The
+mechanism is the assistant's, for the owner to overrule.
+
+This supersedes, in the amendment of 2026-11-15, the first bullet for a
+Message behind the head of a sequence its own Stream holds: the head keeps
+it now. One behind its Send Port's, its Send Location's or its Group's
+sequence is taken up as that bullet says.
+
+- **A queue is read on from where its reads have gone**
+  (`send_step::scan`, `send_step::reading`): a read asked by a
+  Publication, a wake or a place freed starts after the last Message due
+  since it was held that a read before passed — what arrived since, and
+  the retries due — and a wake's page is read past what it holds before
+  there. A Message let go of behind that place — a send given back, a
+  claim not answered, one settled while a read was under way — moves it
+  back to its place. A head moved that a Message the step does not keep
+  waits on reads that queue from its start once. Only the scan of every
+  queue, at `[tuning] send_scan`, reads one from its start, the bound on a
+  wake that never came.
+- **What waits behind the head of a sequence its Stream holds end to end
+  is kept by the head**, by the Work Process step's own implementation
+  (`sequence::Heads`; ADR-0066, amendment 2026-11-22): met by a read and
+  kept in its order, identifiers only, never claimed or read again; the
+  head read once; and the moment it moves — a send ended here
+  (`SendStep::moved`, which replaces `rescan`), a pass let go of, the
+  watch on another node — the Message now heading it is handed over, read
+  by its place and claimed (`send_step::handing`). The next of a sequence
+  is still taken up beside the send ahead of it (amendment of
+  2026-11-15), from what the head keeps (`Heads::next_of`).
+- **A queue's order is not its sequence's.** Files a Receive Location
+  carries side by side on its pool are published in the order they end,
+  so a Message heading its sequence may lie in its Send Port's queue
+  after those behind it, as a Stream that went through a Work Process
+  does. What the head keeps hands over whichever kept Message heads the
+  sequence, and never cuts the one heading it (ADR-0066, amendment
+  2026-12-05). Found as this was built: a burst stopped at its 87th file,
+  the scan of every queue passing the one heading it for good.
+- **A queue's first is kept where it is**
+  (`persist::storage::queue::take_out`). A queue keeps the place no entry
+  is held before, and a read of its head or of a place in it reads its
+  index from there; the place stayed where the queue was last empty, so
+  each read stepped over every entry taken out ahead of the rest since,
+  which the store keeps marked until it compacts them — two thirds of the
+  processor time left once the reads went on. The writer moves it one past
+  an entry taken out there, as the queue's index by due time keeps its own
+  first (2026-10-21); one taken out of turn leaves it, and the writer
+  walks no gap.
+
+Measured after, the same laptop and node, three rounds each, 2,000 files
+of 1 KB, processor time a file split into user and kernel time:
+
+| The burst | Before | After |
+| --- | --- | --- |
+| In order, Storage in memory | 345-413 a second; 5.6-6.6 ms (user 5.1-6.1, kernel 0.45-0.51) | 3,214-3,361 a second; 0.94-0.96 ms (user 0.64-0.68, kernel 0.28-0.31) |
+| Side by side, in memory | 5,121-5,203 a second; 0.78-0.80 ms | 5,674-5,834 a second; 0.75 ms |
+| In order, NVMe disk | 18 a second; 38.9 ms | 30 a second; 2.25 ms |
+| Side by side, NVMe disk | 460-482 a second; 1.55 ms | 457-476 a second; 1.57 ms |
+
+Peak resident memory stayed between 92 and 110 MiB. In order on the disk
+a burst goes at what its syncs allow: each send waits for the hand-on
+ahead of it to be durable (the owner's *Wait for the disk*, amendment of
+2026-11-15).
+
+Not built: a page Xmip Storage reads short is still taken for the end of
+the queue, read on at the next read; and a Message behind its Send Port's
+or its Group's sequence is still claimed again at each `send_scan`
+(open problem 101). A Message kept in its sequence still asks Xmip Storage
+about five reads of a head or a place and two waits more than one side by
+side, which a Storage node across the wire makes dear: over loopback, 781
+µs of processor time a Message in order against 466 (open problem 332).
+
+Tests: the runtime's `sequence::heads` tests (the one heading a full
+sequence met again goes and is never cut; a sequence cut before the one
+heading it is read on though a page waits); its ledger suite, among them
+`stream_order` (300 Streams of one Location handed over one by one past a
+page, the scan of every queue ten minutes off), `send_beside` and
+`group_correlation`; its `measured` program (`send_drain`: 2,000 Streams
+behind one Location's sequence sent over Xmip Storage on loopback, each
+next at the far end under a millisecond, 290 µs, and a Message in order
+under twice the processor time of one side by side; `woken`: what is due
+still comes with each wake, never read after it); and persist's `storage::queue`
+tests (a queue's first moved one past an entry taken out there, left for
+one taken out of turn, a head read where it lies).
+
+## Amendment, 2026-12-06: the sends into one directory share its sync
+
+**Decided 2026-12-06: the assistant's choice (B for the nonce; the shared
+directory sync as drafted), told to the owner the same day; his to
+overrule before landing.** The nonce is recorded in ADR-0063 with its
+commits, which land after the demo (2026-12-18); this is the directory's
+sync.
+
+**Provenance.** Open problem 330's profile of 2026-12-05: a file send makes
+two syncs that nothing shares, the sent file's own and its directory's
+after the rename into place (`transport/file/src/sending.rs`,
+`file::synced::directory`), where the Ledger shares each of its syncs among
+six to eight files (`persist::storage::commit::Syncer`, amendment of
+2026-10-21). With Storage on an NVMe disk a burst side by side went at 443
+to 454 files a second. The coordinator's brief, 2026-12-05: the two syncs
+shared as the Ledger's are, durability kept.
+
+- **A directory's sync is shared by every name put in it before the sync
+  began.** `file::synced::directory`, the one call that puts a renamed or
+  linked name on disk (ADR-0044, amendment 2026-11-19), groups its callers
+  by directory: a caller whose rename has returned is answered by a sync of
+  the directory that begins after it asks; where none runs, it runs one
+  itself for every caller waiting then, and those that ask while it runs
+  wait for the next, which one of them runs for them all, as the Ledger's
+  sync thread makes every batch handed to it meanwhile durable at once. No
+  thread of its own and nothing kept between bursts: the group of a
+  directory is there while one waits on it. The file transport's sends and
+  the archive's `whole` share it alike, unchanged.
+- **The promise is the same.** A send is answered only once a sync that
+  began after its rename has returned, as before, so a machine that stops
+  after the send was acknowledged finds the file under its name. A sync
+  that fails fails exactly the sends it was for, which a send again
+  replaces, as before; the next caller's sync is a new one. A sync that
+  panics fails its callers and leaves none waiting.
+- **The file's own sync stays one a file.** Its bytes must be on disk
+  before its name points at them, or a stop between the rename and a
+  shared sync could leave the name on a file not whole, which a receiver
+  takes. It already overlaps the Ledger's sync, the rename waiting for the
+  Message to be durable (amendment of 2026-10-20). A sync of the whole file
+  system at once (`syncfs` on Linux) would share it, at the cost of every
+  other writer's dirty data on the same file system and on Linux alone:
+  not taken.
+
+Measured after, the same laptop and node, three rounds each, 2,000 files
+of 1 KB dropped at once:
+
+| The burst | Before | After |
+| --- | --- | --- |
+| Side by side, NVMe disk | 443-454 a second; 1.54-1.56 ms a file | 462-489 a second; 1.55 ms |
+| Side by side, Storage in memory | 6,020-6,098 a second; 0.74-0.76 ms | 6,050-6,288 a second; 0.74-0.76 ms |
+| In order, in memory | 3,311-3,526 a second; 0.90-0.95 ms | 3,181-3,392 a second; 0.93-0.95 ms |
+| In order, NVMe disk | 29.1 a second; 2.26 ms | 29.5 a second; 2.21 ms |
+
+Counted by `strace -f -c` through the burst side by side in memory, the
+`fsync` calls went from 4,057 to 2,431: each file's own 2,000 kept, the
+directory's from some 2,000 to some 430. In order a send waits for the one
+ahead, so nothing is shared and the calls stay 4,066, as drafted. What
+bounds a burst on the disk now is each file's own sync and the Ledger's;
+the processor time a file and peak resident memory (89 to 104 MiB) are
+unchanged.
+
+Tests: `xmip-core-library-file`'s `synced` tests (eight callers at once,
+each answered by a sync begun after it asked and ended before its answer,
+two syncs for the eight; a failed sync failing exactly its one caller,
+the seven after it answered by a new one; a sync that panics failing its
+caller and the next a new one; two directories never sharing), the file
+transport's tests unchanged (33), and the archive's (38).
+
+## Amendment, 2026-12-06: a Message is read where it lies, wherever in its queue
+
+**Provenance.** Open problem 329: with the takes of a burst no longer
+listing the drop directory each time (ADR-0024, amendment 2026-12-06),
+20,000 files of 1 KB side by side with Xmip Storage on an NVMe disk still
+cost 3.44 ms of processor time a file, 2.85 of it user time, against 1.55
+for 2,000. A sampled profile put three fifths of it in reads of a send
+queue's index (`persist::storage::queue::placed_from`) stepping over the
+marks `RocksDB` keeps of entries taken out until it compacts them. A
+Message a send claims is read at its own place (`XmipStorage::read_claimed`
+under the send's claim, `read_held` from its place where the send step
+hands it over and where the Work Process step takes its turn); the read
+found it by a range from there, and then read the index again from the
+queue's kept first to say where the queue's first now is. Side by side,
+Messages leave a queue out of turn, so the kept first stays where the
+oldest still waiting is, and each such read stepped over every Message
+taken out after it, once for every Message read. With Storage in memory
+the same reads cost under one percent of the processor time. The
+coordinator's brief, 2026-12-06: fixed where it is bounded. The mechanism
+is the assistant's, for the owner to overrule.
+
+- **One entry asked for is read at its place first, wherever it lies**
+  (`queue::page`): one held there is the one a range from there would
+  find, and no range is read. The amendment of 2026-11-17 did so for a
+  head read from the queue's kept first; now for any place. Only where
+  none is held there is the range read.
+- **A read from past the kept first says the kept first**, before which
+  no entry is held, and no range looks for the true first: a read from
+  the kept first finds it, as a head's read does, and moves the kept
+  first there. `HeldQueue::first` says so. The amendment of 2026-12-05's
+  kept first is unchanged: taking out the entry there moves it one past.
+
+Measured after, the same laptop and node, the burst of 20,000 side by
+side on the NVMe disk: 1.45 ms of processor time a file (user 0.80,
+kernel 0.66) against 3.44 (user 2.85, kernel 0.59); 470 to 478 files a
+second either way, which the disk's syncs bound. With Storage in memory
+nothing changed, 0.78 ms a file. Peak resident memory was 272 to 308 MiB
+through the burst of 20,000 against 104 to 108 for 2,000; `RocksDB`'s
+memory tables and block cache, at its defaults, which neither Xmip nor a
+`[tuning]` key sets, may hold up to some 160 MiB of it (open problem 334,
+found with 331).
+
+Tests: persist's `storage::queue` tests (one entry past the first read
+where it lies, its queue's places and the entry, no range; one not held
+there read by one range; a page from the kept first reading one range and
+none for its first) and its `storage` suite (252), and the runtime's
+ledger suite and `measured` program unchanged.

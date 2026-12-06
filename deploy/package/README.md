@@ -1,11 +1,11 @@
 # Packages: what puts a node on a machine
 
-What an end user installs to get Xmip started (ADR-0015, amendment
-2026-10-13). Each package carries three programs, `xmip-service`, the
-runtime library and `xmip`, the command line, all built from a site by
-`Build-XmipService -Site <name>` (`deploy/site`), puts `xmip` on `PATH`
-where it has an installer (below), and runs one command once they are on
-disk:
+What an end user installs to get Xmip started (architecture decision
+record ADR-0015, amendment 2026-10-13). Each package carries three
+programs, `xmip-service`, the runtime library and `xmip`, the command line,
+all built from a site by `Build-XmipService -Site <name>` (`deploy/site`),
+puts `xmip` on `PATH` where it has an installer (below), and runs one
+command once they are in place:
 
 ```text
 xmip-service --configuration <layout>/config/cluster.xmip \
@@ -13,7 +13,8 @@ xmip-service --configuration <layout>/config/cluster.xmip \
 ```
 
 That command — written once, in `xmip-service` (`.src/service/install.rs`)
-— lays the node out (`bin`, `config`, `modules`, `data`, `logs`; clause 10),
+— lays the node out (`bin`, `config`, `modules`, `data`, `logs`; ADR-0015
+clause 10),
 writes a starter cluster `cluster.xmip` where there is none (one node,
 offline; its local operate endpoint, `xmip-<node>`, always starts and needs
 no line), slices the
@@ -28,15 +29,14 @@ copy of the layout, the starter, `cli.toml` or the registration.
 
 | folder | package | status |
 | --- | --- | --- |
-| `windows/` | MSI per architecture (x64, arm64), WiX Toolset 7, and its winget manifest | **written, not built**: WiX 7 refuses to build until its EULA is accepted (below) |
+| `windows/` | a Windows Installer package (MSI) per architecture (x64, arm64), WiX Toolset 7, and its winget manifest | **written, not built**: WiX 7 refuses to build until its end-user license agreement (EULA) is accepted (below) |
 | `linux/` | `.deb` and `.rpm` from one nfpm definition, systemd | the `.rpm` built on Linux x86-64 and installed on AlmaLinux 10.2 by the environment templates (2026-11-11); the `.deb` built by the same definition, installed nowhere yet |
 | `macos/` | `.pkg` (pkgbuild and productbuild), launchd | **written, not built** |
 | `archive/` | the portable archive, zip | built and run on Windows x64; tar.gz for Linux and macOS not built |
 
 The macOS definition is complete as written and has never been built or
 installed; nothing here claims it works. A Linux package is built on Linux,
-where `Build-XmipService -Package rpm` or `deb` runs nfpm; the CI and the
-landing build Windows alone.
+where `Build-XmipService -Package rpm` or `deb` runs nfpm.
 
 **Build from a site whose node starts on its own.** A one-machine node is
 its own embedded Storage node and needs SQLite, which only the `storage`
@@ -135,20 +135,23 @@ Until one is there, `--local xmip-<node>` on the line names the node.
 ## Windows
 
 ```powershell
-Build-XmipService -Site personal-computer -CargoArgument '--release' -Package msi, archive
+Build-XmipService -Site personal-computer -CargoArgument '--release' -Package archive
 ```
 
-Makes, under `.local-work/package/<version>/`:
-`xmip-<version>-<site>-x64.msi`, `winget/<version>/` (the manifest, three
-files, schema 1.28.0, generated from the MSI) and
-`xmip-<version>-<site>-windows-x64.zip`. `--target aarch64-pc-windows-msvc`
-in `-CargoArgument` makes the arm64 MSI.
+Makes `xmip-<version>-<site>-windows-x64.zip` under
+`.local-work/package/<version>/`, the archive `archive/README.md` describes.
+
+`-Package msi` makes the MSI, `xmip-<version>-<site>-x64.msi`, and beside
+it `winget/<version>/` (the manifest, three files, schema 1.28.0, generated
+from the MSI); `--target aarch64-pc-windows-msvc` in `-CargoArgument` makes
+the arm64 MSI. It is not built today:
 
 - **WiX 7 needs its EULA accepted.** WiX Toolset 7 (NuGet
   `WixToolset.Sdk` 7.0.1) is under the Open Source Maintenance Fee, and it
   builds nothing until its EULA is accepted once per user and machine.
   That is the owner's decision; until it is made, `-Package msi` is
-  REFUSED, naming the command that accepts it.
+  REFUSED once the programs are built, naming the command that accepts it,
+  and no package named after it in `-Package` is made.
 - **Install**: `msiexec /i <msi>` from an elevated prompt, optionally with
   `XMIP_NODE=<node> XMIP_CLUSTER=<cluster>`; each is the computer's name
   otherwise, and the cluster is used where the machine's `cluster.xmip` names
@@ -176,7 +179,7 @@ Makes `xmip-<version>-<site>-linux-x64.rpm` under
 `deploy/package/linux` with `XMIP_BINARY_DIRECTORY`, `XMIP_VERSION` and
 `XMIP_ARCH` (`amd64`, or `arm64` with `--target aarch64-unknown-linux-gnu`)
 set to the staged build (`New-XmipLinuxPackage`). On 2026-11-11 the `.rpm`
-was built in the WSL AlmaLinux guest, the systemd branches of
+was built in an AlmaLinux guest under Windows Subsystem for Linux, the systemd branches of
 `xmip-service --install` compiled for the first time with no change, and
 installed by both environment templates on AlmaLinux 10.2. The layout
 is `/opt/xmip`; the unit is `/etc/systemd/system/xmip-<node>.service`, and
@@ -221,35 +224,38 @@ membership.
 ## The phone app
 
 `Build-XmipService -Remote Android -Package apk -Address <host:port>` makes
-`.local-work/package/<version>/xmip-operations-<version>-android.apk`:
-the operator app for an Android phone, `Xmip.Operations` published for
-`net11.0-android` with the runtime's two Android libraries, signed with the
-Android SDK's debug key for side-loading, never for a store (ADR-0014,
-amendment 2026-10-22). `adb install -r <apk>` puts it on a phone with USB
-debugging on.
+`.local-work/package/<version>/xmip-operations-<version>-android.apk`, an
+Android package (APK): the operator app for an Android phone,
+`Xmip.Operations` published for `net11.0-android` with the runtime's two
+Android libraries, signed with the Android software development kit's (SDK)
+debug key for side-loading, never for a store (ADR-0014, amendment
+2026-10-22). `adb install -r <apk>` puts it on a phone with Universal
+Serial Bus (USB) debugging on.
 
 The desktop host is the phone app too (ADR-0014, amendment 2026-10-14): on
 Android it follows one node over its operate listener and observes it.
 `-Address` names that node, `host:port` of its operate listener: for DS1
 on the virtual machines `Deploy-XmipEnvironment` made, the address the
 deploy gave it, which `deployed.toml` in the environment's private state
-says (`../dsc/README.md`), the one below an example; on a network the phone
-reaches, over the Wi-Fi of a host that routes to it or a VPN:
+says (`../dsc/README.md`); on a network the phone reaches, over the Wi-Fi
+of a host that routes to it or a virtual private network:
 
 ```powershell
-Build-XmipService -Remote Android -Package apk -Address 10.77.0.53:7401
-adb install -r .local-work/package/0.1.1/xmip-operations-0.1.1-android.apk
+Build-XmipService -Remote Android -Package apk -Address <address>:<port>
+adb install -r .local-work/package/<version>/xmip-operations-<version>-android.apk
 ```
 
-The build needs the maui-android workload, the Android SDK and NDK and
+The build needs the maui-android workload, the Android SDK and native
+development kit (NDK) and
 Microsoft's OpenJDK 21, each optional in `prerequisite.toml`, which says how
 to install each; none needs Node.js. Instead of `adb`, copy the file to the
 phone and open it there, allowing installs from that source. On the phone
 the app reads the node it follows from the document shipped inside it, the
 one `-Address` wrote, and makes its key in the Android Keystore on its
 Certificate page; the cluster's authority signs the request it shares
-(ADR-0034, amendment 2026-10-15). The keeper has not run on a phone yet:
-the first phone that runs it proves it (ADR-0014, amendment 2026-10-22).
+(ADR-0034, amendment 2026-10-15). That keeper, the Android Keystore, has
+not run on a phone yet: the first phone that runs it proves it (ADR-0014,
+amendment 2026-10-22).
 
 ## The archive
 

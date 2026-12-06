@@ -1,45 +1,23 @@
 # Xmip Storage on SQL Server: what IT operators set up
 
-For the people who run a site's database servers. It says what to install,
-what to run, in what order, which server settings Xmip depends on and why,
-and what to give the Xmip Storage nodes so they can connect. Everything else
-about the server — how it is clustered, backed up, encrypted at rest and
-failed over — is yours to decide, and the last section points at it.
+For the information technology (IT) operators who run a site's database
+servers: what to install, what to run and in what order, which server
+settings Xmip depends on and why, and what to give the Xmip Storage nodes
+so they can connect. The three databases, what a Storage node is given and
+the rules every server follows are [`../README.md`](../README.md).
+Everything else about the server — how it is clustered, backed up,
+encrypted at rest and failed over — is yours to decide, and the last
+section points at it.
 
-## What Xmip needs from you
-
-Every Xmip node reads and writes its records through **Xmip Storage**: the
-nodes of the cluster that declare the Storage role. Those nodes, and only
-those, connect to your database server (`doc/architecture/deployment-model.md`
-section 7, option A). Xmip Storage keeps **three databases**, one to each
-data domain, always separate, and each may be on a server or instance of
-its own:
-
-| Database | Holds | Written |
-| --- | --- | --- |
-| `xmip_runtime` | the Ledger: every Stream in chunks, every Message and Journey, the claims on Journeys, audit records as first written | constantly; read by key |
-| `xmip_administration` | node registration, cluster membership, installed Modules, deployment and operator state | rarely; read over time |
-| `xmip_audit` | audit records kept over time, each with its body and the bytes of every Stream it carries, moved there from `xmip_runtime` by the audit keeper | as the keeper moves them; read over time |
-
-Neither holds configuration: each Xmip node reads its own configuration file
-as it starts.
-
-Xmip encrypts everything between a node and a Storage node. From the
-Storage node on — its connection to your server and the data at rest there —
-the decisions are yours (ADR-0063, amendment 2026-10-01). Xmip still
-connects to your server over TLS only, and refuses a server that does not
-offer it.
-
-**Status, 2026-10-01.** This guide and the scripts beside it are ready, and
-generated from the same schema definition Xmip Storage's backends read and
-write by. SQL Server follows PostgreSQL as a backend (`deployment-model.md`
-section 7); until its backend is built, a Storage node cannot yet be
-pointed at your server.
+Xmip Storage in front of a server is
+[decided, not built](../../../doc/architecture/estate-map.md#database-server):
+this guide and its scripts are ready ahead of it. Each database may be on
+a server or instance of its own.
 
 ## 1. Install SQL Server
 
-Xmip is built against **SQL Server 2025**, the current release; SQL Server
-2022 is expected to work and is not tested.
+Xmip is made for **SQL Server 2025**, the current release; SQL Server 2022
+is expected to work and is not tested.
 
 | Edition | For |
 | --- | --- |
@@ -52,17 +30,17 @@ Xmip is built against **SQL Server 2025**, the current release; SQL Server
 | Windows Server | The installer from <https://www.microsoft.com/sql-server/sql-server-downloads>. |
 | Red Hat Enterprise Linux, Ubuntu, SUSE Linux Enterprise | Microsoft's repository for your distribution (<https://learn.microsoft.com/sql/linux/sql-server-linux-setup>), then `dnf install mssql-server` or `apt install mssql-server`, and `/opt/mssql/bin/mssql-conf setup`. |
 
-`sqlcmd`, the command-line client, runs the scripts: `winget install
-sqlcmd` on Windows, the `mssql-tools18` package on Linux. Install it
-wherever you run them from.
+`sqlcmd`, the command-line client, runs the scripts:
+`winget install --id Microsoft.Sqlcmd --exact` on Windows, the
+`mssql-tools18` package on Linux. Install it wherever you run them from.
 
 ## 2. The settings Xmip depends on
 
 | Setting | Value | Why |
 | --- | --- | --- |
-| Delayed durability, per database | `DISABLED` | Xmip counts a write only once the database has it durably (`runtime-model.md` section 3). `FORCED` returns a commit before its log is on disk, and a crash loses writes Xmip was told were kept. Each `02-<domain>-database.sql` sets it; leave it so. |
+| Delayed durability, per database | `DISABLED` | Xmip counts a write only once the database has it durably (`runtime-model.md` section 3). `FORCED` returns a commit before its log is on storage, and a crash loses writes Xmip was told were kept. Each `02-<domain>-database.sql` sets it; leave it so. |
 | Isolation | `READ COMMITTED`, the default; `READ_COMMITTED_SNAPSHOT` on or off | A claim is one conditional `UPDATE` — set the holder where there is none or the last claim has lapsed — which takes the row's lock, and a hand-on is one transaction; neither needs more. |
-| Encryption of connections | Force Strict Encryption | Xmip connects over TLS only (section 4). |
+| Encryption of connections | Force Strict Encryption | Xmip connects over Transport Layer Security (TLS) only (section 4). |
 | User connections | at least 16 for each Storage node, plus your own | A Storage node keeps a connection for each request it has in flight. |
 
 ## 3. Run the scripts, in order
@@ -87,8 +65,9 @@ sqlcmd -S tcp:sql-1.example,1433 -E -b -i 03-administration-schema.sql
 sqlcmd -S tcp:sql-1.example,1433 -E -b -i 03-audit-schema.sql
 ```
 
-`-E` connects with your Windows account; use `-U <login>` with a SQL
-Server login of the `sysadmin` role instead where you have none.
+`-S` names the instance, `-i` the script; `-E` connects with your Windows
+account; use `-U <login>` with a SQL Server login of the `sysadmin` role
+instead where you have none.
 
 | Script | Run on | Makes |
 | --- | --- | --- |
@@ -126,19 +105,16 @@ Give the instance a certificate whose name is the host name the Storage
 nodes connect to, and turn on **Force Strict Encryption** (SQL Server
 Configuration Manager, the instance's network configuration; on Linux,
 `mssql-conf set network.forcedencryption 1` with `network.tlscert` and
-`network.tlskey`). Strict encryption is TDS 8.0: TLS from the first byte,
-which is how Xmip connects.
+`network.tlskey`). Strict encryption is Tabular Data Stream (TDS) 8.0: TLS
+from the first byte, which is how Xmip connects.
 
 Give the Xmip operators the certificate of the authority that issued it, as
-PEM: it is the Storage node's `trust_anchor` (section 5). Without one, a
-Storage node checks the server against its operating system's trust store.
+PEM: it is the Storage node's `trust_anchor` (section 5).
 
 ## 5. What a Storage node is given
 
-A Storage node in front of your server names it in its configuration file,
-a table for each data domain your instance holds, and the secret and the
-authority in `[storage.database]`
-(`module/platform/configure/doc/node-configuration.md`):
+A table for each data domain your instance holds, and `[storage.database]`
+([`../README.md`](../README.md), *What a Storage node is given*):
 
 ```toml
 [runtime]
@@ -158,26 +134,13 @@ password     = "xmip-storage-database"
 trust_anchor = "database-authority.pem"
 ```
 
-- **`[runtime]`**, **`[administration]`**, **`[audit]`**: each its
-  `storage`, `mssql`, and its `connection`, SQL Server's own form,
-  `Server=[tcp:]<host>[,<port>];Database=<database>[;User Id=<login>]`, to
-  the instance that holds it; the port is 1433 where it is left out. A
-  named instance is reached by its port: give it a fixed one. Nothing else
-  is written in a connection: no password, no option. Each domain may be
-  on another instance, or another technology.
-- **`password`**: the **name** of the secret the password is kept under on
-  the Storage node, resolved through Xmip's key home (ADR-0063 clause 4).
-  The password itself is never written in the configuration file. How the
-  password is placed in the key home under that name is the key home's to
-  provide, and is not built yet.
-- **`trust_anchor`**: the authority's certificate from section 4, PEM,
-  relative to the configuration file.
-
-So the Xmip operators need from you: each database's host and port, the
-login's password (handed over the way your site hands over secrets), and
-the authority's certificate. A Storage node logs in as a SQL Server login;
-Windows authentication with a group managed service account is not
-supported yet.
+Each `connection` is SQL Server's own form,
+`Server=[tcp:]<host>[,<port>];Database=<database>[;User Id=<login>]`, to the
+instance that holds it; the port is 1433 where it is left out. A named
+instance is reached by its port: give it a fixed one. Nothing else is
+written in a connection: no password, no option. A Storage node logs in as
+a SQL Server login; Windows authentication with a group managed service
+account is not supported yet.
 
 ## 6. Your choices
 
@@ -191,28 +154,5 @@ it is done (`deployment-model.md` section 9):
 - **Replication and failover.** Always On availability groups, or a failover
   cluster instance. Connect the Storage nodes to the availability group's
   listener; a failover behind it is invisible to Xmip.
-- **Retention.** Xmip deletes what its retention says is done (runtime-model
-  section 16); do not delete rows by hand.
-
-## Testing against a server
-
-The estate's own test runs Xmip Storage against a real server when it is
-given one (`.src/test/database.rs`). Set, where the test runs:
-
-| Variable | Holds |
-| --- | --- |
-| `XMIP_TEST_MSSQL` | the server, as a connection string without its database: `Server=tcp:<host>,<port>;User Id=xmip_storage` |
-| `XMIP_TEST_MSSQL_PASSWORD` | the login's password |
-
-The server is set up as above. Without `XMIP_TEST_MSSQL` the test says
-`skipped: no mssql server configured` and runs nothing:
-
-```shell
-cargo test --test database --features persist -- --nocapture
-```
-
-## PostgreSQL and MariaDB
-
-Their guides and scripts are beside this folder, in
-`deploy/database/postgresql/` and `deploy/database/mariadb/`, written from
-the same schema definition.
+- **Retention.** Xmip deletes what its retention says is done
+  (`runtime-model.md` section 16); do not delete rows by hand.

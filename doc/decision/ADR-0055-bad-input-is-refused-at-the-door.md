@@ -9,8 +9,7 @@
 ## In brief
 
 - Theme: Operating Xmip
-- Subject: When an operator surface checks what it was given, and what it
-  says when the answer is no
+- Subject: When an operator surface checks what it was given, and what it says when the answer is no
 - Name: Bad input is refused at the door
 - Order: 14
 - Concepts: refusal at the door; offered choice; late failure

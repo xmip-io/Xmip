@@ -3,21 +3,10 @@
 What Xmip does at runtime: how a Stream becomes a Message, how the Message
 travels, and what an operator can do to it afterwards.
 
-This is the architecture specification. It replaces
-`Xmip-Architecture-Specification-v1.0.md`, `-v1.1.md`, `-v1.2.md` and
-`Xmip-Architecture-Baseline-Current.md`, which were four documents wearing
-version numbers that suggested a lineage they did not have. Sections 9 to 15 of
-v1.2 were about the estate rather than the runtime and are now in
-`repository-model.md`. Their history is in git.
-
-Where those documents conflicted with each other or with an accepted ADR, the
-conflict is resolved in section 23 rather than silently.
-
-It also absorbs the live content of the pre-ADR-0020 documents in
-`doc/architecture/` — the Definition/Instance model, the Process model, and
-the validation gates — which described subjects the four specifications never
-covered. Those documents conflicted too, and those conflicts are in section 23
-as well.
+This is the architecture specification. It replaced four earlier
+specifications and the architecture documents written before ADR-0020;
+where they conflicted with each other or with an accepted ADR, section 23
+records the ruling rather than hiding it. Their history is in git.
 
 **This document states the decided design, and much of it is not built.**
 How much of each capability is built — in the assembled service, built but
@@ -223,10 +212,14 @@ promotion is off until there is a witness*; ADR-0056, amendment
 everything it wrote and, its stop drained, names a standby holding every
 write its successor, which keeps the next epoch, has it acknowledged, and
 is promoted at once, what is asked of either held, never refused, across
-the hand-over; and the former primary follows it on from where it stopped
-once back. Only a Storage node listed follows, by the certificate it
-proves (the owner, 2026-11-23: *That has to be sorted, nothing can be
-left*, and 2026-11-24: *Do as you propose*; ADR-0056, amendments
+the hand-over; the stop waits for that epoch kept for as long as the
+successor says it is keeping it, so a slow disk lengthens the stop and
+only the successor's silence ends the wait (the owner, 2026-12-05: *Yes,
+keep waiting while the successor works*; ADR-0056, amendment 2026-12-05);
+and the former primary follows it on from where it stopped once back.
+Only a Storage node listed follows, by the certificate it proves (the
+owner, 2026-11-23: *That has to be sorted, nothing can be left*, and
+2026-11-24: *Do as you propose*; ADR-0056, amendments
 2026-11-23 and 2026-11-24), a caller looked for among them only once it
 proved a node, and those listed asked again for one none presented at most
 once a `[tuning] storage_silence` (the owner, 2026-12-02: *Yes, go ahead*;
@@ -267,15 +260,19 @@ its log.
 **How the cluster's nodes are related is by role, against the configured
 order** (`observe::topology::relate`; ADR-0052 and ADR-0056, amendments
 2026-11-13, the owner: *Related by its role in the cluster, not by name*).
-Every node not declaring storage *writes into* the first Storage node
-`[storage] nodes` lists, the configured primary; that node *hands work to*
-every node whose roles serve process or send, and *copies to* each
+Work is handed from stage to stage: a node serving a stage *hands work to*
+each node serving the next — receiving to processing, processing to
+sending — through Xmip Storage, written into the first Storage node
+`[storage] nodes` lists, the configured primary, which *copies to* each
 later-listed one; a node declaring operational or monitoring *operates*,
-*monitors*, or *operates and monitors* every other. The configured lines
-never move with a promotion: after one, the observed traffic draws at the
-new primary and the configured line stays dashed, which is the truth. The
-map stands the nodes by the same roles and order, never by traffic
-(`observe::topology::layout`).
+*monitors*, or *operates and monitors* every other. No configured line runs
+into Storage, and what a Storage node measured rides the hand-overs at
+each node (ADR-0052, amendment 2026-12-05). The configured lines never
+move with a promotion: after one, a hand-over's words still name the first
+listed, which is the truth of the configuration. The map stands the nodes
+by the same roles and order, never by traffic, as the Reference
+Environment map draws them: the receiving, processing and sending nodes
+across the path, Xmip Storage beneath it (`observe::topology::layout`).
 
 **What is behind the Storage nodes is decided per site** (the owner, later on
 2026-10-01: *The storage node may or may not carry the SQL storage, it is an
@@ -486,7 +483,8 @@ offline, and offline means no internet — the internal network and a site's
 own servers are fine (the owner's correction, 2026-10-01; ADR-0045). So a
 database server a site runs on its own network, behind Xmip Storage, is the
 site's infrastructure, as its network and its disks are, and not a
-dependency on somebody else's cloud. Xmip still needs no broker. The access
+dependency on somebody else's service over the internet. Xmip still needs no
+broker. The access
 pattern is a work queue's — high write volume, read by key, replay from a
 known state — which is what the embedded Storage node's RocksDB is chosen for
 and what Xmip Storage's operations ask of a database server
@@ -1511,8 +1509,10 @@ JSON Pointer, FHIRPath, EDI selectors, HL7 selectors, and stakeholder-defined
 technologies. A Message retains its applicable Content, Contract and Path
 technologies until Assignment or Transformation creates a new Message.
 
-**Path addresses materialized content.** It is the tool for a Transformation
-that has a document in hand.
+**A Path reads the content in the form its language parses**, once per
+Message however many paths read it: the whole document for XPath and
+JSONPath, only the segment an `edi` path cuts or the field an `hl7-v2` path
+cuts (ADR-0066, amendments 2026-11-14 and 2026-11-15).
 
 **A Path's prefixes are its configuration's.** A Path is a language, an
 expression and a `namespaces` table binding each prefix the expression uses
@@ -1522,15 +1522,21 @@ refused then (ADR-0066, amendment 2026-11-08).
 
 ### Content Selectors, promotion and demotion
 
-Promotion and demotion cannot use Path: a Path needs a document, and
-promotion runs against a Stream realized beside it only as far as its
-selectors reach (section 7). Xmip therefore has its own selector language
-for the two, evaluable without realizing the whole because every selector
-declares how far into the Stream it must reach. **Promote** extracts
-selected properties as far and as fast as needed, then stops; **demote** is
-its send-side counterpart, writing configured properties into the outgoing
-Stream. The language, its four segment kinds and three evaluation modes are
-`module/core/capability/promote/doc/content-selector.md`.
+Promotion and demotion use Path, in any path language: the standard Promote
+and Demote units each take a `language`, a path language or `context` for a
+value the context already holds, an `expression` and its `namespaces`
+(ADR-0066, amendments 2026-10-22 and 2026-11-28). **Promote** extracts
+selected properties into the Message Context; **demote** is its send-side
+counterpart, writing configured properties into the outgoing Stream.
+
+For a Stream read only as far as its selectors reach (section 7), Xmip has
+its own path language, the Content Selector, the `dot` path technology:
+every selector declares how far into the Stream it must reach, so a
+promotion extracts what it needs as far and as fast as needed, then stops.
+The language, its four segment kinds and three evaluation modes are
+`module/core/capability/promote/doc/content-selector.md`. No node runs a
+Promote or Demote step on a Port or Location yet
+([decided, not built](estate-map.md#artifact-steps)).
 
 ## 10. Send model
 
@@ -2541,7 +2547,7 @@ The identity vocabulary they share — mechanism, layer, class, assurance,
 purpose — therefore lives in `xmip-core` rather than with the Party that holds
 identities configured under it.
 
-This is not packaging tidiness. Proving a credential and knowing whose it is are
+This is not packaging tidiness. Proving an identity and knowing whose it is are
 different questions, and a gate able to see the answer to the second would
 eventually decide something with it. ADR-0019 clause 4 says the same in
 prose: **a Party is a shortcut to an Identity, not a permission.**
@@ -2555,9 +2561,11 @@ the first gate presents the certificate's subject as `mutual-tls`, and
 `mutual-tls` records the transport's proof; the Parties of `[[parties]]`
 resolve the verified value; the Location's `accept` closes the set —
 mechanisms and Parties — at authentication; and the `location` policy
-admits, at each Receive Location the node starts, what its `accept` takes.
-An authenticator that needs a credential store, and a policy that speaks
-for a Send Location, are not set up by configuration yet (open problem 33).
+admits, at each Receive Location the node starts, what its `accept` takes,
+and each Send Location it starts (ADR-0050 and ADR-0068, amendments
+2026-10-20). No authenticator that checks a presented secret against a store
+is set up by configuration yet, so a Location accepting a password-shaped
+mechanism is refused as the node starts (open problem 33).
 
 All access through Xmip follows this path. **Development uses permissive
 configuration; it does not bypass security.** A developer installation
@@ -2582,8 +2590,10 @@ authentication, authorization, Party and Endpoint configuration.
 
 A Location names the secret it presents, `secret = "<name>"`; the secret is
 kept in the Xmip Administration Database, sealed at rest, and never embedded in
-configuration, logs, retention or audit (ADR-0019, amendment 2026-10-29). Xmip supports ACME-compatible
-certificate provisioning and renewal
+configuration, logs, retention or audit (ADR-0019, amendment 2026-10-29).
+Xmip obtains and renews certificates over the Automatic Certificate
+Management Environment (ACME) protocol, from any ACME directory or the
+cluster's own authority
 ([built, not in the assembled service](estate-map.md#certificate-provisioning)). **All access results are audited without
 recording secret values.**
 
@@ -2843,7 +2853,7 @@ should happen and references the module capability needed to realize it. A
 Definition does not execute.
 
 An **Instance** is the runtime execution of a Definition, created when the
-kernel binds it to loaded module code satisfying the required contracts:
+runtime binds it to loaded module code satisfying the required contracts:
 
 ```text
 Definition + Module Instance + Validated Contracts + Runtime Context
@@ -3190,9 +3200,12 @@ timer is `Waiting` until it is due. `CompletedWithWarnings`, `Canceled`,
 
 ## 23. Conflicts resolved
 
-Four substantive disagreements existed between the four source documents and
-the accepted ADRs. Recording them because each was load-bearing, and because a
-merge that hides them is worse than four documents that disagree visibly.
+Four substantive disagreements existed between the four specifications this
+document replaced — `Xmip-Architecture-Specification-v1.0.md` (v1.0 below),
+its v1.1 and v1.2, and `Xmip-Architecture-Baseline-Current.md`
+(Baseline-Current) — and the accepted ADRs. Recording them because each was
+load-bearing, and because a merge that hides them is worse than four
+documents that disagree visibly.
 
 **1. Who creates the Message, and when a Journey begins.**
 v1.0 said every Stream reaching a Receive Location creates a Journey, Message
@@ -3207,10 +3220,8 @@ Xmip creates a Journey for every unauthenticated connection attempt, which is
 both a liability and a denial-of-service surface. Section 4 states the result.
 
 **2. Journey states — two different enums.**
-v1.0 named seven operational states. The root's `src/journey_model.rs`
-implemented six when this conflict was written; it merged into
-`xmip-core-journey` on 2026-08-27 (`doc/planning/allocation.toml`), which
-implements seven, and ADR-0013 clause 7 records the code.
+v1.0 named seven operational states; `xmip-core-journey` implements seven
+others, and ADR-0013 clause 7 records the code.
 
 *Resolved:* the code. The mapping, and the two that had no equivalent:
 
@@ -3225,11 +3236,9 @@ implements seven, and ADR-0013 clause 7 records the code.
 | Dismissed | `Dismissed` | added 2026-08-26; see below |
 | — | `Recovering` | a Retry in flight, which v1.0 could not express |
 
-`Dismissed` is the loss, and it is real: Dismiss is a command in section 13 with
-no state to land in, so a dismissed Journey is currently indistinguishable from
-one that simply Failed. Either `JourneyState` gains a `Dismissed` terminal
-variant, or dismissal is recorded outside the state as an audited disposition.
-**Not decided here — it needs a ruling and belongs in ADR-0013.**
+`Dismissed` was the loss: Dismiss is a command in section 13, and with no
+state to land in, a dismissed Journey could not be told from one that simply
+Failed.
 
 ***Resolved 2026-08-26: `JourneyState` gains a `Dismissed` terminal variant.***
 The ruling and its reasoning are in the ADR-0013 amendment; `is_terminal()` now
@@ -3340,16 +3349,20 @@ carrying more context than the one before. The recursion lives in the sequence
 of Publications, not inside any one of them, so *a Journey is a line, not a
 tree* still holds. What remains to be named is the link from a Publication to
 the one that caused it, which is the same identifier question as conflict 5.
+ADR-0013 clause 4b has since named it, a Journey's `previous_journey_id`,
+and ADR-0026 its `cause`; telling apart two identical publications within
+one Journey is still open.
 
-**9. Process outcome versus Journey state.** `Xmip.Process.Outcome` has six
-values, `JourneyState` has six, they share two names, and no document states
-the relationship.
+**9. Process outcome versus Journey state.** The Process outcome of section
+22 has six values, `JourneyState` seven, they share two names, and no
+document stated the relationship.
 
-*Open, deliberately.* The Process model reached this document only now, and a
-mapping invented at the same time as the model it maps would be a guess
-wearing a table. A Process is one step inside a Journey rather than the Journey
-itself, which argues for two vocabularies and an explicit mapping — but that is
-a ruling for ADR-0013, next to `Dismissed`, not a paragraph here.
+*Drafted 2026-10-22, for the owner.* The Process model has since been built
+far enough to map: a Process is one step inside a Journey rather than the
+Journey itself, so the two vocabularies stay distinct, and section 22,
+*Process outcome*, says which Journey state each built Process outcome
+leaves. The
+ruling is ADR-0013's, next to `Dismissed`, and is still awaited.
 
 **10. Whether SFTP belongs to the FTP family.** `handler-lineage.md` and
 `protocol-landscape.md` derived SFTP from FTP; `handler-taxonomy.md` said it

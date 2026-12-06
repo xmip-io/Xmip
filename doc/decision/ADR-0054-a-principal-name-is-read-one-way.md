@@ -10,8 +10,7 @@
 ## In brief
 
 - Theme: Identity and security
-- Subject: How a user principal name and a service principal name are read,
-  written and compared, whichever mechanism carried them
+- Subject: How a user principal name and a service principal name are read, written and compared, whichever mechanism carried them
 - Name: A principal name is read one way
 - Order: 8
 - Concepts: User principal name, UPN; service principal name, SPN; principal evidence

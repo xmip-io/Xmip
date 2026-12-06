@@ -136,10 +136,12 @@ Describe 'A declared crate that is no submodule yet' {
     }
 
     It 'is verified with the rest and refused before anything lands' {
+        # The refusal throws, so the run fails (test/Landing.Test.ps1 lands
+        # one): until 2026-12-06 it returned as a success.
         [string] $source = Get-Content -Raw -LiteralPath (
             Join-Path $script:Root 'Xmip/Publish-XmipChange.ps1')
         [int] $verify = $source.IndexOf('Test-XmipChangeTree @tree')
-        [int] $refuse = $source.IndexOf('Where-Object -Property New')
+        [int] $refuse = $source.IndexOf('Assert-XmipLandingVerified -RepositoryRoot')
         [int] $land = $source.LastIndexOf('Publish-XmipUnpushed -RepositoryRoot')
 
         $refuse | Should -BeGreaterThan $verify

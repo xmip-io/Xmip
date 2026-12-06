@@ -537,3 +537,46 @@ Tests Passed: 71, Failed: 6, Skipped: 0, Inconclusive: 0, NotRun: 0
 PS> Invoke-Pester -Path test/Publish-XmipChange.Test.ps1 -Output Detailed
 Tests Passed: 77, Failed: 0, Skipped: 0, Inconclusive: 0, NotRun: 0
 ```
+
+## Amendment, 2026-12-06: the landing commits what it verified
+
+The estate code review of 2026-12-06 read the landing at `d46a3577` and
+found that it verified one tree and committed another. It refused build
+output before its verification, some fourteen minutes, and then staged with
+`git add -A` at each commit and at the pin, so whatever the verification
+wrote, `dotnet test`'s `bin` and `obj` among it, and whatever was edited
+while it ran, was committed unverified: the 2026-11-19 incident again, by
+another door. A refusal after verification, a new module with no
+repository, returned as a success.
+
+1. **What is committed is what was verified.** Before it verifies,
+   `Publish-XmipChange` reads every repository of the estate: its head, and
+   every change `git add -A` would stage there, read in a copy of its index
+   so its own is not touched (`Get-XmipEstateState`). Once the tree has
+   verified, it reads them again and is REFUSED, naming each repository and
+   path, where anything differs (`Assert-XmipLandingVerified`). Build output
+   is asked after verification as well as before (amendment 2026-11-19).
+2. **Each commit checks again.** What a repository stages is compared with
+   what was verified there, head and every staged path, before it commits
+   (`Assert-XmipStagedVerified`), so a file written between the last read
+   and the commit is refused too. After a commit, what was verified there
+   is the new head.
+3. **A module commits its own files.** Its commit leaves out the gitlinks
+   of the modules it mounts; they move at the pin, where each move is
+   checked (ADR-0016, amendment 2026-12-06).
+4. **A refusal after verification fails the run.** Every refusal throws;
+   none returns as a success. A new module is still verified with the rest,
+   and then refused.
+5. **`-Pin` regenerates nothing.** It is the repair path and commits
+   gitlinks alone (ADR-0016, amendment 2026-12-06), so the map and the
+   decision index it would have regenerated are left for the next landing,
+   which commits them true of what it pinned. The amendment of 2026-10-13
+   holds for every landing that verifies or is run with `-NoVerify`.
+
+`test/Landing.Test.ps1` holds it on an estate of git repositories under the
+test's drive, each origin a bare repository beside it, nothing reaching a
+real remote: a change lands as it was verified and the root commits its
+gitlink alone; a file written while the tree verified is refused, named,
+with nothing pushed; build output the verification left is refused; a file
+changed after the landing read it is refused at the commit; and a new
+module fails the run once the tree has verified.

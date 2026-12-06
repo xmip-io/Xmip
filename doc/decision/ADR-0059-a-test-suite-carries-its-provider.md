@@ -16,12 +16,10 @@
 ## In brief
 
 - Theme: Operating Xmip
-- Subject: What a test suite is called, who may add one, what it means to
-  run one without naming tests, and how a filter selects among them
+- Subject: What a test suite is called, who may add one, what it means to run one without naming tests, and how a filter selects among them
 - Name: A test suite carries its provider
 - Order: 15
-- Concepts: qualified suite name; suite declaration; the whole suite;
-  wildcard on a filter
+- Concepts: qualified suite name; suite declaration; the whole suite; wildcard on a filter
 
 **A test suite is named `<Provider>.<Name>`, the same rule that names every
 module (ADR-0011): `Core.System` is the name, and it is what the estate

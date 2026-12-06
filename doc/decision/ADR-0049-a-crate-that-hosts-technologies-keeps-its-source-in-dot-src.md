@@ -9,8 +9,7 @@
 ## In brief
 
 - Theme: The shape of the estate
-- Subject: Where a Capability crate's own source lives once its directory
-  also holds the Technology repositories mounted under it
+- Subject: Where a Capability crate's own source lives once its directory also holds the Technology repositories mounted under it
 - Name: A crate that hosts technologies keeps its source in `.src`
 - Order: 12
 - Concepts: Host crate; `.src`; directory of many usages
@@ -21,6 +20,10 @@ repositories and, beside them, the crate that defines what a transport is.
 The crate's source steps aside as `.src`, so the listing reads as the
 technologies it mounts and the one directory that is not a technology says
 so by its name. A crate that hosts nothing keeps `src`.**
+
+*The transport directory is `module/core/capability/transport` since
+ADR-0016's mount rule of 2026-09-23, and it holds more transports than it
+did; the rule is unchanged.*
 
 ## Context
 

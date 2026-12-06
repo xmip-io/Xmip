@@ -39,7 +39,7 @@ The handler universe is expandable, but the baseline shall cover integration, bu
 
 ## Rule
 
-The historical handler repository rule below is superseded by the capability-specific repository prefixes in ADR-0005:
+The historical handler repository rule below is superseded by the capability-specific repository prefixes in ADR-0010 (numbered ADR-0005 when this was written):
 
 ```text
 xmip-handler-<technology-or-family>

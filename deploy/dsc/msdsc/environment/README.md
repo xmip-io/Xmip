@@ -1,12 +1,14 @@
 # An Xmip environment's machines, with Microsoft DSC v3
 
-A template for what runs inside an Xmip environment's machines once they
-are installed: the names of the cluster and its nodes on the DNS server, and
-on each node machine — Windows and AlmaLinux alike — its node. It is the
-part the Hyper-V template (`deploy/dsc/msdsc/hyperv`) leaves to the
-environment templates. Ansible's set is `deploy/dsc/ansible`, the same set
-in another technology; both cover Windows and Linux, and an environment
-uses one of the two, never a mix (ADR-0015, amendments 2026-10-09 and
+A template, in Microsoft Desired State Configuration (DSC) v3, for what runs
+inside an Xmip environment's machines once they are installed: the names of
+the cluster and its nodes on the Domain Name System (DNS) server, and on
+each node machine — Windows and AlmaLinux alike — its node. It is the part
+the hypervisors' templates (`deploy/dsc/msdsc/hyperv` and
+`deploy/dsc/msdsc/libvirt`) leave to it. Ansible's set is
+`deploy/dsc/ansible`, the same set in another technology; both cover
+Windows and Linux, and an environment uses one of the two, never a mix
+(architecture decision record ADR-0015, amendments 2026-10-09 and
 2026-10-21). The owner, 2026-10-21: *dotnet is cross platform, so is
 Blazor, MAUI and DSC. We keep Ansible and other tech for familiarity and
 support for the project.*
@@ -30,32 +32,17 @@ it. `Deploy-XmipEnvironment` gives the documents here
 their parameters from them; the layout and the accounts are
 `machine.dsc.yaml`'s own defaults.
 
-The System Tests' table puts each of the file's eleven nodes on a machine of
-its own, as the owner's node plan of 2026-11-22 lays them out, OP1 on the
-plan's operator machine (ADR-0028, amendment 2026-11-25), under Hyper-V or
-under KVM alike. Both Storage nodes the file lists, DS1 and DS2, run on
-machines of their own: neither serves until both answer (ADR-0056,
-amendment 2026-11-08).
-
-| Node | Roles | Machine | Operating system |
-| --- | --- | --- | --- |
-| RX1 | receiving | XMIP-RX1 | AlmaLinux 10 |
-| RX2 | receiving | XMIP-RX2 | Windows Server 2025 |
-| RX3 | receiving | XMIP-RX3 | AlmaLinux 10 |
-| EX1 | processing | XMIP-EX1 | Windows Server 2025 |
-| EX2 | executing | XMIP-EX2 | AlmaLinux 10 |
-| TX1 | sending | XMIP-TX1 | Windows Server 2025 |
-| TX2 | sending | XMIP-TX2 | AlmaLinux 10 |
-| TX3 | sending | XMIP-TX3 | Windows Server 2025 |
-| OP1 | operational, monitoring | XMIP-OP1 | Windows 11 |
-| DS1 | storage | XMIP-DS1 | AlmaLinux 10 |
-| DS2 | storage | XMIP-DS2 | Windows Server 2025 |
-
-Which machine runs which node, and its system, are the owner's node plan of
-2026-11-22 (ADR-0028 and ADR-0056, amendments of that date); a machine's
-name is `XMIP-<node>`, and its address is the network's, the nodes after
-the machines of their own and the far ends, in the file's order (ADR-0015,
-amendment 2026-11-25).
+The Reference Environment's table puts each of the file's nodes on a
+machine of its own, `XMIP-<node>`, as the owner's node plan of 2026-11-22
+lays them out, OP1 on the plan's operator machine (ADR-0028, amendments
+2026-11-22 and 2026-11-25), under Hyper-V or under the Kernel-based Virtual
+Machine (KVM) alike; each machine's system is the file's
+`[environment.machines]` entry, or its `[environment.machine]` default. Both
+Storage nodes the file lists, DS1 and DS2, run on machines of their own:
+neither serves until both answer (ADR-0056, amendment 2026-11-08). A
+machine's address is the network's, the nodes after the machines of their
+own and the far ends, in the file's order (ADR-0015, amendment
+2026-11-25).
 
 ## What each machine is given
 
@@ -77,8 +64,9 @@ Receive Location and Send Port the cluster's file designs is placed over the
 environment's nodes, round robin over those whose roles serve its stage,
 every Work Process on each node serving its stage, and work no node
 satisfies refused (ADR-0056, amendment 2026-11-13); each Receive Location
-listening over HTTP on its node, where the far ends that send push to it,
-and each Send Port bound over SFTP to the far end that receives of its
+listening over the Hypertext Transfer Protocol (HTTP) on its node, where
+the far ends that send push to it, and each Send Port bound over the Secure
+Shell (SSH) File Transfer Protocol (SFTP) to the far end that receives of its
 turn, in the order `[environment.far_ends] receivers` lists them, each a
 user of its own there (ADR-0028, amendment 2026-11-22). The nodes are the
 cluster file's, never written again. A node never slices and never
@@ -123,7 +111,7 @@ address `deployed.toml` gives it.
    Service step to restart (6). `node.xmip` is the node's alone to
    write (ADR-0031, amendment 2026-11-06, point 4): on Windows it inherits
    nothing, SYSTEM and the administrators hold it in full and the node's
-   account may modify it, the virtual account's SID computed as Windows
+   account may modify it, the virtual account's security identifier computed as Windows
    computes it, since the account exists only once the package registers the
    service; on AlmaLinux it is the account's, group root, mode 0640;
    `Xmip.Node/Slice` sets it (`NodeAccess.ps1`), and get and test report it.
@@ -138,7 +126,8 @@ address `deployed.toml` gives it.
    `tls/node.pem`, `tls/node.key` and `tls/anchors.pem`, as the file's
    `[operate]` names them, the key private; one placed while the node runs
    is left to its Service step to restart;
-4. the estate's package, the portable archive (the MSI once it is built) or
+4. the estate's package, the portable archive (the Windows Installer
+   package once it is built) or
    the `.rpm`, told the node, the cluster
    and the account, whose `xmip-service --install` lays the node out by the
    slice already there, gives the account what it reads and writes, and
@@ -163,11 +152,8 @@ address `deployed.toml` gives it.
    comes back a standby, and its primary stopped in order before it follows
    ready has no standby to hand over to; past `ready` seconds, 180 unless
    the document's parameter says, the set is refused in the node's words and
-   no next node is deployed. Until 2026-11-24 the slice restarted the node
-   and asked it before its certificates and package were placed, on the
-   program installed then, and a node whose slice and package both changed
-   was restarted twice. The Windows service is automatic, the systemd unit
-   enabled. DSC refuses a
+   no next node is deployed. The Windows service is automatic, the systemd
+   unit enabled. DSC refuses a
    document naming a resource its machine has none of, a condition
    notwithstanding, so the built-in `Microsoft.Windows/Service`, which DSC
    has on Windows alone, cannot be named in a document both families run
@@ -179,8 +165,9 @@ slices it or knows a port.
 ## The resources
 
 DSC v3 is a standalone command, and its resources are executables that
-speak JSON (checked 2026-11-21: 3.4.0-preview.3 the latest release, adopted as
-Xmip adopts previews; 3.3.0 the latest stable). The documents use a built-in
+speak JavaScript Object Notation (JSON); the release Xmip takes, a preview
+as Xmip adopts previews, is `prerequisite.toml`'s `[prerequisite.dsc]`. The
+documents use a built-in
 resource wherever one fits and an Xmip resource of this folder for the rest:
 PowerShell 7 scripts behind resource manifests, on Windows and AlmaLinux
 alike. The Windows PowerShell adapter is used nowhere here.
@@ -197,7 +184,7 @@ alike. The Windows PowerShell adapter is used nowhere here.
 | a far end's program, placed and registered as its service by its own `--install` | `Xmip.Node/Program` |
 | the names | `Xmip.Environment/Name` |
 | the Active Directory domain, its controller promoted and each other Windows machine joined | `Xmip.Environment/Domain` |
-| the network's way out, NAT on its gateway machine out of its uplink, which is kept out of the domain | `Xmip.Environment/Gateway` |
+| the network's way out, network address translation (NAT) on its gateway machine out of its uplink, which is kept out of the domain | `Xmip.Environment/Gateway` |
 | a document applied on another machine | `Xmip.Environment/Machine` |
 | every node started together | `Xmip.Environment/Started` |
 
@@ -208,7 +195,8 @@ a document on the machine it runs on, so `Xmip.Environment/Machine` copies
 this folder, a node's files and its parameters to the machine's staging
 folder and runs `dsc` there, elevated: over PowerShell Remoting to a
 Windows machine as its Administrator, PowerShell Direct where this host
-runs it on Hyper-V and WinRM otherwise, DSC brought to it as to an
+runs it on Hyper-V and Windows Remote Management (WinRM) otherwise, DSC
+brought to it as to an
 AlmaLinux one, the `pwsh` and `dsc` zips `prerequisite.toml`'s
 `[prerequisite.powershell.archive]` and `[prerequisite.dsc.archive]` name,
 found by that name in the image folder, each checked against its SHA-256 and unpacked
@@ -235,8 +223,8 @@ the certificate, the anchors and the authority's certificate `0644`.
 Ansible stages in a folder of its own. A
 machine that does not answer yet is answered absent, so a fresh host is
 tested too. The Windows machines' secret is read as every template reads
-it (`deploy/dsc/machine/MachineSecret.ps1`): encrypted, on Windows. Every document
-requires DSC `^3.4.0-preview.3`, the latest release, and each resource `^0.1`.
+it (`deploy/dsc/machine/MachineSecret.ps1`): encrypted, on Windows. Every
+document requires that release of DSC, and each resource `^0.1`.
 No document asks for elevation as a whole: each resource's manifest states
 `requireSecurityContext: elevated` on exactly the methods that need
 administrator rights — every method of `Xmip.Environment/Name`,
@@ -308,14 +296,15 @@ upgrade.
 template (`deploy/dsc/README.md`). A machine needs nothing more, Windows and
 AlmaLinux alike: DSC is brought to it, as above.
 
-Then, not elevated, in an Xmip PowerShell Console, the build the command
-takes the packages, the module libraries, the far ends' program and the
-slicer from (`deploy/package/README.md`: the portable archive on Windows,
-the `.rpm` on a Linux machine), and the images and the tool archives in the
-image folder (`deploy/dsc/README.md`, *Before the first run*):
+Then, not elevated, in an Xmip PowerShell Console at the root of the clone,
+the build the command takes the packages, the module libraries, the far
+ends' program and the slicer from (`deploy/package/README.md`: the portable
+archive on Windows, the `.rpm` on a Linux machine), and the images and the
+tool archives in the image folder (`deploy/dsc/README.md`, *Before the
+first run*):
 
 ```powershell
-Import-Module -Name D:\Repos\Xmip\Xmip\Xmip.psd1
+Import-Module -Name ./Xmip/Xmip.psd1
 Build-XmipService -Site personal-computer -CargoArgument '--release' -Package archive
 ```
 
@@ -366,17 +355,20 @@ and so is a cluster file that changed since it was deployed:
 
 ```powershell
 Start-XmipTest -Suite Core.System -VirtualMachine
-Start-XmipTest -Suite Core.Systems -VirtualMachine
 Get-XmipTestStatus
 Get-XmipTestResult -Test Carried
-Start-XmipOperationWeb -Snapshot D:\Repos\Xmip\.local-work\system-test\<cluster>-snapshot.xmip
+Get-XmipTestStatus | Start-XmipOperationWeb
 ```
+
+`Start-XmipTest -Suite Core.Systems -VirtualMachine` runs the Systems Tests
+the same way.
 
 Open <https://127.0.0.1:5087> in a Web Browser tab: the Monitor follows the
 real nodes as they receive, process and send.
 
 **What runs.** A node that declares no Storage role reaches DS1 over Xmip's
-mutual TLS on the Storage plane's port, 7443, presenting its own
+mutual Transport Layer Security (TLS) on the Storage plane's port, 7443,
+presenting its own
 `tls/node.pem`
 ([built, in the assembled service](../../../../doc/architecture/estate-map.md#storage-nodes));
 DS1's and DS2's `xmip-service --listening` says `7443/tcp storage`, so
@@ -391,14 +383,13 @@ it: each Receive Location's `delivery` says how many of the documents
 dropped there arrived whole where their route sends them and how long each
 took (ADR-0028, amendments 2026-11-11, 2026-11-22 and 2026-11-25). OP1, the
 file's operational and monitoring node, runs on XMIP-OP1 and is in the run,
-and no node is started on the host. The far end the System Tests served on
-the host for nodes on machines is deleted from the rig; on virtual
-machines the far ends are always the deployed ones.
+and no node is started on the host; on virtual machines the far ends are
+always the deployed ones.
 
 **What waits on the owner.** The Windows machines take the portable
-archive, `Build-XmipService -Package archive`, until the MSI is built: WiX
-7 builds it only once its license is accepted, the owner's decision
-(`deploy/package/README.md`).
+archive, `Build-XmipService -Site <name> -Package archive`, until the
+Windows Installer package is built: WiX 7 builds it only once its license
+is accepted, the owner's decision (`deploy/package/README.md`).
 
 ## How it is held
 

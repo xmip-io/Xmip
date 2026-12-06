@@ -146,7 +146,7 @@ function Start-XmipOperationWebHost {
         }
     }
 
-    Build-XmipOperationWeb -Root $layout.Root
+    Build-XmipOperationWeb -Root $layout.Root -Program $layout.Web
 
     $launch = @{
         FilePath         = $layout.Web

@@ -15,8 +15,7 @@
 - Subject: Health names a mood, not a color, and the worst does not roll up
 - Name: Health is a mood and does not propagate
 - Order: 12
-- Concepts: Health as a mood; Fine, Paused, Working, Stressed, Exhausted, Done;
-  Holding the rollup; a leaf's mood does not propagate
+- Concepts: Health as a mood; Fine, Paused, Working, Stressed, Exhausted, Done; Holding the rollup; a leaf's mood does not propagate
 
 **Health is a mood, not a color — it names what a human gets out of a thread,
 process, node or cluster (the resource under load, not the machine) and what to

@@ -12,8 +12,7 @@
 ## In brief
 
 - Theme: Operating Xmip
-- Subject: What a System Process Xmip owns is called, and what it says of
-  itself
+- Subject: What a System Process Xmip owns is called, and what it says of itself
 - Name: Every System Process Xmip owns says whose it is
 - Order: 13
 - Concepts: System Process names; xmip-; process declaration; purpose, test, runtime

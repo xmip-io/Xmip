@@ -1,8 +1,9 @@
 # Contributing to Xmip
 
 Xmip is a Rust, cross-platform Messaging & Integration Platform — the
-replacement for BizTalk, MuleSoft and their kind. On-premises first,
-cloud-installable. `doc/planning/market-position.md` opens with the position;
+replacement for BizTalk, MuleSoft and their kind. On-premises and offline
+first, and installable at a hosting provider.
+`doc/planning/market-position.md` opens with the position;
 `doc/terminology.md` is the vocabulary and its words are chosen, not casual.
 
 This document is how work is done in the estate, and it holds for whoever is
@@ -22,7 +23,8 @@ Requirements -> Architecture -> Implementation -> Verification
 
 The estate is governed by its own records, and they are current:
 
-- `doc/decision/README.md` — the ADR index. ADR-0011 names things, ADR-0012
+- `doc/decision/README.md` — the index of the architecture decision records
+  (ADRs). ADR-0011 names things, ADR-0012
   is the module boundary, ADR-0014 the operator surfaces, ADR-0019 identity,
   ADR-0025 module loading. Do not contradict an accepted record; propose a
   new one or an amendment, and let the owner decide.
@@ -38,8 +40,11 @@ The estate is governed by its own records, and they are current:
   follows: tooltips for explanation and underlying information, and the
   standard features the owner approved on 2026-11-28. Its gaps are open
   problems, each built to the rule.
-- `doc/planning/open-problems.md` — what is open and in what order. Problem
-  19 and the Suggested order section are the queue.
+- `doc/planning/open-problems.md` — the register: what is open, each problem
+  once, with its options and a recommendation. [`ROADMAP.md`](ROADMAP.md) —
+  the one order: dated rounds, each citing the register's problems, and the
+  queue: work is chosen from it, and a change that resolves a problem moves
+  it to the register's Resolved section and takes its line out of the order.
 - `doc/planning/allocation.toml` — the ledger of what moved where. Tested by
   `test/Allocation.Test.ps1`; keep it true when files move.
 
@@ -101,7 +106,8 @@ and it cost real work.
   command line is not: the owner, 2026-10-12, *the CLI has to be usable
   without .NET. If you are on an MCU or any kind of edge device, .NET might
   not be the way to go* — it is Rust, on the runtime's traits: across a
-  language boundary everything goes through the C ABI, and Rust to Rust
+  language boundary everything goes through the C application binary
+  interface (ABI), and Rust to Rust
   through traits (ADR-0014).
 - **Xmip uses its own toolchain — dogfooding as much as possible.** Where
   Xmip has an implementation of something, Xmip's own programs and tools use
@@ -126,11 +132,11 @@ and it cost real work.
   data.*
 - **While Xmip is designed, everything is the latest release.** Rust, .NET,
   PowerShell, every crate, package, module and tool: the latest release when
-  the work is done, a release candidate included — PowerShell 7.7.0-rc.x,
-  .NET 11 rc.x, Rust's latest — and every floor set to it the day it is
-  out. Until the first Linear release that includes previews: a preview
-  release and a preview or experimental feature of a language or runtime
-  are adopted, and reworked when they change (the owner, 2026-11-07:
+  the work is done, a release candidate included, and every floor set to it
+  the day it is out. Until the first Linear release, that includes
+  previews: a preview release and a preview or experimental feature of a
+  language or runtime are adopted, and reworked when they change (the
+  owner, 2026-11-07:
   *Xmip adopts previews until Xmip goes Linear, GA*). One exception: NuGet
   takes no package published less than 24 hours ago (ADR-0021, amendment
   2026-11-07). Whoever works here tells the
@@ -195,56 +201,46 @@ xgit -m 'short precise message'    # alias for Publish-XmipChange
 The estate is one Cargo workspace (ADR-0016, amendment 2026-11-20), and an
 estate crate depends on another by path, its working tree, through the
 root's `[workspace.dependencies]`: `x = { workspace = true }` (ADR-0005,
-amendment 2026-11-28). Before anything is pushed, the
-tool builds what its parts load — the runtime's library, the test module's —
-and then runs its independent parts side by side, each with its share of the
-machine: Rust, each changed crate tested and linted alone with its default
-features, leaves first, and tested with every feature it declares, every
-unchanged consumer linted at once in one workspace-wide `cargo clippy
---all-features`, and the root crate whenever a module lands; .NET, every
-changed or consuming project; Pester, the root's `test/` when the root
-changed. Before all of it, a landing that verifies moves the workspace's
-`Cargo.lock` to the latest release of every dependency (`cargo update`),
-so every check builds the lock it commits with the root, and the root's
-workflow builds that lock with `--locked`; a module keeps no lock, since it
-builds only in the workspace (ADR-0016, amendment 2026-12-02). Then each
-changed crate's timing program runs alone in the
-optimized `measured` build (ADR-0018, amendment 2026-11-20); the System Tests
-are never run. `README.md`, *Build, test, land*, lists the commands. The first
-failure stops the run with nothing pushed. Only then does it push what an
-interrupted run left committed, land each changed module, dependencies
-first, and the root last.
-Run `Start-XmipTest -Suite Core.Estate` before landing anything non-trivial, and
-land when `Get-XmipTestStatus` says OK; the suite is around two hundred tests
-and is the estate's memory of every past defect. It runs detached, so the
-prompt is yours meanwhile; `Get-XmipTestResult -Suite Core.Estate` says what
-failed. `Start-XmipTest -Suite Core.Internal -Test <module>` verifies the
-modules named as a landing verifies each, their format, lints and tests and
-their .NET projects, without landing anything, and names every crate or
-project and test that failed. Either runs on a Linux or macOS computer beside
-this one with `-ComputerName <name>`: what Git would hold of the estate is sent
-there as a difference, never what an ignore file excludes, and runs in a
-copy of its own, one run at a time, and `Get-XmipTestStatus`,
-`Get-XmipTestResult` and `Stop-XmipTest` take the same `-ComputerName`. The
-computer is `.local-work/test-computer/<name>.toml`, which says `host`,
-`user` and `key`, and may say `folder` and `slots`; it is this machine's and
-never in Git.
+amendment 2026-11-28). The landing verifies the whole tree before anything
+is pushed: Rust, .NET and Pester side by side, then each changed crate's
+timing program alone in the optimized `measured` build (ADR-0018,
+amendment 2026-11-20). Before that, a landing that verifies moves the
+workspace's `Cargo.lock` to the latest release of every dependency
+(`cargo update`); a module keeps no lock, since it builds only in the
+workspace (ADR-0016, amendment 2026-12-02). The first failure stops the run
+with nothing pushed. Only then does it push what an interrupted run left
+committed, land each changed module, dependencies first, and the root last.
+It never runs the System Tests. What each part runs, and every command, is
+in `README.md`, [*Build, test, land*](README.md#build-test-land).
 
-**The toolchain**, as of 2026-10-19 (ADR-0021, amendment 2026-10-19).
-PowerShell Core 7.7.0 or newer, with PSToml, powershell-yaml and posh-git, and Pester 6, each at its latest release.
-Rust builds with stable cargo, 1.100.0 (ADR-0021, amendment 2026-11-19), edition 2024; C# builds with the
-.NET 11 SDK, 11.0.100, generally available since 2026-11-10 (ADR-0014,
-amendment 2026-11-12), and every project targets net11.0, the PowerShell binary module
-included, which pwsh 7.7 hosts on .NET 11 (ADR-0014, amendment 2026-11-02). The event bindings build with Java 27, Python 3.15 and,
-for C and C++, the compiler Rust already requires (the MSVC build tools'
-`cl.exe` on Windows, `cc` and `c++` elsewhere; ADR-0065, amendment
-2026-11-09), the VS Code extension's shell with TypeScript 7's native compiler, and no
-Node.js outside its CI (ADR-0014, amendment 2026-10-22), and each of those is optional: every
-language but Rust is optional for Xmip itself (the owner, 2026-10-20), a
-binding whose tool is absent is said SKIPPED and fails nothing, and .NET
-and PowerShell are the operator surfaces' and the tooling's. `prerequisite.toml` has
-each. Spelling, in American English, is checked by whoever writes, the
-owner's own words quoted included, corrected where he misspelled (the
+Run `Start-XmipTest -Suite Core.Estate` and a System Tests roll before
+landing anything non-trivial, and land when `Get-XmipTestStatus` says OK;
+the estate suite is the estate's memory of every past defect. It runs
+detached, so the prompt is yours meanwhile; `Get-XmipTestResult -Suite
+Core.Estate` says what failed. `Start-XmipTest -Suite Core.Internal -Test
+<module>` verifies the modules named as a landing verifies each, without
+landing anything. Either runs on a Linux or macOS computer beside this one
+with `-ComputerName <name>`, as the same section of `README.md` says.
+
+**The toolchain** (ADR-0021, amendment 2026-10-19), each at its latest
+release, and `prerequisite.toml` has each with its floor. PowerShell 7.7.0
+or newer, Core edition, with PSToml, powershell-yaml, posh-git and
+Pester 6. Rust builds with stable cargo, 1.100.0 (ADR-0021, amendment
+2026-11-19), edition 2024. C# builds with the .NET 11 SDK, 11.0.100,
+generally available since 2026-11-10 (ADR-0014, amendment 2026-11-12), and
+every project targets net11.0, the PowerShell binary module included,
+which pwsh 7.7 hosts on .NET 11 (ADR-0014, amendment 2026-11-02). The event
+bindings build with Java 27, Python 3.15 and, for C and C++, the compiler
+Rust already requires (the Microsoft C++ (MSVC) build tools' `cl.exe` on
+Windows, `cc` and `c++` elsewhere; ADR-0065, amendment 2026-11-09); the
+VS Code extension's shell builds with TypeScript 7's native compiler, and
+Node.js runs nowhere but in its continuous integration (ADR-0014, amendment
+2026-10-22). Each of those is optional: every language but Rust is optional
+for Xmip itself (the owner, 2026-10-20), a binding whose tool is absent is
+said SKIPPED and fails nothing, and .NET and PowerShell are the operator
+surfaces' and the tooling's. Spelling, in American English, is checked by
+whoever writes, the owner's own words quoted included, corrected where he
+misspelled (the
 owner, 2026-11-02: *I think we can take away the _typos, I'll just let you
 do the spellchecking*).
 
@@ -299,7 +295,10 @@ git add -A; git commit -m "Pin core: ..."; git push origin main
 ```
 
 Two commits in two repositories, child first. Always. `xgit` does this for
-the whole estate in one step, and is what a session should normally use.
+the whole estate in one step, and is what a session should normally use: it
+pushes only `main`, moves a pin only forward, to a commit origin has, and
+gives every push `push.recurseSubmodules=check` itself, whatever the clone
+is configured with (ADR-0016, amendment 2026-12-06).
 
 **Estate commands**
 
@@ -329,8 +328,12 @@ A pull request should state:
 - verification performed;
 - known limitations or unverified runtime behavior.
 
-A branch or commit is not considered completed work until a pull request
-exists. A pull request is not project history until it is merged.
+A contribution from outside the estate is a pull request, and it is not
+project history until it is merged. Until the first Linear release, the
+estate's own work lands on `main` through `xgit` instead, verified before
+it reaches `main`; from that release on, every change is a pull request
+([release-model.md](doc/governance/release-model.md), *Current practice,
+and when it ends*).
 
 ## The working area
 
@@ -365,17 +368,14 @@ is what machinery, `.local-work/` is where.
 ## License
 
 Xmip is licensed under the GNU Affero General Public License, version 3 or
-later — all of it but the module boundary and the examples: what a
-developer's module links or compiles into itself, xmip-core-abi with
-`Xmip.Module` and the `dotnet new` templates in it, is Apache-2.0, and so is
-each example under `example/`, which a developer copies into a module, so
-the module stays its author's (ADR-0075 clause 6; ADR-0023, amendments
-2026-11-24 and 2026-11-28).
+later, all of it but the module boundary and the examples, which are
+Apache-2.0 so a developer's module stays its author's;
+[GOVERNANCE.md](GOVERNANCE.md#licensing) says which is which. A
+contribution is accepted under the license of the repository it goes to.
 
 That license grants the right to use, study, modify, redistribute and fork
 Xmip. This project does not restrict those rights and does not seek to.
-
-What the license asks in return is that modifications to Xmip itself remain
+What it asks in return is that modifications to Xmip itself remain
 available under the same terms, including when a modified version is offered
 to users over a network.
 

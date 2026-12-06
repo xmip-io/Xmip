@@ -10,8 +10,7 @@
 ## In brief
 
 - Theme: The shape of the estate
-- Subject: Where code two technologies both need lives, and where it never
-  does
+- Subject: Where code two technologies both need lives, and where it never does
 - Name: A technology shares through its capability
 - Order: 11
 - Concepts: Shared code; the capability crate; the carrier technology; the vendor crate; copied files; XML reader, the one; third-party backend, its one crate

@@ -61,22 +61,11 @@ a feeling: a Linear release is the first moment something exists that a change
 to Continuum can break, and review is worth paying for exactly when there is
 something to protect.
 
-**A second trigger may arrive first, and should be honored if it does.** Once
-the module repositories hold content and are mounted as submodules per
-ADR-0016, a change in `Xmip` can break a repository that a different working
-copy depends on. That is also something to protect, and it may happen before
-any Linear release exists.
-
-Until then, the discipline that replaces review is the one already in force:
-`cargo fmt`, `cargo clippy` (warnings denied) and `Start-XmipTest -Suite Core.Estate` before
-commit, and the architectural change permission recorded in
-`architectural-change-permission.md`.
-
-Formatting stopped depending on anyone remembering that on 2026-09-03:
-`Publish-XmipChange` runs `cargo fmt --check` per module and refuses to land one
-that fails. Twenty-five of thirty-eight crates were unformatted when that gate
-was written, all of them landed green. Clippy joined it on 2026-09-04, every
-warning an error, once the five crates that warned were clean.
+Until then, what replaces review is the landing and the architectural change
+permission (`architectural-change-permission.md`). `Publish-XmipChange` refuses
+to land a module that fails `cargo fmt --check`, clippy with every warning an
+error, or its tests, and `Start-XmipTest -Suite Core.Estate` runs before
+anything non-trivial lands (`CONTRIBUTING.md`, *How work lands*).
 
 ## Rules
 
@@ -87,7 +76,7 @@ warning an error, once the five crates that warned were clean.
 5. Linear must be reproducible. Continuum tracks channels under ADR-0021; a
    Linear release pins what it was built with and publishes those versions.
    A release that resolves `channel = "stable"` at build time is not
-   reproducible, and the two records disagreed about that until 2026-09-03.
+   reproducible.
 6. Documentation-first architecture decisions may enter Continuum before implementation.
 7. A Linear release must not redefine the architecture independently of Continuum.
 8. Until the first Linear release exists, commits may go directly to Continuum.
