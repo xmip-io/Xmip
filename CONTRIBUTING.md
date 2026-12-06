@@ -40,10 +40,11 @@ The estate is governed by its own records, and they are current:
   follows: tooltips for explanation and underlying information, and the
   standard features the owner approved on 2026-11-28. Its gaps are open
   problems, each built to the rule.
-- `doc/planning/open-problems.md` — what is open, each problem with its
-  options and a recommendation. [`ROADMAP.md`](ROADMAP.md) is the queue:
-  work is chosen from it, and a change that resolves a problem removes its
-  line there.
+- `doc/planning/open-problems.md` — the register: what is open, each problem
+  once, with its options and a recommendation. [`ROADMAP.md`](ROADMAP.md) —
+  the one order: dated rounds, each citing the register's problems, and the
+  queue: work is chosen from it, and a change that resolves a problem moves
+  it to the register's Resolved section and takes its line out of the order.
 - `doc/planning/allocation.toml` — the ledger of what moved where. Tested by
   `test/Allocation.Test.ps1`; keep it true when files move.
 

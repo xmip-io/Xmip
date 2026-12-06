@@ -266,7 +266,7 @@ applied to the GUI as it stands.
    Location, never only the transport and the contract beneath them. The
    System Tests drill stage → transport → contract because their scopes are
    built that way (ADR-0028); that is the System Tests' shape, not the
-   product's. A node run from configuration (Suggested order, item 1) has
+   product's. A node run from configuration (item 1 of the order of 2026-09-05, in `ROADMAP.md`) has
    Locations and Xmip Processes by name, and the views show those names.
 3. **The topology shows Xmip's own communication.** The page's statement
    that Xmip does not infer application relationships from sockets or health
@@ -350,8 +350,7 @@ exchanges under `[topology]` in the snapshot the web GUI reads
 (`test/system-test/src/topology.rs`), so the view is no longer empty over a
 roll. Recorded and queued, not built: the third view (1), the exact names
 (2), the topology over the native boundary (3), the configuration drill (4)
-and the prompt (5), as Suggested order item 3 in
-`doc/planning/open-problems.md`.
+and the prompt (5), as item 3 of the order of 2026-09-05, in `ROADMAP.md`.
 
 ## Amendment, 2026-09-15: the five figures join the prompt
 

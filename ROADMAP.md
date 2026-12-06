@@ -1,42 +1,85 @@
-# Xmip roadmap
+# Xmip Roadmap
 
-What Xmip builds next, in order. This file is the queue: work is chosen from
-it, and a change that resolves a problem takes its line out in the same
-commit. Every line names a problem in the register,
-[`doc/planning/open-problems.md`](doc/planning/open-problems.md), where its
-options and the recommendation are. Where Xmip stands today is in the
-README's [Current maturity](README.md#current-maturity).
+The one order of Xmip's work: what is done when, in dated rounds, each
+citing the open problems it closes. What each problem is lives once, in
+the register, `doc/planning/open-problems.md`; what is decided lives in its
+ADR; the work running now is each run's own, never a plan. The owner,
+2026-12-06: *Plan, road map, problems. Seems there are multiple sources of
+activities*; and, offered the register for what and this order for when,
+*Agreed*.
 
-The owner, 2026-12-05: *If we are going to keep it, it has to be updated*;
-*Not only updated, used*.
+A round names its problems by number. A problem done moves to the
+register's Resolved section and leaves this order in the same change: an
+order nobody retires entries from stops being an order.
 
-## How it is used
+## 1. The demo, 2026-12-18
 
-- **The phases are taken in order.** Within a phase, a round of work chooses
-  which problems it takes; the owner may name others.
-- **A change keeps it true.** A change that resolves a problem removes its
-  line here. One that records a problem a general availability (GA) release
-  needs adds it to its phase.
-- **A test holds it.** `test/OpenProblem.Test.ps1` fails when this file
-  names a problem that is resolved or not needed at GA, or leaves out one
-  that is.
-- **Everything else waits.** A problem the register marks *after GA* is not
-  listed here; a round takes those in the order it chooses once the phases
-  below are done.
+The owner, 2026-12-03: *we shall finish. But a demo has to work on the 18th
+of December. So let's say the 10th of December. So hold me back.*
 
-## To general availability
+- **Demo-ready on 2026-12-10.** The demo runs what the Core.Demo readiness
+  check runs (ADR-0028, amendment 2026-11-10): a roll of the Reference
+  Environment, cluster CRE, as processes; the web operations tool; the
+  Desktop operations app over the same snapshot; and the VS Code extension
+  with its language server. Core.Demo gates every landing from 2026-12-04.
+- **Until 2026-12-10** only the demo's path and the work already in flight
+  land; a new idea gets a round after the demo, and is told so in one line.
+- **The landing of 2026-12-10** brings what is built in work clones: the
+  Monitor's Topology laid out as the Reference Environment map; both
+  presentations at the estate's state; the speed round (328, 329 and 331,
+  and 85 narrowed to macOS); every process Xmip starts named and described
+  (ADR-0053); the Mac's failures (220, 221, 226, 273, 285); and the estate
+  code review of 2026-12-06 recorded as open problems, its three critical
+  findings and the landing tool's findings fixed.
+- **Main is frozen from 2026-12-15 to the demo** (agreed 2026-12-05): only
+  fixes on the demo's path land.
 
-Each problem below is one a BizTalk or MuleSoft user moving to Xmip needs at
-GA (the owner, 2026-12-03, marking every open problem by that measure).
+## 2. After the demo
 
-### One home each
+- **Every decision held by a problem.** The ADRs say a decision is not
+  built in 157 places; those worded *decided, not built* were checked on
+  2026-12-06 and given problems 430 to 440. The rest are checked the same
+  way: built, held by a problem, or given one.
+- **Speed's held part.** The AES-GCM nonce drawn without a system call for
+  each seal, built and held until after 2026-12-18 (330).
+- **The Floating Predictable Designers** (ADR-0064, amendments 2026-12-04
+  to 2026-12-06). First a module taking part by its library on the path,
+  and the language server caching the modules and asking them (217, 48;
+  ADR-0025, amendment 2026-12-06); then the canvas of `cluster.xmip` the
+  developer draws and drills into, its form asked of the owner first.
+- **What a buyer checks first**, the head of phase D below, recommended
+  2026-12-03: tracking and message search (19), XSLT maps (53), signed
+  setup packages with an SBOM (42, 280), and BizTalk migration (238). A
+  release set of about 20 transports, each complete with its security,
+  was recommended the same day and waits for the owner.
+
+## 3. To GA: what a BizTalk or MuleSoft user needs
+
+Moved here from the register's Suggested order on 2026-12-06.
+
+Rewritten 2026-12-03 (the owner, 2026-12-03: *For the rest do as you
+recommend*, to mark each open problem by what a BizTalk or MuleSoft user
+needs at GA). The problems marked **At GA:** required come first, in the
+phases of 2026-09-23 below; those marked after GA follow, in the order a
+round chooses; the one marked not needed, problem 20, an operator session's
+host process, waits for the owner to close it.
+
+The phases list every problem the register marks required, and only those,
+each as `- **N.** title`: `test/OpenProblem.Test.ps1` fails when a listed
+problem is resolved or after GA, or a required one is left out (the owner,
+2026-12-05: *If we are going to keep it, it has to be updated*; *Not only
+updated, used*).
+
+### B. One home each
 
 Everything Xmip says or does lives in one place, so a fix lands once.
 
 - **25.** One thing in several places: row v, the OpenTelemetry and
   Prometheus exporters linked into the service
+- **356.** Logins checked beside `net::login::Check`
+- **374.** The authorize modules read evidence each its own way
 
-### A node runs
+### C. A node runs
 
 A node carries a moving user's traffic as they expect: every wire secured,
 every module pluggable, and no Message lost or held when a node stops.
@@ -85,18 +128,68 @@ every module pluggable, and no Message lost or held when a node stops.
 - **317.** The pam and windows authenticate modules ask no host, so every
   logon is refused
 - **319.** No Location calls a Logic technology
-- **323.** A MySQL-family login under TLS once waited ten seconds for the far
-  end's handshake
-- **330.** No profile of a Message's processor time; its payload copied along
-  its path
-- **332.** A Message kept in its sequence asks Xmip Storage more than one side
-  by side
+- **323.** A MySQL-family login under TLS once waited ten seconds for the
+  far end's handshake
+- **330.** No profile of a Message's processor time; its payload copied
+  along its path
+- **332.** A Message kept in its sequence asks Xmip Storage more than one
+  side by side
 - **333.** A wake on the membership table costs nearly its millisecond
+- **338.** Items a receive leaves in place are received again at every poll
+- **339.** A PostgreSQL literal is safe only under
+  `standard_conforming_strings`
+- **340.** An IPv4 address carried in IPv6 escapes rules written for IPv4
+- **341.** Locks held across a read, a write or a wait on another thread
+- **342.** A node and its surfaces poll where a signal belongs
+- **344.** Memory or work taken on a sender's word before its bytes
+- **345.** Frames and lines gathered without a bound
+- **346.** Fragments put together without checking the Message is whole
+- **347.** A send counted delivered before the far end keeps it
+- **348.** A name or payload a sender chose reaches a protocol's commands
+- **349.** A receive's listing read in part, or a folder taken for a file
+- **350.** SMB, NFS and POP3 receive without a claim or a stability check
+- **351.** SMB and NFS are proven only against Xmip's own far ends
+- **355.** FTP and object store receives keep no file name
+- **357.** A pooled receive waits for most of its room, or for good
+- **359.** One MQTT client identifier shared by every connection
+- **360.** A panic on a number or byte a peer or a file chooses
+- **364.** A revocation asked with a certificate nobody checked
+- **365.** The ACME service's own certificate is never renewed
+- **366.** The ACME, CRL and Prometheus listeners serve one connection at a
+  time
+- **367.** A waiting transport's receive rests not at all after a failure
+- **368.** A Work Process flow's turn that never finishes
+- **369.** A token, password or key presented over a channel in the clear
+- **370.** A read-only SQL contract passes a statement that writes
+- **371.** A Cedar policy that errors is skipped on Allow
+- **375.** The cluster's own ACME and provisioning slip at their edges
+- **378.** net's HTTP reads a cut message as whole, keeps a closed
+  connection
+- **379.** SSH key exchange takes an all-zero X25519 shared secret
+- **380.** Work that grows with the square of its input
+- **381.** A secret quoted in an error, a record or a Debug form
+- **384.** The web host relays a browser's certificate unchecked for
+  revocation
+- **385.** A Message retried in its sequence can wait forever
+- **392.** A signed configuration's signature can be split anew
+- **393.** A configuration Xmip should refuse is taken
+- **395.** The web host's secure connection bridge ends on one bad
+  connection
+- **396.** An error dropped where it should be said
+- **397.** A file written whole without its directory synced
+- **400.** Pausing a paused scope saves its placeholder over the kept record
+- **402.** The SQL script archive loses or refuses what it kept
+- **403.** The archive's metadata does not escape its own separators
+- **431.** A node refuses a Location that names a contract, so nothing is
+  validated on receive
+- **434.** A Peppol Send Location finds an access point only in its own
+  directory
 
-### What a buyer checks
+### D. What a buyer checks
 
-What an evaluation looks for before Xmip is chosen: tracking, transformation,
-signing, packaging, a signed release, a manual and a way in from BizTalk.
+What an evaluation looks for before Xmip is chosen: tracking,
+transformation, signing, packaging, a signed release, a manual and a way in
+from BizTalk.
 
 - **19.** Tracking and message search
 - **21.** Packaging for surfaces with native libraries
@@ -118,13 +211,156 @@ signing, packaging, a signed release, a manual and a way in from BizTalk.
 - **325.** Nothing stands above a cluster
 - **326.** DSC creates no VMware machines
 - **327.** The Desktop's Monitor scrolls itself sideways while it settles
+- **376.** Conversions write what is not well-formed
+- **404.** The VS Code language server fails on ordinary input
+- **405.** VS Code's executable and library settings are not machine-scoped
+- **406.** OTLP exports a window's figure as a cumulative sum
+- **407.** The Audit page queries and verifies the whole file each
+  publication
+- **410.** Deploy leaves a node's key and a machine's answer readable
+- **411.** The firewall resource's test and set disagree
+- **412.** Deploy retries a failed install for good
+- **417.** A person's name in tracked files
+- **430.** A node refuses every Port and Location that attaches a
+  Preparation Step, Promotion, Demotion or Transformation
+- **432.** A reading names its artifact by stage word, not by kind and name
+- **433.** An operator's role is granted by name alone, never by a directory
+  group
 
-## Vision
+Phase D of 2026-09-23 named two things no problem recorded until
+2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
+SBOM with the signed release (problem 280).
+
+The phases' meaning, from 2026-09-23:
+
+Rewritten 2026-09-23, and corrected to what is built on 2026-11-10. The
+owner asked what Xmip needs against the competition; the answer, surveyed
+that day with sources, is in `market-position.md` section 8. It sorts into
+phases, and the phases are the order:
+
+```text
+B. One home each        problem 25's list; dead code deleted or wired
+C. A node runs          item 1 below: whether a surface may run a node
+                        (problem 20)
+D. What a buyer checks  transformation (XSLT first: BizTalk maps are XSLT);
+                        tracking and message search; EDI acknowledgements
+                        and Party agreements; sign, encrypt, compress
+                        (prepare); the OpenTelemetry exporter linked into
+                        the service; a signed release with an SBOM (the
+                        Cyber Resilience Act's reporting duties began
+                        2026-09-11); BizTalk artifact import
+```
+
+Phase D's transformation and prepare: a node runs none of their standard
+units (ADR-0066, amendment 2026-10-22), and CMS, JOSE and XSLT have no
+engine (problems 50 to 53).
+
+Phase D's BizTalk import has its home, `xmip-core-migrate`, mounted on
+2026-11-28 with no code (problem 238), and a visual mapper none in the
+surfaces; the owner decides each.
+
+Carried from the order of 2026-09-05, by its numbers, where cited: item
+1's question is problem 20; item 2 is problems 278 (its SSH cipher), 434
+and 435; item 3 is problem 433; items 4 and 5 are problem 19:
+
+```text
+1. Run a node for real                 a surface's `xmip_start_v1` validates
+                                       and plans a node and runs none
+                                       (`runtime::start`); whether a surface
+                                       may run one at all is problem 20
+2. Protocol implementations            a second SSH cipher suite
+                                       (`xmip-core-library-ssh` speaks
+                                       `aes256-ctr` alone), `tls-unique`
+                                       (ADR-0054: `tls-server-end-point` is
+                                       the only channel type built), and
+                                       peppol's SMP lookup
+3. The three views and the exact scope a role from a real directory: which
+                                       directory group means which role, the
+                                       callers Kerberos and Active Directory
+                                       prove, and the account behind an SSH
+                                       key (ADR-0014, Reach) (ADR-0009,
+                                       amendment 2026-10-06); the System Tests'
+                                       directory is the fake
+                                       `TesterDirectory`
+4. Tracking and message search         problem 19: finding a Message by a
+                                       promoted property, its laid-out
+                                       columns waiting on the owner
+5. Cluster coordination and placement  problem 19: the consolidation the
+                                       owner agreed on 2026-11-07, begun
+                                       2026-11-13 — the cluster crate is
+                                       Platform and its pure part built,
+                                       membership through Xmip Storage
+                                       built, persist on its Rotation, the
+                                       sync plane moved into it, configure
+                                       placing by it; left: [sync]
+6. Cross-compilation                   what runs where is
+                                       `doc/planning/compatibility.md`'s,
+                                       which the owner keeps
+7. Organization and second owner       problem 15, independent of all the above
+```
+
+## 4. After GA
+
+The problems the register marks after GA follow those marked required, in
+the order a round chooses. Problem 20, marked not needed, waits for the
+owner to close it.
+
+After GA, recorded 2026-12-03: 282, `Start-XmipTest` tests the estate of
+the folder it is started in; 283, Xmip's TLS offers one of the three hybrid
+groups, and nothing signs post-quantum; 284, a test computer's copy keeps
+the sender's modification times, so cargo builds stale. Recorded
+2026-12-04: 288, Xmip cannot act for the sender toward a Kerberos service;
+291, the SFTP far end answers a key query with a refusal. Recorded
+2026-12-05: 293, a file an SFTP or FTP send could not remove stays where no
+Receive Location of its node lists; 294, an SFTP or FTP Send Location cannot
+write in a folder of its own. Recorded 2026-12-06 from decisions no
+problem held: 435, a channel binding checked only as
+`tls-server-end-point`; 436, the MCP server says what Xmip holds, never how
+to talk to it; 437, nothing spawns an Xmip Host Subprocess; 438, a Send
+Port configures retry alone; 439, the web host runs on the operator's
+computer, never on the monitoring node; 440, a node serves no alive
+listener.
+
+Marked after GA on 2026-12-05: 84, two root service tests fail under heavy
+load. Recorded 2026-12-06 by the speed round: 334, what a node favors moves
+none of RocksDB's memory; 335, an idle node spends 3.5 ms of processor time
+a second; 336, RocksDB checksums in software on x86-64. By the stream round:
+337, a hand-over between several nodes on both its ends carries no measured
+traffic. By the estate code review of 2026-12-06: 343, the System Tests wait
+by polling for what they could be told; 352, ISO-TP keeps its own pace and
+takes a first frame of any length; 353, CoAP remembers its last 64 answers
+whatever their age; 354, a lease a receive holds is never extended; 358,
+LoRaWAN frame counters live in memory; 361, a claimed file whose turn could
+not be dropped is stranded; 362, a receive with no timeout blocks in accept
+on macOS; 363, transport details; 372, two processes creating the
+keychain's key at once lose a store; 373, a guard refused before its
+attempt strands the guards before it; 377, SOAP, gRPC and an exported Work
+Process read their answers short; 382, a distinguished name's text does not
+survive a round trip; 383, smaller foundation and library findings; 386, a
+stop that waits on a thread for good; 387, the act watch answers *asked*
+before its act; 388, memory that grows without a bound; 389, a hand-on past
+a missing Journey waits its lease unaudited; 390, tests that sleep for what
+they assert; 391, each write to a watched file queues one inotify event;
+394, a turn asked again after its answer was lost is refused; 398, a pause
+admitted at a scope is audited as Execute though declined; 399, code nothing
+calls; 401, Ctrl+C stops only `--follow`; 408, an audit record cut by its
+fallback sink is reported kept; 409, the System Tests' result shows a
+previous roll's verdicts as current; 413, a roll never sees its cluster's
+process end; 414, headroom counts the run's own nodes as others' load; 415,
+the System Tests' budgets pass a regression and fail a busy machine; 416, a
+gate that does not see what it guards; 418, nodes of the Topology's
+executing lane can stand on one another. By the workers the same day: 419,
+every audited command builds the operator module and the runtime library on
+a fresh clone; 420, from Git Bash, `Start-XmipTest -ComputerName` runs Git
+Bash's own tar and ssh; 421, `Get-XmipTestStatus -ComputerName` exits with
+code 7 and says nothing in a host that is not interactive.
+
+## 5. Vision
 
 A vision is a direction the owner has set that is larger than any one
 problem. It is designed in a decision record of its own before it is built,
-and the problems it brings join the phases above, or the register, as they
-are recorded.
+and the problems it brings join the register as they are recorded, and this
+order by their mark: section 3's phases, or section 4.
 
 ### Versioned, long-running Work Processes
 
@@ -270,7 +506,11 @@ great.*
 The cluster designer there is today, in VS Code (ADR-0064;
 [its README](module/core/operation/gui/vscode/README.md#the-cluster-designer)),
 is a form for each artifact kind over the cluster's one file; nothing draws
-the cluster. A node's Node capabilities are words today. Whoever runs a node names in
+the cluster yet. ADR-0064's amendment of 2026-12-06 decides the first
+drawing, the Floating Predictable Designers' canvas of `cluster.xmip`, which
+the developer draws and drills into whether a node exists or not, and
+section 2 takes it after the demo; this vision is what that canvas grows
+into. A node's Node capabilities are words today. Whoever runs a node names in
 `[nodes.<name>] capabilities` what its environment gives it, a firewall
 opening, software installed, `online` for a route off the machine, and
 placement matches them against what work `requires`
@@ -413,9 +653,3 @@ The design answers:
   is.
 - Who may see it, under which role, since a node's open ports and installed
   software are what an attacker looks for first.
-
-## After GA
-
-The register marks the rest *after GA*. One problem, 20, which host process
-an operator session is, is marked *not needed* and waits for the owner to
-close it.

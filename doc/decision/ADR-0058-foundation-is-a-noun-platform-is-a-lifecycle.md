@@ -755,7 +755,7 @@ assistant's, to be told to the owner.
   conformance, and a contract's `diagnostics`, its validation. No code
   reads another product's configuration; the BizTalk artifact import is
   migration's first candidate, open problem 238, which
-  [ROADMAP.md](../../ROADMAP.md) queues.
+  [ROADMAP.md](../../ROADMAP.md) queues in phase D.
 
 Built 2026-11-28, the assistant's: both mounts, their manifests and their
 documents, `architecture.toml`'s two entries, and repository-model.md's

@@ -287,26 +287,56 @@ loader kept that for a contract alone.
   a table a major and a minor apart refused naming both, with neither
   `declared` nor `advance` called.
 
-## Amendment, 2026-12-05: a module is included by path, C ABI, interface and enumeration, with no catalogue
+## Amendment, 2026-12-06: a module takes part by its library on the path, never by a list
 
-**Provenance.** Asked on 2026-11-27 for open problem 217 whether a
-contract's format is named by its word (`xml-schema`) or by its module's
-name, the owner answered the same day: *neither, the other way around: a
-module is included by path, C ABI, interface and enumeration; no catalogue
-at all: the surfaces ask the systems by Quest, as set up and sliced.* The
-ruling went unrecorded until the Markdown revision of 2026-12-05 found it.
+**Provenance.** The owner's, 2026-11-27, answering open problem 217's
+question (how the runtime's catalogue names a contract) by overruling it:
+*If a module, clear for any participation in Xmip, fulfills the C ABI, it
+should be included. A catalogue may be of assistance, but not the rule*;
+*I hope by path and C ABI, interface, enumeration*; *A catalogue would be
+like a report, but it really needs to be more of a quest. So drop the
+catalogue*; *If the systems are not set up, sliced correctly a catalogue
+means nothing*; *When the core, runtime, starts. It will have the
+references it needs. The catalogue business is just a bad design time
+solution*. The same evening: *a module is cleared if it implements the C
+ABI, Interfaces and Enumerations*; and of a module made outside Xmip, that
+it exposes *some C ABIs, Interfaces and Enumerations but they are
+different, other ones*. Compared
+with BizTalk, Camel and MuleSoft the same evening: *So MuleSoft is not the
+way. It is drill down and caching. If one places a new module in a
+relative place, I would not like to update a catalogue.* The ruling reached
+no record until 2026-12-06, when the Floating Predictable Designers'
+blockage was walked through (the owner: *Why not let the language server
+help out*; *Sort it*). What the designer makes of it is ADR-0064's
+amendment of this date.
 
-- **A module is included by path.** A node and a surface find what a path
-  holds by enumerating its modules, open each through the C ABI (ADR-0012),
-  and know it by the interface its table carries. Nothing lists the modules
-  beforehand, and nothing names one by a second word beside its own.
-- **There is no catalogue.** The amendment of 2026-09-28 has a node carry
-  each technology's settings declaration into a catalogue as it loads, and
-  ADR-0064 has the surfaces read it. A surface instead asks the systems
-  themselves, by Quest (ADR-0072), as they are set up and sliced.
-- **Not built.** The runtime still keeps its catalogue
-  (`runtime::catalogue::carry`), the operate library answers
-  `xmip_technology_catalogue_v1` from it (`operate::catalogue`). Deleting
-  the catalogue with every use, and enumerating a path's modules through
-  the C ABI in its place, is the work left, which open problem 217,
-  narrowed to it the same day, holds.
+- **A module takes part by fulfilling the C ABI.** A module library placed
+  on the path a node's configuration names, which implements the C ABI, its
+  interfaces and its enumerations, is included. Nothing registers it and no
+  list names it; a catalogue may assist, as a report of what was found, but
+  is never the rule.
+- **Cleared by what it implements.** Implementing the C ABI, interfaces and
+  enumerations clears a module; no signature check is part of clearing (the
+  owner's decision, 2026-11-27).
+- **Xmip's modules and those made outside it.** A module made outside
+  Xmip is cleared by C ABIs, interfaces and enumerations of its own kind,
+  which differ from those that clear Xmip's own modules. Its maker is no
+  Party, which is who sends to or receives from Xmip
+  (`doc/terminology.md`).
+- **The path, not the names.** The amendment of 2026-09-28's *a node loads
+  what its configuration names* becomes: the configuration names the path,
+  and the node enumerates the modules there through the C ABI, so that when
+  the runtime starts it has the references it needs.
+
+Decided, not built. Today a node opens each `[[modules]]` entry's library
+by its path (amendment 2026-11-21), every built-in technology is linked
+into the program its site's build chose (amendments 2026-09-28 and
+2026-10-01), and `xmip_module_probe_v1` opens one library by its path
+through the node's loader and answers what it declares (amendment
+2026-11-17). Not built: enumerating a path's libraries; a library answering
+what it provides beyond its descriptor, its name and settings among it
+(`xmip_module.h` section 12 answers a contract's `load`, `validate` and
+`implies` alone); the ABI that clears a module made outside Xmip; and
+whether the built-in technologies become libraries on the path or the
+program answers those it links through the same enumeration. Open problem
+217 holds them; built after the demo of 2026-12-18.

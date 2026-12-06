@@ -366,10 +366,11 @@ Xmip Application, a section of the cluster's one `cluster.xmip` (ADR-0064);
 Events are subscribed from any language (ADR-0065); the OpenTelemetry
 Protocol (OTLP) and Prometheus exporters are built, and `xmip-service`
 links neither yet (open problem 25). The Monitor view is the first operator
-screen. [`ROADMAP.md`](ROADMAP.md) is what is built next, in order, and
-[`doc/planning/open-problems.md`](doc/planning/open-problems.md) the
-register of what is open, each problem with its options and a
-recommendation.
+screen.
+[`doc/planning/open-problems.md`](doc/planning/open-problems.md) is the
+register of what is open, each problem once, with its options and a
+recommendation, and [`ROADMAP.md`](ROADMAP.md) the one order they are taken
+in, in dated rounds.
 
 *Note.* The designs Xmip departs from are named in the decision records where
 the departure was decided.
@@ -1273,8 +1274,8 @@ record; propose a new one or an amendment.
 | [`governance/rust-style.md`](doc/governance/rust-style.md), [`governance/powershell-style.md`](doc/governance/powershell-style.md) | style rules, enforced by the suite |
 | [`governance/ui-style.md`](doc/governance/ui-style.md) | what every surface with a user interface follows |
 | [`development/creating-transports-contracts-and-processes.md`](doc/development/creating-transports-contracts-and-processes.md) | adding a transport, a contract or a process |
-| [`ROADMAP.md`](ROADMAP.md) | what Xmip builds next, in order |
-| [`doc/planning/open-problems.md`](doc/planning/open-problems.md) | the register of open problems, each with its options and a recommendation |
+| [`doc/planning/open-problems.md`](doc/planning/open-problems.md) | the register: every open problem, once, with its options and a recommendation |
+| [`ROADMAP.md`](ROADMAP.md) | the one order: dated rounds citing the register |
 
 A document whose subject is one module lives with that module
 ([ADR-0020](doc/decision/ADR-0020-documentation-structure.md), clause 3), in

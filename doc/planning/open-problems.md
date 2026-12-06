@@ -3,6 +3,12 @@
 Options per problem, with a lean. Nothing here is decided. The order the
 problems are taken in is the queue, [`ROADMAP.md`](../../ROADMAP.md).
 
+This is the register: what each open problem is, once. The order they are
+taken in is `ROADMAP.md`'s, at the estate's root, and nowhere else (the
+owner, 2026-12-06, agreeing to the register for what and the roadmap for
+when). A decision recorded as decided and not built in an ADR is held by a
+problem here, so that nothing to be done lives only in a record of why.
+
 **A problem keeps its number for life.** The numbers are cited from outside
 this file — ADR-0024 cites 18, ADR-0014 cites 16, ADR-0002 and
 `allocation.toml` cite 19 — so renumbering would silently repoint a citation at
@@ -196,8 +202,8 @@ Three of its items are still open, and this register is where they belong:
   subscribers, an operator's acts, the forwarder and the Event link's
   conversation — `xmip-core-event` keeping what an Event is and running
   nothing (ADR-0058, ADR-0065 and ADR-0067, amendments 2026-11-13). Left:
-  `configure` placing through it, and `[sync]`, read by a node that then
-  joins the plane.
+  `[sync]`, read by a node that then joins the plane; `configure` places
+  its work through it since 2026-11-13 (`placed.rs`).
 - **A typed configuration loader.** The surfaces' library carries every
   transport's declaration and no contract's (problem 48), which is what
   remains. **The
@@ -462,6 +468,18 @@ escaping and nothing else.
 | t | Slow where it should not be | Xmip's own, the Rust: a brutal node's first round far past 10 s (the millisecond rule, CONTRIBUTING). The estate's tooling: the estate suite takes 11 minutes idle, `EstateMap.Test.ps1` 104 s idle and 1,170 s under load, `Dependency.Test.ps1` 104 s, `Start-XmipTest` 2.5 to 4.8 s to return, importing the module seconds (PSToml); `transport::socket::accept_tcp` with a timeout sleeps 2 ms between polls, adding up to 2 ms to every bounded accept (found 2026-09-26) | the Rust measured and fixed to the millisecond rule; the tooling made quick enough that a developer does not wait on it — the owner, 2026-09-26: *CLI, PowerShell and Web operation tools are built on .NET for the tooling and ease of development* |
 | u | Xmip's tools not using Xmip | the .NET surfaces use the platform's TLS (problem 29 step 6); the .NET side reads TOML with Tomlyn and the PowerShell module with PSToml, where `configure` and `codec` are Xmip's; the web host serves HTTP with Kestrel where `net::http` and `net::http2` are Xmip's | the owner, 2026-09-26: *Xmip shall use its own tool chain, dogfooding as much as possible* (CONTRIBUTING) — each moved onto Xmip's own implementation through the runtime's library, or its reason recorded. **TOML resolved 2026-11-17:** every TOML read or write .NET makes crosses `xmip_operate.h` section 27 to `configure::document`, the runtime's one reader, and Tomlyn is deleted (`TomlDocument`, `TomlConfigurationSource`; ADR-0052 and ADR-0031, amendments 2026-11-17); the estate's PowerShell reads and writes a configuration Xmip runs — a cluster's `cluster.xmip`, a node's document — the same way over the operator module (`Read-XmipConfiguration`). **PSToml stays, by decision** (the placement plan of 2026-11-13): for the estate's own files alone — its manifests (`architecture.toml`, `allocation.toml`, `prerequisite.toml`), its run and build records, its profiles, sites and deployment environments, through `Read-XmipToml` — since the tool that builds the runtime reads them and cannot need the runtime to. TLS and Kestrel remain open. |
 | v | Observation lags, or never arrives | what a node observes reaches the surfaces as a TOML publication written once per round, re-read and re-parsed; and in the runtime itself `start_published` (`runtime/src/start.rs`) publishes once, at start, while Receive, Work Process and Send never call `record_count` (outside tests it is called only in `ffi/operate.rs`'s fixtures) — so nothing a node does after it starts reaches an operator, a surface or an exporter (found 2026-09-26 building OTLP and Prometheus) | the owner, 2026-09-26: *everything — stream, message, receive, process, send, observe, event — has to be near, very near real time* (CONTRIBUTING) — every Receive, Work Process and Send outcome records its figure as it happens, the runtime publishes on change to the surfaces' change feed and to observe's exporters (`offer(Arc<Snapshot>)`, measured at a lock and a handle), and a file written per round becomes a record, not the channel |
+| w | A host and its port | split by hand in seven places beside `net::authority`, which reads an IPv6 literal in its brackets: `configure/src/cluster.rs`, lines 170 to 172, keeps the brackets on the host it compares with a node's name; `configure/src/storage.rs`, lines 155 to 166, refuses an IPv6 address out of brackets, and `configure/src/placed.rs`, lines 319 to 327, brackets one; `cluster/src/sync/upstream.rs`, lines 99 to 103, `persist/.src/storage/client/node.rs`, lines 50 to 58, `persist/.src/storage/standby/finding.rs`, lines 309 to 313, and `runtime/src/plane/line.rs`, lines 269 to 277, trim brackets they never check are closed (found 2026-12-06, the estate code review) | `net::authority::parse` and `host_of`, called by every one |
+| x | A body's length | `net::http::body` takes `Content-Length` as digits alone and refuses two that disagree (`net/src/http/body.rs`, lines 94 to 104); the JSON-RPC framing of the language server and `xmip mcp` (`net/src/rpc/content_length.rs`, lines 40 to 43), HTTP/2's check of a request (`net/src/http2/message.rs`, lines 115 and 116) and a signed request (`net/src/http/signing.rs`, lines 60 to 64) each parse it again by Rust's integer reading, which takes `+5`, and the framing keeps the last of two (found 2026-12-06, the estate code review) | one reading, `net::http::body`'s, which the others call |
+| y | Whether a database's refusal may pass on a second attempt | its SQLSTATE class read three times, each with a set of its own: `08` and `40` for MariaDB (`library/mariadb/src/client.rs`, line 324), `08`, `40`, `53` and `57` for PostgreSQL (`library/postgresql/src/client.rs`, line 169), `08`, `40` and `57` for DB2 (`transport/db2/src/sqlca.rs`, line 159) (found 2026-12-06, the estate code review) | one reading of SQLSTATE's classes in `xmip-core-library-sql` |
+| z | A table in a schema | `sql::Dialect::insert` quotes its table as one identifier (`library/sql/src/dialect.rs`, lines 156 to 162) where `quote_table` beside it quotes each segment (lines 107 to 116), so an INSERT into `sales.orders` names one table called `sales.orders` in the default schema (found 2026-12-06, the estate code review) | `insert` quoting its table by `quote_table` |
+| aa | A frame's header, or a clean close before it | five transports read its first byte with a bare `read` and fail on an interrupted one, beside `net::read::header`, which asks again: `cotp/src/tpkt.rs`, lines 42 to 52; `db2/src/wire.rs`, lines 237 to 246; `dnp3/src/link.rs`, lines 114 to 124; `ethernet-ip/src/encapsulation.rs`, lines 78 to 88; `iec-60870-5-104/src/apci.rs`, lines 77 to 90 (found 2026-12-06, the estate code review) | `net::read::header`, which each calls |
+| ab | How deep a document nests | `message::json`'s scan reads 512 levels (`message/json/src/scan.rs`, line 16), where `codec::depth::MAX_DEPTH`, the bound the estate holds its other nested structures to, is 64 (found 2026-12-06, the estate code review) | `codec::depth::within`, which the scan calls |
+| ac | An XML document's root namespace | `message::xml` reads it from the root's attributes itself (`message/xml/src/root.rs`, lines 46 to 67): the value as written, its entity and character references unread, and the last of two declarations winning, beside codec's namespace resolution (`codec/src/xml/namespaces.rs`) (found 2026-12-06, the estate code review) | codec's resolution, which the shape asks |
+| ad | A multipart body's boundary | `message::multipart` takes the `boundary` parameter as declared (`message/multipart/src/lib.rs`, line 52), beside `codec::mime::boundary_of`, which holds it to RFC 2046's 1 to 70 characters, the last not a space (found 2026-12-06, the estate code review) | `codec::mime::boundary_of` |
+| ae | A wide string for Windows | the runtime ends the path it asks a volume's room of with a NUL of its own (`runtime/src/ffi/room.rs`, line 17), so a path holding a NUL is read cut short and another directory's room is said, where `codec::wide::terminated` refuses it (found 2026-12-06, the estate code review) | `codec::wide::terminated` |
+| af | TOML in the VS Code language server | `vscode/.src/settings.rs` reads a node's file line by line itself (lines 156 to 246), its list of calls a copy of `configure::step::LISTS` (lines 136 to 145), so a literal string, an escaped quote or a comment after a value is read wrong; `vscode/.src/quickfix.rs`, line 134, takes a table for free-form settings because its name ends in `settings`, a meaning read from a name; and `vscode/.src/edit.rs`, lines 79 and 91, writes a TOML string as a JSON string, which leaves DEL unescaped where TOML forbids it (found 2026-12-06, the estate code review) | `configure::document`, the runtime's one TOML reader, and `codec::toml::quote`, through the runtime the server loads |
+| ag | A list's name as a person reads it | the language server makes a list's key a title by cutting its last `s` (`vscode/.src/model.rs`, `title_of`, lines 245 to 256), so `parties` reads *Partie*, and the webviews make a kind words by a rule of their own (`webview/dom.ts`, `words`, lines 65 to 71) (found 2026-12-06, the estate code review) | each list's and kind's name for a person said once, where it is declared, and asked by the server and the webviews |
+| ah | Where a problem in a file is | the language server reads a problem's line and column back out of the runtime's English, *line N* and *column M* (`vscode/.src/diagnostic.rs`, `position`, lines 78 to 92), and counts a line in characters (line 44) where the Language Server Protocol counts UTF-16 code units, so a reworded message loses its place and a line holding a character beyond U+FFFF is marked short (found 2026-12-06, the estate code review) | the runtime's validation answering each problem's place as data, in the protocol's units |
 
 **One concept, several copies, the same behavior.** Loopback rigs in 51
 transports over a parent that shares only the traits; `rabbitmq` rewriting
@@ -479,6 +497,43 @@ contracts; three models of a location; two predicate languages; two resilience
 models; two host-type rules and two module registries in the runtime; three
 transport traits for one concept, two of them with no implementation outside
 a test.
+
+Found 2026-12-06 by the estate code review, copies that behave alike
+today: a span in nanoseconds as a `u64` five times in the runtime
+(`held_work.rs`, line 127; `ledger/publication.rs`, line 218;
+`plane/line.rs`, line 236; `send_step/pass.rs`, line 326;
+`sequence/late.rs`, line 108) beside `xcore::clock::nanos`; Redpanda's
+send written again beside Kafka's over Kafka's own client
+(`redpanda/src/lib.rs`, lines 272 to 283; `kafka/src/lib.rs`, lines 325
+to 336); some 230 lines of the MySQL transport again in MariaDB's; a
+message cut into first and last parts three times (`lorawan`, `knx`,
+`hart`); one reader shared among Locations twice (`lorawan`'s
+`gateways.rs`, `wireless-m-bus`'s `heard.rs`) and in part a third time
+(`serial`'s `shared_port.rs`); what was received left in place four
+times under three names, one of them of the opposite sense
+(`delete_after_fetch` in imap, `delete_after_retrieve` in pop3 and nfs,
+`leave_files` in smb); a datagram decoded, and its Location failed on
+one it cannot read, four times (problem 60); TLS's handshake driven
+three times (`tls/src/alpn.rs`, line 40; `suite.rs`, line 147;
+`peer.rs`, line 87); whether a role may operate or configure in C#
+(`Xmip.Surface/Role.cs`, lines 32 to 46) beside the runtime's
+`Role::may_operate` (`runtime/src/plane/role.rs`, line 90), a language
+boundary being no reason for a second copy; the routes' and the
+cluster's edits, their edges' geometry and BPMN's kinds in the VS Code
+webviews' TypeScript (`webview/routes.ts`, lines 136 to 145 and 202 to
+219; `designer.ts`, lines 133 to 264; `process.ts`, lines 70 to 75 and
+343) beside the language server's Rust (`vscode/.src/edit.rs`,
+operate's `design/view_edit.rs`), the GUI's curves
+(`TopologyGraph.Curve.cs`) and process-bpmn's own (`diagram.rs`); the
+SQL script archive's columns and receipts
+(`archive/sql/src/statement.rs`, lines 22 and 23; `lib.rs`, lines 48 to
+75) beside `archive::sql::COLUMNS` and `archive::directory`;
+`rusqlite`'s version in three manifests; a media type cut from its
+parameters in 16 contracts beside `codec::mime::media_type`; a TOML
+string quoted three times in `configure` by the `toml` crate
+(`signed.rs`, lines 67 and 160; `placed.rs`, line 362) beside
+`codec::toml::quote`; and a sync link's tap given back twice
+(`cluster/src/sync/serving.rs`, lines 253 and 259).
 
 **Done 2026-09-24, phase B's first wave.** `xmip-core-library-codec` holds the one hex, base64 and base64url, SHA-1, parameterised CRC, byte cursor and writer, varint with zig-zag, civil calendar, character reader, TOML string and SQL delimiter, and every copy is gone (transport's cursor, hex and CRC among them). `xmip-core-transport-aws` and `xmip-core-transport-azure` exist and hold SigV4, the Query API, JSON 1.1, SAS and Shared Key; http holds HTTP (ADR-0044, amendment 2026-09-24). `rabbitmq` rides the one AMQP 0-9-1 in `amqp`; the three SQL row archives are one `archive::sql::SqlArchive<D>`. Identity reads Kerberos, NTLM type 3, JOSE keys, the clock and window, and the names crossing the gates each in one place, and the 2026-09-22 `ber`/`der` shims are gone (ADR-0050, amendment 2026-09-24). Found by it and fixed: hex took a sign, AS2's base64 a `=` anywhere, SAML and asn1 30 February, the MariaDB and PostgreSQL far ends a doubled delimiter as an end, and jwt, oidc and oauth2 a token at its `exp`.
 
@@ -1749,10 +1804,11 @@ vendor crates aws and azure, and the 20 contracts have the feature, each
 declaration in `src/declaration.rs`. Step 3 built the same day: the
 gathering crate `xmip-core-declaration`, linked by xmip-core-operate's node
 build, gathers every transport, so the language server, the desktop and
-`xmip validate` suggest and check every transport's settings. Open: the
-contracts, found by enumerating a path's modules with no catalogue
-(problem 217, narrowed 2026-12-05), and whether the other capabilities'
-technologies carry a declaration to the surfaces at all.
+`xmip validate` suggest and check every transport's settings. The
+gathering list is overruled as the way (ADR-0025 and ADR-0064, amendments
+2026-12-06): a module takes part by its library on the path, and the
+surfaces ask the modules, which problem 217 holds, the contracts and the
+other capabilities' technologies with it.
 
 ## 50. Validation and the path languages hold a Stream whole
 
@@ -2062,6 +2118,22 @@ owner's ruling; each is a gap in a built transport.
 - **To check:** the clause numbers cited for DNP3, Zigbee, LoRaWAN, J1939
   and BACnet.
 
+Found 2026-12-06 by the estate code review: a datagram a receive cannot
+read stops its Location. The syslog, SNMP, mDNS and SSDP Receive
+Locations decode each datagram as it arrives and fail the receive on one
+that is not theirs (`syslog/src/lib.rs`, lines 162 to 168 and 216 to
+217; `snmp/src/lib.rs`, line 190; `mdns/src/lib.rs`, line 185;
+`ssdp/src/lib.rs`, line 146), a protocol error saying again will not
+mend, so the runtime stops the Location (`runtime/src/receiving.rs`,
+lines 210 to 212): one BSD syslog line (RFC 3164), one SNMPv1 trap or
+one stray packet on the port, and nothing more is received. A TCP
+receive turns such a peer away at its own connection
+(`transport::serving`); a datagram is wanted the same way, once, in the
+capability: refused, audited, and the Location reading on. And an OPC
+UA Receive Location stops on a value read with any status but Good
+(`opc-ua/src/lib.rs`, lines 199 to 201), where Uncertain, or a Bad its
+device clears, is what a server says while a sensor recovers.
+
 ## 61. No test holds an FTPS data connection to resuming its login's session
 
 **At GA:** after GA. FTPS data connections already resume their login's TLS
@@ -2231,6 +2303,24 @@ reach the C exports, never a binding's marshalling. To build: an export,
 or the System Tests' test node, that serves a node in a test's process, so
 the drain, call back and latency tests return in every binding.
 
+Found 2026-12-06 by the estate code review: the untested marshalling
+holds two faults that end the process. Every binding frees the policy
+it handed before as it hands the next (`xmip_event.hpp`,
+`authorize_by`, lines 305 to 312; Java's `Library.authorizeBy`, lines
+134 to 157; Python's `authorize_by`, lines 306 to 326, which lets the
+old one go before the hub holds the new; .NET's
+`RuntimeEvents.AuthorizeBy`, lines 108 to 134), while the hub hands a
+subscribe in flight the policies it read before the change and asks
+them holding no lock (`cluster/src/delivery/gate.rs`, `Gate::policies`,
+lines 28 to 31): a subscribe beside a change of policy calls into freed
+memory. And C++'s listen trampoline catches nothing (`xmip_event.hpp`,
+`trampoline`, lines 395 to 397), so a callback that throws unwinds into
+the runtime's thread and the process aborts, against the boundary's
+rule that nothing unwinds across it (specification, section 6), where
+the policy's trampoline beside it catches everything. Needed with the
+tests: a policy freed only once no subscribe can still ask it, and every
+trampoline catching what its callback throws.
+
 ## 67. A node hands its process's hub no policy, and an act names its own actor
 
 **At GA:** after GA. The process's hub admits nobody until it is handed a
@@ -2247,6 +2337,22 @@ one that allows all). And `xmip_event_subscription_act_v1` audits the
 build: a serving node hands the process's hub its configured policy, which
 `xmip_event_authorize_v1` cannot replace while it serves, and an act's
 actor is the proven caller (`plane::caller::local_of`), never an argument.
+
+Found 2026-12-06 by the estate code review, more acts that take their
+actor from the caller. The table `xmip_operate_v1` hands out carries
+`pause` and `resume` (`operate/src/ffi/table.rs`, lines 33 and 34, 173
+to 225), which pause and resume a scope by a `who` the caller passes and
+ask no role (ADR-0009, ADR-0014); no surface calls them, so the path is
+dead and ungated. .NET's binding of `xmip_event_subscription_act_v1`
+(`RuntimeEventSubscriptions.Act`, line 73) is called by tests alone. And
+`--who` (`cli/src/invocation.rs`, lines 188 to 193; `run.rs`, line 39)
+and PowerShell's `-Who` (`SecretCommands.cs`, lines 87 to 93, and five
+other cmdlet files) say they name who acts as the node's audit records
+it, where a node reached over its listener acts as, and audits, the
+caller its listener proved (`runtime/src/plane/served.rs`, lines 340
+and 351 to 384), and reads no name an act carries. Needed besides: the
+table's `pause` and `resume` deleted, or gated as every act at a node's
+door is; and `--who` and `-Who` deleted, with their help.
 
 ## 68. A receive riding on HTTP terminates no TLS
 
@@ -2534,6 +2640,15 @@ other parts to exhaust Windows's ports (*Only one usage of each socket
 address*, os error 10048). It now runs for the runner, `#[ignore]` as the
 brutal sizes are, and `Start-XmipTest -Stress Harsh` drives the same sizes;
 what it waits on and why it exhausts ports are still open.
+
+Found 2026-12-06 by the estate code review, another that waits:
+`external::running::tests::a_far_end_slow_to_start_is_taken_once_it_says_it_is_ready`
+sleeps 5.1 seconds, the bound a sender is given to answer and 100 ms
+more, before its far end says it is ready
+(`test/core/system-test/src/external/running.rs`, lines 207 to 220;
+`ANSWER`, `external.rs`, line 49). Needed for it: the bound handed to
+the wait, so the test sets one of a millisecond and its far end says it
+is ready after two.
 
 ## 90. On Linux the System Tests' roll ends as it starts, saying nothing
 
@@ -2905,6 +3020,23 @@ first standby handed every write its successor. With three or more Storage
 nodes another standby can ask for the same epoch at the same moment;
 neither is then promoted, and the cluster waits for the former primary to
 return, as it did before the switchover.
+
+Found 2026-12-06 by the estate code review, and not traced to its end:
+the race can also promote the wrong standby. A primary stopping in order
+answers that it is no primary from the moment it stops
+(`persist/.src/storage/standby/served.rs`, line 36), so a standby not
+named, finding no primary, may be promoted: the one promoted is the one
+holding most of the latest epoch, the first listed of equals
+(`finding.rs`, `promotes`, lines 162 to 180), and the check that it is
+unrivalled before it is promoted reads epochs and primaries, never the
+writes each holds (`unrivalled`, lines 109 to 134). A standby not named,
+listed first and holding as many writes as the successor when it looks,
+is promoted; the writes the stopping primary acknowledged while it
+drained went to the named successor alone, and are lost when the
+successor and the former primary are copied whole from the one
+promoted. Needed beside the race's end: a standby not named never
+promoted while a primary stopping in order hands over, and the writes
+each holds compared again before a promotion.
 
 ## 124. On Windows a Storage node's console stop takes seconds
 
@@ -3447,7 +3579,7 @@ transports, nine of the twenty contracts — and stops with an error on
 http. No gate builds the documentation that way. Needed: a crate's root
 documentation whole in either build, and a gate that builds it.
 
-## 217. The runtime still keeps a catalogue, and no surface enumerates a path's modules
+## 217. A technology takes part by a list, not by its library on the path
 
 **At GA:** after GA. The editors cannot list the contracts a Validate step may
 name, so an author types `xml-schema` or `csv` by hand meanwhile.
@@ -3459,25 +3591,29 @@ schemes alone, so no surface can offer a step's `format`; and no process
 carries a contract at all — a node's start carries transports only, since
 it refuses a Location naming a contract (arrival validation is decided,
 not built), so a Location's contract settings are held to no
-declaration. Needed: whether `Carried` takes the name or `format` names
-the module, and the gathering crate's `CONTRACTS` carried as
-`Capability::Contract`.
+declaration.
 
-*Narrowed 2026-12-05 (ADR-0025, amendment 2026-12-05; the owner,
-2026-11-27: "neither, the other way around: a module is included by path,
-C ABI, interface and enumeration; no catalogue at all: the surfaces ask the
-systems by Quest, as set up and sliced").* The question is answered:
-neither `Carried` nor `format` changes, since there is no catalogue to
-carry a contract in. A node and a surface find what a path holds by
-enumerating its modules, open each through the C ABI and know it by the
-interface its table carries, and a surface asks the systems themselves by
-Quest (ADR-0072). Not built, and what is left: the runtime still keeps its
-catalogue (`runtime::catalogue::carry`), the operate library answers
-`xmip_technology_catalogue_v1` from it (`operate::catalogue`), and no
-surface enumerates a path's modules through the C ABI in its place.
-Needed: the catalogue deleted with every use, and a path's modules
-enumerated in its place, a contract among them, with a test that a surface
-lists a module a path holds and a node's configuration names nowhere.
+The question asked then, how the catalogue carries a contract, the owner
+overruled on 2026-11-27, recorded 2026-12-06 (ADR-0025 and ADR-0064,
+amendments 2026-12-06): no list is the rule; a module takes part by its
+library on the path fulfilling the C ABI, its interfaces and its
+enumerations, and the VS Code designer caches the module libraries and
+the language server asks them. Needed, after the demo of 2026-12-18:
+
+1. Enumerating a path's module libraries, through the runtime's loader
+   (`xmip_module_probe_v1` opens one by its path today).
+2. The C ABI answering what a module provides beyond its descriptor: its
+   name and settings, its recognition of a sample and its fit, and reading
+   a sample (`xmip_module.h` section 12 answers a contract's `load`,
+   `validate` and `implies` alone).
+3. Whether the built-in technologies, linked into the program today,
+   become libraries on the path, or the program answers those it links
+   through the same enumeration: the owner's.
+4. `xmip-lsp` caching the path's libraries when the designer starts and
+   asking them, and the gathering crate's list and the catalogue replaced,
+   not kept beside it (ADR-0064, amendment 2026-11-26, decisions 15 to 17).
+5. The C ABIs, interfaces and enumerations that clear a module made
+   outside Xmip, which differ from those that clear Xmip's own.
 
 ## 218. Wireless M-Bus is proven on no receiver stick
 
@@ -3809,6 +3945,28 @@ Go back as an optional prerequisite; and the owner's word on whether that
 is the estate's work, since an external module handles its own compilation
 (ADR-0042, amendment 2026-11-05).
 
+Found 2026-12-06 by the estate code review: unbuilt, each of the four
+holds faults a host would meet. The Python shim starts the interpreter
+and never gives up its lock
+(`example/contract-python/shim/xmip_python_shim.c`, line 56, no
+`PyEval_SaveThread`), so a validation on any thread but the one that
+started it waits for good at `PyGILState_Ensure` (lines 161 and 187),
+where its README says a host may validate on any thread. The Java shim
+deletes no local reference `call_string` makes, the class and the
+answer (`example/contract-java/shim/xmip_java_shim.c`, lines 168 to
+184), detaches no thread it attached (line 159), leaves the JVM's
+exception pending after a failed `NewByteArray` (line 218) and uses
+`NewStringUTF`'s answer unchecked (line 221). The C++ example lets
+`std::bad_alloc` out of `load`, which builds its string outside any
+`try` (`example/contract-c_cpp/src/contract.cpp`, lines 80 and 81), and
+out of `validate`'s handler of it, which builds a string again (lines 97
+and 98), against the boundary's rule that nothing unwinds across it
+(specification, section 6). The Go example narrows a `size_t` to
+`C.int` (`example/contract-go/contract.go`, lines 36 and 40), so a
+Stream of 2 GiB or more panics in the exported function. And none asks
+its host whether it was `cancelled`. The build and test this problem
+needs find each, and each is fixed with them.
+
 ## 237. The xrust engine reads XML with a parser of its own
 
 **At GA:** after GA. Which XML reader the XSLT engine parses with is the
@@ -3825,6 +3983,19 @@ technology's own backend would admit the second reader the gate exists to
 keep out, so it was not added. Needed, with problem 53: `xrust`'s tree
 filled from codec's reader, or the owner's word that an XSLT engine reads
 XML its own way as the XPath engine evaluates its own model.
+
+Found 2026-12-06 by the estate code review: the second reader also
+expands what a document declares. `xrust`'s parser, which reads every
+stylesheet the engine compiles and every document it transforms
+(`transform/xrust/src/lib.rs`, `document`, lines 131 to 145, called at
+line 103), expands the entities a document type declares and bounds only
+how deeply they nest, at eight, never what they expand to: a few hundred
+bytes of nested entities expand to gigabytes in the node's memory, where
+codec's tree refuses a document type declaration. Nothing links the
+engine yet (`unit/src/stylesheet.rs`, line 15, `ENGINES` empty), so no
+node meets it; `xrust`'s tree filled from codec's reader ends it, and
+the owner's other choice must bound what entities expand to before a
+node links the engine.
 
 ## 238. Diagnosis and migration have their homes and no code
 
@@ -3844,7 +4015,7 @@ another product's configuration. Migration mounts as a Capability, where
 ADR-0058 had it, though no Message waits for it, the test that clause 4
 asks first. Needed: the owner's word on whether observe's advice is
 diagnosis, the first piece of each (BizTalk's bindings read into an Xmip
-Application, in the roadmap's *What a buyer checks*, for migration), and
+Application, in `ROADMAP.md`'s phase D, for migration), and
 migration's domain.
 
 Narrowed 2026-12-03: ADR-0076, proposed, makes the capacity advice
@@ -4175,6 +4346,18 @@ counts the host hands its listener — a web host has no `[tuning]`, so
 `xmip_operate.h` section 21's listen and `Xmip.Abi` take them, with
 defaults — and the handshake bounded in all over the recording
 `tls::possession::handshaken` makes of it, which reads the socket itself.
+
+Found 2026-12-06 by the estate code review: a TCP Receive Location that
+terminates TLS bounds its handshake read by read too. Its guard lets
+each read of the handshake wait `HANDSHAKE`, five seconds
+(`transport/.src/guard.rs`, line 43; `Guard::answer`, lines 92 to 113),
+and drives `tls::peer::answered`, not `tls::bounded`, which bounds a
+handshake in all; and the Location answers each connection's handshake
+on its receive's own thread (`tcp/src/lib.rs`, lines 130 and 139 to
+150), so one client sending a byte every four seconds holds the
+Location, and nothing else arrives through it, for as long as it keeps
+on. Needed besides: the guard's handshake through `tls::bounded`, and
+off the thread that receives.
 
 ## 255. A probe does not judge a table that disagrees with its descriptor
 
@@ -4670,6 +4853,20 @@ orders them. Whether partitions are shared by Kafka's group protocol or by
 Xmip's own claims, with problem 60's offsets in Xmip Storage, is the
 owner's.
 
+Found 2026-12-06 by the estate code review: a fetch also fails on what a
+broker sends as it should. A Fetch asks for at most 1 MiB
+(`kafka/src/client.rs`, lines 241 and 248), and a broker may cut the
+last batch of its answer at that size, which a client is to leave for
+its next fetch; Xmip reads the cut batch as one that breaks off and
+fails the receive for good (`kafka/src/records.rs`, `decode_batches`,
+line 127), so once more than 1 MiB waits past the Location's offset it
+stops. And a batch's attributes are skipped unread (line 138): a
+transaction's control batch is handed up as Messages, and an aborted
+transaction's records with it. Needed besides: a cut last batch left for
+the next fetch; a batch's attributes read, a control batch skipped and
+an aborted transaction's records left out, as a consumer reading what
+was committed does.
+
 ## 278. Which transports protect their wire and present who they are
 
 **At GA:** required. A user moving to Xmip meets far ends that demand what
@@ -4998,6 +5195,16 @@ workstation, target name and channel binding (problem 292). PostgreSQL's MD5 and
 SCRAM logins are not built, and Oracle has no real O5LOGON: a real listener
 refuses it.
 
+Found 2026-12-06 by the estate code review: the archives that reach a
+database server are in the clear too, beyond this table's transports.
+The MariaDB archive connects with no TLS (`archive/mariadb/src/lib.rs`,
+line 82, `guard: None`); the PostgreSQL archive sends its password in
+the clear (`archive/postgresql/src/lib.rs`, lines 43 to 48) and the SQL
+Server archive its login obscured (`archive/mssql/src/lib.rs`, lines 45
+to 47), each over a wire nothing protects; so what a node archives,
+Messages whole, crosses the network as it is. What an archive presents
+is problem 286's; its wire needs the client guard option A places once.
+
 ## 279. EDI is validated, and neither acknowledged nor agreed per Party
 
 **At GA:** required. A BizTalk user's agreements send 997, 999, TA1 and CONTRL
@@ -5308,6 +5515,17 @@ hash where there is one, set by the transport as it frames the presentation;
 which holds a response to both (ADR-0054); and whether the workstation is
 the node's host name or a setting again is the owner's.
 
+Found 2026-12-06 by the estate code review: a user name Windows
+uppercases otherwise fails the logon. The response key uppercases the
+user by Rust's full Unicode mapping (`library/ntlm/src/response.rs`,
+`response_key`, line 49), which writes `ß` as `SS` and changes the
+name's length, where Windows uppercases each UTF-16 unit by itself and
+leaves `ß` as it is; so a Party whose user name holds such a letter
+answers with another NTLMv2 response than a Windows server computes and
+is refused, while Xmip's own gate, reading the same library, agrees with
+it. Needed besides: the user uppercased one unit for one as Windows
+does, with a test of a name holding `ß`.
+
 ## 293. A file an SFTP or FTP send could not remove stays where no Receive Location of its node lists
 
 **At GA:** after GA. Only a send whose connection broke between its write and
@@ -5466,6 +5684,14 @@ whatever partition the Location names (`kafka/src/client.rs`, `metadata`,
 Location's partition, and ask again when a broker says it no longer leads
 it, with a test over a far end of two brokers.
 
+Found 2026-12-06 by the estate code review: Redpanda's send is a copy
+of Kafka's and does the same, producing on a connection to the broker
+its address names (`redpanda/src/lib.rs`, `produce`, lines 272 to 283),
+and its receive connects by the same lookup. A Redpanda broker being
+drained hands its leadership away (the crate's account, lines 12 to
+14), so on a cluster of Redpanda brokers a send fails while its broker
+drains, even where that broker led the partition before.
+
 ## 306. A WebSocket message its client sends in fragments arrives as several Streams
 
 **At GA:** required. A MuleSoft WebSocket connector hands on one message
@@ -5481,6 +5707,13 @@ with FIN set. Needed: the frames of one message read as one Stream, and a
 continuation with no first frame refused, with a test of a message in three
 fragments.
 
+Found 2026-12-06 by the estate code review: a frame is also taken
+whether or not it is masked (`websocket/src/frame.rs`, `read`, lines 144
+to 172), where RFC 6455 section 5.1 has a server close the connection on
+a client's unmasked frame, and a client on a server's masked one.
+Needed besides: the mask required of what a client sends and refused in
+what a server sends, each with a test.
+
 ## 307. An SNS Receive Location takes a delivery nobody signed
 
 **At GA:** required. Amazon SNS signs every delivery so that its endpoint
@@ -5493,6 +5726,16 @@ the certificate its `SigningCertURL` names, and the endpoint checks nothing:
 the estate does not carry yet* (`aws-sns/src/subscription.rs`). Needed: the
 signature verified against the certificate SNS names, and a delivery that
 fails it refused at authentication, with a test of a forged one.
+
+Found 2026-12-06 by the estate code review: a confirmation is worse than
+unsigned. A `POST` shaped as a subscription confirmation makes the node
+fetch the `SubscribeURL` it carries, whatever host the URL names
+(`aws-sns/src/lib.rs`, `carried`, lines 231 to 236; `client.rs`,
+`confirm`, lines 108 to 113), so anyone reaching the endpoint has the
+node send a `GET` to any address it can reach: an internal service, or
+a cloud's instance metadata at 169.254.169.254. Needed besides: a
+confirmation verified as a notification is, and its `SubscribeURL` held
+to the SNS endpoint of the topic's own region before it is fetched.
 
 ## 308. The oracle transport reaches no real Oracle Database
 
@@ -6111,6 +6354,2454 @@ wrote it, so each hand-over between two nodes is measured as a pair, and
 `relate::carried` to take that count where it is drawn.
 
 Size: medium, a day or two.
+
+## 338. Items a receive leaves in place are received again at every poll
+
+**At GA:** required. A BizTalk POP3 or file adapter set to leave what it
+read remembers it read it; an Xmip Location set so hands the same mail,
+file or row to its Subscriptions again at every poll, for good.
+
+Found 2026-12-06 by the estate code review: a Location told to leave what
+it accepted consumes nothing and remembers nothing it accepted, since
+only a refusal is remembered (`transport::Refused`), and that in the node
+process alone. IMAP with `delete_after_fetch = false` fetches with
+`BODY.PEEK[]`, which leaves a message unseen, and its next
+`UID SEARCH UNDELETED` finds it again
+(`module/core/capability/transport/imap/src/connection.rs`, lines 77 to
+79; `imap/src/client.rs`, line 100). NFS and POP3 with
+`delete_after_retrieve = false` and SMB with `leave_files`
+(`nfs/src/connection.rs`, lines 65 to 78; `pop3/src/maildrop.rs`, lines
+97 to 99; `smb/src/connection.rs`, lines 64 to 67) list the same file or
+message again, unchanged. A SQL Receive Location with no `accept`
+statement consumes nothing from its first poll
+(`module/core/capability/transport/.src/sql/accept.rs`, lines 56 to 58),
+and its setting's meaning says only that the query decides. The setting
+has three names in two senses across four technologies.
+
+Needed: an item accepted and left remembered as a refused one is, by its
+name and stamp, written once in the transport capability and kept where a
+restart and another node find it, in Xmip Storage; one setting, one name,
+one sense; and a SQL Receive Location with no `accept` refused unless its
+configuration says its query consumes what it reads.
+
+Size: medium, two days.
+
+## 339. A PostgreSQL literal is safe only under `standard_conforming_strings`
+
+**At GA:** required. A PostgreSQL server run with
+`standard_conforming_strings` off, as older applications still ask, lets
+a backslash in a value end Xmip's literal: a row's text or an archived
+item's identifier becomes SQL the server runs.
+
+Found 2026-12-06 by the estate code review: Xmip writes a PostgreSQL text
+literal by doubling its quotes and leaving backslashes as they are
+(`module/core/library/sql/src/postgresql.rs`, lines 1 to 6 and 28 to 40),
+which is right only while the setting is on. The server reports the
+setting at login and the client keeps it
+(`module/core/library/postgresql/src/client.rs`, lines 80 and 81,
+`parameter` at line 95), but nothing reads it: the PostgreSQL transport
+speaks the one fixed dialect
+(`module/core/capability/transport/postgresql/src/lib.rs`, lines 89 to
+91) and answers no `session_dialect`, which MariaDB and MySQL answer from
+`NO_BACKSLASH_ESCAPES` (`transport/.src/sql/wire.rs`, line 81;
+`mariadb/src/lib.rs`, line 173), and the PostgreSQL archive speaks it too
+(`module/core/operation/archive/postgresql/src/lib.rs`, line 40, through
+`archive/.src/sql.rs`, lines 73 and 142 to 152). With the setting off, a
+value `x\'); DROP TABLE inbox; --` is written `'x\''); …'`: the backslash
+escapes the first quote, the second ends the literal, and what follows
+runs. Bytes in the `bytea` hex form, `'\x…'`, are read as an escape there
+and stored corrupted.
+
+Needed: the dialect chosen from the setting the session reported, as
+MariaDB's is from its mode, once in `xmip-core-library-sql`, or a session
+with the setting off refused at login; and a test against a server with
+it off.
+
+Size: small, half a day.
+
+## 340. An IPv4 address carried in IPv6 escapes rules written for IPv4
+
+**At GA:** required. A Location listening on both families sees an IPv4
+caller as `::ffff:10.1.2.3`, so a rule denying `10.0.0.0/8` or a trusted
+proxy named by its IPv4 address never matches it: the network rules an
+administrator moving from BizTalk or MuleSoft writes in IPv4 are passed
+over without a word.
+
+Found 2026-12-06 by the estate code review: `Network::contains` answers
+false for an address of the other family
+(`module/core/library/net/src/network.rs`, lines 51 to 76), a test holds
+it so (line 104), and `net::address::parse` keeps the mapped form. So the
+transport authorization's network rules
+(`module/core/capability/authorize/transport/src/lib.rs`, lines 112 to
+117) and the ip identifier's trusted proxies
+(`module/core/capability/identify/ip/src/lib.rs`, lines 87 to 91) miss a
+mapped caller on a dual-stack `[::]` listener. And the rule reads the
+address by the mechanism's name: the identity's value where the mechanism
+is named `"ip"`, else its `peer.address` evidence
+(`authorize/transport/src/lib.rs`, lines 128 to 142). An identity proved
+by mutual TLS or a JWT that carries no such evidence makes a network rule
+not apply at all, so a rule denying a network admits it.
+
+Needed: an IPv4-mapped address compared as the IPv4 address it carries,
+once in `net`; every identity a transport admits carrying its peer
+address as evidence, read for what it is, never by a mechanism's name;
+and a rule naming a network that cannot read an address refusing rather
+than passing.
+
+Size: small to medium, a day.
+
+## 341. Locks held across a read, a write or a wait on another thread
+
+**At GA:** required. A slow far end, a Storage read or an audit write
+holds a lock others need: a far end down at a Message's last retry stalls
+every receive's hand-on, one slow node holds every surface's reading, and
+a node's stop can wait on it.
+
+Found 2026-12-06 by the estate code review:
+
+- The send step writes a failed Message's audit record, settled and
+  written to its sink at once, while it holds the step's state lock
+  (`module/platform/runtime/src/send_step/dispatch.rs`, lines 287 to 303,
+  `failed` at lines 331 to 335;
+  `module/core/operation/audit/src/keeper.rs`).
+  Every hand-on, the dispatcher, the claims' renewal and `holds()` wait on
+  that lock meanwhile; the branches for a lost and an untried Message let
+  it go first, these two do not.
+- A shared Stream read keeps its source's lock while it reads the next
+  chunk from Xmip Storage (`runtime/src/stream_share/one_read.rs`, lines
+  144 and 169), and a departure joining a read holds the list of reads
+  while it takes each source's lock in turn
+  (`runtime/src/stream_share.rs`, lines 161 to 186), so a join waits out
+  another read's Storage round trip.
+- Pausing or resuming a Subscription writes its standing to Xmip Storage
+  under the pickup's state lock (`runtime/src/pickup.rs`, lines 257 to
+  293).
+- Operate's publication listener holds its reading lock across the
+  network fetch of a node's publication
+  (`module/core/operation/operate/src/surface/listener.rs`, lines 168 to
+  180).
+- The sync plane removes a member that left while it holds the upstreams'
+  lock, and the removal joins the link's thread
+  (`module/platform/cluster/src/sync/plane.rs`, lines 190 to 199;
+  `sync/upstream.rs`, lines 145 to 152): a link whose handshake dribbles
+  bytes blocks `members()`, `follow()` and the stop for each read's bound.
+- TLS's duplex holds the session's lock while it writes to the socket
+  (`module/core/library/tls/src/duplex.rs`, lines 157 to 167 and 195 to
+  205), so a peer that stops reading keeps this side's reader from
+  decrypting what already arrived; the sync plane and the secure listener
+  read and write through it.
+
+Needed: each lock let go before the I/O or the wait and taken again after,
+as the lost and untried branches already do; what is written under it
+prepared under it and written after; and a test of each that a slow far
+end stalls nothing else.
+
+Size: medium, two to three days.
+
+## 342. A node and its surfaces poll where a signal belongs
+
+**At GA:** required. Each poll stands in for a wake: an operator closing a
+view waits up to some 300 ms, a node's stop and its listeners' ends wait
+out a sleep, and part of what an idle node spends (problem 335) is these.
+
+Found 2026-12-06 by the estate code review:
+
+- Four joins sleep 200 µs at a time until a thread `is_finished`, bounded
+  at a second: `module/platform/runtime/src/plane/monitoring.rs`, lines
+  137 to 140; `plane/workers.rs`, lines 111 to 114; `plane/remote.rs`,
+  lines 377 to 384; `plane/listener/accepting.rs`, line 71.
+- Every operate connection reads with a 50 ms timeout to see its listener
+  stop (`runtime/src/plane/call.rs`, line 15, `WATCH`; `plane/served.rs`,
+  lines 79 and 107; `plane/line.rs`, lines 169 and 259); problem 100
+  records the same watch for a standby Storage node alone.
+- The held work's loop looks every 50 ms whether the node stops
+  (`runtime/src/held_work.rs`, lines 37 and 46 to 48), which problem 335
+  records with its cost.
+- Closing a surface waits on its follow: the .NET `HeldSurface` waits on
+  the runtime in turns of 200 ms
+  (`module/core/operation/operate/dotnet/Xmip.Surface/HeldSurface.cs`,
+  lines 26 and 258), section 28.2 of the operate header exports no wake
+  for it, and `SurfaceNode` spins until that call returns before it frees
+  the surface (`dotnet/Xmip.Operate/SurfaceNode.cs`, lines 311 to 323). On
+  the Rust side the follow sleeps 100 ms between looks
+  (`operate/src/surface/listener/follow.rs`, lines 22 and 34) and the
+  snapshot watch waits in turns of 100 ms
+  (`src/surface/snapshot_watch.rs`, lines 17 and 93). Disposing a listener
+  when a GUI circuit ends or a view changes blocks up to some 300 ms.
+- A snapshot that cannot be read notifies itself again every 25 ms for as
+  long as it cannot (`snapshot_watch.rs`, lines 20 and 60 to 66).
+- The Prometheus endpoint accepts on a loop of its own, sleeping 10 ms
+  after a failed accept, and is woken to close by a connection of its own
+  bounded at a second
+  (`module/core/operation/observe/prometheus/src/scrape.rs`, lines 96 to
+  119 and 130 to 141), beside `net::accepting`, which the other listeners
+  use.
+- The SDK's simulators: a serial bus's `receive(timeout)` answers `None`
+  at once when nothing is queued, whatever the timeout, so its caller
+  polls (`sdk/src/serial.rs`, lines 167 to 187); a broadcast node's
+  `receive` sleeps 1 ms between looks (`sdk/src/broadcast.rs`, lines 28
+  and 130 to 139).
+
+Needed: each wait woken by what it waits for — a join by the thread's own
+end, a listener's stop by shutting its sockets as problem 100 proposes for
+the standby, a surface's close by a wake in section 28 of the operate
+header, the endpoint through `net::accepting`, the simulators by a
+condition variable — each timed by a test held to the millisecond rule.
+
+Size: medium, two to three days.
+
+## 343. The System Tests wait by polling for what they could be told
+
+**At GA:** after GA. A moving user runs neither the System Tests nor their
+roll; what the polling costs is the estate's time and a brutal roll's
+evidence, never a node's behavior.
+
+Found 2026-12-06 by the estate code review: a roll's node looks for the
+stop file between rounds (`test/core/system-test/src/bin/node.rs`, lines
+182 to 189), and the cluster process the same (`src/bin/cluster.rs`,
+lines 167 to 194). A stop waits for its nodes in 25 ms sleeps, 5 s for a
+cluster's nodes and 10 s for the cluster process, then kills
+(`src/cluster.rs`, lines 279 to 291; `src/cluster/spawned.rs`, lines 134
+to 147). A round waits for every node to publish anew in 25 ms sleeps for
+up to 2 s (`src/cluster.rs`, lines 195 to 207; `cluster/spawned.rs`,
+lines 107 to 117), and a child's exit is asked every 100 ms
+(`src/served.rs`, lines 189 to 200). In a brutal roll a slow node is
+killed before it writes its audit record of the stop, and every round in
+which nothing changed costs 2 s.
+
+Needed: a node told to stop through what it already reads, its console
+input or a signal, and a publication waited on through the directory
+watch the operate surfaces use, never a sleep.
+
+Size: small to medium, a day.
+
+## 344. Memory or work taken on a sender's word before its bytes
+
+**At GA:** required. A few bytes from a client, a received file or a
+server Xmip logs into make a node hold gigabytes or a thread spin for an
+hour, where BizTalk's and MuleSoft's adapters bound what they take.
+
+Found 2026-12-06 by the estate code review:
+
+- An HTTP chunked body grows its buffer to the size line's claim before a
+  byte of the chunk arrives (`module/core/library/net/src/http/body.rs`,
+  lines 137 to 140): a size line claiming 64 MiB and some fifty bytes
+  cost 64 MiB of zeroed memory a connection. `net::read::exact`
+  (`net/src/read.rs`, lines 151 to 174) reads as the bytes arrive and is
+  unused beside it; the syslog octet count was moved onto it in this
+  landing.
+- The `rpgp` Preparation Step decompresses an OpenPGP message with no
+  ceiling and no ratio
+  (`module/core/capability/prepare/rpgp/src/lib.rs`, lines 157 to 161),
+  though the prepare capability holds every other decompression to both
+  (`prepare/.src/limit.rs`): a compressed kilobyte inflates to what memory
+  allows.
+- An Avro object container's block count is the sender's and is walked as
+  given (`module/core/capability/contract/avro/src/container.rs`, lines
+  114 to 128): under a `"null"` schema each datum is zero bytes, so a
+  count of `i64::MAX` holds the validating thread for good; `start + size`
+  is added unchecked beside it (line 120).
+- A SCRAM client hashes its password with whatever iteration count the
+  server names above the floor, up to `u32::MAX`
+  (`module/core/capability/authenticate/scram/src/client.rs`, lines 96 to
+  105): a hostile or mistaken server pins a send's thread for about an
+  hour.
+
+Needed: each count bounded before it is trusted: the chunk read through
+`read::exact`, the OpenPGP output through the prepare capability's limit,
+the container's count by the bytes left, the iteration count by a ceiling
+the Location may raise; and a test of each hostile input.
+
+Size: small to medium, a day.
+
+## 345. Frames and lines gathered without a bound
+
+**At GA:** required. A peer that never sends a message's last segment,
+its delimiter or the end of a listing has a node gather what it sends
+until memory runs out: one misbehaving device or server takes a node down.
+
+Found 2026-12-06 by the estate code review: a multi-frame message is
+appended to for the whole turn with no `ceiling::within`: a DNP3 fragment
+(`module/core/capability/transport/dnp3/src/outstation.rs`, line 95), a
+COTP message (`cotp/src/connection.rs`, line 238), a DICOM command
+(`dicom/src/data_set.rs`, line 96), a KNX tunnel's telegrams from any UDP
+peer (`knx/src/interface.rs`, lines 108 to 115) and PROFINET's cycles,
+whose deadline is looked at only while none arrives
+(`profinet/src/lib.rs`, lines 212 to 234). A serial line's delimited and
+SLIP frames are read with `read_until`, which gathers to the delimiter or
+the line's end before `MAX_FRAME` is looked at
+(`serial/src/framing.rs`, lines 124 to 139 and 148 to 165). FTP reads its
+`MLSD` and `NLST` listings with `BufReader::lines`, a line without a
+bound (`ftp/src/client.rs`, lines 203 to 205 and 234 to 236), where
+`net::read::line` replaced it elsewhere. And a Work Process unit's answer
+room grows to whatever length the module says it wrote, with no ceiling
+(`module/platform/runtime/src/ffi/loaded_work_process.rs`, lines 143 to
+171).
+
+Needed: every gathering bounded as it grows, by `net::MAX_BODY` or the
+technology's own ceiling, through `ceiling::within`; the serial reads and
+the FTP listing through `net::read`'s bounded reads; a unit's answer
+bounded by the node's ceiling.
+
+Size: small to medium, a day.
+
+## 346. Fragments put together without checking the Message is whole
+
+**At GA:** required. A Stream that arrives in fragments may reach its
+Subscriptions with another sender's pieces in it, a hole of zeros or its
+middle missing, and is processed as whole: a corrupted reading or order
+delivered as a good one.
+
+Found 2026-12-06 by the estate code review:
+
+- DDS keeps one reassembly a read, keyed by the sample's sequence number
+  alone and counting bytes, never which fragments came
+  (`module/core/capability/transport/dds/src/lib.rs`, line 169;
+  `dds/src/rtps.rs`, lines 334 to 354): two writers' samples of one
+  sequence number merge, and a duplicated UDP fragment completes a sample
+  with a hole of zeros.
+- LoRaWAN, KNX and HART put a Stream together from fragments flagged first
+  and last, with no sequence number and no total length
+  (`lorawan/src/fragment.rs`, lines 74 to 82; `knx/src/interface.rs`,
+  lines 108 to 117; `hart/src/device.rs`, lines 186 to 190): a lost
+  middle fragment yields a shorter Stream taken as whole.
+- Wireless M-Bus hands on what it gathered as a whole Stream when the air
+  goes quiet before the last telegram (`wireless-m-bus/src/lib.rs`, lines
+  194 to 205), and takes each telegram's address as the sender's, so two
+  meters' telegrams can join.
+
+Needed: each fragment's index and the total carried, in the protocol's
+own field where it has one (DDS's fragment number and sample size), and
+the reassembly keyed by its sender, refusing a gap or a repeat; a Stream
+cut by a timeout failed, never taken; the first-and-last chunking written
+once in the transport capability for the technologies that use it.
+
+Size: medium, two days.
+
+## 347. A send counted delivered before the far end keeps it
+
+**At GA:** required. BizTalk counts a message sent when the broker or the
+database holds it durably; Xmip counts it so when a broker holds it in
+memory or a row is not committed, so a broker's restart or a session's end
+loses Messages Xmip reported delivered.
+
+Found 2026-12-06 by the estate code review:
+
+- AMQP publishes a Message transient, delivery mode 1
+  (`module/core/capability/transport/amqp/src/lib.rs`, line 267): the
+  broker's confirm says it took it, not that it is on disk, though Xmip's
+  own Events go persistent (`amqp/src/event_wire.rs`, line 178).
+- ActiveMQ's STOMP `SEND` carries no `persistent:true` header
+  (`activemq/src/client.rs`, lines 104 to 115), so the receipt is for a
+  message the broker keeps in memory.
+- IBM MQ's message descriptor asks for the queue's default persistence
+  (`ibm-mq/src/descriptor.rs`, line 144), and a queue's default is not
+  persistent unless its owner made it so.
+- MariaDB and MySQL run an insert and neither commit nor ask whether the
+  session is in autocommit (`mariadb/src/lib.rs`, lines 234 to 237;
+  `mysql/src/lib.rs`, line 221): a server or user set to `autocommit=0`
+  rolls the row back when the session ends, and an `accept` statement run
+  so is never committed, so its row is received again.
+- Redis Streams counts an `XADD` sent on its answer
+  (`redis-streams/src/client.rs`, lines 79 to 86), before the server has
+  it in its append-only file or on a replica.
+
+Needed: persistence asked for on every broker send, with a setting that
+turns it off by name; every SQL send and `accept` committed, or the
+session's autocommit confirmed at login; Redis's durability a Location's
+choice (`WAIT` for replicas); each held by a test of the far end
+restarted.
+
+Size: small to medium, a day.
+
+## 348. A name or payload a sender chose reaches a protocol's commands
+
+**At GA:** required. Text that arrives with a Message, a file name another
+system chose, a value in a URL template, the body of a mail, is written
+into a protocol's command or path unchecked, so whoever chooses it can
+make Xmip delete a file, send another mail or call another resource on
+its own logged-in session.
+
+Found 2026-12-06 by the estate code review:
+
+- FTP writes a file name into `RNTO`, `DELE` and the others as
+  `{command}\r\n` (`module/core/capability/transport/ftp/src/placing.rs`,
+  lines 62 to 70; `ftp/src/client.rs`, lines 130 to 133), and the
+  capability's name check refuses only `/`, `\` and `:`
+  (`module/core/capability/transport/.src/file_name.rs`, lines 141 to
+  147). A name received from a file system that allows CR and LF, or from
+  an SFTP server's listing, such as `a\r\nDELE orders.edi`, deletes
+  `orders.edi` on the target. Problem 287 fixed the same for HTTP's
+  writer alone.
+- SMTP's dot-stuffing doubles a period only after CR LF
+  (`.src/stuffed.rs`, lines 79 to 89, as `smtp/src/client.rs`, line 163,
+  writes the DATA): a body holding a bare LF, then `.` and CR LF and
+  `MAIL FROM:…`, ends the message early at a server that takes a bare LF
+  for a line's end (RFC 5321 section 4.5.2), and the rest is read as
+  commands on Xmip's authenticated session.
+- The HTTP API Logic technology fills a path template with query values
+  as they are (`module/core/capability/logic/http-api/src/lib.rs`, lines
+  123 to 129): a value `../../admin` changes the resource called.
+- An object store archive keeps an item's identifier as its key, `..`
+  segments and all (`module/core/operation/archive/.src/named.rs`, lines
+  69 to 75).
+- MSMQ composes every message under one fixed MIME boundary
+  (`msmq/src/lib.rs`, line 96), which a payload may hold.
+
+Needed: one rule in the transport capability that refuses CR, LF and NUL
+in anything written into a line protocol's command, the file name check
+holding it for the whole file family; stuffing that takes a bare LF for a
+line's end, or SMTP refusing a bare LF in DATA; a template's values
+percent-encoded as path segments; `..` segments refused in a key; and a
+boundary drawn anew for each message.
+
+Size: small to medium, a day.
+
+## 349. A receive's listing read in part, or a folder taken for a file
+
+**At GA:** required. A drop location with more files than one listing
+answer, a subfolder in it or a file with an unusual name stops a Receive
+Location, or leaves files never received and never said: what a BizTalk
+file or FTP adapter user expects to work.
+
+Found 2026-12-06 by the estate code review:
+
+- The object store receives read a listing's first page alone, with no
+  continuation token: S3
+  (`module/core/capability/transport/aws-s3/src/client.rs`, lines 95 to
+  100), Azure Blob (`azure-blob/src/client.rs`, line 89) and Cloud
+  Storage (`google-cloud-storage/src/client.rs`, line 83). Objects refused
+  and left, and claim objects, fill the page, so newer objects past it
+  are never received.
+- NFS refuses a directory longer than one `READDIR` reply
+  (`nfs/src/procedure.rs`, lines 377 to 395), so the Location fails for
+  good once its directory grows past one. SMB asks for one
+  `QUERY_DIRECTORY` answer of 64 KiB (`smb/src/client.rs`, lines 249 to
+  262; `smb/src/directory.rs`, line 80) and never for the rest.
+- FTP stops its listing at the first name that is not UTF-8
+  (`ftp/src/client.rs`, lines 203 to 205 and 234 to 236, `map_while`):
+  every name after it is never received, and nothing says so. SFTP fails
+  the whole listing on one such name (`sftp/src/subsystem.rs`, lines 335
+  to 345 and 392 to 395).
+- SMB and SFTP take a subdirectory for a file: SMB reads no entry's
+  attributes (`smb/src/directory.rs`, lines 133 to 156) and may delete an
+  empty subdirectory as a file accepted; SFTP reads past the permissions
+  that say directory (`sftp/src/subsystem.rs`, line 361), so its claim
+  renames the folder back and forth (`sftp/src/site.rs`, line 147).
+
+Needed: each listing followed to its end, continuation tokens and further
+`READDIR` and `QUERY_DIRECTORY` calls; a name that is not UTF-8 passed
+over and said, never ending the listing; directories left out by their
+attributes; each held by a test of a listing longer than one answer, a
+subfolder and such a name.
+
+Size: medium, two days.
+
+## 350. SMB, NFS and POP3 receive without a claim or a stability check
+
+**At GA:** required. Two nodes polling one share both take the same file,
+and a file still being written is taken half and deleted: BizTalk users
+run several hosts on one share and expect each file once, and whole.
+
+Found 2026-12-06 by the estate code review: the file family's claim and
+stability check (ADR-0024, amendments 2026-09-26 and 2026-10-13) are
+built for file, FTP, FTPS and SFTP. SMB and NFS list and hand on every
+file as it lies, with no claim
+(`module/core/capability/transport/smb/src/lib.rs`, lines 298 to 319;
+`nfs/src/lib.rs`, lines 243 to 280), so a file a producer is still
+writing is read as far as it got and removed on `Accepted`, and two
+nodes each read and remove it. POP3 holds the server's maildrop lock for
+one session and nothing beyond it (`pop3/src/lib.rs`, lines 63 to 121):
+a session cut after its Messages were written to the Ledger and before
+`QUIT` commits no delete, so the next session, on any node, takes them
+again. ADR-0024's amendment of 2026-10-13 records each as the next step,
+and no problem held it.
+
+Needed: SMB and NFS onto the file family's claim through `ClaimSite`, as
+SFTP is; POP3's accepted messages remembered through Xmip Storage until
+their delete is committed.
+
+Size: medium, two to three days.
+
+## 351. SMB and NFS are proven only against Xmip's own far ends
+
+**At GA:** required. Against a Windows file server or a NAS, an SMB or
+NFS Location may fail where Xmip's own far end succeeds, and a BizTalk
+user's shares are Windows servers and NAS appliances.
+
+Found 2026-12-06 by the estate code review: the SMB client discards the
+negotiate answer (`module/core/capability/transport/smb/src/client.rs`,
+lines 89 to 93) and reads and writes 1 MiB a request (line 31) whatever
+the server's `MaxReadSize` and `MaxWriteSize`, asking no credits for it;
+and it takes the first answer to a request as final (lines 295 to 314),
+where a server answers a slow operation first with an interim
+`STATUS_PENDING`. NFS creates a file `UNCHECKED` with no size set
+(`nfs/src/procedure.rs`, lines 115 to 124), so writing over a file that
+is there keeps its old tail past what was written; and it asks the mount
+protocol on the NFS port alone, never the portmapper
+(`nfs/src/client.rs`, lines 1 to 8 and 202), where most servers run
+`mountd` on a port of its own. Each was proven against Xmip's own far
+end, which does as Xmip asks.
+
+Needed: the negotiated sizes and credits kept, an interim answer waited
+past; a `GUARDED` creation, or the size set to zero; the portmapper
+asked; and a System Test against Samba and a Linux NFS server.
+
+Size: medium, two to three days.
+
+## 352. ISO-TP keeps its own pace and takes a first frame of any length
+
+**At GA:** after GA. ISO-TP carries diagnostics over CAN, which BizTalk
+and MuleSoft users rarely move; an ECU that paces otherwise can wait.
+
+Found 2026-12-06 by the estate code review: a sender reads the receiver's
+flow control and drops its block size and minimum separation time
+(`module/core/capability/transport/iso-tp/src/lib.rs`, lines 275 to
+279), then paces its consecutive frames by its own receive settings
+(lines 194 to 227): a real ECU asking for a smaller block or a longer
+separation overflows or times out. A receiver answers a first frame with
+Continue without comparing its length to its ceiling (lines 232 to 258),
+so an escaped first frame claiming up to 4 GiB is let go on.
+
+Needed: the flow control's block size and separation obeyed as the
+receiver sent them; a first frame over `ceiling()` answered with
+Overflow.
+
+Size: small, half a day.
+
+## 353. CoAP remembers its last 64 answers whatever their age
+
+**At GA:** after GA. A CoAP client retransmitting a confirmable request
+after more than 64 others has it received twice; CoAP traffic is rare
+among moving users, and the Message is duplicated, never lost.
+
+Found 2026-12-06 by the estate code review: a CoAP Receive Location's
+de-duplication keeps its last 64 answers
+(`module/core/capability/transport/coap/src/receiving.rs`, lines 38 and
+63), not those within the exchange lifetime RFC 7252 section 4.8.2 sets,
+247 s: above some 32 confirmable requests a second, a retransmission
+arrives after its answer was let go.
+
+Needed: answers kept by message id and endpoint for the exchange
+lifetime, bounded in number by what that rate allows.
+
+Size: small, half a day.
+
+## 354. A lease a receive holds is never extended
+
+**At GA:** after GA. A Message whose receive cycle outlasts its queue's
+lease is delivered again by SQS, Service Bus or Pub/Sub; the user sees it
+twice, never loses it, and a cycle seldom outlasts the default lease.
+
+Found 2026-12-06 by the estate code review: SQS's visibility timeout and
+Pub/Sub's acknowledgement deadline are changed only to zero, to give a
+message back on a refusal
+(`module/core/capability/transport/aws-sqs/src/client.rs`, lines 172 to
+183; `google-pub-sub/src/client.rs`, lines 133 to 136), and Service Bus's
+peek-lock is never renewed (`azure-service-bus/src/lib.rs`, lines 8 to
+12): none is extended while a cycle runs, and Pub/Sub ignores an
+acknowledgement that comes after its deadline.
+
+Needed: each lease renewed while the cycle that holds it runs, at a
+fraction of its length, as the runtime renews a Journey's claim.
+
+Size: small to medium, a day.
+
+## 355. FTP and object store receives keep no file name
+
+**At GA:** required. A file received over FTP, or an object from S3, Blob
+Storage or Cloud Storage, relayed to a file Send Location is named by its
+Message's identifier rather than the name it arrived under, which
+BizTalk's `%SourceFileName%` keeps; a system downstream that reads the
+name finds another.
+
+Found 2026-12-06 by the estate code review: the file transport and SFTP
+observe a received file's name as `file.name`
+(`module/core/capability/transport/file/src/lib.rs`, line 154;
+`sftp/src/connection.rs`, line 161), which every file family Send
+Location names what it writes by
+(`module/core/capability/transport/.src/file_name.rs`, lines 123 to
+140). FTP's arrival (`ftp/src/control.rs`, lines 87 to 101) and the
+object stores' (`.src/listed/claims.rs`, lines 166 to 180) observe none,
+so the send falls back to its `name` pattern or the identifier.
+
+Needed: each arrival observing its name as listed, once for the object
+stores in `listed::claims`, with a relay test of each.
+
+Size: small, half a day.
+
+## 356. Logins checked beside `net::login::Check`
+
+**At GA:** required. A login Xmip checks tells an attacker which user names
+exist, or compares a password its own way, where problem 59 made one
+check for SSH and FTP.
+
+Found 2026-12-06 by the estate code review: DB2's far end compares the
+password with `!=` and answers an unknown user, code `0x13`, apart from a
+wrong password, `0x0F`
+(`module/core/capability/transport/db2/src/admission.rs`, lines 53 to
+73), and ActiveMQ's STOMP far end checks the user and password itself
+(`activemq/src/session.rs`, lines 86 to 101), both beside the one check
+a server is handed (`module/core/library/net/src/login.rs`, lines 1 to
+15 and 59). And SCRAM's server answers an unknown user with the store's
+iteration count, 600,000 by default
+(`module/core/capability/authenticate/.src/store.rs`, lines 40 and 219),
+and a known user with its verifier's own
+(`authenticate/scram/src/server.rs`, lines 145 to 153): a user imported
+with 4,096 iterations, as Kafka and PostgreSQL keep them, is told from an
+unknown one by the count alone.
+
+Needed: every login Xmip checks through `net::login::Check`; the decoy's
+count drawn from the counts the store holds.
+
+Size: small, half a day.
+
+## 357. A pooled receive waits for most of its room, or for good
+
+**At GA:** required. An MQTT, NATS or RabbitMQ Location configured as its
+README shows holds a lone message until another arrives or the broker
+closes, and a node's stop waits on it: a BizTalk user expects a message on
+a quiet topic to be processed at once.
+
+Found 2026-12-06 by the estate code review: a kept subscription's receive
+reads delivery after delivery until it has as many as the room the
+runtime offers, or nothing comes within the session's timeout
+(`module/core/capability/transport/.src/pool.rs`, lines 239 to 272,
+`delivered`; NATS JetStream's fetch the same), and the runtime offers the
+whole room it has (`module/platform/runtime/src/receiving.rs`, lines 184
+to 192). MQTT's, NATS's and RabbitMQ's `timeout` is unset by default
+(`mqtt/src/declaration.rs`, lines 45 to 49), so the read after the last
+message waits for good; with a timeout set, every receive that finds
+fewer than its room costs the whole timeout.
+
+Needed: what has arrived handed on once the next read would wait, through
+a read that does not block or a wait the millisecond rule allows, and a
+stop that ends the wait.
+
+Size: small to medium, a day.
+
+## 358. LoRaWAN frame counters live in memory
+
+**At GA:** after GA. LoRaWAN is new ground for BizTalk and MuleSoft
+users; after a restart a node may take a recorded uplink again, and its
+downlinks are discarded for a while.
+
+Found 2026-12-06 by the estate code review: a LoRaWAN network server's
+uplink and downlink frame counters are held in the node process alone
+(`module/core/capability/transport/lorawan/src/server.rs`, lines 48 to
+59). After a restart an uplink recorded earlier is taken as new, the
+check that refuses a replay starting from nothing, and the downlink
+counter starts at zero, so the device discards every downlink until the
+count passes its own, while each send reports success.
+
+Needed: both counters kept in Xmip Storage per device session, written
+before a frame goes out or is handed on.
+
+Size: small, half a day.
+
+## 359. One MQTT client identifier shared by every connection
+
+**At GA:** required. Two nodes running one MQTT Receive Location, or one
+node opening a second connection for it, present one client identifier,
+and the broker drops the earlier connection each time the other connects:
+the Location connects and is dropped in turn while messages wait.
+
+Found 2026-12-06 by the estate code review: where `client_id` is not set,
+the identifier is derived from the broker address and the topic alone,
+the same on every node and across restarts by design
+(`module/core/capability/transport/mqtt/src/client_id.rs`, lines 11 to
+19 and 39 to 50), and every connection the pool opens for the Location
+presents it. A broker closes the connection holding an identifier when
+another presents it (MQTT 3.1.1 section 3.1.4).
+
+Needed: an identifier for each connection, the session kept for a
+Receive Location's subscription held by one node at a time, or several
+nodes on one topic through MQTT 5's shared subscriptions
+(`$share/<group>/<topic>`).
+
+Size: small to medium, a day.
+
+## 360. A panic on a number or byte a peer or a file chooses
+
+**At GA:** required. A value a peer, a file or a far end chooses ends a
+node's thread in a panic, an abort where the build checks overflow, as the
+`measured` build the System Tests and the demo run does: a moving user's
+node must turn such input away in words.
+
+Found 2026-12-06 by the estate code review:
+
+- A certificate time of `1é010100000Z`, thirteen bytes, is sliced inside
+  the `é` (`module/core/library/tls/src/certificate/part.rs`, lines 110 to
+  116); it is read where a certificate's possession is proved and where
+  provisioning imports one.
+- The Parquet archive panics on an item over 2 GiB, more than its
+  `BinaryArray`'s offsets hold
+  (`module/core/operation/archive/parquet/src/lib.rs`, line 160), and
+  indexes a restored file's columns and first row unchecked (lines 168 to
+  195), so a foreign or an empty file panics.
+- The cluster's Event delivery adds a peer's missed count to its own
+  unchecked (`module/platform/cluster/src/delivery/queue.rs`, lines 77 to
+  79, from `sync/link/carriers.rs`, lines 169 to 174): a count near
+  `u64::MAX` panics the reading thread, the link stays made, and Events
+  stop without a word.
+- Storage standbys sum a peer's write numbers unchecked
+  (`module/platform/persist/.src/storage/standby/shipped.rs`, lines 43 to
+  45; `standby/followers.rs`, lines 154 to 157) and take one from each
+  (`standby/served.rs`, line 160); a listed Storage node's certificate is
+  needed to send them.
+- SECS/GEM answers function 255 with function `255 + 1`
+  (`module/core/capability/transport/secs-gem/src/hsms.rs`, line 122).
+- A watched file's time in nanoseconds is multiplied unchecked
+  (`module/platform/runtime/src/directory_watch.rs`, lines 85 and 86),
+  which overflows for a time past the year 2554, as a file's time may be
+  set.
+
+Needed: checked or saturating arithmetic and a refusal in words for each,
+`get` for every slice and index; a time's text refused where it is not
+ASCII; and a test of each input.
+
+Size: small, a day.
+
+## 361. A claimed file whose turn could not be dropped is stranded
+
+**At GA:** after GA. A file the claim renamed and could not finish with
+lies under its claimed name until its node starts again; it is received
+then, never lost.
+
+Found 2026-12-06 by the estate code review: the claim renames a file to
+its claimed name, then drops its turn, and where the rename succeeded and
+the drop failed it answers the drop's error
+(`module/core/capability/transport/.src/claim/claimant.rs`, lines 130 to
+140). The receive fails, the renamed file is handed to nobody, and the
+turn left behind keeps every newer file of the same name from being taken
+until the node's recovery at its next start.
+
+Needed: a rename that succeeded handed on whatever the drop answered, and
+the turn dropped again at the next listing.
+
+Size: small, half a day.
+
+## 362. A receive with no timeout blocks in accept on macOS
+
+**At GA:** after GA. On macOS a listening Location with no `timeout` can
+stop serving its open connections until the next client connects; Linux
+and Windows keep a reset connection in the queue, and a timeout set
+avoids it.
+
+Found 2026-12-06 by the estate code review: with no timeout, a listening
+receive waits for readiness and then accepts blocking
+(`module/core/capability/transport/.src/serving/wait.rs`, lines 74 to
+81; `.src/socket.rs`, lines 220 to 230). A client that resets between the
+two leaves macOS's accept queue empty, and the blocking accept waits for
+the next connection while the data on its open connections waits too.
+
+Needed: the accept after readiness never blocking, a `WouldBlock` another
+wait, as the timed path already has it (`socket.rs`, lines 231 to 239).
+
+Size: small, half a day.
+
+## 363. Transport details: J1939, S7, named pipes, SQL rows, a pool's retry
+
+**At GA:** after GA. Each is narrow, a technology seldom moved, a size
+seldom reached or a duplicate in a rare failure, and none loses a Message
+in the cases a moving user meets first.
+
+Found 2026-12-06 by the estate code review:
+
+- J1939: a send whose clear-to-send comes after the timeout fails for
+  good, a permanent `protocol_error`, where the next attempt would
+  succeed (`module/core/capability/transport/j1939/src/lib.rs`, lines 320
+  to 331).
+- S7: an address's bit offset is written in three bytes
+  (`s7comm/src/item.rs`, lines 141 to 158), so a byte offset of 2 MiB or
+  more loses its high bits and reads or writes elsewhere, without a word.
+- Named pipes: on Unix a FIFO joins two writers that overlap into one
+  Stream (`named-pipe/src/lib.rs`, lines 326 to 328), so two sends to one
+  pipe at once arrive as one.
+- SQL: a receive reads every row its query returns, then takes as many as
+  there is room for (`.src/sql/accept.rs`, lines 81 to 116;
+  `.src/sql/sql_transport.rs`, lines 306 to 309): a table of a million
+  rows is read whole at every poll.
+- The pool: an exchange that fails on a kept session is run again on a
+  new one whatever the failure (`.src/pool.rs`, lines 105 to 116), so a
+  permanent refusal is asked twice, and a send the far end took before it
+  failed to answer is sent twice.
+
+Needed: J1939's late clear-to-send retryable; S7's offset refused past
+what the pointer carries; a FIFO send written whole under `PIPE_BUF` or
+one writer at a time; the SQL query limited to the room (`LIMIT`,
+`FETCH FIRST`); the pool going again on a new session only for a failure
+that says the session broke.
+
+Size: small to medium, a day.
+
+## 364. A revocation asked with a certificate nobody checked
+
+**At GA:** required. Anyone who can reach the cluster's own authority can
+revoke any node's certificate and cut it off its cluster, where a moving
+user expects only the certificate's holder, or the account it was issued
+to, to revoke it.
+
+Found 2026-12-06 by the estate code review: the cluster authority's ACME
+`revokeCert`, signed by the certificate's own key, checks that the request
+is signed by the key it names and that the certificate it carries holds
+that key, and never that the certificate is one this authority issued
+(`module/core/capability/provision/internal-ca/src/renewals.rs`, lines 93
+to 105). The register then revokes by the serial alone
+(`module/core/capability/provision/.src/register.rs`, lines 237 to 261). A
+certificate anyone makes and signs, carrying the serial of a node's real
+certificate and the maker's own key, so revokes the real one; the serial is
+in every certificate a node presents. Needed: the certificate a revocation
+names held against the one the register keeps under its serial, and
+refused in words where they differ; a test that a self-signed certificate
+under a real serial revokes nothing.
+
+Size: small, half a day.
+
+## 365. The ACME service's own certificate is never renewed
+
+**At GA:** required. A cluster whose authority runs longer than one
+certificate's lifetime without a restart stops renewing every node's
+certificate, and a moving user meets nodes refusing each other weeks after
+the install.
+
+Found 2026-12-06 by the estate code review: `Serving::start` issues the
+ACME server's TLS certificate once, as it starts, for the lifetime its
+policy gives every certificate, and the server configuration it builds
+holds it for as long as the server runs
+(`module/core/capability/provision/internal-ca/src/server.rs`, lines 45 to
+59). Nothing issues it again: once it ends, every node's renewal fails its
+handshake with the authority until the authority's process restarts, and
+the nodes' own certificates then run out one after the other. Needed: the
+server's certificate renewed as a node renews its own, the TLS
+configuration swapped under the listener without a restart; a test on a
+Clock moved past the lifetime.
+
+Size: small to medium, a day.
+
+## 366. The ACME, CRL and Prometheus listeners serve one connection at a time
+
+**At GA:** required. One slow or silent client holds the cluster's
+certificate issuance, renewal and revocation, or a node's metrics, for as
+long as it likes, which a moving user's security review rejects as it
+rejects the web host's listener (problem 254).
+
+Found 2026-12-06 by the estate code review: the ACME server and the
+authority's plain-HTTP publication of its revocation list each answer
+their connections on one thread, one after the other
+(`module/core/capability/provision/acme/src/listening.rs`, lines 58 to 69;
+`module/core/capability/provision/internal-ca/src/server.rs`, lines 97 to
+111 and 151 to 165), each connection bounded read by read, ten seconds a
+read (`PATIENCE`, line 22), so a client sending a byte every nine seconds
+holds the thread without end. The http-01 check the authority makes of a
+name runs on that same thread, inside the request
+(`internal-ca/src/orders.rs`, line 106; `internal-ca/src/validation.rs`,
+lines 29 to 49), up to ten seconds to connect, so one slow challenge
+stalls every other node's order. The Prometheus scrape endpoint, not yet
+linked into the service (problem 25), is the same: one thread answers
+scrapes in turn, each bounded read by read
+(`module/core/operation/observe/prometheus/src/scrape.rs`, lines 130 to
+164), with an accept loop of its own that sleeps 10 ms after a refused
+accept, and a wake connection bounded at a second to stop it (lines 96 to
+119), beside `net::accepting`, which the estate's other listeners use; a
+trickling client blocks every scrape and the endpoint's close, so a node's
+stop waits on it. Needed: each served as the estate's other listeners are,
+through `net::accepting`, a connection on a thread of its own up to a
+count, each bounded whole as `tls::bounded` bounds a handshake; the http-01
+check off the listener's thread.
+
+Size: medium, one to two days.
+
+## 367. A waiting transport's receive rests not at all after a failure it may mend
+
+**At GA:** required. With its broker down, a Receive Location on any
+transport whose receive waits by itself reconnects in a tight loop and
+spends a whole processor core until the broker is back, where BizTalk and
+MuleSoft back off.
+
+Found 2026-12-06 by the estate code review: the rest before a Location's
+next receive is zero for a transport whose receive waits by itself,
+whatever ended the last receive, a failure included
+(`module/core/capability/schedule/src/pace.rs`, lines 92 to 106,
+`(_, Asking::Waits) => return Duration::ZERO`), and the runtime takes that
+rest after every receive (`module/platform/runtime/src/receiving.rs`, lines
+203 to 219). The reasoning holds for a wait that ran out, which such a
+transport tells as a failure asking again may mend; but a refused
+connection is one too (`module/core/capability/transport/.src/error.rs`,
+line 65), so a broker refusing connections is asked again at once, without
+end, and the Location's backoff (`RECEIVE_BACKOFF`) is never taken.
+Needed: a waiting receive's wait that ran out told apart from a failure,
+and the backoff taken after a failure, doubling to its most; a test that a
+refused connection rests its backoff.
+
+Size: small, half a day.
+
+## 368. A Work Process flow's turn that never finishes
+
+**At GA:** required. A designed Work Process whose catch-all error boundary
+leads back into its own scope spins a processor for good, and one whose
+forked branches meet at one timer never ends, where a BizTalk
+orchestration of the same shape completes or fails.
+
+Found 2026-12-06 by the estate code review: past `MOST_STEPS`, a turn
+throws its loop error at the flow that ran too long
+(`module/core/capability/process/.src/flow/turn.rs`, lines 187 to 199).
+Caught by a catch-all boundary whose catch leads back into the same scope,
+the scope is interrupted and one flow added at the catch
+(`.src/flow/turn/scopes.rs`, lines 42 to 56), which is ready at once,
+passes the bound at its first step and is thrown again: the loop never
+ends and the turn's thread spins. Nothing refuses a catch that leads into
+its own scope as the program is compiled. And a timer step holds one timer
+for its node: a second flow reaching a timer while another waits there
+starts none (`scopes.rs`, lines 115 to 118), and the timer, once due, moves
+only the first flow standing at it (`turn.rs`, lines 162 to 173), so with
+two branches of a fork through one intermediate timer the second waits for
+good, the Join after it never completes and the Instance never ends.
+Needed: the loop error thrown past the scope that caught it, or a catch
+leading into its own scope refused as the program is compiled; every flow
+at a timer woken by it; a test of each shape.
+
+Size: small to medium, a day.
+
+## 369. A token, password or key presented over a channel in the clear
+
+**At GA:** required. A Send Location addressed `http://` sends a Party's
+bearer token, password or API key where anyone on the path can read it,
+which a moving user's security review refuses, and RFC 6750 forbids for a
+bearer token.
+
+Found 2026-12-06 by the estate code review: the bearer, basic and API key
+presenters are handed the channel the transport speaks and never read it
+(`module/core/capability/authenticate/bearer/src/present.rs`, lines 31 to
+42; `authenticate/basic/src/present.rs` and
+`authenticate/api-key/src/present.rs`, line 35, `_channel`), so a token, a
+password or a key goes out over plain HTTP as it would over TLS; Azure's
+Shared Access Signature presenter makes its token whatever protects the
+channel too (`authenticate/azure-sas/src/present.rs`, lines 9 to 11 and
+40). The password presenter refuses a clear channel
+(`authenticate/password/src/present.rs`, lines 53 and 54,
+`clear_refused`), the rule the others lack (RFC 6750 section 5.3). The
+Google Cloud Storage archive takes its authorization already said and
+sends it to whatever endpoint it is given, `http://` included, with no
+channel asked at all
+(`module/core/operation/archive/google-cloud-storage/src/lib.rs`, lines 47
+to 65 and 83 to 94; its token's lifetime is problem 213, its identity
+problem 286). Needed: each presenter whose secret travels as it is held
+refusing a clear channel by `clear_refused`, as the password presenter
+does, and the archive's endpoint judged as a channel; a test of each.
+
+Size: small, half a day.
+
+## 370. A read-only SQL contract passes a statement that writes
+
+**At GA:** required. A Location or Send Port whose contract says its SQL is
+read-only lets through a statement that deletes or drops, so a moving user
+relying on it as a guard, as on a read-only database role, loses data.
+
+Found 2026-12-06 by the estate code review: a statement beginning with
+`WITH` is classed by the first `SELECT`, `INSERT`, `UPDATE`, `DELETE`,
+`MERGE` or `VALUES` at parenthesis depth zero after it
+(`module/core/capability/contract/sql/src/statement.rs`, lines 189 to 226),
+so `WITH d AS (DELETE FROM orders RETURNING *) SELECT * FROM d`, whose
+`DELETE` stands inside the parentheses, is classed a `SELECT` and passes as
+read-only, on PostgreSQL a write. And the lexer drops every `/* */` comment
+(`contract/sql/src/lexer.rs`, line 84), MySQL's and MariaDB's executable
+`/*! ... */` among them, so `SELECT 1; /*!50000 DROP TABLE orders */` reads
+as a `SELECT` and nothing, where those servers run the `DROP`. Needed: a
+common table expression's bodies classed too, a statement read-only only
+where all of them are; an executable comment read as the statement it
+holds, or refused where a contract names a class; a test of each.
+
+Size: small, half a day.
+
+## 371. A Cedar policy that errors is skipped on Allow
+
+**At GA:** required. A Cedar `forbid` that fails to evaluate, on an
+attribute the request lacks say, lets through what it was written to stop,
+where a moving user's policy review expects an authorization that cannot
+decide to refuse.
+
+Found 2026-12-06 by the estate code review: the Cedar authorizer answers
+Allowed whenever Cedar's decision is Allow, before it reads the
+evaluation's errors (`module/core/capability/authorize/cedar/src/lib.rs`,
+lines 69 to 72); the errors are read only where the decision is Deny and
+no policy forbade (lines 93 to 99). Cedar skips a policy whose evaluation
+errors, so a `forbid` that errors on one request leaves a `permit` to
+decide it, and the request is allowed. Needed: any evaluation error
+refusing the attempt, naming the policy and its error, whatever the
+decision; a test of a `forbid` that reads an attribute the request lacks.
+
+Size: small, a few hours.
+
+## 372. Two processes creating the keychain's key at once lose a store
+
+**At GA:** after GA. On the Mac the window is two node processes started
+for the first time at the same moment under one account; a moving user
+starts one node a machine, and on Windows or Linux first.
+
+Found 2026-12-06 by the estate code review: the keychain key store's
+`create` reads whether the key-encryption key exists and then writes it
+with `set_generic_password`
+(`module/core/capability/secret/keychain/src/lib.rs`, lines 64 to 75),
+which replaces an item that exists. Two processes that each find none each
+make a key, the second's replacing the first's, and what the first sealed
+under its key cannot be opened again. Needed: the item added so that one
+already there is refused, the Security framework's add rather than its
+set, and the process that lost reading the key that won; a test of two
+creates at once.
+
+Size: small, a few hours on the Mac.
+
+## 373. A guard refused before its attempt strands the guards before it
+
+**At GA:** after GA. No node runs the bulkhead or the circuit breaker yet
+(problem 399), so no moving user meets a stranded slot or trial.
+
+Found 2026-12-06 by the estate code review: `resilience::execute` asks the
+guards before an attempt in order and returns at the first that refuses or
+falls back (`module/core/capability/resilience/.src/guard.rs`, lines 94 to
+100 and 124 to 134), and asks none after the attempt that never happens.
+What a guard ahead of it took is never given back: the bulkhead's slot, so
+a refusal behind a bulkhead holds one of its slots for good, which the
+bulkhead's own documentation answers by asking to be put last
+(`resilience/bulkhead/src/lib.rs`, lines 10 to 17); and a half-open circuit
+breaker's trial, marked in flight before the attempt
+(`resilience/circuit-breaker/src/lib.rs`, lines 117 to 123), so the
+breaker refuses every attempt after it as a trial in flight. And `execute`
+waits a guard's delay by `thread::sleep` (`guard.rs`, lines 97 and 113).
+Needed: every guard asked before an attempt that did not happen told so,
+in reverse order, a bulkhead giving back its slot and a breaker its trial,
+so the order is no longer the configuration's to get right; a test of a
+refusal behind each.
+
+Size: small, half a day.
+
+## 374. The authorize modules read evidence each its own way
+
+**At GA:** required. A policy written over an identity's evidence decides
+one way under attribute-based rules and another under Cedar or OPA, and a
+claim or Location rule admits more than it says, so a moving user's
+authorization does not mean what its configuration reads.
+
+Found 2026-12-06 by the estate code review: evidence holding several
+values under one name, a token's groups say, is read in three ways.
+Attribute-based authorization takes the first value found across every
+identity the caller holds
+(`module/core/capability/authorize/abac/src/attribute.rs`, lines 169 to
+171); Cedar and OPA take the first value under the name and no other
+(`authorize/cedar/src/request.rs`, lines 119 to 126;
+`authorize/opa/src/input.rs`, lines 50 to 57), one function written twice,
+so a policy asking whether a group is among the caller's sees only the
+first. The claim authorizer allows every Message where its policy requires
+nothing (`authorize/claim/src/lib.rs`, lines 157 to 165), where an empty
+policy is more likely a mistake than a choice. And a Location admits a
+caller whose value it lists, by whichever mechanism the value was
+established (`authorize/location/src/lib.rs`, lines 124 to 130), so a
+value a mechanism that only identifies took from a header passes as the
+authenticated identity of that name. Needed: the evidence read by one
+function in `authorize`, every value kept, which each technology calls; an
+empty claim policy refused as it is configured; a Location's identities
+named with their mechanism, or held to those that authenticate.
+
+Size: medium, one to two days.
+
+## 375. The cluster's own ACME and provisioning slip at their edges
+
+**At GA:** required. Each is small; together they decide whether a moving
+user's nodes keep renewing their certificates through an abandoned order,
+a crash, a server's wrong answer, a DNS reply from elsewhere on the
+network and a damaged account file.
+
+Found 2026-12-06 by the estate code review:
+
+- A new order's `replaces` (RFC 9773) marks its certificate replaced as the
+  order is made, and the mark is never let go, whether the order is issued
+  or abandoned; and any account may mark any certificate
+  (`module/core/capability/provision/internal-ca/src/renewals.rs`, lines
+  51 to 78). One abandoned order, or another account's, leaves the
+  certificate refused with `alreadyReplaced` at its next renewal.
+- A host's fresh key is written over its old one before its certificate is
+  (`module/core/capability/provision/.src/host.rs`, lines 130 to 133): a
+  crash between the two leaves a key that matches no certificate.
+- The ACME client takes the chain the server sends and never checks that
+  its leaf holds the key it generated
+  (`provision/acme/src/source.rs`, lines 188 to 205), so a certificate for
+  another key is found only at the node's first handshake.
+- The dns-01 lookup sends from an unconnected socket and takes the first
+  datagram any sender returns to its port
+  (`internal-ca/src/resolver.rs`, lines 49 to 66), its 16-bit identifier
+  the only check.
+- The authority reads its accounts in order and stops at the first that
+  does not read (`internal-ca/src/books.rs`, lines 358 to 373), where its
+  comment says that place is left empty: every account after a damaged one
+  is dropped, and its nodes' orders refused.
+
+Needed: the replacement marked as the order is issued, and only by the
+account that ordered the certificate; the certificate written before the
+key, or both written and renamed together; the leaf's key checked; the
+resolver's socket connected to its server; an account that does not read
+leaving its place empty, as said. A test of each.
+
+Size: medium, one to two days.
+
+## 376. Conversions write what is not well-formed
+
+**At GA:** required. A moving user's conversions between JSON, XML and CSV
+yield documents the next system refuses, XML with an attribute given twice
+or a control character and JSON with a member given twice, and an XML
+Schema passes a value its type cannot hold.
+
+Found 2026-12-06 by the estate code review:
+
+- JSON to XML writes each `@` member as an attribute with no check that one
+  of that name was written already
+  (`module/core/capability/transform/.src/json_xml.rs`, lines 187 to 203),
+  so `{"a": {"@x": 1, "@x": 2}}` becomes `<a x="1" x="2">`; and it escapes
+  text by `codec::xml::escape`, which passes every character but the
+  markup ones (`module/core/library/codec/src/xml.rs`, lines 51 to 63), so
+  a JSON string holding U+0001 becomes XML no reader takes (XML 1.0
+  section 2.2).
+- CSV to JSON names each field by its header, a header naming one field
+  twice included (`transform/.src/csv_json.rs`, lines 98 to 122), so a
+  record becomes an object with a member given twice, which RFC 8259
+  leaves to each reader.
+- XML Schema checks `xs:int`, `xs:short` and `xs:byte` as 64-bit integers
+  (`module/core/capability/contract/xml-schema/src/check.rs`, line 261), so
+  `300` passes as an `xs:byte`.
+- The CSV contract records an issue for every record of the wrong field
+  count, with no cap (`contract/csv/src/lib.rs`, lines 136 to 143), so a
+  file of a million short records carries a million issues.
+- TOON trims the whitespace before each delimited value, a tab included
+  (`contract/toon/src/token.rs`, line 151), so in a tab-delimited row an
+  empty field is read as no field.
+
+Needed: each conversion writing only what is well-formed, and refusing in
+words what it cannot write; the schema's integer types held to their
+ranges; a contract's issues capped, the count of the rest said; TOON's
+empty tab-delimited fields kept.
+
+Size: small to medium, a day.
+
+## 377. SOAP, gRPC and an exported Work Process read their answers short
+
+**At GA:** after GA. No Location calls a Logic technology yet (problem 319),
+and each is fixed as its technology is wired to one.
+
+Found 2026-12-06 by the estate code review:
+
+- SOAP hands on the operation element as the bytes it spans in the text
+  (`module/core/capability/logic/soap/src/lib.rs`, lines 99 to 112), so an
+  operation whose prefix is declared on the Envelope, as most toolkits
+  write it, is handed on without the declaration and is not
+  namespace-well-formed.
+- gRPC reads a reply with no `grpc-status` as status 0, success
+  (`logic/grpc/src/lib.rs`, line 163), so a proxy's cut answer or a plain
+  HTTP server's 200 is a result; and it drops the compressed flag of the
+  reply's frame (line 170), handing on compressed bytes as the message.
+- A Work Process unit exported through the module boundary keeps a
+  `last_error` it never writes
+  (`module/core/capability/process/.src/export.rs`, lines 54, 97 and 244
+  to 253), so every failure it reports says nothing of why.
+
+Needed: the SOAP operation handed on with the namespaces in scope declared
+on it; a reply without a status a failure, and a compressed frame
+decompressed or refused; the export saying why a call failed.
+
+Size: small, half a day.
+
+## 378. net's HTTP reads a cut message as whole and keeps a connection it was told to close
+
+**At GA:** required. A request or an answer cut by the network is taken as
+complete, so a sender retries what Xmip took or Xmip records an empty
+Message; and a connection kept after its far end closes it fails the next
+request.
+
+Found 2026-12-06 by the estate code review:
+
+- `read_head` ends a head at the connection's end as at a blank line
+  (`module/core/library/net/src/head.rs`, lines 24 to 50), so a head cut
+  before its blank line reads as whole: a POST cut before its
+  `Content-Length` arrived reads as a complete request with an empty body,
+  and an answer cut after its status line as a `200` with none.
+- A kept connection is let go only where the answer's `Connection` is the
+  one word `close` (`net/src/http.rs`, lines 87 to 99), so
+  `Connection: keep-alive, close` is kept; and an HTTP/1.0 answer,
+  persistent only where it says `keep-alive`, is kept as an HTTP/1.1 one
+  is, its version read and dropped (`status_line`, lines 218 to 230).
+- HTTP/2 gives back the connection's window only as a whole body is taken
+  off its stream (`net/src/http2/flow.rs`, lines 1 to 10 and 25 to 35;
+  `net/src/http2/server.rs`, lines 108 to 110), so two uploads sent side
+  by side, each larger than half the connection's window, hold all of it
+  between them, and both stall until they time out.
+
+Needed: a head that ends without its blank line refused as cut;
+`Connection` read as a list of tokens, and an HTTP/1.0 answer kept only
+where it says `keep-alive`; the connection's window given back as a body
+is held, bounded by what a connection holds (`Limits::buffered`); a test
+of each.
+
+Size: small to medium, a day.
+
+## 379. SSH key exchange takes an all-zero X25519 shared secret
+
+**At GA:** required. RFC 8731 requires an SSH implementation to abort a key
+exchange whose shared secret is all zeros, and a moving user's security
+review holds the SSH under their SFTP Locations to it.
+
+Found 2026-12-06 by the estate code review: both sides of Xmip's
+`curve25519-sha256` key exchange compute the shared secret and use it
+whatever it is (`module/core/library/ssh/src/kex.rs`, lines 147 and 189),
+never asking `x25519-dalek`'s `SharedSecret::was_contributory`. A peer
+sending a public key of small order makes the secret all zeros, known to
+anyone, and the session's keys are derived from it (RFC 8731 section 3).
+Needed: the exchange aborted in words where the secret is not
+contributory, on both sides; a test with a point of small order.
+
+Size: small, a few hours.
+
+## 380. Work that grows with the square of its input
+
+**At GA:** required. One large document stalls the thread that checks it
+for minutes, and a large cluster's configuration is checked at every start
+in time that grows with its square, where the millisecond rule calls
+anything past a millisecond beyond the load a defect.
+
+Found 2026-12-06 by the estate code review:
+
+- XML's rule that an attribute is given once compares each attribute with
+  every one before it (`module/core/library/codec/src/xml/namespaces.rs`,
+  lines 86 to 104, called by `xml/well_formed.rs` and `xml/tree/build.rs`),
+  with no cap on how many an element holds, so one element of 100,000
+  attributes costs some 10^10 comparisons.
+- The streamed record walk looks for the last whole record from the start
+  of what it holds at every 64 KiB piece
+  (`module/foundation/message/.src/record/streamed.rs`, lines 33 to 52 and
+  79 to 83). Where no line break outside quotes arrives, a quote never
+  closed or a file whose lines end in CR alone, what it holds grows and
+  each piece reads all of it again; problem 50's table says CSV holds a
+  piece and the record that straddles it, which this input breaks.
+- Schematron places each issue by a path from the document's root, and
+  each step of the path collects every sibling of the same name
+  (`module/core/capability/path/xpath/src/expression.rs`, lines 199 to
+  221, from `contract/schematron/src/rules.rs`, line 159): 100,000 failing
+  siblings cost some 10^10 steps.
+- XML to JSON checks each child's name against every child before it
+  (`module/core/capability/transform/.src/xml_json.rs`, line 231).
+- The configuration's check of correlation sets taken in crossing order
+  builds every path from each Receive Location, through each Work Process
+  or none, to each Send Port, each with a name formatted
+  (`module/platform/configure/src/correlation/crossing.rs`, lines 75 to
+  93): 200 Locations, 50 Work Processes and 200 Send Ports make some two
+  million, at every validation and every start.
+- The Topology draws each Party's line to each node by walking every drawn
+  node (`module/core/operation/observe/.src/topology/party.rs`, lines 208
+  to 232), and each endpoint's worst record is the first of its records
+  sorted (`topology/draw.rs`, lines 91 to 93), four times a second;
+  estimated, not measured, at millions of checks a drawing for 1,000 edge
+  nodes.
+
+Needed: each made linear or bounded: the attributes' names in a set; the
+walk resuming where it stopped; a sibling's ordinal counted once per
+parent; the children's names in a set; the crossing check over pairs of
+sets rather than every path; the Topology's nodes found by stage. A test
+of each at a size that would show the square.
+
+Size: medium, two days.
+
+## 381. A secret quoted in an error, a record or a Debug form
+
+**At GA:** required. A password, a key or a token written into a log, an
+Event or a Journey is read by whoever reads those, which a moving user's
+security review refuses and GDPR and NIS2 weigh against.
+
+Found 2026-12-06 by the estate code review:
+
+- A Storage database's connection string that is refused is quoted whole
+  (`module/platform/persist/.src/storage/database.rs`, line 154), a
+  `Password=` in it included, though the reader takes no password.
+- Base 64 that is refused is quoted where it is 80 characters or fewer
+  (`module/core/library/codec/src/base64.rs`, lines 114 to 123), and PEM
+  passes that on (`codec/src/pem.rs`, lines 74 to 78): an Ed25519 private
+  key's body is 64 characters, so a key with one bad character is written
+  whole into the error.
+- A target address that is refused is quoted whole
+  (`module/core/library/net/src/target.rs`, lines 67, 172 and 208), a
+  password in its user information included.
+- An `Authorization` header of a scheme the header identifier does not
+  know is recorded whole as the identity's value
+  (`module/core/capability/identify/header/src/authorization.rs`, line
+  30), so a Shared Access Signature lands in the Journey; and the endpoint
+  and Party identifiers record the source address whole
+  (`identify/endpoint/src/lib.rs`, line 92;
+  `identify/party/src/lib.rs`, line 98), an API key carried in its query
+  included.
+- The credential store and its verifiers derive `Debug`
+  (`module/core/capability/authenticate/.src/store.rs`, lines 91 and 189),
+  which prints Digest's stored hash, enough to log in as its user, and
+  SCRAM's stored and server keys; and the SQL archives' server derives
+  `Debug` over its plain password
+  (`module/core/operation/archive/.src/sql.rs`, lines 44 to 52).
+
+Needed: every refusal naming what is wrong without quoting a value that
+may hold a secret: a connection string by its keys, base 64 by its length,
+an address without its user information; the identifiers recording a
+scheme and a redacted form; `Debug` written by hand wherever a type holds
+a secret, as `Secret`'s is; a test of each.
+
+Size: small to medium, a day.
+
+## 382. A distinguished name's text does not survive a round trip
+
+**At GA:** after GA. A moving user names a node's accepted issuers by the
+names their authorities have, which seldom hold a backslash, a plus or a
+space at either end of a value.
+
+Found 2026-12-06 by the estate code review: a name is written with only
+its commas escaped (`module/core/library/tls/src/name.rs`, lines 111 to
+122) and read back with each value trimmed and its attributes sorted
+(lines 125 to 135), so a backslash, a `+` joining a multi-valued part or a
+space at a value's edge is not what was written once read again (RFC
+4514). The mutual TLS authenticator compares the issuer the transport
+reported as text, read again, with the issuers it takes
+(`module/core/capability/authenticate/mutual-tls/src/lib.rs`, lines 63 to
+77), so an authority named `CN= Party CA` passes as `CN=Party CA`, and one
+with a backslash in its name matches none. Needed: names compared as their
+DER, or written and read as RFC 4514 says; a test of each special
+character.
+
+Size: small, half a day.
+
+## 383. Smaller foundation and library findings
+
+**At GA:** after GA. Each is narrow: a module in another language failing
+on two threads at once, a key set holding two keys under one name, an
+Event written with a null, an XML reference written with a plus, a file
+renamed in the instant it is removed.
+
+Found 2026-12-06 by the estate code review:
+
+- The module boundary says a module's `last_error` is valid until the next
+  call (`module/foundation/abi/include/xmip_module.h`, lines 284 to 286),
+  while its calls may come from any thread at once (lines 477 and 523),
+  and the .NET module frees the last error under a lock and hands its
+  pointer out unlocked (`abi/dotnet/Xmip.Module/ModuleState.cs`, lines 94
+  to 103): a failure on one thread frees what another is reading.
+- A JWK set takes the first key of a token's `kid` and refuses the token
+  where that key serves another algorithm, though a second key under the
+  same `kid` serves it (`module/core/library/jose/src/jwk/key_set.rs`,
+  lines 92 to 109).
+- An Event in JSON with `"data": null` beside `data_base64` is refused as
+  holding both (`module/foundation/event/src/json_format.rs`, lines 118 to
+  120), where a null member is no member.
+- An XML character reference with a leading plus, `&#+65;`, is read as `A`
+  (`module/core/library/codec/src/xml.rs`, lines 98 to 119, through
+  `u32::from_str_radix`), where XML's grammar allows digits alone.
+- `held::remove_unheld` locks the file it opened and then removes it by its
+  name (`module/core/library/file/src/held.rs`, lines 58 to 73), so a file
+  renamed into that name in between is removed unlocked.
+
+Needed: each with its test: `last_error` kept per thread, or freed only by
+the next call on the same thread; every key of a `kid` tried; a null
+member read as absent; a reference's digits alone; the file removed by
+what was locked, where the system allows.
+
+Size: small, a day for all.
+
+## 384. The web host relays a browser's certificate unchecked against revocation
+
+**At GA:** required. An operator whose certificate the cluster's authority
+revoked still acts on the cluster through a web host, for as long as the
+certificate would have lasted, where a moving user expects a revocation to
+end their access at once.
+
+Found 2026-12-06 by the estate code review: a browser's certificate a web
+host relays is verified with no revocation list
+(`module/platform/runtime/src/plane/vouched.rs`, line 149, `None`) and the
+verification kept until the end of the certificate's path (lines 109 to
+124 and 155), where the operate listener a surface reaches directly checks
+the authority's list at every handshake
+(`module/platform/runtime/src/presented.rs`, lines 37 to 41). Related:
+problem 27, identity tested once. Needed: the relayed chain verified
+against the list the node holds, and what is kept let go as the list
+changes; a test that a revoked operator is refused through a web host.
+
+Size: small, half a day.
+
+## 385. A Message retried in its sequence can wait forever
+
+**At GA:** required. On a Sequential Send Port set to skip a failed
+Message, an operator's Retry after a fix can leave the Message waiting for
+good, unless the one node that remembers it takes it.
+
+Found 2026-12-06 by the estate code review, traced and not run: on a
+sequence whose `on_failure` is `skip`, a Message that fails lets go of its
+places (`module/platform/runtime/src/sequence/let_go.rs`, lines 17 to 42).
+Retry writes it Active again and moves it to the end of its queue,
+letting go of nothing and taking no place again
+(`runtime/src/send_step/message_act.rs`, lines 81 to 101), while its
+Journey still lists the sequences it held (`sequence/head.rs`, `held_by`,
+lines 31 to 43). Taken up, it asks where it stands in each: the node that
+saw it head before answers from memory that it heads (lines 98 to 103 and
+206 to 229), wrongly, since the place was let go; any other node, or that
+node once its memory of 65,536 places is cleared, finds another Message at
+the head, or the queue holding places, and reads it behind (lines 159 to
+170), behind a head it will never be. Needed: a retried Message taking a
+place again at its sequence's end, or its Journey's sequences cleared as
+it lets its places go, and the memory forgetting a place let go; a test of
+Retry on a skipping sequence, on the node and on another.
+
+Size: small to medium, a day.
+
+## 386. A stop that waits on a thread for good
+
+**At GA:** after GA. Each needs a panic on a send thread or a member that
+stops answering in the middle of a connect, both rare, and a node whose
+stop hangs is ended by its service manager.
+
+Found 2026-12-06 by the estate code review, traced and not run:
+
+- A departure waiting beside one whose send thread unwinds is handed back
+  to the pool even where the send step has closed
+  (`module/platform/runtime/src/send_step/beside.rs`, lines 195 to 201),
+  where `passed_on` lets such a one go (lines 181 to 190). Nothing takes
+  it after the close, so the step still owns it, its claim's renewal runs
+  until nothing is owned (`send_step/renewal.rs`, lines 110 to 116), and
+  the node's stop waits for good.
+- Stopping an Event link does not join its thread while it connects
+  (`module/platform/cluster/src/sync/upstream.rs`, lines 141 to 154); when
+  the connect ends, the thread marks its member heard as it leaves (line
+  184), though another link may follow that member by then.
+
+Needed: a hand back after the close letting the departure go, as
+`passed_on` does; a stopped link saying nothing more of its member; a test
+that each stop ends.
+
+Size: small, half a day.
+
+## 387. The act watch answers "asked" before its act
+
+**At GA:** after GA. An operator told an act is still asked sees it taken
+a moment later; nothing is lost, and the act is audited where it is taken.
+
+Found 2026-12-06 by the estate code review, traced and not run: the door
+waits on Xmip Storage for an act's decision for at most `[tuning]
+operate_act`, then reads the act and answers `asked` where it is
+undecided (`module/platform/runtime/src/act_watch/door.rs`, lines 138 to
+158), never looking at how the wait ended (line 147). Where Storage holds
+a wait for less than `operate_act`, its answer comes early and the door
+says `asked` of an act the node is about to decide; and the listener's
+stop does not end the wait, so its close waits out the bound. Needed: the
+wait asked again until the door's own bound has passed, and ended by the
+listener's stop; a test with a Storage wait shorter than the bound.
+
+Size: small, a few hours.
+
+## 388. Memory that grows without a bound
+
+**At GA:** after GA. Each grows with what changes over a node's life,
+members, validations or an outage, never with its traffic, and a node
+restarted now and then never meets it.
+
+Found 2026-12-06 by the estate code review:
+
+- The gathering of a cluster's state keeps a connection to every member's
+  operate address it ever reached and never lets one go
+  (`module/platform/runtime/src/running/gathering.rs`, lines 97 to 122),
+  so a cluster whose members move keeps the old ones.
+- Each validation of a module's settings leaks the shapes it builds
+  (`module/platform/configure/src/modules.rs`, lines 193 to 202 and 225,
+  `Box::leak`), before it knows the list is good, so every
+  `xmip_validate_v1` and every validation the language server asks for
+  grows the process.
+- An Event subscription's forwarder keeps every Event that has not crossed
+  its wire, with no bound, while the wire is down
+  (`module/platform/cluster/src/delivery/forward.rs`, lines 64 to 82);
+  only tests call it today.
+
+Needed: the kept connections pruned as the members change; the shapes held
+for the validation's own life, or made once; the forwarder's pending
+bounded, the oldest given up and counted as a subscription's refused are.
+
+Size: small, a day.
+
+## 389. A hand-on past a missing Journey waits its lease unaudited
+
+**At GA:** after GA. It needs a Publication whose claimed Journey is
+missing from the Journeys handed with it, which the runtime's own paths do
+not make, and the Message is taken again once its lease lapses.
+
+Found 2026-12-06 by the estate code review, traced and not run: the send
+step hands each claimed Journey of a Publication to the Send pool, and
+passes over one it does not find among the Journeys it was given
+(`module/platform/runtime/src/send_step.rs`, lines 583 to 586): its claim
+is neither used nor released, nothing is audited, and the Message waits
+out the lease before another take. Needed: such a claim released at once
+and the gap audited as a fault, in words; a test.
+
+Size: small, a few hours.
+
+## 390. Tests that sleep for what they assert
+
+**At GA:** after GA. A moving user never runs Xmip's tests; what is lost is
+their worth as evidence, and their time.
+
+Found 2026-12-06 by the estate code review: tests sleep a fixed time and
+assert what the sleep was to give, or nothing of it: the operate board's
+two waits of 20 ms, whose *not before* is never asserted
+(`module/platform/runtime/src/plane/board.rs`, lines 105 and 124); the
+cluster's act tests' 20 ms (`module/platform/cluster/tests/act.rs`, line
+132; `cluster/tests/measured/delivery/act.rs`, line 68); persist's client
+tests' 50 ms for *not answered yet*
+(`module/platform/persist/.src/storage/client/ahead.rs`, line 148;
+`storage/client/held.rs`, line 71); and the s7comm, SECS/GEM and named
+pipe tests' 20 to 200 ms
+(`module/core/capability/transport/s7comm/src/lib.rs`, line 541;
+`transport/secs-gem/src/connection.rs`, line 400, and `src/lib.rs`, line
+654; `transport/named-pipe/src/lib.rs`, lines 488 and 491). Each passes on
+a busy machine for the wrong reason, or fails for none. Needed: each test
+told what it waits for through the code's own signal, and asserting it.
+
+Size: small to medium, a day.
+
+## 391. Each write to a watched file queues one inotify event
+
+**At GA:** after GA. A file written in many small pieces into a drop
+directory on Linux is still taken whole, only later: nothing is lost or
+taken early, and a user meets the delay only with files of gigabytes.
+
+Found 2026-12-06 by the estate code review: a directory watch that hears
+each file by name adds `IN_MODIFY` to what it watches and keeps one
+`Heard::Begun`, the file's name as a `String`, for every event the kernel
+sends (`module/platform/runtime/src/directory_watch/inotify.rs`, lines 39
+to 43 and 122 to 148). A file of 2 GiB written in 8 KiB pieces is 262,144
+events: past the 65,536 kept, the watch lets everything it kept go for one
+`Heard::Missed` (lines 19 to 21 and 143 to 146), so the files it had heard
+finished are forgotten with them and wait for the stability check, as a
+file nobody heard does. Needed: a file's writes kept once, as its name
+begun, however often it is written to, so what is kept grows with the
+files and not with their writes.
+
+Size: small, half a day.
+
+## 392. A signed configuration's signature can be split anew
+
+**At GA:** required. A node runs only the slice its cluster signed
+(ADR-0031); whoever can write a node's slice could cut tables out of it,
+its Storage nodes or its Work Processes, and the node would run the rest
+as signed, where a BizTalk or MuleSoft user expects a signed configuration
+to be taken whole or refused.
+
+Found 2026-12-06 by the estate code review: the cluster's authority signs
+a slice's text and then its save, node, serial and time, each after a bare
+newline (`module/platform/configure/src/signed.rs`, `message`, lines 142
+to 155), and a slice is taken apart at the first line that opens
+`[signature]`, nothing checking that the save its `cluster` names is
+`sha256:` and 64 hexadecimal digits (`split`, lines 123 to 140). So a slice
+cut at a blank line after its `[service]` table, its `cluster` value made
+the text cut away, a newline and the save it named, as one TOML string, is
+signed over the same bytes and verifies: the node runs without its
+`[storage]` nodes or its Work Processes. And a slice whose text does not
+end in a newline never verifies, since `joined` adds one the signature was
+not made over (lines 157 to 164). Needed: each part the signature covers
+framed by its length, or each value of the table held to its form before
+the signature is checked; and the text signed as it is written.
+
+Size: small, half a day.
+
+## 393. A configuration Xmip should refuse is taken
+
+**At GA:** required. A misspelled table in a node's configuration is passed
+over in silence, and two Xmip Applications of one name, or two Locations
+whose names fold alike, share what should be apart: a BizTalk user whose
+binding file misspells a section is told so, never given a node that runs
+without it.
+
+Found 2026-12-06 by the estate code review:
+
+- A node's document refuses no table it does not know:
+  `XmipConfigurationDocument` takes no `deny_unknown_fields`
+  (`module/platform/configure/src/lib.rs`, lines 101 to 206), so
+  `[storge]`, `[tunning]` or `[[send_location]]` reads as nothing and the
+  node runs with its defaults, no Send Location and no Storage nodes. The
+  tables inside it refuse a key they do not know, as `[service]` has since
+  problem 131 was resolved. The cluster's file is read with the same
+  struct first, its `[nodes]` among its keys, which a refusal allows for.
+- Two `[[xmip_applications]]` of one name are refused nowhere: a binding
+  binds the first of its name (`binding.rs`, `section`, lines 154 to 164,
+  and `bind`, line 227), so the second's Subscriptions and Send Port
+  Groups never run, and nothing says so.
+- A placement's folder and far end user are its name folded, lower case
+  and every other character a dash (`placed.rs`, `Placement::folded`,
+  lines 102 to 117), so a Receive Location named `Orders In` and another
+  named `orders-in` share one folder, one far end user and one secret.
+
+Needed: the document refusing a table it does not know, in words naming
+it, the cluster file's own tables allowed where that file is read; two
+Applications of one name refused; and two placements whose names fold
+alike refused or folded apart.
+
+Size: small, a day.
+
+## 394. A turn asked again after its answer was lost is refused
+
+**At GA:** after GA. A Work Process turn whose answer from Xmip Storage was
+lost on the way is told it was refused though it was written, and its
+claim is released; what the turn wrote stays, so nothing is lost and the
+next turn goes on from it.
+
+Found 2026-12-06 by the estate code review: Storage decides a turn by
+checking first that each Instance it moves still stands where the turn
+read it, and only then whether the claim's hand-on is the same request
+asked again (`module/platform/persist/.src/storage/instance.rs`, `turn`,
+lines 250 to 268; `claim.rs` answers a request asked again for what was
+done). A turn asked again after its first answer was lost finds its
+Instances moved by its own first write, so it answers `false`, and the
+runtime releases the claim it holds
+(`module/platform/runtime/src/work_step/turning.rs`, line 163). The claim's
+promise, that asking again is safe, is broken for turns alone. Needed: the
+asked-again check before the Instances' check, so a turn asked again is
+answered for what it did.
+
+Size: small, half a day.
+
+## 395. The web host's secure connection bridge ends on one bad connection
+
+**At GA:** required. One browser presenting a large certificate, or one
+connection failing at the wrong moment, can end the web monitor's HTTPS
+listener or its whole process, where a BizTalk or MuleSoft user expects an
+administration console to stay up for everyone else.
+
+Found 2026-12-06 by the estate code review, in the bridge between the
+runtime's TLS and Kestrel
+(`module/core/operation/operate/dotnet/Xmip.Surface.Relay`):
+
+- A connection's two pumps run on threads of their own with a `try` and a
+  `finally` and no `catch` (`SecureConnection.cs`, `Pumped`, lines 109 to
+  127). A pipe Kestrel completes with an exception makes `FlushAsync` or
+  `ReadAsync` throw on that thread (lines 146 and 169), and an exception
+  unhandled on a thread ends the web host's process.
+- A browser's certificate is read into 16 KB and cut there
+  (`Xmip.Operate/SecureSurfaceSession.cs`, lines 25 to 36). A longer one
+  fails `LoadCertificate` in the connection's constructor
+  (`SecureConnection.cs`, line 52), which `AcceptAsync` lets out, catching
+  `ChannelClosedException` alone (`SecureListener.cs`, lines 45 to 61): the
+  session is never disposed, and Kestrel's accept loop for the listener
+  may end. Any client the anchors accept, an Observer's among them,
+  presenting a leaf over 16 KB reaches it.
+
+Problem 254 holds what the listener takes before a handshake; these are
+what the bridge does after one. Needed: each pump catching what its pipe
+throws and closing its own connection; the certificate read whole, however
+long; and a connection that cannot be made refused alone, its session
+disposed and the accept going on.
+
+Size: small, a day.
+
+## 396. An error dropped where it should be said
+
+**At GA:** required. An operator looking at a node whose publication does
+not read is shown an empty, connected node and no reason, and a document
+cut short is read as whole; a BizTalk or MuleSoft user expects a reason in
+words wherever something could not be read.
+
+Found 2026-12-06 by the estate code review:
+
+- A publication the reader refuses, malformed or of a newer form, is read
+  as nothing published
+  (`module/core/operation/operate/src/surface/publication_reading.rs`,
+  `of`, lines 60 to 67): every surface shows the node connected and empty,
+  and nothing says why.
+- The publisher writes an empty file where its document does not serialize
+  (`module/core/operation/observe/.src/publication.rs`, line 170,
+  `toml::to_string(&document).unwrap_or_default()`), and the write is
+  answered as done.
+- The XML scan that finds a document's elements stops at its first error
+  as if the document had ended
+  (`module/core/library/codec/src/xml/scan.rs`, lines 99 and 123,
+  `read_event().ok()?`): a document cut short or broken gives the elements
+  before the break, and whoever asked reads them as all there are.
+
+Needed: each reason kept and said: a publication that does not read shown
+as unreadable, with its reason; a document that does not serialize not
+written; and the scan's error handed to its caller.
+
+Size: small, a day.
+
+## 397. A file written whole without its directory synced
+
+**At GA:** required. On Linux a cluster file, a node's slice or a
+publication written just before a power cut can come back as the old file
+or as none, though it was reported written; a BizTalk or MuleSoft user
+expects a saved configuration to stay saved.
+
+Found 2026-12-06 by the estate code review: two writers replace a file
+whole and sync no directory after the rename, so the rename itself may not
+survive a crash.
+
+- The operator surfaces' `WholeFile.Replace`
+  (`module/core/operation/operate/dotnet/Xmip.Surface/WholeFile.cs`, lines
+  14 to 32) flushes the file and moves it over its target, and nothing
+  syncs the directory. The cluster file the designer saves
+  (`ClusterConfiguration.cs`, line 170), a node's slice and its
+  authority's certificate (`SliceDelivery.cs`, lines 144 and 145) go
+  through it. It is a second writer beside `provision::operator::keep`
+  (`module/core/capability/provision/.src/operator.rs`, lines 156 to 184),
+  which syncs.
+- The publisher's `write_atomic`
+  (`module/core/operation/observe/.src/publication.rs`, lines 291 to 318)
+  syncs the file, renames it and syncs no directory, and leaves its
+  `.xmip.writing-<pid>` file behind where the write or the rename fails.
+
+`file::synced::directory` (`module/core/library/file/src/synced.rs`, line
+42) syncs a directory, and `secret::private_file::replace_readable`
+(`module/core/capability/secret/.src/private_file.rs`, lines 97 and 312 to
+322) replaces a file whole and syncs its directory with a copy of its own.
+Needed: one writer of a file replaced whole, in the lowest layer, that
+each of these calls, the .NET surfaces across the C ABI, and its temporary
+file removed on failure.
+
+Size: small, a day.
+
+## 398. A pause admitted at a scope is audited as Execute though declined
+
+**At GA:** after GA. The audit says an operator paused a scope that was
+never paused; nothing runs differently, and the record misleads only once
+a surface pauses scopes, which none does today.
+
+Found 2026-12-06 by the estate code review: the surfaces' gate audits a
+pause or a resume of a scope it admits at Execute, before the act
+(`module/core/operation/operate/dotnet/Xmip.Surface/GatedOperator.cs`,
+`Control`, lines 273 to 281, and `Admits`, lines 293 to 321), and every
+surface behind it declines the act: a snapshot cannot be paused
+(`module/core/operation/operate/src/surface/snapshot.rs`, line 206), and a
+node's operate listener takes no pause of a scope (`listener.rs`, line
+381). The decline comes back as the act's answer and is audited nowhere.
+Needed: the act audited for what came of it, a decline as a Failure with
+its reason, as the gate audits a refusal.
+
+Size: small, half a day.
+
+## 399. Code nothing calls
+
+**At GA:** after GA. Code with no caller is untested in use and misleads
+whoever reads it for what Xmip does; a moving user meets none of it.
+
+Found 2026-12-06 by the estate code review:
+
+- `RemoteNode` (`module/core/operation/operate/dotnet/Xmip.Operate/
+  RemoteNode.cs`, line 22), which holds a native handle and has no
+  finalizer, is made only by `RuntimeRemotes.Open`, `Local` and
+  `OpenKept` (`RuntimeRemotes.cs`, lines 193, 239 and 329), which only
+  `Xmip.Operate.Test/RuntimeRemotesTest.cs` calls.
+- `English.Bytes`, `English.Paused` and `English.Resumed`
+  (`Xmip.Surface/English.cs`, lines 245, 282 and 290) are called by their
+  tests alone.
+- `RuntimeEventSubscriptions.Act`, which acts on an Event subscription for
+  a named who, is called by its tests alone; problem 67 holds the act's
+  missing role check.
+- The report capability's `ReportRecord` and `ReportDataSink`
+  (`module/core/operation/report/src/lib.rs`, lines 33 to 44) are
+  implemented by its own test alone.
+
+The crates no node links are held where their work is: the Logic
+technologies, Matter among them, by problem 319; the bulkhead and circuit
+breaker guards by problem 438; the xrust engine by problem 53; a unit step
+by problem 430; and the receive crate's `ReceivePort` by problem 320.
+Needed: each item above deleted, or wired where the work it was written
+for is built, in the same change.
+
+Size: small, half a day.
+
+## 400. Pausing a paused scope saves its placeholder over the kept record
+
+**At GA:** required. An operator who pauses a scope twice and resumes it
+sees Paused as its state from then on, its last true state lost; a
+BizTalk user expects a resume to put a port back as it was.
+
+Found 2026-12-06 by the estate code review: a pause keeps each record it
+covers for the resume and puts a Paused record in its place
+(`module/core/operation/observe/.src/snapshot.rs`, `pause`, lines 265 to
+295). A scope already paused is covered again, so its Paused placeholder
+is kept over the record the first pause kept (lines 278 to 281); the
+resume puts the placeholder back as the live record, and the scope's
+state before the first pause is gone. It is reached through the operate
+table's `pause` and `resume`
+(`module/core/operation/operate/src/ffi/table.rs`, lines 173 to 216),
+which `xmip_operate.h` hands every surface. Needed: a pause of what is
+paused leaving the kept record as it is, and a test of two pauses and one
+resume.
+
+Size: small, an hour or two.
+
+## 401. Ctrl+C stops only `--follow`
+
+**At GA:** after GA. An operator who presses Ctrl+C on a long
+`xmip report` or `xmip audit --verify` waits for it to finish instead;
+nothing is lost, and Ctrl+C still ends a follow at once.
+
+Found 2026-12-06 by the estate code review: the command line installs its
+Ctrl+C handler for every command (`module/core/operation/cli/src/main.rs`,
+line 70; `system/interrupt.rs`, lines 15 to 21), and the handler only sets
+a flag, restarting the call it interrupted on Unix (`SA_RESTART`, lines 47
+to 65). Only a follow reads the flag (`command/health.rs`, line 35;
+`command/measure.rs`, line 39), so `report`, `audit --verify` and
+`certificate` cannot be interrupted, and `secret --set` waiting for its
+value on standard input passes Ctrl+C over. Needed: the handler installed
+for a follow alone, and every other command ended by Ctrl+C as a console
+program is, its audit record of the interruption written where it can be.
+
+Size: small, half a day.
+
+## 402. The SQL script archive loses or refuses what it kept
+
+**At GA:** required. An item archived to a SQL script may be missing after
+a crash though its receipt was given, and one bad line makes every item of
+its data type unrestorable; a BizTalk or MuleSoft user expects an archive
+to give back what it acknowledged.
+
+Found 2026-12-06 by the estate code review, in
+`module/core/operation/archive`:
+
+- The SQL script archive appends a statement to its script and answers
+  with the receipt, never syncing the file (`sql/src/lib.rs`, lines 90 to
+  99), so the receipt comes before the item is kept. Two archives writing
+  one script at once may interleave their lines, and a crash may leave
+  half of one.
+- Its restore reads the script line by line and fails at the first line
+  that does not parse (lines 102 to 116). A line a crash cut, two lines
+  interleaved, or a newline in an identifier or a metadata value, which
+  the ISO SQL literal writes as it is (`sql/src/statement.rs`, lines 26 to
+  37), makes every item of the script fail to restore.
+- The last statement for an identifier wins (lines 113 to 115, and the
+  test `the_last_statement_for_an_identifier_wins`), where ADR-0040,
+  amendment 2026-11-19, writes no archived item over. Two data types whose
+  names sanitize alike, `text/plain` and `text_plain`, share one script;
+  and an empty data type writes `.sql`, which `target_of` refuses (lines 64
+  to 70 and 80), so its receipt never restores.
+- The column archives' `archive` closes the connection after the insert
+  and fails where the close does (`.src/sql.rs`, lines 267 to 282): the
+  row is kept, the caller is told it was not, and archiving it again keeps
+  it twice, with nothing to tell the two apart. Their restore creates the
+  table a receipt names (lines 284 to 299), and SQLite's the file and its
+  directory (`sqlite/src/lib.rs`, lines 63 to 92), where it should find
+  nothing.
+
+Needed: the script written and synced before the receipt, one writer at a
+time, each line framed so no value breaks it and a bad line refused alone;
+no item written over and data types kept apart; the column archives
+answering for the insert, an item kept once by its identifier; and a
+restore that creates nothing.
+
+Size: medium, two days.
+
+## 403. The archive's metadata does not escape its own separators
+
+**At GA:** required. An item whose metadata holds barcode data in an
+ISO/IEC 15434 envelope, as GS1's does, comes back from every column
+archive with the value cut, where a BizTalk or MuleSoft user expects an
+archive to give back what it kept.
+
+Found 2026-12-06 by the estate code review: the column archives and the
+SQL script keep an item's metadata as one text, its pairs between record
+separators (U+001E) and each key from its value by a unit separator
+(U+001F) (`module/core/operation/archive/.src/metadata.rs`, lines 19 to
+45), and a key or a value holding either is written as it is. The module
+says the two appear in no key or value an integration writes, yet an
+ISO/IEC 15434 envelope ends each of its formats with U+001E: such a value
+is split on restore and its remainder dropped, in Parquet, SQLite, the SQL
+script, PostgreSQL, SQL Server and MariaDB alike. Needed: the encoding
+escaping its separators and its own escape, or each pair kept in a column
+or a structure of its own, with a test of a value holding both.
+
+Size: small, half a day.
+
+## 404. The VS Code language server fails on ordinary input
+
+**At GA:** required. A developer who opens an empty cluster file and asks
+for a completion crashes Xmip's language server, and after five crashes
+VS Code stops restarting it; a MuleSoft developer expects the editor to
+survive an empty file.
+
+Found 2026-12-06 by the estate code review, in
+`module/core/operation/gui/vscode/.src`:
+
+- A completion in an empty document panics: `settings::place` slices the
+  document's lines up to the cursor's with
+  `lines[..=line.min(lines.len().saturating_sub(1))]`, which no lines
+  cannot give (`settings.rs`, line 172), and nothing catches it.
+- A runtime library that fails to load leaves its temporary copy behind:
+  the copy is made before the load (`runtime.rs`, lines 92 to 95), a load
+  or an export that fails returns before a `Runtime` owns it (lines 99 to
+  109), and the sweep passes over this process's own copies (lines 314 to
+  328). The server tries the load again at each validation, a copy of
+  tens of megabytes a keystroke, and the test named for the copy's
+  removal never checks it
+  (`a_file_that_is_not_a_library_is_refused_and_its_copy_removed`, line
+  371).
+
+Needed: no panic reachable from a document or a position, an empty one
+among them; a failed load removing its copy; and the test checking that
+it is gone.
+
+Size: small, half a day.
+
+## 405. The VS Code extension's executable and library settings are not machine-scoped
+
+**At GA:** required. A developer who opens a cloned repository in VS Code
+runs the executable its workspace settings name, workspace trust the only
+gate; a MuleSoft developer expects a project they open never to choose the
+program their editor starts.
+
+Found 2026-12-06 by the estate code review: `xmip.server.path`, the
+language server's executable, and `xmip.runtime.library`, the native
+library it loads, are declared with no scope
+(`module/core/operation/gui/vscode/extension/package.json`, lines 84 to
+98), so a workspace's `.vscode/settings.json` sets them, and the server
+loads the library it is given (`.src/runtime.rs`, lines 83 to 117). And on
+Linux the library's copy is made in the shared temporary directory under a
+name another user can foresee (`runtime.rs`, lines 330 to 341). Needed:
+both settings `"scope": "machine"`, as VS Code's own `git.path` is, and the
+copy made in a directory of the user's own.
+
+Size: small, an hour.
+
+## 406. OTLP exports a window's figure as a cumulative sum
+
+**At GA:** required. A count Xmip exports over OpenTelemetry reads to a
+collector as a counter that restarts at every export, so a MuleSoft or
+BizTalk user's dashboards show rates and totals that are wrong.
+
+Found 2026-12-06 by the estate code review: a figure of a window, what was
+counted in the last measuring window, is exported as an OTLP Sum,
+cumulative and monotonic
+(`module/core/operation/observe/otlp/src/metrics.rs`, lines 128 to 134),
+its start the window's start (line 144), and the runtime publishes every
+such count with its window starting and ending at the moment it publishes
+(`module/platform/runtime/src/running/publication.rs`, lines 315 and 316).
+A cumulative point whose start moves with every export is, by
+OpenTelemetry's data model, a counter reset each time. And the exporter's
+`close` joins its sender, whose send is bounded at each read and not as a
+whole (`exporter.rs`, lines 160 to 175), so a stop may wait on a slow
+collector. Problem 25 holds that no service links the exporter yet; this
+is what it would export once one does. Needed: a window's figure exported
+as a delta Sum over its true window, or as a Gauge; and the close bounded
+as a whole.
+
+Size: small, half a day.
+
+## 407. The Audit page queries and verifies the whole file each publication
+
+**At GA:** required. An Observer who leaves the Audit page open with its
+chains verified makes the web host read and hash the whole audit file
+several times a second, and a few such tabs load the machine; a BizTalk
+administrator expects a console page left open to cost nothing.
+
+Found 2026-12-06 by the estate code review: a page of the web host and the
+Desktop reads its view again at each change its surface is told of
+(`module/core/operation/gui/src/Xmip.Gui/Surface/ClusterView.cs`, lines
+120 to 131), and the Audit page's read is a fresh query of the audit
+(`Pages/Audit.razor`, `Read`, lines 143 to 177). With `?verify=yes` the
+query walks and hashes every chain in the file. A publication comes
+several times a second while Messages flow, so the file is read and
+verified as often, for each tab, by any role that may read the audit.
+Problem 243 holds the web views' other gaps. Needed: the audit read again
+only when it changed, and a verify asked once, its answer kept until the
+file grows.
+
+Size: small, half a day.
+
+## 408. An audit record cut by its fallback sink is reported kept
+
+**At GA:** after GA. A record that falls back to the system's log is cut
+there without a word; it is the fallback's fallback, and the head of the
+record, which says what happened, is kept.
+
+Found 2026-12-06 by the estate code review: where the audit's own sink
+cannot take a record, it is written to the operating system's log, and
+both writers cut it and answer that it was kept: syslog at 8 KiB
+(`module/core/operation/audit/syslog/src/lib.rs`, lines 30 to 59), the
+Windows Event Log at 31,000 characters
+(`audit/windows-event-log/src/lib.rs`, lines 35, 36 and 55). And a record
+holding a NUL is not written to the Event Log at all (`system.rs`, lines
+52 to 54), where the character could have been written escaped. Needed: a
+record that is cut saying so in what is written, its whole length and
+that more was there, and a NUL written as a visible escape.
+
+Size: small, an hour or two.
+
+## 409. The System Tests' result shows a previous roll's verdicts as current
+
+**At GA:** after GA. A developer can read an earlier roll's verdicts as a
+new roll's in the seconds before it publishes; a moving user never runs
+the System Tests.
+
+Found 2026-12-06 by the estate code review: `Get-XmipTestResult` given a
+directory reads the latest roll's snapshot as it finds it
+(`Xmip/Get-XmipTestResult.ps1`, lines 187 to 199), while
+`Get-XmipTestStatus` first asks whether the snapshot is newer than the
+roll (`Xmip/Get-XmipTestStatus.ps1`, lines 231 to 234,
+`Test-XmipSnapshotPublished`). So while a new roll of a cluster builds and
+before its first round, the result shows the previous roll's verdicts,
+perhaps all Fine, as the new one's. The rule of age sits in one caller
+rather than in the reader both call. Problem 175 resolved how a directory
+is read; this is what it left. Needed: the age checked where a roll's
+snapshot is found (`Get-XmipLatestRollSnapshot`), so every caller is told
+a roll has not published yet.
+
+Size: small, an hour or two.
+
+## 410. Deploy leaves a node's key and a machine's answer readable
+
+**At GA:** required. A Windows machine an Xmip environment is deployed to
+keeps the node's TLS key, a secret, where every local user reads it, and a
+Hyper-V machine whose installation failed keeps its Administrator password
+or its SSH host key beside it; a BizTalk administrator expects a
+deployment to leave no secret readable.
+
+Found 2026-12-06 by the estate code review:
+
+- On Windows the staging folder is `C:\ProgramData\Xmip\environment`
+  (`deploy/dsc/msdsc/environment/EnvironmentMachine.ps1`, lines 31 to
+  33), and what a node is given, `node.key` and a far end's key among it,
+  is copied into its `files` with no access rules and never removed (lines
+  260 to 280); `C:\ProgramData` lets every local user read what is made in
+  it. `deploy/dsc/README.md` (lines 277 to 284) says the folder is the
+  login's alone and the files removed once `dsc` has run, which is true of
+  Linux and not of Windows.
+- The Hyper-V answer medium, `answer.iso`, holding the Administrator
+  password Base64-encoded or the Linux machine's SSH host private key, is
+  written into the VM's folder with that folder's access
+  (`deploy/dsc/msdsc/hyperv/HyperVInstallation.ps1`, lines 86 and 87;
+  `deploy/dsc/machine/MachineAnswer.ps1`, lines 397 to 440, its files
+  staged in plain beside it while it is made), and deleted only when the
+  installation completes (`Complete-HyperVInstallation`): one that fails
+  leaves it there.
+
+Needed: the Windows staging folder the login's alone, as the Linux one is,
+and what a node is given removed once `dsc` has run; the answer medium
+and its staging readable by the deploying account alone, and removed
+whether the installation completes or fails.
+
+Size: small, a day, proved on a Windows and a Hyper-V environment.
+
+## 411. The firewall resource's test and set disagree
+
+**At GA:** required. DSC can report a node's firewall openings in their
+desired state while a rule is disabled, blocks, or was never loaded, so a
+deployment says the node is reachable when it is not; a BizTalk
+administrator expects a configuration check to see what the firewall does.
+
+Found 2026-12-06 by the estate code review: `Xmip.Node/Opening` tests
+what is opened (`deploy/dsc/msdsc/environment/NodeOpening.ps1`,
+`Get-NodeOpened`, lines 35 to 65) otherwise than its set opens it
+(`Set-NodeOpened`, lines 67 to 129). On Windows the test compares the
+rules' names alone, `xmip-<node>-<port>-<protocol>`, never whether each is
+enabled, allows, is inbound or names its port; on Linux it reads the ports
+of the permanent service `xmip-<node>`, never whether the zone holds the
+service or the running firewall was reloaded with it. A rule disabled or
+set to block by hand, or a reload that failed, is reported in its desired
+state. Needed: the test reading what the set writes, every property of
+each rule on Windows and the running zone on Linux, so `test` and `set`
+agree.
+
+Size: small, a day.
+
+## 412. Deploy retries a failed install for good
+
+**At GA:** required. A machine whose installation fails keeps
+`Deploy-XmipEnvironment` waiting for good, trying again every thirty
+seconds; a BizTalk administrator expects a deployment that cannot succeed
+to say so and stop.
+
+Found 2026-12-06 by the estate code review: a step that installs a machine
+is applied again every thirty seconds until it is in its desired state,
+with no bound and no reason read (`Xmip/Deploy-XmipEnvironment.ps1`, lines
+229 to 235). An installation that failed for good, a refused image or a
+full disk, is tried again until someone stops the command. Needed: what
+the installation answers read, a failure that cannot mend reported at
+once, and the wait ended by the machine's own signal that it is
+installed, never polled without end.
+
+Size: small, half a day.
+
+## 413. A roll never sees its cluster's process end
+
+**At GA:** after GA. A System Tests roll whose cluster process died goes on
+showing the cluster's last snapshot, perhaps all Fine, and leaves its
+nodes running when it stops; a moving user never runs a roll.
+
+Found 2026-12-06 by the estate code review
+(`test/core/system-test/src/cluster/spawned.rs`): a roll's round reaps
+the cluster process once it has exited (`reap`, lines 168 to 174), and
+nothing records that it did. `tick` answers with the last snapshot the
+cluster published (lines 105 to 117), so the board keeps a dead cluster's
+verdicts; and `stop` returns at once when the process is gone (lines 132
+to 138), never writing the stop file the cluster's nodes watch, so a
+cluster that died leaves its nodes running, and a roll of `--rounds 0`
+leaves them for good. Needed: the cluster's end recorded and said, its
+snapshot marked as a process's that ended, and the stop file written
+whether the cluster lives or not.
+
+Size: small, half a day.
+
+## 414. Headroom counts the run's own nodes as others' load
+
+**At GA:** after GA. A brutal System Tests roll of ten or more nodes reads
+its own nodes as another program's load and throttles itself to one
+worker; a moving user never runs a roll.
+
+Found 2026-12-06 by the estate code review: the System Tests size their
+workers by the processor others leave free
+(`test/core/system-test/src/headroom.rs`). On Linux the roll's own share
+is the roll's process's ticks alone (`own_ticks`, lines 215 to 224),
+never its cluster's or its nodes', which are other processes; on Windows
+the processes named `xmip-system-test-*` (`is_ours`, lines 166 to 174),
+never the served `xmip-service`. Under a brutal roll the nodes' load is
+counted as others', and the level's workers fall to one (`stress.rs`,
+`workers`, line 100). Needed: the roll's whole process tree counted as its
+own, by the processes it started and theirs, never by a name.
+
+Size: small, half a day.
+
+## 415. The System Tests' budgets and settles let a regression pass and a busy machine fail
+
+**At GA:** after GA. The System Tests' latency verdicts pass a regression
+of tens of milliseconds, and their claim test can fail on a busy machine
+for want of two seconds; a moving user never runs them, but a defect they
+should catch gets through.
+
+Found 2026-12-06 by the estate code review, in
+`test/core/system-test/src`:
+
+- The low-latency test's budgets are 100 ms for file, UDP and TCP, 120 for
+  WebSocket and HTTP and 160 for the rest (`low_latency.rs`,
+  `budget_micros`, lines 75 to 88), raised fourfold on 2026-09-10 for a
+  shared machine, while its own comment has loopback well under a
+  millisecond: a round trip grown from 0.5 ms to 90 ms stays Fine. The
+  storm's tick budget is three timeouts a pair shared over the workers
+  (`storm.rs`, `budget`, lines 102 to 110). Both stand against the
+  millisecond rule.
+- The exclusive claim test settles for at most two seconds
+  (`exclusive_claim.rs`, `DRAIN_WAIT`, line 62; `settle`, lines 203 to
+  216), then calls every item not finished never claimed (lines 265 to
+  270), so under saturation an item claimed and still in work fails the
+  round.
+
+Needed: budgets set from what loopback measures, a few times its median,
+so a regression shows; and the claim test told when each item is claimed
+and when finished, judging what was claimed, never what finished within a
+settle.
+
+Size: small to medium, a day.
+
+## 416. A gate that does not see what it guards
+
+**At GA:** after GA. The estate's own tests pass code their rules would
+refuse; a moving user meets none of it, but the rules stop holding where
+nobody looks.
+
+Found 2026-12-06 by the estate code review:
+
+- A Rust file's production ends at its first test-only attribute
+  (`Xmip/Find-XmipRustTestLine.ps1`, lines 59 to 66), so a
+  `#[cfg(test)] mod fixture;` early in a file hides everything after it
+  from the 400-line gate, the bounded wait gate, the clock gate and the
+  foundation gate:
+  `module/core/capability/transport/sftp/src/lib.rs`, 887 lines, its
+  first test-only line 81; `smb/src/lib.rs`, 907 lines, line 71; and
+  `peppol/src/lib.rs`, 700 lines, line 141.
+- The line count reads `.rs`, `.cs` and `.ps1` alone
+  (`Xmip/Get-XmipSourceFile.ps1`, lines 19 to 25), so files over 400 lines
+  go unseen: `module/core/operation/gui/src/Xmip.Gui/Pages/Cluster.razor`
+  (450), `Xmip.Operations/Components/Pages/Configure.razor` (437),
+  `Xmip.Gui/Components/TopologyGraph.razor` (409) and
+  `gui/vscode/extension/webview/routes.ts` (494).
+- The PowerShell style gate reads `Xmip/` and `test/` alone
+  (`test/Xmip.Style.Test.ps1`, lines 81 and 82), so
+  `deploy/dsc/msdsc/environment/NodePackage.ps1` (450 lines) and
+  `deploy/dsc/machine/MachineAnswer.ps1` (475) pass, and
+  `GetTempFileName` is called where the gate's section 5 refuses it
+  (`EnvironmentMachine.ps1`, line 59; `EnvironmentSsh.ps1`, lines 78 and
+  240; `deploy/dsc/machine/LibvirtInstallation.ps1`, line 63).
+- `test/Offline.Test.ps1` finds a socket only written
+  `std::net::TcpStream` in full (line 58), so `use std::net::{TcpStream}`
+  passes; `test/BoundedWait.Test.ps1` finds an accept only on a variable
+  named `listener` or on a line opening `.accept()` (line 37).
+- Two tests assert nothing: the style report's `Count >= 0`
+  (`test/Xmip.Style.Test.ps1`, line 724) and the retain capability's
+  `there_are_two_actions_and_no_third`
+  (`module/core/capability/retain/src/lib.rs`, lines 65 to 76), whose
+  `assert_ne!(name, "")` cannot fail.
+
+Needed: production told from tests by what each item is compiled for,
+never by where the first test-only line stands; every language the estate
+writes counted; the deploy's PowerShell under the style gate; each
+pattern matching every way the code can be written; and each test
+asserting what it is named for. A file the gates missed is split, or its
+length agreed with the owner first, as CONTRIBUTING requires.
+
+Size: medium, two days, the splits beside.
+
+## 417. A person's name in tracked files
+
+**At GA:** required. Packages Xmip publishes name a person as their author,
+and the VS Code extension a person as its publisher, where a BizTalk or
+MuleSoft buyer expects a product's packages to name the product or its
+organization; no person's name belongs in a tracked file.
+
+Found 2026-12-06 by the estate code review. The stream round replaced the
+name in the tests and in the command line's help; what is left is
+package metadata:
+
+- NuGet's `<Authors>` in
+  `module/foundation/abi/dotnet/Directory.Build.props` (line 40),
+  `module/core/operation/powershell/Directory.Build.props`
+  (line 40), `module/core/operation/gui/Directory.Build.props` (line 37)
+  and `template/dotnet/Directory.Build.props` (line 37), stamped into
+  every package built from them.
+- The PowerShell manifests' `Author` and `Copyright`: `Xmip.PowerShell.psd1`
+  (`module/core/operation/powershell/src/Xmip.PowerShell`, lines 13 and
+  15) and `Xmip/Xmip.psd1` (lines 15 and 17).
+- The VS Code extension's `publisher`
+  (`module/core/operation/gui/vscode/extension/package.json`, line 6),
+  which is also its identity in the Marketplace.
+
+Authorship may be meant, and is the owner's to judge. Needed: each field
+naming Xmip, or `xmip-io` as `architecture.toml` names the estate's
+owner, and the extension published under an Xmip publisher; or the
+owner's ruling that authorship stays, recorded beside the rule.
+
+Size: small, an hour once decided.
+
+## 418. Nodes of the Topology's executing lane can stand on one another
+
+**At GA:** after GA. A cluster with three or more nodes that each serve
+several stages can draw them on one spot in the Topology; nothing runs
+differently, and a moving user's operators read the nodes in the views
+beside it.
+
+Found 2026-12-06 by the estate code review, and still so in the Topology
+laid out as the Reference Environment map: a node declaring more than one
+stage role stands in the executing lane at the mean of its stages'
+columns (`module/core/operation/observe/.src/topology/layout/grid.rs`,
+`by_roles`, lines 155 to 178), and every such node is of one group,
+spread about its own mean by its place in the group (lines 61 to 77;
+`spread`, lines 196 to 202). The place follows the names, not the means:
+three nodes in name order, one serving process and send (0.65), one all
+three stages (0.5) and one receive and process (0.35), are moved by
+-0.15, 0 and +0.15, and all three stand at 0.5. Seven or more push the
+first past the map's left edge, where `spread` promises its row never
+leaves the unit square. Needed: the executing lane ordered by its nodes'
+means before it is spread, and the spread held to the map.
+
+Size: small, an hour or two.
+
+## 419. Every audited command builds the operator module and the runtime library on a fresh clone
+
+**At GA:** after GA. The estate's own commands compile Rust and .NET
+before they audit, on whatever computer they run; a moving user runs a
+built node and its surfaces, never the estate's tooling.
+
+Found 2026-12-06 by the workers sending a landing's checks to a Linux
+test computer. Every command of the estate's module that audits does so
+through the operator module: `Start-XmipTest` audits its start before
+anything else (`Xmip/Start-XmipTest.ps1`, lines 363 and 364), the audit
+reaches xmip-core-audit through the operator module
+(`Xmip/Write-XmipAudit.ps1`, lines 102 to 115), and the operator module,
+where no build of its key is there, is built, the runtime library first
+(`Xmip/Import-XmipOperatorModule.ps1`, lines 189 to 197 and 279 and 280;
+`Build-XmipRuntimeLibrary`, `cargo build --lib`). The key counts every
+source of the operator module and the runtime library's files, so on a
+clone that never built, or after a change to either, the first audited
+command compiles both. `Start-XmipTest -ComputerName` is one of them: it
+compiles on the computer that sends, the one the estate keeps free of
+builds, before the suite is sent, and the test computer then builds it
+all again. A worker had to call the module's private
+`Read-XmipTestComputer`, `Send-XmipTestComputerEstate` and
+`Invoke-XmipTestComputer` directly to send without it. Needed: an audited
+command compiling nothing to audit; a run sent to another computer
+compiling nothing where it is sent from, its start and end audited by the
+test computer, which builds anyway, and the record brought back with the
+results; elsewhere, the record written through an operator module already
+built, and kept until there is one.
+
+Size: small to medium, a day.
+
+## 420. From Git Bash, `Start-XmipTest -ComputerName` runs Git Bash's own tar and ssh
+
+**At GA:** after GA. Only the estate's own suites send to a test
+computer; a moving user never runs them.
+
+Found 2026-12-06 by the workers: started from PowerShell inside Git Bash
+on Windows, a suite sent to a test computer works only where Windows' own
+`tar` and `ssh` stand ahead of Git Bash's on `PATH`. The estate calls
+both by name: `tar` packs what is sent
+(`Xmip/Send-XmipTestComputerEstate.ps1`, line 104) and unpacks what comes
+back (`Xmip/Receive-XmipTestComputerEstate.ps1`, line 61), and `ssh` runs
+every command there (`Xmip/Invoke-XmipTestComputer.ps1`, line 215). Git
+Bash puts its own GNU tar and OpenSSH first, and GNU tar reads a path with
+a drive letter's colon as a remote host's. Needed: each tool the sending
+computer runs resolved to the one the estate expects and named when it is
+another, or the paths handed to it in the form any tar takes, with a test
+under Git Bash's `PATH`.
+
+Size: small, half a day.
+
+## 421. `Get-XmipTestStatus -ComputerName` exits with code 7 and says nothing in a non-interactive host
+
+**At GA:** after GA. Only the estate's own suites run on a test computer;
+a moving user never asks their status.
+
+Found 2026-12-06 by the workers: asked from a PowerShell host that is not
+interactive, as a worker's tool runs one, `Get-XmipTestStatus
+-ComputerName` writes nothing and the process exits with code 7, where an
+interactive console shows each run and its verdict. The remote path is
+`Read-XmipTestComputer`, then `Invoke-XmipTestComputer` and
+`ConvertFrom-XmipTestComputerStatus` (`Xmip/Get-XmipTestStatus.ps1`, lines
+97 to 102); where the code comes from is not yet known. Needed: the cause
+found, the status written and its exit code zero in any host, a run that
+could not be read said in words, and a test that asks the status from a
+host started with `-NonInteractive`.
+
+Size: small, half a day.
+
+# Decided in a record, not built
+
+Recorded 2026-12-06, when the register became the one place for what is
+to be done (`ROADMAP.md` the order): each holds a decision an ADR records
+as decided and not built, which no problem held. Numbered from 430: 332
+to 429 are kept for the problems recorded in work waiting to land.
+
+## 430. A node refuses every Port and Location that attaches a Preparation Step, Promotion, Demotion or Transformation
+
+**At GA:** required. A BizTalk user's pipelines and port maps, and a Mule
+user's DataWeave, are refused by every node.
+
+Decided 2026-10-22 (ADR-0066, amendment 2026-10-22): a node runs compiled
+units for Preparation, Promotion, Demotion, Transformation and Debatch,
+attached to Ports and Locations. Not built: every attachment is refused at
+start (`configure::step::unrun`, called from the runtime's
+`src/running/starting.rs`). Pieces are held apart — a Promote unit from a
+module (150), the other tables across the module boundary (151), Debatch
+(47), the CMS and XSLT engines (52, 53); this problem holds the whole, a
+node that runs what is attached.
+
+## 431. A node refuses a Location that names a contract, so nothing is validated on receive
+
+**At GA:** required. A BizTalk disassembler, or a Mule validation step,
+checks each interchange against its schema as it arrives.
+
+Decided 2026-10-22 (ADR-0031, amendment 2026-10-22): a Location's
+`contract`, `contract_settings` and `validate`. Built: `contract` and
+`contract_settings` are read and checked (`xmip-core-configure`). Not
+built: a node naming a contract is refused at start, holding no Stream to
+a contract at arrival (the runtime's `src/startup.rs`), and `validate` is
+no key. Open, the owner's: whether `validate` stays a Location's key or the
+Validate unit of ADR-0066 replaced it. Problems 47 and 217 wait on it.
+
+## 432. A reading names its artifact by stage word, not by kind and name
+
+**At GA:** required. A BizTalk operator finds a failing Receive Location
+beneath its Receive Port, as the Administration Console shows it.
+
+Decided 2026-10-06 (ADR-0027, amendment 2026-10-06): a scope names an
+artifact by kind and name — `ReceivePort/<name>/ReceiveLocation/<name>`,
+`WorkProcess`, `SendPortGroup`, `SendPort/<name>/SendLocation/<name>` —
+the node's segment optional. Not built: `xmip-core-node`'s `stage.rs`
+still writes `receive`, `process` and `send`, as ADR-0027's amendment of
+2026-11-11 says.
+
+## 433. An operator's role is granted by name alone, never by a directory group or a Kerberos ticket
+
+**At GA:** required. BizTalk grants operators by membership of its
+Operators and Administrators Windows groups.
+
+From the order of 2026-09-05, item 3, now in `ROADMAP.md`, held by no
+problem until 2026-12-06: which directory group means which role, and the
+callers Kerberos and Active Directory prove. Today a role is granted to
+listed names (`[operate]` `observers`, `operators` and `developers`;
+ADR-0009, amendment 2026-11-07), and an operator's door proves only
+`mutual-tls` or `peer-credentials` (amendment 2026-11-13); the `kerberos`
+and `ldap` modules serve the message path alone. The account behind an
+SSH key is met as far as read: a command over SSH runs as the account sshd
+logged in, which the local endpoint proves (ADR-0014, amendment
+2026-10-21), not yet proven end to end.
+
+## 434. A Peppol Send Location finds an access point only in its own directory, never through the SML and SMP
+
+**At GA:** required. A user sending e-invoices reaches only the receivers
+typed in by hand.
+
+From the order of 2026-09-05, item 2, held by no problem until 2026-12-06:
+peppol's SMP lookup. `xmip-core-transport-peppol` says the SMP lookup is
+not written (`src/lib.rs`).
+
+## 435. A channel binding is checked only as `tls-server-end-point`
+
+**At GA:** after GA. The peers a BizTalk or MuleSoft user meets bind to
+`tls-server-end-point`, which is built; `tls-exporter`, TLS 1.3's binding,
+can follow.
+
+From the order of 2026-09-05, item 2, which named `tls-unique` (ADR-0054:
+`tls-server-end-point` is the only channel type built). TLS 1.3 defines no
+`tls-unique`; RFC 9266 gives it `tls-exporter` instead, so what is needed
+is `tls-exporter`, not `tls-unique`.
+
+## 436. The MCP server says what Xmip holds, never how to talk to it
+
+**At GA:** after GA. An operator already reads a node from an MCP client;
+answers on how to talk to this installation can follow.
+
+Decided 2026-10-14 (ADR-0014, amendment 2026-10-14): an MCP server that
+answers how to talk to Xmip — prompts, resources and tools — in one
+implementation, its questions per installation. Built: `xmip mcp` answers
+tools, the read commands, and resources, the scopes (`xmip-core-cli`'s
+`src/mcp/server.rs`). Not built: prompts, and the questions per
+installation.
+
+## 437. Nothing spawns an Xmip Host Subprocess, so no work runs apart from its Host Service
+
+**At GA:** after GA. Work a BizTalk user keeps in a host instance of its own
+runs in the node's one Host Service meanwhile.
+
+Decided 2026-10-06 (ADR-0018 and ADR-0053, amendments 2026-10-06): an Xmip
+Host Subprocess, named `<parent>-<short word>`. Not built: nothing in the
+runtime spawns one.
+
+## 438. A Send Port configures retry alone, and no other resilience guard
+
+**At GA:** after GA. A BizTalk Send Port's retry and backup transport are
+there (`retry`, `failover = "next"`); circuit breakers and rate limits can
+follow.
+
+Decided 2026-11-14 (ADR-0048, amendment 2026-11-14): a Send Port Group, a
+Send Port and a Send Location each configure guards as Polly's are —
+timeout, circuit breaker, fallback, rate and concurrency limits, hedging.
+Built: a Send Port's `retry` (`xmip-core-configure`'s `port.rs`). Not
+built: the other guards, and a refusal by how a send completes. Problem 58
+holds making resilience pluggable, not these.
+
+## 439. The web host runs on the operator's computer, never on a node declaring the monitoring role
+
+**At GA:** after GA. A BizTalk operator runs the Administration Console from
+their own computer too.
+
+Decided 2026-11-13 (ADR-0056, amendment 2026-11-13): the monitoring role
+gathers the cluster, and the web host runs on the monitoring node itself.
+Built: a monitoring node reads the others over the operate plane. Not
+built: `Start-XmipOperationWeb` starts the web host on the operator's
+computer, and no deploy hosts it on a node.
+
+## 440. A node serves no alive listener, so no heartbeat passes between nodes
+
+**At GA:** after GA. Membership through Xmip Storage already says which
+nodes are up, as BizTalk reads its host instances from the MessageBox.
+
+Decided 2026-10-13 (ADR-0067, amendment 2026-10-13): a listener per
+purpose — operate, alive, Storage and sync. Built: operate, and Storage
+(2026-10-22). Not built: nothing reads `[alive]`; `[sync]` is problem 19's.
+Open, the owner's: whether an alive listener is still wanted now that
+membership runs through Xmip Storage.
 
 ---
 

@@ -165,6 +165,7 @@ Xmip itself is kept current in place.
 - **Section 7.** Still narrowly true, but Apache Iggy (incubating) now has a
   Rust connector runtime that loads plugins dynamically, the pattern of
   ADR-0057.
+
 **The table stakes**, in the order the survey ranked them (judgment, with the
 survey behind it), each with where Xmip stands:
 
