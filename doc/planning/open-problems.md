@@ -5514,38 +5514,6 @@ payload's copies.
 
 Size: large, about four days with 329.
 
-## 331. Speed against resource usage is no choice an operator makes
-
-**At GA:** required. The owner, 2026-12-05: *Speed vs resource usage, put
-it in the list, roadmap.* A node trades one for the other in many of its
-54 `[tuning]` keys (`module/platform/runtime/src/tuning.rs`): threads per
-hardware thread for receive, send and work, chunks per thread, the large
-pool, byte budgets, scans and polls. Each is set apart, none says what it
-costs, and no one setting says which a node should favor. Measured
-2026-12-05 on one laptop: 2,000 files at once went at 5,794 a second with
-about 4.4 cores busy and 102 MiB at peak; 20,000 at 2,427 a second with
-about 2.5 cores and 260 MiB.
-
-Options: (a) one setting per node and per cluster naming what it favors,
-speed or resources, which moves only the defaults of the `[tuning]` keys,
-any key set by hand still winning; (b) each key documented with what it
-costs and gains, measured, and no setting above them; (c) both.
-Recommended: (c), a node's figures under Pressure (ADR-0076) saying which
-way the setting would move it. Decided 2026-12-05: (c), both (the owner,
-asked which, said *Do it*); both ends measured by the speed round's tests
-(330).
-
-Found 2026-12-06 resolving 329: a node's peak resident memory grows with
-a burst, on the same laptop and node 104 to 108 MiB through 2,000 files
-side by side, 272 to 308 through 20,000 and 357 through 40,000 with
-Storage in memory, 407 on the NVMe disk. `RocksDB`'s runtime database
-runs at its defaults, which neither Xmip nor a `[tuning]` key sets: memory
-tables of 64 MiB, two while one is flushed, and a block cache of 32 MiB,
-up to some 160 MiB of it; the rest is not yet attributed. Its options are
-the setting's first resources beside the keys.
-
-Size: medium, two days after 330.
-
 ## 332. A Message kept in its sequence asks Xmip Storage more than one side by side
 
 **At GA:** required. A Receive Location that names no Correlation sends one
@@ -5592,6 +5560,52 @@ one round, what the wait reads of the table once woken bounded by what
 moved, and the test's figure well under its bound.
 
 Size: small to medium, half a day to a day.
+
+## 334. What a node favors moves none of RocksDB's memory, and Pressure does not name it
+
+**At GA:** after GA. `[tuning] favor` (ADR-0031, amendment 2026-12-06)
+moves the defaults of `[tuning]` keys, and `RocksDB`'s runtime database
+has none: it runs at its own defaults, memory tables of 64 MiB, two while
+one is flushed, and a block cache of 32 MiB, which neither Xmip nor a key
+sets. Measured 2026-12-06 on one Linux laptop, the getting-started node
+with Storage in memory and its files side by side: memory tables of 16
+MiB held 4 to 11% less memory at the peak (95 MiB against 105 to 108
+through 2,000 files of 1 KB, 247 to 250 against 270 to 277 through
+20,000) and cost 100 KB files 8 to 16% more processor time; of 8 MiB, 9
+to 16% less memory for 20 to 35% more processor time, 20,000 files a
+quarter slower; a block cache of 8 MiB changed nothing through a burst,
+which fills little of it. And a node's figures under Pressure (ADR-0076)
+do not say which way `favor` would move them, which problem 331's
+recommendation put beside its options.
+
+Needed: the runtime database's memory tables a `[tuning]` key, opened
+with it (`LinkedEngine`'s open handed the node's tuning, `RocksDb::open`
+taking it), which `favor = "resources"` may move once a smaller table's
+processor time is weighed; and Pressure's advice naming `favor` where a
+resource the node bounds is Stressed.
+
+Size: small to medium, a day.
+
+## 335. An idle node spends 3.5 ms of processor time a second
+
+**At GA:** after GA. Left idle, the getting-started node spends 3.5 to 3.7 ms
+of processor time a second, its threads put on a processor some 28 times
+a second (2026-12-06, one Linux laptop, `/proc/<pid>/task/*/schedstat`
+over thirty seconds). Two threads are most of it, and no `[tuning]` key
+paces either: the held work's loop (`runtime/src/held_work.rs`) wakes
+every 50 ms to look whether the node is stopping, 20 times a second at
+some 88 µs each, 1.8 ms a second; and the service publishes its snapshot
+every 250 ms whether anything changed or not (`.src/service/publication.rs`,
+`EVERY`), 4 times a second at some 370 µs each, 1.5 ms a second. The keys
+that pace the rest do little: `receive_sweep` and `send_scan` at 10
+seconds take 1 and 3 of the 28 off, and every scan and beat set long
+together 7% of the processor time.
+
+Needed: the held work woken by the node's stop as it is by a resume,
+never looking every 50 ms; and the snapshot published when what it says
+changed, or at a pace a `[tuning]` key sets and `favor` may move.
+
+Size: small, half a day.
 
 # Suggested order
 
@@ -5664,8 +5678,6 @@ C. A node runs          26   A provider other than core cannot plug in
                              target name
                         330  No profile of a Message's processor time;
                              its payload copied along its path
-                        331  Speed against resource usage is no choice an
-                             operator makes
                         332  A Message kept in its sequence asks Xmip
                              Storage more than one side by side
                         333  A wake on the membership table costs nearly
@@ -5701,7 +5713,9 @@ the sender's modification times, so cargo builds stale. Recorded
 2026-12-05: 293, a file an SFTP or FTP send could not remove stays where no
 Receive Location of its node lists; 294, an SFTP or FTP Send Location cannot
 write in a folder of its own; 296, a syslog Receive Location addressed
-`syslog+tcp://` listens over UDP.
+`syslog+tcp://` listens over UDP. Recorded 2026-12-06: 334, what a node
+favors moves none of `RocksDB`'s memory, and Pressure does not name it;
+335, an idle node spends 3.5 ms of processor time a second.
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
@@ -8135,3 +8149,56 @@ a listing of the drop directory, a Ledger queue read, or the claims and
 their turns. Needed: sample the node through a 20,000-file burst, find
 what grows, and a measured test holding the processor time a file of the
 larger burst near the smaller one's.
+
+## 331. Speed against resource usage is no choice an operator makes — **Resolved**
+
+*Resolved 2026-12-06* (ADR-0031, amendment 2026-12-06): `[tuning] favor`,
+`"speed"` (the default) or `"resources"`, per cluster and per node, the
+node's own winning, moves only the defaults of the keys whose meaning says
+so (`tuning::favor::SPARING`), a key set by hand winning over either:
+today a Receive Location's pool, one thread a hardware thread against two.
+It moves no key that changes what the node takes: the node's carries at
+once and the chunks held for each spare as much memory, but they make the
+node's ceiling, which would fall from 41 MB to between 5 and 21 on the
+same laptop. Each key that trades one for the other is measured, a value
+either side of its default, and documented in `deployment-model.md`
+section 8. Measured on one Linux laptop of 20 hardware threads, the
+getting-started node with Storage in memory and its files side by side,
+`resources` against `speed`: 2,000 files of 1 KB with 77 to 78 MiB at the
+peak against 104 to 108, 2.5% fewer a second; 20,000 with 209 MiB against
+278, 4% fewer; 1,000 of 100 KB with 127 MiB against 144, as fast; and 3
+to 4% less processor time a file throughout. Held by the runtime's
+`tuning::favor` tests (`resources` moving only the defaults it names, the
+node's ceiling unchanged, a key set by hand winning, another word refused;
+the cluster's `favor` and a node's own; every key it moves saying so in its
+meaning). Found beside it and open: 334, `RocksDB`'s memory tables and
+block cache no key `favor` moves, and Pressure not naming `favor`; 335, an
+idle node's 3.5 ms of processor time a second, which no key paces.
+
+The owner, 2026-12-05: *Speed vs resource usage, put it in the list,
+roadmap.* A node trades one for the other in many of its 54 `[tuning]`
+keys (`module/platform/runtime/src/tuning.rs`): threads per hardware
+thread for receive, send and work, chunks per thread, the large pool, byte
+budgets, scans and polls. Each is set apart, none says what it costs, and
+no one setting says which a node should favor. Measured 2026-12-05 on one
+laptop: 2,000 files at once went at 5,794 a second with about 4.4 cores
+busy and 102 MiB at peak; 20,000 at 2,427 a second with about 2.5 cores
+and 260 MiB.
+
+Options: (a) one setting per node and per cluster naming what it favors,
+speed or resources, which moves only the defaults of the `[tuning]` keys,
+any key set by hand still winning; (b) each key documented with what it
+costs and gains, measured, and no setting above them; (c) both.
+Recommended: (c), a node's figures under Pressure (ADR-0076) saying which
+way the setting would move it. Decided 2026-12-05: (c), both (the owner,
+asked which, said *Do it*); both ends measured by the speed round's tests
+(330).
+
+Found 2026-12-06 resolving 329: a node's peak resident memory grows with
+a burst, on the same laptop and node 104 to 108 MiB through 2,000 files
+side by side, 272 to 308 through 20,000 and 357 through 40,000 with
+Storage in memory, 407 on the NVMe disk. `RocksDB`'s runtime database
+runs at its defaults, which neither Xmip nor a `[tuning]` key sets: memory
+tables of 64 MiB, two while one is flushed, and a block cache of 32 MiB,
+up to some 160 MiB of it; the rest is not yet attributed. Its options are
+the setting's first resources beside the keys.

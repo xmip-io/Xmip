@@ -3844,7 +3844,8 @@ second either way, which the disk's syncs bound. With Storage in memory
 nothing changed, 0.78 ms a file. Peak resident memory was 272 to 308 MiB
 through the burst of 20,000 against 104 to 108 for 2,000; `RocksDB`'s
 memory tables and block cache, at its defaults, which neither Xmip nor a
-`[tuning]` key sets, may hold up to some 160 MiB of it (open problem 331).
+`[tuning]` key sets, may hold up to some 160 MiB of it (open problem 334,
+found with 331).
 
 Tests: persist's `storage::queue` tests (one entry past the first read
 where it lies, its queue's places and the entry, no range; one not held
