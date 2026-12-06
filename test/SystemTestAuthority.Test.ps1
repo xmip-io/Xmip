@@ -9,8 +9,9 @@
     2026-10-21; ADR-0009). These hold the authority the System Tests keep, the
     file a tester signs by, and what Start-XmipOperationWeb hands a host over
     a roll, and with -Desktop the Desktop operations app over one (ADR-0028,
-    amendment 2026-12-05). Nothing is started: Start-Process and dotnet are
-    stood in for.
+    amendment 2026-12-05). Nothing is started: Start-XmipHiddenProcess, the
+    one way the host starts, Start-Process for the app and dotnet are stood
+    in for.
 #>
 
 BeforeAll {
@@ -105,8 +106,10 @@ Describe 'A web host over a roll' {
             Set-Content -LiteralPath $script:Snapshot -Value '' -NoNewline
             $script:Launched = $null
 
-            Mock -CommandName Start-Process -MockWith {
-                $script:Launched = $ArgumentList
+            # The host starts through the one launcher, Start-Process on
+            # Windows alone: stood in for there, it starts nothing anywhere.
+            Mock -CommandName Start-XmipHiddenProcess -MockWith {
+                $script:Launched = $Launch.ArgumentList
                 [PSCustomObject]@{ Id = 1 }
             }
             Mock -CommandName dotnet -MockWith { $global:LASTEXITCODE = 0 }
@@ -164,7 +167,7 @@ Describe 'A web host over a roll' {
         InModuleScope Xmip {
             Start-XmipOperationWeb -Snapshot $script:Snapshot -Tester 'alice' -WhatIf
 
-            Should -Invoke -CommandName Start-Process -Times 0
+            Should -Invoke -CommandName Start-XmipHiddenProcess -Times 0
             Should -Invoke -CommandName Initialize-XmipSystemTestAuthority -Times 0
         }
     }

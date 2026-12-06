@@ -1846,7 +1846,7 @@ Describe 'What a web host reads' {
             param($Area, $Name)
 
             $rolling = [PSCustomObject]@{ Suite = 'Core.System'; Cluster = $Name }
-            Mock -CommandName Start-Process -MockWith { [PSCustomObject]@{ Id = 1 } }
+            Mock -CommandName Start-XmipHiddenProcess -MockWith { [PSCustomObject]@{ Id = 1 } }
             Mock -CommandName Test-XmipOperationWebAnswering -MockWith { $false }
             Mock -CommandName Get-XmipTestStatus -MockWith { $rolling }
             Mock -CommandName Build-XmipRuntimeLibrary -MockWith { '' }
@@ -1870,7 +1870,7 @@ Describe 'What a web host reads' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
             param($Area)
 
-            Mock -CommandName Start-Process -MockWith { [PSCustomObject]@{ Id = 1 } }
+            Mock -CommandName Start-XmipHiddenProcess -MockWith { [PSCustomObject]@{ Id = 1 } }
 
             [string] $gone = Join-Path $Area 'no-such.xmip'
 
@@ -1878,7 +1878,7 @@ Describe 'What a web host reads' {
                 Should -Throw -ExpectedMessage '*REFUSED*No snapshot*'
             { Start-XmipOperationWeb -Url 'localhost:5087' } |
                 Should -Throw -ExpectedMessage '*REFUSED*not an address*'
-            Should -Invoke -CommandName Start-Process -Times 0
+            Should -Invoke -CommandName Start-XmipHiddenProcess -Times 0
         }
     }
 
@@ -1985,11 +1985,11 @@ Describe 'What a web host reads' {
 
     It 'refuses an empty pipeline: nothing is rolling, so there is nothing to follow' {
         InModuleScope Xmip {
-            Mock -CommandName Start-Process -MockWith { [PSCustomObject]@{ Id = 1 } }
+            Mock -CommandName Start-XmipHiddenProcess -MockWith { [PSCustomObject]@{ Id = 1 } }
 
             { @() | Start-XmipOperationWeb } |
                 Should -Throw -ExpectedMessage 'REFUSED*nothing is rolling*'
-            Should -Invoke -CommandName Start-Process -Times 0
+            Should -Invoke -CommandName Start-XmipHiddenProcess -Times 0
         }
     }
 
@@ -2003,11 +2003,11 @@ Describe 'What a web host reads' {
 
             try {
                 [string] $url = "http://127.0.0.1:$($listener.LocalEndpoint.Port)"
-                Mock -CommandName Start-Process -MockWith { }
+                Mock -CommandName Start-XmipHiddenProcess -MockWith { }
 
                 Test-XmipOperationWebAnswering -Url $url | Should -BeTrue
                 { Start-XmipOperationWeb -Url $url } | Should -Throw -ExpectedMessage 'REFUSED*'
-                Should -Invoke -CommandName Start-Process -Times 0
+                Should -Invoke -CommandName Start-XmipHiddenProcess -Times 0
             }
             finally {
                 $listener.Stop()
@@ -2440,11 +2440,11 @@ Describe 'A run of the estate suite is started, observed and stopped like a roll
         InModuleScope Xmip -Parameters @{ Tiny = $script:Tiny } {
             param($Tiny)
 
-            Mock -CommandName Start-Process -MockWith { }
+            Mock -CommandName Start-XmipHiddenProcess -MockWith { }
 
             { Start-XmipEstateSuite -Path $Tiny -Test 'Nope*' } |
                 Should -Throw -ExpectedMessage 'REFUSED. No test matches Nope*Broken, Kept*'
-            Should -Invoke -CommandName Start-Process -Times 0
+            Should -Invoke -CommandName Start-XmipHiddenProcess -Times 0
         }
     }
 

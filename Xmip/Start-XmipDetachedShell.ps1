@@ -17,18 +17,30 @@
     Start-XmipHiddenProcess: the roll, a test's nodes, the web host and these
     shells. Each had asked for a hidden window on every system, which
     PowerShell refuses off Windows, so no System Tests run started on Linux
-    (2026-11-21).
+    (2026-11-21). Off Windows each then wrote its output through a pipe its
+    starter copied into the file, so whatever outlived its starter died at
+    its next line, every roll among them (open problem 225, 2026-12-06).
 
     Style: doc/governance/powershell-style.md
 #>
 
 
+# What a launch may name: Start-Process's parameters the tooling starts with,
+# each given the process off Windows as Start-Process gives it on Windows.
+[string[]] $script:XmipLaunchKey = @(
+    'FilePath', 'ArgumentList', 'WorkingDirectory', 'Environment', 'RedirectStandardOutput',
+    'RedirectStandardError', 'PassThru'
+)
+
+
 function Start-XmipHiddenProcess {
     <#
         .SYNOPSIS
-            Start-Process with -Launch, with no window where the system has
-            windows to hide, and the process returned: the one way the
-            tooling starts a process in the background.
+            Starts -Launch in the background, with no window where the system
+            has windows to hide, its output and errors written to their files
+            by the process itself, and returns the process where -Launch says
+            PassThru: the one way the tooling starts a process in the
+            background.
 
         .DESCRIPTION
             A hidden window is Windows's: elsewhere a process started without
@@ -36,9 +48,17 @@ function Start-XmipHiddenProcess {
             there ("not supported for the cmdlet 'Start-Process' on this
             edition of PowerShell").
 
+            On Windows Start-Process hands the process the files it redirects
+            to. Elsewhere it hands it pipes and copies them into the files
+            while the pwsh that started it lives, so a roll outliving its
+            build's pwsh failed its first line once that pwsh had ended, and
+            died of it, its log empty (open problem 225: macOS 2026-11-27,
+            Linux 2026-12-06). There the files are opened here and handed
+            over as the process's own standard output and error.
+
         .PARAMETER Launch
-            Start-Process's parameters, splatted; PassThru among them where
-            the process is wanted back.
+            Start-Process's parameters, as $script:XmipLaunchKey names them;
+            PassThru among them where the process is wanted back.
     #>
     [CmdletBinding()]
     [OutputType([System.Diagnostics.Process])]
@@ -47,13 +67,118 @@ function Start-XmipHiddenProcess {
         [hashtable] $Launch
     )
 
-    [hashtable] $starting = $Launch.Clone()
+    [string[]] $unknown = @($Launch.Keys | Where-Object { $_ -notin $script:XmipLaunchKey })
 
-    if ($IsWindows) {
-        $starting.WindowStyle = 'Hidden'
+    if ($unknown.Count -gt 0) {
+        throw ("REFUSED: a background process is started with $($script:XmipLaunchKey -join ', ')" +
+            ", never $($unknown -join ', ').")
     }
 
-    return Start-Process @starting
+    if ($IsWindows) {
+        [hashtable] $starting = $Launch.Clone()
+        $starting.WindowStyle = 'Hidden'
+
+        return Start-Process @starting
+    }
+
+    [Diagnostics.ProcessStartInfo] $start = New-XmipProcessStart -Launch $Launch
+
+    try {
+        $start.StandardOutputHandle = Open-XmipProcessFile -Path $Launch['RedirectStandardOutput']
+        $start.StandardErrorHandle = Open-XmipProcessFile -Path $Launch['RedirectStandardError']
+        [Diagnostics.Process] $process = [Diagnostics.Process]::Start($start)
+    }
+    finally {
+        # The process holds its own; this side's go once it has started, or failed to.
+        foreach ($handle in @($start.StandardOutputHandle, $start.StandardErrorHandle)) {
+            if ($null -ne $handle) {
+                $handle.Dispose()
+            }
+        }
+    }
+
+    if ([bool] $Launch['PassThru']) {
+        return $process
+    }
+}
+
+
+function New-XmipProcessStart {
+    <#
+        .SYNOPSIS
+            What Start-XmipHiddenProcess starts off Windows: -Launch read as
+            Start-Process reads it, every path from this session's location,
+            and every argument whole, never split at a space as Start-Process
+            splits them off Windows. Pure; the files are the caller's.
+
+        .PARAMETER Launch
+            As Start-XmipHiddenProcess takes it; a variable Environment gives
+            $null is taken away, as Start-Process takes it away.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Diagnostics.ProcessStartInfo])]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable] $Launch
+    )
+
+    [string] $program = $PSCmdlet.GetUnresolvedProviderPathFromPSPath([string] $Launch.FilePath)
+    [Diagnostics.ProcessStartInfo] $start = [Diagnostics.ProcessStartInfo]::new($program)
+    [string] $folder = [string] $Launch['WorkingDirectory']
+    $start.WorkingDirectory = if ([string]::IsNullOrEmpty($folder)) {
+        (Get-Location -PSProvider FileSystem).ProviderPath
+    }
+    else {
+        $PSCmdlet.GetUnresolvedProviderPathFromPSPath($folder)
+    }
+
+    foreach ($word in @($Launch['ArgumentList'] | Where-Object { $null -ne $_ })) {
+        $start.ArgumentList.Add([string] $word)
+    }
+
+    [System.Collections.IDictionary] $environment = $Launch['Environment']
+
+    foreach ($name in @(if ($null -ne $environment) { $environment.Keys })) {
+        if ($null -eq $environment[$name]) {
+            $null = $start.Environment.Remove($name)
+        }
+        else {
+            $start.Environment[$name] = [string] $environment[$name]
+        }
+    }
+
+    return $start
+}
+
+
+function Open-XmipProcessFile {
+    <#
+        .SYNOPSIS
+            A file a background process writes its output or errors to,
+            made anew and opened for it to write while others read it;
+            $null where -Path is empty, the process then writing where this
+            session does.
+
+        .PARAMETER Path
+            The file, from this session's location.
+    #>
+    [CmdletBinding()]
+    [OutputType([Microsoft.Win32.SafeHandles.SafeFileHandle])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [AllowNull()]
+        [string] $Path
+    )
+
+    if ([string]::IsNullOrEmpty($Path)) {
+        return $null
+    }
+
+    [string] $file = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
+    [IO.FileShare] $shared = [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete
+
+    return [IO.File]::OpenHandle($file, [IO.FileMode]::Create, [IO.FileAccess]::Write, $shared)
 }
 
 
