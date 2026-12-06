@@ -291,7 +291,7 @@ function Build-XmipService {
         }
         Write-XmipAudit -Action 'Build-XmipService' -Phase Finished -Property @{
             Site    = $plan.Site
-            Package = (@($plan.Package | ForEach-Object -MemberName Path) -join ', ')
+            Package = (@($plan.Package | ForEach-Object -Process { $_.Path }) -join ', ')
         }
     }
 

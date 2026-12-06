@@ -109,7 +109,7 @@ function Get-XmipStateBuildOutput {
         [string[]] $built = @(
             Get-XmipChangePath -Line @($State[$at].Change) |
                 Where-Object { Test-XmipBuildOutput -At $at -Path $_.Path -State $_.State } |
-                ForEach-Object -MemberName Path
+                ForEach-Object -Process { $_.Path }
         )
 
         if ($built.Count -gt 0) {

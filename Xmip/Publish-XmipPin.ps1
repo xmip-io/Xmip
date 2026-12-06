@@ -183,7 +183,7 @@ function Get-XmipPinCommit {
             Where-Object {
                 Test-Path -LiteralPath (Join-Path -Path $At -ChildPath "$($_.Path)/.git")
             } |
-            ForEach-Object -MemberName Path
+            ForEach-Object -Process { $_.Path }
     )
 
     return @{ At = $At; Stage = 'Gitlink'; Path = $mounted; Rewind = $Rewind }

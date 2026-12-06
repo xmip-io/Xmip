@@ -1061,6 +1061,20 @@ Describe 'A module the estate is about to pin is on origin first' {
         )
     }
 
+    It 'reads under -WhatIf what it reads without it' {
+        # 2026-12-06: ForEach-Object -MemberName asks ShouldProcess before it
+        # reads, so under -WhatIf it read no module at all; the dry run said
+        # only the platform had changes and never showed the pushes that then
+        # failed. A property is read with -Process.
+        [string[]] $asking = @(
+            Get-ChildItem -LiteralPath $script:ModuleRoot -Filter '*.ps1' |
+                Select-String -Pattern 'ForEach-Object -MemberName' |
+                ForEach-Object -Process { "$($_.Filename):$($_.LineNumber)" }
+        )
+
+        $asking | Should -BeNullOrEmpty
+    }
+
     It 'completes a commit rather than making one' {
         # It completes a commit the operator already made. Making one here
         # would land untested work under a message nobody wrote.

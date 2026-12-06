@@ -164,6 +164,11 @@ function Get-XmipStagedChange {
         return Select-XmipFileChange -Line @(Invoke-XmipGit -At $At -Arguments $asked)
     }
 
+    # A read, under a landing's -WhatIf too: the scratch index is made, used
+    # and removed for real. Until 2026-12-06 -WhatIf skipped making it, the
+    # dry run failed reading it, and GIT_INDEX_FILE's removal was skipped too.
+    $WhatIfPreference = $false
+
     [string] $gitFolder = (@(
             Invoke-XmipGit -At $At -Arguments @('rev-parse', '--absolute-git-dir')
         ) -join '').Trim()
@@ -369,7 +374,7 @@ function Compare-XmipEstateState {
             [HashSet[string]] $second = [HashSet[string]]::new([string[]] @($now.Change))
             $first.SymmetricExceptWith($second)
             $differ = @(
-                Get-XmipChangePath -Line @($first) | ForEach-Object -MemberName Path |
+                Get-XmipChangePath -Line @($first) | ForEach-Object -Process { $_.Path } |
                     Sort-Object -Unique
             )
         }

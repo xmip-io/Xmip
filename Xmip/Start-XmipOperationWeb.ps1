@@ -298,7 +298,7 @@ function Start-XmipOperationWeb {
             [string[]] $ours = $script:XmipSystemTestSuite, $script:XmipSystemsTestSuite
             [string] $rolling = (Get-XmipTestStatus |
                     Where-Object { $_.Suite -in $ours } |
-                    ForEach-Object -MemberName Cluster) -join ', '
+                    ForEach-Object -Process { $_.Cluster }) -join ', '
 
             [string] $follow = 'Get-XmipTestStatus | Start-XmipOperationWeb'
 
