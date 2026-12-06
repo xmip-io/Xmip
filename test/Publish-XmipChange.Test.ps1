@@ -313,20 +313,20 @@ Describe 'A landing commits no build output, and refuses before anything lands' 
         Should -Invoke -ModuleName Xmip Test-XmipChangeTree -Times 1 -Exactly
     }
 
-    It 'moves the workspace''s lock where it verifies, never under -NoVerify or -Pin' {
+    It 'moves the workspace''s lock where it verifies, never under -NoVerify' {
         # ADR-0016, amendment 2026-12-02: every check builds the lock the pin
-        # commits, and neither path that verifies nothing commits one moved.
+        # commits, and the path that verifies nothing commits none moved.
+        # -Pin regenerates nothing at all (test/Landing.Test.ps1).
         [string] $root = New-XmipLandingFixture -Name 'locked'
         Set-Content -LiteralPath "$root/module/a/src/lib.rs" -Value 'pub fn two() {}'
         Mock -ModuleName Xmip Publish-XmipPin { }
 
         Publish-XmipChange -RepositoryRoot $root -Message 'land' 6>$null
         Publish-XmipChange -RepositoryRoot $root -Message 'land' -NoVerify 6>$null
-        Publish-XmipChange -RepositoryRoot $root -Pin 6>$null
 
         [hashtable] $asked = @{ ModuleName = 'Xmip'; CommandName = 'Update-XmipGeneratedDocument' }
         Should -Invoke @asked -Times 1 -Exactly -ParameterFilter { $Lock }
-        Should -Invoke @asked -Times 2 -Exactly -ParameterFilter { -not $Lock }
+        Should -Invoke @asked -Times 1 -Exactly -ParameterFilter { -not $Lock }
     }
 }
 
@@ -997,16 +997,20 @@ Describe 'A module the estate is about to pin is on origin first' {
         $script:Source | Should -Match 'Publish-XmipUnpushed -RepositoryRoot'
     }
 
-    It 'pushes them before the first call that can pin' {
+    It 'pushes them before the landing''s pin, and -Pin pushes none' {
         # Order is the whole fix. Pushing after a pin leaves the same broken
         # commit on origin for as long as it takes the push to finish, and
-        # leaves it forever if the push fails.
-        [int] $push = $script:Source.IndexOf('Publish-XmipUnpushed -RepositoryRoot')
-        [int] $pin = $script:Source.IndexOf('Publish-XmipPin -RepositoryRoot')
+        # leaves it forever if the push fails. -Pin verifies nothing, so it
+        # pushes no module and refuses one origin lacks (test/Landing.Test.ps1).
+        [string] $change = Get-Content -Raw -LiteralPath (
+            Join-Path -Path $script:ModuleRoot -ChildPath 'Publish-XmipChange.ps1')
+        [int] $push = $change.IndexOf('Publish-XmipUnpushed -RepositoryRoot')
+        [int] $pin = $change.LastIndexOf('Publish-XmipPin -RepositoryRoot')
 
         $push | Should -BeGreaterThan 0 -Because 'the unpushed set must be pushed somewhere'
         $pin | Should -BeGreaterThan 0 -Because 'the pin must still happen'
         $push | Should -BeLessThan $pin -Because 'pushing after pinning fixes nothing'
+        ([regex]::Matches($change, 'Publish-XmipUnpushed -RepositoryRoot')).Count | Should -Be 1
     }
 
     It 'refuses to continue when such a push fails' {
@@ -1196,12 +1200,12 @@ Describe 'The dependency tree verifies whole before anything lands' {
         # fails*. Before, each module was pushed as soon as it verified, and a
         # failure halfway left the estate half landed.
         [int] $verify = $script:Source.IndexOf('Test-XmipChangeTree @tree')
-        [int] $land = $script:Source.IndexOf('Submit-XmipModule -RepositoryRoot')
+        [int] $land = $script:Source.IndexOf('Submit-XmipModule @submit')
 
         $verify | Should -BeGreaterThan 0
         $land | Should -BeGreaterThan $verify
         $script:Source | Should -Match 'Nothing landed this run'
-        ([regex]::Matches($script:Source, 'Submit-XmipModule -RepositoryRoot')).Count | Should -Be 1
+        ([regex]::Matches($script:Source, 'Submit-XmipModule @')).Count | Should -Be 1
     }
 
     It 'builds in the estate''s one shared build directory' {
@@ -1315,7 +1319,7 @@ Describe 'A change is checked against what consumes it, and nothing is pushed fi
         # working tree: until 2026-10-13 it called Test-XmipPlatform alone and
         # tested against whatever library a module's target still held.
         [int] $branch = $script:Source.IndexOf('Only the platform repository has changes.')
-        [int] $rootOnly = $script:Source.IndexOf('Test-XmipChangeTree @rootOnly', $branch)
+        [int] $rootOnly = $script:Source.IndexOf('Test-XmipChangeTree @tree', $branch)
         [int] $pin = $script:Source.IndexOf('Publish-XmipPin -RepositoryRoot', $branch)
 
         $branch | Should -BeGreaterThan 0
@@ -1374,7 +1378,7 @@ Describe 'A landing regenerates the generated documents before it verifies' {
         # EstateMap.Test.ps1 stopped four landings on 2026-10-13: the map was
         # saved at the pin, after test/ had compared it with the tree.
         [int] $update = $script:Change.IndexOf('Update-XmipGeneratedDocument -RepositoryRoot')
-        [int] $read = $script:Change.IndexOf('Get-XmipStatus -RepositoryRoot')
+        [int] $read = $script:Change.IndexOf('Get-XmipLandingPlan @planned')
 
         $update | Should -BeGreaterThan 0
         $update | Should -BeLessThan $read
@@ -1416,6 +1420,7 @@ Describe 'A landing lands on main, and says so only once origin''s main is its c
         InModuleScope Xmip {
             Mock Invoke-XmipGit {
                 switch ($Arguments[0]) {
+                    'symbolic-ref' { if ($Test) { $true } else { 'main' } }
                     'rev-parse' { 'aaaa' }
                     'ls-remote' { "bbbb`trefs/heads/main" }
                 }
@@ -1423,8 +1428,12 @@ Describe 'A landing lands on main, and says so only once origin''s main is its c
 
             { Push-XmipMain -At 'X' } |
                 Should -Throw -ExpectedMessage "FAILED:*'bbbb', not this commit, aaaa*"
+
+            # The push checks every gitlink it carries itself, whatever the
+            # clone's configuration says (the estate code review, 2026-12-06).
             Should -Invoke Invoke-XmipGit -ParameterFilter {
-                $Arguments[0] -eq 'push' -and $Arguments[2] -eq 'HEAD:refs/heads/main'
+                ($Arguments -join ' ') -eq
+                '-c push.recurseSubmodules=check push origin HEAD:refs/heads/main --quiet'
             }
         }
     }
@@ -1433,12 +1442,29 @@ Describe 'A landing lands on main, and says so only once origin''s main is its c
         InModuleScope Xmip {
             Mock Invoke-XmipGit {
                 switch ($Arguments[0]) {
+                    'symbolic-ref' { if ($Test) { $true } else { 'main' } }
                     'rev-parse' { 'aaaa' }
                     'ls-remote' { "aaaa`trefs/heads/main" }
                 }
             }
 
             { Push-XmipMain -At 'X' } | Should -Not -Throw
+        }
+    }
+
+    It 'pushes nothing from a branch other than main' {
+        InModuleScope Xmip {
+            Mock Invoke-XmipGit {
+                switch ($Arguments[0]) {
+                    'symbolic-ref' { if ($Test) { $true } else { 'side' } }
+                }
+            }
+
+            { Push-XmipMain -At 'X' } |
+                Should -Throw -ExpectedMessage '*on the branch side, and only main is pushed*'
+            Should -Invoke Invoke-XmipGit -Times 0 -Exactly -ParameterFilter {
+                $Arguments -contains 'push'
+            }
         }
     }
 }

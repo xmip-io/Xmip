@@ -1138,7 +1138,7 @@ is measured on (`doc/governance/rust-style.md` sections 5b and 5c).
 - **A new module:** a crate where `architecture.toml` mounts a repository
   that is not a submodule yet. `Get-XmipStatus` lists it by its own path,
   `(new)`, and not among the files of the module around it; it is verified
-  as a changed module, and then the run is REFUSED with nothing landed,
+  as a changed module, and then the run fails, REFUSED with nothing landed,
   because it has no repository to commit to. Create and compose it
   (`Sync-XmipEstate`), then land.
 
@@ -1148,9 +1148,9 @@ decision index from the working tree (`New-XmipEstateMap -Save`,
 landed and the pin commits them with it. Where it verifies, it moves the
 workspace's `Cargo.lock` to the latest release of every dependency
 (`cargo update`) first too, so every check builds the lock the pin commits
-with the root, and the latest release stays the floor; `-Pin` and
-`-NoVerify` leave the lock as it is, since each would commit one nothing
-built. The root's workflow builds that lock with `--locked` (ADR-0016,
+with the root, and the latest release stays the floor; `-NoVerify` leaves
+the lock as it is, since it would commit one nothing built, and `-Pin`
+regenerates nothing, since it commits gitlinks alone. The root's workflow builds that lock with `--locked` (ADR-0016,
 amendment 2026-12-02). A module keeps no lock: it builds only in the
 workspace. Before its parts it says how long
 the last landing's parts and timing programs took, such as `Rust, .NET,
@@ -1169,7 +1169,33 @@ or `packages.lock.json` at a repository's root, but the workspace's own
 `CACHEDIR.TAG` cargo writes, and a file ending `.dll`, `.exe`, `.pdb`, `.so`,
 `.dylib`, `.rlib` or `.nupkg`. A deletion lands: that is how such a file
 leaves. `Get-XmipStatus` says the same, in `Suspicious` and `BuildOutput`
-(ADR-0060, amendment 2026-11-19).
+(ADR-0060, amendment 2026-11-19). The landing asks again once the tree has
+verified, so output a check left behind is refused as well.
+
+What is committed is what was verified (ADR-0060, amendment 2026-12-06).
+Before it verifies, the landing reads each repository's head and every
+change `git add -A` would stage there, in a copy of its index; once the
+tree has verified it reads them again, and anything written meanwhile is
+REFUSED, each path named, with nothing landed. Each commit checks what it
+stages against what was verified once more. A module commits its own files
+and not the gitlinks of the modules it mounts, which move at the pin. A
+refusal after verification fails the run; none reports success.
+
+Only main is pushed, and a pin moves forward to what origin has (ADR-0016,
+amendment 2026-12-06). Before anything is verified, the landing refuses,
+naming each: a declared module whose folder is missing; a repository it
+would commit to on a branch other than `main`, or behind origin; a clean
+module with commits origin lacks that are not on its `main`; and a gitlink
+that would move to a commit not descending from its pin, as one does when
+the root was pulled and the module was not (`git submodule update` brings
+it forward; `-Rewind <module>` pins it where it is anyway). A detached
+module is put on `main` only when its local `main` holds no commit the head
+and origin lack. Nothing is pinned that origin does not have, unless the
+landing verified and pushed it, and every push carries
+`push.recurseSubmodules=check` itself, so git refuses a root that pins an
+unpushed commit. `-Pin` is the repair path: it stages gitlinks and nothing
+else, each moved one already on its origin's `main`, and pushes no module,
+nor root commits that change more than gitlinks.
 
 Run `Start-XmipTest -Suite Core.Estate` and a System Tests roll yourself before
 landing anything non-trivial; `-NoVerify` skips every step above. Until the
@@ -1332,7 +1358,7 @@ Every command that changes state accepts `-WhatIf`. Reporting is the default.
 | `Get-XmipSourceFile` | Every source file the estate holds, with production and test lines counted apart. What the map weighs its tree with and what `test/Rust.Style.Test.ps1` gates file length with, so the two cannot disagree. |
 | `Get-XmipStatus` | The whole estate at once: dirty, ahead, behind, new modules, and the build output a landing refuses. |
 | `Publish-XmipChange` | Test and land a change, dependency order, modules first. Aliased `xgit` and `xmip-git`. |
-| `Publish-XmipPin` | Move the superproject's gitlinks to where the modules now are: how a land ends, and how one that stopped halfway is finished. |
+| `Publish-XmipPin` | Move the superproject's gitlinks forward to where the modules now are, commits their origins hold, and nothing else: how a land ends, and how one that stopped halfway is finished. |
 | `Start-XmipTest`, `Get-XmipTestStatus`, `Stop-XmipTest` | A suite of Xmip's tests: `Core.System`, `Core.Systems`, `Core.Estate`, `Core.Internal`, `Core.Demo` — a bare name is accepted and resolves to those — or a provider's `<Provider>.<Name>`. `-Suite` takes wildcards. Xmip's own start detached and are observed and stopped from outside; `-Process` (`-Proc`), what runs where no switch is given, `-VirtualMachine` (`-VM`) or `-Container` (`-C`) is the System Tests', the Systems Tests' and the demo readiness check's, as processes on this computer, on the virtual machines `Deploy-XmipEnvironment` made, or in a Linux container for every node and far end the run makes and `Stop-XmipTest` takes away, which `Get-XmipTestStatus` says as `As`, `-Tester` is the demo readiness check's alone, and `-ComputerName` the internal tests', `Core.Estate` and `Core.Internal`, run on the test computer `.local-work/test-computer/<name>.toml` names. |
 | `Start-XmipTestNode`, `Get-XmipTestNode`, `Stop-XmipTestNode` | Simulated node processes, by name. |
 | `Deploy-XmipEnvironment` | Make an environment from a cluster file's `[environment]` table, `-Path`, named for the cluster that file declares, with Microsoft DSC v3 or, `-Technology ansible`, Ansible: the network, each machine installed from its image one at a time, on the host's Hyper-V or libvirt, then each far end and the Xmip node on each machine, each machine's description saying its role and its operating system (`deploy/dsc/README.md`); every certificate and the environment's authority made in its private state where none is; the host's facts are defaults, and one it cannot choose is given once as a parameter and kept — `-ImageFolder`, `-DiskFolder`, `-Uplink`, `-WindowsHost`, `-Operator`; what it made written to `deployed.toml` in its private state, which `Start-XmipTest -VirtualMachine` reads; the environment keeps the technology that made it and refuses the other; `-WhatIf` tests, a host where nothing is made yet too. |

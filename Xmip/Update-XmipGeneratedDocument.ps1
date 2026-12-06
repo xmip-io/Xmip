@@ -34,9 +34,11 @@ function Update-XmipGeneratedDocument {
 
         .DESCRIPTION
             Called once, by Publish-XmipChange, before it reads the estate, so
-            both the landing and the -Pin repair path commit a map true of
-            what they pin, and a landing that verifies commits the lock it
-            verified. A document or a lock that will not generate warns rather
+            a landing commits a map true of what it pins, and a landing that
+            verifies commits the lock it verified. The -Pin repair path moves
+            gitlinks and nothing else, and does not call it (the estate code
+            review, 2026-12-06); the next landing commits the map of what it
+            pinned. A document or a lock that will not generate warns rather
             than stopping the landing: test/ then says what is wrong with a
             document, and the checks build the lock as it is, which is what
             the pin commits.
@@ -48,8 +50,8 @@ function Update-XmipGeneratedDocument {
             Also run `cargo update` in the workspace, so its Cargo.lock holds
             the latest release of every dependency, the floor (CONTRIBUTING,
             *While Xmip is designed, everything is the latest release*). A
-            landing that verifies asks it; -Pin and -NoVerify do not, since
-            each would commit a lock nothing built.
+            landing that verifies asks it; -NoVerify does not, since it would
+            commit a lock nothing built.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]

@@ -18,29 +18,22 @@
 function Publish-XmipUnpushed {
     <#
         .SYNOPSIS
-            Pushes modules that are committed and not on origin.
+            Pushes modules that are committed, verified and not on origin.
 
         .DESCRIPTION
             A module can be committed without being pushed — an interrupted
             run, or an operator who committed by hand. Nothing is uncommitted,
-            so the landing loop passes it by, and then `Publish-XmipPin` stages
-            every moved gitlink with `git add -A` and pins it anyway.
+            so the landing loop passes it by, and the pin would have pinned it
+            anyway: a superproject commit naming a module commit origin has
+            never seen, which a fresh clone cannot check out. It happened on
+            2026-09-03, nine modules at once.
 
-            **That publishes a superproject commit naming a module commit origin
-            has never seen.** A fresh clone cannot check the estate out at all:
-            `git submodule update` asks origin for a commit that is not there.
-
-            It happened on 2026-09-03. Nine modules had their tracked build
-            output removed in one pass, eight of them had no other change, and
-            the run warned about all eight and pinned all eight. The warning was
-            correct and nothing acted on it, which `powershell-style.md` names
-            exactly: a rule that reports and returns success is not a rule.
-
-            Pushing rather than refusing, because the commits already exist and
-            completing them is the same thing the tool does for every other
-            module. It does not test them: this pushes what an operator already
-            committed, and testing is the landing path's business for the
-            commits it makes itself.
+            Such a module is landed like a changed one: verified with the
+            rest, and pushed only once the whole tree has verified, only from
+            main (Assert-XmipLandable -Unpushed refused anything else before
+            verifying). Until 2026-12-06 it was pushed unverified, from
+            whatever branch it was on, and -Pin pushed it too; -Pin now pins
+            only what origin has (the estate code review, 2026-12-06).
 
         .PARAMETER RepositoryRoot
             The Xmip working tree.
@@ -69,6 +62,7 @@ function Publish-XmipUnpushed {
         }
 
         # Throws on failure: the estate must not pin a commit origin does not have.
+        Switch-XmipMain -At $path
         Push-XmipMain -At $path
 
         Write-Output $name
@@ -79,7 +73,18 @@ function Publish-XmipUnpushed {
 function Submit-XmipModule {
     <#
         .SYNOPSIS
-            Commits and pushes each module, in the order given.
+            Commits and pushes each module, in the order given: its own
+            files, exactly as they were verified; its nested modules'
+            gitlinks move at the pin, once they have landed.
+
+        .PARAMETER Verified
+            What every repository would commit, read before the landing
+            verified (Get-XmipEstateState); a commit staging anything else is
+            refused.
+
+        .PARAMETER Rewind
+            The full paths of the modules whose gitlink may move to a commit
+            not descending from its pin.
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Low')]
     [OutputType([string])]
@@ -92,7 +97,14 @@ function Submit-XmipModule {
         [string[]] $Module,
 
         [Parameter(Mandatory)]
-        [string] $Message
+        [string] $Message,
+
+        [Parameter(Mandatory)]
+        [hashtable] $Verified,
+
+        [Parameter()]
+        [AllowEmptyCollection()]
+        [string[]] $Rewind = @()
     )
 
     foreach ($name in $Module) {
@@ -102,32 +114,23 @@ function Submit-XmipModule {
         # next morning — a run froze between cargo's last line and 'staging',
         # and everything in that gap was silent. Xmip's own rule about arrivals
         # applies to its tooling: every gate says it is being asked. If this
-        # prints and 'staging' does not, the stall is ShouldProcess or the
-        # branch check, and the operator's console has the prompt the log
-        # cannot show.
+        # prints and 'staging' does not, the stall is ShouldProcess, and the
+        # operator's console has the prompt the log cannot show.
         Write-Host "   landing $name..." -ForegroundColor DarkGray
 
         if (-not $PSCmdlet.ShouldProcess($name, 'commit and push')) {
             continue
         }
 
-        # A submodule at a bare commit has no branch to push to. Main is put
-        # *here*, at the commit the superproject pinned: `checkout main` went
-        # to wherever the stale local main pointed — behind origin after a
-        # `git submodule update` — refused over the changed files, left HEAD
-        # detached, and the push of that stale main failed (2026-09-12, twice).
-        # On a detached HEAD git prints nothing: an empty array, which
-        # indexing under StrictMode Latest throws on (2026-10-28).
-        [string] $branch = Invoke-XmipGit -At $path -Arguments @('branch', '--show-current') |
-            Select-Object -First 1
-
-        if ([string]::IsNullOrWhiteSpace($branch)) {
-            Write-Host "   NOTE: detached HEAD, putting main here" -ForegroundColor Yellow
-            Invoke-XmipGit -At $path -Arguments @('checkout', '-B', 'main', '--quiet') | Out-Null
-        }
-
         Write-Host "   staging $name..." -ForegroundColor DarkGray
-        [string[]] $staged = @(Submit-XmipRepositoryChange -At $path -Message $Message)
+        [hashtable] $commit = @{
+            At       = $path
+            Message  = $Message
+            Stage    = 'Files'
+            Verified = $Verified
+            Rewind   = $Rewind
+        }
+        [string[]] $staged = @(Submit-XmipRepositoryChange @commit)
 
         # A host whose own files are clean is dirty only through its nested
         # modules, which land on their own after it, and it is pinned to them
@@ -149,8 +152,8 @@ function Submit-XmipModule {
 function Submit-XmipRepositoryChange {
     <#
         .SYNOPSIS
-            Stages everything in one repository, commits it and pushes main;
-            returns what was staged, and does nothing more when that is
+            Stages one repository's change, commits it on main and pushes
+            main; returns what was staged, and does nothing more when that is
             nothing.
 
         .DESCRIPTION
@@ -159,6 +162,14 @@ function Submit-XmipRepositoryChange {
             it pins the modules. What is staged, not what is dirty: `git
             status` reports a submodule as modified when the only change is an
             untracked file inside it, which the parent cannot stage.
+
+            Before it commits, what is staged is held to the rules: besides
+            gitlinks, exactly what was verified, the repository's head
+            included (Assert-XmipStagedVerified), so a file written or edited
+            while the landing verified is refused rather than committed (the
+            estate code review, 2026-12-06); and every staged gitlink moves
+            forward, to a commit its origin has (Assert-XmipStagedPin). It
+            commits on main (Switch-XmipMain) and pushes only main.
 
             The subject is the caller's message, or "Pin N module(s)" when
             there is none (Resolve-XmipCommitSubject). Each step throws on
@@ -182,6 +193,23 @@ function Submit-XmipRepositoryChange {
         .PARAMETER Saying
             Said once something is staged, before the commit: what this
             commit is, for the operator.
+
+        .PARAMETER Stage
+            What is staged: All, everything (`git add -A`); Files, everything
+            but the gitlinks of the modules it mounts; Gitlink, the gitlinks
+            -Path names alone, and the commit takes them alone.
+
+        .PARAMETER Path
+            With -Stage Gitlink, the gitlinks' paths in this repository.
+
+        .PARAMETER Verified
+            What every repository would commit, read before the landing
+            verified (Get-XmipEstateState); after the commit, this
+            repository's entry is its new head with nothing to commit.
+
+        .PARAMETER Rewind
+            The full paths of the modules whose gitlink may move to a commit
+            not descending from its pin.
     #>
     [CmdletBinding()]
     [OutputType([string])]
@@ -194,11 +222,37 @@ function Submit-XmipRepositoryChange {
         [string] $Message = '',
 
         [Parameter(Mandatory = $false)]
-        [string] $Saying = ''
+        [string] $Saying = '',
+
+        [Parameter(Mandatory = $false)]
+        [ValidateSet('All', 'Files', 'Gitlink')]
+        [string] $Stage = 'All',
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyCollection()]
+        [string[]] $Path = @(),
+
+        [Parameter(Mandatory = $false)]
+        [hashtable] $Verified = $null,
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyCollection()]
+        [string[]] $Rewind = @()
     )
 
-    Invoke-XmipGit -At $At -Arguments @('add', '-A') | Out-Null
-    [string[]] $asked = @('diff', '--cached', '--name-only')
+    [string[]] $only = @(Add-XmipStagedChange -At $At -Stage $Stage -Path $Path)
+
+    if ($Stage -eq 'Gitlink' -and $only.Count -eq 0) {
+        return
+    }
+
+    if ($null -ne $Verified) {
+        Assert-XmipStagedVerified -At $At -Verified $Verified
+    }
+
+    Assert-XmipStagedPin -At $At -Rewind $Rewind -Path $only
+
+    [string[]] $asked = @('diff', '--cached', '--name-only', '--') + $only
     [string[]] $staged = @(Invoke-XmipGit -At $At -Arguments $asked)
 
     if ($staged.Count -eq 0) {
@@ -211,13 +265,78 @@ function Submit-XmipRepositoryChange {
         Write-Host $Saying -ForegroundColor DarkGray
     }
 
+    Switch-XmipMain -At $At
+
     Write-Host '   committing...' -ForegroundColor DarkGray
-    Invoke-XmipGit -At $At -Arguments @('commit', '-m', $subject, '--quiet') | Out-Null
+    [string[]] $commit = @('commit', '-m', $subject, '--quiet')
+
+    if ($only.Count -gt 0) {
+        $commit += @('--only', '--') + $only
+    }
+
+    Invoke-XmipGit -At $At -Arguments $commit | Out-Null
+
+    if ($null -ne $Verified) {
+        Set-XmipVerifiedCommit -At $At -Verified $Verified
+    }
 
     Write-Host '   pushing to origin...' -ForegroundColor DarkGray
     Push-XmipMain -At $At
 
     return $staged
+}
+
+
+function Add-XmipStagedChange {
+    <#
+        .SYNOPSIS
+            Stages a repository's change as Submit-XmipRepositoryChange's
+            -Stage says, and returns the paths a commit is limited to: the
+            gitlinks for -Stage Gitlink, nothing otherwise.
+
+        .PARAMETER At
+            The repository's working tree.
+
+        .PARAMETER Stage
+            All, Files or Gitlink (Submit-XmipRepositoryChange).
+
+        .PARAMETER Path
+            With Gitlink, the gitlinks' paths.
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $At,
+
+        [Parameter(Mandatory = $true)]
+        [string] $Stage,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [string[]] $Path
+    )
+
+    if ($Stage -eq 'Gitlink') {
+        if ($Path.Count -gt 0) {
+            Invoke-XmipGit -At $At -Arguments (@('add', '--') + $Path) | Out-Null
+        }
+
+        return [string[]] $Path
+    }
+
+    [string[]] $asked = @('add', '-A')
+
+    if ($Stage -eq 'Files') {
+        # Its nested modules land after it, and their gitlinks move at the pin.
+        $asked += @('--', '.') + @(
+            Get-XmipSubmodule -Root $At | ForEach-Object { ":(exclude)$($_.Path)" }
+        )
+    }
+
+    Invoke-XmipGit -At $At -Arguments $asked | Out-Null
+
+    return [string[]] @()
 }
 
 
