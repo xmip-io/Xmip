@@ -64,7 +64,8 @@ function Test-XmipDemoRoll {
     $Run['launched']['roll_ids'] = @($building | ForEach-Object { [int] $_.Id })
     Write-XmipDemoRecord -Run $Run
 
-    $spawned = Wait-XmipDemoBuild -Cluster $cluster
+    [datetime] $began = Get-TomlTime -Node $Run -Name 'started'
+    $spawned = Wait-XmipDemoBuild -Cluster $cluster -Since $began
     $Run['launched']['roll_ids'] = @(@($Run['launched']['roll_ids']) + [int] $spawned.Id)
     Write-XmipDemoRecord -Run $Run
 
@@ -87,22 +88,38 @@ function Wait-XmipDemoBuild {
             spawned; throws, with the build's own reason, where it FAILED or
             the cluster stopped.
 
+        .DESCRIPTION
+            A roll started before the check began is not the check's roll:
+            the record an ended roll of the cluster leaves is listed too, and
+            on 2026-12-06 the check took one from the day before for its own,
+            found it stopped, and failed while its own roll still built.
+
         .PARAMETER Cluster
             The cluster, by its name.
+
+        .PARAMETER Since
+            When the check began; a roll started before it is passed over.
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestStatus')]
     param(
         [Parameter(Mandatory)]
-        [string] $Cluster
+        [string] $Cluster,
+
+        [Parameter(Mandatory)]
+        [datetime] $Since
     )
+
+    [datetime] $from = $Since.ToUniversalTime()
 
     while ($true) {
         [object[]] $rows = @(
             Get-XmipTestStatus |
                 Where-Object { "$($_.Cluster)" -eq $Cluster -and $_.Kind -in 'roll', 'build' }
         )
-        $roll = $rows | Where-Object { $_.Kind -eq 'roll' } | Select-Object -First 1
+        $roll = $rows |
+            Where-Object { $_.Kind -eq 'roll' -and $_.StartTime.ToUniversalTime() -ge $from } |
+            Select-Object -First 1
         $build = $rows | Where-Object { $_.Kind -eq 'build' } | Select-Object -First 1
 
         if ($null -ne $roll) {

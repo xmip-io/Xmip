@@ -181,14 +181,11 @@ function Test-XmipRollAlive {
         return $false
     }
 
-    [string] $started = [string](Get-TomlValue -Node $Recorded.Record -Name 'started' -Default '')
+    $said = Get-TomlTime -Node $Recorded.Record -Name 'started'
 
-    if ($started -eq '') {
+    if ($null -eq $said) {
         return $true
     }
-
-    [datetime] $said = [datetime]::Parse($started, [cultureinfo]::InvariantCulture,
-        [System.Globalization.DateTimeStyles]::RoundtripKind)
 
     # A roll another session started elevated may not show this one when it
     # began; its kind and binary already vouch for it.
