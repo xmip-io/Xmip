@@ -15,7 +15,7 @@
 - Subject: What a System Process Xmip owns is called, and what it says of itself
 - Name: Every System Process Xmip owns says whose it is
 - Order: 13
-- Concepts: System Process names; xmip-; process declaration; purpose, test, runtime
+- Concepts: System Process names; xmip-; process declaration; purpose, test, runtime; process description, version resource; process icon, badge
 
 **Every System Process and every service Xmip owns is named `xmip-<what>`,
 and declares three things about itself: its name, its location and its
@@ -438,3 +438,184 @@ are placed apart, each still once:
 The file, its name, its place and its text are unchanged. .NET and the
 estate's PowerShell module reach it only through section 13, its removal
 included.
+
+## Amendment, 2026-12-06: a process says what it is, in words and in its icon
+
+The owner, 2026-12-06: *The processes that Xmip starts needs a name and a
+relevant description. Now I see names like .NET, what is that?* And the same
+day: *Also the processes started by Xmip has to have the Xmip icon. It would
+be great if the icon could have a sub icon. Sub icon for what it does.*
+
+Task Manager lists a process by its executable's description and icon, and
+by its file's name only where the executable has neither. Xmip's Rust
+executables carried no description: `xmip-service`, `xmip` and `xmip-lsp`
+linked the plain mark as their icon (2026-11-04) and said nothing in words,
+and the System Tests' four linked nothing. The two .NET programs said their
+assembly's name. The *.NET Host* rows were none of Xmip's programs: they were
+the MSBuild nodes and the compiler server an Xmip build started through
+`dotnet` and left running. And the eleven nodes of the CRE roll were eleven
+rows of `xmip-service`, against clause 4: from 2026-10-22, when the System
+Tests first started nodes of the assembled service (ADR-0028, amendment
+2026-10-22), they ran the built binary itself and never an image named for
+the node, and the tests held only the simulated nodes' names.
+
+### 7. Every executable says what it is, stated once
+
+`xmip-core-node`'s `executable` is the one list of what each executable Xmip
+builds is called, what it says it is, and the badge its icon shows; every
+place below reads it:
+
+| executable | says it is | badge |
+|---|---|---|
+| `xmip-service` | Xmip node | `node` |
+| `xmip` | Xmip command line | `command-line` |
+| `xmip-lsp` | Xmip language server | `language-server` |
+| `xmip-system-test-roll` | Xmip System Tests roll | `test-roll` |
+| `xmip-system-test-cluster` | Xmip System Tests cluster | `test-cluster` |
+| `xmip-system-test-node` | Xmip System Tests simulated node | `test-node` |
+| `xmip-system-test-external` | Xmip System Tests far end | `far-end` |
+| `xmip-gui-web` (.NET) | Xmip operations web view | `web-view` |
+| `xmip-operations` (.NET) | Xmip Operations Desktop | `desktop` |
+
+- **On Windows each Rust executable carries one resource file**: its icon,
+  the mark with its badge at 16 to 256, and its version resource —
+  `FileDescription` as above, `ProductName` and `CompanyName` Xmip, the
+  crate's version, and its file's name. Each binary crate's `build.rs` calls
+  `node::executable::linked`; the bytes are `xmip-core-library-codec`'s
+  (`resource`, `version`), the file is written and linked by
+  `xmip-core-library-file`'s `linked`, since a Foundation crate opens no file
+  (ADR-0058 clause 1). The three `xmip-x.res` files of 2026-11-04 are
+  deleted. A package that builds an executable the list does not name fails
+  its build, and `test/XmipProcess.Test.ps1` holds every `[[bin]]` of the
+  estate to the list.
+- **A .NET program states its words in its project**: `AssemblyTitle`, which
+  Windows shows as its description, and `ApplicationIcon`, or for the
+  Operations Desktop the Windows `MauiIcon`; `Product` and `Company` are
+  Xmip in each repository's `Directory.Build.props`.
+- Words for the System Tests are plural, *System Tests*, as the prose of
+  `terminology.md` has them; the code's singular stays in the names.
+
+### 8. A process says it in its declaration too
+
+Clause 3's declaration carries the words as `description`, one of the keys a
+declaration may add (amendment 2026-09-27), so `xmip_process_declare_v1` is
+unchanged. Each says which one it is: `Xmip node DS1, cluster CRE` for a node
+the operating system started, `Xmip test node DS1, cluster CRE` for one a test
+started, `Xmip System Tests roll, cluster CRE`, `Xmip System Tests cluster
+CRE`, `Xmip System Tests simulated node DS1, cluster CRE`, `Xmip System Tests
+sending far end A1, cluster CRE`, `Xmip command line`; a .NET program says its
+`AssemblyTitle` through `ProcessDeclaration`. `Get-XmipProcess` shows it as
+**Description**: the declared words, else on Windows the executable's own.
+
+Linux and macOS keep no description of a process: `ps` and `top` show the
+name, the kernel keeps fifteen characters of it (clause 4's consequence), and
+neither an ELF nor a Mach-O executable has a field for one. There the
+declaration, through `Get-XmipProcess`, is the description.
+
+### 9. A served node is named by clause 4 again
+
+A node the System Tests start of the assembled service runs the image
+`xmip-system-test-<cluster>-node-<name>`, as a simulated node does
+(`served::imaged`), and declares `node`, so `Get-XmipTestNode` lists it with
+the simulated ones. `test/XmipProcess.Test.ps1` holds both paths to
+`image::of_node`.
+
+### 10. On Windows an instance's image is a copy that says which one
+
+Clause 5 linked each image to the built binary. A hard link is the same file,
+so it shares the binary's resources, and every node would say `Xmip System
+Tests simulated node` with no name. On Windows an image is therefore a copy,
+stamped with the instance's words and its purpose's icon through Windows'
+resource update calls (`runtime::ffi::stamped`, beside the runtime's other
+unsafe code). Elsewhere an image is a hard link as before, since nothing
+there reads an executable's resources.
+
+It costs what clause 5 spared. On the owner's laptop on 2026-12-06, its
+processor busy, the 30 MB `xmip-service` took 1.8 ms to link, 34 ms to copy
+and 340 ms more to stamp, the median of five
+(`BeginUpdateResourceW` to `EndUpdateResourceW`, which writes the image
+whole): the CRE roll's eleven served nodes start some four seconds later on
+Windows, and the brutal level's forty some fifteen. By the millisecond rule
+(`CONTRIBUTING.md`) that is a defect unless the owner rules the words worth
+it. The alternative is clause 5's link on every system: each image says its
+executable's words and badge, which name the purpose and not the instance,
+and its name and its declaration say which one it is. The roll's image, which
+`New-XmipSystemTestImage` links before the roll exists, keeps the roll's
+words; its declaration names the cluster.
+
+### 11. A service is named as its process says it
+
+A node's Xmip Service is shown as `Xmip node DS1, cluster CRE`, where it was
+`Xmip Service (DS1)`; on Windows its description keeps the sentence saying
+what it does. A systemd unit's `Description=` is that name and not the
+sentence: systemd shows it as the unit's label, and `systemd.unit` asks that
+*this string should identify the unit rather than just describe it, despite
+the name*. launchd has no description: its `Label` stays `xmip-<node>`, the
+identifier `launchctl` and the local endpoint's folder share. A far end
+registered as a service is named `Xmip System Tests far end <name>`.
+
+### 12. The icon is the mark with a badge for what it does
+
+Every process Xmip starts shows the mark as drawn, never redrawn, with a
+badge in its lower right corner: a disc of the mark's own fold green with the
+purpose's glyph cut out of it, the mark cleared around it. Eleven purposes:
+the nine of clause 7, a node a test started (the node's hexagon with a dot),
+and a far end's image that sends or receives (an arrow out of a tray, or into
+one). `Write-XmipBrand` draws them in PowerShell from the shapes
+`asset/brand/brand.toml` declares, alike on every system, as part of
+`Sync-XmipEstate -Brand`; no second pipeline. A line is never thinner than
+1.25 pixels, so a glyph holds at 16.
+
+**The badges are drafts for the owner's approval.** `Sync-XmipEstate -Brand
+-Preview <path>` draws every icon at 16, 32 and 256 on a light and a dark
+ground to judge them by; a glyph he changes is a shape in `brand.toml`, and
+nothing else moves.
+
+On Linux and macOS an executable carries no icon, and a process list shows
+none for a service or a command; an icon there is an application bundle's or
+a desktop entry's, and the Operations Desktop, the one application, is built
+for Windows and the phones alone. So nothing applies there: the phones'
+launchers show the plain mark, as `MauiIcon` gives it.
+
+### 13. No .NET build server outlives its build
+
+Every `dotnet` the estate's tooling runs goes through `Invoke-XmipTool`, and
+there it runs with MSBuild's nodes not kept for reuse
+(`MSBUILDDISABLENODEREUSE=1`), MSBuild's own server not started
+(`DOTNET_CLI_USE_MSBUILD_SERVER=0`) and the compiler in the build rather
+than in VBCSCompiler (`UseSharedCompilation=false`), set for that call alone
+and put back after it. A test computer's run set the three since 2026-11-20
+(`Set-XmipTestComputerEnvironment`); every system's does now, and that
+setting moved here. Not `dotnet build-server shutdown` after the build: it
+stops every build server of the account, one a build beside this one is
+using among them.
+
+The price is the tooling's, never a running Xmip's. On pluto on 2026-12-06 a
+whole build of `Xmip.Surface` took 4.8 s with the servers kept and reused,
+12.4 s with none, the median of four rounds taken in turn; dotnet's own
+`--disable-build-servers` took 10.7 s. `test/Publish-XmipChange.Test.ps1`
+holds the three, that each is put back, absent where it was absent, and
+that no Pester file, the estate's or a module's, runs `dotnet` but through
+`Invoke-XmipTool`: the PowerShell module's own file did, and left MSBuild's
+server and VBCSCompiler running on pluto after the first run of this
+amendment.
+
+`Xmip.Module.Entry`, the program a module's .NET build runs to write its
+entry, runs under the `dotnet` host inside that build and ends with it: the
+host is what any system lists, so it says nothing of its own.
+
+### What follows from it
+
+- `Get-XmipProcess` has a Description column; the service list, the process
+  list and the declaration say the same words, from one table.
+- `test/XmipProcess.Test.ps1` holds every Rust executable and every .NET
+  program to saying what it is; `test/Brand.Test.ps1` holds the icons to
+  what `Write-XmipBrand` makes and each badge to a surface that shows it;
+  `xmip-core-node` tests the words; the System Tests test a stamped image on
+  Windows.
+- `xmip-lsp` is started by the editor and declares nothing; its executable
+  says what it is.
+
+The requirement is the owner's, 2026-12-06; the table, the words, the copy on
+Windows, the badges' shapes and the build servers' rule are the assistant's
+drafting.

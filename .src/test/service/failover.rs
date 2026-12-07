@@ -73,12 +73,14 @@ pub(super) fn declaring(role: &str) -> Vec<String> {
 }
 
 /// The configuration of `node`, declaring `roles`, in a folder of its own
-/// beneath `directory`: reaching the Storage nodes at `addresses` with the
-/// certificate `directory`'s `tls` holds, serving them at `served` where it
-/// is one, and `bound` — its bindings of the Application. A send's lease is
-/// 5 s: a Message whose hand-on its primary Storage node refused as it
-/// stopped in order is sent again only once its claim lapses, the lease of
-/// 30 s by default (open problem drafted 2026-11-23).
+/// beneath `directory`: one of every node of the test cluster, as its slice
+/// would list them, reaching the Storage nodes at `addresses` with its own
+/// certificate `directory`'s `tls` holds ([`certified`]), serving them at
+/// `served` where it is one, and `bound` — its bindings of the
+/// Application. A send's lease is 5 s: a Message whose hand-on its primary
+/// Storage node refused as it stopped in order is sent again only once its
+/// claim lapses, the lease of 30 s by default (open problem drafted
+/// 2026-11-23).
 pub(super) fn configured(
     directory: &Path,
     (node, roles): (&str, &str),
@@ -89,18 +91,24 @@ pub(super) fn configured(
     std::fs::create_dir_all(&own).expect("a folder");
     let tls = named(&directory.join("tls"));
     let quoted: Vec<String> = addresses.iter().map(|at| format!("\"{at}\"")).collect();
+    let every: Vec<String> = test_cluster()
+        .nodes
+        .iter()
+        .map(|one| format!("\"{}\"", one.name))
+        .collect();
     let listen_line = served.map_or_default(|at| format!("listen = \"{at}\"\n"));
     let local = local_of(directory, node);
     let text = format!(
         "roles = \"{roles}\"\n\n[service]\nname = \"xmip-{node}\"\ncluster_name = \"{cluster}\"\n\
-         node_name = \"{node}\"\ndata = \"data\"\n\n\
+         node_name = \"{node}\"\nnodes = [{every}]\ndata = \"data\"\n\n\
          [tuning]\nstorage_silence = \"500ms\"\nsend_scan = \"50ms\"\nsend_lease = \"5s\"\n\
          receive_backoff = \"50ms\"\n\n\
-         [storage]\nnodes = [{nodes}]\n{listen_line}certificate = \"{tls}/node.pem\"\n\
-         key = \"{tls}/node.key\"\nanchors = \"{tls}/anchors.pem\"\n\
+         [storage]\nnodes = [{nodes}]\n{listen_line}certificate = \"{tls}/{node}.pem\"\n\
+         key = \"{tls}/{node}.key\"\nanchors = \"{tls}/anchors.pem\"\n\
          {bound}{APPLICATION}\n[operate]\nlocal = \"{local}\"\n",
         cluster = test_cluster().name,
         nodes = quoted.join(", "),
+        every = every.join(", "),
     );
     let path = own.join(format!("{node}.xmip"));
     xmip_runtime::fixture::write_signed(&path, &text);
@@ -161,18 +169,24 @@ fn arrived(changed: &Receiver<()>, out: &Path, count: usize) -> Vec<String> {
     names(out)
 }
 
-/// The certificate, key and anchors every node reaches Xmip Storage with,
-/// written to `directory`'s `tls`.
+/// The certificate and key each node of the test cluster reaches Xmip
+/// Storage with, its subject the node, as a node's certificate is issued
+/// (`<node>.pem`, `<node>.key`), and the anchors, written to `directory`'s
+/// `tls`: Xmip Storage admits as a node only a certificate naming one of
+/// the cluster's nodes (ADR-0034, amendment 2026-12-06).
 pub(super) fn certified(directory: &Path) {
     let authority = xmip_runtime::fixture::Authority::new();
-    let (certificate, key, anchors) = authority.pem("node");
-    std::fs::create_dir_all(directory.join("tls")).expect("a folder");
-    for (file, pem) in [
-        ("node.pem", certificate),
-        ("node.key", key),
-        ("anchors.pem", anchors),
-    ] {
-        std::fs::write(directory.join("tls").join(file), pem).expect("written");
+    let tls = directory.join("tls");
+    std::fs::create_dir_all(&tls).expect("a folder");
+    for node in &test_cluster().nodes {
+        let (certificate, key, anchors) = authority.pem(&node.name);
+        for (file, pem) in [
+            (format!("{}.pem", node.name), certificate),
+            (format!("{}.key", node.name), key),
+            ("anchors.pem".to_string(), anchors),
+        ] {
+            std::fs::write(tls.join(file), pem).expect("written");
+        }
     }
 }
 

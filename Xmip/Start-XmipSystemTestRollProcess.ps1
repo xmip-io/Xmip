@@ -110,8 +110,8 @@ function Start-XmipSystemTestRollProcess {
 function New-XmipSystemTestRollLaunch {
     <#
         .SYNOPSIS
-            The Start-Process arguments a roll is spawned with: its image, its
-            environment, its rounds and its log.
+            The launch Start-XmipHiddenProcess spawns a roll with: its image,
+            its environment, its rounds and its log.
 
         .DESCRIPTION
             A process name is its image file's name, so the roll, its cluster
@@ -122,8 +122,8 @@ function New-XmipSystemTestRollLaunch {
             cluster binary beside its own image and the cluster finds the node
             binary the same way, which is why all three are linked here.
 
-            The log is named for the start time, since Start-Process wants the
-            file named before the pid exists; the run record says which log is
+            The log is named for the start time, since the launch names the
+            file before the pid exists; the run record says which log is
             whose.
 
         .PARAMETER Start

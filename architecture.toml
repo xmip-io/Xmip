@@ -923,7 +923,7 @@ dependency = ["xmip-core-library-codec"]
     [xmip.core.contract.toon]
     maturity = "scaffolded"
     description = "TOON contract: Token-Oriented Object Notation, the compact tabular notation for the JSON data model — well-formed always, conformant to a named JSON Schema when one is named, the same schema the json-schema contract reads. A xmip-core-contract technology."
-    dependency = ["xmip-core-contract-json-schema", "xmip-core-stream", "xmip-core"]
+    dependency = ["xmip-core-contract-json-schema", "xmip-core-stream", "xmip-core", "xmip-core-library-codec"]
     specification = "TOON specification, toonformat.dev"
 [xmip.core.logic]
   description = "Method and operation semantics layered over transport and message representation."

@@ -22,7 +22,19 @@ pub fn authority(place: &Path) {
     std::fs::write(place.join("authority-key.pem"), key.serialize_pem()).expect("written");
 }
 
-/// An identity the authority in `place` issues to a node at 127.0.0.1.
+/// The node every identity [`issue`] issues is for: the cluster's one node
+/// in these tests.
+pub const NODE: &str = "node";
+
+/// The cluster's nodes where every identity is [`issue`]'s: [`NODE`] alone,
+/// what a Storage node under test admits as a node (ADR-0034, amendment
+/// 2026-12-06).
+pub fn nodes() -> Vec<String> {
+    vec![NODE.to_string()]
+}
+
+/// An identity the authority in `place` issues to the node [`NODE`] at
+/// 127.0.0.1.
 pub fn issue(place: &Path) -> xmip_tls::Identity {
     let authority_pem = std::fs::read_to_string(place.join("authority.pem")).expect("read");
     let authority_key = std::fs::read_to_string(place.join("authority-key.pem")).expect("read");
@@ -30,12 +42,15 @@ pub fn issue(place: &Path) -> xmip_tls::Identity {
     let issuer = rcgen::Issuer::new(authority_params(), authority_key);
     let key = rcgen::KeyPair::generate().expect("a key");
     let mut params = rcgen::CertificateParams::new(vec!["127.0.0.1".to_string()]).expect("params");
-    // Server and client authentication, as a node's certificate is (ADR-0034):
-    // what the Storage plane admits.
+    // Server and client authentication, as a node's certificate is (ADR-0034),
+    // its subject the node: what the Storage plane admits.
     params.extended_key_usages = vec![
         rcgen::ExtendedKeyUsagePurpose::ServerAuth,
         rcgen::ExtendedKeyUsagePurpose::ClientAuth,
     ];
+    params
+        .distinguished_name
+        .push(rcgen::DnType::CommonName, NODE);
     let leaf = params.signed_by(&key, &issuer).expect("issued");
     xmip_tls::Identity::from_pem(
         leaf.pem().as_bytes(),

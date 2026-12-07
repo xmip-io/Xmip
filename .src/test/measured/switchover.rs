@@ -38,7 +38,7 @@ use xmip_persist_rocksdb::RocksDb;
 use xmip_persist_sqlite::Sqlite;
 use xmip_secret::KekName;
 
-use super::authority::{authority, issue};
+use super::authority::{authority, issue, nodes};
 use super::node::{directory, journey, keys};
 
 /// How many Storage nodes the cluster lists.
@@ -103,7 +103,7 @@ fn deployed(
     };
     let engines = [runtime, administration, audit];
     let node = StorageNode::new(engines, kept, listed, identity, timings).expect("a Storage node");
-    let server = StorageServer::several(&node, listener, identity).expect("served");
+    let server = StorageServer::several(&node, listener, identity, &nodes()).expect("served");
     (node, server)
 }
 

@@ -79,7 +79,7 @@ function New-XmipSystemTestBuildCommand {
         .DESCRIPTION
             Every value is written into it as a single-quoted literal, so no
             path is ever parsed as code. Every stream is merged into the
-            output, which Start-Process sends to the build's log.
+            output, which goes to the build's log (Start-XmipHiddenProcess).
 
         .PARAMETER Record
             The build record's path.

@@ -158,7 +158,7 @@ function Start-XmipOperationWebHost {
     # The host's own output is kept beside its run, as a roll's is: a host
     # that dies at start says why in a file, not on a console nobody kept
     # (ADR-0062, the failure that prompted it). Named for the start time,
-    # since Start-Process wants the file named before the pid exists.
+    # since the launch names the file before the pid exists.
     [string] $area = (Get-XmipEstateLayout -Root $layout.Root).Web
     Initialize-XmipAudit
     Initialize-XmipRuntimeDirectory

@@ -817,7 +817,8 @@ Certificate page makes the request over it, shares it, and keeps the chain
 the authority signs; every handshake is signed by the keeper.
 The cluster's authority is the premises' own ACME service, offline: a node
 serves it where its `[provision.node]` says, with renewal information and
-revocation for any standard client, and `xmip certificate`,
+revocation for any standard client a node of the cluster runs, issuing to
+the cluster's nodes alone, as every slice lists them, and `xmip certificate`,
 the PowerShell module's certificate cmdlets and the desktop's Authority
 page set it up, inspect it, revoke from it, hand its anchor out and back it
 up; a node no network reaches it from carries its request to it in a file
@@ -906,8 +907,10 @@ cluster file cannot be rolled beside it yet (open problem 249).
 
 Every tier is a process of its own: the test spawns the cluster, the cluster
 spawns its nodes, and each declares itself, so `Get-XmipProcess` shows all
-three. Omit `-Stress` and it is `Brutal`, the most the rig can give; omit
-`-Nodes` and `-NodeRole` and the nodes are the Reference Environment's,
+three and what each says it is, `Xmip System Tests cluster <cluster>` with
+the short name the cluster's file declares. Omit `-Stress` and it is
+`Brutal`, the most the rig can give; omit `-Nodes` and `-NodeRole` and the
+nodes are the Reference Environment's,
 `test/core/system-test/configuration/Xmip-reference-environment.xmip`, each
 declaring the roles that file gives it, so the message path runs between the
 node processes. Every surface shows the cluster by the short name that file
@@ -1378,6 +1381,7 @@ Sync-XmipEstate -Create -WhatIf                       # what would be created on
 Sync-XmipEstate -Compose                              # wire the submodule tree locally
 Sync-XmipEstate -Cargo                                # the one workspace: members, estate dependencies by path
 Sync-XmipEstate -Brand                                # the mark to every surface (asset/brand)
+Sync-XmipEstate -Brand -Preview icon-preview.png      # every icon and its badge on one sheet, to judge
 Sync-XmipEstate -Workflow                             # each module's verify.yml from its template
 Build-XmipService -Site hospital-interface -WhatIf    # what a site builds, without building
 Sync-XmipRepository -Status                           # dirty, ahead, behind

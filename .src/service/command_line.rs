@@ -101,9 +101,10 @@ mod tests {
     #[test]
     fn the_node_s_service_places_it_beside_its_program() {
         let bin = bin("service");
-        let node = xmip_configure::fixture::test_cluster().node(0).name.clone();
+        let cluster = xmip_configure::fixture::test_cluster();
+        let node = cluster.node(0).name.clone();
         let service = ServiceDefinition::for_node(
-            &node,
+            (&cluster.name, &node),
             &bin.join("xmip-service").display().to_string(),
             "node.xmip",
             ".",

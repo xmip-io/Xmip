@@ -440,6 +440,9 @@ overrule:
   refused in words and its connection closed (`persist::storage::server`,
   `RULES`; `tls::peer::authenticates_servers`). The secrets' operations
   are named in the rules apart, so no broader rule later grants them.
+  Since 2026-12-06 a node's certificate is one whose common name is also
+  one of the cluster's nodes, and any other is admitted to nothing
+  (ADR-0034, amendment 2026-12-06).
 - **A node's operate listener decides before it reads**: by the call's
   method, the identity and the role, `plane::role::admitted`, the one
   check, which takes the method — the publication and its wait to anyone

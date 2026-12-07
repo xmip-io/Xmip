@@ -2,8 +2,9 @@
 
 # Every System Process Xmip owns is named xmip or xmip-<what> and declares its name,
 # its location and its purpose (ADR-0053). Get-XmipProcess lists them with what
-# they said; this holds the two rules the listing rests on: where the
-# declarations are, and that a killed process's declaration does not outlive it.
+# they said; this holds the rules the listing rests on: where the
+# declarations are, that a killed process's declaration does not outlive it,
+# and that every program Xmip starts says what it is (amendment 2026-12-06).
 
 BeforeAll {
     . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
@@ -345,5 +346,80 @@ Describe 'The module stops a process in one place' {
             })
 
         $calling | Should -BeNullOrEmpty
+    }
+}
+
+<#
+    ADR-0053, amendment 2026-12-06. The owner, 2026-12-06: *The processes that
+    Xmip starts needs a name and a relevant description. Now I see names like
+    .NET, what is that?*; and *Also the processes started by Xmip has to have
+    the Xmip icon. It would be great if the icon could have a sub icon. Sub
+    icon for what it does.* What each executable says is stated once, in
+    xmip-core-node's executable table for Rust and in each .NET program's
+    project; each build links it, and a process declares it.
+#>
+Describe 'What a System Process says it is' {
+    BeforeAll {
+        [string] $table = Get-Content -Raw -LiteralPath (
+            Join-Path $script:Root 'module/foundation/node/src/executable.rs')
+        [string] $shape = 'name: "(?<name>[^"]+)",\s*package: [^,]+,\s*' +
+            'description: "(?<description>[^"]+)",\s*icon: "(?<icon>[^"]+)"'
+        $script:Stated = @{}
+        foreach ($stated in [regex]::Matches($table, $shape)) {
+            $script:Stated[$stated.Groups['name'].Value] = [pscustomobject] @{
+                Description = $stated.Groups['description'].Value
+                Icon        = $stated.Groups['icon'].Value
+            }
+        }
+        $script:Badge = @(InModuleScope Xmip { Get-XmipBrandBadge }).Purpose
+    }
+
+    It 'names every Rust executable the estate builds, with words and a badge' {
+        [string[]] $built = @(
+            git -C $script:Root grep --recurse-submodules -h -A3 '^\[\[bin\]\]' -- '*Cargo.toml' |
+                Select-String -Pattern '^name = "(?<name>[^"]+)"' |
+                ForEach-Object { $_.Matches[0].Groups['name'].Value })
+        $built.Count | Should -BeGreaterThan 0
+
+        foreach ($name in $built) {
+            $script:Stated.ContainsKey($name) |
+                Should -BeTrue -Because "xmip-core-node's executable table says $name"
+            $script:Stated[$name].Description | Should -Match '^Xmip ' -Because $name
+            $script:Stated[$name].Icon |
+                Should -BeIn $script:Badge -Because "$name's badge is drawn"
+        }
+    }
+
+    It 'has every .NET program Xmip starts say what it is' {
+        # Xmip.Module.Entry runs under the dotnet host, inside a module's
+        # build: the host is what any system lists, so nothing it says would
+        # be seen. Test projects are the test runner's.
+        [string[]] $projects = @(git -C $script:Root ls-files --recurse-submodules '*.csproj' |
+            Where-Object { $_ -notmatch '\.Test/|/content/|Xmip\.Module\.Entry' })
+        [int] $programs = 0
+
+        foreach ($project in $projects) {
+            [string] $text = Get-Content -Raw -LiteralPath (Join-Path $script:Root $project)
+            [string] $program = '<OutputType>(Win)?Exe</OutputType>|Sdk="Microsoft\.NET\.Sdk\.Web"'
+            if ($text -notmatch $program) {
+                continue
+            }
+
+            $programs++
+            $text | Should -Match '<AssemblyTitle>Xmip [^<]+</AssemblyTitle>' -Because $project
+        }
+
+        $programs | Should -BeGreaterThan 0
+    }
+
+    It 'names each System Tests node by ADR-0053 clause 4, served or simulated' {
+        # From 2026-10-22 until 2026-12-06 the nodes a run started of the
+        # assembled service ran as xmip-service itself: served.rs never asked
+        # for an image, and only the simulated nodes' names were tested.
+        [string] $source = Join-Path $script:Root 'test/core/system-test/src'
+        foreach ($spawning in 'served.rs', 'cluster.rs') {
+            Get-Content -Raw -LiteralPath (Join-Path $source $spawning) |
+                Should -Match 'image::of_node\(' -Because "$spawning starts a node from its image"
+        }
     }
 }

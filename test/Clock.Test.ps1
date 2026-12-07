@@ -49,10 +49,11 @@ BeforeAll {
     # standby's, net's watched connection and HTTP/2 tally's, the cluster's
     # sync plane's, the transports' turn deadline's, the runtime's own and
     # an operate surface's decisions read the Clock (148 before the last
-    # four, 121 before the send step's, 97 before a surface's). A ratchet:
-    # lower it as the decisions move (ADR-0068, amendments 2026-11-15 and
-    # 2026-11-16); never raise it.
-    [int] $script:MonotonicCeiling = 94
+    # four, 121 before the send step's, 97 before a surface's, 94 before a
+    # TLS connection's deadline was set at one reading, tls::bounded's
+    # deadline, on 2026-12-06). A ratchet: lower it as the decisions move
+    # (ADR-0068, amendments 2026-11-15 and 2026-11-16); never raise it.
+    [int] $script:MonotonicCeiling = 93
 
     # The files whose decisions read the Clock handed in (ADR-0068,
     # amendments 2026-11-15, 2026-11-16 and 2026-11-17): none reads std's

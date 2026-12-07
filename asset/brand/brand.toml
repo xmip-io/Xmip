@@ -2,8 +2,8 @@
 # this directory (`from`); the copy it keeps where it is a repository of its
 # own, which cannot reach this one (`copy`); and the file that names it
 # (`in`), holding `names`. Sync-XmipEstate -Brand writes each copy and the
-# icon and resource made from the mark; test/Brand.Test.ps1 holds every
-# surface to this list.
+# icons made from the mark; test/Brand.Test.ps1 holds every surface to this
+# list.
 
 [[surface]]
 name = "The estate's README"
@@ -13,9 +13,9 @@ names = "asset/brand/xmip-logo.png"
 
 [[surface]]
 name = "The node service executable, xmip-service"
-from = "xmip-x.res"
+from = "icon/xmip-x-node.ico"
 in = ".src/build.rs"
-names = "asset/brand/xmip-x.res"
+names = "asset/brand/icon"
 
 [[surface]]
 name = "The VS Code extension"
@@ -26,17 +26,59 @@ names = "\"icon\": \"media/xmip-x.png\""
 
 [[surface]]
 name = "The language server executable, xmip-lsp"
-from = "xmip-x.res"
-copy = "module/core/operation/gui/vscode/.src/xmip-x.res"
+from = "icon/xmip-x-language-server.ico"
+copy = "module/core/operation/gui/vscode/.src/icon/xmip-x-language-server.ico"
 in = "module/core/operation/gui/vscode/.src/build.rs"
-names = ".src/xmip-x.res"
+names = "\".src/icon\""
 
 [[surface]]
 name = "The command line executable, xmip"
-from = "xmip-x.res"
-copy = "module/core/operation/cli/src/xmip-x.res"
+from = "icon/xmip-x-command-line.ico"
+copy = "module/core/operation/cli/src/icon/xmip-x-command-line.ico"
 in = "module/core/operation/cli/build.rs"
-names = "src/xmip-x.res"
+names = "\"src/icon\""
+
+[[surface]]
+name = "The System Tests roll, xmip-system-test-roll"
+from = "icon/xmip-x-test-roll.ico"
+copy = "test/core/system-test/src/icon/xmip-x-test-roll.ico"
+in = "test/core/system-test/build.rs"
+names = "\"src/icon\""
+
+[[surface]]
+name = "The System Tests cluster, xmip-system-test-cluster"
+from = "icon/xmip-x-test-cluster.ico"
+copy = "test/core/system-test/src/icon/xmip-x-test-cluster.ico"
+in = "test/core/system-test/build.rs"
+names = "\"src/icon\""
+
+[[surface]]
+name = "A System Tests node, simulated or served, and each node's image"
+from = "icon/xmip-x-test-node.ico"
+copy = "test/core/system-test/src/icon/xmip-x-test-node.ico"
+in = "test/core/system-test/src/image.rs"
+names = "icon/xmip-x-test-node.ico"
+
+[[surface]]
+name = "The System Tests far end, xmip-system-test-external"
+from = "icon/xmip-x-far-end.ico"
+copy = "test/core/system-test/src/icon/xmip-x-far-end.ico"
+in = "test/core/system-test/build.rs"
+names = "\"src/icon\""
+
+[[surface]]
+name = "A System Tests far end's image that sends"
+from = "icon/xmip-x-far-end-sender.ico"
+copy = "test/core/system-test/src/icon/xmip-x-far-end-sender.ico"
+in = "test/core/system-test/src/image.rs"
+names = "icon/xmip-x-far-end-sender.ico"
+
+[[surface]]
+name = "A System Tests far end's image that receives"
+from = "icon/xmip-x-far-end-receiver.ico"
+copy = "test/core/system-test/src/icon/xmip-x-far-end-receiver.ico"
+in = "test/core/system-test/src/image.rs"
+names = "icon/xmip-x-far-end-receiver.ico"
 
 [[surface]]
 name = "The PowerShell module"
@@ -50,6 +92,20 @@ from = "xmip-x.png"
 copy = "module/core/operation/gui/src/Xmip.Operations/Resources/AppIcon/appicon.png"
 in = "module/core/operation/gui/src/Xmip.Operations/Xmip.Operations.csproj"
 names = "Resources\\AppIcon\\appicon.png"
+
+[[surface]]
+name = "The desktop app on Windows, xmip-operations"
+from = "icon/xmip-x-desktop.png"
+copy = "module/core/operation/gui/src/Xmip.Operations/Resources/AppIcon/Windows/appicon.png"
+in = "module/core/operation/gui/src/Xmip.Operations/Xmip.Operations.csproj"
+names = "Resources\\AppIcon\\Windows\\appicon.png"
+
+[[surface]]
+name = "The operations web view executable, xmip-gui-web"
+from = "icon/xmip-x-web-view.ico"
+copy = "module/core/operation/gui/src/Xmip.Gui.Web/xmip-x-web-view.ico"
+in = "module/core/operation/gui/src/Xmip.Gui.Web/Xmip.Gui.Web.csproj"
+names = "<ApplicationIcon>xmip-x-web-view.ico</ApplicationIcon>"
 
 [[surface]]
 name = "The web GUI's tab"
@@ -76,3 +132,143 @@ name = "The project video"
 from = "xmip-logo.png"
 in = "asset/brand/presentation/story.toml"
 names = "asset/brand/xmip-logo.png"
+
+# The badge each purpose's icon carries in its lower right corner, which
+# Write-XmipBrand draws over the mark as drawn (Xmip/Add-XmipIconBadge.ps1)
+# into icon/xmip-x-<purpose>.ico, 16 to 256, and icon/xmip-x-<purpose>.png,
+# 256. A glyph is its shapes on the badge's disc, the disc's center 0,0 and
+# its edge 1 away, y running down: a `line` through its points, `closed` or
+# not; a `ring` and a `dot` at x, y with a radius; an `oval` at x, y with
+# two radii; and a `fill`, a convex shape through its corners. `width` is a
+# line's, in the disc's radii, 0.22 where none is said. Every badge is a
+# draft for the owner to approve (ADR-0053, amendment 2026-12-06). Which
+# executable carries which is xmip-core-node's `executable` for Rust and
+# each .NET project's ApplicationIcon.
+
+[[badge]]
+purpose = "node"
+what = "A node, xmip-service: a hexagon, a node of a graph."
+
+[[badge.shape]]
+line = [[0.0, -0.6], [0.52, -0.3], [0.52, 0.3], [0.0, 0.6], [-0.52, 0.3], [-0.52, -0.3]]
+closed = true
+
+[[badge]]
+purpose = "command-line"
+what = "The xmip command line: a prompt and its cursor."
+
+[[badge.shape]]
+line = [[-0.5, -0.38], [-0.1, 0.0], [-0.5, 0.38]]
+
+[[badge.shape]]
+line = [[0.05, 0.4], [0.5, 0.4]]
+
+[[badge]]
+purpose = "language-server"
+what = "The language server, xmip-lsp: the brackets of code."
+
+[[badge.shape]]
+line = [[-0.12, -0.42], [-0.56, 0.0], [-0.12, 0.42]]
+
+[[badge.shape]]
+line = [[0.12, -0.42], [0.56, 0.0], [0.12, 0.42]]
+
+[[badge]]
+purpose = "web-view"
+what = "The operations web view, xmip-gui-web: a globe."
+
+[[badge.shape]]
+ring = [0.0, 0.0, 0.55]
+width = 0.18
+
+[[badge.shape]]
+oval = [0.0, 0.0, 0.22, 0.55]
+width = 0.16
+
+[[badge.shape]]
+line = [[-0.55, 0.0], [0.55, 0.0]]
+width = 0.16
+
+[[badge]]
+purpose = "desktop"
+what = "The Operations Desktop, xmip-operations: a screen on its stand."
+
+[[badge.shape]]
+line = [[-0.55, -0.42], [0.55, -0.42], [0.55, 0.18], [-0.55, 0.18]]
+closed = true
+
+[[badge.shape]]
+line = [[0.0, 0.18], [0.0, 0.46]]
+
+[[badge.shape]]
+line = [[-0.3, 0.48], [0.3, 0.48]]
+
+[[badge]]
+purpose = "test-roll"
+what = "The System Tests roll, which starts a run: play."
+
+[[badge.shape]]
+fill = [[-0.3, -0.5], [0.52, 0.0], [-0.3, 0.5]]
+
+[[badge]]
+purpose = "test-cluster"
+what = "A System Tests cluster, which holds its nodes: three dots."
+
+[[badge.shape]]
+dot = [0.0, -0.32, 0.2]
+
+[[badge.shape]]
+dot = [-0.34, 0.27, 0.2]
+
+[[badge.shape]]
+dot = [0.34, 0.27, 0.2]
+
+[[badge]]
+purpose = "test-node"
+what = "A node a test started, simulated or served: the node's hexagon with a dot."
+
+[[badge.shape]]
+line = [[0.0, -0.6], [0.52, -0.3], [0.52, 0.3], [0.0, 0.6], [-0.52, 0.3], [-0.52, -0.3]]
+closed = true
+
+[[badge.shape]]
+dot = [0.0, 0.0, 0.17]
+
+[[badge]]
+purpose = "far-end"
+what = "A System Tests far end, the base image: both ways."
+
+[[badge.shape]]
+line = [[-0.55, 0.0], [0.55, 0.0]]
+
+[[badge.shape]]
+line = [[-0.3, -0.28], [-0.56, 0.0], [-0.3, 0.28]]
+
+[[badge.shape]]
+line = [[0.3, -0.28], [0.56, 0.0], [0.3, 0.28]]
+
+[[badge]]
+purpose = "far-end-sender"
+what = "A far end that sends into Xmip: up, out of its tray."
+
+[[badge.shape]]
+line = [[0.0, 0.22], [0.0, -0.5]]
+
+[[badge.shape]]
+line = [[-0.3, -0.22], [0.0, -0.52], [0.3, -0.22]]
+
+[[badge.shape]]
+line = [[-0.45, 0.48], [0.45, 0.48]]
+
+[[badge]]
+purpose = "far-end-receiver"
+what = "A far end that receives from Xmip: down, into its tray."
+
+[[badge.shape]]
+line = [[0.0, -0.52], [0.0, 0.18]]
+
+[[badge.shape]]
+line = [[-0.3, -0.1], [0.0, 0.2], [0.3, -0.1]]
+
+[[badge.shape]]
+line = [[-0.45, 0.48], [0.45, 0.48]]

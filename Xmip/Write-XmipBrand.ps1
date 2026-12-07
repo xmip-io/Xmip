@@ -3,18 +3,28 @@
 
 <#
 .SYNOPSIS
-    The brand carried to every surface: the Windows icon and resource made
-    from the mark, and each copy a repository of its own needs.
+    The brand carried to every surface: the Windows icons made from the
+    mark, one for each purpose a process of Xmip's has, and each copy a
+    repository of its own needs.
 
 .DESCRIPTION
     asset/brand is the one source (asset/brand/README.md). What a surface
     needs that the source does not hold as such is made here from its PNGs,
-    never redrawn: xmip-x.ico packs the mark at 16 to 256, each PNG as it
-    is, and xmip-x.res holds that icon as a Windows resource a Rust
-    executable links. asset/brand/brand.toml names each surface, the file
-    that shows the mark and, where the surface is a repository of its own,
-    the copy it keeps; Sync-XmipEstate -Brand writes them, and
-    test/Brand.Test.ps1 fails where one differs from what this makes.
+    the mark never redrawn: xmip-x.ico packs the mark at 16 to 256, each PNG
+    as it is; and for each [[badge]] asset/brand/brand.toml names,
+    icon/xmip-x-<purpose>.ico packs the mark at each size with that
+    purpose's badge in its corner (Add-XmipIconBadge), and
+    icon/xmip-x-<purpose>.png is it at 256, for what takes a picture rather
+    than an icon. Each Rust executable's build links its purpose's icon with
+    its version resource in one resource file (xmip-core-node's
+    `executable`; ADR-0053, amendment 2026-12-06), and each .NET executable
+    names its own as ApplicationIcon.
+
+    brand.toml names each surface, the file that shows the mark and, where
+    the surface is a repository of its own, the copy it keeps;
+    Sync-XmipEstate -Brand writes them, and test/Brand.Test.ps1 fails where
+    one differs from what this makes. -Preview draws every icon at 16, 32
+    and 256 on one sheet, on a light and a dark ground, to judge a badge by.
 
     Style: doc/governance/powershell-style.md
 #>
@@ -24,69 +34,35 @@
 
 function ConvertTo-XmipIcon {
     # An ICO container: its directory, then each PNG whole, as Windows reads
-    # PNG images in an icon since Vista.
+    # PNG images in an icon since Vista; one PNG for each of the sizes.
     [CmdletBinding()]
     [OutputType([byte[]])]
     param(
         [Parameter(Mandatory = $true)]
-        [string] $Brand
+        [byte[][]] $Image
     )
 
-    [byte[][]] $images = @(Get-XmipIconImage -Brand $Brand)
     $stream = [System.IO.MemoryStream]::new()
     $writer = [System.IO.BinaryWriter]::new($stream)
     $writer.Write([uint16] 0)
     $writer.Write([uint16] 1)
-    $writer.Write([uint16] $images.Count)
-    [uint32] $offset = 6 + 16 * $images.Count
+    $writer.Write([uint16] $Image.Count)
+    [uint32] $offset = 6 + 16 * $Image.Count
 
-    for ([int] $at = 0; $at -lt $images.Count; $at++) {
+    for ([int] $at = 0; $at -lt $Image.Count; $at++) {
         [int] $size = $script:XmipIconSize[$at]
-        Write-XmipIconEntry -Writer $writer -Size $size -Length $images[$at].Length
+        [byte] $side = if (256 -le $size) { 0 } else { $size }
+        $writer.Write($side)
+        $writer.Write($side)
+        $writer.Write([uint16] 0)
+        $writer.Write([uint16] 1)
+        $writer.Write([uint16] 32)
+        $writer.Write([uint32] $Image[$at].Length)
         $writer.Write([uint32] $offset)
-        $offset += [uint32] $images[$at].Length
+        $offset += [uint32] $Image[$at].Length
     }
 
-    foreach ($image in $images) { $writer.Write($image) }
-    $writer.Flush()
-    , $stream.ToArray()
-}
-
-function ConvertTo-XmipIconResource {
-    # A Windows resource file: the empty entry every one starts with, each
-    # image as an RT_ICON numbered from 1, and one RT_GROUP_ICON, numbered 1,
-    # naming them: what link.exe takes beside the objects of an executable.
-    [CmdletBinding()]
-    [OutputType([byte[]])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [string] $Brand
-    )
-
-    [byte[][]] $images = @(Get-XmipIconImage -Brand $Brand)
-    $stream = [System.IO.MemoryStream]::new()
-    $writer = [System.IO.BinaryWriter]::new($stream)
-    Write-XmipResourceEntry -Writer $writer -Type 0 -Id 0 -Flags 0 -Data ([byte[]]::new(0))
-
-    for ([int] $at = 0; $at -lt $images.Count; $at++) {
-        [hashtable] $entry = @{ Type = 3; Id = $at + 1; Flags = 0x1010; Data = $images[$at] }
-        Write-XmipResourceEntry -Writer $writer @entry
-    }
-
-    $group = [System.IO.MemoryStream]::new()
-    $grouped = [System.IO.BinaryWriter]::new($group)
-    $grouped.Write([uint16] 0)
-    $grouped.Write([uint16] 1)
-    $grouped.Write([uint16] $images.Count)
-
-    for ([int] $at = 0; $at -lt $images.Count; $at++) {
-        [int] $size = $script:XmipIconSize[$at]
-        Write-XmipIconEntry -Writer $grouped -Size $size -Length $images[$at].Length
-        $grouped.Write([uint16] ($at + 1))
-    }
-
-    $grouped.Flush()
-    Write-XmipResourceEntry -Writer $writer -Type 14 -Id 1 -Flags 0x1030 -Data $group.ToArray()
+    foreach ($png in $Image) { $writer.Write($png) }
     $writer.Flush()
     , $stream.ToArray()
 }
@@ -105,68 +81,49 @@ function Get-XmipIconImage {
     }
 }
 
-function Write-XmipIconEntry {
-    # The twelve bytes an icon's directory and a group's share for one
-    # image: its size (0 meaning 256), no palette, one plane, 32 bits, and
-    # its length.
+function Get-XmipBrandBadge {
+    # Each [[badge]] asset/brand/brand.toml names: its purpose, what it
+    # shows, and its glyph's shapes, each a table read alike whatever shape
+    # PSToml returns.
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
-        [System.IO.BinaryWriter] $Writer,
-
-        [Parameter(Mandatory = $true)]
-        [int] $Size,
-
-        [Parameter(Mandatory = $true)]
-        [int] $Length
+        [string] $Root = (Get-XmipRepositoryRoot)
     )
 
-    [byte] $side = if (256 -le $Size) { 0 } else { $Size }
-    $Writer.Write($side)
-    $Writer.Write($side)
-    $Writer.Write([byte] 0)
-    $Writer.Write([byte] 0)
-    $Writer.Write([uint16] 1)
-    $Writer.Write([uint16] 32)
-    $Writer.Write([uint32] $Length)
+    $brand = Read-XmipToml -Path (Join-Path $Root 'asset/brand/brand.toml')
+    foreach ($badge in @(Get-TomlValue -Node $brand -Name 'badge' -Default @())) {
+        [pscustomobject] @{
+            Purpose = [string] (Get-TomlValue -Node $badge -Name 'purpose')
+            What    = [string] (Get-TomlValue -Node $badge -Name 'what')
+            Shape   = @(@(Get-TomlValue -Node $badge -Name 'shape' -Default @()) |
+                    ForEach-Object { ConvertTo-XmipTomlTable -Node $_ })
+        }
+    }
 }
 
-function Write-XmipResourceEntry {
-    # One entry of a resource file: its header, the type and name by number,
-    # language neutral, and its data padded to four bytes.
+function Get-XmipBrandMade {
+    # Everything made from the mark, by its path beneath asset/brand: the
+    # plain icon, and each badge's icon and its picture at 256.
     [CmdletBinding()]
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param(
-        [Parameter(Mandatory = $true)]
-        [System.IO.BinaryWriter] $Writer,
-
-        [Parameter(Mandatory = $true)]
-        [int] $Type,
-
-        [Parameter(Mandatory = $true)]
-        [int] $Id,
-
-        [Parameter(Mandatory = $true)]
-        [int] $Flags,
-
-        [Parameter(Mandatory = $true)]
-        [AllowEmptyCollection()]
-        [byte[]] $Data
+        [string] $Root = (Get-XmipRepositoryRoot)
     )
 
-    $Writer.Write([uint32] $Data.Length)
-    $Writer.Write([uint32] 32)
-    $Writer.Write([uint16] 0xFFFF)
-    $Writer.Write([uint16] $Type)
-    $Writer.Write([uint16] 0xFFFF)
-    $Writer.Write([uint16] $Id)
-    $Writer.Write([uint32] 0)
-    $Writer.Write([uint16] $Flags)
-    $Writer.Write([uint16] 0)
-    $Writer.Write([uint32] 0)
-    $Writer.Write([uint32] 0)
-    $Writer.Write($Data)
-    [int] $padding = (4 - $Data.Length % 4) % 4
-    if (0 -lt $padding) { $Writer.Write([byte[]]::new($padding)) }
+    [byte[][]] $plain = @(Get-XmipIconImage -Brand (Join-Path $Root 'asset/brand'))
+    $mark = @($plain | ForEach-Object { ConvertFrom-XmipPng -Content $_ })
+    $made = [ordered] @{ 'xmip-x.ico' = ConvertTo-XmipIcon -Image $plain }
+
+    foreach ($badge in @(Get-XmipBrandBadge -Root $Root)) {
+        [byte[][]] $badged = @(foreach ($image in $mark) {
+                $drawn = Add-XmipIconBadge -Image $image -Shape $badge.Shape
+                , (ConvertTo-XmipPng -Width $drawn.Width -Height $drawn.Height -Pixel $drawn.Pixel)
+            })
+        $made["icon/xmip-x-$($badge.Purpose).ico"] = ConvertTo-XmipIcon -Image $badged
+        $made["icon/xmip-x-$($badge.Purpose).png"] = $badged[-1]
+    }
+    $made
 }
 
 function Get-XmipBrandSurface {
@@ -193,18 +150,25 @@ function Get-XmipBrandSurface {
 
 function Write-XmipBrand {
     # What is made from the mark written beside it, then each surface's copy,
-    # where it differs: safe to run twice.
+    # where it differs: safe to run twice. With -Preview, only the sheet of
+    # every icon, to that path.
     [CmdletBinding(SupportsShouldProcess = $true)]
     param(
-        [string] $Root = (Get-XmipRepositoryRoot)
+        [string] $Root = (Get-XmipRepositoryRoot),
+
+        # Where to write the sheet of every icon at 16, 32 and 256, on a
+        # light and a dark ground, rather than writing the brand.
+        [string] $Preview = ''
     )
 
     [string] $brand = Join-Path $Root 'asset/brand'
-    [hashtable] $made = @{
-        'xmip-x.ico' = ConvertTo-XmipIcon -Brand $brand
-        'xmip-x.res' = ConvertTo-XmipIconResource -Brand $brand
+    if ($Preview) {
+        [byte[]] $sheet = Get-XmipIconPreview -Brand $brand -Badge @(Get-XmipBrandBadge -Root $Root)
+        Write-XmipChangedFile -Path $Preview -Content $sheet -What 'Icon preview'
+        return
     }
 
+    $made = Get-XmipBrandMade -Root $Root
     foreach ($name in $made.Keys) {
         Write-XmipChangedFile -Path (Join-Path $brand $name) -Content $made[$name] -What 'Brand'
     }

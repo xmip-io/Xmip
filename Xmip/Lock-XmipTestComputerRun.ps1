@@ -125,10 +125,11 @@ function Set-XmipTestComputerEnvironment {
             What a run builds in: the copy's own cargo target; local
             endpoints in the folder, never under /run/user/<uid>, which the
             system removes when the account's last session ends, a detached
-            run's ssh among them; that folder named as the user's runtime
-            directory where the system has it and nothing named one; and no
-            .NET build server outliving its build, holding the slot
-            (2026-11-20).
+            run's ssh among them; and that folder named as the user's runtime
+            directory where the system has it and nothing named one. No .NET
+            build server outlives its build there either, holding the slot
+            (2026-11-20): Invoke-XmipTool, which runs every dotnet, sees to
+            it everywhere (ADR-0053, amendment 2026-12-06).
     #>
     [CmdletBinding()]
     [OutputType([void])]
@@ -150,8 +151,4 @@ function Set-XmipTestComputerEnvironment {
             $env:XDG_RUNTIME_DIR = $runtime
         }
     }
-
-    $env:MSBUILDDISABLENODEREUSE = '1'
-    $env:DOTNET_CLI_USE_MSBUILD_SERVER = '0'
-    $env:UseSharedCompilation = 'false'
 }

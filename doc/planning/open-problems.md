@@ -3712,35 +3712,6 @@ macOS's: it is in the code every system runs. Needed: the served file's
 `[storage] nodes` taken from the run's nodes by their role, and none where
 one node is the cluster's only Storage node.
 
-## 225. A roll dies at its first line once the pwsh that started it ends
-
-**At GA:** after GA. A roll or a web monitor the module starts dies off Windows
-once its starting pwsh ends; nodes run by systemd or launchd are untouched.
-
-Found 2026-11-27 on a macOS 15 test computer: the roll ended seconds after
-it started, its log and errors empty, and the audit holds *panicked at
-.../std/src/io/stdio.rs:1209:9: failed printing to stderr: Broken pipe (os
-error 32)*. `Start-XmipSystemTestRollProcess` starts the roll through
-`Start-XmipHiddenProcess`, `Start-Process` with `-RedirectStandardOutput`
-and `-RedirectStandardError`, from the detached build's pwsh, which then
-ends. Off Windows, PowerShell gives the child pipes, not the files (`lsof`
-lists its descriptors 0 to 2 as PIPE), and copies them into the files while
-it lives: a probe started that way wrote both lines while its starter
-lived, and once its starter had ended each write failed with exit code 1.
-So the roll's first line after its build has ended ends it, and what it
-was about to say is lost; started from a pwsh that waited on it, its
-refusal reached its log. Tried on macOS; Linux's PowerShell starts
-processes the same way. The same holds for whatever else
-`Start-XmipHiddenProcess` starts with its output redirected and outliving
-its starter. Needed: a process that outlives its starter given the files
-themselves, on every system.
-
-Seen on Linux 2026-12-04, on the Linux test computer: a roll of the
-Reference Environment started every node, each *accepts work*, and ended a second later, its log and
-errors empty, whether the ssh session that started it had ended or not; a
-probe started by `Start-Process -RedirectStandardOutput` from a pwsh that
-then ended failed its first `echo` with *I/O error*.
-
 ## 226. The macOS keychain's round trip is run inside no login session
 
 **At GA:** after GA. BizTalk never ran on macOS, and a macOS node takes the
@@ -7076,29 +7047,6 @@ that says the session broke.
 
 Size: small to medium, a day.
 
-## 364. A revocation asked with a certificate nobody checked
-
-**At GA:** required. Anyone who can reach the cluster's own authority can
-revoke any node's certificate and cut it off its cluster, where a moving
-user expects only the certificate's holder, or the account it was issued
-to, to revoke it.
-
-Found 2026-12-06 by the estate code review: the cluster authority's ACME
-`revokeCert`, signed by the certificate's own key, checks that the request
-is signed by the key it names and that the certificate it carries holds
-that key, and never that the certificate is one this authority issued
-(`module/core/capability/provision/internal-ca/src/renewals.rs`, lines 93
-to 105). The register then revokes by the serial alone
-(`module/core/capability/provision/.src/register.rs`, lines 237 to 261). A
-certificate anyone makes and signs, carrying the serial of a node's real
-certificate and the maker's own key, so revokes the real one; the serial is
-in every certificate a node presents. Needed: the certificate a revocation
-names held against the one the register keeps under its serial, and
-refused in words where they differ; a test that a self-signed certificate
-under a real serial revokes nothing.
-
-Size: small, half a day.
-
 ## 365. The ACME service's own certificate is never renewed
 
 **At GA:** required. A cluster whose authority runs longer than one
@@ -7120,12 +7068,19 @@ Clock moved past the lifetime.
 
 Size: small to medium, a day.
 
-## 366. The ACME, CRL and Prometheus listeners serve one connection at a time
+## 366. The Prometheus listener serves one connection at a time
 
-**At GA:** required. One slow or silent client holds the cluster's
-certificate issuance, renewal and revocation, or a node's metrics, for as
-long as it likes, which a moving user's security review rejects as it
-rejects the web host's listener (problem 254).
+**At GA:** required. One slow or silent client holds a node's metrics, and
+its stop, for as long as it likes, which a moving user's security review
+rejects as it rejects the web host's listener (problem 254).
+
+*The ACME and revocation list listeners resolved 2026-12-06:* both answer
+through `acme::Listening`, which takes its connections by `net::accepting`,
+each on a thread of its own, at most 64 at once, each bounded whole to ten
+seconds from the moment it is taken (`tls::bounded::deadline`,
+`handshaken_by`, `Bounded`, `Exchange`), so an http-01 check stalls only
+the connection that asked it. The Prometheus endpoint below is what is
+left.
 
 Found 2026-12-06 by the estate code review: the ACME server and the
 authority's plain-HTTP publication of its revocation list each answer
@@ -11449,3 +11404,69 @@ runs at its defaults, which neither Xmip nor a `[tuning]` key sets: memory
 tables of 64 MiB, two while one is flushed, and a block cache of 32 MiB,
 up to some 160 MiB of it; the rest is not yet attributed. Its options are
 the setting's first resources beside the keys.
+
+## 364. A revocation asked with a certificate nobody checked — **Resolved**
+
+*Resolved 2026-12-06:* the certificate a revocation presents is held byte
+for byte to the one the register keeps under its serial
+(`provision::Register::issued`), and refused in words where they differ,
+whether the request is signed by the account the certificate was issued to
+or by the certificate's own key (`internal-ca/src/renewals.rs`); a
+certificate carrying a node's serial and another key revokes nothing, held
+by `a_certificate_under_a_serial_this_authority_signed_is_revoked_only_as_it_was_signed`.
+
+Found 2026-12-06 by the estate code review: the cluster authority's ACME
+`revokeCert`, signed by the certificate's own key, checked that the request
+was signed by the key it names and that the certificate it carries holds
+that key, and never that the certificate was one this authority issued
+(`module/core/capability/provision/internal-ca/src/renewals.rs`, lines 93
+to 105). The register then revoked by the serial alone
+(`module/core/capability/provision/.src/register.rs`, lines 237 to 261). A
+certificate anyone makes and signs, carrying the serial of a node's real
+certificate and the maker's own key, so revoked the real one; the serial is
+in every certificate a node presents.
+
+## 225. A roll dies at its first line once the pwsh that started it ends — **Resolved**
+
+*Resolved 2026-12-06:* off Windows, `Start-XmipHiddenProcess` opens the
+files a launch redirects to and hands them to the process as its own
+standard output and error (.NET 11's `ProcessStartInfo`
+`StandardOutputHandle` and `StandardErrorHandle`), so whatever the tooling
+starts in the background writes its own files and outlives the pwsh that
+started it; on Windows `Start-Process` hands over the files itself and
+still starts it there. A launch naming what the tooling cannot give a
+process on every system is refused, and each argument reaches the process
+whole. Held by `test/SystemTestBuild.Test.ps1`, a process that says its line
+once its starter has ended, which failed on the Linux test computer before
+the change. The same day a roll of the Reference Environment at brutal
+rolled there for 7 minutes 38 seconds until stopped, 287 rounds, none
+failed, its log and the detached build's, both empty until then, written
+as they went.
+
+Found 2026-11-27 on a macOS 15 test computer: the roll ended seconds after
+it started, its log and errors empty, and the audit holds *panicked at
+.../std/src/io/stdio.rs:1209:9: failed printing to stderr: Broken pipe (os
+error 32)*. `Start-XmipSystemTestRollProcess` starts the roll through
+`Start-XmipHiddenProcess`, `Start-Process` with `-RedirectStandardOutput`
+and `-RedirectStandardError`, from the detached build's pwsh, which then
+ends. Off Windows, PowerShell gives the child pipes, not the files (`lsof`
+lists its descriptors 0 to 2 as PIPE), and copies them into the files while
+it lives: a probe started that way wrote both lines while its starter
+lived, and once its starter had ended each write failed with exit code 1.
+So the roll's first line after its build has ended ends it, and what it
+was about to say is lost; started from a pwsh that waited on it, its
+refusal reached its log. Tried on macOS; Linux's PowerShell starts
+processes the same way. The same holds for whatever else
+`Start-XmipHiddenProcess` starts with its output redirected and outliving
+its starter. Needed: a process that outlives its starter given the files
+themselves, on every system.
+
+Seen on Linux 2026-12-04, on the Linux test computer: a roll of the
+Reference Environment started every node, each *accepts work*, and ended a
+second later, its log and errors empty, whether the ssh session that
+started it had ended or not; a probe started by `Start-Process
+-RedirectStandardOutput` from a pwsh that then ended failed its first
+`echo` with *I/O error*. And again 2026-12-06, twice, started from a test
+computer's send and start: the roll's audit said *failed printing to
+stdout: Broken pipe (os error 32)*, and `/proc` showed a process started
+that way holding pipes as its descriptors 1 and 2.

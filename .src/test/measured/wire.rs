@@ -23,7 +23,7 @@ use xmip_persist_rocksdb::RocksDb;
 use xmip_persist_sqlite::Sqlite;
 use xmip_secret::KekName;
 
-use super::authority::{authority, issue};
+use super::authority::{authority, issue, nodes};
 use super::node::{directory, journey, keys, test_node};
 
 /// Each connect and each read a node makes of a Storage node.
@@ -66,7 +66,7 @@ pub(super) fn storage_node(
         timings,
     )
     .expect("a Storage node");
-    let server = StorageServer::several(&node, listener, identity).expect("served");
+    let server = StorageServer::several(&node, listener, identity, &nodes()).expect("served");
     (node, server)
 }
 

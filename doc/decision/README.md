@@ -1358,6 +1358,8 @@ You have a word. This gives you the decision that governs it.
 | primary and standby Storage nodes, epoch | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | principal evidence | [A principal name is read one way](ADR-0054-a-principal-name-is-read-one-way.md) |
 | process declaration | [Every System Process Xmip owns says whose it is](ADR-0053-every-system-process-xmip-owns-says-whose-it-is.md) |
+| process description, version resource | [Every System Process Xmip owns says whose it is](ADR-0053-every-system-process-xmip-owns-says-whose-it-is.md) |
+| process icon, badge | [Every System Process Xmip owns says whose it is](ADR-0053-every-system-process-xmip-owns-says-whose-it-is.md) |
 | promoted property | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
 | Promotion, promoted properties | [Runtime flow](ADR-0003-runtime-flow.md) |
 | provider | [A provider builds against the capabilities; the SDK simulates](ADR-0061-a-provider-builds-against-the-sdk.md), [Every dependency is a trait, handed in](ADR-0068-every-dependency-is-a-trait-handed-in.md) |

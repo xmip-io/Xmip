@@ -561,7 +561,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 454345 lines of production
+Where each repository mounts and what it holds: 456732 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -596,12 +596,12 @@ hold no source to count.
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2936
 │   │   │   │   ├── http                        2681
+│   │   │   │   ├── opc-ua                      2558
 │   │   │   │   ├── db2                         2555
-│   │   │   │   ├── opc-ua                      2551
 │   │   │   │   ├── lorawan                     2496
 │   │   │   │   ├── bluetooth                   2482
 │   │   │   │   ├── nfs                         2463
-│   │   │   │   ├── sftp                        2244
+│   │   │   │   ├── sftp                        2365
 │   │   │   │   ├── smb                         2207
 │   │   │   │   ├── ftp                         2031
 │   │   │   │   ├── serial                      1985
@@ -634,12 +634,12 @@ hold no source to count.
 │   │   │   │   ├── pop3                        1010
 │   │   │   │   ├── ethernet-ip                  983
 │   │   │   │   ├── azure-service-bus            982
+│   │   │   │   ├── j1939                        982
 │   │   │   │   ├── hart                         968
 │   │   │   │   ├── aws-sqs                      965
 │   │   │   │   ├── azure-event-grid             961
 │   │   │   │   ├── google-pub-sub               957
-│   │   │   │   ├── j1939                        955
-│   │   │   │   ├── uds                          949
+│   │   │   │   ├── uds                          952
 │   │   │   │   ├── file                         941
 │   │   │   │   ├── redis-streams                914
 │   │   │   │   ├── profinet                     888
@@ -704,9 +704,9 @@ hold no source to count.
 │   │   │   │   ├── basic                        157
 │   │   │   │   ├── certificate                  153
 │   │   │   │   └── mutual-tls                   130
-│   │   │   ├── provision                       3831
-│   │   │   │   ├── internal-ca                 2553
-│   │   │   │   ├── acme                        1150
+│   │   │   ├── provision                       3877
+│   │   │   │   ├── internal-ca                 2607
+│   │   │   │   ├── acme                        1278
 │   │   │   │   ├── self-signed                   81
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
@@ -723,7 +723,7 @@ hold no source to count.
 │   │   │   │       handlebars  jolt  jq  jsonata  liquid  mustache  tera
 │   │   │   │       xquery
 │   │   │   ├── expression                      2111
-│   │   │   ├── identify                        1596
+│   │   │   ├── identify                        1609
 │   │   │   │   ├── saml                         395
 │   │   │   │   ├── ip                           246
 │   │   │   │   ├── api-key                      226
@@ -754,7 +754,7 @@ hold no source to count.
 │   │   │   │   ├── graphql-schema               906
 │   │   │   │   ├── xml-schema                   889
 │   │   │   │   ├── avro                         828
-│   │   │   │   ├── toon                         748
+│   │   │   │   ├── toon                         760
 │   │   │   │   ├── protobuf                     741
 │   │   │   │   ├── sql                          663
 │   │   │   │   ├── edi-x12                      659
@@ -815,7 +815,7 @@ hold no source to count.
 │   │   │   │   ├── timeout                       74
 │   │   │   │   └── fallback                      66
 │   │   │   ├── logic                            164
-│   │   │   │   ├── matter                      1129
+│   │   │   │   ├── matter                      1140
 │   │   │   │   ├── soap                         272
 │   │   │   │   ├── http-api                     259
 │   │   │   │   └── grpc                         178
@@ -828,24 +828,24 @@ hold no source to count.
 │   │   │   └── migrate                            8
 │   │   ├── library/
 │   │   │   ├── net                            10363
-│   │   │   ├── codec                           6415
-│   │   │   ├── tls                             4816
-│   │   │   ├── ssh                             2223
+│   │   │   ├── codec                           6950
+│   │   │   ├── tls                             4910
+│   │   │   ├── ssh                             2769
 │   │   │   ├── mariadb                         1939
 │   │   │   ├── sql                             1304
 │   │   │   ├── ntlm                             995
 │   │   │   ├── postgresql                       963
 │   │   │   ├── jose                             881
 │   │   │   ├── asn1                             686
-│   │   │   └── file                             449
+│   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        53648  C# 33312 · Rust 20336
-│   │       ├── cli                            12615
+│   │       ├── operate                        53675  C# 33339 · Rust 20336
+│   │       ├── cli                            12620
 │   │       ├── observe                         9275
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   332
 │   │       ├── gui                             8806
-│   │       │   └── vscode                      3422
+│   │       │   └── vscode                      3423
 │   │       ├── powershell                      3951  C# 3951 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
@@ -889,24 +889,24 @@ hold no source to count.
 │   │   │   ├── text                              59
 │   │   │   ├── edi-tradacoms                     56
 │   │   │   └── binary                            38
+│   │   ├── node                                1696
 │   │   ├── event                               1392
-│   │   ├── node                                1385
 │   │   ├── context                             1149
 │   │   ├── journey                              751
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57711
-│       ├── persist                            26718
+│       ├── runtime                            57840
+│       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6481
+│       ├── configure                           6543
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        19677
+        ├── system-test                        19822
         └── module                                83
 ```
 

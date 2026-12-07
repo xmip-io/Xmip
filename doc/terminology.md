@@ -41,6 +41,9 @@ its location and its purpose, test or runtime, so that one line finds them
 all and one line stops them all (ADR-0053). Where there are many of a kind,
 `<what>` says which: a System Tests process carries its suite, its cluster and
 what it is, so a list of twenty reads as a tree (amendment 2026-09-20).
+Each also says what it is in words, `Xmip test node <node>, cluster
+<cluster>`, and on Windows shows the Xmip mark with a badge for what it
+does, where Task Manager lists it (amendment 2026-12-06).
 
 When a person writes or says **Process** without qualification and the meaning
 is not clear, the correct response is to ask whether they mean **System
@@ -302,7 +305,7 @@ source a node's configuration names (ADR-0034; ADR-0033, amendment
 | **Operator certificate** | A person's certificate, purpose `operator`: the surface makes its own key and a request naming the person, and the cluster authority signs it after an approval out of band. The caller it proves is `CN=<person>`. Never obtained by a node. |
 | **Source** | Where a purpose's certificate comes from: an ACME directory, the cluster's authority, the node itself (self-signed), or an operator's files. A technology of `xmip-core-provision`; none is a default. |
 | **Provisioner** | One purpose's certificate kept in its place and obtained again at two thirds of the life it was issued with. |
-| **Cluster authority** | The cluster's own certificate authority (`internal-ca`), whose certificate every node holds as its anchor; it issues node certificates, answers ACME — the premises' own ACME service, with renewal information and revocation, for Xmip's nodes and any third party's client — and signs an operator certificate's request and a carried request. Every node certificate comes from it; Let's Encrypt serves the public server side alone (ADR-0034, amendment 2026-10-22). |
+| **Cluster authority** | The cluster's own certificate authority (`internal-ca`), whose certificate every node holds as its anchor; it issues node certificates, answers ACME — the premises' own ACME service, with renewal information and revocation, for any standard client a node of the cluster runs, issuing to the cluster's nodes alone — and signs an operator certificate's request and a carried request. Every node certificate comes from it; Let's Encrypt serves the public server side alone (ADR-0034, amendments 2026-10-22 and 2026-12-06). |
 | **Register** | What the cluster authority keeps beside its key: every certificate it signed, each revocation and the revocation list it publishes at the plain-HTTP address its certificates name. Inspected, revoked from, exported and backed up from the command line, PowerShell and the Operation Desktop's Authority page; the web views and the phone keep no authority (ADR-0034, amendment 2026-10-22). |
 | **Renewal due** | A certificate two thirds through its life: when a provisioner obtains again, the window ACME Renewal Information (RFC 9773) opens, and what a node's health says at `<node>/certificate/<use>`, Stressed, so an air-gapped node's operator makes the next request. |
 | **Carried request** | A node's certificate request written to a file where no network reaches the cluster authority, carried to it and signed there, the chain carried back and imported on the node; each step checks the file it is given and is audited. |

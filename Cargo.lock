@@ -6374,6 +6374,7 @@ dependencies = [
  "xmip-core",
  "xmip-core-contract",
  "xmip-core-contract-json-schema",
+ "xmip-core-library-codec",
  "xmip-core-library-file",
  "xmip-core-stream",
 ]
@@ -6558,6 +6559,7 @@ dependencies = [
  "xmip-core-configure",
  "xmip-core-library-file",
  "xmip-core-library-net",
+ "xmip-core-node",
  "xmip-core-process",
  "xmip-core-process-bpmn",
 ]
