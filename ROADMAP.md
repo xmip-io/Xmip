@@ -22,8 +22,10 @@ of December. So let's say the 10th of December. So hold me back.*
   Environment, cluster CRE, as processes; the web operations tool; the
   Desktop operations app over the same snapshot; and the VS Code extension
   with its language server. Core.Demo gates every landing from 2026-12-04.
-- **Until 2026-12-10** only the demo's path and the work already in flight
-  land; a new idea gets a round after the demo, and is told so in one line.
+- **Minor changes land now** (the owner, 2026-12-07: *The demo is on
+  2026-12-18, not 2026-12-10. We can do minor changes for now.*); a new
+  feature or a wide change gets a round after the demo, and is told so in
+  one line.
 - **The landing of 2026-12-10** brings what is built in work clones: the
   Monitor's Topology laid out as the Reference Environment map; both
   presentations at the estate's state; the speed round (328, 329 and 331,
@@ -181,8 +183,6 @@ every module pluggable, and no Message lost or held when a node stops.
   validated on receive
 - **434.** A Peppol Send Location finds an access point only in its own
   directory
-- **443.** Under load, a burst behind one sequence leaves Streams waiting
-  for the send scan
 
 ### D. What a buyer checks
 

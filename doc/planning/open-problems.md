@@ -8609,30 +8609,6 @@ the roll injects then the only ones these leaves show.
 
 Size: medium, about a day.
 
-## 443. Under load, a burst behind one sequence leaves Streams waiting for the send scan
-
-**At GA:** required. A Receive Location that names no Correlation sends in
-the order received (ADR-0024, amendment 2026-10-22), and a Stream left for
-the scan waits its interval on a busy node, as BizTalk's ordered delivery
-does not.
-
-Found 2026-12-06 and again 2026-12-07 running the runtime's Core.Internal
-on the Linux test computer while other runs used it, the second time at a
-load average of 15: `tests/ledger/stream_order.rs`'s
-`a_burst_behind_one_sequence_is_handed_over_one_by_one_past_a_page`, 300
-Streams of one Receive Location sent in order with the send scan set to
-ten minutes, had 30 of the 300 taken within its 30 seconds the first time
-and 293 the second. The rest waited for a scan: the hand-over as the head
-of the sequence moves (`sequence::Heads`; ADR-0018, amendment 2026-12-05)
-did not reach them. Run on the same tree with the computer idle, it passes
-in under 3 seconds. Not problem 390's: the test waits for what it asserts.
-Not looked into: whether the runtime misses the hand-over under load, or
-the test's far end or threads do. Needed: the cause found, and a Stream
-behind a sequence handed over as the one ahead ends whatever the load, the
-test passing on a busy computer with its bound unchanged.
-
-Size: medium, about a day to find, more if the hand-over is redesigned.
-
 # Decided in a record, not built
 
 Recorded 2026-12-06, when the register became the one place for what is
@@ -11494,3 +11470,44 @@ started it had ended or not; a probe started by `Start-Process
 computer's send and start: the roll's audit said *failed printing to
 stdout: Broken pipe (os error 32)*, and `/proc` showed a process started
 that way holding pipes as its descriptors 1 and 2.
+
+## 443. Under load, a burst behind one sequence leaves Streams waiting for the send scan — **Resolved**
+
+*Resolved 2026-12-07:* a Message a node claims in its Publication is its
+send step's own from before that write is readable (`SendStep::line_up`),
+not only once the receive cycle hands it over after the write
+(`SendStep::handed`). A read of its queue between the two passes it as
+one this node holds and keeps its place (`send_step::scan::offer`), so its
+pass, ended behind its Stream's head, reads the queue again from there and
+the step's heads hand it over as that head moves (`sequence::Heads`).
+Until then such a read took it up as no one's, the first met of its
+sequence; its claim, refused because the Publication held it, was given
+back as another's and the heads let go of it, while its pass, met by no
+read it knew of, read the queue on from where the reads had gone, past
+it. Nothing held it until the scan of every queue, and every Stream
+behind it waited too; a loaded computer opened the gap between the write
+and the hand-over. Problem 328's hand-over stands: the Message was lost
+before it reached it. Held by the runtime's ledger suite (`stream_order`:
+`a_stream_read_before_its_publication_is_handed_on_is_handed_over_all_the_same`,
+a read of `Out`'s queue made between the third Stream's Publication and
+its hand-over, which failed five runs of five before the change and passes
+in milliseconds after). On the Linux test computer, the whole ledger suite
+under twenty busy loops on its twenty hardware threads failed
+`a_burst_behind_one_sequence_is_handed_over_one_by_one_past_a_page` in 4
+of 31 runs before the change, with 2, 6, 91 and 223 of 300 sent, and in
+none of 60 after, its bound unchanged.
+
+Found 2026-12-06 and again 2026-12-07 running the runtime's Core.Internal
+on the Linux test computer while other runs used it, the second time at a
+load average of 15: `tests/ledger/stream_order.rs`'s
+`a_burst_behind_one_sequence_is_handed_over_one_by_one_past_a_page`, 300
+Streams of one Receive Location sent in order with the send scan set to
+ten minutes, had 30 of the 300 taken within its 30 seconds the first time
+and 293 the second. The rest waited for a scan: the hand-over as the head
+of the sequence moves (`sequence::Heads`; ADR-0018, amendment 2026-12-05)
+did not reach them. Run on the same tree with the computer idle, it passes
+in under 3 seconds. Not problem 390's: the test waits for what it asserts.
+Not looked into: whether the runtime misses the hand-over under load, or
+the test's far end or threads do. Needed: the cause found, and a Stream
+behind a sequence handed over as the one ahead ends whatever the load, the
+test passing on a busy computer with its bound unchanged.
