@@ -538,12 +538,13 @@ Describe 'The roll part rolls its own cluster from this tree, timed from its spa
             Mock Wait-XmipSnapshot { }
             Mock Write-XmipDemoRecord { }
 
+            # The check began before its build, and the roll spawned since.
             [hashtable] $began = @{
                 Record  = Join-Path $Area 'demo-1.toml'
                 Cluster = $Cluster
                 Log     = Join-Path $Area 'demo-1.log'
                 Id      = 1
-                Started = Get-Date
+                Started = (Get-Date).AddMinutes(-5)
             }
             $run = New-XmipDemoState @began
             [string] $said = Test-XmipDemoRoll -Run $run
@@ -604,7 +605,7 @@ Describe 'The roll part rolls its own cluster from this tree, timed from its spa
                 RunsAs  = 'VirtualMachine'
                 Log     = Join-Path $Area 'demo-1.log'
                 Id      = 1
-                Started = Get-Date
+                Started = (Get-Date).AddMinutes(-1)
             }
             [string] $said = Test-XmipDemoRoll -Run (New-XmipDemoState @began)
 
@@ -612,6 +613,72 @@ Describe 'The roll part rolls its own cluster from this tree, timed from its spa
                 $VirtualMachine -and -not $Process
             }
             $said | Should -BeLike "*its nodes ($($Pair -join ', ')) run*"
+        }
+    }
+
+    It 'passes over the record an earlier roll of the cluster left, and takes its own' {
+        [hashtable] $given = @{
+            Cluster = $script:Cluster
+            Area    = (New-XmipDemoArea -Name 'earlier')
+            Pair    = $script:Pair
+        }
+
+        InModuleScope Xmip -Parameters $given {
+            param($Cluster, $Area, $Pair)
+
+            [string] $recorded = Join-Path $Area 'roll-31.toml'
+            Set-Content -LiteralPath $recorded -Value "nodes = [`"$($Pair[0])`", `"$($Pair[1])`"]"
+            [string] $snapshot = Join-Path $Area "$Cluster-snapshot.xmip"
+
+            # Listed first, as on 2026-12-06: the roll of the day before, ended.
+            [hashtable] $earlier = @{
+                Suite    = 'Core.System'
+                Kind     = 'roll'
+                State    = 'ended'
+                Id       = 60700
+                Property = @{
+                    Cluster   = $Cluster
+                    StartTime = (Get-Date).AddDays(-1)
+                    Nodes     = @()
+                    Snapshot  = $snapshot
+                    Record    = Join-Path $Area 'roll-60700.toml'
+                }
+            }
+            [hashtable] $own = @{
+                Suite    = 'Core.System'
+                Kind     = 'roll'
+                State    = 'running'
+                Id       = 31
+                Property = @{
+                    Cluster   = $Cluster
+                    StartTime = Get-Date
+                    Nodes     = $Pair
+                    Snapshot  = $snapshot
+                    Record    = $recorded
+                }
+            }
+            $script:Earlier = New-XmipTestStatus @earlier
+            $script:Rolling = New-XmipTestStatus @own
+            Mock Start-XmipTest { [pscustomobject]@{ Id = 21; Kind = 'build' } }
+            Mock Get-XmipTestStatus { $script:Earlier; $script:Rolling }
+            Mock Wait-XmipSnapshot { }
+            Mock Write-XmipDemoRecord { }
+
+            [hashtable] $began = @{
+                Record  = Join-Path $Area 'demo-1.toml'
+                Cluster = $Cluster
+                Log     = Join-Path $Area 'demo-1.log'
+                Id      = 1
+                Started = (Get-Date).AddMinutes(-1)
+            }
+            $run = New-XmipDemoState @began
+            [string] $said = Test-XmipDemoRoll -Run $run
+
+            @($run['launched']['roll_ids']) | Should -Be @(21, 31)
+            Should -Invoke Wait-XmipSnapshot -Times 1 -ParameterFilter {
+                $Since -eq $script:Rolling.StartTime
+            }
+            $said | Should -BeLike '*as pid 31;*'
         }
     }
 

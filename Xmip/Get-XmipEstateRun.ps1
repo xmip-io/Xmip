@@ -166,10 +166,7 @@ function Resolve-XmipDetachedRun {
     )
 
     [int] $id = [int](Get-TomlValue -Node $Record -Name 'pid' -Default 0)
-    [datetime] $started = [datetime]::Parse(
-        [string](Get-TomlValue -Node $Record -Name 'started' -Default '0001-01-01'),
-        [cultureinfo]::InvariantCulture,
-        [System.Globalization.DateTimeStyles]::RoundtripKind)
+    [datetime] $started = (Get-TomlTime -Node $Record -Name 'started') ?? [datetime]::MinValue
     [string] $state = [string](Get-TomlValue -Node $Record -Name 'state' -Default '')
     [string] $fault = [string](Get-TomlValue -Node $Record -Name 'fault' -Default '')
 

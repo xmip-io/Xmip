@@ -158,10 +158,8 @@ function Get-XmipTestStatus {
     }
 
     foreach ($recorded in $ended) {
-        [datetime] $started = [datetime]::Parse(
-            [string](Get-TomlValue -Node $recorded.Record -Name 'started' -Default '0001-01-01'),
-            [cultureinfo]::InvariantCulture,
-            [System.Globalization.DateTimeStyles]::RoundtripKind)
+        [datetime] $started = (
+            Get-TomlTime -Node $recorded.Record -Name 'started') ?? [datetime]::MinValue
 
         ConvertTo-XmipRollStatus @each -Recorded $recorded -Id $recorded.Id -StartTime (
             $started.ToLocalTime()) -Ended

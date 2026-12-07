@@ -86,6 +86,34 @@ function Get-TomlValue {
 }
 
 
+function Get-TomlTime {
+    <#
+        Reads one key from a TOML node, or a record's dictionary, as the time
+        it was written in round-trip form ('o'), its offset or UTC kept;
+        $null when absent or empty. One reading for every record's started.
+    #>
+    [CmdletBinding()]
+    [OutputType([datetime])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowNull()]
+        $Node,
+
+        [Parameter(Mandatory = $true)]
+        [string] $Name
+    )
+
+    [string] $text = [string](Get-TomlValue -Node $Node -Name $Name -Default '')
+
+    if ($text -eq '') {
+        return $null
+    }
+
+    return [datetime]::Parse($text, [cultureinfo]::InvariantCulture,
+        [System.Globalization.DateTimeStyles]::RoundtripKind)
+}
+
+
 function ConvertTo-XmipTomlTable {
     <#
         A TOML node, dictionary-shaped or object-shaped, as an ordered
