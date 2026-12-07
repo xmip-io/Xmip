@@ -181,6 +181,8 @@ every module pluggable, and no Message lost or held when a node stops.
   validated on receive
 - **434.** A Peppol Send Location finds an access point only in its own
   directory
+- **443.** Under load, a burst behind one sequence leaves Streams waiting
+  for the send scan
 
 ### D. What a buyer checks
 

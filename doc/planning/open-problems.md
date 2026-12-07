@@ -8609,6 +8609,30 @@ the roll injects then the only ones these leaves show.
 
 Size: medium, about a day.
 
+## 443. Under load, a burst behind one sequence leaves Streams waiting for the send scan
+
+**At GA:** required. A Receive Location that names no Correlation sends in
+the order received (ADR-0024, amendment 2026-10-22), and a Stream left for
+the scan waits its interval on a busy node, as BizTalk's ordered delivery
+does not.
+
+Found 2026-12-06 and again 2026-12-07 running the runtime's Core.Internal
+on the Linux test computer while other runs used it, the second time at a
+load average of 15: `tests/ledger/stream_order.rs`'s
+`a_burst_behind_one_sequence_is_handed_over_one_by_one_past_a_page`, 300
+Streams of one Receive Location sent in order with the send scan set to
+ten minutes, had 30 of the 300 taken within its 30 seconds the first time
+and 293 the second. The rest waited for a scan: the hand-over as the head
+of the sequence moves (`sequence::Heads`; ADR-0018, amendment 2026-12-05)
+did not reach them. Run on the same tree with the computer idle, it passes
+in under 3 seconds. Not problem 390's: the test waits for what it asserts.
+Not looked into: whether the runtime misses the hand-over under load, or
+the test's far end or threads do. Needed: the cause found, and a Stream
+behind a sequence handed over as the one ahead ends whatever the load, the
+test passing on a busy computer with its bound unchanged.
+
+Size: medium, about a day to find, more if the hand-over is redesigned.
+
 # Decided in a record, not built
 
 Recorded 2026-12-06, when the register became the one place for what is
