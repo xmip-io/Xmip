@@ -71,7 +71,7 @@ routed, delivered, contract held — published as health on its own scope. The
 pair that breaks turns red on the same page as everything else, and is named.
 
 It is a **node role, not a test suite**. `NodeRole::Development` already exists
-beside Operational, Monitoring and Executing; a System Tests node is a Development
+beside Operational, Monitoring and the stage roles; a System Tests node is a Development
 node and the role is the isolation — it never touches a production node.
 
 It is also **the source of real measurement**: Streams in, Journeys through,
@@ -2736,3 +2736,33 @@ the worker's drafting, for the owner to strike.
 Proved by `test/Demo.Test.ps1` (Configure on the roll's file with the
 operator's node and slices under the area; without that node, none; no
 record, none of the sample; the record found by its snapshot).
+
+## Amendment, 2026-12-08: WP1 and WP2 work between, and the stage roles have their new words
+
+**Provenance.** The owner, 2026-12-08: *So let's retire Executing and
+introduce Work Processing to be clear, other roles are Receiving and
+Sending*; *Sort it out all over files and code*; *So TX, WP and RX then*;
+and *So be sure to erase EXn and use WPn* (ADR-0056, amendments
+2026-12-08). The wording below is the worker's, for the owner to strike.
+
+- **The Reference Environment's nodes between are WP1 and WP2.** WP1
+  declares `work-processing`, Order approval's module installed there, and
+  WP2 `receiving, work-processing, sending`, the one node serving all three
+  stages, Party-D's and Party-E's firewall openings and the direct link to
+  the ERP reaching it; the rest of the plan is as it was. Their machines
+  are XMIP-WP1 and XMIP-WP2, Windows Server and AlmaLinux as before
+  (`deploy/dsc/msdsc/hyperv/README.md`).
+- **A run names its stages' nodes by the stage words.** The estate's
+  PowerShell tests take, for each stage, the first node declaring the role
+  that serves it and serving no other stage, as configure's fixture finds
+  one: RX1, WP1 and TX1, never WP2 (`test/XmipTest.Test.ps1`).
+- **Every example says the new words.** `-NodeRole @{ WP1 =
+  'work-processing' }`, `--role work-processing,sending` and
+  `receiving,work-processing,sending` for all three in one process, in the
+  System Tests' README, `Start-XmipTest`'s help and the estate's README; the
+  overview deck, its video and captions and the Reference Environment deck
+  say WP1, WP2, WPn and *More WP*, scenes 7 and 8 voiced again
+  (`asset/brand/presentation/README.md`).
+
+Proved by `test/XmipTest.Test.ps1` and `test/Terminology.Test.ps1`, and by
+the System Tests over the Reference Environment as it stands.

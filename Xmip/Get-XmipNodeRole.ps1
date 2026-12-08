@@ -9,10 +9,11 @@ function Get-XmipNodeRoleWord {
             says them. Pure.
 
         .DESCRIPTION
-            Eight roles (ADR-0056, amendments 2026-10-01): operational,
-            monitoring, receiving, processing, sending, executing — the sum of
-            the three before it, in one process — development, and storage,
-            Xmip Storage, the doorway every other node calls. The list is
+            Seven roles (ADR-0056, amendments 2026-10-01 and 2026-12-08):
+            operational, monitoring, receiving, work-processing, sending —
+            the three a node declares together to run a whole Journey in one
+            process — development, and storage, Xmip Storage, the doorway
+            every other node calls. The list is
             the node crate's; this module keeps no copy and asks Xmip.Surface,
             which calls the runtime.
     #>
@@ -36,14 +37,14 @@ function ConvertTo-XmipNodeRole {
             parse are the node crate's, node::NodeRole::declared (ADR-0056,
             amendments 2026-09-24 and 2026-10-01), and this module keeps no
             copy: it asks Xmip.Surface's NodeCapability, which calls that
-            parse in the runtime. Each word is lowercase exactly, receiving,
-            processing and sending together come back as executing, their sum,
-            and an unknown word is refused before anything starts (ADR-0055) in
-            that parse's own sentence. Nothing declares nothing.
+            parse in the runtime. Each word is lowercase exactly, each comes
+            back once in the order the roles are said in, and an unknown word
+            is refused before anything starts (ADR-0055) in that parse's own
+            sentence. Nothing declares nothing.
 
         .PARAMETER Role
-            What was said for one node: 'receiving', 'processing,sending',
-            'executing', or a list.
+            What was said for one node: 'receiving', 'work-processing,sending',
+            'receiving,work-processing,sending', or a list.
     #>
     [CmdletBinding()]
     [OutputType([string])]
@@ -207,8 +208,8 @@ function Get-XmipNodeRoleRefusal {
         .DESCRIPTION
             RoundTrip across nodes hands every pair from a node serving
             receive to one serving process to one serving send, so each stage
-            must be served somewhere: receiving, processing and sending each
-            serve one, executing all three. Which stages a role serves is the
+            must be served somewhere: receiving, work-processing and sending
+            each serve one. Which stages a role serves is the
             node crate's (node::NodeRole::stages, called in the runtime). No
             node serving any stage is no refusal — the roll runs RoundTrip
             whole — and neither is a run that does not include RoundTrip. No
@@ -271,8 +272,8 @@ function Get-XmipNodeRoleRefusal {
         return ''
     }
 
-    return ('REFUSED. RoundTrip across nodes needs the receiving, processing and sending ' +
-        "roles declared, or executing; no node declares $($missing -join ' or '). " +
+    return ('REFUSED. RoundTrip across nodes needs the receiving, work-processing and ' +
+        "sending roles declared; no node declares $($missing -join ' or '). " +
         'State them with -NodeRole, one entry per node — ' +
         "-NodeRole @{ $($Nodes[0]) = 'receiving' } — or omit -Nodes and take " +
         "the Reference Environment's nodes with the roles it declares.")
@@ -338,6 +339,6 @@ function Get-XmipNodeRoleWarning {
         'shared-directory tests whole and RoundTrip runs in the roll rather than ' +
         'across the nodes. A node name says nothing about what it does (ADR-0056). ' +
         "Split the message path with -NodeRole @{ $($named[0]) = 'receiving' } " +
-        "and so on, or give one node 'executing', or omit -Nodes to take the " +
-        "Reference Environment's nodes as it declares them.")
+        "and so on, or give one node 'receiving,work-processing,sending', or " +
+        "omit -Nodes to take the Reference Environment's nodes as it declares them.")
 }

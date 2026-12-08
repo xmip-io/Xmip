@@ -915,7 +915,7 @@ routed, delivered, contract held — published as health on its own scope. The
 pair that breaks turns red on the same page as everything else, and is named.
 
 It is a **node role, not a test suite**. `NodeRole::Development` already exists
-beside Operational, Monitoring and Executing; a System Tests node is a Development
+beside Operational, Monitoring and the stage roles; a System Tests node is a Development
 node and the role is the isolation — it never touches a production node.
 
 It is also **the source of real measurement**: Streams in, Journeys through,
@@ -1243,6 +1243,7 @@ You have a word. This gives you the decision that governs it.
 | dependency injection | [Every dependency is a trait, handed in](ADR-0068-every-dependency-is-a-trait-handed-in.md) |
 | designer | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
 | Development node | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
+| directory file | [Security roles versus Actor capabilities](ADR-0009-security-roles-vs-actor-capabilities.md) |
 | directory of many usages | [A crate that hosts technologies keeps its source in `.src`](ADR-0049-a-crate-that-hosts-technologies-keeps-its-source-in-dot-src.md) |
 | Dismiss, Dismissed | [The Journey model](ADR-0013-journey-model.md) |
 | Disposition | [The Journey model](ADR-0013-journey-model.md) |
@@ -1405,6 +1406,7 @@ You have a word. This gives you the decision that governs it.
 | Shared code | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
 | shared declaration | [One error declaration](ADR-0037-one-error-declaration.md) |
 | shared resource | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| Sign-in, current user | [Security roles versus Actor capabilities](ADR-0009-security-roles-vs-actor-capabilities.md) |
 | simulated node, real node, test level | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | simulator | [A provider builds against the capabilities; the SDK simulates](ADR-0061-a-provider-builds-against-the-sdk.md) |
 | Source | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
@@ -1423,6 +1425,7 @@ You have a word. This gives you the decision that governs it.
 | System Tests, Systems Tests, internal tests, exercise, verdict | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | tamper evidence | [An audit record holds what it audits](ADR-0070-an-audit-record-holds-what-it-audits.md) |
 | target, site | [Packaging and distribution](ADR-0015-packaging.md) |
+| Test and Demo mode | [Security roles versus Actor capabilities](ADR-0009-security-roles-vs-actor-capabilities.md) |
 | test scaffolding | [The System Tests are optional scaffolding](ADR-0036-system-test-is-optional-scaffolding.md) |
 | the archive owner | [Xmip retains and archives, it does not delete](ADR-0040-xmip-retains-and-archives-it-does-not-delete.md) |
 | the capability crate | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |

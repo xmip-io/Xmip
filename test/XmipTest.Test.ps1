@@ -38,17 +38,40 @@ BeforeAll {
     . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
 
     # Every cluster and node name below is the test cluster's (ADR-0056,
-    # amendment 2026-10-03): its own name, and the first node declaring each
-    # stage of the message path. A name a case needs beyond those is built
-    # from them.
+    # amendment 2026-10-03): its own name, and for each stage of the message
+    # path, by its stage word, the first node declaring the role serving it
+    # and serving no stage that role does not, so never a node serving all
+    # three (ADR-0056, amendment 2026-12-08), as configure's fixture finds
+    # one. Which role serves which stage is the node crate's, asked through
+    # the runtime. A name a case needs beyond those is built from them.
     $script:Cluster = Get-XmipTestCluster
-    $script:Stage = @{}
+    $script:Stage = & (Get-Module -Name Xmip) {
+        param($Cluster)
 
-    foreach ($role in 'receiving', 'processing', 'sending') {
-        $script:Stage[$role] = @($script:Cluster.Nodes | Where-Object {
-                @($script:Cluster.Role[$_] -split '[,+ ]+') -contains $role
-            })[0]
-    }
+        [hashtable] $picked = @{}
+
+        foreach ($role in @(Get-XmipNodeRoleWord)) {
+            [string[]] $serves = @([Xmip.Surface.NodeCapability]::Started("n=$role").Stages)
+
+            if ($serves.Count -ne 1) {
+                continue
+            }
+
+            $picked[$serves[0]] = @($Cluster.Nodes | Where-Object {
+                    [string] $roles = ConvertTo-XmipNodeRole -Role $Cluster.Role[$_]
+                    [string[]] $served = @()
+
+                    if ($roles -ne '') {
+                        $served = @([Xmip.Surface.NodeCapability]::Started("n=$roles").Stages)
+                    }
+
+                    @($roles -split ',') -contains $role -and
+                        @($served | Where-Object { $_ -notin $serves }).Count -eq 0
+                })[0]
+        }
+
+        $picked
+    } $script:Cluster
 
     $script:Named = @{ Cluster = $script:Cluster; Stage = $script:Stage }
 }
@@ -355,8 +378,10 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             # Then nodes chosen: the containers run the file's every node.
             Mock Get-XmipContainerTool { 'a container tool' }
             Mock Get-XmipContainerImage { throw 'REFUSED: no image named' }
+            # One node serving all three stages, so the roles asked pass their own check.
             [hashtable] $named = @{
-                Nodes = @($Stage.receiving); NodeRole = @{ $Stage.receiving = 'executing' }
+                Nodes    = @($Stage.receive)
+                NodeRole = @{ $Stage.receive = 'receiving,work-processing,sending' }
             }
             { Start-XmipTest -C @named -ErrorAction Stop } |
                 Should -Throw -ExpectedMessage (
@@ -410,8 +435,10 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
 
             # Then nodes chosen: the machines run the file's every node.
             Mock Get-XmipDeployHypervisor { 'hyperv' }
+            # One node serving all three stages, so the roles asked pass their own check.
             [hashtable] $named = @{
-                Nodes = @($Stage.receiving); NodeRole = @{ $Stage.receiving = 'executing' }
+                Nodes    = @($Stage.receive)
+                NodeRole = @{ $Stage.receive = 'receiving,work-processing,sending' }
             }
             { Start-XmipTest @door @named } | Should -Throw -ExpectedMessage (
                 '*REFUSED. -Nodes, -NodeRole belong to -Process, not -VirtualMachine*')
@@ -613,8 +640,8 @@ Describe 'The environment a roll is started with' {
         InModuleScope Xmip -Parameters $script:Named {
             param($Cluster, $Stage)
 
-            [string] $r = $Stage.receiving
-            [string] $p = $Stage.processing
+            [string] $r = $Stage.receive
+            [string] $p = $Stage.process
             [string] $area = Join-Path $TestDrive 'run'
             $typed = @{
                 Nodes    = @($r, $p)
@@ -653,16 +680,16 @@ Describe 'The environment a roll is started with' {
             Mock Read-XmipToml { throw 'a cluster''s file is the runtime''s to read' }
             Mock Write-XmipToml { throw 'a cluster''s file is the runtime''s to write' }
             [hashtable] $typed = @{
-                Nodes    = @($Stage.receiving)
-                NodeRole = @{ $Stage.receiving = 'receiving' }
+                Nodes    = @($Stage.receive)
+                NodeRole = @{ $Stage.receive = 'receiving' }
                 Path     = Join-Path $TestDrive 'reader'
             }
 
             [string] $file = Write-XmipTestCluster @typed
             $read = Read-XmipTestCluster -Path $file
 
-            $read.Nodes | Should -Be @($Stage.receiving)
-            $read.Role[$Stage.receiving] | Should -Be 'receiving'
+            $read.Nodes | Should -Be @($Stage.receive)
+            $read.Role[$Stage.receive] | Should -Be 'receiving'
             Should -Invoke Read-XmipToml -Times 0 -Exactly
             Should -Invoke Write-XmipToml -Times 0 -Exactly
 
@@ -676,8 +703,8 @@ Describe 'The environment a roll is started with' {
         InModuleScope Xmip -Parameters $script:Named {
             param($Cluster, $Stage)
 
-            [string] $r = $Stage.receiving
-            [string] $p = $Stage.processing
+            [string] $r = $Stage.receive
+            [string] $p = $Stage.process
 
             { Assert-XmipNodeName -Nodes $r, $r.ToLowerInvariant() } |
                 Should -Throw -ExpectedMessage '*named once*'
@@ -744,7 +771,7 @@ Describe 'The environment a roll is started with' {
             Get-XmipClusterName -Path (Get-XmipSystemTestLayout).Configuration |
                 Should -Be $Cluster.Name
             [string] $unnamed = Join-Path $TestDrive 'unnamed.xmip'
-            Set-Content -LiteralPath $unnamed -Value "[nodes.$($Stage.receiving)]"
+            Set-Content -LiteralPath $unnamed -Value "[nodes.$($Stage.receive)]"
             { Get-XmipClusterName -Path $unnamed } |
                 Should -Throw -ExpectedMessage '*REFUSED*names no cluster*'
         }
@@ -764,20 +791,20 @@ Describe 'The environment a roll is started with' {
                 Get-XmipNodeRole -Name $name | Should -Be ''
             }
 
-            [string] $r = $Stage.receiving
-            [string] $p = $Stage.processing
-            [string] $s = $Stage.sending
-            $stated = @{ $r = 'receiving'; $s = 'processing,sending'; $p = @() }
+            [string] $r = $Stage.receive
+            [string] $p = $Stage.process
+            [string] $s = $Stage.send
+            $stated = @{ $r = 'receiving'; $s = 'work-processing,sending'; $p = @() }
             Get-XmipNodeRole -Name $r -NodeRole $stated | Should -Be 'receiving'
-            Get-XmipNodeRole -Name $s -NodeRole $stated | Should -Be 'processing,sending'
+            Get-XmipNodeRole -Name $s -NodeRole $stated | Should -Be 'work-processing,sending'
             Get-XmipNodeRole -Name $p -NodeRole $stated | Should -Be ''
 
             Get-XmipNodeRoleText -Nodes $Cluster.Nodes | Should -Be ''
             Get-XmipNodeRoleText -Nodes $r, $p -NodeRole $stated |
                 Should -Be "$r=receiving"
             Get-XmipNodeRoleText -Nodes $r, $p -NodeRole @{
-                $r = 'receiving'; $p = 'processing+sending'
-            } | Should -Be "$r=receiving,$p=processing+sending"
+                $r = 'receiving'; $p = 'work-processing+sending'
+            } | Should -Be "$r=receiving,$p=work-processing+sending"
 
             { ConvertTo-XmipNodeRole -Role 'relay' } |
                 Should -Throw -ExpectedMessage 'REFUSED: no role is called relay*'
@@ -795,7 +822,7 @@ Describe 'The environment a roll is started with' {
         # the node crate (the owner, 2026-09-24: code is placed once).
         [string] $root = Get-XmipRepositoryRoot
         [string] $list = '[''"]receive[''"],\s*[''"]process[''"],\s*[''"]send[''"]|' +
-            '[''"]receiving[''"],\s*[''"]processing[''"],\s*[''"]sending[''"]'
+            '[''"]receiving[''"],\s*[''"]work-processing[''"],\s*[''"]sending[''"]'
 
         foreach ($copy in @(
                 'Xmip/Get-XmipNodeRole.ps1'
@@ -808,11 +835,12 @@ Describe 'The environment a roll is started with' {
 
         InModuleScope Xmip {
             ConvertTo-XmipNodeRole -Role 'sending + receiving' | Should -Be 'receiving,sending'
-            ConvertTo-XmipNodeRole -Role @('processing', 'sending') |
-                Should -Be 'processing,sending'
-            ConvertTo-XmipNodeRole -Role 'sending,receiving,processing' | Should -Be 'executing'
+            ConvertTo-XmipNodeRole -Role @('work-processing', 'sending') |
+                Should -Be 'work-processing,sending'
+            ConvertTo-XmipNodeRole -Role 'sending,receiving,work-processing' |
+                Should -Be 'receiving,work-processing,sending'
             Get-XmipNodeRoleWord | Should -Be @(
-                'operational', 'monitoring', 'receiving', 'processing', 'sending', 'executing',
+                'operational', 'monitoring', 'receiving', 'work-processing', 'sending',
                 'development', 'storage')
 
             foreach ($said in 'Sending + RECEIVING', 'receiving,relay+hold', 'receive') {
@@ -859,7 +887,7 @@ Describe 'The environment a roll is started with' {
         InModuleScope Xmip -Parameters $script:Named {
             param($Cluster, $Stage)
 
-            [string[]] $three = @($Stage.receiving, $Stage.processing, $Stage.sending)
+            [string[]] $three = @($Stage.receive, $Stage.process, $Stage.send)
             [string] $said = Get-XmipNodeRoleWarning -Nodes $three
 
             $said | Should -BeLike "*None of $($three -join ', ') declares a role*"
@@ -868,7 +896,7 @@ Describe 'The environment a roll is started with' {
 
             # Nothing to say: a role declared, a run without RoundTrip, or
             # no nodes named at all.
-            [string] $r = $Stage.receiving
+            [string] $r = $Stage.receive
             Get-XmipNodeRoleWarning -Nodes $r -NodeRole @{ $r = 'receiving' } |
                 Should -Be ''
             Get-XmipNodeRoleWarning -Nodes $three[0, 1] -Test 'HeavyLoad' | Should -Be ''
@@ -878,8 +906,8 @@ Describe 'The environment a roll is started with' {
         # A node the Reference Environment declares takes the roles it
         # declares there (ADR-0028, amendment 2026-10-21), so nothing is said;
         # nodes it does not declare declare none, and that is said.
-        [string[]] $declared = @($script:Stage.receiving, $script:Stage.processing,
-            $script:Stage.sending)
+        [string[]] $declared = @($script:Stage.receive, $script:Stage.process,
+            $script:Stage.send)
         [hashtable] $door = @{ Nodes = $declared }
         Start-XmipTest @door -WhatIf -WarningVariable quiet | Out-Null
         "$quiet" | Should -Not -BeLike '*declares a role*'
@@ -896,18 +924,18 @@ Describe 'The environment a roll is started with' {
             param($Cluster, $Stage)
 
             # The stages' nodes, and a second node for each built from its name.
-            [string] $r = $Stage.receiving
-            [string] $p = $Stage.processing
-            [string] $s = $Stage.sending
+            [string] $r = $Stage.receive
+            [string] $p = $Stage.process
+            [string] $s = $Stage.send
             [string] $r2 = "${r}2"
-            $whole = @{ $r = 'receiving'; $p = 'processing'; $s = 'sending' }
+            $whole = @{ $r = 'receiving'; $p = 'work-processing'; $s = 'sending' }
             $half = @{ $r = 'receiving'; $r2 = 'receiving'; $s = 'sending' }
 
             $six = @{
                 Nodes          = @($r, $r2, $p, "${p}2", $s, "${s}2")
                 Test           = 'RoundTrip'
                 NodeRole       = $whole + @{
-                    $r2 = 'receiving'; "${p}2" = 'processing'; "${s}2" = 'sending'
+                    $r2 = 'receiving'; "${p}2" = 'work-processing'; "${s}2" = 'sending'
                 }
             }
             Get-XmipNodeRoleRefusal @six | Should -Be ''
@@ -920,12 +948,13 @@ Describe 'The environment a roll is started with' {
             }
             [string] $said = Get-XmipNodeRoleRefusal @short
 
-            $said | Should -BeLike 'REFUSED. RoundTrip across nodes*no node declares processing.*'
+            $said | Should -BeLike (
+                'REFUSED. RoundTrip across nodes*no node declares work-processing.*')
             $said | Should -BeLike '*-NodeRole*'
             $said | Should -BeLike '*omit -Nodes*'
 
             $one = @{ Nodes = @($r); NodeRole = @{ $r = 'receiving' } }
-            Get-XmipNodeRoleRefusal @one | Should -BeLike '*declares processing or sending.*'
+            Get-XmipNodeRoleRefusal @one | Should -BeLike '*declares work-processing or sending.*'
             Get-XmipNodeRoleRefusal @one -Test 'roundtrip', 'Filing' |
                 Should -BeLike 'REFUSED.*'
 
@@ -933,9 +962,12 @@ Describe 'The environment a roll is started with' {
             $named = @{ Nodes = @($r, $p, $s); NodeRole = $whole }
             Get-XmipNodeRoleRefusal @named | Should -Be ''
 
-            # One executing node is the whole path in one process: no refusal.
-            $executing = @{ Nodes = @($r, $p); NodeRole = @{ $r = 'executing' } }
-            Get-XmipNodeRoleRefusal @executing | Should -Be ''
+            # One node declaring the three stage roles is the whole path in one
+            # process: no refusal.
+            $three = @{
+                Nodes = @($r, $p); NodeRole = @{ $r = 'receiving,work-processing,sending' }
+            }
+            Get-XmipNodeRoleRefusal @three | Should -Be ''
 
             # Not RoundTrip, nothing declared, or no nodes: nothing to refuse.
             # A node with no role stated declares nothing, so it is the third case.
@@ -948,11 +980,12 @@ Describe 'The environment a roll is started with' {
             $chosen = @{
                 Nodes = @($r, $s); NodeRole = @{ $r = 'receiving'; $s = 'sending' }; Named = $true
             }
-            Get-XmipNodeSelectionRefusal @chosen | Should -BeLike '*no node declares processing.*'
+            Get-XmipNodeSelectionRefusal @chosen |
+                Should -BeLike '*no node declares work-processing.*'
         }
 
-        [string] $r = $script:Stage.receiving
-        [string] $s = $script:Stage.sending
+        [string] $r = $script:Stage.receive
+        [string] $s = $script:Stage.send
         [hashtable] $door = @{
             Test           = 'RoundTrip'
             Nodes          = @($r, $s)
@@ -961,7 +994,8 @@ Describe 'The environment a roll is started with' {
         }
 
         { Start-XmipTest @door } |
-            Should -Throw -ExpectedMessage 'REFUSED. RoundTrip across nodes*declares processing.*'
+            Should -Throw -ExpectedMessage (
+                'REFUSED. RoundTrip across nodes*declares work-processing.*')
     }
 
     It 'rolls at the hardest level when -Stress is omitted, and a named level pins it' {
@@ -996,7 +1030,7 @@ Describe 'The environment a roll is started with' {
             $read.Role.Keys | ForEach-Object { $declared[$_] = $read.Role[$_] }
 
             $read.Nodes | Should -Be $Cluster.Nodes
-            $declared[$Stage.receiving] | Should -Be 'receiving'
+            $declared[$Stage.receive] | Should -Be 'receiving'
             Get-XmipNodeRoleRefusal -Nodes $read.Nodes -Test 'RoundTrip' -NodeRole $declared |
                 Should -Be ''
         }
@@ -1011,8 +1045,8 @@ Describe 'The environment a roll is started with' {
     }
 
     It 'refuses Node capabilities for a node that was not named a node' {
-        [string] $r = $script:Stage.receiving
-        [string] $p = $script:Stage.processing
+        [string] $r = $script:Stage.receive
+        [string] $p = $script:Stage.process
 
         { Start-XmipTest -Nodes $r -NodeCapability @{ $p = 'online' } -ErrorAction Stop } |
             Should -Throw -ExpectedMessage '*-Nodes does not*'
@@ -1026,8 +1060,8 @@ Describe 'The environment a roll is started with' {
         InModuleScope Xmip -Parameters $script:Named {
             param($Cluster, $Stage)
 
-            [string] $r = $Stage.receiving
-            [string] $s = $Stage.sending
+            [string] $r = $Stage.receive
+            [string] $s = $Stage.send
             [string] $area = Join-Path -Path $TestDrive -ChildPath 'capable'
             [hashtable] $stated = @{ $r = 'online, firewall-party-x' }
             [hashtable] $capable =
@@ -1059,7 +1093,7 @@ Describe 'The environment a roll is started with' {
             $storing.Count | Should -BeGreaterOrEqual 2
             [string] $first = $storing[0]
             [string] $second = $storing[1]
-            [string] $r = $Stage.receiving
+            [string] $r = $Stage.receive
             [string] $area = Join-Path -Path $TestDrive -ChildPath 'storing'
             [hashtable] $typed = @{
                 Nodes   = @($r, $first, $second)
@@ -1336,7 +1370,7 @@ Describe 'What a node was started with' {
             Get-Command -Name 'Read-XmipTestNodeCommandLine' -ErrorAction SilentlyContinue |
                 Should -BeNullOrEmpty
 
-            [string] $p = $Stage.processing
+            [string] $p = $Stage.process
             [string] $location = "$($Cluster.Scope)/node/$p"
             $self = Get-Process -Id $PID
             [hashtable] $declared = @{
@@ -1350,7 +1384,7 @@ Describe 'What a node was started with' {
                     rounds       = '0'
                     snapshot     = "D:\a b\$p.xmip"
                     interval_ms  = '500'
-                    role         = 'processing,sending'
+                    role         = 'work-processing,sending'
                     capabilities = 'online+erp-direct'
                 }
             }
@@ -1363,7 +1397,7 @@ Describe 'What a node was started with' {
             $node.Rounds | Should -Be 0
             $node.Snapshot | Should -Be "D:\a b\$p.xmip"
             $node.Interval | Should -Be ([timespan]::FromMilliseconds(500))
-            $node.Role | Should -Be 'processing,sending'
+            $node.Role | Should -Be 'work-processing,sending'
             $node.Capability | Should -Be @('online', 'erp-direct')
             $node.Location | Should -Be $location
         }
@@ -1383,11 +1417,11 @@ Describe 'What a node was started with' {
 
 Describe 'What a run says' {
     BeforeAll {
-        # The claim is the processing node's, the receive stage the
+        # The claim is the work-processing node's, the receive stage the
         # receiving node's.
         [string] $scope = $script:Cluster.Scope
-        [string] $claimed = $script:Stage.processing
-        [string] $receiver = $script:Stage.receiving
+        [string] $claimed = $script:Stage.process
+        [string] $receiver = $script:Stage.receive
         $script:Snapshot = Join-Path $TestDrive "$($script:Cluster.Name)-snapshot.xmip"
         @"
 source = "System Tests"
@@ -1435,12 +1469,12 @@ observed_unix_nanos = 1789208338038783900
         $roundTrip.Node | Should -Be ''
 
         $claim = $results | Where-Object Scenario -eq 'exclusive-claim'
-        $claim.Node | Should -Be $script:Stage.processing
+        $claim.Node | Should -Be $script:Stage.process
         $claim.Transport | Should -Be 'file'
         $claim.Contract | Should -Be 'parallel'
 
         # A role node's stage is RoundTrip's, published under the node.
-        $received = $results | Where-Object Node -eq $script:Stage.receiving
+        $received = $results | Where-Object Node -eq $script:Stage.receive
         $received.Test | Should -Be 'RoundTrip'
         $received.Transport | Should -Be 'receive'
         $received.Contract | Should -Be 'tcp/json'
@@ -1456,7 +1490,7 @@ observed_unix_nanos = 1789208338038783900
         # the configured flows, and Carried's verdict sits beneath the Receive
         # Location on the node it is placed on.
         [string] $scope = $script:Cluster.Scope
-        [string] $node = $script:Stage.receiving
+        [string] $node = $script:Stage.receive
         [string] $area = Join-Path $TestDrive 'served'
         $null = New-Item -ItemType Directory -Force -Path $area
         [string] $served = Join-Path $area "$($script:Cluster.Name)-snapshot.xmip"
@@ -1512,7 +1546,7 @@ observed_unix_nanos = 1789208338038783900
     It 'says a served run''s tests from its snapshot, never what the start record asked' {
         # ADR-0028, amendment 2026-11-11: an unnamed run asked for nothing,
         # and a run that reads its nodes runs Carried alone.
-        [string] $node = $script:Stage.receiving
+        [string] $node = $script:Stage.receive
         [string] $area = Join-Path $TestDrive 'status'
         $null = New-Item -ItemType Directory -Force -Path $area
         [string] $served = Join-Path $area "$($script:Cluster.Name)-snapshot.xmip"
@@ -1538,8 +1572,8 @@ real = ["$node"]
     It 'filters by test and by node, and names the worst' {
         @(Get-XmipTestResult -Path $script:Snapshot -Test RoundTrip).Count | Should -Be 2
         # A wildcard over each node's first letter picks that node alone.
-        [string] $claimed = "$($script:Stage.processing[0])*"
-        [string] $receiver = "$($script:Stage.receiving[0])*"
+        [string] $claimed = "$($script:Stage.process[0])*"
+        [string] $receiver = "$($script:Stage.receive[0])*"
 
         @(Get-XmipTestResult -Path $script:Snapshot -Node $claimed).Count | Should -Be 1
         @(Get-XmipTestResult -Path $script:Snapshot -Node $receiver).Count | Should -Be 1
@@ -1698,7 +1732,7 @@ Describe 'A roll that ended is listed from its record' {
         [hashtable] $given = @{
             Name  = $script:Cluster.Name
             Scope = $script:Cluster.Scope
-            Node  = $script:Stage.receiving
+            Node  = $script:Stage.receive
         }
 
         InModuleScope Xmip -Parameters $given {

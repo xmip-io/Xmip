@@ -305,7 +305,7 @@ different, other ones*. Compared
 with BizTalk, Camel and MuleSoft the same evening: *So MuleSoft is not the
 way. It is drill down and caching. If one places a new module in a
 relative place, I would not like to update a catalogue.* The ruling reached
-no record until 2026-12-06, when the Floating Predictable Designers'
+no record until 2026-12-06, when the Forgiving Floating Predictive Design's
 blockage was walked through (the owner: *Why not let the language server
 help out*; *Sort it*). What the designer makes of it is ADR-0064's
 amendment of this date.

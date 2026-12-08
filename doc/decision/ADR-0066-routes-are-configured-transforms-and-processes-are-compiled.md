@@ -1652,3 +1652,19 @@ this says what `sequence::Heads` learned from it, for both steps.
 
 Tests: the runtime's `sequence::heads` tests, two of them new for the
 last bullet, and its ledger suite's `stream_order`.
+
+## Amendment, 2026-12-08: a Work Process runs on the nodes declaring work-processing
+
+**Provenance.** The owner, 2026-12-08: *So let's retire Executing and
+introduce Work Processing to be clear, other roles are Receiving and
+Sending*, and *So TX, WP and RX then* (ADR-0056, amendments 2026-12-08).
+The wording below is the worker's, for the owner to strike.
+
+- **The process stage is served by `work-processing`**, declared alone or
+  beside receiving and sending; a Work Process is placed on every such node
+  and its unit carried beside each (`configure::placed`,
+  `runtime::library::to_open`), as the amendments of 2026-11-13 and
+  2026-11-21 say it, under their retired words.
+- **In the Reference Environment** *Order approval* runs on WP1 alone, the
+  node its module is installed on (ADR-0028, amendments 2026-11-24 and
+  2026-12-08).

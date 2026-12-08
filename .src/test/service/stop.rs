@@ -216,7 +216,10 @@ place = \"taken\"
 
     // Only a node with the Storage role stores (ADR-0056, amendment
     // 2026-10-20): without it, and with no Storage node listed, refused.
-    let roleless = text.replace("roles = \"executing, storage\"", "roles = \"executing\"");
+    let roleless = text.replace(
+        "roles = \"receiving, work-processing, sending, storage\"",
+        "roles = \"receiving, work-processing, sending\"",
+    );
     xmip_runtime::fixture::write_signed(&configuration, &roleless);
     let said = refused(&configuration, &directory);
     assert!(

@@ -6,6 +6,6 @@
 
 description = "The System Tests': exercises Xmip from outside."
 
-roles = ["executing", "operational", "monitoring", "storage"]
+roles = ["receiving", "work-processing", "sending", "operational", "monitoring", "storage"]
 
 features = []

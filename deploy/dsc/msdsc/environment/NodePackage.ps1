@@ -321,7 +321,8 @@ function Install-NodeModules {
     # Each library inherits its folder's access, to which xmip-service
     # --install --account adds the node's account: one unpacked inheriting
     # nothing was read by the administrators alone, and the node could not
-    # open its unit (2026-11-21, the Hyper-V environment's EX1).
+    # open its unit (2026-11-21, the Hyper-V environment's first
+    # work-processing node).
     $zip = [System.IO.Compression.ZipFile]::OpenRead($modules)
     try {
         foreach ($entry in $zip.Entries) {
@@ -381,7 +382,8 @@ function Install-NodePackage {
 
     # Before the install, which starts the node: it opens its units and
     # reaches its Storage nodes by name as it starts. A node running holds
-    # its units open, so it is stopped first (2026-11-21, EX1 on Windows),
+    # its units open, so it is stopped first (2026-11-21, the first
+    # work-processing node, on Windows),
     # and once installed waited for until it is ready by its Service step,
     # before the next node is deployed (ADR-0056, amendments 2026-11-23 and
     # 2026-11-24).

@@ -10,7 +10,7 @@ target = "server"
 
 # One server, so it keeps Xmip Storage itself: a one-machine node carries
 # the Storage role (the owner, 2026-10-20; ADR-0056, amendment 2026-10-20).
-roles = ["executing", "operational", "monitoring", "storage"]
+roles = ["receiving", "work-processing", "sending", "operational", "monitoring", "storage"]
 
 # The technologies this deployment chose, by repository name (ADR-0015,
 # amendment 2026-10-19).

@@ -131,7 +131,7 @@ function Start-XmipTest {
             simulated clock faster (the Retention test ages on it).
 
         .PARAMETER Nodes
-            The nodes, by name — one process each: -Nodes RX1, PX1, TX1 is three called that
+            The nodes, by name — one process each: -Nodes RX1, WP1, TX1 is three called that
             in the cluster the Reference Environment names. They are written, with
             -NodeRole and -NodeCapability, into the run's own cluster.xmip,
             <Path>/<cluster>.xmip, under the Reference Environment's [service],
@@ -142,8 +142,8 @@ function Start-XmipTest {
             -NodeRole. A name says nothing about it: the owner,
             2026-09-20, *Rn, Pn and Sn are arbitrary node names*. The names
             are the tester's: these examples call nodes
-            RX1, PX1, TX1, as the owner names them (ADR-0056, amendment
-            2026-11-12), a reminder to the person and never to Xmip. A node given no
+            RX1, WP1, TX1, as the owner names them (ADR-0056, amendments
+            2026-11-12 and 2026-12-08), a reminder to the person and never to Xmip. A node given no
             role declares none and runs the shared-directory tests
             whole, which is said in words where RoundTrip was asked for.
             RoundTrip across nodes hands each pair from receive to process to
@@ -166,13 +166,14 @@ function Start-XmipTest {
             and the [run] table carry the nodes and the cluster file.
 
         .PARAMETER NodeRole
-            The roles each node declares, stated per node: -Nodes RX1, PX1
-            -NodeRole @{ RX1 = 'receiving'; PX1 = 'processing,sending' }, or
-            @{ EX1 = 'executing' }. The roles are node::NodeRole's (ADR-0056, amendment 2026-10-01):
-            receiving, processing and sending serve one stage of the message
-            path each, and executing serves all three in one process, the
-            low-latency choice — each pair it receives stays in it to the end;
-            operational, monitoring and development serve no stage. Lowercase
+            The roles each node declares, stated per node: -Nodes RX1, WP1
+            -NodeRole @{ RX1 = 'receiving'; WP1 = 'work-processing,sending' }, or
+            @{ WP2 = 'receiving,work-processing,sending' }. The roles are
+            node::NodeRole's (ADR-0056, amendments 2026-10-01 and 2026-12-08):
+            receiving, work-processing and sending serve one stage of the
+            message path each, and a node declaring all three serves them in one
+            process, the low-latency choice — each pair it receives stays in it
+            to the end; operational, monitoring and development serve no stage. Lowercase
             exactly, by comma or plus; any other word ('Sending' and the old
             'receive' too), or a node -Nodes does not name, is REFUSED before
             anything starts. A node the table does not name declares what the
@@ -235,13 +236,13 @@ function Start-XmipTest {
 
         .EXAMPLE
             # The names are the tester's; -NodeRole says what each does.
-            Start-XmipTest -Test RoundTrip -Nodes RX1, PX1, TX1
-                -NodeRole @{ RX1 = 'receiving'; PX1 = 'processing'; TX1 = 'sending' }
+            Start-XmipTest -Test RoundTrip -Nodes RX1, WP1, TX1
+                -NodeRole @{ RX1 = 'receiving'; WP1 = 'work-processing'; TX1 = 'sending' }
 
         .EXAMPLE
-            Start-XmipTest -Test RoundTrip -Nodes RX1, RX2, PX1, TX1
+            Start-XmipTest -Test RoundTrip -Nodes RX1, RX2, WP1, TX1
                 -NodeCapability @{ RX1 = 'online'; TX1 = 'online' } -NodeRole @{ RX1 = 'receiving'
-                    RX2 = 'receiving'; PX1 = 'processing'; TX1 = 'sending' }
+                    RX2 = 'receiving'; WP1 = 'work-processing'; TX1 = 'sending' }
 
         .EXAMPLE
             Start-XmipTest -Suite Core.Estate -Test Rust.Style, XmipTest

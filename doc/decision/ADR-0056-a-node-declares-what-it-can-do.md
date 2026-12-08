@@ -2541,3 +2541,65 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; fin
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 10.42s
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 10.35s
 ```
+
+## Amendment, 2026-12-08: Work Processing, and Executing retired
+
+The owner, 2026-12-08: *We have to choose between Executing or
+Processing. Work Processing perhaps.* Then: *So let's retire Executing and
+introduce Work Processing to be clear, other roles are Receiving and
+Sending.* And on its reach, the same day: *Sort it out all over files and
+code.*
+
+It replaces his ruling of 2026-10-01 (the first amendment of that date):
+*Leave Executing as a sum of Receiving, Processing and Sending. Executing
+would be used for Low Latency.*
+
+- **The stage roles are Receiving, Work Processing and Sending.** Work
+  Processing is Processing renamed and serves the process stage. *The
+  assistant's reading, open to the owner's striking:* it still routes by
+  Subscription and transforms, as Processing did.
+- **Executing is retired.** A node declaring all three stage roles still
+  runs a whole Journey in one process, with no process hop: the
+  low-latency choice (ADR-0018 clause 10a). It has no name of its own; it
+  is said by its three roles, and serves every stage because each of them
+  serves one.
+- **Names are not changed by this.** The Reference Environment's node
+  names, EX1 and EX2 among them, stay: a name reminds a person and nothing
+  reads it (the amendments of 2026-10-03 and 2026-11-12).
+- **The rename in code follows in the same round**, by the worker building
+  it: `node::NodeRole`, every cluster file and the Reference Environment,
+  the deploy templates, the Topology's lanes, the surfaces, the tests and
+  the role's word in TOML. Until it lands, code and configuration say
+  `processing` and `executing`.
+
+Provenance: the rulings are the owner's, quoted. The assistant had
+recommended keeping Processing, since BizTalk's processing host runs
+orchestrations, and calling the node that declares all three Low Latency;
+the owner retired Executing and introduced Work Processing instead.
+
+## Amendment, 2026-12-08: WPn names the nodes between, and EXn is erased
+
+The owner, 2026-12-08, after the amendment above: *So TX, WP and RX
+then*; and *So be sure to erase EXn and use WPn*. This replaces that
+amendment's bullet *Names are not changed by this*.
+
+- **The stage roles' designations are RXn, WPn and TXn.** A node working
+  between the receiving and the sending nodes is WPn, and so is a node
+  serving all three stages: the Reference Environment's WP1 declares
+  work-processing, Order approval's module installed there, and WP2
+  receiving, work-processing and sending, on the machines XMIP-WP1 and
+  XMIP-WP2 (ADR-0028, amendment 2026-12-08). The letters still only
+  remind; nothing reads a name (the amendments of 2026-10-03 and
+  2026-11-12).
+- **PXn goes with EXn.** The designation the amendment of 2026-11-12 gave a
+  node declaring the process stage's role is WPn too, in every example, help
+  text and README.
+- **Erased everywhere but the records.** No file the estate tracks names a
+  node EXn or PXn or says a retired role word, but the decision records as
+  they stood before this date, which stay as written, the owner's words
+  quoted, and these two amendments: `test/Terminology.Test.ps1` holds it,
+  and `test/NodeName.Test.ps1` reads a one-letter P or L as WP.
+
+Provenance: the rulings are the owner's, quoted. That PXn follows EXn, and
+the guard's reach, are the worker's reading of *So TX, WP and RX then*, for
+the owner to strike.

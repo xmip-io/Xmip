@@ -83,7 +83,7 @@ pub(crate) fn node(receive: &str, far: &str) -> String {
     let cluster = &test_cluster().name;
     let node = node_name();
     format!(
-        r#"roles = "executing, storage"
+        r#"roles = "receiving, work-processing, sending, storage"
 
 [service]
 name = "xmip-{node}"

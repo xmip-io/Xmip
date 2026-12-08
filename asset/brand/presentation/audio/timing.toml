@@ -259,52 +259,52 @@ file = "scene-07.wav"
 [[scene.caption]]
 text = "Here is the path every message takes."
 start = 0.1
-duration = 2.912
+duration = 2.9125
 
 [[scene.caption]]
 text = "A Party, an external system Xmip knows by its identity, sends to a receiving node."
-start = 2.962
+start = 2.9625
 duration = 5.625
 
 [[scene.caption]]
-text = "A processing node does the work in between, such as a Work Process, and a sending node delivers to the Party that receives."
-start = 8.587
-duration = 7.038
+text = "A work-processing node does the work in between, such as a Work Process, and a sending node delivers to the Party that receives."
+start = 8.5875
+duration = 7.35
 
 [[scene.caption]]
-text = "An executing node does all three on its own, for low latency."
-start = 15.625
-duration = 4.350000000000001
+text = "A node declaring all three roles does them in one process, for low latency."
+start = 15.9375
+duration = 4.9375
 
 [[scene.caption]]
 text = "A node is a running Xmip program; the Reference Environment runs three receiving and three sending nodes."
-start = 19.975
-duration = 6.161999999999999
+start = 20.875
+duration = 6.1625
 
 [[scene.caption]]
 text = "Beneath the path, Xmip Storage keeps every hand-over between nodes, so the work belongs to the cluster, not to a node."
-start = 26.137
-duration = 7.037999999999997
+start = 27.0375
+duration = 7.0375
 
 [[scene.caption]]
 text = "If a node fails, another takes its work over when its claim expires."
-start = 33.175
-duration = 4.600000000000001
+start = 34.075
+duration = 4.6
 
 [[scene.caption]]
 text = "The primary Storage node has a standby that follows every write."
-start = 37.775
-duration = 4.312000000000005
+start = 38.675
+duration = 4.3125
 
 [[scene.caption]]
 text = "Stopped in order, the primary hands over and waits for as long as it hears the standby working."
-start = 42.087
-duration = 5.474999999999994
+start = 42.9875
+duration = 5.475
 
 [[scene.caption]]
 text = "If it vanishes, takeover waits the safety interval, so there are never two primaries."
-start = 47.562
-duration = 5.400000000000006
+start = 48.4625
+duration = 5.4
 
 [[scene]]
 file = "scene-08.wav"
@@ -312,37 +312,37 @@ file = "scene-08.wav"
 [[scene.caption]]
 text = "Xmip places work by configuration, never by a node's name."
 start = 0.05
-duration = 4.3875
+duration = 4.4
 
 [[scene.caption]]
-text = "Each node declares its roles: receiving, processing, sending, or all three as an executing node."
-start = 4.4375
-duration = 6.3
+text = "Each node declares its roles: receiving, work processing, sending, or all three."
+start = 4.45
+duration = 5.5375
 
 [[scene.caption]]
 text = "It also declares Node capabilities, which describe what its environment provides, such as access through a firewall or an installed module."
-start = 10.7375
-duration = 8.4625
+start = 9.9875
+duration = 8.5
 
 [[scene.caption]]
 text = "Each piece of work says what it requires, and Xmip matches the two."
-start = 19.2
-duration = 4.225
+start = 18.4875
+duration = 4.175
 
 [[scene.caption]]
 text = "Work that requires nothing goes to any node with the right role."
-start = 23.425
-duration = 3.7375
+start = 22.6625
+duration = 3.725
 
 [[scene.caption]]
-text = "Work that requires something goes only to a node that declares it: here, the two Send Ports to the ERP run on the executing node, the one node that declares direct access to the ERP."
-start = 27.1625
-duration = 11.6
+text = "Work that requires something goes only to a node that declares it: here, the two Send Ports to the ERP run on the node that serves all three, the one node that declares direct access to the ERP."
+start = 26.3875
+duration = 11.3375
 
 [[scene.caption]]
 text = "You can run all roles on one node, or distribute them as security boundaries and load require."
-start = 38.7625
-duration = 5.7375
+start = 37.725
+duration = 5.8
 
 [[scene]]
 file = "scene-09.wav"

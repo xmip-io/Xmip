@@ -54,9 +54,9 @@ site is a small TOML file under `deploy/site/`, and it names three things:
 
 - one **target**, what the program runs on: `device`, `edge`, `computer`,
   `server` or `hosted`;
-- the node **roles** it serves: `receiving`, `processing`, `sending`,
-  `executing` (all three in one process), `operational`, `monitoring`,
-  `development` or `storage`;
+- the node **roles** it serves: `receiving`, `work-processing` and
+  `sending`, one stage each and all three in one process where a site names
+  the three, `operational`, `monitoring`, `development` or `storage`;
 - the **technologies** chosen, by repository name, such as
   `xmip-core-transport-file`.
 
@@ -67,7 +67,7 @@ description = "A person's computer: files and mail, one node of its own."
 
 target = "computer"
 
-roles = ["executing", "monitoring", "storage"]
+roles = ["receiving", "work-processing", "sending", "monitoring", "storage"]
 
 technologies = [
   "xmip-core-transport-file",

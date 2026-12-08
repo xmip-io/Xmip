@@ -66,7 +66,8 @@ show the same ten views, Instances among them; Audit, Dead Messages and
 Regulation are the Reports available; every sign-in mechanism is a module of
 its own that checks an identity coming in and presents one going out
 (ADR-0019, ADR-0068); the decision records number 76; the two Send Ports to
-the ERP require the executing node's erp-direct; and the getting-started
+the ERP require erp-direct, which only the node serving all three stages
+declares; and the getting-started
 guide ends with a file carried from one folder to another while the web view
 watches. The Reference Environment deck names the cluster CRE, every machine
 `XMIP-<name>` with its system and its most memory, the developer machines
@@ -91,8 +92,8 @@ owner, 2026-12-05: *Both presentations are lagging and are not equivalent.
 Read up and redo*; *Make the presentation and video more graphical, use
 logos and what not*). The overview takes the Reference Environment map as
 its model: a new scene 7, *Xmip in the middle, from sender to receiver*,
-draws the message path as the map does, Parties sending to RX nodes, EX1
-between, TX nodes delivering to the Parties that receive, EXn doing all
+draws the message path as the map does, Parties sending to RX nodes, WP1
+between, TX nodes delivering to the Parties that receive, WPn doing all
 three at low latency, and Xmip Storage beneath keeping every hand-over; it
 takes the place of the Storage scene, and *Configuration places work* moves
 to scene 8. Scene 9 and the deck's last slide say the ways to run as the
@@ -114,14 +115,14 @@ A fresh reader then checked both decks against the estate and each other.
 The Reference Environment runs three receiving and three sending nodes, not
 three of each; the System Tests' runs on record are local processes and
 containers; the phone app is Android's; external systems are Parties in both
-decks; the message path spells out RX, EX, TX and DS, and the inner EXn of
-the map became *More EX*, so EXn names the low-latency node alone. Scenes 7
+decks; the message path spells out RX, WP, TX and DS, and the inner WPn of
+the map became *More WP*, so WPn names the low-latency node alone. Scenes 7
 and 9 were voiced again.
 
 On 2026-12-06 scene 7 replaced its reduced message-path figure with the complete
 Reference Environment node map, copied as editable shapes from slide 1 of the
 reference deck. Both the overview and the video now include the developer and
-operator machines, remote operators, additional processing nodes, optional internet
+operator machines, remote operators, additional work-processing nodes, optional internet
 connections, package storage and domain services. The map fills the scene above
 the caption band; the speaking host is off-screen while the map is shown.
 Brian's pitch is raised by 1.5 semitones from the original Microsoft recording,
@@ -140,6 +141,23 @@ their caption band is redrawn from the new sentence boundaries. Scene intermedia
 are lossless, and the final encode uses H.264 High at CRF 20 and AAC at 128 kb/s.
 Adjacent captions are clipped at the next sentence's start when the service's
 sentence durations overlap, so two captions do not flash on screen together.
+
+On 2026-12-08 the stage roles took their new words (the owner, 2026-12-08:
+*So let's retire Executing and introduce Work Processing to be clear, other
+roles are Receiving and Sending* and *So be sure to erase EXn and use WPn*;
+ADR-0056). Both decks, the video and its captions say WP1, WP2, WPn and
+*More WP*, and the passages above use those names. Scene 5's figure shows
+`[nodes.WP1]` declaring `roles = "work-processing"`; scene 8's figure leads
+WP1 with *Work Processing* and WP2 with *All three roles*, a node with all
+three having no name of its own; the map in scene 7 and the Reference
+Environment deck say WP where they said EX, and its machines are XMIP-WP1
+and XMIP-WP2. Scenes 7 and 8 were voiced again with the same service, voices
+and rates; the other fourteen tracks were kept as they were. In the video,
+scenes 5, 7 and 8 were drawn again from the deck's slides in the look of
+2026-12-06, the caption band with its centered Segoe UI captions and each
+scene's own progress bar, and spliced in; the other thirteen scenes keep
+their frames, their timing and their captions, and the whole was encoded once
+at CRF 20.
 
 ### Logo credits
 

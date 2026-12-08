@@ -78,7 +78,8 @@ fn configuration(directory: &Path, inbox: &Path, standing: &[Standing]) -> Strin
         written.expect("a String takes it");
     }
     format!(
-        "roles = \"executing, storage\"\n\n[service]\nname = \"xmip-{node}\"\n\
+        "roles = \"receiving, work-processing, sending, storage\"\n\n\
+         [service]\nname = \"xmip-{node}\"\n\
          cluster_name = \"{cluster}\"\nnode_name = \"{node}\"\n\n\
          [tuning]\nsend_scan = \"50ms\"\nreceive_backoff = \"50ms\"\n\n\
          [[applications]]\nname = \"Linked\"\n\n\
@@ -258,7 +259,8 @@ fn a_pop3_receive_location_collects_a_maildrop_through_the_node() {
     });
     let (cluster, node) = (&test_cluster().name, &test_cluster().node(0).name);
     let text = format!(
-        "roles = \"executing, storage\"\n\n[service]\nname = \"xmip-{node}\"\n\
+        "roles = \"receiving, work-processing, sending, storage\"\n\n\
+         [service]\nname = \"xmip-{node}\"\n\
          cluster_name = \"{cluster}\"\nnode_name = \"{node}\"\n\n\
          [tuning]\nreceive_backoff = \"50ms\"\n\n\
          [[applications]]\nname = \"Mail\"\n\n\

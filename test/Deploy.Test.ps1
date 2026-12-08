@@ -492,7 +492,7 @@ Describe 'Every site becomes a build, or is refused where its target says' {
         [string] $path = Join-Path $TestDrive 'unbuilt.xmip'
         Set-Content -LiteralPath $path -Value @(
             'target = "server"'
-            'roles = ["executing"]'
+            'roles = ["receiving", "work-processing", "sending"]'
             'technologies = ["xmip-core-transport-file", "xmip-core-transport-telescope"]'
         )
 
