@@ -10,7 +10,7 @@
     A part is OK, FAILED or SKIPPED, with the reason in words (ADR-0028,
     amendment 2026-11-10; CONTRIBUTING.md: outcomes in words, never color
     alone). The run says each as it ends, its record keeps each, and
-    Get-XmipTestResult -Suite Core.ReferenceEnvironment returns each in these
+    Get-XmipTestResult -Suite Xmip.ReferenceEnvironment returns each in these
     same words.
     Trying a part and adding it to the run were in Test-XmipReferenceCheck.ps1
     until that file passed 400 lines, the same day.

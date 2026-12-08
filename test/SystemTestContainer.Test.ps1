@@ -293,7 +293,7 @@ Describe 'The containers a run makes and takes away' {
             [scriptblock] $listed = {
                 param([int] $Id, [string] $Kind, [string] $State, [string] $RunsAs)
                 [hashtable] $row = @{
-                    Suite = 'Core.ReferenceEnvironment'; Kind = $Kind; State = $State; Id = $Id
+                    Suite = 'Xmip.ReferenceEnvironment'; Kind = $Kind; State = $State; Id = $Id
                 }
                 New-XmipTestStatus @row -Property @{
                     RunsAs = $RunsAs; Cluster = $script:Expected.Cluster

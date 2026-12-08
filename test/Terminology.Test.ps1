@@ -153,20 +153,23 @@ Describe 'Terminology: the suites Xmip runs' {
     It 'keeps the suite names retired on 2026-12-08 out of all but the records of them' {
         # The owner, 2026-12-08, folded the suites that rolled the Reference
         # Environment into one: *And then Core.Core, Core.Internal* and *If we
-        # agree, let's go*. Pre-GA no alias is kept: ADR-0028 and ADR-0059, whose
-        # amendments record the suites before and after, and the
-        # terminology row are the only places the old names stand.
+        # agree, let's go*; then gave Xmip's own suites the provider Xmip,
+        # *Good, go ahead*. Pre-GA no alias is kept: ADR-0028 and ADR-0059,
+        # whose amendments record the suites before and after, and the
+        # terminology row are the only places the old names stand. No letter
+        # or dot may lead, so a package's AndroidX.Core.Core is no suite.
         [string[]] $records = @(
             'doc/decision/ADR-0028-the-xmip-system-test.md'
             'doc/decision/ADR-0059-a-test-suite-carries-its-provider.md'
         )
         [string[]] $kept = @('(?m)^\| \*\*Core\.System, Core\.Systems, Core\.Estate.*$')
-        [string] $retired = 'Core\.(Demo|Estate|System|Systems)([^A-Za-z]|$)'
+        [string] $suite = 'Demo|Estate|System|Systems|ReferenceEnvironment|Core|Internal'
+        [string] $retired = "(^|[^A-Za-z.])Core\.($suite)([^A-Za-z]|`$)"
         $found = Find-RetiredName -Pattern $retired -Kept $kept -KeptFile $records
 
         $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
         $found.Uses | Should -BeNullOrEmpty -Because (
-            'the estate says Core.ReferenceEnvironment, Core.Core and Core.Internal')
+            'the estate says Xmip.ReferenceEnvironment, Xmip.Core and Xmip.Internal')
     }
 }
 

@@ -9,7 +9,7 @@ using namespace System.Collections.Generic
     project, the test or the place, and the words that say why.
 
 .DESCRIPTION
-    The one reading of a tool's failure, for the landing and Core.Internal
+    The one reading of a tool's failure, for the landing and Xmip.Internal
     alike (open problem 146): Invoke-XmipTool keeps what the tool said and
     asks it here, and each part names what failed by it. Until 2026-11-24 a
     failed run said "Rust" or ".NET" and nothing more, and a run on a test

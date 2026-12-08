@@ -25,18 +25,18 @@ function Get-XmipTestResult {
             and computes nothing but the split — the judgment is the roll's
             (ADR-0027 clause 6).
 
-            Beside the roll's records, -Suite Core.ReferenceEnvironment
+            Beside the roll's records, -Suite Xmip.ReferenceEnvironment
             returns the latest run of the checks over a roll: one object per
             part, Coverage, Web, Desktop, Extension and Stop, OK, FAILED or
             SKIPPED, the reason in Message and Evidence — the parts written so
             far while it runs (ADR-0028, amendment 2026-12-08).
 
-            -Suite Core.Core reads the estate's Pester suite instead: the
-            latest run Start-XmipTest -Suite Core.Core started, one object
+            -Suite Xmip.Core reads the estate's Pester suite instead: the
+            latest run Start-XmipTest -Suite Xmip.Core started, one object
             per test that failed, with the path Pester names it by in Name
             and its message in Message. A run that passed says OK in words
             and returns nothing; one still running says so and returns
-            nothing, since it has no verdict yet. -Suite Core.Internal reads
+            nothing, since it has no verdict yet. -Suite Xmip.Internal reads
             its latest run the same way: one object per crate or .NET project
             and test that failed, its module's folder in Test, the test in
             Name and the words that say why in Message, which a run on a test
@@ -48,14 +48,14 @@ function Get-XmipTestResult {
             it, else its one `<cluster>-snapshot.xmip`; with more than one
             cluster there and no roll listed, name the file. Defaults to
             `.local-work/system-test` under the
-            repository. For -Suite Core.Core alone, the directory of its
+            repository. For -Suite Xmip.Core alone, the directory of its
             run records, `.local-work/estate` unless said.
 
         .PARAMETER Test
             Only these tests, by the names Start-XmipTest takes: RoundTrip,
             LowLatency, HeavyLoad, Retention, Filing, ExclusiveClaim,
             DailyBacklog and the checks Coverage, Web, Desktop and Extension;
-            or node, for the cluster's rollup of its nodes. For Core.Core,
+            or node, for the cluster's rollup of its nodes. For Xmip.Core,
             the Pester files by name: Toml, XmipTest. Wildcards allowed, as
             -Node takes them.
 
@@ -65,11 +65,11 @@ function Get-XmipTestResult {
         .PARAMETER Worst
             Only the single worst record, by the order every surface ranks by
             (ScopeTree.Worst): the worse mood, then the higher severity, then
-            the scope. For Core.Core, the first failure.
+            the scope. For Xmip.Core, the first failure.
 
         .PARAMETER Suite
-            Which suite's results: Core.ReferenceEnvironment, the default,
-            Core.Core or Core.Internal, as Start-XmipTest -Suite names them,
+            Which suite's results: Xmip.ReferenceEnvironment, the default,
+            Xmip.Core or Xmip.Internal, as Start-XmipTest -Suite names them,
             wildcards allowed. A provider's suite reports through its own
             command and is REFUSED here, naming it.
 
@@ -79,10 +79,10 @@ function Get-XmipTestResult {
             Start-XmipTest -ComputerName sent there; -Path is that copy's.
 
         .EXAMPLE
-            Get-XmipTestResult -Suite Core.Core
+            Get-XmipTestResult -Suite Xmip.Core
 
         .EXAMPLE
-            Get-XmipTestResult -Suite Core.Internal -ComputerName build1
+            Get-XmipTestResult -Suite Xmip.Internal -ComputerName build1
 
         .EXAMPLE
             Get-XmipTestResult | Where-Object -Property State -NE -Value fine
@@ -143,8 +143,8 @@ function Get-XmipTestResult {
         return
     }
 
-    # Which suite is read as Start-XmipTest reads it, so Core and
-    # Core.Core are one; a snapshot is the roll's, a record of
+    # Which suite is read as Start-XmipTest reads it, a bare Core refused
+    # saying Xmip.Core; a snapshot is the roll's, a record of
     # failures the estate's, and a provider's suite reports through its own
     # command.
     [object[]] $known = @(Get-XmipTestSuite)
@@ -184,7 +184,7 @@ function Get-XmipTestResult {
     }
 
     # -Path is the estate's record directory only when the estate alone was
-    # asked for; beside the roll it is the snapshot's. Core.Internal
+    # asked for; beside the roll it is the snapshot's. Xmip.Internal
     # records its runs there too.
     foreach ($one in @($matched | Where-Object { $_.Kind -in 'pester', 'internal' })) {
         [string] $area = if ($rolls) { '' } else { $Path }

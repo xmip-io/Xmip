@@ -33,8 +33,8 @@ function Stop-XmipTest {
             rolls once on a computer, so no typed cluster name picks a run
             (ADR-0028, amendment 2026-11-28).
 
-            A run of Core.Core, the estate's Pester suite, or of
-            Core.Internal, is one pwsh of its own: stopping it ends that pwsh
+            A run of Xmip.Core, the estate's Pester suite, or of
+            Xmip.Internal, is one pwsh of its own: stopping it ends that pwsh
             and whatever it started, and takes its record; its log is kept.
             One that has already ended is listed by Get-XmipTestStatus with
             its verdict and is never picked by a filter; named by -Id it is
@@ -43,7 +43,7 @@ function Stop-XmipTest {
             it — and picked by its cluster, suite and tests as the roll it
             would have become; one whose build FAILED has ended, and is
             REFUSED by -Id as an ended estate run is.
-            A run of the checks over a roll, Core.ReferenceEnvironment's
+            A run of the checks over a roll, Xmip.ReferenceEnvironment's
             Coverage, Web, Desktop and Extension, is one pwsh too: what it
             started — its web host and its desktop app — is stopped first and
             said in words, the desktop app's gui.toml given back as the build
@@ -75,7 +75,7 @@ function Stop-XmipTest {
 
         .PARAMETER Suite
             The runs to stop by the suite each runs, as Start-XmipTest -Suite
-            names it, wildcards allowed: -Suite Core.Core stops the estate's
+            names it, wildcards allowed: -Suite Xmip.Core stops the estate's
             Pester run. A pattern no running suite matches is REFUSED, naming
             what is running.
 
@@ -88,16 +88,16 @@ function Stop-XmipTest {
             Stop-XmipTest
 
         .EXAMPLE
-            Stop-XmipTest -ComputerName build1 -Suite Core.Core
+            Stop-XmipTest -ComputerName build1 -Suite Xmip.Core
 
         .EXAMPLE
-            Stop-XmipTest -Suite Core.Core
+            Stop-XmipTest -Suite Xmip.Core
 
         .EXAMPLE
             Stop-XmipTest -Test RoundTrip
 
         .EXAMPLE
-            Stop-XmipTest -Suite Core.ReferenceEnvironment
+            Stop-XmipTest -Suite Xmip.ReferenceEnvironment
 
         .EXAMPLE
             Get-XmipTestStatus | Where-Object -Property Stress -EQ -Value brutal |

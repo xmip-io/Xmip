@@ -21,9 +21,9 @@
 
 
 # Which of Start-XmipTest's switches each kind of Xmip's own suites takes
-# beside -Suite: roll is Core.ReferenceEnvironment, pester Core.Core,
-# internal Core.Internal. -ComputerName is the internal tests' alone,
-# Core.Core's and Core.Internal's: they run on another computer
+# beside -Suite: roll is Xmip.ReferenceEnvironment, pester Xmip.Core,
+# internal Xmip.Internal. -ComputerName is the internal tests' alone,
+# Xmip.Core's and Xmip.Internal's: they run on another computer
 # (Start-XmipTestOnComputer). -Process, -VirtualMachine and -Container are
 # the roll's: as local processes, on virtual machines, or as containers
 # (ADR-0028, amendment 2026-11-25), and -Tester its Web check's.
@@ -82,7 +82,7 @@ function Get-XmipSuiteSwitchRefusal {
 
         .DESCRIPTION
             Each switch is said with the suite it belongs to: "-Stress belong
-            to Core.ReferenceEnvironment, not Core.Core." Refused before anything
+            to Xmip.ReferenceEnvironment, not Xmip.Core." Refused before anything
             starts, as every refusal of Start-XmipTest is (ADR-0055 clause 2).
 
         .PARAMETER Kind

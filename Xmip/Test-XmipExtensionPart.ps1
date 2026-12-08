@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-    The Extension check of Core.ReferenceEnvironment: the VS Code extension's VSIX,
+    The Extension check of Xmip.ReferenceEnvironment: the VS Code extension's VSIX,
     its language server, xmip-lsp, and the runtime library the server loads,
     xmip-core-operate's, built, and the server answering an initialize
     request and validating the Reference Environment through that library

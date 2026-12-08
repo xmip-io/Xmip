@@ -63,7 +63,7 @@ function Test-XmipRustChange {
             (Test-XmipCodeChange).
 
         .PARAMETER Alone
-            The crates named and nothing else, for Core.Internal
+            The crates named and nothing else, for Xmip.Internal
             (Start-XmipInternalSuite): not the root crate and not the timing
             programs' lints; and every step to its end, every test of every
             crate run, so every failure is named, where a landing stops at
@@ -183,7 +183,7 @@ function Get-XmipRustStep {
     )
     [string[]] $lint = @(if ($Consumer) { '--workspace' } else { $every })
 
-    # Core.Internal runs every crate's every test and lint, so a failure
+    # Xmip.Internal runs every crate's every test and lint, so a failure
     # names all that fail; a landing stops at the first.
     [string[]] $going = @(if ($Alone) { '--keep-going' })
     [string[]] $all = @(if ($Alone) { '--no-fail-fast' })

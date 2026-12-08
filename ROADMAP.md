@@ -18,7 +18,7 @@ The owner, 2026-12-03: *we shall finish. But a demo has to work on the 18th
 of December. So let's say the 10th of December. So hold me back.*
 
 - **Demo-ready on 2026-12-10.** The demo runs what
-  `Core.ReferenceEnvironment` runs (ADR-0028, amendment 2026-12-08): a roll
+  `Xmip.ReferenceEnvironment` runs (ADR-0028, amendment 2026-12-08): a roll
   of the Reference Environment, cluster CRE, as processes, every node and
   Location of it exercised; the web operations tool; the Desktop operations
   app over the same snapshot; and the VS Code extension with its language

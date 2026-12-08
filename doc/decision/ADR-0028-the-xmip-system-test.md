@@ -50,9 +50,9 @@
   Locations, and a file taken late is told from one never taken
 - Amended: 2026-12-08 — the Desktop over a roll configures the roll's own
   cluster
-- Amended: 2026-12-08 — Core.ReferenceEnvironment runs the Reference
-  Environment in full, its checks beside its scenarios; Core.Core and
-  Core.Internal run the internal tests; the suites before are refused
+- Amended: 2026-12-08 — Xmip.ReferenceEnvironment runs the Reference
+  Environment in full, its checks beside its scenarios; Xmip.Core and
+  Xmip.Internal run the internal tests; the suites before are refused
 - Related: ADR-0018 (the Service and the Host Services), ADR-0027 (the operator
   boundary), ADR-0010 (contract and transport boundaries), ADR-0025 (when a
   Module loads), ADR-0052 (the views' "show test clusters" box, its
@@ -65,7 +65,7 @@
 - Subject: The System Tests exercise everything, all the time
 - Name: The Xmip System Tests and Systems Tests
 - Order: 5
-- Concepts: System Tests, Systems Tests, internal tests, exercise, verdict; Development node; simulated node, real node, test level; Parties' far end, placing Locations on nodes; Core.ReferenceEnvironment, the checks over a roll, Coverage; Core.Core, Core.Internal, test computer; Cluster's name, declared by its file, the test cluster
+- Concepts: System Tests, Systems Tests, internal tests, exercise, verdict; Development node; simulated node, real node, test level; Parties' far end, placing Locations on nodes; Xmip.ReferenceEnvironment, the checks over a roll, Coverage; Xmip.Core, Xmip.Internal, test computer; Cluster's name, declared by its file, the test cluster
 
 **`xmip-test-system-test` exercises Xmip continuously.** It spawns Development
 nodes as System Processes on one machine — no virtualization — and drives every
@@ -85,7 +85,7 @@ reads. Until it runs, a throughput card shows a dash.
 
 *Amended since: the repository is `xmip-core-test-system-test`, mounted at
 `test/core/system-test` (amendments 2026-09-23 and 2026-11-23). One suite,
-`Core.ReferenceEnvironment`, runs the Reference Environment in full, every
+`Xmip.ReferenceEnvironment`, runs the Reference Environment in full, every
 node, Location, Send Port and transport, with checks of its coverage and of
 every surface over the roll; `-Process`, `-VirtualMachine` and `-Container`
 say where it rolls, a process on one computer or the environment's machines
@@ -2742,14 +2742,15 @@ Proved by `test/Demo.Test.ps1` (Configure on the roll's file with the
 operator's node and slices under the area; without that node, none; no
 record, none of the sample; the record found by its snapshot).
 
-## Amendment, 2026-12-08: Core.ReferenceEnvironment runs the Reference Environment in full; Core.Core and Core.Internal
+## Amendment, 2026-12-08: Xmip.ReferenceEnvironment runs the Reference Environment in full; Xmip.Core and Xmip.Internal
 
 **Provenance.** The owner, 2026-12-08: *The Core.Estate does it all.
 Core.Demo is not needed*; then *Why don't we call it Test
 `Core.<Full Name of CRE>`* (CRE, the Reference Environment's short name);
-then *And then Core.Core, Core.Internal*; and *If we agree, let's go*. The
-coordinator's
-brief the same day: the suites that rolled the Reference Environment fold
+then *And then Core.Core, Core.Internal*; and *If we agree, let's go*; and,
+to the draft that gave Xmip's own suites the provider `Xmip`, *Good, go
+ahead* (ADR-0059, amendment of this date). The coordinator's brief the
+same day: the suites that rolled the Reference Environment fold
 into the one, deleted with every use, their tests moved in and none lost;
 pre-GA no alias is kept; a test fails where a node or a Location of the
 file is left unexercised; the Windows-only parts run on the laptop at Idle
@@ -2758,7 +2759,7 @@ Coverage reads and the defaults are the worker's drafting, for the owner to
 strike.
 
 - **Xmip's own suites are three.**
-  - `Core.ReferenceEnvironment` is the Reference Environment run in full,
+  - `Xmip.ReferenceEnvironment` is the Reference Environment run in full,
     from `test/core/system-test/configuration/Xmip-reference-environment.xmip`:
     the roll drives its scenarios through every node, Receive Location,
     Send Port and transport the file declares, and the checks over the
@@ -2767,17 +2768,22 @@ strike.
     `-Container` choose (the amendments of 2026-11-25): the switch places
     it, never the suite. It is the default, so `Start-XmipTest` alone runs
     it.
-  - `Core.Core` is the root's Pester suite under `test/`, the estate's
+  - `Xmip.Core` is the root's Pester suite under `test/`, the estate's
     memory of past defects, the one `Core.Estate` named until this day. It
     runs here, or on a Linux or macOS test computer by `-ComputerName`
     (the amendments of 2026-11-23 and 2026-11-27).
-  - `Core.Internal` is unchanged: each module's own tests, `-Test <module
-    path>`, started by its name alone.
+  - `Xmip.Internal` is each module's own tests, `-Test <module path>`,
+    started by its name alone, the one `Core.Internal` named until this
+    day.
 - **The old names are refused, as any unknown suite is.** `Core.System`,
-  `Core.Systems`, `Core.Estate` and `Core.Demo` are deleted with every use,
-  no alias kept: *REFUSED. No test suite is called Core.Demo.* `-Suite`
-  stays, for a third party's `<Provider>.<Name>` (ADR-0059), and `-Suite *`
-  runs `Core.ReferenceEnvironment` and `Core.Core`.
+  `Core.Systems`, `Core.Estate` and `Core.Demo`, and `Core.ReferenceEnvironment`,
+  `Core.Core` and `Core.Internal`, the names this amendment first gave the
+  three, are deleted with every use, no alias kept: *REFUSED. No test
+  suite is called Core.Demo.* A bare name is refused too, saying the full
+  name. `-Suite` stays, for a provider's own suite, `<Provider>.Xmip.<Purpose>`,
+  signed; an installation has one Core and one Internal suite, Xmip's
+  (ADR-0059, amendment of this date). `-Suite *` runs
+  `Xmip.ReferenceEnvironment` and `Xmip.Core`.
 - **The checks are tests of the suite beside its scenarios**, named by
   `-Test` as a scenario is: `Coverage`, every node the file declares
   running and every Receive Location and Send Port it declares carrying
@@ -2801,7 +2807,7 @@ strike.
   started in the same call, by the moment before it, never an earlier one.
   Their record is `check-<start time>.toml` under `.local-work/check`;
   `Get-XmipTestStatus` lists it beside the roll, `Get-XmipTestResult -Suite
-  Core.ReferenceEnvironment` says each check before the roll's own results,
+  Xmip.ReferenceEnvironment` says each check before the roll's own results,
   and `Stop-XmipTest` stops it and what it launched. The roll is never
   among what the checks stop: it rolls until `Stop-XmipTest`, `-Rounds` or
   `-Duration` ends it. The roll's stress is `-Stress`'s, Brutal where none
@@ -2811,8 +2817,8 @@ strike.
   the file (`-VirtualMachine`) or in the containers the run makes
   (`-Container`). The Desktop and Extension checks build and run at Idle
   priority on Windows, so they leave the laptop to what else runs there;
-  on Linux and macOS the Desktop check is SKIPPED, saying so. `Core.Core`
-  and `Core.Internal` run on the test computer by `-ComputerName`. A run on
+  on Linux and macOS the Desktop check is SKIPPED, saying so. `Xmip.Core`
+  and `Xmip.Internal` run on the test computer by `-ComputerName`. A run on
   the laptop rolls there, or on the environment's machines, with its
   Desktop and Extension checks beside it; the Desktop following a roll on
   another computer is open problem 444.

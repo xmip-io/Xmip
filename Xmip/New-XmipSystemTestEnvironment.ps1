@@ -5,7 +5,7 @@ Set-StrictMode -Version Latest
 # The System Tests' tests by the names a person asks for them, and the scope
 # segment the roll drives and publishes each under
 # (test/core/system-test/src/bin/roll.rs). The owner's shape, 2026-09-12:
-# Start-XmipTest -Suite Core.ReferenceEnvironment -Test HeavyLoad. 2026-09-19, the owner: the
+# Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test HeavyLoad. 2026-09-19, the owner: the
 # old scenario wording is replaced by the test names everywhere.
 [System.Collections.Specialized.OrderedDictionary] $script:XmipScenarioOfTest = [ordered]@{
     RoundTrip      = 'round-trip'

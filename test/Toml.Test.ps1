@@ -54,9 +54,10 @@ Describe 'Reading a TOML node, whichever shape PSToml returned' -ForEach @(
 
     It 'reads a suite declaration (<Shape>)' {
         $declared = New-TomlShape -Shape $Shape -Value @{
-            provider = 'example'; name = 'Nightly'; command = 'run.ps1'
+            provider = 'example'; purpose = 'Nightly'; command = 'run.ps1'
         }
         Mock ConvertFrom-Toml -ModuleName Xmip { $declared }.GetNewClosure()
+        Mock Test-XmipTestSuiteSigned -ModuleName Xmip { '' }
         [string] $path = Join-Path $TestDrive 'suite.toml'
         Set-Content -LiteralPath $path -Value '# read through the mock'
 
@@ -66,13 +67,15 @@ Describe 'Reading a TOML node, whichever shape PSToml returned' -ForEach @(
         }
 
         $suite.Provider | Should -Be 'example'
-        $suite.Name | Should -Be 'example.Nightly'
+        $suite.Name | Should -Be 'example.Core.Nightly'
         $suite.Command | Should -Be 'run.ps1'
     }
 
     It 'refuses a suite declaration that leaves a key out, in words (<Shape>)' {
-        $declared = New-TomlShape -Shape $Shape -Value @{ provider = 'example'; name = 'Nightly' }
+        [hashtable] $half = @{ provider = 'example'; purpose = 'Nightly' }
+        $declared = New-TomlShape -Shape $Shape -Value $half
         Mock ConvertFrom-Toml -ModuleName Xmip { $declared }.GetNewClosure()
+        Mock Test-XmipTestSuiteSigned -ModuleName Xmip { '' }
         [string] $path = Join-Path $TestDrive 'half.toml'
         Set-Content -LiteralPath $path -Value '# read through the mock'
 

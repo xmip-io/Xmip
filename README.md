@@ -331,10 +331,10 @@ round, with injected faults, at four stress levels, with a cluster's nodes as
 processes contending over real files and handing work receive to process to
 send, publishing the snapshots the monitors read: they test the internals,
 and the Systems Tests how nodes interact, both one suite,
-`Core.ReferenceEnvironment`, the Reference Environment run in full. A
+`Xmip.ReferenceEnvironment`, the Reference Environment run in full. A
 switch runs it from the same cluster file on the virtual machines an
 environment template set up first, or in Linux containers the run makes.
-`Core.Core`, the Pester suite, holds a test for every defect that has
+`Xmip.Core`, the Pester suite, holds a test for every defect that has
 reached an operator's console.
 
 The design record starts at:
@@ -872,7 +872,7 @@ The System Tests run Xmip's own tests continuously, at a chosen stress level,
 over as many node processes as you name.
 
 ```powershell
-Start-XmipTest -Suite Core.ReferenceEnvironment -Test HeavyLoad, LowLatency `
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test HeavyLoad, LowLatency `
     -Stress Harsh -Nodes RX1, RX2, PX1, TX1 -NodeCapability @{ RX1 = 'online' } `
     -NodeRole @{ RX1 = 'receiving'; RX2 = 'receiving'; PX1 = 'processing'; TX1 = 'sending' }
 Get-XmipTestStatus
@@ -932,10 +932,10 @@ run never makes or starts one:
 
 ```powershell
 Deploy-XmipEnvironment -Path ./test/core/system-test/configuration/Xmip-reference-environment.xmip
-Start-XmipTest -Suite Core.ReferenceEnvironment -VirtualMachine
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -VirtualMachine
 ```
 
-One suite, `Core.ReferenceEnvironment`, runs the Reference Environment in
+One suite, `Xmip.ReferenceEnvironment`, runs the Reference Environment in
 full: as processes the System Tests, which test the internals, and on
 machines the Systems Tests, which test how nodes interact; the switch says
 where it rolls (ADR-0028, amendment 2026-12-08). On virtual machines the run
@@ -972,7 +972,7 @@ container tool, naming what installs it, with `-Nodes`, `-NodeRole` or
 not there, naming what builds it:
 
 ```powershell
-Start-XmipTest -Suite Core.ReferenceEnvironment -Container
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -Container
 ```
 
 Use the System Tests to practice diagnosis and recovery, to verify an
@@ -1030,25 +1030,25 @@ checked by whoever writes; no tool checks it.
 
 ```powershell
 Publish-XmipChange -Message 'short precise message'   # alias xgit: each module's own tests, then land
-Start-XmipTest -Suite Core.Core                       # every test/*.Test.ps1, detached
-Start-XmipTest -Suite Core.Core -Test Rust.Style      # test/Rust.Style.Test.ps1 alone
+Start-XmipTest -Suite Xmip.Core                       # every test/*.Test.ps1, detached
+Start-XmipTest -Suite Xmip.Core -Test Rust.Style      # test/Rust.Style.Test.ps1 alone
 Get-XmipTestStatus                                    # building, running, OK or FAILED
-Get-XmipTestResult -Suite Core.Core                   # one object per failed test
-Start-XmipTest -Suite Core.Internal -Test module/foundation/core  # as a landing verifies it
-Start-XmipTest -Suite Core.Core -ComputerName build1  # on the computer build1.toml names
+Get-XmipTestResult -Suite Xmip.Core                   # one object per failed test
+Start-XmipTest -Suite Xmip.Internal -Test module/foundation/core  # as a landing verifies it
+Start-XmipTest -Suite Xmip.Core -ComputerName build1  # on the computer build1.toml names
 Get-XmipTestStatus -ComputerName build1               # running, OK or FAILED there
-Start-XmipTest                                        # Core.ReferenceEnvironment, in full
-Start-XmipTest -Suite Core.ReferenceEnvironment -Test RoundTrip  # omit -Nodes: dealt
-Start-XmipTest -Suite Core.ReferenceEnvironment -VirtualMachine  # on the deployed environment
-Start-XmipTest -Suite Core.ReferenceEnvironment -Container  # a Linux container per node
-Start-XmipTest -Suite Core.ReferenceEnvironment -Stress Realistic -Tester alice@example.org
-Start-XmipTest -Suite *                               # the Reference Environment and Core.Core
+Start-XmipTest                                        # Xmip.ReferenceEnvironment, in full
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test RoundTrip  # omit -Nodes: dealt
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -VirtualMachine  # on the deployed environment
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -Container  # a Linux container per node
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -Stress Realistic -Tester alice@example.org
+Start-XmipTest -Suite *                               # the Reference Environment and Xmip.Core
 ```
 
 Two kinds of test (ADR-0028, amendments 2026-11-23 and 2026-12-08): the
 internal tests, the code's own, which `Publish-XmipChange` runs where a
 change touched them, and the tests of the whole estate, which it never
-runs: `Core.ReferenceEnvironment`, the Reference Environment run in full,
+runs: `Xmip.ReferenceEnvironment`, the Reference Environment run in full,
 the System Tests of the internals and the Systems Tests of how nodes
 interact, as processes on this computer, `-Process`, on virtual machines,
 `-VirtualMachine`, or in containers, `-Container`, with its checks over
@@ -1056,12 +1056,12 @@ the roll:
 
 | Kind | Suite | Runs | Command |
 | --- | --- | --- | --- |
-| Internal | A module's own | its crate or project | `cargo test` in the module; `dotnet test <path to the *.Test.csproj>`; `Invoke-Pester module/core/operation/powershell/tests`; or, as a landing verifies it, its format, lints and tests and its .NET projects, detached, every crate or project and test that failed named in the run's record: `Start-XmipTest -Suite Core.Internal -Test <module>`, then `Get-XmipTestStatus`, `Get-XmipTestResult -Suite Core.Internal`, `Stop-XmipTest -Suite Core.Internal` |
+| Internal | A module's own | its crate or project | `cargo test` in the module; `dotnet test <path to the *.Test.csproj>`; `Invoke-Pester module/core/operation/powershell/tests`; or, as a landing verifies it, its format, lints and tests and its .NET projects, detached, every crate or project and test that failed named in the run's record: `Start-XmipTest -Suite Xmip.Internal -Test <module>`, then `Get-XmipTestStatus`, `Get-XmipTestResult -Suite Xmip.Internal`, `Stop-XmipTest -Suite Xmip.Internal` |
 | Internal | The System Tests' own | `test/core/system-test` | `cargo test` in `test/core/system-test` |
-| Internal | The estate's | the style rules, the manifest, the record, the estate module, one Pester file each under `test/` | `Start-XmipTest -Suite Core.Core`, then `Get-XmipTestStatus`, `Get-XmipTestResult -Suite Core.Core`, `Stop-XmipTest -Suite Core.Core` |
-| The whole estate | The Reference Environment | Xmip end to end, every node, Receive Location, Send Port and transport the Reference Environment declares, every contract through it: every node a process on this computer, `-Process`, or, `-VirtualMachine`, every node and far end on a virtual machine of the environment `Deploy-XmipEnvironment` made beforehand from the cluster file's `[environment]` table, every node one that answers there, or, `-Container`, every node and far end in a Linux container of its own the run makes; with its checks, named by `-Test` as a scenario is: `Coverage`, every node running and every Location and Send Port carrying documents; `Web`, the web operations tool over the roll; `Desktop`, the Desktop operations app over it; `Extension`, the VS Code extension and its language server | `Start-XmipTest`, or `Start-XmipTest -Suite Core.ReferenceEnvironment` with `-VirtualMachine` or `-Container`, `-Stress` and `-Tester <person>`, then `Get-XmipTestStatus`, `Get-XmipTestResult -Worst`, `Stop-XmipTest` |
+| Internal | The estate's | the style rules, the manifest, the record, the estate module, one Pester file each under `test/` | `Start-XmipTest -Suite Xmip.Core`, then `Get-XmipTestStatus`, `Get-XmipTestResult -Suite Xmip.Core`, `Stop-XmipTest -Suite Xmip.Core` |
+| The whole estate | The Reference Environment | Xmip end to end, every node, Receive Location, Send Port and transport the Reference Environment declares, every contract through it: every node a process on this computer, `-Process`, or, `-VirtualMachine`, every node and far end on a virtual machine of the environment `Deploy-XmipEnvironment` made beforehand from the cluster file's `[environment]` table, every node one that answers there, or, `-Container`, every node and far end in a Linux container of its own the run makes; with its checks, named by `-Test` as a scenario is: `Coverage`, every node running and every Location and Send Port carrying documents; `Web`, the web operations tool over the roll; `Desktop`, the Desktop operations app over it; `Extension`, the VS Code extension and its language server | `Start-XmipTest`, or `Start-XmipTest -Suite Xmip.ReferenceEnvironment` with `-VirtualMachine` or `-Container`, `-Stress` and `-Tester <person>`, then `Get-XmipTestStatus`, `Get-XmipTestResult -Worst`, `Stop-XmipTest` |
 
-The internal tests, `Core.Core` and `Core.Internal`, run on a Linux or
+The internal tests, `Xmip.Core` and `Xmip.Internal`, run on a Linux or
 macOS computer too, beside this one, with `-ComputerName <name>`
 on `Start-XmipTest`, `Get-XmipTestStatus`, `Get-XmipTestResult` and
 `Stop-XmipTest`. The computer is `.local-work/test-computer/<name>.toml`,
@@ -1086,7 +1086,7 @@ repository of what the estate holds, and that computer's own
 with every control character taken out. One run works in a copy at a time,
 by the folder's lock, which the run holds: a start or a send while it runs
 is refused at once; runs side by side take a computer file each, the same
-`host` and a `folder` of its own. A failed run of `Core.Internal` names
+`host` and a `folder` of its own. A failed run of `Xmip.Internal` names
 every crate or project and test that failed, with the words that say why,
 in its record, so `Get-XmipTestResult -ComputerName` brings them back.
 
@@ -1201,32 +1201,35 @@ unpushed commit. `-Pin` is the repair path: it stages gitlinks and nothing
 else, each moved one already on its origin's `main`, and pushes no module,
 nor root commits that change more than gitlinks.
 
-Run `Start-XmipTest -Suite Core.Core` and `Start-XmipTest` yourself before
+Run `Start-XmipTest -Suite Xmip.Core` and `Start-XmipTest` yourself before
 landing anything non-trivial; `-NoVerify` skips every step above. Until the
 first Linear release, work commits directly to `main`
 ([release-model.md](doc/governance/release-model.md)).
 
 A suite is named `<Provider>.<Name>`, like every other name in the estate
-(ADR-0011, ADR-0059), and `core` is the reserved provider that means Xmip
-itself — so Xmip's own are `Core.ReferenceEnvironment`, `Core.Core` and
-`Core.Internal` (ADR-0028 and ADR-0059, amendments 2026-12-08), and that is
-what every record, refusal and surface spells. A bare name is accepted and
-resolves to Xmip's: `ReferenceEnvironment` to `Core.ReferenceEnvironment`,
-`Core` to `Core.Core`. A provider's suite carries its own name: `<Provider>.<Name>`.
-A provider adds a suite by dropping a declaration in `test/suite` —
-`provider`, `name` and the `command` that starts it — with no edit to Xmip's
-own source.
+(ADR-0011, ADR-0059), and `Xmip` is the provider reserved for Xmip itself —
+so Xmip's own are `Xmip.ReferenceEnvironment`, `Xmip.Core` and
+`Xmip.Internal` (ADR-0028 and ADR-0059, amendments 2026-12-08), and that is
+what every record, refusal and surface spells. A bare name is REFUSED, saying
+the full name it could have meant: `Core` is refused saying `Xmip.Core`. An
+installation has one Core and one Internal suite, Xmip's: a module built into
+Xmip is Xmip, so its core and internal tests go back into them. A provider of
+a module loaded through the C ABI adds a suite of its own purpose,
+`<Provider>.Xmip.<Purpose>`, by dropping a signed declaration in
+`test/suite` — `provider`, `purpose` and the `command` that starts it, with
+a detached signature beside it in the same name with `.p7s` added — with no
+edit to Xmip's own source.
 Omit `-Test` and the whole suite runs, for every suite and every provider.
 
 Xmip's suites start detached and give the prompt back at once. The
 estate's runs Pester in a `pwsh` of its own, with no window, and writes its
 record and log under `.local-work/estate`: `Get-XmipTestStatus` lists it beside
 the rolls as running, OK or FAILED with its counts, `Get-XmipTestResult -Suite
-Core.Core` returns what failed, path and message, and `Stop-XmipTest -Suite
-Core.Core` ends it (ADR-0059, amendment 2026-09-25). Nothing starts itself:
+Xmip.Core` returns what failed, path and message, and `Stop-XmipTest -Suite
+Xmip.Core` ends it (ADR-0059, amendment 2026-09-25). Nothing starts itself:
 Start starts, Status observes, Stop stops.
 
-`Core.ReferenceEnvironment` rolls the Reference Environment from this tree
+`Xmip.ReferenceEnvironment` rolls the Reference Environment from this tree
 and then checks over the roll, in a `pwsh` of its own the same way, the
 checks' record and log under `.local-work/check` (ADR-0028, amendment
 2026-12-08). The checks follow the roll started in the same call, never an
@@ -1245,7 +1248,7 @@ the Extension build and run at Idle priority on Windows; on Linux and macOS
 the Desktop is SKIPPED, saying so. Each check is said OK, FAILED or SKIPPED
 in words with the reason, and then everything the checks started is
 stopped, never the roll: `Get-XmipTestStatus` says the check it is on,
-`Get-XmipTestResult -Suite Core.ReferenceEnvironment` each check before the
+`Get-XmipTestResult -Suite Xmip.ReferenceEnvironment` each check before the
 roll's results, and `Stop-XmipTest` stops the checks and the roll. A
 second run of the checks while one runs is refused; `-Tester` is the Web
 check's, refused elsewhere, and `-Test Extension` alone rolls nothing.
@@ -1370,10 +1373,10 @@ Every command that changes state accepts `-WhatIf`. Reporting is the default.
 | `Get-XmipStatus` | The whole estate at once: dirty, ahead, behind, new modules, and the build output a landing refuses. |
 | `Publish-XmipChange` | Test and land a change, dependency order, modules first. Aliased `xgit` and `xmip-git`. |
 | `Publish-XmipPin` | Move the superproject's gitlinks forward to where the modules now are, commits their origins hold, and nothing else: how a land ends, and how one that stopped halfway is finished. |
-| `Start-XmipTest`, `Get-XmipTestStatus`, `Stop-XmipTest` | A suite of Xmip's tests: `Core.ReferenceEnvironment`, the default, `Core.Core`, `Core.Internal` — a bare name is accepted and resolves to those — or a provider's `<Provider>.<Name>`. `-Suite` takes wildcards. Xmip's own start detached and are observed and stopped from outside; `-Process` (`-Proc`), what runs where no switch is given, `-VirtualMachine` (`-VM`) or `-Container` (`-C`) is the Reference Environment's, as processes on this computer, on the virtual machines `Deploy-XmipEnvironment` made, or in a Linux container for every node and far end the run makes and `Stop-XmipTest` takes away, which `Get-XmipTestStatus` says as `As`, `-Tester` is its Web check's alone, and `-ComputerName` the internal tests', `Core.Core` and `Core.Internal`, run on the test computer `.local-work/test-computer/<name>.toml` names. |
+| `Start-XmipTest`, `Get-XmipTestStatus`, `Stop-XmipTest` | A suite of Xmip's tests: `Xmip.ReferenceEnvironment`, the default, `Xmip.Core`, `Xmip.Internal` — named in full, a bare name is refused — or a provider's signed `<Provider>.Xmip.<Purpose>`. `-Suite` takes wildcards. Xmip's own start detached and are observed and stopped from outside; `-Process` (`-Proc`), what runs where no switch is given, `-VirtualMachine` (`-VM`) or `-Container` (`-C`) is the Reference Environment's, as processes on this computer, on the virtual machines `Deploy-XmipEnvironment` made, or in a Linux container for every node and far end the run makes and `Stop-XmipTest` takes away, which `Get-XmipTestStatus` says as `As`, `-Tester` is its Web check's alone, and `-ComputerName` the internal tests', `Xmip.Core` and `Xmip.Internal`, run on the test computer `.local-work/test-computer/<name>.toml` names. |
 | `Start-XmipTestNode`, `Get-XmipTestNode`, `Stop-XmipTestNode` | Simulated node processes, by name. |
 | `Deploy-XmipEnvironment` | Make an environment from a cluster file's `[environment]` table, `-Path`, named for the cluster that file declares, with Microsoft DSC v3 or, `-Technology ansible`, Ansible: the network, each machine installed from its image one at a time, on the host's Hyper-V or libvirt, then each far end and the Xmip node on each machine, each machine's description saying its role and its operating system (`deploy/dsc/README.md`); every certificate and the environment's authority made in its private state where none is; the host's facts are defaults, and one it cannot choose is given once as a parameter and kept — `-ImageFolder`, `-DiskFolder`, `-Uplink`, `-WindowsHost`, `-Operator`; what it made written to `deployed.toml` in its private state, which `Start-XmipTest -VirtualMachine` reads; the environment keeps the technology that made it and refuses the other; `-WhatIf` tests, a host where nothing is made yet too. |
-| `Get-XmipTestResult`, `Get-XmipHistory` | What a run reports, now and over time. `Get-XmipTestResult -Suite Core.Core` reads the estate run's record and returns its failures, `-Suite Core.Internal` likewise the module where its verification stopped, and `-Suite Core.ReferenceEnvironment` every check of the latest run of the checks over a roll, OK, FAILED or SKIPPED with its reason, before the roll's results; with `-ComputerName`, the test computer's. `Get-XmipTestResult` reads the snapshot through the operator module's `Xmip.Surface` and ranks by the runtime's order, as every surface does, and `Get-XmipHistory` reads the history through the runtime's reader (`observe::Curve`) the same way; the module is built once per change of its sources into `.local-work/operator` and loaded from there on first use, and the runtime (`cargo build` in `module/platform/runtime`) must be built. |
+| `Get-XmipTestResult`, `Get-XmipHistory` | What a run reports, now and over time. `Get-XmipTestResult -Suite Xmip.Core` reads the estate run's record and returns its failures, `-Suite Xmip.Internal` likewise the module where its verification stopped, and `-Suite Xmip.ReferenceEnvironment` every check of the latest run of the checks over a roll, OK, FAILED or SKIPPED with its reason, before the roll's results; with `-ComputerName`, the test computer's. `Get-XmipTestResult` reads the snapshot through the operator module's `Xmip.Surface` and ranks by the runtime's order, as every surface does, and `Get-XmipHistory` reads the history through the runtime's reader (`observe::Curve`) the same way; the module is built once per change of its sources into `.local-work/operator` and loaded from there on first use, and the runtime (`cargo build` in `module/platform/runtime`) must be built. |
 | `Start-XmipOperationWeb`, `Get-XmipOperationWeb`, `Stop-XmipOperationWeb` | The web GUI, detached; it opens no browser. One host holds one cluster per `-Snapshot`. `-Desktop` starts the Desktop operations app, the Windows build, over the same clusters instead, through the `gui.toml` deployed beside it, and over a System Tests roll tells it the tester directory the web host is told: `Get-XmipTestStatus \| Start-XmipOperationWeb -Desktop`. |
 | `Get-XmipDecisionRecord`, `New-XmipDecisionIndex` | The decision record and its index. |
 | `Get-XmipRepositoryRoot`, `Expand-XmipEstate` | The module's own footing: find the estate from any working directory, and flatten `architecture.toml`'s nesting into repositories. |

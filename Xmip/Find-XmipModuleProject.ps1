@@ -9,10 +9,10 @@
 .DESCRIPTION
     The estate's one walk (Find-XmipFile) enters a submodule as any folder,
     so the root's walk for projects found every project of every module,
-    and Core.Internal's whole suite built and tested each twice, once for
+    and Xmip.Internal's whole suite built and tested each twice, once for
     its module and once for the root, which holds none (the review of
     2026-11-24, finding M8). Every question of what projects a module holds,
-    the landing's and Core.Internal's, is asked here, and whether a folder is
+    the landing's and Xmip.Internal's, is asked here, and whether a folder is
     a module's own (Test-XmipOwnFolder), which the landing also asks of the
     modules whose builds read the runtime's remote builds.
 

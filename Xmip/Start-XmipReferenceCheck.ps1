@@ -7,13 +7,13 @@
     pwsh of their own, recorded, as the estate's Pester suite starts.
 
 .DESCRIPTION
-    Core.ReferenceEnvironment's checks — Coverage, Web, Desktop and
+    Xmip.ReferenceEnvironment's checks — Coverage, Web, Desktop and
     Extension — are tests of the suite beside the roll's scenarios
     (ADR-0028, amendments 2026-11-10 and 2026-12-08). Start-XmipChosenRoll
     starts the roll and then these, which follow that roll and say each
     check OK, FAILED or SKIPPED in words, with the reason.
     Get-XmipTestStatus lists the run, Get-XmipTestResult -Suite
-    Core.ReferenceEnvironment says each check, and Stop-XmipTest stops it and
+    Xmip.ReferenceEnvironment says each check, and Stop-XmipTest stops it and
     everything it started. What the run does is Test-XmipReferenceCheck.ps1;
     what reads its record is Get-XmipCheckRun.ps1.
 

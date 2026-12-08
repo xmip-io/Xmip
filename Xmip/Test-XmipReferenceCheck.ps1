@@ -10,7 +10,7 @@
 .DESCRIPTION
     Started by Start-XmipReferenceCheck, never by the console that asked for
     it (ADR-0028, amendments 2026-11-10 and 2026-12-08). The checks are the
-    tests of Core.ReferenceEnvironment beside the roll's scenarios: Coverage,
+    tests of Xmip.ReferenceEnvironment beside the roll's scenarios: Coverage,
     the roll this run follows published and every node, Receive Location
     and Send Port the Reference Environment declares exercised
     (Test-XmipCoveragePart.ps1); Web, the web operations tool over the roll
@@ -30,7 +30,7 @@
 
     The record, check-<start time>.toml, is written whole after every launch
     and every part: Get-XmipTestStatus says which part runs,
-    Get-XmipTestResult -Suite Core.ReferenceEnvironment what each said, and
+    Get-XmipTestResult -Suite Xmip.ReferenceEnvironment what each said, and
     Stop-XmipTest finds in it what to stop. The console writes it once, at
     the start, and never again, so the two never race over one file.
 

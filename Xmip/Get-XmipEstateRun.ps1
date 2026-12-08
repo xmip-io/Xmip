@@ -7,14 +7,14 @@ Set-StrictMode -Version Latest
     A run of the estate's Pester suite, as its run record says it, and what failed in it.
 
 .DESCRIPTION
-    The estate's Pester suite, Core.Core, runs as a roll does since 2026-09-25:
+    The estate's Pester suite, Xmip.Core, runs as a roll does since 2026-09-25:
     in a process of its own, detached, recorded, observed and stopped from
     outside. It blocked the owner's console for ten minutes before that, and
     the rule is his: nothing starts itself; Start starts, Status observes, Stop
     stops (the owner, 2026-09-12). Start-XmipEstateSuite starts it,
     Complete-XmipEstateRun is
     what the run writes when it ends, Stop-XmipDetachedRun ends it early; what
-    reads a run is here. A run of Core.Internal is recorded and read the same
+    reads a run is here. A run of Xmip.Internal is recorded and read the same
     way (Start-XmipInternalSuite), its kind internal.
 
     A run is one TOML record under .local-work/estate (Get-XmipSystemTestLayout's
@@ -244,7 +244,7 @@ function Get-XmipEstateResult {
         .SYNOPSIS
             The failures of the latest run of a suite recorded in the
             estate's area, one Xmip.TestResult each, for Get-XmipTestResult
-            -Suite Core.Core and -Suite Core.Internal.
+            -Suite Xmip.Core and -Suite Xmip.Internal.
 
         .DESCRIPTION
             The latest run is the one of -Suite started last. While it runs there is
@@ -265,7 +265,7 @@ function Get-XmipEstateResult {
             Only the first failure.
 
         .PARAMETER Suite
-            Whose run: Core.Core unless said.
+            Whose run: Xmip.Core unless said.
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestResult')]

@@ -108,8 +108,9 @@ function Select-XmipTestRoll {
 
         .DESCRIPTION
             None given is every run. -Suite picks by the suite a run runs,
-            read as Start-XmipTest reads it, so Core and Core.Core are
-            one suite. -Test
+            read as Start-XmipTest reads it: a name that names no suite, a
+            bare Core included, is refused in Start-XmipTest's words, which
+            say what would be right (Xmip.Core). -Test
             picks the runs that drive a matching test, and then refuses every
             one of them that also drives a test not named, since stopping it
             would stop that test too. Any filter
@@ -149,9 +150,15 @@ function Select-XmipTestRoll {
     [object[]] $rolls = $Running
 
     if (-not [string]::IsNullOrEmpty($Suite)) {
+        [object[]] $known = @(Get-XmipTestSuite)
+        [string] $wrong = Get-XmipTestSuiteRefusal -Name $Suite -Known $known
+        if ($wrong -ne '') {
+            Write-Error $wrong
+            return
+        }
+
         [string[]] $named = @(
-            Get-XmipNamedTestSuite -Name $Suite -Known @(Get-XmipTestSuite) |
-                ForEach-Object { $_.Name }
+            Get-XmipNamedTestSuite -Name $Suite -Known $known | ForEach-Object { $_.Name }
         )
         $rolls = @($Running | Where-Object { "$($_.Suite)" -in $named })
 

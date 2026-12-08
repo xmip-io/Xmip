@@ -22,7 +22,7 @@ function Get-XmipTestChoice {
             so far. Private; the completer asks the module for it.
 
         .PARAMETER Suite
-            The suite typed so far; empty is the System Tests.
+            The suite typed so far; empty is the Reference Environment's.
 
         .PARAMETER Word
             What has been typed of the test.
@@ -39,8 +39,8 @@ function Get-XmipTestChoice {
         [string] $Word = ''
     )
 
-    # The suite as Start-XmipTest reads it, qualified or bare (ADR-0059,
-    # amendment 2026-09-20), and its tests by what kind of suite it is;
+    # The suite as Start-XmipTest reads it, by its full name (ADR-0059,
+    # amendment 2026-12-08), and its tests by what kind of suite it is;
     # omitted or unknown, -Suite is the Reference Environment's.
     $chosen = if ($Suite -ne '') {
         Get-XmipNamedTestSuite -Name $Suite -Known @(Get-XmipTestSuite) | Select-Object -First 1

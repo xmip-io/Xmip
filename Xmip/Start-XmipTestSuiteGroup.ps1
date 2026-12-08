@@ -71,12 +71,11 @@ function Start-XmipChosenSuite {
 
     if ($Chosen.Kind -eq 'pester') {
         [hashtable] $pester = @{ Caller = $Caller; Bound = $Bound; Suite = $Chosen.Name }
-        return Start-XmipPesterSuite @pester -Folder $Chosen.Folder -Path $Path -Test $Test
+        return Start-XmipPesterSuite @pester -Path $Path -Test $Test
     }
 
     if ($Chosen.Kind -eq 'internal') {
-        [hashtable] $internal = @{ Suite = $Chosen.Name; Provider = $Chosen.Provider }
-        return Start-XmipInternalSuite @internal -Caller $Caller -Bound $Bound -Test $Test
+        return Start-XmipInternalSuite -Caller $Caller -Bound $Bound -Test $Test
     }
 
     return Start-XmipProviderSuite -Suite $Chosen -Bound $Bound
@@ -91,11 +90,11 @@ function Resolve-XmipTestSuite {
         .DESCRIPTION
             Which suites there are is read, never declared at the parameter: a
             third party's is a file it dropped, and this session may have
-            started before it existed. Whatever was typed, the suite says what
-            it is called: a bare ReferenceEnvironment resolves to the
-            Reference Environment's suite and the record carries the canonical
-            spelling, Core.ReferenceEnvironment (ADR-0059, amendment
-            2026-09-20). Part of Start-XmipTest's body until 2026-09-30.
+            started before it existed. A suite is named in full: a bare
+            ReferenceEnvironment is REFUSED, saying Xmip.ReferenceEnvironment,
+            and whatever case was typed the record carries the suite's own
+            spelling (ADR-0059, amendment 2026-12-08). Part of
+            Start-XmipTest's body until 2026-09-30.
 
         .PARAMETER Name
             What -Suite was given.
@@ -122,9 +121,9 @@ function Resolve-XmipTestSuite {
 function Start-XmipPesterSuite {
     <#
         .SYNOPSIS
-            Starts a provider's Pester suite, <Provider>.Core, for
-            Start-XmipTest, refusing a switch that belongs to the Reference
-            Environment's roll alone.
+            Starts Xmip.Core, the estate's Pester suite, for Start-XmipTest,
+            refusing a switch that belongs to the Reference Environment's roll
+            alone.
 
         .DESCRIPTION
             Part of Start-XmipTest's body until 2026-09-30, when that file ran
@@ -139,9 +138,6 @@ function Start-XmipPesterSuite {
 
         .PARAMETER Suite
             The suite's canonical name.
-
-        .PARAMETER Folder
-            Where its files are, relative to the estate root (New-XmipTestSuite).
 
         .PARAMETER Path
             As Start-XmipTest takes it.
@@ -162,9 +158,6 @@ function Start-XmipPesterSuite {
         [string] $Suite,
 
         [Parameter()]
-        [string] $Folder = 'test',
-
-        [Parameter()]
         [string] $Path,
 
         [Parameter()]
@@ -182,7 +175,7 @@ function Start-XmipPesterSuite {
         return
     }
 
-    return Start-XmipEstateSuite -Suite $Suite -Folder $Folder -Path $Path -Test $Test
+    return Start-XmipEstateSuite -Path $Path -Test $Test
 }
 
 function Start-XmipTestSuiteGroup {
@@ -200,7 +193,7 @@ function Start-XmipTestSuiteGroup {
             A switch a suite of Xmip's own does not take is dropped for it
             rather than refused — -Suite * -Rounds 1 is not a mistake about
             -Rounds; it is a roll of one round with the estate's files beside
-            it (Get-XmipSuiteSwitchForeign). Core.Internal is never in a
+            it (Get-XmipSuiteSwitchForeign). Xmip.Internal is never in a
             group: a pattern does not select it (Get-XmipNamedTestSuite). A
             provider's command keeps everything,
             since only the provider knows what its command takes.

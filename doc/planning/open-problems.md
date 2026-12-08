@@ -465,7 +465,7 @@ escaping and nothing else.
 | q | Where a node sits in a scope | `ScopeTree.Node` takes segment 0, so the Monitor's rows name the cluster as a record's node, and the prompt's `SegmentRender.At` reads the literal `node` segment itself: the scope's shape known in two surfaces (found 2026-09-25) | **Resolved 2026-09-25:** `observe::Scope::node` and `Scope::stage` are the one reading — the node the segment after the `node` marker beneath the cluster, never the cluster, the stage the first stage word beneath it — forwarded as `xmip_scope_node_v1` (`xmip_operate.h` section 7) and bound once in `RuntimeRules.Node`; `ScopeTree.Node`, `ScopeTree.Stage`, `ScopeIndex` and the prompt's `SegmentRender.At` call it, and a Monitor row names the node, not the cluster (ADR-0027, ADR-0052, amendments 2026-09-25) |
 | r | Headers into the Message Context | `<protocol>.header.<name>` is one name (`context::property::header`, case folded per protocol), but `transport::Arrived` carries only an origin and bytes, so no header reaches a Message | **Resolved 2026-10-08:** a transport hands the headers it received with `transport::Arrived` (`transport::Headers`, under the protocol's word) and writes into no context; the runtime writes each into the Message Context once, at arrival, as `<protocol>.header.<name>` through `context::property::header`, case folded where the protocol folds it (`arrival::identity_context`; ADR-0046, amendment 2026-09-25, later) |
 | s | Tests that fail under load | google-pub-sub's brim (10 MiB in a debug build against a 2 s loopback timeout), the System Tests' `cluster::a_silent_node_is_restarted_and_the_restart_is_a_yellow` and `low_latency::spikes_push_a_pair_over_its_budget` fail when the machine is busy and pass alone; they stopped two landings on 2026-09-25 | a test judges what it tests, not the machine's speed: a deadline scaled to the payload or measured from the work itself, never a wall-clock guess |
-| t | Slow where it should not be | Xmip's own, the Rust: a brutal node's first round far past 10 s (the millisecond rule, CONTRIBUTING). The estate's tooling: Core.Core takes 11 minutes idle, `EstateMap.Test.ps1` 104 s idle and 1,170 s under load, `Dependency.Test.ps1` 104 s, `Start-XmipTest` 2.5 to 4.8 s to return, importing the module seconds (PSToml); `transport::socket::accept_tcp` with a timeout sleeps 2 ms between polls, adding up to 2 ms to every bounded accept (found 2026-09-26) | the Rust measured and fixed to the millisecond rule; the tooling made quick enough that a developer does not wait on it — the owner, 2026-09-26: *CLI, PowerShell and Web operation tools are built on .NET for the tooling and ease of development* |
+| t | Slow where it should not be | Xmip's own, the Rust: a brutal node's first round far past 10 s (the millisecond rule, CONTRIBUTING). The estate's tooling: Xmip.Core takes 11 minutes idle, `EstateMap.Test.ps1` 104 s idle and 1,170 s under load, `Dependency.Test.ps1` 104 s, `Start-XmipTest` 2.5 to 4.8 s to return, importing the module seconds (PSToml); `transport::socket::accept_tcp` with a timeout sleeps 2 ms between polls, adding up to 2 ms to every bounded accept (found 2026-09-26) | the Rust measured and fixed to the millisecond rule; the tooling made quick enough that a developer does not wait on it — the owner, 2026-09-26: *CLI, PowerShell and Web operation tools are built on .NET for the tooling and ease of development* |
 | u | Xmip's tools not using Xmip | the .NET surfaces use the platform's TLS (problem 29 step 6); the .NET side reads TOML with Tomlyn and the PowerShell module with PSToml, where `configure` and `codec` are Xmip's; the web host serves HTTP with Kestrel where `net::http` and `net::http2` are Xmip's | the owner, 2026-09-26: *Xmip shall use its own tool chain, dogfooding as much as possible* (CONTRIBUTING) — each moved onto Xmip's own implementation through the runtime's library, or its reason recorded. **TOML resolved 2026-11-17:** every TOML read or write .NET makes crosses `xmip_operate.h` section 27 to `configure::document`, the runtime's one reader, and Tomlyn is deleted (`TomlDocument`, `TomlConfigurationSource`; ADR-0052 and ADR-0031, amendments 2026-11-17); the estate's PowerShell reads and writes a configuration Xmip runs — a cluster's `cluster.xmip`, a node's document — the same way over the operator module (`Read-XmipConfiguration`). **PSToml stays, by decision** (the placement plan of 2026-11-13): for the estate's own files alone — its manifests (`architecture.toml`, `allocation.toml`, `prerequisite.toml`), its run and build records, its profiles, sites and deployment environments, through `Read-XmipToml` — since the tool that builds the runtime reads them and cannot need the runtime to. TLS and Kestrel remain open. |
 | v | Observation lags, or never arrives | what a node observes reaches the surfaces as a TOML publication written once per round, re-read and re-parsed; and in the runtime itself `start_published` (`runtime/src/start.rs`) publishes once, at start, while Receive, Work Process and Send never call `record_count` (outside tests it is called only in `ffi/operate.rs`'s fixtures) — so nothing a node does after it starts reaches an operator, a surface or an exporter (found 2026-09-26 building OTLP and Prometheus) | the owner, 2026-09-26: *everything — stream, message, receive, process, send, observe, event — has to be near, very near real time* (CONTRIBUTING) — every Receive, Work Process and Send outcome records its figure as it happens, the runtime publishes on change to the surfaces' change feed and to observe's exporters (`offer(Arc<Snapshot>)`, measured at a lock and a handle), and a file written per round becomes a record, not the channel |
 | w | A host and its port | split by hand in seven places beside `net::authority`, which reads an IPv6 literal in its brackets: `configure/src/cluster.rs`, lines 170 to 172, keeps the brackets on the host it compares with a node's name; `configure/src/storage.rs`, lines 155 to 166, refuses an IPv6 address out of brackets, and `configure/src/placed.rs`, lines 319 to 327, brackets one; `cluster/src/sync/upstream.rs`, lines 99 to 103, `persist/.src/storage/client/node.rs`, lines 50 to 58, `persist/.src/storage/standby/finding.rs`, lines 309 to 313, and `runtime/src/plane/line.rs`, lines 269 to 277, trim brackets they never check are closed (found 2026-12-06, the estate code review) | `net::authority::parse` and `host_of`, called by every one |
@@ -2656,7 +2656,7 @@ is ready after two.
 the estate's own; no user runs it.
 
 Found 2026-11-21, once the roll could be started on Linux at all (problem 88):
-`Start-XmipTest -Suite Core.ReferenceEnvironment` built, started the roll,
+`Start-XmipTest -Suite Xmip.ReferenceEnvironment` built, started the roll,
 and the roll ended within its first second, its standard output and error
 empty and its run record unchanged. Not looked into.
 
@@ -3066,7 +3066,7 @@ concern, two homes.
 **At GA:** after GA. The internal tests and a landing on one computer share a
 log folder; development tooling only.
 
-Found 2026-11-23 the same day: `Core.Internal` and a landing on the same
+Found 2026-11-23 the same day: `Xmip.Internal` and a landing on the same
 computer both write their part logs and the runtime copy under
 `.local-work/landing`, so running both at once overwrites the landing's.
 
@@ -3119,7 +3119,7 @@ computer; users install built packages.
 
 Found 2026-11-24 running the internal tests on Linux: `Xmip.Operations`
 targets Windows and phones through MAUI, and its build there stops at
-NETSDK1147, the `maui-tizen` workload not installed, so `Core.Internal`
+NETSDK1147, the `maui-tizen` workload not installed, so `Xmip.Internal`
 of `module/core/operation/gui` cannot pass on a Linux computer and the
 module's other projects go unverified there.
 
@@ -3632,14 +3632,14 @@ answer already is; and a device's class a setting.
 estate's rig, which users never run.
 
 Found 2026-11-27 starting one node of every role on a macOS 15 test
-computer: `Start-XmipTest -Suite Core.ReferenceEnvironment` with `-Cluster`,
+computer: `Start-XmipTest -Suite Xmip.ReferenceEnvironment` with `-Cluster`,
 `-Nodes` and `-ComputerName xmip-mac01` is REFUSED before anything is sent,
-*-ComputerName belong to Core.Core and Core.Internal, not
-Core.ReferenceEnvironment*, as `Get-XmipSuiteSwitchRefusal`'s table gives it
+*-ComputerName belong to Xmip.Core and Xmip.Internal, not
+Xmip.ReferenceEnvironment*, as `Get-XmipSuiteSwitchRefusal`'s table gives it
 to the `pester` and `internal` kinds alone (and its sentence says belong for
-belongs). So the node was started by hand: the estate sent by a Core.Core
+belongs). So the node was started by hand: the estate sent by a Xmip.Core
 run, then, over ssh, `pwsh` in the copy, the module imported and
-`Start-XmipTest -Suite Core.ReferenceEnvironment` run there, with the
+`Start-XmipTest -Suite Xmip.ReferenceEnvironment` run there, with the
 environment the copy's runs are given and outside the copy's lock, which the next send does not wait on. Needed: the
 rolls taking `-ComputerName` as the internal tests do, sent, started,
 observed and stopped by `Get-XmipTestStatus`, `Get-XmipTestResult` and
@@ -4259,7 +4259,7 @@ surfaces in the owner's tree rebuilt the language server, the extension,
 Desktop, Android and the .NET GUI, but not `xmip_core_operate`, whose
 library the PowerShell module loads (`Import-XmipOperatorModule` copies
 `target/debug/xmip_core_operate.dll` under `.local-work/operator`). The one
-there was from 2026-11-25, so `Start-XmipTest -Suite Core.ReferenceEnvironment` failed:
+there was from 2026-11-25, so `Start-XmipTest -Suite Xmip.ReferenceEnvironment` failed:
 the library *does not export xmip_cluster_said_v1*. Needed: the library
 PowerShell loads built by every landing with the surfaces, or the module
 refusing a library older than its source in words, naming the command that
@@ -4469,7 +4469,7 @@ bytes.
 test tooling, which no user meets.
 
 Found 2026-12-02 verifying 172 on pluto: `Start-XmipTest -Suite
-Core.Internal -ComputerName pluto`, from a clone that had built nothing,
+Xmip.Internal -ComputerName pluto`, from a clone that had built nothing,
 ran `cargo build --lib` of `xmip-core-operate` here, the library the
 PowerShell module loads (open problem 253), for 5 min 39 s at normal
 priority, before it sent the difference to pluto, which builds everything
@@ -4638,7 +4638,7 @@ manual; until then each term an operator meets is added to the list above.
 **At GA:** after GA. Whether a test computer compiles the VS Code extension is
 the estate's landing check, unseen by a user installing the built extension.
 
-Found 2026-12-03 verifying problem 256's surfaces: Core.Internal of
+Found 2026-12-03 verifying problem 256's surfaces: Xmip.Internal of
 `module/core/operation/gui/vscode` on pluto said *SKIPPED: extension not
 compiled: TypeScript's native compiler is absent* and passed the module, so
 no run there had ever compiled the extension's shell or webview; a change to
@@ -4654,7 +4654,7 @@ checked failing its run rather than passing it.
 **At GA:** after GA. Which modules a quick landing checks is the estate's
 landing tool, and the daily full landing still builds every dependent.
 
-Found 2026-12-03 by the first full Core.Internal after e03837fe: 1269b455
+Found 2026-12-03 by the first full Xmip.Internal after e03837fe: 1269b455
 made the HTTP technologies take a request's body as `endpoint::Body`, read
 a piece at a time, and checked the modules it changed;
 `archive/azure-blob`, whose tests put bytes through the Azure Blob
@@ -5233,10 +5233,10 @@ meets; it cost a run's result on 2026-12-03 and will again.
 
 Found 2026-12-03: a worker imported the PowerShell module from its clone
 (`Import-Module <clone>\Xmip\Xmip.psd1`) and started `Start-XmipTest -Suite
-Core.Internal -ComputerName pluto` from another folder. The estate it sent
+Xmip.Internal -ComputerName pluto` from another folder. The estate it sent
 and tested was the one the current folder lay in, the owner's tree, not the
 clone the module came from; the run took over that tree's copy on pluto,
-and the log of the full `Core.Internal` run started there at 21:51 was gone
+and the log of the full `Xmip.Internal` run started there at 21:51 was gone
 afterwards, its result lost. Importing the module with
 `XMIP_AUDIT_DIRECTORY` set also builds `Xmip.PowerShell` with dotnet on the
 computer it is imported on, which a machine kept free of builds cannot have.
@@ -5884,7 +5884,7 @@ Size: large.
 fails after ten seconds where it takes milliseconds, and until its cause is
 known it counts as Xmip's.
 
-Found 2026-12-05 in a Core.Internal gate run on a Linux test computer
+Found 2026-12-05 in a Xmip.Internal gate run on a Linux test computer
 (persist, runtime and system-test, every feature built): `system-test`'s
 `login::mysql_family::a_full_login_under_tls_sends_the_password_inside_it`
 failed when the far end's read of the TLS handshake waited its full ten
@@ -8595,7 +8595,7 @@ the Windows computer, as processes or on machines, gives the Desktop its
 snapshot, and no user runs the suite.
 
 Found 2026-12-08 folding the suites that rolled the Reference Environment
-into `Core.ReferenceEnvironment` (ADR-0028, amendment 2026-12-08). The
+into `Xmip.ReferenceEnvironment` (ADR-0028, amendment 2026-12-08). The
 Desktop operations app is built for Windows alone, so the Desktop check runs
 on the Windows computer at Idle priority and is SKIPPED, saying so, on
 Linux and macOS; the Extension check runs there at Idle priority too. The
@@ -9618,7 +9618,7 @@ roll, a test's nodes, the web host, the detached shells and the tests that
 start a process of their own call it, and nothing else asks for a window.
 
 Found 2026-11-21, the first served System Tests run on the Linux build
-machine: `Start-XmipTest -Suite Core.ReferenceEnvironment` built for eight minutes and
+machine: `Start-XmipTest -Suite Xmip.ReferenceEnvironment` built for eight minutes and
 then FAILED, *The parameter '-WindowStyle' is not supported for the cmdlet
 'Start-Process' on this edition of PowerShell.* Where a process is started
 detached, one rule says a hidden window is asked for on Windows alone, and
@@ -9836,7 +9836,7 @@ another process's (`test/XmipTest.Test.ps1`).
 
 Found 2026-11-24 running the System Tests: `Get-XmipTestStatus` lists a
 roll only while its process lives, so a roll that ended FINE shows
-nothing, where a Core.Core or Core.Internal run stays listed with OK or
+nothing, where a Xmip.Core or Xmip.Internal run stays listed with OK or
 FAILED and its tally. The roll's record is still there,
 and the verdict only in its log and its snapshot through
 `Get-XmipTestResult -Path`, which refuses without `-Path` while an older
@@ -10044,7 +10044,7 @@ Needed: the owner's choice of binding, then a veth pair as the far end.
 
 Found 2026-11-25 landing ADR-0015's isolation amendment: `Start-XmipTest
 -ComputerName` sends the estate's change but builds no runtime there, so
-pluto's Core.Core loaded the operate library its morning run had built,
+pluto's Xmip.Core loaded the operate library its morning run had built,
 without that day's `xmip_publication_instances_v1`, and 391 tests failed
 before testing anything; the operator module's key, counting a target that
 had not changed, kept the stale copy, and `Get-XmipTestStatus` and
@@ -10075,16 +10075,16 @@ MQTT, IMAP and the SQL transports read a password. An S3, Azure Blob or
 Google Cloud Storage Send Location also names its object after its whole
 endpoint.
 
-## 195. Root Core.Internal fails its .NET part on the test computer — **Resolved**
+## 195. Root Xmip.Internal fails its .NET part on the test computer — **Resolved**
 
-*Resolved 2026-11-27:* a module reads the runtime's remote builds of every module it holds as its own (`Get-XmipRemoteBuildRead`, `Test-XmipOwnFolder`), so the root of a test computer's copy has the Desktop and Android builds made before its parts, and where the Android NDK is absent Xmip.Operations' Android target is skipped in one line by the landing's own rule (`Get-XmipProjectFramework`, `Get-XmipLandingSkipReason`); the NDK r30, 30.0.16248370, is on pluto per user (prerequisite.toml, android-ndk.linux), where `Core.Internal -Test .` passed, its .NET part included, Xmip.Operate.Test 108 of 108; held by `RemoteRuntime.Test.ps1`.
+*Resolved 2026-11-27:* a module reads the runtime's remote builds of every module it holds as its own (`Get-XmipRemoteBuildRead`, `Test-XmipOwnFolder`), so the root of a test computer's copy has the Desktop and Android builds made before its parts, and where the Android NDK is absent Xmip.Operations' Android target is skipped in one line by the landing's own rule (`Get-XmipProjectFramework`, `Get-XmipLandingSkipReason`); the NDK r30, 30.0.16248370, is on pluto per user (prerequisite.toml, android-ndk.linux), where `Xmip.Internal -Test .` passed, its .NET part included, Xmip.Operate.Test 108 of 108; held by `RemoteRuntime.Test.ps1`.
 
 Found 2026-11-25: Xmip.Operations' build there stops NETSDK1147, the
 maui-android workload not installed. Needed: the workload installed there,
 or the Android target skipped in words where it is absent, as the landing
 does without the NDK.
 
-Wider 2026-11-25: on a test computer, `Core.Internal -Test .` builds every module's .NET projects, because the copy holds no submodule `.git`; on the Linux test computer Xmip.Operations needs the same workload and Xmip.Operate.Test fails 8 of 106, which stops the root's Rust part.
+Wider 2026-11-25: on a test computer, `Xmip.Internal -Test .` builds every module's .NET projects, because the copy holds no submodule `.git`; on the Linux test computer Xmip.Operations needs the same workload and Xmip.Operate.Test fails 8 of 106, which stops the root's Rust part.
 
 *Workload installed 2026-11-27 on pluto, per user and without sudo
 (prerequisite.toml, maui.linux, android-sdk.linux, android-jdk.linux), and
@@ -10225,7 +10225,7 @@ C ABI and turned in the runtime's own test, and the Ledger's tests run a
 Work Process compiled in memory, but no test a landing runs starts a node,
 gives it a Receive Location, a Work Process whose unit is a library, and a
 Send Port, and sees a Message through all three. The System Tests do so in
-a served run (`Start-XmipTest -Suite Core.ReferenceEnvironment`), which a landing
+a served run (`Start-XmipTest -Suite Xmip.ReferenceEnvironment`), which a landing
 does not run. The root's service tests start `xmip-service` but have no unit
 library to give it: a root example would be a second copy of a generated
 unit, and the runtime's `approval_unit` waits for a second Message of its
@@ -10588,7 +10588,7 @@ failed on the code before.
 
 *Resolved 2026-12-03, found by the register's audit:* a failed part names its tool's failure (`Get-XmipToolFailure`, `Xmip.PartFailure`), and `Get-XmipTestResult -ComputerName` reads it from the test computer.
 
-Found 2026-11-24 by the same review: `Core.Internal` records "Rust" or
+Found 2026-11-24 by the same review: `Xmip.Internal` records "Rust" or
 ".NET" failed with 0 passed (`Test-XmipChangeTree.ps1`), never the crate
 or the test, and with `-ComputerName` the logs that say it stay on the
 other computer with no cmdlet to bring them back.
@@ -10599,7 +10599,7 @@ what cargo or dotnet said and reads what failed in it
 first error and its place, each test that failed, with what it panicked
 at, a file the formatter would change, a project's error and each failing
 test. The parts return each as `Xmip.PartFailure`, read back to the
-crate's folder; Core.Internal runs every step and part to its end and
+crate's folder; Xmip.Internal runs every step and part to its end and
 records one failure for each, its module, test and those words, so
 `Get-XmipTestResult -ComputerName` brings them back; the modules no failure
 names count as passed. The part's log stays on the computer that ran it.
@@ -10616,10 +10616,10 @@ named.
 
 Built 2026-11-24 (ADR-0028, amendment 2026-11-24): `Test-XmipRustChange`
 runs one cargo for each mode over the crates named, the landing's and
-Core.Internal's alike, then `cargo check --all-targets` of each crate alone,
+Xmip.Internal's alike, then `cargo check --all-targets` of each crate alone,
 which keeps a crate that compiles only through another's features caught; a
 crate with a cargo configuration of its own is run in its folder. Measured
-on the Linux test computer, Core.Internal of the transports' 89 crates:
+on the Linux test computer, Xmip.Internal of the transports' 89 crates:
 before, 673 s on a cold build and 86 s warm; after, 549 s on the first
 build with the crates' features unified and 81 s warm, of which the 89
 checks alone take some 29 s (52 s without them). One cargo costs about
@@ -11009,7 +11009,7 @@ routed one. Both are now told in the arrival's turn, and `each` hears a
 receive's ordered arrivals in the order their far ends were told. The test
 is unchanged.
 
-Found 2026-12-04, Core.Internal on the Linux test computer, in a round that
+Found 2026-12-04, Xmip.Internal on the Linux test computer, in a round that
 changed no code in the runtime: `tests/ledger/held_whole.rs`, the tests that a
 Message over the ceiling is refused before its sender is told
 (`…_is_refused_before_it_is_told`), read the over-ceiling Message's record
@@ -11043,7 +11043,7 @@ archive by `apt-get download`. `Install-XmipPrerequisite` on Ubuntu 24.04
 still installs the distribution's git, below the floor; an administrator
 adds the git-core PPA, or the account builds its own as here.
 
-Found 2026-11-27 running Core.Core on a macOS 15 test computer (ADR-0028,
+Found 2026-11-27 running Xmip.Core on a macOS 15 test computer (ADR-0028,
 amendment 2026-11-27): its git is Apple's, 2.39.5 of the Xcode command-line
 tools, where `prerequisite.toml` sets 2.56 and the estate needs 2.41's
 `for-each-ref --format=%(ahead-behind:HEAD)`, which `Get-XmipStatus` counts
@@ -11075,7 +11075,7 @@ unchanged: a macOS host is refused in words (ADR-0015, amendment
 computer the same day `test/DeployEnvironment.Test.ps1` and
 `test/DeployHost.Test.ps1` passed, none failing.
 
-Found 2026-11-27 running Core.Core on a macOS 15 test computer: five tests
+Found 2026-11-27 running Xmip.Core on a macOS 15 test computer: five tests
 of `test/DeployEnvironment.Test.ps1` — a second run of the environment
 refused, twice, and three of msdsc's — reach `Get-XmipDeployHypervisor`,
 which refuses a host making no virtual machine Xmip deploys, as macOS makes
@@ -11497,7 +11497,7 @@ under twenty busy loops on its twenty hardware threads failed
 of 31 runs before the change, with 2, 6, 91 and 223 of 300 sent, and in
 none of 60 after, its bound unchanged.
 
-Found 2026-12-06 and again 2026-12-07 running the runtime's Core.Internal
+Found 2026-12-06 and again 2026-12-07 running the runtime's Xmip.Internal
 on the Linux test computer while other runs used it, the second time at a
 load average of 15: `tests/ledger/stream_order.rs`'s
 `a_burst_behind_one_sequence_is_handed_over_one_by_one_past_a_page`, 300
@@ -11515,7 +11515,7 @@ test passing on a busy computer with its bound unchanged.
 ## 117. A Systems Tests result is labeled as the System Tests' — **Resolved**
 
 *Resolved 2026-12-08:* one suite rolls the Reference Environment,
-`Core.ReferenceEnvironment` (ADR-0028 and ADR-0059, amendments
+`Xmip.ReferenceEnvironment` (ADR-0028 and ADR-0059, amendments
 2026-12-08), so the suite a snapshot's results are labeled with is the one
 that rolled it.
 
@@ -11526,7 +11526,7 @@ since the snapshot did not say which suite rolled it.
 
 ## 185. The System Tests' and the Systems Tests' suites run the same roll — **Resolved**
 
-*Resolved 2026-12-08:* the two fold into `Core.ReferenceEnvironment`, the
+*Resolved 2026-12-08:* the two fold into `Xmip.ReferenceEnvironment`, the
 Reference Environment run in full (ADR-0028, amendment 2026-12-08): one
 roll through every node, Receive Location, Send Port and transport its file
 declares, as processes or on machines by `-Process`, `-VirtualMachine` or

@@ -9,7 +9,7 @@
     carrying documents.
 
 .DESCRIPTION
-    Core.ReferenceEnvironment is the Reference Environment run in full
+    Xmip.ReferenceEnvironment is the Reference Environment run in full
     (ADR-0028, amendment 2026-12-08), and this is what proves it was: a node,
     a Location or a Send Port added to the file and left unexercised fails
     the check by name, rather than being silently skipped. The roll is the

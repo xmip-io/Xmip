@@ -8,7 +8,7 @@
     library it was told, and shut down.
 
 .DESCRIPTION
-    The Extension check of Core.ReferenceEnvironment asks xmip-lsp this way
+    The Extension check of Xmip.ReferenceEnvironment asks xmip-lsp this way
     (Test-XmipExtensionPart.ps1). The server loads no library on its own:
     it loads the one --runtime names, as the extension passes its
     xmip.runtime.library setting, and only when a document first needs the
