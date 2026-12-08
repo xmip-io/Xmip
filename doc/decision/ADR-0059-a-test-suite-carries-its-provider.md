@@ -743,8 +743,8 @@ Reference Environment's short name); *And then Core.Core, Core.Internal*;
 and *If we agree, let's go* (ADR-0028, amendment of this date); then, of
 every provider, *everyone else has `<Provider>.Core`,
 `<Provider>.Internals` and `<Provider>.[What ever they want]`*, the
-coordinator keeping `Internal`
-singular; and, confirming the third, Core's own suite is
+coordinator keeping `Internal` singular; and, confirming the third, Core's
+own suite is
 `Core.ReferenceEnvironment`, named after the Reference Environment and its
 deck.
 

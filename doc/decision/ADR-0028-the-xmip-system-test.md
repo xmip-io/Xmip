@@ -2747,8 +2747,8 @@ record, none of the sample; the record found by its snapshot).
 **Provenance.** The owner, 2026-12-08: *The Core.Estate does it all.
 Core.Demo is not needed*; then *Why don't we call it Test
 `Core.<Full Name of CRE>`* (CRE, the Reference Environment's short name);
-then *And then
-Core.Core, Core.Internal*; and *If we agree, let's go*. The coordinator's
+then *And then Core.Core, Core.Internal*; and *If we agree, let's go*. The
+coordinator's
 brief the same day: the suites that rolled the Reference Environment fold
 into the one, deleted with every use, their tests moved in and none lost;
 pre-GA no alias is kept; a test fails where a node or a Location of the
