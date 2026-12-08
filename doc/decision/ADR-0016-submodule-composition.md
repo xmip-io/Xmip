@@ -684,7 +684,7 @@ what they were. A probe in the template, `value.unwrap()` in a public
 function, made `cargo clippy -p xmip-template-rust` refuse the build with
 `clippy::unwrap_used` and `clippy::missing_panics_doc`, each *requested on
 the command line*, the workspace's, and `pedantic`'s `must_use_candidate`.
-On the Linux test computer, Core.Estate: OK, 844 passed, 0 failed, 13
+On the Linux test computer, Core.Core: OK, 844 passed, 0 failed, 13
 skipped. `test/Duplication.Test.ps1`, Configuration: 342 groups over 7,407
 places before (13f30383), 338 over 4,828 after; of the copies this
 amendment is about, 13 groups over 3,373 places, 7 over 50 remain: the

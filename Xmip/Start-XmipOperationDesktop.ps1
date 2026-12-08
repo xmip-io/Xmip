@@ -4,8 +4,8 @@
 <#
 .SYNOPSIS
     The Desktop operations app started over the clusters an operator names:
-    what Start-XmipOperationWeb -Desktop does, and the demo readiness
-    check's desktop part through it.
+    what Start-XmipOperationWeb -Desktop does, and the Desktop check of
+    Core.ReferenceEnvironment through it.
 
 .DESCRIPTION
     The app takes nothing on its command line and reads gui.toml beside its
@@ -19,8 +19,8 @@
     2026-12-05), and Configure pointed at the roll's own cluster file, never
     the sample the source names (ADR-0028, amendment 2026-12-08). A start
     over nothing writes the source's own. The copy
-    stays as written until the next start, and the demo readiness check's
-    stop part gives it back as the build deploys it. The app is the Windows
+    stays as written until the next start, and the Desktop check's
+    Stop part gives it back as the build deploys it. The app is the Windows
     build alone, as every build is for now (ADR-0014, amendment 2026-11-02).
 
     Style: doc/governance/powershell-style.md
@@ -151,7 +151,7 @@ function Build-XmipOperationDesktop {
             of its own; the program is that assembly's executable beside it.
             The target is named because -getProperty without one evaluates
             the project and builds nothing (found 2026-12-04: a fresh clone's
-            Core.Demo had no app to start). A build with nothing to do still
+            check of the Desktop had no app to start). A build with nothing to do still
             cost 108 seconds at Idle (2026-12-05), so a successful build
             leaves its stamp naming the program, and the next start takes it
             when nothing changed (Test-XmipBuildCurrent). The runtime library

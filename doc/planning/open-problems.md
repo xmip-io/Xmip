@@ -2656,7 +2656,7 @@ is ready after two.
 the estate's own; no user runs it.
 
 Found 2026-11-21, once the roll could be started on Linux at all (problem 88):
-`Start-XmipTest -Suite Core.System` built, started the roll,
+`Start-XmipTest -Suite Core.ReferenceEnvironment` built, started the roll,
 and the roll ended within its first second, its standard output and error
 empty and its run record unchanged. Not looked into.
 
@@ -2950,16 +2950,6 @@ Found 2026-11-23 with problem 115: `run.log` keeps dsc's own error, *JSON:
 expected value at line 1 column 1*, and none of what the resource itself
 wrote, so the cause was not in the log and was found only by running the
 resource again with its errors captured.
-
-## 117. A Systems Tests result is labeled Core.System
-
-**At GA:** after GA. A label in the estate's own test results; no user runs the
-Systems Tests.
-
-Found 2026-11-23 with the split of the System Tests and the Systems Tests
-(ADR-0028, amendment 2026-11-23): `Get-XmipTestResult` labels every result
-of a snapshot `Core.System`, a Systems Tests run's too, since the snapshot
-does not say which suite rolled it.
 
 ## 119. Every mutual-TLS connection to a Storage node is a full handshake
 
@@ -3353,17 +3343,6 @@ promoted until ready*, and a persist Storage succession test failed once;
 each passed alone, the first 3 of 3 in 0.35 to 0.43 s. Needed: what each
 waits on found, and the wait bounded by the event, never by more time
 (the millisecond rule), so a loaded machine changes nothing.
-## 185. Core.System and Core.Systems run the same roll
-
-**At GA:** after GA. The two System Tests suites are the estate's own rig; no
-moving user runs a roll.
-
-Found 2026-11-25 building the switch: the owner, *System Tests tests the
-internals, Systems Tests tests how nodes interacts*, and both suites stay,
-each taking `-Process`, `-VirtualMachine` or `-Container`; but nothing yet
-differs in what the roll runs, only the suite's name in records and status.
-Needed: the Systems Tests' own tests of how the nodes interact, and the
-System Tests' of the internals, each the suite's alone.
 
 ## 186. A far end's SFTP port and `--slice --bind` to one far end are reached by no run
 
@@ -3653,15 +3632,15 @@ answer already is; and a device's class a setting.
 estate's rig, which users never run.
 
 Found 2026-11-27 starting one node of every role on a macOS 15 test
-computer: `Start-XmipTest -Suite Core.System` with `-Cluster`, `-Nodes` and
-`-ComputerName xmip-mac01` is REFUSED before anything is sent, *-ComputerName
-belong to Core.Estate and Core.Internal, not Core.System*, as
-`Get-XmipSuiteSwitchRefusal`'s table gives it to the `pester` and `internal`
-kinds alone (and its sentence says belong for belongs). So the node was
-started by hand: the estate sent by a Core.Estate run, then, over ssh,
-`pwsh` in the copy, the module imported and `Start-XmipTest -Suite
-Core.System` run there, with the environment the copy's runs are given and
-outside the copy's lock, which the next send does not wait on. Needed: the
+computer: `Start-XmipTest -Suite Core.ReferenceEnvironment` with `-Cluster`,
+`-Nodes` and `-ComputerName xmip-mac01` is REFUSED before anything is sent,
+*-ComputerName belong to Core.Core and Core.Internal, not
+Core.ReferenceEnvironment*, as `Get-XmipSuiteSwitchRefusal`'s table gives it
+to the `pester` and `internal` kinds alone (and its sentence says belong for
+belongs). So the node was started by hand: the estate sent by a Core.Core
+run, then, over ssh, `pwsh` in the copy, the module imported and
+`Start-XmipTest -Suite Core.ReferenceEnvironment` run there, with the
+environment the copy's runs are given and outside the copy's lock, which the next send does not wait on. Needed: the
 rolls taking `-ComputerName` as the internal tests do, sent, started,
 observed and stopped by `Get-XmipTestStatus`, `Get-XmipTestResult` and
 `Stop-XmipTest -ComputerName`.
@@ -4280,7 +4259,7 @@ surfaces in the owner's tree rebuilt the language server, the extension,
 Desktop, Android and the .NET GUI, but not `xmip_core_operate`, whose
 library the PowerShell module loads (`Import-XmipOperatorModule` copies
 `target/debug/xmip_core_operate.dll` under `.local-work/operator`). The one
-there was from 2026-11-25, so `Start-XmipTest -Suite Core.System` failed:
+there was from 2026-11-25, so `Start-XmipTest -Suite Core.ReferenceEnvironment` failed:
 the library *does not export xmip_cluster_said_v1*. Needed: the library
 PowerShell loads built by every landing with the surfaces, or the module
 refusing a library older than its source in words, naming the command that
@@ -8609,6 +8588,27 @@ the roll injects then the only ones these leaves show.
 
 Size: medium, about a day.
 
+## 444. The Desktop check cannot follow a roll on another computer
+
+**At GA:** after GA. The check is the estate's own suite's; a roll started on
+the Windows computer, as processes or on machines, gives the Desktop its
+snapshot, and no user runs the suite.
+
+Found 2026-12-08 folding the suites that rolled the Reference Environment
+into `Core.ReferenceEnvironment` (ADR-0028, amendment 2026-12-08). The
+Desktop operations app is built for Windows alone, so the Desktop check runs
+on the Windows computer at Idle priority and is SKIPPED, saying so, on
+Linux and macOS; the Extension check runs there at Idle priority too. The
+checks read the snapshot of the roll the same `Start-XmipTest` started, and
+a roll as processes listens on the loopback address of the computer it
+runs on, so a roll on the Linux test computer is out of the Windows
+computer's reach; the roll takes no `-ComputerName` either (problem 222).
+Needed: the checks on the Windows computer pointed at a roll on the test
+computer, its snapshot read across the two over Xmip's own mutual
+Transport Layer Security.
+
+Size: medium, about a day.
+
 # Decided in a record, not built
 
 Recorded 2026-12-06, when the register became the one place for what is
@@ -9618,7 +9618,7 @@ roll, a test's nodes, the web host, the detached shells and the tests that
 start a process of their own call it, and nothing else asks for a window.
 
 Found 2026-11-21, the first served System Tests run on the Linux build
-machine: `Start-XmipTest -Suite Core.System` built for eight minutes and
+machine: `Start-XmipTest -Suite Core.ReferenceEnvironment` built for eight minutes and
 then FAILED, *The parameter '-WindowStyle' is not supported for the cmdlet
 'Start-Process' on this edition of PowerShell.* Where a process is started
 detached, one rule says a hidden window is asked for on Windows alone, and
@@ -9835,9 +9835,9 @@ names one; `Stop-XmipTest` refuses an ended roll, whose pid may since be
 another process's (`test/XmipTest.Test.ps1`).
 
 Found 2026-11-24 running the System Tests: `Get-XmipTestStatus` lists a
-roll only while its process lives, so a Core.System run that ended FINE
-shows nothing, where a Core.Estate, Core.Internal or Core.Demo run stays
-listed with OK or FAILED and its tally. The roll's record is still there,
+roll only while its process lives, so a roll that ended FINE shows
+nothing, where a Core.Core or Core.Internal run stays listed with OK or
+FAILED and its tally. The roll's record is still there,
 and the verdict only in its log and its snapshot through
 `Get-XmipTestResult -Path`, which refuses without `-Path` while an older
 cluster's snapshot shares the folder. Needed: a finished roll listed from
@@ -9890,13 +9890,13 @@ Found 2026-11-24 the same day: the Systems Tests resolve the nodes the
 System Tests' cluster file names and refuse every unmapped one, where the
 environment file already says which nodes its machines run.
 
-## 149. `Core.Systems` without `-Nodes` is refused for both example environments — **Resolved**
+## 149. The Systems Tests without `-Nodes` are refused for both example environments — **Resolved**
 
 *Resolved 2026-11-25:* superseded: there are no example environments; one virtual machine runs each node of the cluster file, OP1 on the plan's operator machine (ADR-0028, amendment 2026-11-25).
 
 Found 2026-11-24 by the same review: the System Tests' cluster file
 declares OP1, which no machine of either example environment maps, and
-`Core.Systems` refuses a node that does not answer.
+the roll on machines refuses a node that does not answer.
 
 Built 2026-11-24 (ADR-0028, amendment 2026-11-24): the rig resolves every
 node of the run before it asks any, and refuses every one that does not
@@ -10044,7 +10044,7 @@ Needed: the owner's choice of binding, then a veth pair as the far end.
 
 Found 2026-11-25 landing ADR-0015's isolation amendment: `Start-XmipTest
 -ComputerName` sends the estate's change but builds no runtime there, so
-pluto's Core.Estate loaded the operate library its morning run had built,
+pluto's Core.Core loaded the operate library its morning run had built,
 without that day's `xmip_publication_instances_v1`, and 391 tests failed
 before testing anything; the operator module's key, counting a target that
 had not changed, kept the stale copy, and `Get-XmipTestStatus` and
@@ -10054,7 +10054,7 @@ load, as a landing does, or refuses in words, naming what is stale.
 
 ## 188. The tests and the demo do not run in containers — **Resolved**
 
-*Resolved 2026-11-25:* `Start-XmipTest -Container` (`-C`) runs Core.System, Core.Systems and Core.Demo's roll with every node and far end in a Linux container of its own the run makes, WSL containers on Windows and rootless Podman on Linux, and `Stop-XmipTest` takes them away (ADR-0015 and ADR-0028, amendments 2026-11-25); a Core.System run in seventeen WSL containers proved it.
+*Resolved 2026-11-25:* `Start-XmipTest -Container` (`-C`) runs the roll of the Reference Environment with every node and far end in a Linux container of its own the run makes, WSL containers on Windows and rootless Podman on Linux, and `Stop-XmipTest` takes them away (ADR-0015 and ADR-0028, amendments 2026-11-25); a roll in seventeen WSL containers proved it.
 
 Recorded 2026-11-25 with `Start-XmipTest -Container` (the owner: *We missed a
 switch -As Container*, *Aliased as C*), which refuses naming this: WSL
@@ -10225,7 +10225,7 @@ C ABI and turned in the runtime's own test, and the Ledger's tests run a
 Work Process compiled in memory, but no test a landing runs starts a node,
 gives it a Receive Location, a Work Process whose unit is a library, and a
 Send Port, and sees a Message through all three. The System Tests do so in
-a served run (`Start-XmipTest -Suite Core.System`), which a landing
+a served run (`Start-XmipTest -Suite Core.ReferenceEnvironment`), which a landing
 does not run. The root's service tests start `xmip-service` but have no unit
 library to give it: a root example would be a second copy of a generated
 unit, and the runtime's `approval_unit` waits for a second Message of its
@@ -11043,7 +11043,7 @@ archive by `apt-get download`. `Install-XmipPrerequisite` on Ubuntu 24.04
 still installs the distribution's git, below the floor; an administrator
 adds the git-core PPA, or the account builds its own as here.
 
-Found 2026-11-27 running Core.Estate on a macOS 15 test computer (ADR-0028,
+Found 2026-11-27 running Core.Core on a macOS 15 test computer (ADR-0028,
 amendment 2026-11-27): its git is Apple's, 2.39.5 of the Xcode command-line
 tools, where `prerequisite.toml` sets 2.56 and the estate needs 2.41's
 `for-each-ref --format=%(ahead-behind:HEAD)`, which `Get-XmipStatus` counts
@@ -11075,7 +11075,7 @@ unchanged: a macOS host is refused in words (ADR-0015, amendment
 computer the same day `test/DeployEnvironment.Test.ps1` and
 `test/DeployHost.Test.ps1` passed, none failing.
 
-Found 2026-11-27 running Core.Estate on a macOS 15 test computer: five tests
+Found 2026-11-27 running Core.Core on a macOS 15 test computer: five tests
 of `test/DeployEnvironment.Test.ps1` — a second run of the environment
 refused, twice, and three of msdsc's — reach `Get-XmipDeployHypervisor`,
 which refuses a host making no virtual machine Xmip deploys, as macOS makes
@@ -11511,3 +11511,29 @@ Not looked into: whether the runtime misses the hand-over under load, or
 the test's far end or threads do. Needed: the cause found, and a Stream
 behind a sequence handed over as the one ahead ends whatever the load, the
 test passing on a busy computer with its bound unchanged.
+
+## 117. A Systems Tests result is labeled as the System Tests' — **Resolved**
+
+*Resolved 2026-12-08:* one suite rolls the Reference Environment,
+`Core.ReferenceEnvironment` (ADR-0028 and ADR-0059, amendments
+2026-12-08), so the suite a snapshot's results are labeled with is the one
+that rolled it.
+
+Found 2026-11-23 with the split of the System Tests and the Systems Tests
+(ADR-0028, amendment 2026-11-23): `Get-XmipTestResult` labeled every result
+of a snapshot with the System Tests' suite, a Systems Tests run's too,
+since the snapshot did not say which suite rolled it.
+
+## 185. The System Tests' and the Systems Tests' suites run the same roll — **Resolved**
+
+*Resolved 2026-12-08:* the two fold into `Core.ReferenceEnvironment`, the
+Reference Environment run in full (ADR-0028, amendment 2026-12-08): one
+roll through every node, Receive Location, Send Port and transport its file
+declares, as processes or on machines by `-Process`, `-VirtualMachine` or
+`-Container`, its Coverage check failing where any of them is left
+unexercised (`test/ReferenceCheck.Test.ps1`).
+
+Found 2026-11-25 building the switch: the owner, *System Tests tests the
+internals, Systems Tests tests how nodes interact*, and both suites stayed,
+each taking `-Process`, `-VirtualMachine` or `-Container`; but nothing
+differed in what the roll ran, only the suite's name in records and status.

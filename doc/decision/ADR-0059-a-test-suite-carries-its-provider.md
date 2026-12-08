@@ -8,6 +8,9 @@
   Core.Systems on an environment's machines (ADR-0028, amendment of that date)
 - Amended: 2026-11-28 — no filter names a cluster (ADR-0028, amendment of
   that date)
+- Amended: 2026-12-08 — Xmip's suites are Core.ReferenceEnvironment,
+  Core.Core and Core.Internal; the names before are refused, no alias kept
+  (ADR-0028, amendment of that date)
 - Related: ADR-0011 (module and repository naming), ADR-0055 (bad input is
   refused at the door), ADR-0028 (the System Tests), ADR-0014 (the operator
   surfaces), ADR-0052 (the operator surfaces share one model), ADR-0031
@@ -22,9 +25,10 @@
 - Concepts: qualified suite name; suite declaration; the whole suite; wildcard on a filter
 
 **A test suite is named `<Provider>.<Name>`, the same rule that names every
-module (ADR-0011): `Core.System` is the name, and it is what the estate
-prints, records and documents. `core` is Xmip itself, so a bare `System`
-is accepted as its shorthand and canonicalized; a third party names itself
+module (ADR-0011): `Core.ReferenceEnvironment` is the name, and it is what
+the estate prints, records and documents. `core` is Xmip itself, so a bare
+`ReferenceEnvironment` is accepted as its shorthand and canonicalized, and
+a bare `Core` is `Core.Core`; a third party names itself
 and adds a suite by declaring it rather than by editing Xmip. Naming no test
 runs the whole suite, for every suite and every provider.**
 
@@ -730,3 +734,45 @@ parameter set as before; `Start-XmipTest -Test RoundTrip` and
 `Stop-XmipTest -Test RoundTrip` are each other's inverse, and a run is
 stopped whole with `-Suite` or `-Id`. Where a command would choose among
 clusters it chooses by the cluster file's path, never a typed name.
+
+## Amendment, 2026-12-08: Core.ReferenceEnvironment, Core.Core and Core.Internal
+
+The owner, 2026-12-08: *The Core.Estate does it all. Core.Demo is not
+needed*; *Why don't we call it Test `Core.<Full Name of CRE>`* (CRE, the
+Reference Environment's short name); *And then Core.Core, Core.Internal*;
+and *If we agree, let's go* (ADR-0028, amendment of this date); then, of
+every provider, *everyone else has `<Provider>.Core`,
+`<Provider>.Internals` and `<Provider>.[What ever they want]`*, the
+coordinator keeping `Internal`
+singular; and, confirming the third, Core's own suite is
+`Core.ReferenceEnvironment`, named after the Reference Environment and its
+deck.
+
+**Every provider has two suites by convention.** A provider that declares
+modules in `architecture.toml`, an `xmip.<provider>` table holding them,
+Xmip's own and a third party's alike, has with nothing declared
+`<Provider>.Core`, its Pester suite, and `<Provider>.Internal`, its
+modules' own tests by `-Test <module path>`, verified as a landing verifies
+them and started by its name alone. Xmip's Pester suite is the estate
+root's `test/`; another provider's is `test/<provider>`, where its test
+repositories mount (`architecture.toml`, `xmip.core.test`). A module is the
+provider's whose repository it is in, `xmip-<provider>-<...>` (ADR-0011),
+so `<Provider>.Internal` verifies that provider's modules and no other's.
+Beyond the two, a provider declares suites of its own naming under
+`test/suite`, as clause 4 says; a declaration naming `Core` or `Internal`
+is refused, naming the convention.
+
+Xmip's own suites are three, in this order: `Core.ReferenceEnvironment`,
+the Reference Environment run in full, the default; `Core.Core`, the root's
+Pester suite under `test/`; and `Core.Internal`, each module's own tests,
+started by its name alone. A bare `ReferenceEnvironment` is
+`Core.ReferenceEnvironment`, and a bare `Core` is `Core.Core`.
+`Core.System`, `Core.Systems`, `Core.Estate` and `Core.Demo` are deleted
+with every use and, pre-GA, no alias is kept: each is refused as any
+unknown suite is, naming the suites there are. `-Suite` stays, for a third
+party's `<Provider>.<Name>`, and `-Suite *` runs `Core.ReferenceEnvironment`
+and `Core.Core`. A switch is said with the suite it belongs to: *-Stress
+belong to Core.ReferenceEnvironment, not Core.Core*; *-ComputerName belong
+to Core.Core and Core.Internal, not Core.ReferenceEnvironment*. This
+overtakes the amendment of 2026-11-23 and the names the clauses above give
+as Xmip's; those clauses stand for the rule they state.

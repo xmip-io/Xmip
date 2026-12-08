@@ -8,8 +8,8 @@
     library it was told, and shut down.
 
 .DESCRIPTION
-    The demo readiness check's extension part asks xmip-lsp this way
-    (Test-XmipDemoExtension.ps1). The server loads no library on its own:
+    The Extension check of Core.ReferenceEnvironment asks xmip-lsp this way
+    (Test-XmipExtensionPart.ps1). The server loads no library on its own:
     it loads the one --runtime names, as the extension passes its
     xmip.runtime.library setting, and only when a document first needs the
     runtime, so the check asks it to validate the Reference Environment, the
@@ -23,7 +23,7 @@
 
 # How long the language server is given to answer before the check says it
 # did not. An answer is milliseconds; how long it took is said either way.
-[timespan] $script:XmipDemoServerWait = [timespan]::FromSeconds(10)
+[timespan] $script:XmipLanguageServerWait = [timespan]::FromSeconds(10)
 
 
 function Test-XmipLanguageServer {
@@ -59,7 +59,7 @@ function Test-XmipLanguageServer {
         [string] $Document,
 
         [Parameter()]
-        [timespan] $Wait = $script:XmipDemoServerWait
+        [timespan] $Wait = $script:XmipLanguageServerWait
     )
 
     $server = Start-XmipLanguageServer -Path $Path -Argument @('--runtime', $Runtime)

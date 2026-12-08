@@ -3,7 +3,8 @@
 
 <#
 .SYNOPSIS
-    Starting one System Tests roll: its choices, what already rolls, and the roll itself.
+    Starting one roll of the Reference Environment: its choices, what already
+    rolls, and the roll itself.
 
 .DESCRIPTION
     Apart from Start-XmipTest.ps1 since 2026-09-22, when that file was 944 lines
@@ -53,37 +54,8 @@ function Get-XmipSystemTestChoice {
 )
 
 
-function Start-XmipChosenRoll {
-    <#
-        .SYNOPSIS
-            The System Tests' own work for Start-XmipTest: the choice checked,
-            then the roll built, spawned and recorded; nothing after a
-            refusal said in words. Part of Start-XmipTest's body until
-            2026-11-23, when -ComputerName took the room that file had left.
-
-        .PARAMETER Choice
-            Caller, Bound and RunsAs, and the values of
-            $script:XmipRollHanded as Start-XmipTest holds them.
-    #>
-    [CmdletBinding()]
-    [OutputType('Xmip.TestStatus')]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable] $Choice
-    )
-
-    $resolved = Resolve-XmipSystemTestChoice -Choice $Choice
-
-    if ($null -eq $resolved) {
-        return
-    }
-
-    Start-XmipSystemTestRoll @resolved
-}
-
-
 # What already rolls or builds as a cluster is Get-XmipClusterRunning.ps1, the
-# one answer this refusal and the demo readiness check's share (2026-11-10).
+# one answer this refusal and Wait-XmipSnapshot share (2026-11-10).
 # Which live processes are the System Tests' is Get-XmipSystemTestProcess.ps1:
 # Test-XmipSystemTestBinary moved there on 2026-09-19, with the finding that a
 # rebuilt binary must not make a running roll disappear.

@@ -5,7 +5,7 @@ Set-StrictMode -Version Latest
 # The System Tests' tests by the names a person asks for them, and the scope
 # segment the roll drives and publishes each under
 # (test/core/system-test/src/bin/roll.rs). The owner's shape, 2026-09-12:
-# Start-XmipTest -Suite Core.System -Test HeavyLoad. 2026-09-19, the owner: the
+# Start-XmipTest -Suite Core.ReferenceEnvironment -Test HeavyLoad. 2026-09-19, the owner: the
 # old scenario wording is replaced by the test names everywhere.
 [System.Collections.Specialized.OrderedDictionary] $script:XmipScenarioOfTest = [ordered]@{
     RoundTrip      = 'round-trip'
@@ -314,8 +314,8 @@ function New-XmipSystemTestEnvironment {
         $environment.XMIP_SYSTEM_TEST_IMAGES = $Image
     }
 
-    # On virtual machines, the System Tests' and the Systems Tests' alike, the
-    # environment Deploy-XmipEnvironment recorded, and in containers the ones
+    # On virtual machines, the environment Deploy-XmipEnvironment recorded,
+    # and in containers the ones
     # Start-XmipSystemTestContainer made:
     # each node's and far end's name=address, which the roll reads every one
     # of them at, resolving no name and spawning none in a machine's place,

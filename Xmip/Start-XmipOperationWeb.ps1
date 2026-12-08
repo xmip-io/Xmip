@@ -160,7 +160,7 @@ function Start-XmipOperationWeb {
             Get-XmipTestStatus | Start-XmipOperationWeb -Desktop
 
         .EXAMPLE
-            Start-XmipTest -Suite Core.System -Stress Harsh -PassThru |
+            Start-XmipTest -Suite Core.ReferenceEnvironment -Stress Harsh -PassThru |
                 Start-XmipOperationWeb
 
         .EXAMPLE
@@ -299,9 +299,9 @@ function Start-XmipOperationWeb {
         # not followed unasked. But a host that will not show the roll beside it
         # says so, and says how (the owner's console, twice, 2026-09-19).
         if ($reads.Count -eq 0) {
-            [string[]] $ours = $script:XmipSystemTestSuite, $script:XmipSystemsTestSuite
+            [string] $ours = $script:XmipReferenceEnvironmentSuite
             [string] $rolling = (Get-XmipTestStatus |
-                    Where-Object { $_.Suite -in $ours } |
+                    Where-Object { $_.Suite -eq $ours -and $_.Kind -eq 'roll' } |
                     ForEach-Object -Process { $_.Cluster }) -join ', '
 
             [string] $follow = 'Get-XmipTestStatus | Start-XmipOperationWeb'

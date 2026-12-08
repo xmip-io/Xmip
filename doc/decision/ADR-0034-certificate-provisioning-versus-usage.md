@@ -121,7 +121,7 @@ that service: *step-ca is only for test. The end user will choose their CA.*
    user configures — any ACME service on the premises, or an internal CA. The
    end user chooses their CA; Xmip ships none for production.
 3. **The System Tests test identity twice**, as two tests of the
-   `Core.System` suite rather than one stage of the round trip:
+   `Core.ReferenceEnvironment` suite rather than one stage of the round trip:
    - **`identity-local`** — a node that is not online obtains its certificate
      by ACME from **step-ca** (Smallstep, Apache-2.0), which the System Tests run
      on the machine, and presents it on mutual TLS. No internet, repeatable, on

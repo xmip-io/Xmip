@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-    The demo readiness check's extension part: the VS Code extension's VSIX,
+    The Extension check of Core.ReferenceEnvironment: the VS Code extension's VSIX,
     its language server, xmip-lsp, and the runtime library the server loads,
     xmip-core-operate's, built, and the server answering an initialize
     request and validating the Reference Environment through that library
@@ -30,7 +30,7 @@
 #>
 
 
-function Test-XmipDemoExtension {
+function Test-XmipExtensionPart {
     <#
         .SYNOPSIS
             Builds the VS Code extension, its language server and the runtime
@@ -39,7 +39,7 @@ function Test-XmipDemoExtension {
             returns what it found in words, or throws why not.
 
         .PARAMETER Run
-            The run, from New-XmipDemoState. Nothing of this part outlives
+            The run, from New-XmipReferenceCheckState. Nothing of this part outlives
             it, so nothing is launched into it.
     #>
     [CmdletBinding()]
@@ -56,7 +56,7 @@ function Test-XmipDemoExtension {
     }
 
     $layout = Get-XmipSystemTestLayout
-    [string] $server = Build-XmipDemoServer
+    [string] $server = Build-XmipLanguageServer
     [string] $library = Build-XmipRuntimeLibrary -Root $layout.Root -Fresh
 
     if (-not (Test-Path -LiteralPath $library -PathType Leaf)) {
@@ -74,7 +74,7 @@ function Test-XmipDemoExtension {
 }
 
 
-function Build-XmipDemoServer {
+function Build-XmipLanguageServer {
     <#
         .SYNOPSIS
             Builds xmip-lsp and returns the executable cargo wrote; throws

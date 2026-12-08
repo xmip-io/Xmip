@@ -41,7 +41,7 @@ function Get-XmipTestChoice {
 
     # The suite as Start-XmipTest reads it, qualified or bare (ADR-0059,
     # amendment 2026-09-20), and its tests by what kind of suite it is;
-    # omitted or unknown, -Suite is the System Tests.
+    # omitted or unknown, -Suite is the Reference Environment's.
     $chosen = if ($Suite -ne '') {
         Get-XmipNamedTestSuite -Name $Suite -Known @(Get-XmipTestSuite) | Select-Object -First 1
     }
@@ -54,7 +54,7 @@ function Get-XmipTestChoice {
                 ForEach-Object { $_.Name -replace '\.Test\.ps1$', '' }
         }
         'internal' { Get-XmipInternalTest -RepositoryRoot $root }
-        'roll' { @($script:XmipScenarioOfTest.Keys) }
+        'roll' { @($script:XmipScenarioOfTest.Keys) + @($script:XmipReferenceCheck) }
         default { @() }
     }
 

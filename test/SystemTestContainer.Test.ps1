@@ -2,7 +2,7 @@
 #requires -Version 7.7.0
 
 <#
-    The System Tests, the Systems Tests and the demo in containers,
+    The Reference Environment rolled and checked in containers,
     Start-XmipTest -Container (ADR-0015 and ADR-0028, amendments 2026-11-25):
     the container tool each host has, what a container is made from, and the
     containers a run makes and takes away, over a container tool held in
@@ -293,7 +293,7 @@ Describe 'The containers a run makes and takes away' {
             [scriptblock] $listed = {
                 param([int] $Id, [string] $Kind, [string] $State, [string] $RunsAs)
                 [hashtable] $row = @{
-                    Suite = 'Core.System'; Kind = $Kind; State = $State; Id = $Id
+                    Suite = 'Core.ReferenceEnvironment'; Kind = $Kind; State = $State; Id = $Id
                 }
                 New-XmipTestStatus @row -Property @{
                     RunsAs = $RunsAs; Cluster = $script:Expected.Cluster

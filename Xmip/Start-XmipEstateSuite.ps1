@@ -19,14 +19,14 @@
 function Start-XmipEstateSuite {
     <#
         .SYNOPSIS
-            Starts the estate's Pester suite under test/ in a pwsh of its own,
+            Starts a provider's Pester suite, Xmip's under test/, in a pwsh of its own,
             detached, and returns the run at once — as a roll starts.
 
         .DESCRIPTION
             It ran in a thread job and waited for it until 2026-09-25, when
             the owner's console was held for ten minutes by a run he could
             neither watch nor stop. Now it is a roll's shape: Start starts,
-            Get-XmipTestStatus observes, Get-XmipTestResult -Suite Core.Estate
+            Get-XmipTestStatus observes, Get-XmipTestResult -Suite Core.Core
             reads what failed, Stop-XmipTest stops (the owner, 2026-09-12:
             nothing starts itself).
 
@@ -47,8 +47,16 @@ function Start-XmipEstateSuite {
             Invoke-Pester in Test-XmipDotnetModule and waits, because a gate
             needs its verdict before it lands anything.
 
+        .PARAMETER Suite
+            The provider's Pester suite, <Provider>.Core: Core.Core where none
+            is named.
+
+        .PARAMETER Folder
+            Where the suite's files are, relative to the estate root: test for
+            Xmip's, test/<provider> for another provider's (Get-XmipTestProvider).
+
         .PARAMETER Path
-            The directory of tests. Defaults to test/ under the repository.
+            The directory of tests, over the suite's own folder.
 
         .PARAMETER Test
             The test files to run, by name without the suffix: Rust.Style runs
@@ -58,6 +66,12 @@ function Start-XmipEstateSuite {
     [CmdletBinding()]
     [OutputType('Xmip.TestStatus')]
     param(
+        [Parameter()]
+        [string] $Suite = $script:XmipCoreSuite,
+
+        [Parameter()]
+        [string] $Folder = 'test',
+
         [Parameter()]
         [string] $Path,
 
@@ -69,7 +83,8 @@ function Start-XmipEstateSuite {
     $layout = Get-XmipSystemTestLayout
 
     if ([string]::IsNullOrWhiteSpace($Path)) {
-        $Path = Join-Path -Path $layout.Root -ChildPath 'test'
+        [string] $own = if ([string]::IsNullOrWhiteSpace($Folder)) { 'test' } else { $Folder }
+        $Path = Join-Path -Path $layout.Root -ChildPath $own
     }
 
     # Refused here, before anything starts, as a pattern matching nothing is
@@ -88,13 +103,13 @@ function Start-XmipEstateSuite {
     [string] $area = $layout.Estate
     New-Item -ItemType Directory -Path $area -Force | Out-Null
     Remove-XmipRunFinished -Run @(
-        Get-XmipEstateRun -Path $area | Where-Object Suite -EQ $script:XmipEstateSuite
+        Get-XmipEstateRun -Path $area | Where-Object Suite -EQ $Suite
     )
 
     [string] $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
     [hashtable] $run = @{
         Record = Join-Path -Path $area -ChildPath "estate-$stamp.toml"
-        Suite  = $script:XmipEstateSuite
+        Suite  = $Suite
         Path   = (Resolve-Path -LiteralPath $Path).ProviderPath
         Test   = $named
         Log    = Join-Path -Path $area -ChildPath "estate-$stamp.log"
@@ -298,7 +313,7 @@ function Remove-XmipRunFinished {
             read. A run still running is left alone.
 
         .PARAMETER Run
-            The runs of one suite, from Get-XmipEstateRun or Get-XmipDemoRun.
+            The runs of one suite, from Get-XmipEstateRun or Get-XmipCheckRun.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]

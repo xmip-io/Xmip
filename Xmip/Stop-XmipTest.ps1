@@ -33,7 +33,7 @@ function Stop-XmipTest {
             rolls once on a computer, so no typed cluster name picks a run
             (ADR-0028, amendment 2026-11-28).
 
-            A run of Core.Estate, the estate's Pester suite, or of
+            A run of Core.Core, the estate's Pester suite, or of
             Core.Internal, is one pwsh of its own: stopping it ends that pwsh
             and whatever it started, and takes its record; its log is kept.
             One that has already ended is listed by Get-XmipTestStatus with
@@ -43,13 +43,15 @@ function Stop-XmipTest {
             it — and picked by its cluster, suite and tests as the roll it
             would have become; one whose build FAILED has ended, and is
             REFUSED by -Id as an ended estate run is.
-            A run of Core.Demo, the demo readiness check, is one pwsh too:
-            what it started — its roll, its web host and its desktop app — is
-            stopped first and said in words, the desktop app's gui.toml given
-            back as the build deploys it, and then its pwsh and what that
-            pwsh still runs. One that ended without a verdict, its pwsh
-            killed before its stop part ran, is not refused by -Id: what its
-            record says it started is stopped, and its record taken.
+            A run of the checks over a roll, Core.ReferenceEnvironment's
+            Coverage, Web, Desktop and Extension, is one pwsh too: what it
+            started — its web host and its desktop app — is stopped first and
+            said in words, the desktop app's gui.toml given back as the build
+            deploys it, and then its pwsh and what that pwsh still runs; the
+            roll it follows is stopped as a roll. One that ended without a
+            verdict, its pwsh killed before its Stop part ran, is not refused
+            by -Id: what its record says it started is stopped, and its
+            record taken.
 
             A run is one process, so a test is stopped by stopping the run
             that drives it. A run that also drives a test not named is
@@ -73,7 +75,7 @@ function Stop-XmipTest {
 
         .PARAMETER Suite
             The runs to stop by the suite each runs, as Start-XmipTest -Suite
-            names it, wildcards allowed: -Suite Core.Estate stops the estate's
+            names it, wildcards allowed: -Suite Core.Core stops the estate's
             Pester run. A pattern no running suite matches is REFUSED, naming
             what is running.
 
@@ -86,16 +88,16 @@ function Stop-XmipTest {
             Stop-XmipTest
 
         .EXAMPLE
-            Stop-XmipTest -ComputerName build1 -Suite Core.Estate
+            Stop-XmipTest -ComputerName build1 -Suite Core.Core
 
         .EXAMPLE
-            Stop-XmipTest -Suite Core.Estate
+            Stop-XmipTest -Suite Core.Core
 
         .EXAMPLE
             Stop-XmipTest -Test RoundTrip
 
         .EXAMPLE
-            Stop-XmipTest -Suite Core.System
+            Stop-XmipTest -Suite Core.ReferenceEnvironment
 
         .EXAMPLE
             Get-XmipTestStatus | Where-Object -Property Stress -EQ -Value brutal |
@@ -158,8 +160,6 @@ function Stop-XmipTest {
     begin {
         $ErrorActionPreference = 'Stop'
         [System.Collections.Generic.List[int]] $targets = @()
-        # The clusters whose roll a demo run stopped in this call, with it.
-        [System.Collections.Generic.List[string]] $cleared = @()
         [hashtable] $far = @{} # The ids of piped runs on a test computer, by computer.
     }
 
@@ -229,13 +229,14 @@ function Stop-XmipTest {
 
             # The estate's Pester run is one pwsh and what it started, and so
             # are a run of the internal tests, a roll still building — cargo
-            # beneath it — and a demo run; none has nodes or a cluster
-            # process (Stop-XmipDetachedRun).
-            [bool] $detached = $roll.Kind -in 'pester', 'internal', 'build', 'demo'
+            # beneath it — and a run of the checks over a roll; none has nodes
+            # or a cluster process (Stop-XmipDetachedRun).
+            [bool] $detached = $roll.Kind -in 'pester', 'internal', 'build', 'check'
 
-            # A demo run that ended without a verdict never ran its stop part:
-            # what it started may still run, and is stopped as if it ran.
-            [bool] $left = $roll.Kind -eq 'demo' -and "$($roll.Fault)" -ne ''
+            # A run of the checks that ended without a verdict never ran its
+            # Stop part: what it started may still run, and is stopped as if
+            # it ran.
+            [bool] $left = $roll.Kind -eq 'check' -and "$($roll.Fault)" -ne ''
 
             # A roll that ended is listed from its record, and its pid may
             # since be another process's.
@@ -248,15 +249,6 @@ function Stop-XmipTest {
                 continue
             }
 
-            # A roll a demo run stopped in this call, with it, has ended by its
-            # turn here; any other run that has ended is refused below.
-            [bool] $gone = $null -eq (Get-Process -Id $number -ErrorAction SilentlyContinue)
-
-            if ($gone -and $roll.Kind -in 'roll', 'build' -and "$($roll.Cluster)" -in $cleared) {
-                Write-Verbose "run $number of $($roll.Cluster) was stopped with its demo run"
-                continue
-            }
-
             # A run in containers takes them away with it, a roll and a build
             # that made them before it started its roll alike (ADR-0028,
             # amendment 2026-11-25).
@@ -265,11 +257,11 @@ function Stop-XmipTest {
 
             if ($detached) {
                 if ($PSCmdlet.ShouldProcess("the $($roll.Suite) run $number", 'Stop')) {
-                    # What a demo run started first — its roll, web host and
-                    # desktop app — then its pwsh, which can start no more;
-                    # of one whose pwsh is gone, its record.
-                    if ($roll.Kind -eq 'demo') {
-                        $cleared.Add((Stop-XmipDemoRun -Run $roll))
+                    # What a run of the checks started first — its web host
+                    # and desktop app — then its pwsh, which can start no
+                    # more; of one whose pwsh is gone, its record.
+                    if ($roll.Kind -eq 'check') {
+                        Stop-XmipCheckRun -Run $roll
                     }
 
                     if ($left) {

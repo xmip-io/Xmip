@@ -33,7 +33,7 @@ BeforeAll {
 
     # A row as a computer's Get-XmipTestStatus answers it, crossed.
     $script:FarRow = [pscustomobject]@{
-        Suite = 'Core.Estate'; Kind = 'pester'; State = 'running'; Id = 42
+        Suite = 'Core.Core'; Kind = 'pester'; State = 'running'; Id = 42
         Tests = @('Toml'); Log = '/far/estate.log'; ComputerName = $null
     }
 
@@ -411,7 +411,8 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
 
     It 'says in its help which suites run there and which are started by name alone' {
         # 2026-11-24: the help said the first two suites it listed ran there,
-        # Core.System among them, and named Core.Demo alone as started by name.
+        # the roll among them, and named another suite alone as started by
+        # name. Core.Internal is the one started by name since 2026-12-08.
         [string] $help = (Get-Help -Name Start-XmipTest -Full | Out-String) -replace '\s+', ' '
         $table = InModuleScope Xmip {
             [pscustomobject]@{
@@ -423,24 +424,32 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
         }
         [scriptblock] $listed = {
             param([string[]] $Name)
+
+            if ($Name.Count -eq 1) {
+                return $Name[0]
+            }
+
             (@($Name | Select-Object -SkipLast 1) -join ', ') + " and $($Name[-1])"
         }
 
+        # Every provider's <Provider>.Internal alone is started by name
+        # (the owner, 2026-12-08), and the help says the pattern.
+        @($table.Alone | Where-Object { $_ -notlike '*.Internal' }) | Should -BeNullOrEmpty
         $help | Should -Match ([regex]::Escape(
                 "$(& $listed $table.There) run on a Linux or macOS test computer by -ComputerName"))
         $help | Should -Match ([regex]::Escape(
-                "started by their name alone, $(& $listed $table.Alone);"))
+                'every suite but the <Provider>.Internal ones, each started by its name alone;'))
     }
 
     It 'refuses what does not run there before anything is sent' {
         Mock Send-XmipTestComputerEstate -ModuleName Xmip { }
 
-        { Start-XmipTest -Suite Core.System -ComputerName build1 -ErrorAction Stop } |
-            Should -Throw -ExpectedMessage ('*REFUSED. -ComputerName belong to Core.Estate and ' +
-                'Core.Internal, not Core.System.*')
-        { Start-XmipTest -Suite Core.Estate -Path . -ComputerName build1 -ErrorAction Stop } |
+        { Start-XmipTest -Suite Core.ReferenceEnvironment -ComputerName build1 -ErrorAction Stop } |
+            Should -Throw -ExpectedMessage ('*REFUSED. -ComputerName belong to Core.Core and ' +
+                'Core.Internal, not Core.ReferenceEnvironment.*')
+        { Start-XmipTest -Suite Core.Core -Path . -ComputerName build1 -ErrorAction Stop } |
             Should -Throw -ExpectedMessage '*REFUSED. -Path names a folder of this computer*'
-        { Start-XmipTest -Suite Core.Estate -Test Nope* -ComputerName build1 -ErrorAction Stop } |
+        { Start-XmipTest -Suite Core.Core -Test Nope* -ComputerName build1 -ErrorAction Stop } |
             Should -Throw -ExpectedMessage '*REFUSED. No test matches Nope*'
         Should -Invoke Send-XmipTestComputerEstate -ModuleName Xmip -Times 0
     }
@@ -450,8 +459,8 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
         Mock Send-XmipTestComputerEstate -ModuleName Xmip { }
         Mock Invoke-XmipTestComputer -ModuleName Xmip { }
 
-        Start-XmipTest -Suite Core.Estate -ComputerName build1 -WhatIf
-        Stop-XmipTest -ComputerName build1 -Suite Core.Estate -WhatIf
+        Start-XmipTest -Suite Core.Core -ComputerName build1 -WhatIf
+        Stop-XmipTest -ComputerName build1 -Suite Core.Core -WhatIf
 
         Should -Invoke Send-XmipTestComputerEstate -ModuleName Xmip -Times 0
         Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 0
@@ -462,14 +471,14 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
         Mock Send-XmipTestComputerEstate -ModuleName Xmip { }
         Mock Invoke-XmipTestComputer -ModuleName Xmip { $script:FarRow }
 
-        $run = Start-XmipTest -Suite Core.Estate -Test Toml -ComputerName build1 6>$null
+        $run = Start-XmipTest -Suite Core.Core -Test Toml -ComputerName build1 6>$null
 
         $run.PSObject.TypeNames[0] | Should -Be 'Xmip.TestStatus'
         $run.ComputerName | Should -Be 'build1'
         $run.Id | Should -Be 42
         Should -Invoke Send-XmipTestComputerEstate -ModuleName Xmip -Times 1 -Exactly
         Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 1 -Exactly -ParameterFilter {
-            $Command -eq 'Start-XmipTest' -and $Start -and $Parameter.Suite -eq 'Core.Estate' -and
+            $Command -eq 'Start-XmipTest' -and $Start -and $Parameter.Suite -eq 'Core.Core' -and
                 "$($Parameter.Test)" -eq 'Toml' -and -not $Parameter.ContainsKey('ComputerName')
         }
     }
@@ -490,9 +499,9 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
             $Command -eq 'Get-XmipTestStatus' -and $AllowAbsent -and $Parameter.Count -eq 0
         }
 
-        Stop-XmipTest -ComputerName build1 -Suite Core.Estate -Confirm:$false
+        Stop-XmipTest -ComputerName build1 -Suite Core.Core -Confirm:$false
         Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 1 -ParameterFilter {
-            $Command -eq 'Stop-XmipTest' -and $Parameter.Suite -eq 'Core.Estate' -and
+            $Command -eq 'Stop-XmipTest' -and $Parameter.Suite -eq 'Core.Core' -and
                 $Parameter.Confirm -eq $false
         }
 
@@ -955,7 +964,7 @@ Describe 'Core.Internal is the internal tests of named modules' {
             $failed[0].Test | Should -Be 'module/one'
             $failed[0].Message | Should -BeLike 'module/one did not verify*'
             { Get-XmipEstateResult -Path $Area -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage '*No run of Core.Estate is recorded*'
+                Should -Throw -ExpectedMessage '*No run of Core.Core is recorded*'
         }
     }
 

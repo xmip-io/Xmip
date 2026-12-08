@@ -34,6 +34,9 @@ function Read-XmipTestSuiteDeclaration {
             module (ADR-0011 names it xmip-<provider>-powershell). Start-XmipTest
             hands it everything -Suite was given beside it, and hands it no
             -Test when the operator named none, which means the whole suite.
+            Core and Internal are every provider's by convention, its Pester
+            suite and its modules' own tests (Get-XmipTestProvider), so a
+            declaration naming either is REFUSED.
 
         .PARAMETER Path
             The declaration file.
@@ -107,5 +110,12 @@ function Assert-XmipTestSuiteDeclaration {
     if ($Said.provider -ieq 'core') {
         throw ("REFUSED. $Path declares the provider core, which is reserved for Xmip " +
             'itself (ADR-0011). Name the provider who publishes the suite.')
+    }
+
+    if ($Said.name -in 'Core', 'Internal') {
+        throw ("REFUSED. $Path declares $($Said.provider).$($Said.name), which every " +
+            "provider has by convention: $($Said.provider).Core its Pester suite, " +
+            "$($Said.provider).Internal its modules' own tests (ADR-0059, amendment " +
+            '2026-12-08). Name the suite otherwise.')
     }
 }

@@ -213,11 +213,13 @@ committed, land each changed module, dependencies first, and the root last.
 It never runs the System Tests. What each part runs, and every command, is
 in `README.md`, [*Build, test, land*](README.md#build-test-land).
 
-Run `Start-XmipTest -Suite Core.Estate` and a System Tests roll before
-landing anything non-trivial, and land when `Get-XmipTestStatus` says OK;
-the estate suite is the estate's memory of every past defect. It runs
-detached, so the prompt is yours meanwhile; `Get-XmipTestResult -Suite
-Core.Estate` says what failed. `Start-XmipTest -Suite Core.Internal -Test
+Run `Start-XmipTest -Suite Core.Core` and `Start-XmipTest` (its default,
+`Core.ReferenceEnvironment`, the Reference Environment rolled in full and
+checked) before landing anything non-trivial, and land when
+`Get-XmipTestStatus` says OK; Core.Core is the estate's memory of every
+past defect. It runs detached, so the prompt is yours meanwhile;
+`Get-XmipTestResult -Suite Core.Core` says what failed.
+`Start-XmipTest -Suite Core.Internal -Test
 <module>` verifies the modules named as a landing verifies each, without
 landing anything. Either runs on a Linux or macOS computer beside this one
 with `-ComputerName <name>`, as the same section of `README.md` says.
@@ -356,8 +358,9 @@ building or running Xmip on this machine — a target choice, a local node
 configuration, what a test run writes: `system-test/` for the rolls,
 `estate/` for the estate's Pester runs and the runs of the internal tests
 of named modules, `test-computer/` for the computers a suite runs on by
-`-ComputerName` and what was sent to each, `demo/` for the demo readiness
-check's runs (ADR-0028, amendment 2026-11-10), `web/` for what a web monitor
+`-ComputerName` and what was sent to each, `check/` for the runs of the
+checks over a Reference Environment roll (ADR-0028, amendment 2026-12-08),
+`web/` for what a web monitor
 `Start-XmipOperationWeb` started wrote to its console, `operator/` for the
 operator module the estate's tooling builds once per change (ADR-0052), and
 `audit/` for the audit records of everything the estate's tooling starts

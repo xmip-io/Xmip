@@ -923,13 +923,13 @@ Messages out, per stage and per pair, into the snapshot the operator boundary
 reads. Until it runs, a throughput card shows a dash.
 
 *Amended since: the repository is `xmip-core-test-system-test`, mounted at
-`test/core/system-test` (amendments 2026-09-23 and 2026-11-23). It runs as
-two suites over the Reference Environment: the System Tests, `Core.System`,
-test the internals with every node a process on one computer, and the
-Systems Tests, `Core.Systems`, test how nodes interact on an environment's
-machines; `-Process`, `-VirtualMachine` and `-Container` say where they and
-the demo run (amendments 2026-11-23, 2026-11-25 and 2026-11-26). A verdict
-is a mood (ADR-0041).*
+`test/core/system-test` (amendments 2026-09-23 and 2026-11-23). One suite,
+`Core.ReferenceEnvironment`, runs the Reference Environment in full, every
+node, Location, Send Port and transport, with checks of its coverage and of
+every surface over the roll; `-Process`, `-VirtualMachine` and `-Container`
+say where it rolls, a process on one computer or the environment's machines
+(amendments 2026-11-25, 2026-11-26 and 2026-12-08). A verdict is a mood
+(ADR-0041).*
 
 → [The Xmip System Tests and Systems Tests, in full](ADR-0028-the-xmip-system-test.md)
 
@@ -1040,9 +1040,10 @@ known, the surface offers that set and takes nothing else.**
 ### What a test suite is called, who may add one, what it means to run one without naming tests, and how a filter selects among them
 
 **A test suite is named `<Provider>.<Name>`, the same rule that names every
-module (ADR-0011): `Core.System` is the name, and it is what the estate
-prints, records and documents. `core` is Xmip itself, so a bare `System`
-is accepted as its shorthand and canonicalized; a third party names itself
+module (ADR-0011): `Core.ReferenceEnvironment` is the name, and it is what
+the estate prints, records and documents. `core` is Xmip itself, so a bare
+`ReferenceEnvironment` is accepted as its shorthand and canonicalized, and
+a bare `Core` is `Core.Core`; a third party names itself
 and adds a suite by declaring it rather than by editing Xmip. Naming no test
 runs the whole suite, for every suite and every provider.**
 
@@ -1230,7 +1231,8 @@ You have a word. This gives you the decision that governs it.
 | consolidation | [One error declaration](ADR-0037-one-error-declaration.md) |
 | contract languages | [A contract holds well-formedness always and conformance when named](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md) |
 | copied files | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
-| Core.Internal, test computer | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
+| Core.Core, Core.Internal, test computer | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
+| Core.ReferenceEnvironment, the checks over a roll, Coverage | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | Dead Message | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
 | Dead Message Queue | [The Journey model](ADR-0013-journey-model.md) |
 | decision | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
@@ -1239,7 +1241,6 @@ You have a word. This gives you the decision that governs it.
 | Deduplication, duplicates | [The Journey model](ADR-0013-journey-model.md) |
 | Delay-load, eager and delayed Modules | [When a Module loads](ADR-0025-when-a-module-loads.md) |
 | Delegation, constrained and unconstrained | [Identity classes and runtime isolation](ADR-0022-identity-classes-and-runtime-isolation.md) |
-| demo readiness check, Core.Demo | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | dependency injection | [Every dependency is a trait, handed in](ADR-0068-every-dependency-is-a-trait-handed-in.md) |
 | designer | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
 | Development node | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |

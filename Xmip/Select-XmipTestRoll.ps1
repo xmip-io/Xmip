@@ -26,7 +26,8 @@ function Get-XmipTestOfRoll {
         .DESCRIPTION
             What the run was started with, or, for a run started without
             -Test, every test of its suite — which is what it drives. A suite
-            whose tests this cannot list, which is any but the System Tests,
+            whose tests this cannot list, which is any but the Reference
+            Environment's roll,
             drives nothing that can be named here.
 
         .PARAMETER Roll
@@ -45,7 +46,7 @@ function Get-XmipTestOfRoll {
         return $started
     }
 
-    if ("$($Roll.Suite)" -in $script:XmipSystemTestSuite, $script:XmipSystemsTestSuite) {
+    if ("$($Roll.Suite)" -eq $script:XmipReferenceEnvironmentSuite) {
         return [string[]] @($script:XmipScenarioOfTest.Keys)
     }
 
@@ -107,7 +108,7 @@ function Select-XmipTestRoll {
 
         .DESCRIPTION
             None given is every run. -Suite picks by the suite a run runs,
-            read as Start-XmipTest reads it, so Estate and Core.Estate are
+            read as Start-XmipTest reads it, so Core and Core.Core are
             one suite. -Test
             picks the runs that drive a matching test, and then refuses every
             one of them that also drives a test not named, since stopping it

@@ -17,11 +17,12 @@ order nobody retires entries from stops being an order.
 The owner, 2026-12-03: *we shall finish. But a demo has to work on the 18th
 of December. So let's say the 10th of December. So hold me back.*
 
-- **Demo-ready on 2026-12-10.** The demo runs what the Core.Demo readiness
-  check runs (ADR-0028, amendment 2026-11-10): a roll of the Reference
-  Environment, cluster CRE, as processes; the web operations tool; the
-  Desktop operations app over the same snapshot; and the VS Code extension
-  with its language server. Core.Demo gates every landing from 2026-12-04.
+- **Demo-ready on 2026-12-10.** The demo runs what
+  `Core.ReferenceEnvironment` runs (ADR-0028, amendment 2026-12-08): a roll
+  of the Reference Environment, cluster CRE, as processes, every node and
+  Location of it exercised; the web operations tool; the Desktop operations
+  app over the same snapshot; and the VS Code extension with its language
+  server. It gates every landing from 2026-12-04.
 - **Minor changes land now** (the owner, 2026-12-07: *The demo is on
   2026-12-18, not 2026-12-10. We can do minor changes for now.*); a new
   feature or a wide change gets a round after the demo, and is told so in

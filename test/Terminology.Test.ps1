@@ -51,15 +51,17 @@ BeforeAll {
 
     # A retired name across every file the estate and its submodules track:
     # the files naming it, and those that still use it once each record
-    # $Kept matches is taken out, rustdoc, READMEs and fixtures alike.
+    # $Kept matches is taken out, rustdoc, READMEs and fixtures alike. A
+    # file $KeptFile names is a record whole and is not searched.
     function Find-RetiredName {
-        param([string] $Pattern, [string[]] $Kept)
+        param([string] $Pattern, [string[]] $Kept, [string[]] $KeptFile = @())
 
         [string[]] $named = @(
             git -C $script:Root grep --recurse-submodules -I -l -i -E $Pattern |
                 Where-Object { $_ -ne 'test/Terminology.Test.ps1' }
         )
-        [string[]] $uses = foreach ($file in $named) {
+        [string[]] $searched = @($named | Where-Object { $_ -notin $KeptFile })
+        [string[]] $uses = foreach ($file in $searched) {
             [string] $text = Get-Content -Raw -LiteralPath (Join-Path $script:Root $file)
 
             foreach ($record in $Kept) {
@@ -144,6 +146,27 @@ Describe 'Terminology: the Reference Environment' {
         $terminology | Should -Match '(?m)^\| \*\*Reference Environment\*\* \|'
         $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
         $found.Uses | Should -BeNullOrEmpty -Because 'the estate says the Reference Environment'
+    }
+}
+
+Describe 'Terminology: the suites Xmip runs' {
+    It 'keeps the suite names retired on 2026-12-08 out of all but the records of them' {
+        # The owner, 2026-12-08, folded the suites that rolled the Reference
+        # Environment into one: *And then Core.Core, Core.Internal* and *If we
+        # agree, let's go*. Pre-GA no alias is kept: ADR-0028 and ADR-0059, whose
+        # amendments record the suites before and after, and the
+        # terminology row are the only places the old names stand.
+        [string[]] $records = @(
+            'doc/decision/ADR-0028-the-xmip-system-test.md'
+            'doc/decision/ADR-0059-a-test-suite-carries-its-provider.md'
+        )
+        [string[]] $kept = @('(?m)^\| \*\*Core\.System, Core\.Systems, Core\.Estate.*$')
+        [string] $retired = 'Core\.(Demo|Estate|System|Systems)([^A-Za-z]|$)'
+        $found = Find-RetiredName -Pattern $retired -Kept $kept -KeptFile $records
+
+        $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should -BeNullOrEmpty -Because (
+            'the estate says Core.ReferenceEnvironment, Core.Core and Core.Internal')
     }
 }
 
