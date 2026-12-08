@@ -67,7 +67,7 @@ Describe 'Reading a TOML node, whichever shape PSToml returned' -ForEach @(
         }
 
         $suite.Provider | Should -Be 'example'
-        $suite.Name | Should -Be 'example.Core.Nightly'
+        $suite.Name | Should -Be 'example.Xmip.Nightly'
         $suite.Command | Should -Be 'run.ps1'
     }
 
