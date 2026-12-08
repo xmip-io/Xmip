@@ -352,7 +352,7 @@ Reports present the information Xmip already holds.
 
 89
 00:07:36,783 --> 00:07:44,120
-The Audit Report shows what every Xmip program recorded, and the Dead Messages Report shows the messages no Subscription matched.
+The Audit Report shows what every Xmip program recorded, and the Dead Message Queue (DMQ) Report shows the messages no Subscription matched.
 
 90
 00:07:44,120 --> 00:07:48,608

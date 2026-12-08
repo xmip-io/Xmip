@@ -249,7 +249,7 @@ and quicker*; and, the list below put to him, *Agreed, go ahead.*
 | Report | Kind | Available today |
 | --- | --- | --- |
 | Audit | Report | Yes: `xmip_audit_read_v1` |
-| Dead Messages | Report | Yes: `xmip_dead_messages_v1` |
+| Dead Message Queue (DMQ) | Report | Yes: `xmip_dead_messages_v1` |
 | Throughput and latency | Report | Not yet: the nodes measure it |
 | Capacity | Report | Not yet |
 | Expiring certificates and secrets | Report | Not yet |
@@ -486,7 +486,7 @@ else?*; to the list put to him, *Go ahead.* A Report answers what an
 operator or an auditor asks, never a second copy of a view. Eleven, where
 there were sixteen and the Dependency Quest decided beside them:
 
-- **Reports of data that already exists:** Audit; Dead Messages;
+- **Reports of data that already exists:** Audit; Dead Message Queue (DMQ);
   *Throughput and latency*, each integration's deliveries and the time from
   a document's drop to its arrival, and each send's steps, as the nodes
   measured them — what *Performance* was named for, a Report since the data
@@ -511,3 +511,23 @@ Who decided what. The owner's: *Compile Time* dropped, and the list as put
 to him. The assistant's, for the owner to change: the names *Throughput and
 latency*, *Capacity* and *Resilience*, each one's covers sentence, and the
 order.
+
+## Amendment, 2026-12-08: the Dead Message Queue (DMQ) Report
+
+The owner, 2026-12-08: *I like the header text DMQ, for a novice, under
+reports it is not obvious that it is the same, Dead Message. Maybe under
+Reports it should state Dead Message Queue (DMQ)*. The GUI's bar shows the
+Dead Message Queue view as DMQ, its whole name the tooltip (the owner,
+2026-12-05; `doc/terminology.md`, *Dead Message Queue*); the Report that
+opens that view was named *Dead Messages*, and nothing said the two were
+one.
+
+The Report is named **Dead Message Queue (DMQ)**: the whole name, then the
+abbreviation the bar shows. It is the name in `Reports::standard()`, so the
+command line's `xmip report`, PowerShell's `Get-XmipReport` and the Reports
+view on the web, the desktop and the phone list it so, and a Report is
+chosen by it; what it covers and the view it opens are unchanged. The
+deck's Reports scene says it too, DMQ spoken as D-M-Q.
+
+Who decided what. The owner's: the name. The assistant's, for the owner to
+change: nothing else.

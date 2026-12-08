@@ -3644,3 +3644,31 @@ worker's, for the owner to strike.
 Open problem 418 says *the combined lane* since. Tested as the amendment of
 2026-12-05 was, in observe, the ABI's drift tests and the shared pages,
 under the new names.
+
+## Amendment, 2026-12-08: the Topology says neither when nor the cluster's name
+
+**Provenance.** The owner, 2026-12-08: *I want '0s ago' and CRE gone from
+Topology. The 0s ago says nothing more than the status bar*. Above the
+canvas the Topology said how long ago its topology was observed, and its
+trail began at the cluster's name; the status bar at the window's foot says
+the cluster in view and where the view's records come from (amendment
+2026-11-25), so neither said anything more.
+
+- **No time above the canvas.** The line with *0s ago* is gone, its rule in
+  `xmip.css` with it; the status bar says where the view's records come
+  from, as on every other view.
+- **No trail at the top, and no cluster's name in it.** Opened at its top
+  the view has no way back up, so it draws no trail. Drilled, the first
+  step reads *Topology*, the view's own name, a link to the top with its
+  tooltip; then each step beneath the top, the one opened last. The one
+  top-level thing there is, the cluster, is the top itself and never a
+  step; where there are more than one, each is a step of its own after
+  *Topology*, which takes the trail's *Infrastructure* step's place.
+
+One page, so the web and the desktop alike, the phone's too.
+`ClusterTopologyTest` holds it: the top with no time and no trail, a drill
+whose trail reads *Topology*, then the node and the stage.
+
+Who decided what. The owner's: the time and the cluster's name gone. The
+assistant's, for the owner to change: *Topology* as the first step, the
+trail's *Infrastructure* step folded into it.

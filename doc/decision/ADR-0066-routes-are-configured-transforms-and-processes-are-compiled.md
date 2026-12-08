@@ -1668,3 +1668,72 @@ The wording below is the worker's, for the owner to strike.
 - **In the Reference Environment** *Order approval* runs on WP1 alone, the
   node its module is installed on (ADR-0028, amendments 2026-11-24 and
   2026-12-08).
+
+## Amendment, 2026-12-08: an Instance is headed by its kind, its Definition and its identifier
+
+**Provenance.** The owner, 2026-12-08, of the Instances view: *The
+instances views need more. What instance*, then *They have to have more
+than a guid as header, more like Receive, Send (location) and then guid*.
+Each Instance was headed by its bare identifier, the Journey of the Message
+that started it, and nothing in the heading said what it was a run of.
+
+- **One heading on every surface.** An Instance is headed by its kind, the
+  name of the Definition it runs, then its identifier after a middle dot:
+  `Work Process Order in parts · 0198…`. Beside it, as its tooltip, what
+  each part is: the kind, the Definition by its configured name, and the
+  identifier, the Journey of the Message that started it. Said once, in the
+  runtime: `operate::surface::instance_heading` (`InstanceHeading`,
+  `InstanceKind`), which `xmip instances` asks Rust to Rust.
+- **Across the ABI.** `xmip_operate.h` section 29 carries each Instance's
+  `heading` and `heading_title`, the runtime's words, from the Ledger and
+  from a read publication alike, so .NET composes none:
+  `WorkProcessInstanceRecord.Heading` and `HeadingTitle`.
+- **Each surface.** `xmip instances` heads each row so and writes the
+  tooltip's words in parentheses beneath the heading of the one opened, and
+  `--json` carries both members; `Get-XmipInstance`'s table shows the
+  heading, its opened list the heading and its title; the Instances view on
+  the web, the desktop and the phone heads each row's link, the one opened
+  and its crumb so, each with the tooltip.
+- **Kinds.** A Work Process's Instances are the ones kept today, so its
+  kind is the one built. A Receive Location's and a Send Location's
+  Instances, which the owner names, take the same heading when the runtime
+  keeps them (open problem 445), their kind added to `InstanceKind`.
+
+Who decided what. The owner's: the kind and the name before the
+identifier. The assistant's, for the owner to change: the middle dot, the
+tooltip's words, and the identifier written whole.
+
+## Amendment, 2026-12-08: Instances open newest started first, and every column sorts them
+
+**Provenance.** The owner, 2026-12-08: *The instances, sorted by id does not
+help*. The Instances were listed newest written first within each Work
+Process, then by identifier, a Journey's; neither says which ran last.
+
+- **When it started, when it stopped.** An Instance keeps when the Message
+  that started it was handled, `started_unix_nanos`, in the Process Instance
+  form the Ledger keeps; the history may drop its Started entry, the time
+  stays. It stopped at the last Message it handled once completed, failed
+  or dismissed; running or waiting, it has not stopped. Its duration runs to
+  its stop, or to now. No table changes: the form is the one the node
+  writes anyway, at each turn.
+- **One order, said once.** `operate::surface::instance_query` orders the
+  Instances across every Work Process chosen: newest started first unless
+  asked; by `name` (kind, Definition), `state`, `started` or `duration`
+  when asked, a time or a duration greatest first, a word ascending; the
+  identifier only breaks a tie. `xmip_operate.h` section 28's list query
+  answers the order taken, so no surface composes one; section 29 carries
+  `started_unix_nanos`, `stopped_unix_nanos`, `duration_nanos` and
+  `duration`, said as every surface says it (`1m`).
+- **Each surface.** `xmip instances` lists one table, newest started first,
+  with `--sort` and `--order`, and the node, started and duration columns;
+  each Work Process's queue beneath it. `Get-XmipInstance` writes the
+  Instances in that order, with `-Sort` and `-Order`. The Instances view on
+  the web, the desktop and the phone shows one table whose name, state,
+  started and duration headings sort it by a click, a second click turning
+  the order, each heading with its tooltip.
+
+Who decided what. The owner's: newest started first, a click on a heading
+sorts, the identifier last. The assistant's, for the owner to change: the
+stop at the last Message handled, a word ascending and a time greatest
+first, one table across Work Processes with a node column, and
+`-Order ascending|descending` in PowerShell.

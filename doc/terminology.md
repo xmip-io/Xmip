@@ -190,7 +190,7 @@ enforced rather than advised — ADR-0021.
 | Term | Meaning |
 | --- | --- |
 | **Definition** | A named Xmip configuration object declared in TOML. It declares what may exist and how it is configured. A Definition describes what a node may handle; it does not process a message by itself. |
-| **Instance** | The runtime execution of a Definition, created when the runtime uses that Definition to handle a specific Message, Stream, action or execution scope. An Instance is auditable, and traceable and trackable according to policy. |
+| **Instance** | The runtime execution of a Definition, created when the runtime uses that Definition to handle a specific Message, Stream, action or execution scope. An Instance is auditable, and traceable and trackable according to policy. Every surface heads one by its kind, its Definition's name, then its identifier — *Work Process Order in parts · 0198…* — never by its identifier alone (the owner, 2026-12-08: *They have to have more than a guid as header*; ADR-0066, amendment 2026-12-08). |
 
 Definition means configured in TOML. Instance means running, or previously run.
 The pairing is mechanical and the names are formed the same way every time:
@@ -552,7 +552,12 @@ or fixed — in the Dead Message Queue view, `xmip dead-messages` and
 amendment 2026-10-01). On the GUI's bar the view is named DMQ, the whole
 name its tooltip, and everywhere else it is written out (the owner,
 2026-12-05: *in the GUI use DMQ for Dead Message Queue … Use tools we
-have, tooltips*).
+have, tooltips*). Its Report is named *Dead Message Queue (DMQ)* on every
+surface, the abbreviation beside the whole name, so a novice reads that the
+bar's DMQ and the Report are the same (the owner, 2026-12-08: *for a
+novice, under reports it is not obvious that it is the same … Maybe under
+Reports it should state Dead Message Queue (DMQ)*; ADR-0072, amendment
+2026-12-08).
 
 The expansion was written down for the first time on 2026-08-26. Every document
 in the repository used the abbreviation and none defined it, including this one,
