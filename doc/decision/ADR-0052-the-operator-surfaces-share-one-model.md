@@ -246,11 +246,11 @@ applied to the GUI as it stands.
    from the cluster to the leaf that explains the mood; a surface that
    stops short of the leaf has stopped short of its purpose.
    In the System Tests a roll is a cluster (ADR-0028), so a second cluster to
-   navigate to is a second roll with a name — the owner's example,
-   `Start-XmipTest -Suite System -Test RoundTrip -Nodes R1, P1, S1, O1
-   -OnlineNodes O1 -SuiteName SN2`. The owner withdrew the name the same
-   evening — *my naming was wrong here* — since `-Suite` is already
-   System Tests or Estate and the thing named is a cluster: the parameter is
+   navigate to is a second roll with a name — the owner's example, a
+   RoundTrip roll on nodes R1, P1, S1 and O1, O1 online, named by
+   `-SuiteName SN2`. The owner withdrew the name the same evening — *my
+   naming was wrong here* — since `-Suite` already names the suite and the
+   thing named is a cluster: the parameter is
    **`-Cluster SN2`**, true to ADR-0028. Landed the same night: a roll's
    scope root is `xmip:///<cluster>`, its nodes hang under it, it publishes
    to `<cluster>-snapshot.xmip` and keeps its own scratch, so two rolls are

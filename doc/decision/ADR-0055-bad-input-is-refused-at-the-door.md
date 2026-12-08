@@ -119,7 +119,7 @@ threw, not the value the operator typed or the value they should have
 typed. The estate already rules that outcomes are said in words.
 
 **Make everything mandatory.** It would refuse the empty case and it
-would also refuse the ordinary one: `Start-XmipTest -Suite Estate` needs
+would also refuse the ordinary one: `Start-XmipTest -Suite Core.Core` needs
 no cluster, and a mandatory parameter prompts, which is a question asked
 of a script that cannot answer.
 

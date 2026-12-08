@@ -24,7 +24,7 @@ BeforeAll {
 
         .DESCRIPTION
         One file of 944 lines until 2026-09-22 and a family now: the cmdlet,
-        the suite groups, the estate's suite, the System Tests' checks and the
+        the suite groups, the Pester suites, the checks over a roll and the
         roll it hands its work to. A test asking what the start does reads all
         of them, so it does not care which file a line moved to.
     #>
@@ -228,7 +228,7 @@ Describe 'Start, Get and Stop, and nothing else' {
             Should -Throw -ExpectedMessage $expected
     }
 
-    It 'runs the estate suite in a pwsh of its own, never in the module it tests' {
+    It 'runs Core.Core in a pwsh of its own, never in the module it tests' {
         # 2026-09-12: these files begin by removing Xmip and importing it
         # afresh. Run from inside the module, the suite tore down the module
         # that was running it. A thread job kept the runspace apart and held
@@ -2448,12 +2448,12 @@ Describe 'Stop-XmipTest picks runs by suite and test, and refuses what it cannot
     }
 }
 
-Describe 'A run of the estate suite is started, observed and stopped like a roll' {
+Describe 'A run of a Pester suite is started, observed and stopped like a roll' {
     <#
         The owner, 2026-09-25: Start-XmipTest held his console for ten
         minutes running the Pester suite. It runs in a pwsh of its own now
         and writes a record; these check the start without running the
-        estate's suite, over a directory of two tiny test files, and the
+        suite, over a directory of two tiny test files, and the
         record without a process at all.
     #>
     BeforeAll {

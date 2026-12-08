@@ -37,7 +37,7 @@ function Test-XmipPlatform {
     [string] $tests = Join-Path -Path $RepositoryRoot -ChildPath 'test'
     [string] $manifest = Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1'
 
-    # The estate suite's own Pester configuration — its *.Test.ps1 names
+    # Core.Core's own Pester configuration — its *.Test.ps1 names
     # among it — never a second one written here.
     [scriptblock] $run = {
         param([string] $Manifest, [string] $Path)

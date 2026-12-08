@@ -330,10 +330,12 @@ an integration test over time: every transport by every contract, round after
 round, with injected faults, at four stress levels, with a cluster's nodes as
 processes contending over real files and handing work receive to process to
 send, publishing the snapshots the monitors read: they test the internals,
-and the Systems Tests how nodes interact. A switch runs either from the
-same cluster file on the virtual machines an environment template set up
-first, or in Linux containers the run makes. The estate's suite holds a
-test for every defect that has reached an operator's console.
+and the Systems Tests how nodes interact, both one suite,
+`Core.ReferenceEnvironment`, the Reference Environment run in full. A
+switch runs it from the same cluster file on the virtual machines an
+environment template set up first, or in Linux containers the run makes.
+`Core.Core`, the Pester suite, holds a test for every defect that has
+reached an operator's console.
 
 The design record starts at:
 
