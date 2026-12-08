@@ -27,6 +27,8 @@ function Publish-XmipPin {
             seventh leaves six stale gitlinks, and a later run that lands
             nothing still has six to pin. Told "nothing landed", the pin would
             skip; asked "what is dirty", it does the right thing either way.
+            A pin is a staged gitlink, wherever its module is mounted
+            (Get-XmipStagedGitlink): the System Tests mount under test/.
 
             A gitlink moves only forward, to a commit that descends from the
             one pinned, but where -Rewind names its module, and only to a
@@ -99,7 +101,7 @@ function Publish-XmipPin {
     [string] $root = Resolve-XmipEstatePath -RepositoryRoot $RepositoryRoot -Module '.'
     [hashtable] $estate = Get-XmipPinCommit -At $root -Rewind $Rewind -Verified $Verified
     $estate.Message = $Message
-    [string[]] $staged = @(Submit-XmipRepositoryChange @estate)
+    [object[]] $staged = @(Submit-XmipRepositoryChange @estate)
 
     if ($staged.Count -eq 0) {
         # Committed is not pushed. On 2026-08-30 a rebase left the pin commit
@@ -122,7 +124,7 @@ function Publish-XmipPin {
         return
     }
 
-    $pins = @($staged | Where-Object { $_ -like 'module/*' })
+    $pins = @($staged | Where-Object { $_.Gitlink })
     $noun = if ($pins.Count -eq 1) { 'module' } else { 'modules' }
 
     # Three outcomes, because there are three. Reporting "Pinned 1 module" over a

@@ -140,7 +140,7 @@ function Submit-XmipModule {
             Verified = $Verified
             Rewind   = $Rewind
         }
-        [string[]] $staged = @(Submit-XmipRepositoryChange @commit)
+        [object[]] $staged = @(Submit-XmipRepositoryChange @commit)
 
         # A host whose own files are clean is dirty only through its nested
         # modules, which land on their own after it, and it is pinned to them
@@ -163,8 +163,8 @@ function Submit-XmipRepositoryChange {
     <#
         .SYNOPSIS
             Stages one repository's change, commits it on main and pushes
-            main; returns what was staged, and does nothing more when that is
-            nothing.
+            main; returns what was staged, each Path with whether it is a
+            Gitlink, and does nothing more when that is nothing.
 
         .DESCRIPTION
             The estate's one commit-and-push: a module when it lands, a
@@ -263,7 +263,11 @@ function Submit-XmipRepositoryChange {
     Assert-XmipStagedPin -At $At -Rewind $Rewind -Path $only
 
     [string[]] $asked = @('diff', '--cached', '--name-only', '--') + $only
-    [string[]] $staged = @(Invoke-XmipGit -At $At -Arguments $asked)
+    [string[]] $gitlink = @(Get-XmipStagedGitlink -At $At -Path $only | ForEach-Object { $_.Path })
+    [object[]] $staged = @(
+        Invoke-XmipGit -At $At -Arguments $asked |
+            ForEach-Object { [pscustomobject] @{ Path = $_; Gitlink = $gitlink -contains $_ } }
+    )
 
     if ($staged.Count -eq 0) {
         return
@@ -370,14 +374,15 @@ function Resolve-XmipCommitSubject {
             thing, not a generic count.
 
             "Pin N module" remains the fallback for a pin with no message at all,
-            which is how `Publish-XmipPin` is called outside a land.
+            which is how `Publish-XmipPin` is called outside a land; N counts
+            the staged gitlinks, wherever their modules are mounted.
     #>
     [CmdletBinding()]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [string[]] $Staged,
+        [object[]] $Staged,
 
         [Parameter()]
         [string] $Message
@@ -387,7 +392,7 @@ function Resolve-XmipCommitSubject {
         return $Message
     }
 
-    $pins = @($Staged | Where-Object { $_ -like 'module/*' })
+    $pins = @($Staged | Where-Object { $_.Gitlink })
     $noun = if ($pins.Count -eq 1) { 'module' } else { 'modules' }
 
     return "Pin $($pins.Count) $noun"

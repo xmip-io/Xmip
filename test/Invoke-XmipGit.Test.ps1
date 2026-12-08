@@ -131,7 +131,8 @@ Describe 'What git says of a repository, read once' {
             @(Submit-XmipRepositoryChange -At $At -Message 'Nothing' 6>$null).Count
         } $script:Clone
 
-        $landed[0] | Should -Be 'first.txt'
+        $landed[0].Path | Should -Be 'first.txt'
+        $landed[0].Gitlink | Should -BeFalse
         $landed[-1] | Should -Be 0
 
         & (Get-Module Xmip) {

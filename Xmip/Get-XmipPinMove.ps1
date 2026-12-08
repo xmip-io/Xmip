@@ -330,16 +330,11 @@ function Assert-XmipStagedPin {
         [string[]] $Path
     )
 
-    [string[]] $asked = @('diff', '--cached', '--raw', '--no-abbrev', '--') + $Path
     [string[]] $wrong = @(
-        foreach ($line in @(Invoke-XmipGit -At $At -Arguments $asked)) {
-            if ($line -notmatch $script:XmipStagedGitlink) {
-                continue
-            }
-
-            [string] $module = Resolve-XmipEstatePath -RepositoryRoot $At -Module $Matches['path']
-            [string] $pin = $Matches['pin'] -replace '^0+$', ''
-            [string] $to = $Matches['to']
+        foreach ($gitlink in @(Get-XmipStagedGitlink -At $At -Path $Path)) {
+            [string] $module = Resolve-XmipEstatePath -RepositoryRoot $At -Module $gitlink.Path
+            [string] $pin = $gitlink.Pin
+            [string] $to = $gitlink.To
             [hashtable] $moving = @{ At = $module; Pin = $pin; Commit = $to }
 
             if (-not (Test-XmipPinForward @moving) -and $Rewind -notcontains $module) {
@@ -354,5 +349,51 @@ function Assert-XmipStagedPin {
 
     if ($wrong.Count -gt 0) {
         throw ((@("REFUSED. Nothing of $At was committed:") + $wrong) -join "`n")
+    }
+}
+
+
+function Get-XmipStagedGitlink {
+    <#
+        .SYNOPSIS
+            Every gitlink a repository has staged, known by its mode wherever
+            its module is mounted: Path, from that repository; Pin, the
+            commit pinned, empty where none was; and To, the commit it moves
+            to.
+
+        .DESCRIPTION
+            The one reading of what a commit pins, for the check of each move
+            (Assert-XmipStagedPin) and for the count the landing says
+            (Submit-XmipRepositoryChange). Until 2026-12-08 the count took a
+            path under module/ for a pin, and e120873a, which pinned three
+            modules and test/core/system-test, said 3 modules pinned.
+
+        .PARAMETER At
+            The repository about to commit.
+
+        .PARAMETER Path
+            Only these gitlinks are read; every staged one when empty.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $At,
+
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [string[]] $Path
+    )
+
+    [string[]] $asked = @('diff', '--cached', '--raw', '--no-abbrev', '--') + $Path
+
+    foreach ($line in @(Invoke-XmipGit -At $At -Arguments $asked)) {
+        if ($line -match $script:XmipStagedGitlink) {
+            [pscustomobject] @{
+                Path = $Matches['path']
+                Pin  = $Matches['pin'] -replace '^0+$', ''
+                To   = $Matches['to']
+            }
+        }
     }
 }

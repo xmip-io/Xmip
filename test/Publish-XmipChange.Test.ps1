@@ -341,60 +341,97 @@ Describe 'Resolve-XmipCommitSubject' {
     # This reverses the 2026-08-29 rule, which used the message only when the
     # commit also touched a platform-repository file. That rule left a
     # module-only land — the common case — under a generic "Pin 1 module".
+    #
+    # What is staged comes as Submit-XmipRepositoryChange returns it: each
+    # Path, with whether it is a Gitlink.
+    BeforeAll {
+        <#
+            .SYNOPSIS
+            The subject Resolve-XmipCommitSubject gives -Message over -Path
+            staged, the paths -Gitlink names gitlinks.
+        #>
+        function Get-XmipTestSubject {
+            param(
+                [Parameter(Mandatory = $true)]
+                [string[]] $Path,
+
+                [Parameter()]
+                [string[]] $Gitlink = @(),
+
+                [Parameter()]
+                [string] $Message = ''
+            )
+
+            [object[]] $staged = @(
+                foreach ($each in $Path) {
+                    [pscustomobject] @{ Path = $each; Gitlink = $Gitlink -contains $each }
+                }
+            )
+
+            & (Get-Module -Name Xmip) {
+                param($Staged, $Message)
+                Resolve-XmipCommitSubject -Staged $Staged -Message $Message
+            } $staged $Message
+        }
+    }
 
     It 'keeps the message when the platform repository changed too' {
-        InModuleScope Xmip {
-            $staged = @(
+        [hashtable] $asked = @{
+            Path    = @(
                 '.gitmodules'
                 'doc/decision/ADR-0024-resource-claim-replaces-exclusiveness.md'
                 'module/platform/exclusiveness'
                 'test/Sync-XmipEstate.Test.ps1'
             )
-
-            Resolve-XmipCommitSubject -Staged $staged -Message 'Unmount exclusiveness' |
-                Should -Be 'Unmount exclusiveness'
+            Gitlink = @('module/platform/exclusiveness')
+            Message = 'Unmount exclusiveness'
         }
+
+        Get-XmipTestSubject @asked | Should -Be 'Unmount exclusiveness'
     }
 
     It 'keeps the message even when gitlinks are all there is' {
-        InModuleScope Xmip {
-            $staged = @('module/foundation/core', 'module/core/capability/route')
+        [string[]] $staged = @('module/foundation/core', 'module/core/capability/route')
 
-            Resolve-XmipCommitSubject -Staged $staged -Message 'Arrivals and departures' |
-                Should -Be 'Arrivals and departures' -Because 'the land carried a message'
-        }
+        Get-XmipTestSubject -Path $staged -Gitlink $staged -Message 'Arrivals and departures' |
+            Should -Be 'Arrivals and departures' -Because 'the land carried a message'
     }
 
     It 'keeps the message for a single-module land' {
-        InModuleScope Xmip {
-            $staged = @('module/foundation/core')
+        [string[]] $staged = @('module/foundation/core')
 
-            Resolve-XmipCommitSubject -Staged $staged -Message 'Record the departure' |
-                Should -Be 'Record the departure'
-        }
+        Get-XmipTestSubject -Path $staged -Gitlink $staged -Message 'Record the departure' |
+            Should -Be 'Record the departure'
     }
 
-    It 'uses the message when nothing under module/ is staged' {
-        InModuleScope Xmip {
-            Resolve-XmipCommitSubject -Staged @('src/lib.rs') -Message 'Record the departure' |
-                Should -Be 'Record the departure'
-        }
+    It 'uses the message when no gitlink is staged' {
+        Get-XmipTestSubject -Path @('src/lib.rs') -Message 'Record the departure' |
+            Should -Be 'Record the departure'
     }
 
     It 'falls back to the pin subject when there is no message' {
-        InModuleScope Xmip {
-            Resolve-XmipCommitSubject -Staged @('module/foundation/core') -Message '' |
-                Should -Be 'Pin 1 module'
-        }
+        [string[]] $staged = @('module/foundation/core')
+
+        Get-XmipTestSubject -Path $staged -Gitlink $staged | Should -Be 'Pin 1 module'
     }
 
     It 'names the count in the fallback when there is no message' {
-        InModuleScope Xmip {
-            $staged = @('module/foundation/core', 'module/core/capability/route')
+        [string[]] $staged = @('module/foundation/core', 'module/core/capability/route')
 
-            Resolve-XmipCommitSubject -Staged $staged -Message '' |
-                Should -Be 'Pin 2 modules'
-        }
+        Get-XmipTestSubject -Path $staged -Gitlink $staged | Should -Be 'Pin 2 modules'
+    }
+
+    It 'counts every gitlink staged, wherever its module is mounted' {
+        # e120873a, 2026-12-08: these four were pinned, and the count took a
+        # path under module/ for a pin and said three.
+        [string[]] $staged = @(
+            'module/core/library/codec'
+            'module/foundation/node'
+            'module/platform/runtime'
+            'test/core/system-test'
+        )
+
+        Get-XmipTestSubject -Path $staged -Gitlink $staged | Should -Be 'Pin 4 modules'
     }
 }
 

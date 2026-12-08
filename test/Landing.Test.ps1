@@ -16,6 +16,7 @@
       A declared module whose folder is missing is refused.
       A local main holding unpushed commits is never reset.
       A refusal after verification fails the run.
+      What it says it pinned is every gitlink it pinned.
 
     The estate: the root mounts module/a and module/c, and module/c mounts
     its technology t, as the estate's capabilities do. What verifies is
@@ -515,6 +516,82 @@ Describe '-Pin stages gitlinks and nothing else' {
         Invoke-XmipFixtureGit -At $c -Arguments @('status', '--short', '--', 'src/lib.rs') |
             Should -Be ' M src/lib.rs'
         Should -Invoke -ModuleName Xmip Update-XmipGeneratedDocument -Times 0 -Exactly
+    }
+}
+
+Describe 'What it says it pinned is every gitlink it pinned' {
+    # e120873a, 2026-12-08, pinned module/core/library/codec,
+    # module/foundation/node, module/platform/runtime and
+    # test/core/system-test, and said "3 modules pinned": a pin was counted
+    # by its path under module/, and the System Tests mount under test/. A
+    # pin is a staged gitlink, wherever its module is mounted.
+    BeforeAll {
+        <#
+            .SYNOPSIS
+            Mounts a repository s at test/s in the estate's root, as the
+            estate mounts its System Tests, and pushes the root.
+        #>
+        function Add-XmipFixtureTestMount {
+            param(
+                [Parameter(Mandatory = $true)]
+                [string] $Folder
+            )
+
+            [string] $bare = Join-Path -Path $Folder -ChildPath 'remote/s.git'
+            [string] $seed = Join-Path -Path $Folder -ChildPath 'seed/s'
+            [string] $estate = Join-Path -Path $Folder -ChildPath 'estate'
+            $null = Invoke-XmipFixtureGit -At $Folder -Arguments @('init', '-q', '--bare', $bare)
+            $null = Invoke-XmipFixtureGit -At $Folder -Arguments @('clone', '-q', $bare, $seed)
+            New-XmipFixtureCommit -At $seed -File 'src/lib.rs' -Text 's one'
+            $null = Invoke-XmipFixtureGit -At $seed -Arguments @('push', '-q', 'origin', 'main')
+            [string[]] $add = @('submodule', 'add', '-q', $bare, 'test/s')
+            $null = Invoke-XmipFixtureGit -At $estate -Arguments $add
+            $null = Invoke-XmipFixtureGit -At $estate -Arguments @('commit', '-q', '-m', 'Mount s')
+            $null = Invoke-XmipFixtureGit -At $estate -Arguments @('push', '-q', 'origin', 'main')
+        }
+    }
+
+    It 'says, landing, the gitlink mounted outside module/ with the rest' {
+        [string] $folder = New-XmipLandingEstate -Name 'counted'
+        Add-XmipFixtureTestMount -Folder $folder
+        [string] $estate = Join-Path -Path $folder -ChildPath 'estate'
+        Set-Content -LiteralPath "$estate/module/a/src/lib.rs" -Value 'a two'
+        Set-Content -LiteralPath "$estate/test/s/src/lib.rs" -Value 's two'
+        Set-Content -LiteralPath "$estate/README.md" -Value 'root two'
+
+        [string[]] $said = @(
+            Publish-XmipChange -RepositoryRoot $estate -Message 'Two' 6>&1 |
+                ForEach-Object { [string] $_ }
+        )
+
+        $said | Should -Contain 'OK. Platform repository landed, 2 modules pinned.'
+        [string] $bareRoot = Join-Path -Path $folder -ChildPath 'remote/root.git'
+        Invoke-XmipFixtureGit -At $bareRoot -Arguments @('diff', '--name-only', 'main~1', 'main') |
+            Should -Be @('README.md', 'module/a', 'test/s')
+    }
+
+    It 'says it, and counts it in the subject, pinning with no message' {
+        [string] $folder = New-XmipLandingEstate -Name 'subject'
+        Add-XmipFixtureTestMount -Folder $folder
+        [string] $estate = Join-Path -Path $folder -ChildPath 'estate'
+
+        foreach ($module in 'module/a', 'test/s') {
+            [string] $at = Join-Path -Path $estate -ChildPath $module
+            $null = Invoke-XmipFixtureGit -At $at -Arguments @('checkout', '-q', '-B', 'main')
+            New-XmipFixtureCommit -At $at -File 'src/two.rs' -Text "$module two"
+            $null = Invoke-XmipFixtureGit -At $at -Arguments @('push', '-q', 'origin', 'main')
+        }
+
+        [string[]] $said = @(
+            Publish-XmipPin -RepositoryRoot $estate 6>&1 | ForEach-Object { [string] $_ }
+        )
+
+        $said | Should -Contain 'OK. Pinned 2 modules.'
+        [string] $bareRoot = Join-Path -Path $folder -ChildPath 'remote/root.git'
+        Invoke-XmipFixtureGit -At $bareRoot -Arguments @('log', '-1', '--format=%s', 'main') |
+            Should -Be 'Pin 2 modules'
+        Invoke-XmipFixtureGit -At $bareRoot -Arguments @('diff', '--name-only', 'main~1', 'main') |
+            Should -Be @('module/a', 'test/s')
     }
 }
 
