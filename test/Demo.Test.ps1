@@ -10,7 +10,8 @@
     can be checked without starting the cluster: the refusals, the start, the
     words, the stop when a part fails and what a run left when it died, that
     only what the run started is stopped, the roll timed from its spawn, the
-    deployed gui.toml with the tester directory over a roll, the desktop app
+    deployed gui.toml with the tester directory and the roll's own cluster
+    file for Configure over a roll, the desktop app
     started as an operator starts it, the program dotnet names, the
     language server's framing and the runtime library it is told and loads,
     and the https probe where nothing answers, where a certificate reaches
@@ -959,6 +960,7 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
             '# a comment the source keeps'
             '[Xmip]'
             'Surface = "local"'
+            'ClusterConfiguration = "module/core/operation/gui/samples/cluster.xmip"'
             'Node = "edge-01"'
         )
         $script:Given = @{
@@ -995,11 +997,77 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
             Get-TomlValue -Node $clusters[1] -Name 'Surface' | Should -Be 'snapshot'
             Get-TomlValue -Node $clusters[1] -Name 'Snapshot' |
                 Should -Be ([System.IO.Path]::GetFullPath($N))
-            Get-TomlValue -Node $xmip -Name 'Node' | Should -Be 'edge-01'
             Get-XmipDemoDesktopDirectory -Document $D | Should -Be 'tester'
+
+            # No record names this roll's cluster file, so Configure opens
+            # none of the source's sample and configures none of its nodes.
+            Get-TomlValue -Node $xmip -Name 'ClusterConfiguration' | Should -BeNullOrEmpty
+            Get-TomlValue -Node $xmip -Name 'Node' | Should -BeNullOrEmpty
         }
 
         (Get-FileHash -LiteralPath $script:Given.S).Hash | Should -Be $before
+    }
+
+    It 'configures the roll''s own cluster file and its operator''s node, slices off the tree' {
+        # The owner, 2026-12-08: the Desktop over a roll of the Reference
+        # Environment showed the sample cluster in Configure (ADR-0028,
+        # amendment 2026-12-08). The node is the one the Reference
+        # Environment declares [provision.operator] for, found by that table.
+        InModuleScope Xmip -Parameters ($script:Given + @{ Cluster = $script:Cluster }) {
+            param($S, $D, $N, $Cluster)
+
+            [string] $declared = Get-XmipTestClusterPath
+            [string] $operator = Get-XmipOperatorNode -File $declared
+            [string] $other = (Read-XmipTestCluster -Path $declared).Nodes |
+                Where-Object { $_ -cne $operator } | Select-Object -First 1
+            [string] $file = Join-Path (Split-Path $S) "$Cluster.xmip"
+            Set-Content -LiteralPath $file -Value @(
+                '[service]', "short_name = `"$Cluster`"", ''
+                "[nodes.$operator]", 'roles = "operational, monitoring"', ''
+                "[nodes.$other]", 'roles = "receiving"'
+            )
+            [hashtable] $writing = @{
+                Source = $S; Deployed = $D; Snapshot = @($N); Roll = $true; Cluster = $file
+            }
+            Set-XmipOperationDesktopDocument @writing
+            $xmip = Get-TomlValue -Node (Read-XmipToml -Path $D) -Name 'Xmip'
+
+            Get-TomlValue -Node $xmip -Name 'ClusterConfiguration' |
+                Should -Be ([System.IO.Path]::GetFullPath($file))
+            Get-TomlValue -Node $xmip -Name 'Node' | Should -Be $operator
+            [string] $slices = Get-TomlValue -Node $xmip -Name 'SliceDirectory'
+            $slices | Should -Be ([System.IO.Path]::GetFullPath(
+                    (Join-Path (Get-XmipSystemTestLayout).Area "slice/$Cluster")))
+            $slices | Should -BeLike "*$([System.IO.Path]::DirectorySeparatorChar).local-work*"
+
+            # A roll without the operator's node configures none.
+            Set-Content -LiteralPath $file -Value @(
+                '[service]', "short_name = `"$Cluster`"", ''
+                "[nodes.$other]", 'roles = "receiving"'
+            )
+            Set-XmipOperationDesktopDocument @writing
+            $xmip = Get-TomlValue -Node (Read-XmipToml -Path $D) -Name 'Xmip'
+            Get-TomlValue -Node $xmip -Name 'Node' | Should -BeNullOrEmpty
+            Get-TomlValue -Node $xmip -Name 'ClusterConfiguration' |
+                Should -Be ([System.IO.Path]::GetFullPath($file))
+        }
+    }
+
+    It 'finds the roll''s cluster file by the record that publishes the snapshot' {
+        InModuleScope Xmip -Parameters $script:Given {
+            param($S, $D, $N)
+
+            [string] $area = Split-Path $S
+            [string] $file = Join-Path $area 'rolled.xmip'
+            Set-Content -LiteralPath (Join-Path $area 'roll-4242.toml') -Value @(
+                "snapshot = '$N'", "cluster_file = '$file'"
+            )
+
+            Get-XmipRollClusterFile -Snapshot @('elsewhere.xmip', $N) -Path $area |
+                Should -Be $file
+            Get-XmipRollClusterFile -Snapshot @('elsewhere.xmip') -Path $area | Should -Be ''
+            Get-XmipRollClusterFile -Snapshot @() -Path $area | Should -Be ''
+        }
     }
 
     It 'names no directory over a snapshot that is no roll''s, and is the source''s over nothing' {
@@ -1049,7 +1117,8 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
             # Read as text: the reader is the mock for the source alone.
             [string] $written = Get-Content -Raw -LiteralPath $D
             $written | Should -Match '(?m)^Directory = "tester"'
-            $written | Should -Match '(?m)^Node = "edge-01"'
+            $written | Should -Match '(?m)^Surface = "local"'
+            $written | Should -Not -Match '(?m)^Node = '
             $written | Should -Match '(?ms)^\[Other\]\s*Kept = "yes"'
         }
     }

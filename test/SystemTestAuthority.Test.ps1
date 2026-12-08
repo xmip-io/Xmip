@@ -75,6 +75,32 @@ Describe "The System Tests' authority" {
         }
     }
 
+    It 'is named the System Tests'' authority, one kept under another name signed anew' {
+        # Found 2026-12-08: the authority kept since 2026-10-30 named itself
+        # by the word the System Tests retired on 2026-11-23, and the browser
+        # showed it; kept as made where none was, it was never named anew.
+        [string] $folder = Join-Path -Path $TestDrive -ChildPath 'renamed/authority'
+        InModuleScope Xmip -Parameters @{ Folder = $folder } {
+            param($Folder)
+
+            Import-XmipOperatorModule
+            $hosting = [Xmip.Surface.RuntimeLibrary]::Rules.Hosting
+            $issued = $null
+            [string] $refused = ''
+            $hosting.Issue($Folder, 'a retired name', '127.0.0.1', $Folder, [ref] $issued,
+                [ref] $refused) | Should -BeTrue -Because $refused
+            [string] $key = Get-Content -Raw -LiteralPath (Join-Path $Folder 'authority.key')
+
+            $kept = Initialize-XmipSystemTestAuthority -Folder $Folder -Confirm:$false
+
+            $loader = [System.Security.Cryptography.X509Certificates.X509CertificateLoader]
+            $anchor = $loader::LoadCertificateFromFile($kept.TrustAnchor)
+            $anchor.Subject | Should -Be 'CN=Xmip System Tests authority'
+            $anchor.Dispose()
+            Get-Content -Raw -LiteralPath (Join-Path $Folder 'authority.key') | Should -Be $key
+        }
+    }
+
     It 'refuses a folder the trust does not read beside a slice' {
         [string] $folder = Join-Path -Path $TestDrive -ChildPath 'kept'
         InModuleScope Xmip -Parameters @{ Folder = $folder } {

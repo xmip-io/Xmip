@@ -379,7 +379,8 @@ Built the same day:
   (`Get-XmipSystemTestLayout`'s `Authority`,
   `Initialize-XmipSystemTestAuthority`), made where none is kept
   (`provision::Issuer::kept_or_made`, which internal-ca's authority calls
-  too), and issues the host a certificate for 127.0.0.1 as an iPAddress
+  too; signed anew where it names another, amendment 2026-12-08), and
+  issues the host a certificate for 127.0.0.1 as an iPAddress
   alternative name (`provision::host::issue_into`, `xmip_host_issue_v1`).
   One authority serves every roll, since one host serves several. Beside it
   `operator.xmip` names it in `[provision.operator]`, so the tester's
@@ -1066,3 +1067,40 @@ interact with Xmip, a Developer can change Xmip's behaviour.*
   C boundary and each surface shows one; `configure::operate` refuses a
   name listed twice; `authorize::plane::granted` grants the least a
   caller's entries are listed with. Open problem 324.
+
+## Amendment, 2026-12-08: the System Tests' authority is kept under its name
+
+**Provenance.** The owner, 2026-12-08, over a roll of the Reference
+Environment: the browser showed the web host's certificate issued by the
+System Tests' authority under the word the System Tests retired on
+2026-11-23 (ADR-0028). The code asked for *Xmip System Tests authority*,
+but the authority kept in `.local-work/system-test/authority` was made on
+2026-10-30 and kept as made, since it is made only where none is kept. The
+coordinator's brief the same day: fix it in code, at the lowest layer, and
+leave the browser's trust alone. The rest is the worker's drafting, for the
+owner to strike.
+
+- **A web host's authority is kept under the name its caller asks.**
+  `provision::Issuer::named_or_made` keeps it as `kept_or_made` does, and
+  where the certificate kept is for the key kept but names another
+  authority, signs one anew as the name asked for that key and writes it in
+  its place. `provision::host::issue_into`, and so `xmip_host_issue_v1` and
+  `Initialize-XmipSystemTestAuthority`, keep it that way.
+- **A cluster's own authority keeps the name it was made with**
+  (`kept_or_made`, internal-ca and `host::authority`), since every
+  certificate and slice it signed names it, and a node's slice and
+  certificate are signed by the System Tests' authority under the name it
+  holds (`served::given`), never under another.
+- **What the new name reaches.** The key is kept, so nothing written with
+  it is lost; what was issued under the old name — a roll's nodes' anchors,
+  the host's certificate, a tester's operator certificate — no longer chains
+  to it. The next roll and the next host are issued under it, and
+  `operator.xmip` is signed again at each call; a tester asks for their
+  operator certificate again, and a browser or phone that trusted the old
+  anchor trusts the new one.
+
+Proved by `provision`'s `issuer`
+(`an_authority_kept_under_another_name_is_signed_anew_where_its_name_is_asked`)
+and `host`
+(`a_host_is_issued_under_the_name_asked_though_the_authority_kept_named_another`),
+and `test/SystemTestAuthority.Test.ps1`.

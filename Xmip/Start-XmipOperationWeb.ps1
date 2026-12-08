@@ -26,7 +26,11 @@ function Start-XmipOperationWeb {
             reads the gui.toml deployed beside it, which the start writes
             from the source the build deploys it from, and over a roll it is
             told the same fake directory, so the user running it acts with
-            every role (ADR-0028, amendment 2026-12-05). The address, TLS and
+            every role (ADR-0028, amendment 2026-12-05), and its Configure
+            edits the roll's own cluster file, the node the Reference
+            Environment declares for the operator configured and every slice
+            written under .local-work/system-test/slice (ADR-0028, amendment
+            2026-12-08). The address, TLS and
             -Tester are the web host's alone. Get-XmipOperationWeb and
             Stop-XmipOperationWeb are the web host's; the app's window is
             closed as any is.

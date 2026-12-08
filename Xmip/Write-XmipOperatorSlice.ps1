@@ -46,11 +46,7 @@ function Write-XmipOperatorSlice {
     Import-XmipOperatorModule
     # Names are configuration (ADR-0056, amendment 2026-10-03): the cluster
     # the run names, and the node the cluster's file declares the table for.
-    $nodes = Get-TomlValue -Node (Read-XmipConfiguration -Path $File) -Name 'nodes'
-    [string[]] $signing = @(Get-TomlKey -Node $nodes | Where-Object {
-            $provision = Get-TomlValue -Node (Get-TomlValue -Node $nodes -Name $_) -Name 'provision'
-            $null -ne (Get-TomlValue -Node $provision -Name 'operator')
-        })
+    [string[]] $signing = @(Get-XmipOperatorNode -File $File)
 
     if ($signing.Count -ne 1) {
         throw ("REFUSED. $File declares [provision.operator] for $($signing.Count) nodes " +
@@ -69,4 +65,30 @@ function Write-XmipOperatorSlice {
     [string] $configuration = Join-Path -Path $beside -ChildPath 'operator.xmip'
     Write-XmipWholeFile -Path $configuration -Text (ConvertFrom-Json -InputObject $answer).text
     return $configuration
+}
+
+function Get-XmipOperatorNode {
+    <#
+        .SYNOPSIS
+            The nodes a cluster file declares [provision.operator] for, found
+            by that table and never by a node's name: the node whose slice
+            signs a tester's request (Write-XmipOperatorSlice), and the node
+            the Desktop configures over a roll (Set-XmipOperationDesktopDocument).
+
+        .PARAMETER File
+            The cluster file.
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $File
+    )
+
+    $nodes = Get-TomlValue -Node (Read-XmipConfiguration -Path $File) -Name 'nodes'
+
+    return [string[]] @(Get-TomlKey -Node $nodes | Where-Object {
+            $provision = Get-TomlValue -Node (Get-TomlValue -Node $nodes -Name $_) -Name 'provision'
+            $null -ne (Get-TomlValue -Node $provision -Name 'operator')
+        })
 }

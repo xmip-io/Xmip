@@ -6,7 +6,8 @@ function Initialize-XmipSystemTestAuthority {
     <#
         .SYNOPSIS
             The System Tests' authority, kept under its area, and a certificate
-            for the web host under it; made where none is kept.
+            for the web host under it; made where none is kept, and named
+            anew where the one kept names another authority.
 
         .DESCRIPTION
             The System Tests tester acts in the web GUI with an operator
@@ -15,7 +16,15 @@ function Initialize-XmipSystemTestAuthority {
             presents a certificate that authority signed. The authority is
             kept in the layout's Authority folder, authority.key and
             authority.pem, private files, made there where none is kept, as a
-            cluster's own authority is; the host's key and certificate,
+            cluster's own authority is. It is named Xmip System Tests
+            authority: one kept under another name, as the one made on
+            2026-10-30 under the word the System Tests retired (ADR-0028,
+            amendment 2026-11-23), has its certificate signed anew under that
+            name for the key kept, and a roll's nodes, the host and a tester's
+            request are issued under it from then on; what was signed under
+            the old name no longer reaches it, so a tester asks for their
+            operator certificate again and a roll started before is started
+            again. The host's key and certificate,
             host.key and host.pem, are issued anew beside it at each start. All
             of it is the runtime's (xmip_operate.h section 21, through
             Xmip.Surface's RuntimeLibrary); nothing here writes a key.

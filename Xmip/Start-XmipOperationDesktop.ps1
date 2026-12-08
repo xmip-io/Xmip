@@ -16,7 +16,9 @@
     Tests roll, Directory = "tester", the fake directory the web host is
     told there too, which allows the user the app runs as every role
     (ADR-0009, amendments 2026-09-14 and 2026-10-06; ADR-0028, amendment
-    2026-12-05). A start over nothing writes the source's own. The copy
+    2026-12-05), and Configure pointed at the roll's own cluster file, never
+    the sample the source names (ADR-0028, amendment 2026-12-08). A start
+    over nothing writes the source's own. The copy
     stays as written until the next start, and the demo readiness check's
     stop part gives it back as the build deploys it. The app is the Windows
     build alone, as every build is for now (ADR-0014, amendment 2026-11-02).
@@ -95,6 +97,13 @@ function Start-XmipOperationDesktop {
         Snapshot = $Snapshot
         Roll     = $Roll
     }
+
+    # Over a roll Configure edits the roll's own cluster file, the one its
+    # record names (ADR-0028, amendment 2026-12-08).
+    if ($Roll) {
+        $document.Cluster = Get-XmipRollClusterFile -Snapshot $Snapshot
+    }
+
     Set-XmipOperationDesktopDocument @document -Confirm:$false
 
     Initialize-XmipAudit
@@ -251,8 +260,9 @@ function Set-XmipOperationDesktopDocument {
             deploys it from: every key the source's, and in its [Xmip] table
             the clusters named as Clusters, one surface each, which the app
             opens before the source's Surface, and Directory = "tester" over
-            a roll. Over nothing it is the source's own. REFUSED where the
-            two paths are one file.
+            a roll, with Configure on the roll's own cluster file
+            (Set-XmipOperationDesktopCluster). Over nothing it is the
+            source's own. REFUSED where the two paths are one file.
 
         .PARAMETER Source
             The gui.toml the build deploys.
@@ -268,6 +278,10 @@ function Set-XmipOperationDesktopDocument {
 
         .PARAMETER Roll
             A snapshot is a System Tests roll's.
+
+        .PARAMETER Cluster
+            Over a roll, the roll's own cluster file, as its record names it
+            (Get-XmipRollClusterFile); empty where none does.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
@@ -287,7 +301,11 @@ function Set-XmipOperationDesktopDocument {
         [string[]] $Snapshot = @(),
 
         [Parameter()]
-        [switch] $Roll
+        [switch] $Roll,
+
+        [Parameter()]
+        [AllowEmptyString()]
+        [string] $Cluster = ''
     )
 
     if (Test-XmipSamePath -Left $Source -Right $Deployed) {
@@ -306,6 +324,7 @@ function Set-XmipOperationDesktopDocument {
     # last table's.
     if ($Roll) {
         $document['Xmip']['Directory'] = 'tester'
+        Set-XmipOperationDesktopCluster -Xmip $document['Xmip'] -Cluster $Cluster
     }
 
     [string[]] $full = @($Snapshot | ForEach-Object { [System.IO.Path]::GetFullPath($_) })

@@ -3454,3 +3454,32 @@ the operation lines, the map drawing none; the Storage row's equal shares;
 receiving handing to sending where nothing processes; and what Storage
 measured carried on the hand-overs, the executing lane's left drawn where
 no hand-over reaches it.
+## Amendment, 2026-12-08: Arrange is in Settings, and no label of the bar wraps
+
+**Provenance.** The owner, 2026-12-08, over the web view and the Desktop
+of a roll: *Ev Sub* split into two rows when the window was narrow; and
+*The Arrange functionality shall be moved to under settings.* The rest is
+the worker's drafting, for the owner to strike.
+
+**Amends the amendment of 2026-11-12, *an operator arranges the bar*, and
+that of 2026-11-25, *the theme is chosen in Settings*.**
+
+- **Arrange and Reset are a row of Settings,** *Views*, after the theme,
+  each with the tooltip it had on the bar. Arrange is pressed while the bar
+  is arranged; choosing it closes the panel, so nothing stands over the bar,
+  and says so in its tooltip, and the bar shows a ‹ and a › beside each view
+  until Arrange is chosen again. Reset puts the default order back. Dragging
+  a view onto another needs neither. On the Web host a kept order loads the
+  page again, which ends arranging, as before.
+- **No label of the bar wraps.** The views and the host's links are one
+  strip between the logo and the cog (`.topnav-views`): each keeps its
+  width, and where the bar runs out of room the strip scrolls sideways, at
+  every width, as the status bar's line does. The logo and the cog stay
+  put, and the cog's panel, outside the strip, is never clipped. Until now
+  the tabs shrank to their longest word between a phone's width and the
+  bar's own, and on a phone the whole bar scrolled under a cog held at its
+  edge.
+
+Proved by `Xmip.Gui.Test`'s `TopNavTest` (Arrange and Reset in Settings,
+the bar holding neither, the strip and the cog beside it) and
+`StylesheetTest` (`NoLabelOfTheBarWrapsAndItsViewsScrollWhereTheBarRunsOutOfRoom`).

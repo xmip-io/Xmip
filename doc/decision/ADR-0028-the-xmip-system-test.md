@@ -2703,3 +2703,36 @@ behind. Rolled on the macOS test computer as on 2026-12-04, one node of
 every role but storage at brutal, for 424 rounds: 26,979 files, 16,840
 over file, 3,400 over FTP, 3,379 over FTPS and 3,360 over SFTP, each taken
 once within its grace, the slowest 2.6 seconds after its drop.
+
+## Amendment, 2026-12-08: the Desktop over a roll configures the roll's own cluster
+
+**Provenance.** The owner, 2026-12-08: the Desktop started over a roll of
+CRE showed the cluster *lab* in Configure, the sample the source `gui.toml`
+names. The coordinator's brief the same day: Configure opens the roll's own
+cluster file, its node the one the Reference Environment declares for the
+operator, found by table, and slices go somewhere device-local. The rest is
+the worker's drafting, for the owner to strike.
+
+- **Configure edits the roll's own cluster file.** Over a roll,
+  `Start-XmipOperationWeb -Desktop` writes in the deployed `gui.toml`
+  `ClusterConfiguration` the file the roll's record names, `cluster_file`
+  (`Get-XmipRollClusterFile`): the run's own, written under
+  `.local-work/system-test` from the Reference Environment, never the
+  Reference Environment in the repository, which a save would edit.
+- **Its node is the operator's.** `Node` is the node the Reference
+  Environment declares `[provision.operator]` for (`Get-XmipOperatorNode`,
+  the table `Write-XmipOperatorSlice` signs by), where the roll runs it, and
+  none otherwise.
+- **Slices stay on this machine.** `SliceDirectory` is
+  `.local-work/system-test/slice/<cluster>`; a roll keeps its own nodes'
+  slices in its run folder under the temporary directory.
+- **None of the sample.** The source's three keys are taken out over every
+  roll, so a roll no record names opens the app's own file under its data.
+  Over nothing the copy is the source's own, as before, and Core.Demo gives
+  it back as the build deploys it. The sample's cluster is renamed
+  *example*: the owner's rule is that a template creates environments,
+  never a lab, and only the sample and a test bore the name.
+
+Proved by `test/Demo.Test.ps1` (Configure on the roll's file with the
+operator's node and slices under the area; without that node, none; no
+record, none of the sample; the record found by its snapshot).

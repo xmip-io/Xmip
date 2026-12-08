@@ -111,3 +111,46 @@ function Get-XmipLatestRollSnapshot {
 
     return [string](Get-TomlValue -Node $latest.Record -Name 'snapshot' -Default '')
 }
+
+
+function Get-XmipRollClusterFile {
+    <#
+        .SYNOPSIS
+            The cluster file the roll publishing the first of these snapshots
+            was started with, as its run record names it (cluster_file): the
+            run's own, written under the roll area from the Reference
+            Environment (Write-XmipTestCluster). Empty where no record in the
+            area names one of them, as for a roll started by hand.
+
+        .PARAMETER Snapshot
+            The snapshots, in the order the operator named them.
+
+        .PARAMETER Path
+            The roll area; the System Tests' unless given.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [string[]] $Snapshot,
+
+        [Parameter(Mandatory = $false)]
+        [string] $Path = (Get-XmipSystemTestLayout).Area
+    )
+
+    [object[]] $records = @(Get-XmipRollRecord -Path $Path)
+
+    foreach ($named in $Snapshot) {
+        foreach ($read in $records) {
+            [string] $published = Get-TomlValue -Node $read.Record -Name 'snapshot' -Default ''
+            [string] $file = Get-TomlValue -Node $read.Record -Name 'cluster_file' -Default ''
+
+            if ($file -ne '' -and (Test-XmipSamePath -Left $published -Right $named)) {
+                return $file
+            }
+        }
+    }
+
+    return ''
+}

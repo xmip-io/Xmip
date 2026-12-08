@@ -4155,7 +4155,7 @@ to one column, and an Observer is offered no act. What is missing:
 - **Zoom** (item 3): its page blocks pinch zoom, `user-scalable=no`
   (`wwwroot/index.html`); the shared wide rows (problem 243) hit it
   hardest. Small.
-- **Targets** (item 1): Arrange's arrows and Reset, the audit's selects
+- **Targets** (item 1): Arrange's arrows, the audit's selects
   and times, the sort heads, the pager and the secrets' node links stand
   below 44 pixels. Small.
 - **States** (item 4): a `gui.toml` missing or not saying the remote
