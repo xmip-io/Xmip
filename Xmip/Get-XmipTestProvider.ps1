@@ -52,7 +52,7 @@ function Get-XmipTestProvider {
 
     [pscustomobject]@{ Provider = 'Core'; Key = 'core'; Folder = 'test' }
 
-    [string] $file = Join-Path -Path $Root -ChildPath 'architecture.toml'
+    [string] $file = Join-Path -Path $Root -ChildPath $script:XmipManifestName
 
     if (-not (Test-Path -LiteralPath $file)) {
         return

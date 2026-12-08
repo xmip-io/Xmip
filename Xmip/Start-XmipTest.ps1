@@ -117,8 +117,8 @@ function Start-XmipTest {
             roll rolls every scenario where none is named, and Extension alone
             rolls nothing. Core.Core's are its Pester files by name:
             Allocation, Decision, Rust.Style, XmipTest and the rest of test/;
-            Core.Internal's, modules by folder as a landing names them, `.`
-            the root crate. Tab completes each.
+            Core.Internal's, modules by folder as a landing names them, and
+            `.` for the root crate. Tab completes each.
 
             Wildcards select a group: -Test Round* is RoundTrip, -Test * is
             every test and says the same as omitting it. A pattern that

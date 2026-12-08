@@ -1916,7 +1916,12 @@ Describe 'What a web host reads' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive; Name = $script:Cluster.Name } {
             param($Area, $Name)
 
-            $rolling = [PSCustomObject]@{ Suite = 'Core.ReferenceEnvironment'; Cluster = $Name }
+            # A roll and the checks over it, each listed; the roll is said once.
+            [string] $ours = 'Core.ReferenceEnvironment'
+            $rolling = @(
+                [PSCustomObject]@{ Suite = $ours; Kind = 'roll'; Cluster = $Name }
+                [PSCustomObject]@{ Suite = $ours; Kind = 'check'; Cluster = $Name }
+            )
             Mock -CommandName Start-XmipHiddenProcess -MockWith { [PSCustomObject]@{ Id = 1 } }
             Mock -CommandName Test-XmipOperationWebAnswering -MockWith { $false }
             Mock -CommandName Get-XmipTestStatus -MockWith { $rolling }
@@ -1924,6 +1929,7 @@ Describe 'What a web host reads' {
 
             Start-XmipOperationWeb -WarningVariable said -WarningAction SilentlyContinue
             "$said" | Should -BeLike "*will not show the roll $Name*Get-XmipTestStatus |*"
+            "$said" | Should -Not -BeLike "*$Name, $Name*"
 
             # A snapshot that is there: ADR-0055 refuses one that is not.
             [string] $real = Join-Path $Area 'warn.xmip'
