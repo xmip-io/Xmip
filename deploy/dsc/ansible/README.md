@@ -209,6 +209,19 @@ says under *Running it*, and the real nodes reach DS1 for Xmip Storage. The role
 far end's machine is not written here, so an environment Ansible made has
 no far end on a machine of its own for the run to reach yet.
 
+**Open: the environment's firewall.** Microsoft DSC holds each port a
+node listens on to the far ends the environment's firewall opens it for,
+by the openings `xmip-service --openings` prints beside each node's slice
+(`deploy/dsc/msdsc/environment/README.md`, step 5; ADR-0028, amendment
+2026-12-08: the firewall's file is the one source for the enforcement on
+processes, the machines' own rules and the Firewall Report). This role
+does not yet: its firewalld service opens each port to any address, and
+its Windows rules too. Doing it here is `tasks/slice.yml` asking
+`--openings` on the controller with the slice's own `xmip_bound`, and
+`tasks/linux.yml` and `tasks/windows.yml` making the same ipsets, rich
+rules and remote addresses `NodeFirewalld.ps1` and `NodeOpening.ps1`
+make, each far end's name resolved on the node.
+
 ## How it is held
 
 `test/MsdscEnvironment.Test.ps1` runs `ansible-playbook --syntax-check` and

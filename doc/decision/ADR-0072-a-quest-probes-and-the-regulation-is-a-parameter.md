@@ -511,3 +511,47 @@ Who decided what. The owner's: *Compile Time* dropped, and the list as put
 to him. The assistant's, for the owner to change: the names *Throughput and
 latency*, *Capacity* and *Resilience*, each one's covers sentence, and the
 order.
+
+## Amendment, 2026-12-08: the Firewall Quest
+
+**Provenance.** The owner, 2026-12-08: *For sure the investigating firewall
+report has to be there*, and, of the Reference Environment's firewall
+(ADR-0028, amendment of this date), *And now you have an illusory firewall,
+for the firewall report*. The coordinator's brief the same day: rows of
+node, direction, protocol, port or path, peer and result; results open,
+reachable, refused and not tried; built like the Regulation Report.
+
+1. **A Quest on this record's seam, taking no parameter.** It probes the
+   node it is opened for: each crossing the node makes, inbound first — its
+   operate listener, its Storage listener where it keeps Xmip Storage, and
+   each Receive Location placed on it — then each operate listener and
+   Storage node it reaches and each Send Port placed on it. What it probes
+   beyond the node's configuration, the crossings and the firewall, is
+   handed in on `Installation`, composed by the runtime from the cluster's
+   file and the firewall's file it names beside it (`configure::firewall`).
+   A node's own file names no far end and makes no crossing out of the
+   cluster.
+2. **Two levels.** The node, with a tally of what trying each crossing
+   found; and a row per crossing in full, which opens none further, so
+   opening a row is refused in words.
+3. **Each crossing is tried, never taken.** Against the firewall by the
+   same check the far ends enforce (`Firewall::tried`): *open*, let through
+   into the node, by an opening or from a node inside the cluster with no
+   firewall between; *reachable*, let through out of it, alike; *refused*,
+   no opening lets it through, so a Location placed on a node behind the
+   firewall is shown once for every far end of its side, the forbidden pairs
+   with the open ones; *not tried*, where the cluster's file names no
+   firewall. Each row says why in its `says`.
+4. **Every answer names its columns.** A probed answer carries `columns`,
+   each a key, a heading and what it means, the Regulation's too, so every
+   surface draws the rows of any Quest without a list of its own, each
+   heading's tooltip what the column means and each row's what the runtime
+   said of it. It reaches every surface in order: the ABI's
+   `xmip_report_v1`, `xmip report`, Get-XmipReport and the Reports view on
+   the web and the Desktop.
+
+Who decided what. The owner's: the Firewall Report investigates the
+firewall the Reference Environment declares. The coordinator's: its columns
+and results. The assistant's, for the owner to change: two levels, the
+crossings inside the cluster shown as let through, a refused row for every
+far end of a Location's side, and `columns` in every answer.

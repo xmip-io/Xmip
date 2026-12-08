@@ -5,6 +5,8 @@
 //! xmip-service --configuration <path> [--console] [--purpose test|runtime]
 //! xmip-service --configuration <path> --definition
 //! xmip-service --configuration <cluster cluster.xmip> --node <name> [--cluster <name>] --slice
+//! xmip-service --configuration <cluster cluster.xmip> --node <name> [--cluster <name>]
+//!     --openings
 //! xmip-service --configuration <cluster cluster.xmip> --node <name> --cluster <name>
 //!     [--account <account>] --install
 //! xmip-service --configuration <path> --listening
@@ -61,6 +63,13 @@
 //! opens its firewall for (`listening.rs`; ADR-0015, amendments 2026-10-21
 //! and 2026-12-05).
 //!
+//! `--openings` prints, on the machine deploying the environment, each
+//! opening of the firewall the cluster's file names beside it as the node's
+//! machine's own rule, `<inbound|outbound> <port>/<tcp|udp> <far end>`, its
+//! Locations bound as `--slice` binds them (`openings.rs`; ADR-0028,
+//! amendment 2026-12-08): what the node's Opening step restricts its rules
+//! by.
+//!
 //! Where `[provision.node]` names the cluster's authority and `serve`, it
 //! answers ACME there for the premises while the node runs, and publishes the
 //! authority's revocation list where `publish` says (`authority.rs`; ADR-0034,
@@ -110,6 +119,7 @@ mod definition;
 mod install;
 mod listening;
 mod opened;
+mod openings;
 mod publication;
 mod ready;
 mod run;
@@ -159,6 +169,7 @@ fn main() -> ExitCode {
         Mode::Slice => slice::print(&audit, &arguments),
         Mode::Install => install::install(&audit, &arguments),
         Mode::Listening => listening::print(&audit, &arguments),
+        Mode::Openings => openings::print(&audit, &arguments),
         Mode::Activation => activation::print(&audit, &arguments),
         Mode::Readiness => ready::print(&audit, &arguments),
         Mode::Uninstall => install::uninstall(&audit, &arguments),

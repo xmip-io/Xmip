@@ -113,6 +113,21 @@ BizTalk's Hosts, the server groups a handler or an orchestration is bound to
 (ADR-0056, amendment 2026-11-24: *Node capabilities is better*). Never a
 *user capability*.
 
+A **firewall opening** is what the firewall between a cluster and its far
+ends lets through: a far end and a node, the direction as the node meets
+it — *inbound* or *outbound* — the protocol, and the path or port. Each is
+a Node capability its node declares, and the Locations crossing it require
+it. An environment's openings are a file of their own beside its cluster's
+file, named in `[environment] firewall`: the firewall stands in for the
+network's own, so it is no Xmip configuration (the owner, 2026-12-08: *Keep
+it in a TOML file*; ADR-0028, amendment 2026-12-08). A **crossing** is one
+reach across a node's edge — a far end into a Receive Location, a Send Port
+out to a far end, an operator to an operate listener, a node to a Storage
+node — which the Firewall Quest tries: *open* where it is let into the
+node, *reachable* where the node is let out to its peer, by an opening or
+inside the cluster with no firewall between, *refused* where no opening
+lets it through, *not tried* where no firewall is declared.
+
 A **requirement** is what a piece of work needs of the node that takes it,
 in the same terms: the stage it needs served — a Receive Location the
 receive stage, a Send Port the send stage — and the Node capabilities its
@@ -642,7 +657,7 @@ presents existing data, a Quest probes for data to present in a Report.*
 | Term | Meaning |
 | --- | --- |
 | **Report** | Presents data: what already exists (configuration and records), or what a Quest probed for it; read and never authored by hand (`xmip-core-report`, `module/core/operation/report/doc/reports.md`). Every Report is in one list, on every surface, and says which of two kinds it is, by a small icon where a surface draws one and by its name where a surface shows text: a **Report**, presenting data that already exists, or a **Probing report**, presenting what a Quest probes first, with how long its last probe took (`Kind` in `module/core/operation/report/src/catalog.rs`; the owner, 2026-11-10 and 2026-11-12; ADR-0072, amendments 2026-11-10 and 2026-11-12); one not built yet is listed as not yet available. |
-| **Quest** | Probes for data a Report then presents: it acts on an installation to find out. Named by the owner 2026-11-05 and cut to what is needed on 2026-11-12: the Firewall, Security, Resilience and Dependency Quests (ADR-0072, amendment 2026-11-12). The **Regulation Quest** (agreed 2026-11-08) takes the regulation as a parameter — GDPR, the patient data law, the Cyber Resilience Act, NIS2, the AI Act — and a module may add one. For each of the regulation's requirements it probes for the evidence or the gap, and for the actions that close a gap. The operator applies an action; the Quest never does. The Regulation Report presents the evidence and gaps it finds and never says "compliant": compliance is the customer's legal judgment. It reads at three levels (agreed 2026-11-08): the regulation with its tally of evidence, gaps and not applicable; a row per requirement with its state; one requirement with the Locations, Streams and settings behind it and the actions that close it. GDPR is the first regulation, and the Quest seam every Quest uses is ADR-0072. The **Dependency Quest** (agreed 2026-11-11; the owner: *a dependency tree, a Quest, to tell me how things are connected within Xmip*) reads at three levels: the cluster with its tally of integrations, things, connections and gaps; a row per **Integration**, which works or has its gaps, never the installation; and one integration in full, each step with what it needs and what needs it, each link live or not, its replay entry points and the audit events each step writes. Every gap is reported, every time, with the action that closes it, which the operator applies (ADR-0072, amendment 2026-11-11); decided, not built (open problem 65). |
+| **Quest** | Probes for data a Report then presents: it acts on an installation to find out. Named by the owner 2026-11-05 and cut to what is needed on 2026-11-12: the Firewall, Security, Resilience and Dependency Quests (ADR-0072, amendment 2026-11-12). The **Regulation Quest** (agreed 2026-11-08) takes the regulation as a parameter — GDPR, the patient data law, the Cyber Resilience Act, NIS2, the AI Act — and a module may add one. For each of the regulation's requirements it probes for the evidence or the gap, and for the actions that close a gap. The operator applies an action; the Quest never does. The Regulation Report presents the evidence and gaps it finds and never says "compliant": compliance is the customer's legal judgment. It reads at three levels (agreed 2026-11-08): the regulation with its tally of evidence, gaps and not applicable; a row per requirement with its state; one requirement with the Locations, Streams and settings behind it and the actions that close it. GDPR is the first regulation, and the Quest seam every Quest uses is ADR-0072. The **Dependency Quest** (agreed 2026-11-11; the owner: *a dependency tree, a Quest, to tell me how things are connected within Xmip*) reads at three levels: the cluster with its tally of integrations, things, connections and gaps; a row per **Integration**, which works or has its gaps, never the installation; and one integration in full, each step with what it needs and what needs it, each link live or not, its replay entry points and the audit events each step writes. Every gap is reported, every time, with the action that closes it, which the operator applies (ADR-0072, amendment 2026-11-11); decided, not built (open problem 65). The **Firewall Quest** (agreed 2026-12-08; the owner: *For sure the investigating firewall report has to be there*) takes no parameter and reads at two levels: the node with a tally of what trying each **crossing** found, and a row per crossing — its node, direction, protocol, port or path, peer and result — tried against the firewall the cluster's file names, never taken (ADR-0072, amendment 2026-12-08). |
 
 ## Pressure and capacity
 

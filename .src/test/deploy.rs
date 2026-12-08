@@ -209,8 +209,17 @@ fn every_node_configuration_deploy_writes_is_the_one_the_runtime_reads() {
     // amendment 2026-11-22), reads as xmip-service reads it, and every
     // Location the file designs is placed on one of them.
     assert!(source(DEFAULTS).contains("'--bind', xmip_far_end, '--nodes'"));
-    let bound = xmip_configure::placed::at_far_ends(&cluster, &nodes, &receivers(&cluster), true)
-        .expect("places over every node");
+    let beside = Path::new(env!("CARGO_MANIFEST_DIR")).join(SYSTEM_TEST);
+    let firewall = xmip_configure::firewall::beside(&cluster, &beside)
+        .unwrap_or_else(|problem| panic!("{SYSTEM_TEST}'s firewall: {problem}"));
+    let bound = xmip_configure::placed::at_far_ends(
+        &cluster,
+        &nodes,
+        &receivers(&cluster),
+        true,
+        firewall.as_ref(),
+    )
+    .expect("places over every node");
     let mut placed = 0;
     for node in &nodes {
         let text = xmip_configure::slice_named(&bound, node, &environment)

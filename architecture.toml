@@ -262,6 +262,12 @@ state = "built"
 note = "`xmip-core-report` holds the Quest seam and the Regulation Quest, its regulations an open set a module adds to, and GDPR's nine requirements, each citing its article: encryption at rest, encryption on each Location's wire and the audit probed in a node's configuration, the rest gaps not yet available in Xmip. It is listed as the Regulation Report in the one list of every Report (ADR-0072, amendment 2026-11-10), which the runtime's library answers through `xmip_operate.h` section 25, composing the `Installation` from a node's configuration file or a cluster's `cluster.xmip` sliced for one node, and recording each probe in the audit; every surface lists and opens it: the command line as `xmip report`, PowerShell as `Get-XmipReport` and the GUI's Reports view, which probes the desktop's `cluster.xmip`. Nothing composes it from a running node yet, and every transport declares nothing of its wire yet, so every Location is a gap."
 record = ["ADR-0072"]
 
+[implementation.firewall-quest]
+name = "The Firewall Quest: every crossing a node makes, tried against its firewall"
+state = "built"
+note = "`xmip-core-configure`'s `firewall` reads an environment's firewall, a file of its own beside the cluster's file, named in `[environment] firewall`, each opening a Node capability with its direction, ends, protocol and path or port, and refuses a cluster file and a firewall that disagree. `xmip-core-report` holds the Firewall Quest, listed as the Firewall Report: a row per crossing the node makes, its operate and Storage listeners and each Location placed on it, each tried against the firewall as open, reachable, refused or not tried, at two levels, every answer naming its columns. The runtime's library composes the crossings from a cluster's `cluster.xmip` and the firewall beside it, through `xmip_operate.h` section 25, and every surface opens it: `xmip report`, `Get-XmipReport` and the Reports view. The System Tests' far ends enforce the Reference Environment's firewall as local processes and try every refused pair in a run's first round; `xmip-service --openings` gives Deploy-XmipEnvironment the same openings as the machines' firewall rules. Nothing composes it from a running node yet."
+record = ["ADR-0028 (amendment 2026-12-08)", "ADR-0072 (amendment 2026-12-08)"]
+
 [implementation.embedded-storage]
 name = "A node as its own embedded Storage node"
 state = "assembled"

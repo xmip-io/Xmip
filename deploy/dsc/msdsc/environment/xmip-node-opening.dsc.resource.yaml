@@ -3,7 +3,9 @@ type: Xmip.Node/Opening
 version: '0.1.0'
 description: >-
   A firewall opening for each port xmip-service --listening says the node's
-  configuration listens on, and no other.
+  configuration listens on, and no other, each held to the far ends the
+  environment's firewall opens it for where openings names them, and an
+  outbound rule for each outbound opening on Windows.
 tags:
   - Xmip
 get:
@@ -70,6 +72,13 @@ schema: !embedded
         type: string
       node:
         description: 'The node this machine is.'
+        type: string
+      openings:
+        description: >-
+          The node's firewall openings as xmip-service --openings printed them
+          on the machine deploying the environment, shipped beside its slice:
+          each <inbound|outbound> <port>/<tcp|udp> <far end>. Without it, or
+          where it names none, every port is open to any address.
         type: string
       ports:
         readOnly: true

@@ -45,7 +45,7 @@ and the host's facts are the command's defaults (*The command*, below).
 | `gateway` | optional: a Windows machine of the environment that is the network's way out in the host's place, network address translation (NAT) on it out of a second adapter on the host's uplink — on Hyper-V an external switch onto one of the host's adapters, on libvirt a bridge of the host's — behind the owner's firewall (*The way out*, below); it is given no gateway on the network. Refused: a name that is no Windows machine of the environment. Left out, the host's own NAT is the way out where any node is online, and the network is isolated otherwise: a network has one way out |
 | `[environment.machine]` | every virtual machine's defaults, the keys below: `os`, `cpu`, `memory_gb`, `dynamic_memory` and `disk_gb`. Built in: `cpu` 2, `memory_gb` 2 and `disk_gb` 64; no `os` |
 | `[environment.machines.<name>]` | the same keys. For a node or a far end of that name: its machine, where it differs from the defaults. Any other name is a machine of its own that runs no node and no far end, such as the domain controller, the file storage or a person's machine, and needs an `os`; it may say a `purpose`, which its description gives where it is neither the domain controller nor the gateway |
-| `[environment.far_ends]` | `senders = [...]` and `receivers = [...]`: the far ends of the System Tests and the Systems Tests, each run on a virtual machine of its own as the service `xmip-<name>` (msdsc's `far-end.dsc.yaml`). Each Receive Location listens over the Hypertext Transfer Protocol (HTTP) on its own node, where the senders push to it, and each Send Port puts over the Secure Shell (SSH) File Transfer Protocol (SFTP) on the receiver of its turn, in the order `receivers` lists them (ADR-0028, amendment 2026-11-22) |
+| `[environment.far_ends]` | `senders = [...]` and `receivers = [...]`: the far ends of the System Tests and the Systems Tests, each run on a virtual machine of its own as the service `xmip-<name>` (msdsc's `far-end.dsc.yaml`). Each Receive Location listens over the Hypertext Transfer Protocol (HTTP) on its own node, where the senders push to it, and each Send Port puts over the Secure Shell (SSH) File Transfer Protocol (SFTP) on the receiver of its turn, in the order `receivers` lists them (ADR-0028, amendment 2026-11-22), or, behind the firewall `[environment] firewall` names, on the one its node's opening names, the machines' firewalls holding each to its openings (ADR-0028, amendment 2026-12-08) |
 | `[environment.images.<os>]` | an installation image an `os` names: `name`, the system in plain words, which each machine's description gives; `sha256`, by which the command finds the image in the image folder, never by a path; `family`, `Windows` or `Linux`; `edition`, a Windows image's `NAME` in its `sources\install.wim`; `secureBootTemplate`, `tpm` and `environment`, below |
 | `os` | on a machine: the name of the image it is installed from |
 | `cpu`, `disk_gb` | on a machine: its virtual processors, and its disk in GiB |
@@ -357,7 +357,15 @@ the Systems Tests alike (ADR-0028, amendments 2026-11-25). Each node's
 slice places every Receive Location and Send Port of the file over the
 environment's nodes by their roles: each Receive Location listens on its
 node, where the far ends that send push to it, and each Send Port puts on
-the far end that receives of its turn (ADR-0028, amendment 2026-11-22). On
+the far end that receives of its turn (ADR-0028, amendment 2026-11-22).
+Where the cluster file names a firewall in `[environment] firewall`, a
+file of its own beside it, each Location goes to the far end its node's
+opening names instead, and each node machine's firewall holds every port
+an opening names to its far ends' addresses, with an outbound rule for
+each outbound opening on Windows: the openings `xmip-service --openings`
+prints beside each node's slice (ADR-0028, amendment 2026-12-08: the
+firewall's file is the one source for the enforcement on processes, the
+machines' own rules and the Firewall Report). On
 its machine each node presents the certificate its environment gave it,
 `tls/node.pem`, on its operate listener and to the Storage nodes, which
 serve on port 7443 — the port a Storage node's `xmip-service --listening`

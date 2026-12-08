@@ -4,7 +4,8 @@ version: '0.1.0'
 description: >-
   On the machine DSC is run on, a node's configuration as xmip-service --slice
   prints it from the cluster's cluster.xmip, signed by the environment's
-  authority, written with that authority's certificate where
+  authority, written with that authority's certificate and the node's
+  firewall openings, as xmip-service --openings prints them, where
   Xmip.Environment/Machine ships them from; a node never slices.
 tags:
   - Xmip
@@ -77,8 +78,9 @@ schema: !embedded
         type: string
       into:
         description: >-
-          The node's folder the slice is written into, as node.xmip, and the
-          authority's certificate beside it, as authority/authority.pem.
+          The node's folder the slice is written into, as node.xmip, the
+          authority's certificate beside it, as authority/authority.pem, and
+          the node's firewall openings, as openings.
         type: string
       node:
         description: 'The node sliced for.'
@@ -96,7 +98,8 @@ schema: !embedded
         description: >-
           The Parties' far ends, comma separated, each host or host:port,
           where each Receive Location and Send Port of its turn is bound over
-          SFTP; with nodes.
+          SFTP, or, behind the firewall the cluster's file names, the one its
+          opening names; with nodes.
         type: string
       listen:
         description: >-

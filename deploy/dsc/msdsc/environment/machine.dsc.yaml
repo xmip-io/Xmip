@@ -99,6 +99,7 @@ resources:
         [createObject(
         'node.xmip', path(parameters('common').slices, parameters('node'), 'node.xmip'),
         'authority.pem', path(parameters('common').slices, parameters('node'), 'authority', 'authority.pem'),
+        'openings', path(parameters('common').slices, parameters('node'), 'openings'),
         'node.pem', path(parameters('common').identity, parameters('node'), 'node.pem'),
         'node.key', path(parameters('common').identity, parameters('node'), 'node.key'),
         'anchors.pem', path(parameters('common').identity, parameters('node'), 'anchors.pem'),

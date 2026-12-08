@@ -613,7 +613,10 @@ What it reuses:
   section 10 exports, its views per artifact kind beside the drawing.
 - **Reports and Quests** (ADR-0072): one list, a Quest probing and changing
   nothing, every role allowed to probe. The Firewall and Security Reports,
-  mandatory and not yet available, are the first a drawing needs.
+  mandatory, are the first a drawing needs: the Firewall Report is built,
+  every crossing a node makes tried against the firewall its cluster's file
+  names (ADR-0072, amendment 2026-12-08), and the Security Report is not
+  yet available.
 - **The operate listener**, through which every surface already follows a
   node's state.
 - **Microsoft DSC**, as `deploy/dsc` already uses it. A resource's `test`

@@ -13,6 +13,14 @@
     A signature differs every time it is made, so what is compared is the
     text it signs: the slice above its [signature] table.
 
+    Beside them it writes openings, the firewall's openings of the node as
+    xmip-service --openings prints them, bound as the slice is: each
+    <inbound|outbound> <port>/<tcp|udp> <far end>, empty where the cluster's
+    file names no firewall. The node's Opening step restricts its rules by
+    it (NodeOpening.ps1; ADR-0028, amendment 2026-12-08: the firewall's file
+    is the one source for the enforcement on processes, the machines' own
+    firewall rules and the Firewall Report).
+
     Style: doc/governance/powershell-style.md
 #>
 
@@ -58,14 +66,7 @@ function Get-EnvironmentSliced {
         '--configuration', $Instance.configuration, '--node', $Instance.node,
         '--cluster', $Instance.cluster, '--authority', $Instance.authority
     )
-
-    if ($Instance.Contains('bind') -and $Instance.bind) {
-        $argument += @('--bind', $Instance.bind, '--nodes', $Instance.nodes)
-        # The far ends push to each Receive Location, listening on its node.
-        if ($Instance.Contains('listen') -and $Instance.listen) {
-            $argument += '--listen'
-        }
-    }
+    $argument += @(Get-EnvironmentBinding -Instance $Instance)
 
     # Who operates the nodes, listed among each slice's [operate] operators.
     if ($Instance.Contains('operators') -and $Instance.operators) {
@@ -77,11 +78,71 @@ function Get-EnvironmentSliced {
     return ((Invoke-DscProgram -Program $Instance.program -Argument $argument) -join "`n") + "`n"
 }
 
+function Get-EnvironmentBinding {
+    <#
+    .SYNOPSIS
+    How xmip-service is told to place and bind the Locations, the same for
+    the slice and its openings: --bind and --nodes where the instance gives
+    bind, and --listen where it says listen.
+    #>
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [hashtable] $Instance
+    )
+
+    if (-not ($Instance.Contains('bind') -and $Instance.bind)) {
+        return @()
+    }
+
+    [string[]] $argument = @('--bind', $Instance.bind, '--nodes', $Instance.nodes)
+    # The far ends push to each Receive Location, listening on its node.
+    if ($Instance.Contains('listen') -and $Instance.listen) {
+        $argument += '--listen'
+    }
+
+    return $argument
+}
+
+function Get-EnvironmentOpenings {
+    <#
+    .SYNOPSIS
+    The node's firewall openings as xmip-service --openings prints them from
+    the cluster's cluster.xmip for the cluster the environment names, its
+    Locations bound as its slice binds them:
+    a line each, empty where the file names no firewall.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [hashtable] $Instance
+    )
+
+    [string[]] $argument = @(
+        '--configuration', $Instance.configuration, '--node', $Instance.node,
+        '--cluster', $Instance.cluster
+    )
+    $argument += @(Get-EnvironmentBinding -Instance $Instance)
+    $argument += '--openings'
+
+    [string[]] $said = @(Invoke-DscProgram -Program $Instance.program -Argument $argument |
+            Where-Object { $_ })
+
+    if ($said.Count -eq 0) {
+        return ''
+    }
+
+    return ($said -join "`n") + "`n"
+}
+
 function Get-EnvironmentSliceFile {
     <#
     .SYNOPSIS
-    Where the node's slice is written, and its authority's certificate:
-    node.xmip and authority/authority.pem in the instance's into folder.
+    Where the node's slice is written, its authority's certificate and its
+    openings: node.xmip, authority/authority.pem and openings in the
+    instance's into folder.
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -92,7 +153,8 @@ function Get-EnvironmentSliceFile {
 
     return @(
         (Join-Path -Path $Instance.into -ChildPath 'node.xmip'),
-        (Join-Path -Path $Instance.into -ChildPath 'authority/authority.pem')
+        (Join-Path -Path $Instance.into -ChildPath 'authority/authority.pem'),
+        (Join-Path -Path $Instance.into -ChildPath 'openings')
     )
 }
 
@@ -101,7 +163,8 @@ function Get-EnvironmentSlice {
     .SYNOPSIS
     The instance's state: _exist where its folder holds the node's slice as
     the cluster's file slices it now, signed, with the certificate of the
-    authority that signs it beside it.
+    authority that signs it and the node's openings as the file opens them
+    now beside it.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -114,16 +177,20 @@ function Get-EnvironmentSlice {
     [string[]] $files = Get-EnvironmentSliceFile -Instance $Instance
     [string] $slice = $files[0]
     [string] $certificate = $files[1]
+    [string] $openings = $files[2]
     [string] $anchor = Join-Path -Path $Instance.authority -ChildPath 'authority.pem'
     [bool] $placed = (Test-Path -LiteralPath $slice -PathType Leaf) -and
-        (Test-Path -LiteralPath $certificate -PathType Leaf)
+        (Test-Path -LiteralPath $certificate -PathType Leaf) -and
+        (Test-Path -LiteralPath $openings -PathType Leaf)
     $state._exist = $false
 
     if ($placed) {
         [string] $have = Get-EnvironmentSignedText -Slice ([IO.File]::ReadAllText($slice))
         [string] $fresh = Get-EnvironmentSignedText -Slice (Get-EnvironmentSliced -Instance $Instance)
         [bool] $same = [IO.File]::ReadAllText($certificate) -ceq [IO.File]::ReadAllText($anchor)
-        $state._exist = $same -and ($have -ceq $fresh)
+        [bool] $opened = [IO.File]::ReadAllText($openings) -ceq
+            (Get-EnvironmentOpenings -Instance $Instance)
+        $state._exist = $same -and $opened -and ($have -ceq $fresh)
     }
 
     return $state
@@ -132,8 +199,9 @@ function Get-EnvironmentSlice {
 function Set-EnvironmentSlice {
     <#
     .SYNOPSIS
-    Write the node's signed slice and its authority's certificate into the
-    instance's folder, for Xmip.Environment/Machine to ship.
+    Write the node's signed slice, its authority's certificate and its
+    openings into the instance's folder, for Xmip.Environment/Machine to
+    ship.
     #>
     [CmdletBinding(SupportsShouldProcess = $true)]
     param(
@@ -151,6 +219,10 @@ function Set-EnvironmentSlice {
 
     [string] $sliced = Get-EnvironmentSliced -Instance $Instance
     [string] $anchor = Join-Path -Path $Instance.authority -ChildPath 'authority.pem'
+    New-Item -ItemType Directory -Force -Path $Instance.into | Out-Null
+    # The openings are written whatever the slice: a node keeps its slice,
+    # and so is not restarted, when only its openings changed.
+    [IO.File]::WriteAllText($files[2], (Get-EnvironmentOpenings -Instance $Instance))
     # DSC asks set without a test first (implementsPretest): a slice whose
     # signed text is the one there is kept, signature and all, so the node
     # is shipped the same bytes and never restarted for a new signature.

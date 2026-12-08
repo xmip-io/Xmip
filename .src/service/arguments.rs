@@ -10,6 +10,8 @@ pub const USAGE: &str = "usage: xmip-service --configuration <path> [--console] 
      xmip-service --configuration <cluster cluster.xmip> --node <name> [--cluster <name>] \
      [--bind <host[:port],...> [--listen] --nodes <name,...>] [--operators <name,...>] \
      [--authority <folder>] --slice\n       \
+     xmip-service --configuration <cluster cluster.xmip> --node <name> [--cluster <name>] \
+     [--bind <host[:port],...> [--listen] --nodes <name,...>] --openings\n       \
      xmip-service --configuration <cluster cluster.xmip> --node <name> --cluster <name> \
      [--account <account>] --install\n       \
      xmip-service --configuration <path> --listening\n       \
@@ -23,6 +25,8 @@ pub const USAGE: &str = "usage: xmip-service --configuration <path> [--console] 
      --cluster CL1 --bind 10.77.0.1 --nodes RX1,TX1,WP1,WP2,DS1 --slice\n\
      example: xmip-service --configuration /opt/xmip/config/cluster.xmip --node RX1 \
      --cluster CL1 --account xmip --install\n\
+     example: xmip-service --configuration /opt/xmip/config/cluster.xmip --node RX1 \
+     --bind EXTRX1,EXTRX2 --listen --nodes RX1,TX1,DS1 --openings\n\
      example: xmip-service --configuration /opt/xmip/config/node.xmip --listening\n\
      example: xmip-service --configuration /opt/xmip/config/node.xmip --readiness \
      --within 180\n\
@@ -51,6 +55,12 @@ pub const USAGE: &str = "usage: xmip-service --configuration <path> [--console] 
      nothing. Both need elevation.\n\
      --listening prints each port the node's configuration listens on, \
      <port>/tcp or <port>/udp and what listens, once for each port and protocol.\n\
+     --openings prints, for the node --node names, each opening of the firewall \
+     cluster.xmip names in [environment] firewall, read from beside it, as its \
+     machine's own rule: <inbound|outbound> <port>/<tcp|udp> <far end>, the port \
+     its Location is bound at as --slice binds it, once each, in the firewall's \
+     order; nothing where the file names no firewall. --cluster names the cluster \
+     as for --slice.\n\
      --activation says, in the node's words, whether the node runs the slice at <path> \
      as its active configuration, and exits 0 only where it does: a correctly signed \
      slice the node cannot start is refused, and the node runs the last one that ran.\n\
@@ -81,6 +91,9 @@ pub enum Mode {
     /// Print the ports the node's configuration listens on, which an
     /// environment opens its firewall for (ADR-0015, amendment 2026-10-21).
     Listening,
+    /// Print each opening of the firewall the cluster's file names, as the
+    /// node's machine's own rule (ADR-0028, amendment 2026-12-08).
+    Openings,
     /// Say whether the node runs the slice at its configuration's path as
     /// its active configuration (ADR-0031, amendment 2026-11-12).
     Activation,
@@ -101,7 +114,7 @@ pub struct Arguments {
     /// What this process declares it is for (ADR-0053): runtime unless its
     /// starter says test.
     pub purpose: Purpose,
-    /// The node `--slice` and `--install` act for.
+    /// The node `--slice`, `--install` and `--openings` act for.
     pub node: Option<String>,
     /// The cluster, with `--install` and `--slice`: the one a starter
     /// `cluster.xmip` names, and the one a cluster's file that names none
@@ -110,9 +123,10 @@ pub struct Arguments {
     /// The account the node's service runs as, with `--install`; the
     /// platform's default where it is not given.
     pub account: Option<String>,
-    /// The Parties' far ends, with `--slice`, each Location the cluster's
-    /// file designs placed on one of [`Self::nodes`] and bound to the far
-    /// end of its turn (ADR-0028, amendments 2026-10-22 and 2026-11-22).
+    /// The Parties' far ends, with `--slice` and `--openings`, each Location
+    /// the cluster's file designs placed on one of [`Self::nodes`] and bound
+    /// to the far end of its turn, or behind a firewall the one its opening
+    /// names (ADR-0028, amendments 2026-10-22, 2026-11-22 and 2026-12-08).
     pub bind: Vec<String>,
     /// With `--bind`: each Receive Location listens on its own node, where
     /// any far end pushes to it, rather than fetching from one.
@@ -172,6 +186,7 @@ impl Arguments {
                 "--slice" => switches.push(Mode::Slice),
                 "--install" => switches.push(Mode::Install),
                 "--listening" => switches.push(Mode::Listening),
+                "--openings" => switches.push(Mode::Openings),
                 "--activation" => switches.push(Mode::Activation),
                 "--readiness" => switches.push(Mode::Readiness),
                 "--uninstall" => switches.push(Mode::Uninstall),
@@ -184,8 +199,8 @@ impl Arguments {
             [mode] => *mode,
             _ => {
                 return Err(
-                    "--console, --definition, --slice, --install, --listening, --activation, \
-                     --readiness and --uninstall exclude each other"
+                    "--console, --definition, --slice, --install, --listening, --openings, \
+                     --activation, --readiness and --uninstall exclude each other"
                         .into(),
                 );
             }
@@ -246,29 +261,33 @@ fn listed(value: &str) -> Vec<String> {
 
 /// Whether `mode` was given the names it needs and no other.
 fn names(mode: Mode, node: Option<&String>, cluster: Option<&String>) -> Result<(), String> {
-    let takes_node = matches!(mode, Mode::Slice | Mode::Install);
+    let takes_node = matches!(mode, Mode::Slice | Mode::Install | Mode::Openings);
     match (mode, node, cluster) {
         (Mode::Slice, None, _) => Err("--slice needs --node, the node it slices for".into()),
+        (Mode::Openings, None, _) => {
+            Err("--openings needs --node, the node whose openings it prints".into())
+        }
         (Mode::Install, None, _) => Err("--install needs --node, the node it installs".into()),
         (Mode::Install, Some(_), None) => {
             Err("--install needs --cluster, the cluster a starter cluster.xmip names".into())
         }
         (_, Some(_), _) if !takes_node => {
-            Err("--node is the node --slice or --install acts for".into())
+            Err("--node is the node --slice, --install or --openings acts for".into())
         }
         (_, _, Some(_)) if !takes_node => {
-            Err("--cluster is the cluster --slice or --install names".into())
+            Err("--cluster is the cluster --slice, --install or --openings names".into())
         }
         _ => Ok(()),
     }
 }
 
-/// Whether `--bind` and `--nodes` come together, and only with `--slice`.
+/// Whether `--bind` and `--nodes` come together, and only with `--slice`
+/// and `--openings`, which bind alike.
 fn placing(mode: Mode, bind: &[String], nodes: &[String]) -> Result<(), String> {
     match (bind.is_empty(), nodes.is_empty()) {
         (true, true) => Ok(()),
-        _ if mode != Mode::Slice => {
-            Err("--bind and --nodes place the Locations --slice prints".into())
+        _ if !matches!(mode, Mode::Slice | Mode::Openings) => {
+            Err("--bind and --nodes place the Locations --slice and --openings bind".into())
         }
         (false, false) => Ok(()),
         (false, true) => Err("--bind needs --nodes, the nodes the environment has".into()),
@@ -357,6 +376,17 @@ mod tests {
         let listening = parsed("--listening --configuration node.xmip").expect("reads");
         assert_eq!(listening.mode, Mode::Listening);
 
+        let openings =
+            parsed("--openings --node n --bind a,b --listen --nodes n,m --configuration c.xmip")
+                .expect("reads");
+        assert_eq!(
+            (openings.mode, openings.node.as_deref(), openings.listen),
+            (Mode::Openings, Some("n"), true)
+        );
+        let named =
+            parsed("--openings --node n --cluster c --configuration c.xmip").expect("reads");
+        assert_eq!(named.cluster.as_deref(), Some("c"));
+
         let activation = parsed("--activation --configuration node.xmip").expect("reads");
         assert_eq!(activation.mode, Mode::Activation);
 
@@ -423,7 +453,16 @@ mod tests {
             ),
             (
                 "--configuration a --listening --bind h --nodes n",
-                "place the Locations --slice prints",
+                "place the Locations --slice and --openings bind",
+            ),
+            ("--configuration a --openings", "--openings needs --node"),
+            (
+                "--configuration a --openings --node n --authority k",
+                "--authority is the folder --slice signs",
+            ),
+            (
+                "--configuration a --openings --listening",
+                "exclude each other",
             ),
             (
                 "--configuration a --slice --node n --listen",

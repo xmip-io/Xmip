@@ -2766,3 +2766,76 @@ and *So be sure to erase EXn and use WPn* (ADR-0056, amendments
 
 Proved by `test/XmipTest.Test.ps1` and `test/Terminology.Test.ps1`, and by
 the System Tests over the Reference Environment as it stands.
+
+## Amendment, 2026-12-08: the far ends reach the nodes the Reference Environment's firewall opens
+
+**Provenance.** The owner, 2026-12-08: *For sure the investigating firewall
+report has to be there*; on the drawing of the far ends, *The External TXn's
+should send in to the Internal RXn's. Should be the same on the TX side of
+Xmip. Just keep 1-2 so you can see that not every RX is accepted on any
+node. The inverted goes for the TX side*; *And now you have an illusory
+firewall, for the firewall report*; and of its openings, *Keep it in a TOML
+file*. The coordinator's brief the same day settled the rest of the design
+below; the details marked as the assistant's are for the owner to strike.
+
+1. **Who reaches whom.** Each far end reaches one or two nodes and never
+   every one, as the owner drew it:
+
+   | Far end | Parties | Reaches |
+   |---|---|---|
+   | EXTTX1 | Party-A, Party-B | RX1, RX2 |
+   | EXTTX2 | Party-C | RX2, RX3 |
+   | EXTTX3 | Party-D, Party-E, the ERP | RX3, WP2 |
+   | EXTRX1 | Party-A | from TX1, TX2 |
+   | EXTRX2 | Party-B, Party-E | from TX2, TX3 |
+   | EXTRX3 | Party-D, the ERP | from TX3, WP2 |
+
+   It replaces, for a cluster whose file names a firewall, the turn of the
+   amendment of 2026-11-22 (*the external TX's can shoot at any internal
+   RX*); a file naming none is bound by the turn as before.
+2. **The firewall is a file of its own, beside the cluster's.**
+   `test/core/system-test/configuration/reference-environment-firewall.toml`,
+   named by the Reference Environment's `[environment] firewall`. It stands
+   in for the network's own, so it is no Xmip configuration and no node is
+   given it. Each opening names its Node capability, its direction as the
+   node meets it, from and to, the protocol and the path or port. It is the
+   one source of the enforcement as local processes, of the machines'
+   firewall rules and of the Firewall Report's declared rows, read by one
+   reader, `configure::firewall`.
+3. **Each opening is a Node capability, named by its content.**
+   `firewall-party-a` to `firewall-party-e` and `firewall-erp`, beside the
+   kept `online` and `erp-direct`; each node declares the ones it is opened
+   for, and each Receive Location and Send Port requires its own, so
+   placement, which reads capabilities and never a name or this file, puts
+   it only where the firewall opens it. `Firewall::agrees` refuses a cluster
+   file and a firewall that disagree, and a Rust test and a Pester test fail
+   when the two drift apart.
+4. **Each Location is bound to the far end its opening names**
+   (`placed::far_ends::bound`), as local processes and on machines alike,
+   and to the far end of its turn only where no opening names one.
+5. **As local processes the far ends enforce it.** Each is started with
+   `--firewall` and asks the firewall before it drops into a Receive
+   Location or takes from a Send Port; what no opening lets through is
+   refused and audited as `firewall.refused`. In a run's first round the
+   roll tries every pair the firewall refuses once — each sender against
+   each receiving node it has no opening to, each receiver against one Send
+   Port of each node with none to it — and records each as a health record
+   under `<cluster>/firewall/<from>/<to>`, Fine where it was refused as the
+   firewall declares.
+6. **On machines the machines' own firewall enforces it.**
+   `xmip-service --openings` prints, on the machine deploying the
+   environment, each opening of a node as its rule, and the slice step
+   writes it beside `node.xmip`; `Xmip.Node/Opening` limits each port a
+   Receive Location listens on to its far end's address and allows each
+   Send Port out to its own (`deploy/dsc/msdsc/environment/README.md`).
+7. **The protocol is the machines'** (the assistant's): HTTP into a Receive
+   Location listening on its node and SFTP out to a far end; as local
+   processes a folder named by the path stands in for both.
+
+Who decided what. The owner's: the far ends' reach and its table, the file
+of its own, and the firewall the Report reads. The coordinator's: the
+capabilities and their names by content, the agreement test, enforcement on
+processes and the rules on machines. The assistant's: the protocol words,
+the first-round trial and its health records, and the split of the Parties
+between the far ends' two nodes so every path of the table carries a
+document.
