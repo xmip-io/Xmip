@@ -140,7 +140,13 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
             Mock Write-XmipAudit { }
             Mock Start-XmipDetachedShell { throw 'started' }
 
-            foreach ($retired in 'System', 'Systems', 'Estate', 'Demo') {
+            # The four the fold replaced, and the three names Xmip's own
+            # suites had before their provider became Xmip.
+            [string[]] $names = @(
+                'System', 'Systems', 'Estate', 'Demo', 'ReferenceEnvironment', 'Core', 'Internal'
+            )
+
+            foreach ($retired in $names) {
                 { Start-XmipTest -Suite "Core.$retired" -ErrorAction Stop } |
                     Should -Throw -ExpectedMessage "*No test suite is called Core.$retired.*"
             }
