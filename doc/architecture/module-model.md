@@ -49,7 +49,7 @@ Module.
 
 Where a Module runs is ADR-0018's (amendment 2026-10-05): Rust runs on
 threads within the Xmip Host Service; .NET is invited unless excluded; any
-other runtime is never loaded into an Xmip process unless configuration
+other runtime is never loaded into a System Process Xmip owns unless configuration
 explicitly invites it, and otherwise runs in a process of its own beside it
 ([decided, not built](estate-map.md#other-runtime-module): a node starts no Host
 Service of its own and hosts no .NET yet). The estate's contract technologies are accordingly Rust and .NET (ADR-0042,

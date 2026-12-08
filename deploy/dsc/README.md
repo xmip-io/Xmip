@@ -26,9 +26,8 @@ amendment 2026-11-26). It holds the owner's node plan of 2026-11-22: every
 node of the file and every far end on a virtual machine of its own, OP1 on
 the operator's machine, and the domain controller, the file storage and the
 developers' machines beside them. A smaller plan is a smaller cluster file.
-The plan is drawn, with its machines and the four ways to run it — local
-processes, containers, virtual machines on Hyper-V, the Kernel-based
-Virtual Machine (KVM) with libvirt or VMware, and physical machines (ADR-0015, amendment 2026-11-24) — in
+The plan is drawn, with its machines and the ways to run it — local
+processes and the environments DSC creates (ADR-0015, amendment 2026-12-05) — in
 [the Reference Environment deck](../../asset/brand/presentation/Xmip-reference-environment.pptx);
 every node in it is optional, and Xmip runs on one node with all roles.
 

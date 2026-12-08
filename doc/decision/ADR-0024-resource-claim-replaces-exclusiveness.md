@@ -25,7 +25,6 @@
 - Amended: 2026-12-05 — on Linux a file heard finished is taken at once,
   and a listing asks a file's stamp only as it needs it
 - Amended: 2026-12-06 — a listing serves the takes after it
-- Supersedes: ADR-0017 (Exclusiveness)
 - Related: ADR-0010 (contract and transport boundaries), ADR-0012 (the module boundary),
   ADR-0018 (amendment 2026-10-01: a Host Service claims Journeys through the
   Xmip Storage), ADR-0056 (amendment 2026-10-01: the Storage role)
@@ -37,7 +36,6 @@
 - Name: A claim at the endpoint
 - Order: 7
 - Concepts: Change notification, a drop directory told; Claim, claimable artifact; Exclusiveness, leases, renewal (retired); Journey claim
-- Note: supersedes ADR-0017
 
 `xmip-core-exclusiveness` is retired — the module, the repository, the four
 scopes, the lease and its renewal. `ResourceClaim` in `xmip-core-transport`
@@ -59,11 +57,11 @@ recovery sweep (amendment 2026-10-20).
 
 ## Context
 
-ADR-0017 answered "how does Xmip stop two nodes taking the same file" by
-building a lease store: `ExclusiveScope`, `ExclusiveLease`, `Exclusiveness`, and
-a repository to hold them.
+The exclusiveness record answered "how does Xmip stop two nodes taking the same
+file" by building a lease store: `ExclusiveScope`, `ExclusiveLease`,
+`Exclusiveness`, and a repository to hold them.
 
-It never finished the answer. Clause 8 put leases in `xmip-core-persist`, which
+It never finished the answer. It put leases in `xmip-core-persist`, which
 is per node — and a lease visible only in the holder's own store proves nothing
 to anyone else. `ExclusiveScope::Cluster` was therefore declarable and
 unservable, which open problem 18 recorded and left open with four options and
@@ -74,7 +72,7 @@ Every one of those options was bad in the same way:
 | option | why it fails |
 |---|---|
 | One node holds the cluster lease store | a single point of failure, and a shared write path for exactly the thing that must not have one |
-| Consensus among nodes | correct, and a distributed-consensus implementation, which ADR-0017 spent its whole argument avoiding |
+| Consensus among nodes | correct, and a distributed-consensus implementation, which the exclusiveness record spent its whole argument avoiding |
 | An external store — consul, etcd, redis, zookeeper | Xmip depends on somebody else's cluster to answer a question about its own |
 | Cluster scope is not offered | leaves FTP, SFTP and IMAP with nothing |
 
@@ -90,8 +88,8 @@ it.
 
 ### 2. `ResourceClaim` in `xmip-core-transport` replaces it
 
-ADR-0017 clause 3b already specified the trait and it was never implemented. It
-is the whole answer rather than a companion to one:
+The exclusiveness record specified the trait beside its lease, and it was never
+implemented. It is the whole answer rather than a companion to one:
 
 ```rust
 pub trait ResourceClaim: Send + Sync {
@@ -108,18 +106,15 @@ storage rather than Xmip's, and it is already there:
 
 | family | native claim |
 | --- | --- |
-| local file, SMB | share-mode open, mandatory on Windows, advisory on Unix |
-| Azure Blob | a renewable blob lease |
-| S3 | `PUT` with `If-None-Match: *` on a claim key |
-| Google Cloud Storage | a generation precondition |
+| local file, FTP, FTPS, SFTP | the file's turn, then a rename to a name that says which node took it (amendments 2026-09-26 and 2026-10-13) |
+| SMB | the turn and the rename, decided and not built (amendment 2026-10-13): SMB claims nothing, `NoNativeClaim` |
+| Azure Blob | a claim object beside the blob, `Put Blob` with `If-None-Match: *`; no lease (amendment 2026-11-20) |
+| S3 | a claim object beside the object, `PutObject` with `If-None-Match: *` (amendment 2026-11-20) |
+| Google Cloud Storage | a claim object beside the object, an upload with `ifGenerationMatch=0` (amendment 2026-11-20) |
 | POP3 | the session locks the maildrop |
 | SQL | `SELECT … FOR UPDATE SKIP LOCKED` |
 
 Every one is atomic and none is Xmip's to operate.
-
-*For S3, Azure Blob and Google Cloud Storage, superseded by the amendment
-of 2026-11-20: each claims by a claim object beside the object, written
-only where none lies, and Azure Blob takes no lease.*
 
 ### 3. It answers a question the lease could not
 
@@ -130,50 +125,41 @@ to be the safety net was blind to the most common cause of a half-read file.
 
 ### 4. The artifact, not the location
 
-Carried unchanged from ADR-0017 clause 3, because it was right. A file Receive
+Carried unchanged from the exclusiveness record, because it was right. A file Receive
 Location claims the individual file, never the directory it polls. Two nodes may
 poll one directory at the same time and take different files; claiming the
 directory is what leaves the second node with nothing to do.
 
 ### 5. Where a protocol has no claim, it says so
 
-FTP, SFTP and IMAP have no locking. `NoNativeClaim` is that answer in the type
-rather than three stubs written per transport, one of which eventually returns
-something else.
+`NoNativeClaim` is the answer of a technology whose own exclusive step is not
+taken yet, IMAP among them, in the type rather than a stub written per
+transport, one of which eventually returns something else. FTP, FTPS and SFTP
+claim by the turn and the rename (amendment 2026-10-13).
 
-They are **not** made safe by renaming the artifact at claim time — ADR-0017
-clause 3c, and it still holds. That puts a second mechanism in the one place
-nothing is supposed to move, to defend against a non-Xmip client polling the
-same directory, which no mechanism defends against anyway.
-
-What they need is a **stability check**: an artifact whose size and timestamp
-are unchanged across two consecutive listings, or a producer that writes to a
-temporary name and renames on completion.
-
-*Superseded for FTP, FTPS and SFTP by the amendment of 2026-10-13, which
-claims them by the turn and the rename; the stability check stays.*
+Where the system cannot say whether a writer still holds a file, the file
+family needs a **stability check**: a file whose size and timestamp are
+unchanged across two consecutive listings, or a producer that writes to a
+temporary name and renames on completion (amendments 2026-10-20 and
+2026-12-05 say where the system says).
 
 ### 6. Two nodes on a lockless protocol is a placement question
 
-With no lease and no native claim, nothing stops two nodes polling the same
-SFTP directory from both taking `order.edi`.
+Several receiving nodes may share one directory or server of the file family,
+and whichever rename succeeds has the file (amendment 2026-10-13).
 
-**That is answered by running one of them, not by locking.** It is a
-configuration decision about where a Receive Location executes, and it belongs
-with Host Services in ADR-0018 rather than in a coordination service. Xmip does
-not need a distributed lock to express "this Receive Location runs here".
-
-The shape of that placement is not decided by this record. What is decided is
-that it is a placement question and not a locking one.
-
-*Superseded for FTP, FTPS and SFTP by the amendment of 2026-10-13: several
-receiving nodes may share one remote directory.*
+For a protocol whose exclusive step is not taken yet, such as IMAP, nothing
+stops two nodes polling it from both taking one Message. **That is answered by
+running one of them, not by locking:** a configuration decision about where a
+Receive Location executes, which belongs with Host Services in ADR-0018 rather
+than in a coordination service. The claim through Xmip Storage the amendment
+of 2026-10-13 decides for IMAP and POP3 is not built.
 
 ### 7. The sequence, simplified
 
-ADR-0017 clause 3a had five steps and an ordering argument about which of two
-mechanisms to signal first. With one mechanism there is no ordering to get
-wrong:
+The exclusiveness record's sequence had five steps and an ordering argument
+about which of two mechanisms to signal first. With one mechanism there is no
+ordering to get wrong:
 
 ```text
 1. Claim the artifact at the endpoint. Refused, move to the next artifact.
@@ -182,19 +168,27 @@ wrong:
    Location's configuration and is never detected again.
 ```
 
-Nothing moves at claim time. The artifact is read where it lies.
+Where the endpoint claims on its own terms — a closed handle, a rolled-back
+transaction — nothing moves at claim time, the artifact is read where it lies,
+and a node that dies mid-claim leaves nothing behind: the artifact is simply
+free again. That is the same property lease expiry was invented to provide,
+obtained without inventing it.
 
-A node that dies mid-claim leaves nothing behind: the endpoint releases its own
-claim on its own terms — a closed handle, an expired blob lease, a rolled-back
-transaction — and the artifact is simply free again. That is the same property
-lease expiry was invented to provide, obtained without inventing it.
+The file family claims by renaming the file to a name that says which node
+took it (amendment 2026-09-26), and an object store by a claim object beside
+the object, the object read where it lies (amendment 2026-11-20). Either names
+the node and that start of it, and the node lets go of its own as it starts
+again (amendment 2026-11-22); a node gone for good leaves its claims in place,
+never lost, and returning them is the cluster's half of the recovery, which is
+open.
 
 ## Consequences
 
 - `xmip-core-exclusiveness` is removed from `architecture.toml`, from the root
   `Cargo.toml` features and dependencies, from `server-profile`, and from
   `.gitmodules` — it was mounted at `modules/platform/exclusiveness`. The
-  repository is archived rather than deleted; ADR-0017 is part of the record.
+  repository is archived rather than deleted; git history holds the
+  exclusiveness record.
 
   *The submodule was added to this list on 2026-08-29, two days late. The first
   four were done together and the estate still checked out a module the manifest
@@ -210,29 +204,23 @@ lease expiry was invented to provide, obtained without inventing it.
 - Open problem 18 is closed. Not answered — **dissolved**. There is no
   cluster-scope lease to place because there is no lease.
 - `RecoveryLease` in `xmip-core-persist` stops being the second of two lease
-  types, since there is no longer a first. ADR-0017 clause 9 folded them the
-  other way round; that folding is now unnecessary.
-- **Journey recovery across nodes is left open, and this record does not close
-  it.** `deployment-model.md` said the same Journey must never be recovered by
-  two nodes at once and pointed at ADR-0017's cluster lease for the guarantee.
-  Claiming an artifact settles arrivals and settles nothing here: a Journey
-  mid-flight is Xmip's own state and has no endpoint to claim it at. It is the
-  same problem as *work does not move by itself* — a Message in a store one
-  node wrote was that node's work — under a second name, and it belongs with
-  however that is eventually designed rather than with a lease reinstated for
-  one case. *Closed by the amendment of 2026-10-01: a Message is claimed
-  through Xmip Storage.*
-- The acquisition queue, fairness and acquisition timeout of ADR-0017 clauses 13
-  and 14 go too. Nothing queues for an artifact: a node that finds one claimed
+  types, since there is no longer a first. The exclusiveness record folded them
+  the other way round; that folding is now unnecessary.
+- **Journey recovery across nodes** is the amendment of 2026-10-01's. Claiming
+  an artifact settles arrivals and settles nothing here: a Journey mid-flight
+  is Xmip's own state and has no endpoint to claim it at, so a Message is
+  claimed through Xmip Storage, and the same Journey is never recovered by two
+  nodes at once.
+- The acquisition queue, fairness and acquisition timeout of the exclusiveness
+  record go too. Nothing queues for an artifact: a node that finds one claimed
   takes the next one, which is clause 4's point about not claiming the
   directory.
 
 ## Alternatives considered
 
 **Keep exclusiveness for the lockless protocols only.** A coordination service,
-a lease store and a repository, existing solely for FTP, SFTP and IMAP — three
-protocols whose real problem is a half-written file, which a lease does not
-solve. Clause 6 costs one configuration field.
+a lease store and a repository, existing solely for protocols whose real
+problem is a half-written file, which a lease does not solve.
 
 **Keep `ExclusiveScope::Cluster` and refuse it at runtime.** Honest, and it
 leaves a type that can express a request the system will always deny. A
@@ -350,8 +338,7 @@ for this amendment:
   *conditional writes*, generally available since 2024-08-20; RFC 9110
   section 13.1.2).
 - **Azure Blob**: `Put Blob` with `If-None-Match: *` (the Blob service's
-  conditional headers), or `Lease Blob` with `acquire` — clause 2's
-  renewable lease.
+  conditional headers); no blob lease (amendment 2026-11-20).
 - **Google Cloud Storage**: an upload with `ifGenerationMatch=0` succeeds
   only where the object does not exist (Cloud Storage, *request
   preconditions*).
@@ -410,8 +397,8 @@ server, so a server out of reach never stops a node starting.
 not taken yet.
 
 **Recorded as the next step**, not built: the brokers' one-consumer
-delivery declared per technology; the object stores' and databases'
-exclusive steps above; SMB, NFS and WebDAV onto the file family's claim;
+delivery declared per technology; the databases' exclusive steps above (the
+object stores' is the amendment of 2026-11-20's); SMB, NFS and WebDAV onto the file family's claim;
 and the claim through Xmip Storage for IMAP, POP3 and the polled reads that
 consume nothing at the far end.
 
@@ -488,19 +475,15 @@ directory, so every name stays in the process's set of sends in flight from
 before its file is created until it is renamed or removed
 (`claim::Unfinished`), and the removal passes over every name the set holds.
 
-**Where.** The file transport is the family's one technology that writes
-beside its target: FTP stores with `STOR`, SFTP opens with `TRUNC`, SMB
-creates and NFS creates and writes, each in place, and WebDAV, S3, Azure
-Blob and Google Cloud Storage put an object whole. The runtime sends a
-Send Location's Messages to its address (`xmip-core-runtime`'s
-`departure`), so a file Send Location's address names the file it writes,
-while a Receive Location's names its drop directory. The transport learns
-which as it is built (`Configured::sided`, called once by
-`Configured::open`, keeping nothing by default): a Receive Location recovers
-its claims and removes its node's sent files in its drop directory; a Send
-Location claims nothing and removes them beside its target. Until now a Send
-Location's start read its address as a drop directory, so a node whose file
-Send Location had sent once could not start again.
+**Where.** The file transport, SFTP, FTP, SMB and NFS write beside their
+target and rename into place (the two amendments of 2026-12-05), and WebDAV,
+S3, Azure Blob and Google Cloud Storage put an object whole. A file Send
+Location's address names a directory (amendment 2026-10-20), as a Receive
+Location's names its drop directory. The file transport learns which side it
+is as it is built (`Configured::sided`, called once by `Configured::open`, keeping
+nothing by default): a Receive Location recovers its claims and removes its
+node's sent files in its drop directory; a Send Location claims nothing and
+removes them beside its target.
 
 Proved by `xmip-core-transport`'s `claim::unfinished` tests (a node's own
 left file removed and another node's kept; one in flight kept until its send
@@ -588,11 +571,13 @@ set per cluster and node in the Cluster TOML.*
   place — paused or not — is never taken, and one renamed in whole or
   closed is taken by the listing its change wakes. Where the system cannot
   say — Linux, macOS, the file family's remote sites — clause 5's stability
-  check decides as before, its second listing at the next change or sweep.
-  Either way a file is claimed only if its stamp is still what the listing
-  found once its turn is held.
-- **A listing asks the file system nothing more per file** than the
-  directory read carries, its length and time.
+  check decides, its second listing at the next change or sweep, except that
+  on Linux a file the watch heard finished is taken at once (amendment
+  2026-12-05). Either way a file is claimed only if its stamp is still what
+  the listing found once its turn is held.
+- **On Windows a listing asks the file system nothing more per file** than
+  the directory read carries, its length and time; on Linux and macOS it asks
+  a file's stamp only as it needs it (amendment 2026-12-05).
 
 Measured after (2026-10-20, three runs): a file waits 1.57 to 1.79 ms, the
 fastest of five, from its drop to its claim — the word, the listing, the
@@ -602,9 +587,9 @@ it under ten milliseconds, never the sweep's second.
 Provenance: the ruling is the owner's, 2026-10-20; the writer's probe and
 the sweep's name are the assistant's, for the owner to confirm or strike.
 **Decided by the owner, 2026-10-21:** `receive_sweep`'s default of a
-second. Taking a file at once on Linux and macOS — a close
-after writing the watch already hears, told by name — is open (open problem
-33).
+second. Taking a file at once on Linux — a close after writing the watch
+already hears, told by name — is the amendment of 2026-12-05's; on macOS it is
+open.
 
 ## Amendment, 2026-10-21: on Windows a dropped file's turn is the file held open
 
@@ -646,8 +631,9 @@ beside eight at 1.90 to 2.72 ms.
 
 Provenance: the defect and the terms are the owner's; the turn held open
 is the assistant's, 2026-10-21, for the owner to confirm or strike. Linux
-and macOS keep the turn file, and take a file at the second listing (the
-amendment of 2026-10-20).
+and macOS keep the turn file; macOS takes a file at the second listing (the
+amendment of 2026-10-20), and Linux at once where the watch heard it finished
+(amendment 2026-12-05).
 
 ## Amendment, 2026-10-21: a Message without `file.name` is named by the Send Location's pattern
 
@@ -740,8 +726,8 @@ naming and the origin counting are the assistant's, the owner's to strike.
 ## Amendment, 2026-10-27: Correlations are Xmip's exclusiveness
 
 The owner, 2026-10-27: *So let's work on that, that is exclusiveness! Way
-more important than parallelism.* This record replaced ADR-0017's lease
-with the claim at the endpoint; exclusiveness itself is the correlation
+more important than parallelism.* This record replaced the exclusiveness
+lease with the claim at the endpoint; exclusiveness itself is the correlation
 sets of the amendment of 2026-10-22 and the claim through Xmip Storage.
 The owner confirmed this picture the same day:
 
@@ -915,10 +901,8 @@ The vendors' own words, read 2026-11-19:
 
 **What it does not close**, open problem 72: an S3-compatible endpoint
 that ignores `If-Match` on a delete deletes by the name, so the race above
-stays open there; and two nodes listing one bucket may both read one
-object under one stamp, the second accepted delete answering `Changed`:
-the object is received twice, at least once, because the object stores'
-exclusive step of the amendment of 2026-10-13 is still not built.
+stays open there. Two nodes listing one bucket read one object once: one
+node's claim beside it wins it (amendment 2026-11-20).
 
 Proved by `xmip-core-transport`'s `listed` tests, over an in-memory store
 that honors the stamps as the three vendors do:
@@ -1378,8 +1362,7 @@ be done on 2026-12-05.
 
 Option B of open problem 276, a folder the Location names to write in,
 for a Party whose poller cannot be told to pass a name over, is not built:
-open problem 294. SMB and NFS sends still write in place, as the amendment
-of 2026-10-19 found them: open problem 297.
+open problem 294. SMB and NFS sends are the amendment below.
 
 Proved by `xmip-core-transport`'s `claim::unfinished` tests (a send placed
 whole or not at all, a failure at each step removing what was written), by

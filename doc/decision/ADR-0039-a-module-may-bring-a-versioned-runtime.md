@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-09-06
 - Related: ADR-0012 (the module boundary), ADR-0018 (the Xmip Service and the Host
-  Service), ADR-0022 (identity contexts and host processes), ADR-0025 (when a
+  Service), ADR-0022 (identity contexts and Host Services), ADR-0025 (when a
   Module loads), doc/architecture/module-model.md
 
 ## In brief
@@ -102,7 +102,7 @@ InProcess with threads is default true, any other runtime has to be opt in
 by configuration*; *I said that dotnet runtime was invited unless excluded*;
 and *I do not want other runtimes to interfere with potential perfect Rust
 code.* A Module that brings a .NET runtime is loaded into the
-Xmip Host Process unless configuration excludes it; a Module that brings a
+Host Service unless configuration excludes it; a Module that brings a
 JVM, a Python interpreter or any other runtime is loaded there only when
 configuration explicitly invites it. The estate's Java and Python contract
 technologies are gone (ADR-0042, amendment 2026-10-05).

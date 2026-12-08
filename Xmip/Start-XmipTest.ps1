@@ -178,8 +178,7 @@ function Start-XmipTest {
             anything starts. A node the table does not name declares what the
             Reference Environment declares for it, and nothing where
             that file does not declare it.
-            ADR-0056 names two further kinds of capability, authentication and
-            runtime, which the System Tests do not model.
+            Authentication and runtime capability are not modeled (ADR-0056 clause 2).
 
         .PARAMETER NodeCapability
             Node capabilities per node, as -NodeRole: @{ RX1 = 'online, firewall-x' }, online the

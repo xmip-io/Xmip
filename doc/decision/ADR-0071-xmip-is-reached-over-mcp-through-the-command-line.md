@@ -35,10 +35,11 @@ get one started.* And, of what it is: *MCP is hardly AI, it just exposes
 functionality* — a protocol any client may speak, not an AI feature; this
 record names no AI, and Xmip offers MCP as it offers its other surfaces.
 
-The records already decide most of it. ADR-0014: every operator surface is
-.NET and calls the C ABI directly, never through another surface; remote
-operation rides shell remoting, and Xmip defines no remote protocol of its
-own. ADR-0027: what crosses the operator boundary is health, measurement,
+The records already decide most of it. ADR-0014: the command line is Rust on
+the runtime's traits and the .NET surfaces call the C ABI, none through
+another surface, and a surface reaches another node over gRPC at its operate
+listener (amendments 2026-10-12, 2026-10-13 and 2026-11-17). ADR-0027: what
+crosses the operator boundary is health, measurement,
 reports and configuration read and validated, every answer with its scope,
 and a scope is an Xmip URI on one tree. ADR-0009: the roles are Observer,
 Operator and Developer, and the Observer watches and does not act. An MCP
@@ -56,10 +57,11 @@ it.
    There is no new executable and no new cmdlet. Standard output carries
    protocol messages and nothing else; what the server says of itself goes
    to standard error.
-2. **The fifth way in, as the other four.** It calls `Xmip.Surface` and so
-   `xmip_operate.h`, as every surface does (ADR-0014), and the surface it
-   reads is chosen by the one rule: `--runtime`, `--remote` and
-   `--snapshot` on its line, else `cli.toml` (ADR-0052 clause 1).
+2. **The fifth way in, as the other four.** It is a mode of the Rust
+   command line, on the runtime's traits (ADR-0014, amendment 2026-10-12),
+   and the surface it reads is chosen by the one rule: `--remote`, `--local`
+   and `--snapshot` on its line, else `cli.toml` (ADR-0052 clause 1;
+   amendment 2026-11-17).
 3. **The tools are the read commands, exactly.** Each tool is a command the
    line already has, named by its word — `abi`, `status`, `health`,
    `measure`, `list`, `show`, `validate`, `audit` (with `verify`),

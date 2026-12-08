@@ -50,7 +50,7 @@ Xmip Process vocabulary is phase C's first open item.
 
 The owner, from three: routes first — they run already, so a drawn route can
 be seen routing a Message in the System Tests the same day. Transforms follow; the
-process designer comes after the Xmip Process vocabulary is settled.
+process designer comes after the Work Process vocabulary is settled.
 
 ### 2. An Xmip Application holds the design
 
@@ -61,30 +61,30 @@ integration, drawn once and deployed to many nodes; a node's configuration
 credentials per environment — as BizTalk's bindings do. The same route is
 never written again per node.
 
-Built 2026-09-26. The Xmip Application document is `XmipApplicationDocument`
-in `xmip-core-configure` (`application.rs`, described in
-`module/platform/configure/doc/application.md`): `[application]` with its
-name, and `[[receive_locations]]`, `[[xmip_processes]]`, `[[send_ports]]`,
+Built 2026-09-26. An Xmip Application is a section of the cluster's file,
+`[[xmip_applications]]`, and nowhere else (the amendment of 2026-10-03;
+`XmipApplication` in `xmip-core-configure`'s `application.rs`): its `name`,
+and `[[receive_locations]]`, `[[work_processes]]`, `[[send_ports]]`,
 `[[send_port_groups]]` and `[[subscriptions]]` — each Subscription `route`'s
 own, a filter in Xmip's expression language (ADR-0066) and its
 destination — with no address in it. The binding is `[[applications]]` in the
 node's configuration (`binding.rs`, `node-configuration.md`): the
-Application's name, the path of its document, and each bound Receive Location
-and Send Port with its node, transport, address, start and a reference to its
-credentials. `configure::bind` joins the two and refuses an Application the
+Application's name, and each bound Receive Location and Send Port with its
+node, address, start and `secret` (the amendments of 2026-10-28 and
+2026-10-29). `configure::bind` joins the two and refuses an Application the
 node was not given and a Location the Application does not declare; the
 runtime's execution tree takes the Locations the bindings give its node and
 every Subscription of every bound Application, and a bound Subscription routes
 a Message at arrival (`arrival.rs`,
-`a_bound_applications_subscription_routes_a_message`). `xmip_validate_v1`
-reads either document and tells them apart by the `[application]` table, so
-every surface validates an Application as it validates a node. Running an
-Application in the System Tests is the next slice.
+`a_bound_applications_subscription_routes_a_message`). `binding_problems`
+refuses a binding the configuration does not hold and reports its design's
+problems, and the System Tests' RoundTrip Application is a section of its
+cluster's file (the amendment of 2026-10-03).
 
 ### 3. Its name is Xmip Application
 
 The owner, from three (Xmip Application, Integration, Xmip Solution):
-**Xmip Application**, BizTalk's word with the prefix Xmip Process carries.
+**Xmip Application**, BizTalk's word with the prefix Xmip Work Process carries.
 `doc/terminology.md` gains the entry.
 
 ### 4. A design is text; the designer is a view of it
@@ -104,31 +104,31 @@ is a webview in the extension, the one place TypeScript lives, and it holds
 no rule (the owner's rule of 2026-09-24).
 
 Built 2026-09-26, the routes designer's first slice, clauses 4 and 5. The
-rules are `xmip-core-configure`'s: an Application's routes as a graph
-(`routes.rs`), a filter's text and its structure of rows and And and Or
-groups, turned one into the other byte for byte (`filter.rs`), and the edits
-a designer makes — declare a Receive Location, an Xmip Process or a Send
-Port, add a Subscription, set its filter, connect it to a target — made to
-the TOML in place, comments and layout kept (`edit.rs`). The runtime's
-library forwards each through `xmip_operate.h` section 10
-(`xmip_application_routes_v1`, `xmip_filter_structure_v1`,
-`xmip_filter_text_v1`, `xmip_application_edit_v1`). `xmip-lsp` answers four
-custom requests from them, places each node on the canvas and returns an
-edit as the one text edit that makes it. The extension's custom editor, the
-Xmip Application designer, draws the graph in SVG and edits a filter as rows
+rules are xmip-core-operate's `design` (the amendment of 2026-11-16): an
+Application's routes as a graph (`routes.rs`), a filter's text and its
+structure of rows and And and Or groups, turned one into the other byte for
+byte (`filter.rs`), and the edits a designer makes — declare a Receive
+Location, a Work Process or a Send Port, add a Subscription, set its filter,
+connect it to a target — made to the TOML in place, comments and layout kept
+(`edit.rs`). The runtime's library forwards each through `xmip_operate.h`
+section 10 (`xmip_cluster_views_v1`, `xmip_filter_structure_v1`,
+`xmip_filter_text_v1`, `xmip_cluster_edit_v1`; the amendment of 2026-10-03).
+`xmip-lsp` answers custom requests from them, places each node on the canvas
+and returns an edit as the one text edit that makes it. The extension's custom
+editor, the Xmip cluster designer, draws the graph in SVG and edits a filter as rows
 of property, operator, value and kind; it holds no rule and never writes
 TOML, and the text editor and the designer follow each other both ways.
 
 ## Consequences
 
-- The configuration model gains the Xmip Application document and the node's
-  binding of it; `configure` parses both, the runtime starts what a node
-  binds, and the System Tests run Applications instead of hand-written
-  Subscriptions.
+- The configuration model gains the Xmip Application, a section of the
+  cluster's file (the amendment of 2026-10-03), and the node's binding of it;
+  `configure` parses both, the runtime starts what a node binds, and the
+  System Tests run Applications instead of hand-written Subscriptions.
 - The first designer draws an Application's routes: Receive Locations, the
   Subscriptions and their filters (property, operator, value, and/or
-  groups, as BizTalk's filter dialog), and where each routes — an
-  Xmip Process or a Send Port.
+  groups, as BizTalk's filter dialog), and where each routes — a
+  Work Process or a Send Port.
 - Transforms need a transform document and a built transform technology before their
   designer; processes need the vocabulary and a flow definition.
 
@@ -156,7 +156,7 @@ aids everything a developer writes along the path:
 - **The runtime configuration** — the node's document and its bindings of
   Xmip Applications: which Application, which node takes which Location, the
   addresses and credential references per environment.
-- **Routes, transforms and Xmip Processes** — the designers of clauses 1 and 3.
+- **Routes, transforms and Work Processes** — the designers of clauses 1 and 3.
 
 What a form shows is never written in the extension: every technology
 declares its own settings — names, kinds, defaults, what is required, what
@@ -211,7 +211,7 @@ Xmip Applications among its sections; publishing sections it into the files
 each node runs (ADR-0031, amendment of this date). The extension opens that
 one file, and every designer — Cluster, Node, Receive Port, Receive
 Location, Send Port, Send Location, Send Port Group, Prepare, Promote,
-Demote, Route, Transformation, Xmip Process — is a view of its own sections of it.
+Demote, Route, Transformation, Work Process — is a view of its own sections of it.
 
 Built 2026-10-03. An Xmip Application is a section of the cluster's file,
 `[[xmip_applications]]`, and nowhere else: its `name` and its lists
@@ -225,7 +225,8 @@ gives a node only the sections its bindings name, and the runtime reads
 each bound section as the node starts. The System Tests' RoundTrip
 Application is a section of its cluster's `configuration/Xmip-reference-environment.xmip`, and
 each node's configuration is sliced from it. The designer's views are
-configure's `views.rs` — one view per kind in the order above, each entry
+`views.rs` in xmip-core-operate's `design` (the amendment of 2026-11-16) —
+one view per kind in the order above, each entry
 wherever the file holds it (shared, a node's own, a binding's, an
 Application section's) with its values and its path, a Route entry an
 Application section with its routes — and its edits `view_edit.rs`, made
@@ -263,17 +264,17 @@ The text editor over `cluster.xmip` is where a developer works,
 so it gains all six, each by clause 5: the rules in Rust, reached through
 the runtime's library, and the extension only wiring.
 
-Built 2026-10-13. `xmip-core-configure` says what an editor needs, in the
-answer of `xmip_cluster_views_v1`: `written`, where each table, key and
-value is (`written.rs`); `references`, each name standing for an entry
-declared elsewhere — a Receive Location's `receive_port`, a Send Port
-Group's `send_ports`, a Subscription's `destination`, a binding's `name`,
-each bound Location's `name` and `node`, a node's own `node_name` — with
-what it names and every name it may take (`references.rs`); and `keys`,
-every key each table may hold, its kind, words and requirement, read from
-configure's own types by listening to their `Deserialize`, so no key is
-listed twice (`keys.rs`, `shape.rs`, `probe.rs`). The runtime adds its
-`[tuning]` declaration beside them. `xmip_cluster_edit_v1` gains `rename`
+Built 2026-10-13. xmip-core-operate's `design` says what an editor needs (the
+amendment of 2026-11-16), in the answer of `xmip_cluster_views_v1`:
+`written`, where each table, key and value is (`written.rs`); `references`,
+each name standing for an entry declared elsewhere — a Receive Location's
+`receive_port`, a Send Port Group's `send_ports`, a Subscription's
+`destination`, a binding's `name`, each bound Location's `name` and `node`,
+a node's own `node_name` — with what it names and every name it may take
+(`references.rs`); and `keys`, every key each table may hold, its kind,
+words and requirement, read from configure's own types by listening to their
+`Deserialize`, so no key is listed twice (`keys.rs`, `shape.rs`, `probe.rs`).
+The runtime adds its `[tuning]` declaration beside them. `xmip_cluster_edit_v1` gains `rename`
 (an entry or a node, and every name standing for it), `refer` and
 `rename-key`, and `remove-entry` is refused while anything names the entry,
 saying which reference holds it, unless `references`, which removes those
@@ -290,7 +291,8 @@ Parties are not in the configuration yet, so none is suggested.
 The owner, 2026-10-22, about the VS Code extension: *Go ahead and fill the
 gaps.* The configuration had grown since 2026-10-13, and the editor and the
 designer had not followed everywhere. Built 2026-10-22, each by clause 5,
-in `xmip-core-configure` below both surfaces:
+in xmip-core-operate's `design` below both surfaces (the amendment of
+2026-11-16):
 
 - **Every kind is defined.** The views are Cluster, Node, Party, Module,
   Receive Port, Receive Location, Send Port, Send Location, Send Port Group,
@@ -436,7 +438,7 @@ naming the Location (`configure::ConfiguredLocation::secret_name`, read by
 `settings::location_problems`, the one check the runtime and every surface
 ask). Steps 4 and 5 are not built.
 
-## Amendment, 2026-11-07: the Wizard and the Guides
+## Amendment, 2026-11-07: recognition, fit and the Guides
 
 The owner, 2026-11-07: *for the VS Code extension we need wizard and
 guides. How to sort out files and streams and also how to put them
@@ -457,52 +459,39 @@ the extension.
 - **A technology declares what it fits with.** Which contracts read its
   form, what commonly comes before and after it (an X12 interchange and its
   acknowledgment), and which of its settings a developer sets first.
-- **The Wizard** is the extension's step-by-step way through both, entered
-  two ways, from a sample or from a goal. *Sort out*: a sample file or
+- ***Sort out* and *Put together*** are the two ways through both, from a
+  sample or from a goal, done in the Floating Predictable Designers (the
+  amendments of 2026-12-04 and 2026-12-05). *Sort out*: a sample file or
   Stream is given; the runtime answers what it most likely is, with the
   evidence, and which contract reads it. *Put together*: from the Receive
   Location through contract, prepare, transform and route to the Send
-  Location, offering at each step only what fits the step before; what it
-  makes is written as the Xmip Application's text (clause 4), which the
-  designers then show.
-- **Fluent, not a traditional wizard.** The owner, 2026-11-07: *I'd like
-  the wizards and guides to be more of a fluent UI, not like traditional
-  Wizards and Guides*; *For example the Flat-file wizard in BizTalk, not
-  very intuitive*. That wizard asks for delimiters, tags and records page
-  by page, in the abstract, and shows only at its end whether the schema
-  reads the file. Here the work is on the sample itself: Xmip proposes its
-  reading first, overlaid on the sample — records, fields, the header, what
-  repeats, with the evidence; the developer corrects it there, by pointing
-  at the text (this line is a header, split here, this repeats); the
-  sample, what it parses to and the text being written stand side by side,
-  each correction read again at once; and every step is already the
-  Application's text, so nothing is finished or abandoned, and anything can
-  be undone or edited later in the designers.
+  Location, offering at each place only what fits what comes before it;
+  what it makes is the design's text (clause 4).
+- **Fluent.** The owner, 2026-11-07: *I'd like the wizards and guides to be
+  more of a fluent UI, not like traditional Wizards and Guides*; *For
+  example the Flat-file wizard in BizTalk, not very intuitive*. That wizard
+  asks for delimiters, tags and records page by page, in the abstract, and
+  shows only at its end whether the schema reads the file. Here the work is
+  on the sample itself, as the amendment of 2026-12-04 has it.
 - **The Guides** are the same declarations, written as text a developer
   reads: one per technology — what it is, how it is recognized, what it
   fits with, its settings — and one per way through, each generated, never
   authored, so a Guide cannot say what the technology does not.
-- **The runtime in Rust, the Wizard and the Guides in .NET.** The owner,
-  2026-11-07: *The wizards and guides can be built in dotnet, no issue with
-  the GC. All VS Code things can be built in .NET. The Runtime has to be
-  built in Rust.* The declarations are the technologies' own, in their Rust
-  crates, and the runtime's library answers them through the ABI
-  (`Xmip.Abi`); the Wizard's steps and the Guides' writing are .NET, which
-  reads them there, as the PowerShell module and the Operation Desktop do
-  (ADR-0014). The extension's TypeScript only draws.
+- **The runtime in Rust, what reads it for VS Code and the Guides in .NET.**
+  The owner, 2026-11-07: *The wizards and guides can be built in dotnet, no
+  issue with the GC. All VS Code things can be built in .NET. The Runtime has
+  to be built in Rust.* The declarations are the technologies' own, in their
+  Rust crates, and the runtime's library answers them through the ABI
+  (`Xmip.Abi`); what reads them for VS Code and the Guides' writing are
+  .NET, which reads them there, as the PowerShell module and the Operation
+  Desktop do (ADR-0014). The extension's TypeScript only draws.
 
 Decided, not built. It needs first what open problem 48 decided and did
 not build: the runtime library the surfaces load carrying every
-technology's declaration. The Wizard's form — its pages, what each shows —
-is asked of the owner before it is drawn. Provenance: the ruling is the
-owner's, 2026-11-07; recognition and fit as declarations, the two ways in,
-and the names Wizard, Guide, *Sort out* and *Put together* (his words) are
-the assistant's drafting, for the owner to overrule.
-
-The Wizard of this amendment is superseded by the amendment of 2026-12-04:
-there is none, and both ways in are the designers'. Recognition and fit as
-declarations, the Guides, and the runtime in Rust with what reads it in
-.NET stand.
+technology's declaration. Provenance: the ruling is the owner's,
+2026-11-07; recognition and fit as declarations, the two ways in, and the
+names Guide, *Sort out* and *Put together* (his words) are the assistant's
+drafting, for the owner to overrule.
 
 ## Amendment, 2026-11-10: a Send Location sends where its configuration says
 

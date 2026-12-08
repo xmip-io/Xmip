@@ -11,7 +11,6 @@ Accepted.
 - Name: Module and repository naming
 - Order: 1
 - Concepts: Handler, a runtime role and not a name; Naming, modules and repositories
-- Note: supersedes ADR-0001
 
 ```text
 xmip-<provider>-<module>-<standard>
@@ -25,7 +24,7 @@ the name — dots become hyphens and nothing else happens.
 
 Three naming rules were in force at once and they disagreed.
 
-ADR-0001 defines `xmip-handler-<technology>`. ADR-0010 defines capability-first patterns: `xmip-transport-<technology>`, `xmip-contract-<technology>`, `xmip-message-<representation>`, `xmip-path-<language>`, `xmip-logic-<technology>`. ADR-0004 was already marked superseded by a decision that was itself only proposed.
+The first naming rule defines `xmip-handler-<technology>`. ADR-0010 defines capability-first patterns: `xmip-transport-<technology>`, `xmip-contract-<technology>`, `xmip-message-<representation>`, `xmip-path-<language>`, `xmip-logic-<technology>`. The handler universe was already marked superseded by a decision that was itself only proposed.
 
 None of them can name two implementations of the same standard.
 
@@ -217,10 +216,8 @@ xmip-<provider>-contract-json-schema    shipped by a third party
 
 ## Supersedes
 
-- ADR-0001, handler repository naming. A transport implementation is `xmip-core-transport-<technology>`, not `xmip-handler-<technology>`.
+- The handler repository naming rule. A transport implementation is `xmip-core-transport-<technology>`, not `xmip-handler-<technology>`.
 - ADR-0010, clauses 3, 6, 7, 8 and 9.
-
-ADR-0001 clause `xmip-<core-area>` for core repositories is unaffected.
 
 ## Consequences
 

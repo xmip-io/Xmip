@@ -172,9 +172,10 @@ learns both:
 
 - `Loopback::exchanges_in_order`, declared by the technology and `false`
   unless it says otherwise. Where it is `true`, the provided `round` is
-  `round_in_order`, and the provided `unblock` releases nothing. The sixteen
-  `round` overrides are that declaration now; serial declares it too and keeps
-  its `round`, which frames both ends for the payload first.
+  `round_in_order`, and the provided `unblock` releases nothing. Fifteen of
+  the sixteen declare it, every one but LoRaWAN (the amendment of
+  2026-11-27); serial declares it too and keeps its `round`, which frames both
+  ends for the payload first.
 - `FarEnd::datagram`, answered by the far end, `false` unless it says
   otherwise. `bound::Bound`, the one datagram far end, says `true`, and the
   provided `round` leaves a datagram far end to its own timeout rather than

@@ -65,11 +65,11 @@ rule, and a third party's suite would have inherited neither.
    case-insensitive — `core.system` is accepted — and the canonical
    spelling, in run records and on every surface, is `Core.System`.
 
-2. **A bare name is REFUSED at the door.** The shape is a
-   `ValidatePattern` on the parameter, which is ADR-0055 clause 1: the door
-   is the parameter, not the body. The refusal names what was given and what
-   would be right — *REFUSED. A suite is `<Provider>.<Name>`: 'System'
-   names no provider. Did you mean Core.System?*
+2. **A bare name is accepted, and canonicalized.** `System` and
+   `core.system` both resolve to `Core.System`, and what comes back is
+   always the qualified spelling. A bare name reaches the reserved provider
+   alone, never a third party's suite of the same name (clauses 22 and 23,
+   amendment 2026-09-20).
 
 3. **Which suites exist is checked in the body, because it cannot be
    declared.** A `ValidateSet` cannot know a third party's suite, so the set
@@ -111,20 +111,18 @@ rule, and a third party's suite would have inherited neither.
 
 7. **A filter takes wildcards; a name does not.** A parameter that selects
    among things that already exist declares `[SupportsWildcards()]` and
-   matches with `-like`: `-Test`, `-Node`, `-Name`, `-Cluster` where a
-   cluster is being found rather than started. `-Test *` is every test and
+   matches with `-like`: `-Test`, `-Node`, `-Name`. `-Test *` is every test and
    says exactly what omitting `-Test` says. A pattern that matches nothing
    is REFUSED where something was about to start, naming the pattern and
    what there is; a `Get-` returns nothing, which is an answer.
 
-   A parameter that names what to create takes no wildcard: `-Nodes` and
-   `-Cluster` on `Start-XmipTest` name processes to spawn, and a pattern
-   there means nothing.
+   A parameter that names what to create takes no wildcard: `-Nodes` on
+   `Start-XmipTest` names processes to spawn, and a pattern there means
+   nothing.
 
-   **`-Suite` stays exact.** A wildcard suite would leave *which provider
-   did I just run* unanswerable, and the qualified name exists precisely so
-   that question has one answer. Tab completion still offers the literal
-   names; a wildcard is for asking for a group, never for choosing a suite.
+   **`-Suite` takes wildcards, as `-Test` does** (clause 16). A run records
+   its own resolved suite, so *which provider did I just run* is answered
+   per run. Tab completion still offers the literal names.
 
 8. **Wildcards, not regular expressions.** The estate had already chosen
    once — `Get-XmipTestNode -Name` has been `[SupportsWildcards()]` matched
@@ -136,43 +134,16 @@ rule, and a third party's suite would have inherited neither.
 
 ## Amendment, 2026-09-19: a bare name is Xmip's own, and `-Suite` filters
 
-Two rulings the same day, both the owner's, both against clauses drafted by
-the assistant and quoted here as he wrote them.
+A ruling the same day, the owner's, against a clause drafted by the assistant
+and quoted here as he wrote it: *"Filter the -Suite as the -Test parameter."*
 
-On the name, having used the qualified form and disliked it: *"Got it, -Suite
-is System, Not Core.System. My choice. That is fine but all
-instructions has to be updated."*
+**Clause 14. A name with no provider is the reserved provider's.** It is
+shorthand for the qualified name, which is the spelling every surface prints,
+records and documents (clause 21, amendment 2026-09-20). A third party's
+suite is always `<Provider>.<Name>`.
 
-On the filter: *"Filter the -Suite as the -Test parameter."*
-
-**Clause 14. A name with no provider is the reserved provider's, and that is
-the canonical spelling for Xmip's own two.** This **supersedes clause 1**,
-which required the qualified form, and **supersedes clause 2**, which refused
-a bare name at the door. `System` and `Estate` are how the estate spells
-its own suites, and they are what every surface prints, records and documents:
-the run record's `suite` field, `Get-XmipTestStatus`, `Get-XmipTestResult`,
-`Get-XmipTestNode`, the `[run]` table, the refusals, tab completion and all
-help text. A third party's stays qualified, because it must:
-`<Provider>.<Name>`.
-
-This is not the alternative this record rejected. *Accept a bare name and
-expand it to `Core.<Name>`* was declined below as teaching the wrong shape;
-what is decided here is stronger and is ADR-0011's own clause applied rather
-than bent — *`core` is reserved and means Xmip itself*. A name with no
-provider is therefore not a name missing a slot; it is the reserved
-provider's, exactly as a one-token module name already means platform level
-in ADR-0011. The slot `<Provider>.System` needs was never the bare word's
-to occupy: a third party is not `core`, and nothing a bare name means is
-available to
-anyone else.
-
-**Clause 15. The qualified form is still accepted, and that is the owner's to
-strike.** `Core.System` resolves to the System Tests and `Core.Estate` to
-the estate, because that is literally what a bare name means and because every
-instruction written before this amendment spells it that way. The owner wrote
-*"Not Core.System"*, which can be read as a refusal rather than a
-preference; it was not read that way, and refusing it outright is a one-line
-change to `Get-XmipNamedTestSuite`. **This clause is his to strike.**
+**Clause 15. The qualified form is canonical, and a bare name is accepted.**
+Clause 22 (amendment 2026-09-20) holds it.
 
 **Clause 16. `-Suite` takes wildcards, as `-Test` does.** This **supersedes
 clause 7's `-Suite` stays exact**, and with it the argument that a wildcard
@@ -194,8 +165,9 @@ one fault (ADR-0055 clause 2).
 **Clause 17. Several suites matched run one after another, and one that will
 not start does not stop the rest.** They run in the order `Get-XmipTestSuite`
 lists them, Xmip's own first. Each returns what it returns — the System Tests a
-detached roll that comes back at once, the estate a Pester run that blocks, a
-provider's whatever its command gives — so a group run emits the same objects
+detached roll and the estate a detached Pester run, each back at once
+(amendment 2026-09-25), a provider's whatever its command gives — so a group
+run emits the same objects
 a caller would get from running each by hand, in order, and reads them by
 type. What is about to run is said in one line before anything starts, and
 what did not start is said by name at the end, in the estate's words: this is
@@ -207,12 +179,12 @@ wrote may never stop Xmip's own tests.
 **Clause 18. A switch that belongs to one suite alone is not a fault when a
 pattern chose the group.** `-Stress` on `-Suite Estate` is still REFUSED: an
 operator who named one suite and gave it another's switch meant something
-else. `-Suite * -Cluster Z3` is not that mistake — it is a roll on Z3 with the
+else. `-Suite * -Stress Calm` is not that mistake — it is a calm roll with the
 estate's files beside it — so the System Tests' own parameters are dropped for
 the Pester suite rather than refused. A provider's command keeps everything it
 was given, since only the provider knows what its command takes.
 
-**Clause 19. `-Suite` still defaults to `System`.** An omitted `-Suite`
+**Clause 19. `-Suite` still defaults to `Core.System`.** An omitted `-Suite`
 could be read as `*` under clause 9 — an omitted selector means the most the
 rig can give — and it is not. Clause 9's rule is about what one run brings;
 `-Suite` chooses which rig runs at all, and a bare `Start-XmipTest` has never
@@ -233,15 +205,6 @@ protects. Clause 16 then made the check redundant as a shape check and it is
 gone: with a filter, an unmatched pattern and a misspelled name are the same
 refusal, and there is one voice rather than two.
 
-**What this amendment overtakes in the Consequences below.** Two bullets there
-state clauses 1 and 2 as consequences and are no longer true of the estate:
-*`Start-XmipTest -Suite System` is refused where it used to run* — it runs,
-and it is the spelling — and *the run record carries `suite =
-"Core.System"`* — it carries `suite = "System"`, and a record written
-before today is read back as `System` all the same, so a roll started this
-morning reports the one spelling this afternoon. The bullets stay as what was
-decided that day; this is what supersedes them.
-
 ## Amendment, 2026-09-19: an omitted selector means the most the rig can give
 
 The owner, the same day, on the two switches nobody types: *"Omitted -Stress,
@@ -249,9 +212,10 @@ Omitted -Nodes means bring it all."* Asked whether an omitted `-Stress` should
 run every level in turn or the hardest one, he chose **the hardest level**.
 
 **Clause 9. An omitted selector on `Start-XmipTest` means the most the rig can
-give, not a cautious default.** `-Stress` omitted is `Brutal`, where it was
-`Realistic`. `-Nodes` omitted is the level's full complement. Naming either
-still pins it, so `-Stress Calm` is calm and `-Nodes @()` is no nodes.
+give, not a cautious default.** `-Stress` omitted is `Brutal`. `-Nodes`
+omitted takes the Reference Environment's nodes as they are (ADR-0056,
+amendments 2026-10-03 and 2026-11-28). Naming either still pins it, so
+`-Stress Calm` is calm.
 
 **Clause 10. Maximum, not each in turn — and that is where this differs from
 `-Test`.** Clause 6 says naming no test runs *every* test, because the tests
@@ -262,36 +226,19 @@ the hardest one does not say. So an omitted `-Test` means *every*, an omitted
 `-Stress` means *hardest*, and both are one rule: the most the rig can give of
 the thing that switch selects.
 
-**Clause 11. The full complement is composed, not incidental.** The level's
-own count of nodes was already what an omitted `-Nodes` produced at `harsh`
-and `brutal` — but as nodes that declared nothing, so `RoundTrip` ran whole in
-the roll and the message path between the node processes, the thing the nodes
-exist for, never ran. The complement is now dealt: the level's nodes,
-`node-01` up, taking receive, process and send in message-path order and round
-again, so every stage is covered and no two counts differ by more than one
-(`test/system-test/src/complement.rs`). A count and a deal, not a count. And at
-every level, not only the two hard ones: `-Stress Calm` with no `-Nodes` now
-brings calm's own one node where it brought none.
+**Clause 11. A run's nodes are the cluster file's.** An omitted `-Nodes`
+takes the Reference Environment's nodes, each doing what its roles declare;
+no level composes nodes of its own (ADR-0056, amendments 2026-10-03 and
+2026-11-28).
 
-**Clause 12. A level too small for the path declares nothing, and says so.**
-Below three nodes the deal cannot cover three stages, and a roster with two of
-the three declared is refused by `Roster::refusal` — an omitted `-Nodes` that
-composed a roster which then refused itself would be no answer at all. Below
-three, every node of the complement declares no stage: each runs whole tests
-itself, as a node that declares nothing always has, the roll runs `RoundTrip`
-whole, and `Start-XmipTest` warns in words, naming the count and
-`-Nodes` with `-NodeCapability` as what would split the path. ADR-0055 clause 5 allows
-exactly this: carrying on is right, it is not what the operator probably
-meant, so it is said rather than left to be noticed.
+**Clause 12. No level is too small for the path.** A run's nodes and their
+roles are the cluster file's, never dealt by a level (ADR-0056, amendment
+2026-10-03).
 
-**Clause 13. The rig owns the count; the door owns the record.** How many
-nodes a level brings is scaled to the machine's headroom, and only the rig
-measures that, so `Start-XmipTest` asks it — `xmip-system-test-roll --roster
-<level>` prints the complement and starts nothing — and then hands those names
-back to the roll. One composition, in one place, and the run record can carry
-the nodes an operator never typed. Both readings of a run now say what it was:
-the record beside the snapshot and the `[run]` table inside it, and the roll's
-first log line names the level and the roster it resolved to.
+**Clause 13. The cluster file says the nodes; the door owns the record.**
+`Start-XmipTest` writes the run's own cluster file from the Reference
+Environment and `-Nodes`, `-NodeRole` and `-NodeCapability`, and the roll
+reads it as `XMIP_SYSTEM_TEST_CLUSTER_FILE` (ADR-0056, amendment 2026-11-28).
 
 ## Amendment, 2026-09-20: the qualified name is canonical, and no placeholder
 
@@ -303,26 +250,22 @@ record read as though it always knew.
 
 ### The suite is `Core.System`
 
-The morning, on having used the qualified form and disliked it — the ruling the
-amendment of 2026-09-19 above carries: *"Got it, -Suite is System, Not
-Core.System. My choice. That is fine but all instructions has to be
-updated."*
+The morning, on having used the qualified form and disliked it: *"Got it,
+-Suite is System, Not Core.System. My choice. That is fine but all
+instructions has to be updated."*
 
 The afternoon, on being told the suite was called `System`: *"Sort it, there
 was a decision made. It's name is Core.System, to give place for third
 parties."*
 
-**Clause 21. The qualified form is canonical, and clauses 1 and 2 as this
-record first wrote them are the rule again.** `Core.System` and
+**Clause 21. The qualified form is canonical, and clause 1 is the rule
+again.** `Core.System` and
 `Core.Estate` are what the estate prints, records and documents: the run
 record's `suite` field, `Get-XmipTestStatus`, `Get-XmipTestResult`,
 `Get-XmipTestNode`, the `[run]` table, every refusal, tab completion, all help
 text, `README.md`, `CONTRIBUTING.md` and the governance documents. This
 **supersedes clause 14** of the amendment above, which made the bare name
-canonical. That amendment is not deleted and its ruling is not rewritten: it was
-what he said in the morning, an agent made the whole estate say it, and by the
-afternoon he had decided the other way. A record that quietly reverses itself is
-worse than one that shows it changed its mind.
+canonical.
 
 The reason he gave the second time is the reason clause 1 gave the first time —
 *to give place for third parties* — which is why the second ruling wins rather
@@ -425,19 +368,6 @@ What replaces it:
    own footnotes. The rulings, the clauses and every word of his stay exactly
    where they were.
 
-### What this amendment overtakes in the Consequences below
-
-The first Consequences bullet says *`Start-XmipTest -Suite System` is
-refused where it used to run*. It is not refused; clause 22 accepts it and
-canonicalizes it. The second bullet — *the run record carries
-`suite = "Core.System"`* — is true again, and so is the rest of that bullet
-about `Get-XmipTestStatus`, `Get-XmipTestResult` and `Get-XmipTestNode` saying
-`Core.System` from one spelling held in one place. The paragraph of the
-amendment above headed *What this amendment overtakes in the Consequences below*
-is therefore itself overtaken: a record written this morning with
-`suite = "System"` is read back as `Core.System`, and one written before
-that already said it.
-
 ### Where these two reached
 
 The canonical spelling: `$script:XmipSystemTestSuite` and
@@ -472,10 +402,11 @@ to say so.**
 
 ## Consequences
 
-- `Start-XmipTest -Suite System` is refused where it used to run. That
-  is the instruction: the slot it left empty is where `<Provider>.System`
-  goes. `-Suite` still defaults to `Core.System`, so every command that
-  never said `-Suite` is unaffected.
+- `Start-XmipTest -Suite System` runs `Core.System`, the reserved
+  provider's suite; a bare name never reaches `<Provider>.System`, which
+  keeps that slot for a third party (clauses 22 and 23). `-Suite` defaults
+  to `Core.System`, so every command that never said `-Suite` is
+  unaffected.
 - The suite travels. The run record carries `suite = "Core.System"`, and
   `Get-XmipTestStatus` reports what the run was started with rather than a
   constant. `Get-XmipTestResult` and `Get-XmipTestNode` read a snapshot and
@@ -491,10 +422,9 @@ to say so.**
   suite. If a surface ever shows a run, it shows the qualified name.
 - **Where the wildcards landed.** `Start-XmipTest -Test` and
   `Get-XmipTestResult -Test` gained them; `Get-XmipTestResult -Node` and
-  `Get-XmipTestNode -Name` already had them. `Get-XmipTestStatus` and
-  `Stop-XmipTest` had no filter parameter at all and gained `-Cluster`,
-  which is how an operator names a run that exists; `Get-XmipProcess`
-  gained `-Name`. `Get-XmipProcess -Purpose` stays a two-value
+  `Get-XmipTestNode -Name` already had them. `Stop-XmipTest` picks a run by
+  `-Suite` and `-Test` together, or by `-Id` (amendments 2026-09-21 and
+  2026-11-28); `Get-XmipProcess` gained `-Name`. `Get-XmipProcess -Purpose` stays a two-value
   `ValidateSet`, because an offered set beats a pattern where the set is
   closed (ADR-0055 clause 4). Nothing here is a new cmdlet.
 - **A malformed declaration is that provider's alone.** It was written to
@@ -509,8 +439,9 @@ to say so.**
   naming the file and the fault is not silence. Corrected the same day it
   was written, before landing.
 - ADR-0055's consequence note that ``-Suite`` is a set is superseded by
-  clauses 2 and 3 here; the parameter is a pattern with a completer, which
-  is the same ruling applied to a set that is open.
+  clauses 3, 16 and 20 here; the parameter is a filter with a completer,
+  checked in the body, which is the same ruling applied to a set that is
+  open.
 - **Not built.** `test/suite` is a directory in this repository, which is
   the right home for a suite declared by a provider whose module is mounted
   here, and the wrong one for an installed estate that has no clone. When
@@ -518,9 +449,9 @@ to say so.**
   files live, the declaration moves there and this clause is what says it
   may. Nothing in the estate ships a declaration today, so the mechanism is
   proven by a fixture and by the refusals, not by a second provider.
-- **What the amendment changed, and what it left.** `Start-XmipTest -Cluster
-  C1` with nothing else now rolls at `brutal` over the brutal complement,
-  where it rolled at `realistic` over none. `Start-XmipTestNode -Stress` keeps
+- **What the amendment changed, and what it left.** `Start-XmipTest` with
+  nothing else rolls at `brutal` over the Reference Environment's nodes
+  (clauses 9 and 11). `Start-XmipTestNode -Stress` keeps
   `Calm`: its `-Nodes` is mandatory, so nothing there is omitted and there is
   no selector to read as *bring it all* — the owner's words were about the two
   switches of `Start-XmipTest`. If he wants one default for both, this is the
@@ -539,16 +470,15 @@ ADR-0011 refuses to let any name make implicitly. The estate has had the
 argument once, over module names, and the second implementation is the one
 that pays.
 
-**Accept a bare name and expand it to `Core.<Name>`.** Convenient, and it
-teaches the wrong shape: an operator who types `System` for a year
-learns that a suite has no provider, and the day a third party ships one, a
-habit has
-to be unlearned. The owner said the qualified form should be *needed*.
+**Accept a bare name and expand it to `Core.<Name>`.** Taken: clause 22
+accepts a bare name and canonicalizes it, and clause 23 keeps it to the
+reserved provider, so what the estate prints and teaches is the qualified
+form.
 
 **A `ValidateSet` rebuilt at import from the declarations.** The set would
 be right for a session that started after the declaration was dropped and
-wrong for one that started before, and nothing would say which. A pattern at
-the door and a refusal in the body are right in both.
+wrong for one that started before, and nothing would say which. A refusal in
+the body is right in both (clause 20).
 
 **A registry in `architecture.toml`.** ADR-0011 says the manifest is the
 registry and the only place that will know a third-party module exists, so
@@ -577,29 +507,22 @@ assistant's, with the estate's own precedent and the dot in `Rust.Style` as
 the reason; it is clause 8 and the first thing to strike if he meant
 otherwise. The eight clauses, the declaration file's shape, the choice of
 `test/suite` over the manifest, and the reading of ADR-0011 and ADR-0055
-into them are the assistant's drafting, and the record is Proposed rather
-than Accepted until the owner says so.
+into them are the assistant's drafting. The owner accepted the record on
+2026-09-20.
 
 The amendment's rule is the owner's too, 2026-09-19, quoted at its head, and
 so is the choice between the hardest level and every level in turn: he was
-asked, and answered *the hardest*. Clauses 11 to 13 — that the complement is
-dealt over the message path rather than merely counted, that a level too
-small for the path declares nothing and is warned about rather than refused,
-and that the count is asked of the rig so the door can record it — are the
-assistant's drafting. Clause 12 is the one to read twice: refusing outright
-was the alternative, and it was declined because it would refuse every
-`-Stress Calm` run, calm's own count being one.
+asked, and answered *the hardest*.
 
-The second amendment's two rulings are the owner's, 2026-09-19, quoted at its
-head: the bare name and the filter on `-Suite`. Both overrule clauses this
-record's own Provenance had already marked as the assistant's — clause 7's
-*`-Suite` stays exact* was his reasoning, and it is now superseded by clause
-16. Clauses 17 and 18, which say what several suites matched do and which
+The second amendment's ruling is the owner's, 2026-09-19, quoted at its
+head: the filter on `-Suite`. It overrules a clause this record's own
+Provenance had already marked as the assistant's — clause 7's *`-Suite`
+stays exact* was his reasoning, and it is now superseded by clause 16.
+Clauses 17 and 18, which say what several suites matched do and which
 switches survive a group run, and clause 20, which records where the shape
-check lives and why, are the assistant's drafting. Clause 15 — that
-`Core.System` is still accepted — and clause 19 — that the default stays
-`System` — are named there as the owner's to strike, and are the two
-things to read first.
+check lives and why, are the assistant's drafting. Clause 19 — that the
+default stays `Core.System` rather than `*` — is named there as the owner's
+to strike.
 
 The third amendment's three rulings are the owner's, 2026-09-20, quoted at its
 head: that the suite's name is `Core.System`, and that no invented company
@@ -632,17 +555,17 @@ meanings on one noun.
    `Get-XmipTestResult`: wildcards allowed, offered from what is running.
    The pipeline's object is `-InputObject`, PowerShell's own name for it;
    binding from `Get-XmipTestStatus` is unchanged.
-2. **`-Cluster` and `-Test` pick together**, in one parameter set that is
+2. **`-Suite` and `-Test` pick together**, in one parameter set that is
    also the default: neither is every run, and a run started without
-   `-Test` drives its whole suite and is matched by every test in it.
+   `-Test` drives its whole suite and is matched by every test in it
+   (amendment 2026-11-28).
 3. **A run is stopped whole.** A run is one process, so a test is stopped by
    stopping the run that drives it. A run that also drives a test not named
    is REFUSED, naming what else it runs, and the refusal comes before
    anything is stopped, so a refused command has done nothing (ADR-0055
-   clauses 2, 3 and 5). `Start-XmipTest -Cluster C1 -Test RoundTrip` and
-   `Stop-XmipTest -Cluster C1 -Test RoundTrip` are each other's inverse.
-4. **A filter that matches nothing is refused**, naming what is rolling,
-   as `-Cluster` alone already was.
+   clauses 2, 3 and 5). `Start-XmipTest -Test RoundTrip` and
+   `Stop-XmipTest -Test RoundTrip` are each other's inverse.
+4. **A filter that matches nothing is refused**, naming what is rolling.
 
 The choosing is `Select-XmipTestRoll`, apart from the stopping so it is
 tested with runs made of their properties and no process started

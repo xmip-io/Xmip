@@ -85,9 +85,8 @@ Mapped to the operator surfaces (ADR-0014):
 
 | Surface | Observer | Operator |
 | --- | --- | --- |
-| Web (monitoring only) | yes | yes |
-| Desktop **Monitor** | yes | yes |
-| Desktop **Configure** | no | yes |
+| Web and Desktop **Monitor** | yes | yes |
+| Web and Desktop **Configure** | no | yes |
 
 The roles are cumulative in what they may read and do: Observer watches;
 Operator also configures; Developer also builds. Each includes what the one
@@ -102,35 +101,28 @@ one letter apart and one idea apart; only the node role remains.
 
 **The role is the person's, not the surface's.** A person *is* an Observer,
 Operator or Developer, and that role — not which surface they open — is what
-grants their rights. Every surface reads the **same** assigned role (from
-`Xmip:Role` or `XMIP_ROLE`, defaulting to Observer so a missing value grants
-nothing) and shows it, so one person sees one role on the web and the desktop
-alike. The role is **assigned, never chosen in the UI** — a person cannot promote
-themselves.
+grants their rights. Every surface takes the caller's role by one rule,
+`RoleAssignment` (amendment 2026-10-06), and shows it, so one person sees one
+role on the web and the desktop alike. The role is **assigned, never chosen in
+the UI** — a person cannot promote themselves.
 
 What a surface then *offers* is the surface's own limit, separate from who you
-are: the desktop offers Monitor and, to an Operator, Configure (an Observer who
-reaches `/configure` is sent back to Monitor); the web offers monitoring only
-(ADR-0014), whatever role is at the keyboard. So an Operator on the web is still
-shown as Operator — the surface simply has less to offer there, not a smaller
-person. Assigned stands in until a proven identity gates it (ADR-0022/ADR-0027).
+are: the desktop and the web offer Monitor and, to an Operator, Configure (an
+Observer who reaches `/configure` is sent back to Monitor; amendment
+2026-09-14).
 
-**Not yet enforced.** No surface gates on role today — a surface holding runtime
-state in-process is a host process, and ADR-0022 clause 3 with the identity
-question ADR-0027 flags as *blocking shipping* must be settled before a role is
-enforced rather than merely defined. This records the role and its surface map;
-the gate is future work behind that settlement.
+**Enforced at one gate.** Every act is the proven caller's, taken or refused by
+the caller's role, through one check the runtime holds (amendments 2026-10-03
+and 2026-10-06, note 2026-10-12).
 
 ## Amendment, 2026-09-14: the web is no longer monitoring only
 
-The table above says *Web (monitoring only)*. ADR-0014's amendment of the
-same day withdraws that limit: the web GUI offers, by role, what the desktop
-offers — an Observer watches, an Operator also acts and configures, and a
-Developer also opens the specific point's configuration from its scope
-(ADR-0052, amendment 2026-09-14). The roles stay the three named above and
-stay cumulative; what changes is that the web surface stops offering less
-than the role at the keyboard may do. Still not enforced, for the reason the
-paragraph above gives.
+With ADR-0014's amendment of the same day, the web GUI offers, by role, what
+the desktop offers — an Observer watches, an Operator also acts and
+configures, and a Developer also opens the specific point's configuration from
+its scope (ADR-0052, amendment 2026-09-14). The roles stay the three named
+above and stay cumulative; the web surface offers no less than the role at the
+keyboard may do.
 
 **Where the role comes from**, the owner, the same day. Running for real, a
 principal's role is **authorized by a directory** — the group membership the
@@ -172,7 +164,7 @@ simulate (ADR-0028).
 ## Amendment, 2026-10-03: an act from elsewhere is refused server-side
 
 Found by an outside review the same day: a web host's surface hub
-(`SurfaceHub` in `Xmip.Surface.Relay`, ADR-0052, amendment 2026-09-15)
+(`SurfaceHub` in `Xmip.Surface.Relay`, since deleted: ADR-0014, amendment 2026-10-12)
 forwarded every pause, resume and remove a remote surface asked for to the
 host's surface without asking the host's role, and took who acted from the
 caller's own argument. The TLS handshake proved a certificate and nothing was
@@ -190,27 +182,15 @@ done with it. A host assigned Observer still acted, as anyone who said so.
 - **Who acted is what the connection proved, never what the caller said.**
   The act is the subject of the client certificate the handshake checked
   against the host's anchors (ADR-0063 clause 1); no hub method takes a
-  name any more, and `RemoteOperator` sends none. **On loopback without a
-  certificate, the act is the host's own user.** The owner, the same day,
-  *Go with A*: over loopback, where no client certificate is presented, an
-  act takes the identity of the logged-on operating system user running the
-  web host — `DOMAIN\user` on Windows, the user name elsewhere — because
-  only someone logged on to that machine can reach loopback. From anywhere
-  else without a certificate nothing was proven, and every act is refused,
-  whatever the host's role, rather than taken on the caller's word. The rule
-  is one, `GatedOperator.Proven`.
+  name any more, and `RemoteOperator` sends none. Without a certificate
+  nothing is proven, and every act is refused, whatever the host's role,
+  rather than taken on the caller's word (amendments 2026-10-21 and
+  2026-11-01).
 - **The role moved down to the layer that enforces it.** `Role`, `Roles` and
   `RoleContext`, with the rule that assigns it, are `Xmip.Surface`'s, beneath
   both GUIs and the relay, not `Xmip.Gui`'s: the hub could not see the role
   where it was. The rule is unchanged, and `AddXmipSurfaceRelay` takes the
   host's registered assignment, else that rule's answer.
-
-What stays open is what the paragraph *Not yet enforced* above names: the
-role a host runs as is still the run's to state until a directory grants it
-to a proven principal. A certificate now proves who acts; which role that
-principal holds is the directory's question, and the gate's answer comes
-from the host's assigned role until it is asked. The screens of a host keep
-shaping what they offer by the same role in their own process.
 
 Provenance: the outside review of 2026-10-03; the check, its place and the
 refusal without a proven identity are the assistant's drafting, for the
@@ -227,10 +207,9 @@ audited as the account the host runs as. The certificate gate on `/surface`
 guarded remote surfaces, not the browser.
 
 - **A browser is a proven caller, by the one rule.** Every request to a web
-  host carries the caller its connection proved, `GatedOperator.Proven`: the
-  subject of a client certificate the handshake checked against the host's
-  anchors, else, over this machine's loopback, the operating system user the
-  host runs as (the owner's *Go with A* of 2026-10-03), else no one.
+  host carries the caller its connection proved: the subject of a client
+  certificate the handshake checked against the host's anchors, else no one
+  (amendments 2026-10-21 and 2026-11-01).
   `ProvenCaller` in `Xmip.Surface.Relay` sets it as the request's user, and
   Blazor hands it to the circuit the request opens, so a circuit is one
   caller for its life. A browser nothing proved reads the pages (ADR-0063)
@@ -245,7 +224,8 @@ guarded remote surfaces, not the browser.
   one per browser circuit, and is what every screen offers by.
 - **The tester is God in the System Tests only, by configuration.** The fake
   directory of the amendment of 2026-09-14 is `TesterDirectory`: it allows
-  the user the host runs as every role and knows no one else. A host has it
+  every role to the user the host runs as and to the tester's certificate
+  subject (amendment 2026-10-21), and knows no one else. A host has it
   only where its configuration names it, `Directory = "tester"`, which
   `Start-XmipOperationWeb` passes to a host following a System Tests roll; no
   name of a cluster, node or file decides it. A directory kind not built is
@@ -270,7 +250,7 @@ Proved in `Xmip.Surface.Test` (`BrowserCallerTest`): an anonymous browser's
 act is refused whatever the run states, an Observer is refused and audited
 as themselves, an Operator's act is taken and audited under that Operator's
 certificate subject and never the host's account, the System Tests' tester
-acts by the fake directory on loopback, and every request's user over the
+acts by the fake directory, and every request's user over the
 wire is what its connection proved; and in `Xmip.Gui.Test`
 (`MessageActsViewTest`): a screen's act is audited as the browser's caller,
 and one nothing proved is offered no act and the gate takes none.

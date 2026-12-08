@@ -456,10 +456,9 @@ Clause 1's closed set is read from the Location's configuration:
 mechanism by the name it declares. A node that starts one builds its gate
 once (`ReceiveGate::of` in `xmip-core-runtime`) and refuses a mechanism no
 authenticator it was built with verifies; `accept` on a Send Location is
-refused. Clause 1's `party` list is refused rather than read, because a
-node's configuration names no Party yet, and clause 7's `identity` table is
-not read yet, so every Receive Location keeps the defaults `none` and
-`accept`. `xmip-core-receive`'s `ReceiveLocation`, a second model of a
+refused. Clause 1's `party` list is read (amendment 2026-10-19). Clause 7's
+`identity` table is not read yet, so every Receive Location keeps the defaults
+`none` and `accept`. `xmip-core-receive`'s `ReceiveLocation`, a second model of a
 Location that nothing configured, is deleted; the Location is the
 configuration's.
 
@@ -521,10 +520,6 @@ every receiving technology, *that goes for all streams*.
   (`xmip.transport.*`, `xmip.message.*`) — and never its proof
   (`Presented::without_proof`).
 
-Authentication is unchanged: no authenticator is set up by configuration
-yet, so the service refuses every Stream there. Parties, clause 1's `party`
-list, the `location` policy and credential stores wait (open problem 33).
-
 Provenance: the rulings quoted are the owner's, 2026-10-06. The names a
 transport writes are the amendment of 2026-09-24's; `ArrivalIdentity`, the
 order the service's identifiers are asked in, `http.query.<name>` written
@@ -565,20 +560,13 @@ The `location` policy (ADR-0050 section 5) is set up from the Receive
 Locations a node starts: each admits what its `accept` declares it takes,
 its Parties narrowed at authentication and not a second time.
 
-**Drafted, for the owner to overrule.** A configured Party's identifier is
-its place among `[[parties]]`, counted from one, as the System Tests already
-counted (`configure::party::id`); every node of a cluster holds the same
-list, so each gives a Party the same identifier, and a Party written in
-another place has another. A configured identity names neither its
-mechanism nor its direction, against clause 4's *per direction and per
-mechanism*, so a value resolves to the Party holding it whatever mechanism
-verified it, and the send side's directory still holds no configured Party.
-The `location` policy admits anyone a Location's closed set authenticated:
-a Location's hours and the identities it admits by value have no key yet.
+A configured Party's identifier and its identities' mechanism and purpose are
+the amendment of 2026-10-20's. The `location` policy admits anyone a
+Location's closed set authenticated (amendment 2026-10-21): a Location's hours
+and the identities it admits by value have no key yet.
 
 Provenance: clause 1 and the terminology are the records'; reading the
-`party` list and refusing an unresolved identity are clause 1 applied; the
-drafted points above are the assistant's, 2026-10-19.
+`party` list and refusing an unresolved identity are clause 1 applied.
 
 ## Amendment, 2026-10-20: a Party's id is written with it, its identities state mechanism and purpose, and a drop folder is accepted
 
@@ -628,24 +616,13 @@ Built the same day:
   verdict is *claimed*. Proved in the assembled service by
   `.src/test/measured/carried.rs`.
 
-The drafted points of 2026-10-19 that these answer are struck: a Party's
-identifier is no longer its place, and a value no longer resolves whatever
-mechanism verified it. What stays drafted: the `location` policy admits
-anyone a Location's closed set authenticated (ADR-0050, amendment
-2026-10-20); the send side's directory still holds no configured Party,
-since a `send` identity presents a credential and where a node's
-credentials live is a later task (open problem 33); a circumstance's value
-is the whole origin of each Stream, `file:///…/order.edi`, so no Party can
-hold it and `accept.party` cannot narrow a drop folder — whether the value
-is the folder is the owner's (open problem 33).
-
 Provenance: the three rulings are the owner's, 2026-10-19, quoted as given;
 where the authenticator lives, what it verifies, the TOML shape of an
 identity and the problems' words are the assistant's, 2026-10-20.
 
 ## Amendment, 2026-10-21: the `location` policy and a drop folder's circumstance, decided
 
-The owner decided on 2026-10-21 what the amendment of 2026-10-20 left
+The owner decided on 2026-10-21 two points the amendment of 2026-10-20 left
 drafted or open:
 
 - **The `location` policy admits whoever the Location's mechanisms
@@ -655,9 +632,6 @@ drafted or open:
   Stream's origin, `file:///…/order.edi`. Making the value the folder was
   considered and declined; so no Party holds a drop folder's value, and
   `accept.party` does not narrow one.
-
-What stays as it was: the send side's directory holds no configured Party
-until the credential store is built (open problem 33).
 
 Provenance: both decisions are the owner's, 2026-10-21.
 
@@ -754,10 +728,11 @@ secret as a Send Location does, and an HTTP Receive Location, which is
 connected to, presents none; one cmdlet for the noun, `Set-XmipSecret`, its
 listing the parameter `-List` (ADR-0014, amendment 2026-09-15); a node
 named by none on `Set-XmipSecret` is the one node the surface reaches; an
-SSH key is Ed25519 in OpenSSH's form, an encrypted one refused, since its
-passphrase would be a second secret; a `certificate` secret is kept and
-checked and presented by no technology yet. Not built here: a client
-certificate presented over HTTPS or FTPS, the probe and the issued key or
+SSH key is in OpenSSH's form — `ssh-ed25519`, `ecdsa-sha2-nistp256` or
+`ssh-rsa` (amendment 2026-12-04) — an encrypted one refused, since its
+passphrase would be a second secret; a `certificate` secret is presented as
+the amendment of 2026-12-03 says. Not built here: a client certificate
+presented over HTTPS (amendment 2026-12-03), the probe and the issued key or
 certificate (step 4), and the hand-out per Receive Location (step 5).
 
 ## Amendment, 2026-10-30: every claim authenticated
@@ -788,11 +763,11 @@ recorded as claimed, never as proven.**
   identity facts' binary form is form 2, the unchecked claims after the
   alignment.
 
-Open, in open problem 59: the operate plane's caller proven through the
-same gate, and the SSH and FTP servers' passwords checked. The first is
-built (ADR-0009, amendment 2026-11-01): `peer-credentials` and the
-handshake verified beside the circumstance, and the plane's caller what
-`authenticate::authenticate` answered.
+The two items open problem 59 held are built. The operate plane's caller is
+proven through the same gate (ADR-0009, amendment 2026-11-01):
+`peer-credentials` and the handshake verified beside the circumstance, and
+the plane's caller what `authenticate::authenticate` answered. The SSH and
+FTP servers check the password (amendment 2026-11-01).
 
 ## Amendment, 2026-10-31: a Location's minimum, and vouched
 
@@ -939,11 +914,10 @@ agreed on 2026-11-06 (*Agreed, go ahead*) to what follows:
   (`runtime::parties::Parties::of`), as `xmip-core-party`'s `Party`, each
   identity with its declared `Mechanism`. A mechanism is never built from
   configuration (`xcore::mechanism`), so an identity's word is looked up
-  among the declarations: the mechanisms the node's authenticators declare
-  first, which a third party's module may add to, then the ones Xmip
-  declares itself (`xcore::mechanism::named`). A word nothing declares is
-  refused as the node starts: *the Party 'x' has an identity under 'y', a
-  mechanism neither this node's authenticators nor Xmip declare*.
+  among the mechanisms the modules the program links declare (amendment
+  2026-12-04). A word none declares is refused as the node starts: *the
+  Party 'x' has an identity under 'y', a mechanism no module this program
+  links declares*.
 - **One registry answers both sides**: the gates' question, whose is this
   verified value (`Party::holds`, every value a Party has under a mechanism,
   not only its first), and the send side's, which identity a Party presents.
@@ -951,10 +925,9 @@ agreed on 2026-11-06 (*Agreed, go ahead*) to what follows:
   `configure::party::place_holding` stays for readers of the configuration,
   such as the System Tests.
 
-Not built: a Send Location presents the Party's `send` identity's secret —
-the transports present the Location's own (amendment 2026-10-29). A Party's
-kind (`PartyKind`) is not configured, and a Party `[[parties]]` declares
-has none.
+A Send Location presents the Party's `send` identities as the amendment of
+2026-12-03 says. A Party's kind (`PartyKind`) is not configured, and a Party
+`[[parties]]` declares has none.
 
 Provenance: the agreement is the owner's, 2026-11-06; the key's name, the
 lookup order, the problems' words and what is left unbuilt are the
@@ -989,14 +962,13 @@ MQTT with its user name and no password.
   with no password. The amendment of 2026-11-01 deleted the logins Xmip
   made up — SFTP's `xmip`/`xmip`, FTP's anonymous one — and a user the
   Location names is not one of them.
-- **SMB still logs on as a guest.** It presents no secret, and a Location
-  of it naming one is refused as the node starts, until its client
-  computes the NTLMv2 response (MS-NLMP) and signs its messages: a guest
-  logon is never signed. Windows 11, version 24H2 (Enterprise, Pro and
-  Education) requires every inbound and outbound SMB connection signed by
-  default, and Windows Server 2025 every outbound one; a server requiring
-  signing refuses a guest (Microsoft Learn, *Control SMB signing
-  behavior*). That is a separate piece, not built.
+- **SMB presents the `NTLMv2` response** for the Location's `user`
+  (amendment 2026-11-25), and signs none of its messages. Windows 11,
+  version 24H2 (Enterprise, Pro and Education) requires every inbound and
+  outbound SMB connection signed by default, and Windows Server 2025 every
+  outbound one; a server requiring signing refuses the session (Microsoft
+  Learn, *Control SMB signing behavior*). Signing is a separate piece, not
+  built.
 
 Not built: Xmip's own IMAP and MQTT servers — the loopbacks' far ends —
 admit any login, as the SSH and FTP servers did until the amendment of
@@ -1147,7 +1119,8 @@ never per Message on a kept connection, through `transport::secured`:
   for the Location's `user` in its `domain`, the blob made at the node's
   Clock. The response is computed once, in `xmip-core-library-ntlm`
   (`ntlm::response`: the NT hash, the response key `NTOWFv2`, the
-  `NTProofStr`), moved there from the `ntlm` gate, which verifies with it.
+  `NTProofStr`), beneath the `ntlm` presenter that writes it, the `ntlm`
+  gate that verifies with it and the SMB far end (amendment 2026-12-04).
   A Location that names no secret logs on as a guest, as before.
 - **A secret named without a user is refused as the node starts** where
   the user may be left out — AMQP, `RabbitMQ` and `ActiveMQ`, as MQTT's

@@ -31,15 +31,15 @@ apart from it, sharing only the primitives — `XmipStr`, `XmipStatus` and the
 reader and writer pair. Above those the two have nothing in common: a Module
 implements a table Xmip calls; a surface calls functions Xmip implements.
 
-It carries four things an operator needs. **Health** as
-observability-model.md already defines it, green through red, worst state
-winning upward, every state drilling to its evidence. **Measurement**, which is
+It carries four things an operator needs. **Health** as a mood, as ADR-0041
+decided: a leaf's mood does not propagate, a parent is only `Fine` or
+`Holding`, and every state drills to its evidence. **Measurement**, which is
 never a bare number: a scope, the thing counted, its unit and the window it
-covers, because a Stream at a Receive Location and a Journey in a Process are
-not the same quantity and Xmip does not pretend they are. **Reports**, the
-historical counterpart. And **configuration** read, validated and reloaded —
-never authored, because the node configuration format is still an open question
-and a boundary that picks one closes it by accident.
+covers, because a Stream at a Receive Location and a Journey in a Work Process
+are not the same quantity and Xmip does not pretend they are. **Reports**, the
+historical counterpart. And **configuration** read, validated, reloaded and
+authored: TOML, one `cluster.xmip` per cluster, edited through this boundary
+(ADR-0031).
 
 **Scope is one tree, and it is the execution tree** ADR-0018 already builds and
 validates at startup. A Party is a filter across that tree rather than a level
@@ -49,10 +49,6 @@ in it, because a Party is reachable through many endpoints on many nodes.
 boundary reads them, which is section 6's rule — the thing that watches must
 not be able to stop the thing it watches — stated as a property of the boundary
 rather than as an aspiration in a document.
-
-*Amended 2026-12-05: health is a mood, and a parent is only `Fine` or
-`Holding`, as ADR-0041 decided; the configuration format is TOML, and the
-cluster's file is edited through this boundary (ADR-0031).*
 
 ## Context
 
@@ -127,8 +123,8 @@ Every call across this boundary that names a thing names it this way.
 
 ```text
 installation → cluster → node → host service → receive location
-                                             │ xmip process
-                                             └ send location
+                                             │ subscription
+                                             └ send port
 ```
 
 **This corrects observability-model.md, which carried two trees.** Section 6
@@ -158,7 +154,7 @@ window   the interval the value covers, and when it was taken
 
 **Because throughput is not one quantity in Xmip's own vocabulary.** A Stream
 arrives, becomes a Message, and produces Journeys. At a Receive Location you are
-counting Streams and bytes; in an Xmip Process, Journeys; at a Send Location,
+counting Streams and bytes; in a Work Process, Journeys; at a Send Location,
 Messages and bytes. terminology.md keeps those three words apart on every page,
 and a boundary returning "throughput" as one number would conflate exactly what
 the estate refuses to conflate.
@@ -188,40 +184,37 @@ staleness will eventually mistake a stalled publisher for an idle estate.
 
 ### 7. Health is surfaced, not redefined
 
-Green, yellow, red; worst active state propagating upward; every state drilling
-down to its evidence. observability-model.md section 6 decided it and this
-record does not reopen it — it gives it a C surface over the tree in clause 4.
+Health is a mood — `Fine`, `Paused`, `Working`, `Stressed`, `Exhausted` or
+`Done` — and a parent is only `Fine` or `Holding`: a leaf's mood does not
+propagate (ADR-0041). Every state drills down to its evidence. This record gives
+it a C surface over the tree in clause 4.
 
 ### 8. Cluster health is aggregated by the surface
 
-A node answers for itself. A surface asking about a cluster asks each node.
+A node answers for itself. A surface asking about a cluster asks each node over
+its operate listener, or reads the view a node declaring the monitoring role
+gathers by asking each member the same way (amendment 2026-11-13). What passes
+between nodes is listed in the amendment of 2026-11-10.
 
-**There is no inter-node protocol.** Open problem 19 records it, ADR-0024
-dissolved the lease that would have needed one, and this record does not
-introduce one — a control-plane protocol is precisely what ADR-0014 says Xmip
-does not define. Remote operation rides PowerShell Remoting over WinRM or SSH,
-and the CLI over SSH, as already decided.
+**Whoever asks each node itself can tell "unreachable" from "reports itself
+healthy".** Unreachable is health information: a gathered view names each
+member that did not answer, and why, and the design that loses it is the worse
+one.
 
-This is better than aggregating server-side and not merely cheaper. **A surface
-that asks each node itself can tell "unreachable" from "reports itself
-healthy".** A node aggregating for its cluster cannot: it has one answer for a
-peer that is down and a peer that is lying. Unreachable is health information,
-and the design that loses it is the worse one.
+### 9. Configuration is read, validated, reloaded and authored
 
-### 9. Configuration is read, validated and reloaded — never authored
+Return the effective configuration, validate a proposed document without
+applying it, reload from what is on disk, and author it. Configuration is TOML,
+one `cluster.xmip` per cluster, sliced to each node (ADR-0031, amendments
+2026-10-03 and 2026-11-04). The Operation Desktop views and edits the cluster's
+file through `xmip_operate.h` section 10 and saves it through the one slicing
+(ADR-0031, amendment 2026-10-05), and every TOML document .NET reads or writes
+crosses section 27 to the runtime (ADR-0052, amendment 2026-11-17).
+deployment-model.md section 8 says desired-state tooling places the
+configuration and the TOML remains the source.
 
-Three operations: return the effective configuration, validate a proposed
-document without applying it, and reload from what is on disk.
-
-**Writing TOML through this boundary is refused**, and not on taste. The node
-configuration format is open problem 14 with three competing shapes and no
-resolution order between them. A boundary that accepts a configuration document
-has chosen one, and a question closed by an implementation detail is a question
-nobody decided. deployment-model.md section 8 already says desired-state tooling
-places the configuration and the TOML remains the source; this agrees with it.
-
-Validation is the half worth having now: an operator finding out at startup that
-a node TOML is wrong is the failure this removes.
+Validation removes one failure: an operator finding out at startup that a node
+TOML is wrong.
 
 ### 10. `XmipNode` is renamed to `XmipValue`
 
@@ -239,10 +232,10 @@ two normative headers and every module author has read both.
 
 ## Amendment, 2026-09-05: the lifecycle exports, and who authors
 
-Clause 9 said configuration is read, validated and reloaded — never authored —
-and left where authoring happens implicit. The desktop editor made it concrete
-(ADR-0014: the desktop host configures, the web host only watches, DSC deploys
-at scale), and two runtime exports carry it:
+Clause 9 left where authoring happens implicit. The desktop editor made it
+concrete (ADR-0014: the desktop host configures, the web host offers every
+role since the amendment of 2026-09-14, DSC deploys at scale), and two runtime
+exports carry it:
 
 - `xmip_start_v1(path)` reads a saved node configuration, validates it, and
   publishes what it planned as health. It takes a filesystem path — a saved
@@ -255,21 +248,8 @@ at scale), and two runtime exports carry it:
 
 Both are separate exported symbols, not entries in the `XmipOperate` table an
 observer holds — an observer watches, a configurer acts, and the table stays
-the watcher's. Authoring itself is still not on the boundary: the editor writes
-the TOML file directly, and validation is the only configuration act the
-runtime performs for it. Header section 6.
-
-## Amendment, 2026-09-05: three states, no fourth
-
-`XMIP_HEALTH_UNREACHABLE` is removed from `xmip_operate.h`. The owner's call:
-common terminology, Green, Yellow and Red. A node that does not answer is
-**Red**, with "no answer" as its evidence — a surface aggregating a cluster
-says that about the node it could not reach, and an operator reads it the way
-they read every other red.
-
-Clause 8's reasoning stands unchanged: the surface is still the only thing
-that can tell a node that did not answer from one that claims to be well. What
-changed is the word it uses for the first, not the fact that it knows.
+the watcher's. Header section 6. Authoring crosses the boundary through
+sections 10 and 27 (amendment 2026-12-05).
 
 ## Consequences
 
@@ -285,7 +265,7 @@ changed is the word it uses for the first, not the fact that it knows.
 - The Xmip URI stops being a concept with no record. The ADR index listed it
   under *no decision recorded yet*; that entry goes.
 - **The identity question ADR-0014 raised is not settled here and blocks
-  shipping.** A surface holding runtime state in-process is a host process, and
+  shipping.** A surface holding runtime state in-process is a Host Service, and
   ADR-0022 clause 3 says different identity contexts must not share one. This
   record adds a second reason to settle it and settles nothing.
 - Native libraries per platform and architecture, which ADR-0015's packaging
@@ -324,10 +304,10 @@ no rule of its own:
 
 | Symbol | Forwards to |
 |---|---|
-| `xmip_scope_contains_v1` | `observe::Scope::contains` |
-| `xmip_scope_parts_v1` | `observe::Scope::segments` |
+| `xmip_scope_contains_v1` | `node::Scope::contains` (amendment 2026-11-13) |
+| `xmip_scope_parts_v1` | `node::Scope::segments` (amendment 2026-11-13) |
 | `xmip_stage_words_v1` | `node::Stage::WORDS` |
-| `xmip_stage_declared_v1` | `node::Stage::declared` |
+| `xmip_stage_declared_v1` | deleted with every use (amendment 2026-10-01) |
 | `xmip_health_word_v1` | `observe::Health::word` |
 | `xmip_health_named_v1` | `observe::Health::named` |
 | `xmip_health_color_v1` | `observe::Health::color` |
@@ -345,15 +325,14 @@ table, so none can make execution wait; each may be called from any thread,
 before any node started. Strings come back borrowed from the caller's own
 input or static in the library, and nothing handed back is freed by the
 caller. Every call returns a status: `XMIP_E_MALFORMED` for text that is not
-UTF-8, `XMIP_E_INVALID` for a mood section 3 does not define or a declaration
-naming a word that is no stage — its REFUSED sentence written into the
-caller's buffer the way `xmip_validate_v1` writes its report — and
+UTF-8, `XMIP_E_INVALID` for a mood section 3 does not define, and
 `XMIP_E_NOT_FOUND` for a word that names no mood.
 
-The runtime's `rule.rs` (now `src/ffi/rule.rs`, ADR-0050, refined 2026-09-25) implements them; `xmip-core-abi`'s `operate::rule`
-declares their shapes, and the runtime's tests fail to compile if an export
-drifts from them; `Xmip.Abi`'s `RuntimeRules` binds them once for every .NET
-surface. ADR-0052's amendment of the same date says who calls each.
+xmip-core-operate's `src/ffi/rule.rs` implements them (amendment 2026-11-16);
+`xmip-core-abi`'s `operate::rule` declares their shapes, and xmip-core-operate's
+tests fail to compile if an export drifts from them; `Xmip.Abi`'s
+`RuntimeRules` binds them once for every .NET surface. ADR-0052's amendment of
+the same date says who calls each.
 
 
 ## Amendment, 2026-09-24 (later the same day): section 7 grows, and section 8 reads a publication
@@ -375,8 +354,8 @@ pure, a thin forwarder, `XMIP_OPERATE_VERSION` unchanged:
 
 A word that is no stage is `XMIP_E_NOT_FOUND`; a record that is no
 capability record is `XMIP_E_NOT_FOUND`; a declaration naming a word that is
-no stage is `XMIP_E_INVALID` with the node's name still written and the
-refusal written as `xmip_stage_declared_v1` writes one.
+no role is `XMIP_E_INVALID` with the node's name still written and the
+refusal written as `xmip_role_declared_v1` writes one (amendment 2026-10-01).
 
 **Section 8, a publication read by the runtime.** A surface that reads the
 file a publisher wrote — a node's or a roll's snapshot — hands the text to
@@ -397,9 +376,8 @@ free. It touches no running node, so clause 6 is not in play. A text that is
 no publication is `XMIP_E_INVALID` with the reader's own words, as
 `xmip_validate_v1` reports.
 
-The runtime's `rule.rs`, `rule/node.rs`, `publication.rs` and `curve.rs` (all under
-`src/ffi/` since 2026-09-25)
-implement them;
+xmip-core-operate's `src/ffi/rule.rs`, `rule/node.rs`, `publication.rs` and
+`curve.rs` implement them (amendment 2026-11-16);
 `xmip-core-abi`'s `operate::rule`, `operate::publication` and the section 6
 declarations beside them (`StartFn`, `ValidateFn`, which the language server
 now calls through) declare their shapes; `Xmip.Abi`'s `RuntimeRules` and
@@ -430,9 +408,10 @@ declares `XMIP_EVENT_SOURCE`, the Windows Event Log source the fallback
 writes under, so the capability, the .NET fallback and the prerequisite
 installer name it from one place.
 
-The runtime's `src/ffi/audit.rs` implements it; `xmip-core-abi`'s `operate::audit`
-declares its shape and its three enumerations, and the runtime's tests fail
-to compile if the export drifts; `Xmip.Abi`'s `RuntimeAudit` binds it once,
+xmip-core-operate's `src/ffi/audit.rs` implements it (amendment 2026-11-16);
+`xmip-core-abi`'s `operate::audit` declares its shape and its three
+enumerations, and xmip-core-operate's tests fail to compile if the export
+drifts; `Xmip.Abi`'s `RuntimeAudit` binds it once,
 reached as `RuntimeRules.Audit`, and `Xmip.Surface`'s `ProgramAudit` is what
 every .NET program and both PowerShell modules call.
 
@@ -445,17 +424,17 @@ every record a roll publishes, and the PowerShell prompt looked for the
 literal `node` segment itself — the scope's shape known in two surfaces and
 known differently. Clause 4 puts the node beneath the cluster, and ADR-0053
 gives a node the location `xmip:///<cluster>/node/<name>`; which segment that
-is, and the stage of the message path beneath it, are `observe::Scope`'s now
-(`node`, `stage`). Section 7 gains one symbol under its rules — a separate
-optional export, pure, `XMIP_OPERATE_VERSION` unchanged:
+is, and the stage of the message path beneath it, are `node::Scope`'s
+(`node`, `stage`; amendment 2026-11-13). Section 7 gains one symbol under its
+rules — a separate optional export, pure, `XMIP_OPERATE_VERSION` unchanged:
 
 | Symbol | Forwards to |
 |---|---|
-| `xmip_scope_node_v1` | `observe::Scope::node` and `observe::Scope::stage` |
+| `xmip_scope_node_v1` | `node::Scope::node` and `node::Scope::stage` |
 
 It writes the node, borrowed from the scope, and the stage's static word,
 each empty where there is none: the cluster is never a node, and a
-cluster's or a node's name is never a stage. The runtime's
+cluster's or a node's name is never a stage. xmip-core-operate's
 `src/ffi/rule.rs` implements it, `xmip-core-abi`'s `operate::rule` declares
 its shape (`ScopeNodeFn`), and `Xmip.Abi`'s `RuntimeRules.Node` binds it;
 ADR-0052's amendment of the same date says who calls it.
@@ -466,30 +445,33 @@ ADR-0052's amendment of the same date says who calls it.
 ADR-0065: Events are subscribed from any language, in process through this
 boundary. `xmip_operate.h` gains a section 11 of six symbols, each a separate
 optional export under section 7's rules — `XMIP_OPERATE_VERSION` unchanged —
-and each a thin forwarder into `xmip-core-event`'s process hub:
+and each a thin forwarder into the process's hub, `xmip-core-cluster`'s
+`delivery::hub::Hub` (amendment 2026-11-13):
 
 | Symbol | Forwards to |
 |---|---|
-| `xmip_event_subscribe_v1` | `event::hub::Hub::subscribe` |
-| `xmip_event_listen_v1` | `event::hub::Subscription::listen` |
-| `xmip_event_next_v1` | `event::hub::Subscription::next` |
+| `xmip_event_subscribe_v1` | `delivery::hub::Hub::subscribe` |
+| `xmip_event_listen_v1` | `delivery::hub::EventSubscription::listen` |
+| `xmip_event_next_v1` | `delivery::hub::EventSubscription::next` |
 | `xmip_event_batch_free_v1` | releases what `next` handed over |
 | `xmip_event_unsubscribe_v1` | drops the subscription or listener |
-| `xmip_event_publish_v1` | `event::hub::Hub::publish` |
+| `xmip_event_publish_v1` | `delivery::hub::Hub::publish` |
 
 **Unlike section 7 it holds something, and says so, as section 8 does:** a
 subscription is a handle, and a drained batch is a handle whose Events borrow
 from it until it is freed. The header adds `XmipAction` and `XmipOutcome`,
-the `XmipEvent` and `XmipEventFilter` structs and a callback type. A
-subscriber is a Party, authorized by the gate when it subscribes; a refusal
-is `XMIP_E_AUTH` with the gate's sentence written as `xmip_validate_v1`
-writes its report. Subscribe and listen take no Party (amendment
-2026-11-11, below). It touches no snapshot, so clause 6 is not in play: a
-publisher never waits for a subscriber, and `next` wakes on arrival.
+the `XmipEvent` and `XmipEventFilter` structs and a callback type. The
+subscriber is the caller the operate plane's gate proved, resolved to the one
+Party whose identity names it, and subscribe and listen take no Party
+(amendment 2026-11-11, below); a refusal is `XMIP_E_AUTH` with the sentence
+written as `xmip_validate_v1` writes its report. It touches no snapshot, so
+clause 6 is not in play: a publisher never waits for a subscriber, and `next`
+wakes on arrival.
 
-The runtime's `src/ffi/event.rs` and `src/ffi/event/crossing.rs` implement
-them; `xmip-core-abi`'s `operate::event` declares their shapes, and the
-runtime's tests fail to compile if an export drifts; `Xmip.Abi` binds them
+xmip-core-operate's `src/ffi/event.rs` and `src/ffi/event/crossing.rs`
+implement them (amendment 2026-11-16); `xmip-core-abi`'s `operate::event`
+declares their shapes, and xmip-core-operate's tests fail to compile if an
+export drifts; `Xmip.Abi` binds them
 once for .NET, and C, C++, Java and Python bind the header beside it.
 
 
@@ -516,10 +498,6 @@ two populations that move at different speeds, and it puts the inward and
 outward halves of the boundary in one file where a reader cannot tell which
 direction a declaration faces.
 
-**Aggregating cluster health on a node.** Rejected — clause 8. It needs an
-inter-node protocol that does not exist, and it destroys the distinction between
-a node that is unreachable and one that claims to be well.
-
 **Throughput as a single counter per scope.** Rejected — clause 5. It reads as
 the simpler design and it is simpler only because it has thrown away which
 quantity it counted.
@@ -527,9 +505,6 @@ quantity it counted.
 **Counting on demand at the boundary.** Rejected — clause 6. It is the obvious
 implementation, it gives an exact answer, and it makes the observer able to
 stall the observed. Snapshot staleness is the price and it is the right one.
-
-**Writing configuration through the boundary.** Deferred, not rejected — clause
-9. It becomes possible the day open problem 14 is decided, and not before.
 
 ## Provenance
 
@@ -543,10 +518,8 @@ to settle the scope-hierarchy contradiction in this record rather than in a
 separate one.
 
 The reasoning in clause 8 about unreachable being health information is the
-assistant's and is the clause most worth arguing with: it decides that the
-estate has no cluster-wide view except the one a surface assembles, and an
-operator who wants a single pane of glass will feel that before anyone else
-does.
+assistant's; a monitoring node gathering the cluster's view is the owner's
+decision of 2026-11-12 (amendment 2026-11-13).
 
 ## Amendment, 2026-10-01: section 7 reads roles, not stage words
 
@@ -626,13 +599,11 @@ Optional symbols, as section 7's; `XMIP_OPERATE_VERSION` is unchanged.
 
 ## Amendment, 2026-11-10: the protocols between nodes
 
-Clause 8 says there is no inter-node protocol. Since ADR-0067 a node has
-one address and its planes are listeners on it: the Storage listener is
-built (ADR-0067, amendment 2026-10-22), and a node reaches Xmip Storage on
-another over it; the sync and alive listeners are decided and not built,
-and the sync plane is part of the cluster consolidation open problem 19
-records. Clause 8's rule, that a surface asking about a cluster asks each
-node, is not reopened here.
+Since ADR-0067 a node has one address and its planes are listeners on it:
+the Storage listener is built (ADR-0067, amendment 2026-10-22), and a node
+reaches Xmip Storage on another over it; the sync and alive listeners are
+decided and not built, and the sync plane is part of the cluster
+consolidation open problem 19 records.
 
 Provenance: the assistant's, 2026-11-10, bringing the record to what is
 built.
@@ -737,8 +708,7 @@ the next; a node whose waiter stops ends its wait by its token over another
 connection (operation 38, `read` `end_wait`). Until then Xmip Storage told
 no node of a write another made (open problem 46; ADR-0018, amendment
 2026-11-12). The sync and alive listeners stay decided and not built
-(ADR-0067, amendment 2026-11-12); clause 8's rule, that a surface asking
-about a cluster asks each node, is not reopened.
+(ADR-0067, amendment 2026-11-12).
 
 Provenance: the assistant's, 2026-11-12, bringing the record to what is
 built.
@@ -766,10 +736,10 @@ built.
 
 ## Amendment, 2026-11-13: a monitoring node gathers the cluster's view
 
-Clause 8 is reopened for one role. The two amendments above said it was
-not; the owner decided otherwise on 2026-11-12, agreeing to the design of
-that day: *may a monitoring node gather the cluster's view, asking each node
-as a surface would, saying what it could not reach? Recommended: yes.*
+Clause 8 is reopened for one role. The owner decided it on 2026-11-12,
+agreeing to the design of that day: *may a monitoring node gather the
+cluster's view, asking each node as a surface would, saying what it could not
+reach? Recommended: yes.*
 
 - **A node declaring the monitoring role gathers**
   (`node::Capability::gathers`, by the role, never a name). It follows

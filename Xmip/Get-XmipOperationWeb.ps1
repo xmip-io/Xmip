@@ -37,7 +37,8 @@ function Get-XmipOperationWeb {
 function ConvertTo-XmipOperationWeb {
     <#
         .SYNOPSIS
-            One web host process as the Xmip.Web object the web cmdlets emit.
+            One web host's System Process as the Xmip.Web object the web
+            cmdlets emit.
     #>
     [CmdletBinding()]
     [OutputType('Xmip.Web')]
@@ -97,7 +98,7 @@ function Read-XmipOperationWebArgument {
             were written; without it the first is read.
 
         .PARAMETER CommandLine
-            The host process's command line.
+            The web host's System Process command line.
 
         .PARAMETER Name
             The key, without its leading dashes. A * in it stands for an

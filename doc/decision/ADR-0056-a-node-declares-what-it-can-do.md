@@ -24,17 +24,16 @@
 - Concepts: node capability; node role; online capability; feature capability; authentication capability; runtime capability; placement criteria; requirement; placement; Rotation; Storage role, Xmip Storage; primary and standby Storage nodes, epoch
 
 **A node declares its capabilities, and work is placed on a node whose
-capabilities satisfy what the work requires. There are four kinds: online,
-feature, authentication and runtime. They are the criteria placement works
-with, and a requirement no node satisfies is refused with both sides
-named, never placed somewhere that cannot serve it.**
+capabilities satisfy what the work requires. A node declares its roles,
+which give the stages of the message path it serves, and its Node
+capabilities, words naming what its environment gives it, `online` one of
+them. They are the criteria placement works with, and a requirement no node
+satisfies is refused with both sides named, never placed somewhere that
+cannot serve it.**
 
-*Amended 2026-12-05: what a node declares today is its roles, which give
-the stages it serves (amendment 2026-10-01), and its Node capabilities,
-words naming what its environment gives it, which work names in `requires`
-(amendment 2026-11-24). Online is one Node capability, no kind of its own.
-Feature, authentication and runtime capability are not modeled
-(`node::Capability`).*
+Work requires a stage served and the Node capabilities it names in
+`requires` (amendments 2026-10-01 and 2026-11-24). Feature, authentication
+and runtime capability are not modeled (`node::Capability`).
 
 ## Context
 
@@ -69,28 +68,21 @@ Three records point at a thing none of them defines. This one defines it.
    for the same reason ADR-0052 draws only what is configured or observed
    and infers nothing between them.
 
-2. **Four kinds, and they are the criteria.**
-   - **Online capability** — whether a route off this machine may be
-     assumed. ADR-0045 makes offline the default, so this is the one
-     capability whose absence is the normal case. Work that must reach
-     ACME, an OCSP responder or a Party endpoint requires it.
-   - **Feature capability** — what the node can actually do with a
-     Stream: the transports, contracts, paths, archives and logic its
-     Modules registered. A Journey that decodes EDIFACT requires a node
-     that has the EDIFACT contract.
-   - **Authentication capability** — which mechanisms the node can verify,
-     in ADR-0050's terms: one mechanism at one gate. A Receive Location
-     that accepts Kerberos requires a node holding the keytab; one that
-     accepts mutual TLS requires a node holding the chain. This is the
-     capability most often missing in a cluster that looks uniform.
-   - **Runtime capability** — what the node can host: the runtime library
-     it loaded, the identity contexts it may isolate (ADR-0022), the
-     resources it was given. A node that cannot open an eighth host
-     process cannot serve an eighth identity context.
+2. **Roles and Node capabilities, and they are the criteria.** A node's
+   roles give the stages of the message path it serves (amendment
+   2026-10-01). Its Node capabilities are words naming what its
+   environment gives it, a firewall opening, software installed, a system
+   it reaches; `online`, a route off the machine, is one of them, and
+   ADR-0045 makes offline the default, so a node declaring none is offline
+   (amendment 2026-11-24). Feature, authentication and runtime capability
+   are not modeled (`node::Capability`).
 
-3. **Work states requirements in the same four terms.** A requirement is
+3. **Work states requirements in the same terms.** A requirement is
    written where the work is configured, not deduced at placement time,
-   so an operator can read what a Journey needs without running it.
+   so an operator can read what a Journey needs without running it: the
+   stage a Receive Location, Send Port or Work Process needs served, and
+   the Node capabilities it names in `requires` (`node::Requirement`;
+   amendments 2026-11-13 and 2026-11-24).
 
 4. **Placement is a match, and a failed match is refused.** Placement
    chooses among the nodes that satisfy every requirement. Where none
@@ -111,45 +103,43 @@ Three records point at a thing none of them defines. This one defines it.
 - Open problem 17 keeps its question — how work *moves* — and loses the
   prior one: which node could take it is answerable before any protocol
   exists to carry it there.
-- **The System Tests model two of the four, and say which two.** Online
-  capability was already there — `-OnlineNodes`, the `--online` flag and
-  the `switch` record, published per node since ADR-0045 — and feature
-  capability landed with this record, as the stages of the message path a
-  node can serve: `--can receive`, `--can process,send`, one or more per
-  node. Both live in one value (`test/system-test/src/capability.rs`), so
-  the rig has one notion of what a node can do and not two. A node is
-  started with its capability, publishes it at
-  `xmip:///<cluster>/node/<name>/capability`, and the topology takes a
-  node's stages from that record; `[run]` says what each node was started
+- **The System Tests model roles and Node capabilities.** A node is started
+  with its roles and its Node capabilities — `-NodeRole` and
+  `-NodeCapability` on `Start-XmipTest`, `--role` and `--capabilities` on
+  the node (amendments 2026-10-01 and 2026-11-24), one value
+  (`test/core/system-test/src/capability.rs`), so the rig has one notion of
+  what a node can do and not two. It publishes them at
+  `xmip:///<cluster>/node/<name>/capability`, the topology takes a node's
+  stages from that record, and `[run]` says what each node was started
   with. **Authentication and runtime capability are not modeled**: the
   System Tests verify no credential and isolate no identity context, so
   either would be a word with nothing behind it. The node's own capability
   record says so in as many words, rather than leaving a reader to guess
-  which of the four a silent rig means.
+  what a silent rig means.
 - The rig had briefly done the opposite — a node's stage read out of the
   first letter of its name — and the owner refused it the same day: *I
   know, so why do you break it!* A name is not a criterion. One place kept
   a letter for a day — `Start-XmipTest -Nodes R1, P1, S1` expanded it into a
   capability at the operator's door — and the owner struck that too on
-  2026-09-20 (amendment below): `-NodeCapability` states it outright, and
-  nothing anywhere reads a node's name.
-- A profile's *cluster capabilities* in `deployment-model.md` should be
-  read as the union of its nodes' capabilities; that document's wording was
-  reconciled with the four kinds on 2026-09-20 and now says so.
+  2026-09-20 (amendment below): `-NodeRole` states it outright (amendment
+  2026-10-01), and nothing anywhere reads a node's name.
+- A profile's *cluster capabilities* in `deployment-model.md` are the union
+  of what its nodes declare, and that document says so.
 - **2026-09-19, the surfaces: all four show it, and none parses the file.**
   ADR-0014's amendment of the same day — *a change reaches every surface, or
   says which it did not* — was owed for this record, whose capabilities
   reached the snapshot and stopped there. The model went into
-  `Xmip.Surface` first: `NodeCapability` is what one node declares, read
-  either from the record the node published at `<node>/capability` or from
-  `[run].capabilities`, which `RunHeader` no longer ignores.
+  `Xmip.Surface` first: `NodeCapability` is what one node declares, its
+  roles and its Node capabilities, read either from the record the node
+  published at `<node>/capability` or from `[run]`'s `roles` and
+  `capabilities`, which `RunHeader` reads.
   `ScopeIndex.Capability(node)` answers from the published record in the one
   pass the index already makes, and a surface prefers it over `[run]`,
   because clause 1 says a node declares its own capabilities and `[run]` says
   only what it was *started* with; `NodeCapability.Origin` says which of the
   two a reader is looking at. The three faces render that and parse nothing.
   - **GUI** — the run line on every view names each node with what it
-    declared (`nodes alpha=receive beta=process+send gamma=send`), which is one list
+    declared (`nodes RX1=receiving EX1=processing TX1=sending`), which is one list
     where two would have crowded it; the topology's inspector says a node's
     capability when the operator has drilled to that node, with the
     publisher's whole sentence on the row; the configuration tree carries
@@ -161,17 +151,18 @@ Three records point at a thing none of them defines. This one defines it.
     printed the node's own words. What it did owe was the run, which it had
     never shown at all: `xmip health` now prints the same line the GUI
     does, and `--json` carries it as `run`.
-  - **PowerShell** — `Get-XmipTestNode` carries `Capability` beside
-    `Online`, read from the `--can` flag the cluster starts each node with.
-    A parameter on a known noun, not a cmdlet.
+  - **PowerShell** — `Get-XmipTestNode` carries `Role` and `Capability`,
+    the roles and Node capabilities the node declared (amendments
+    2026-10-01 and 2026-11-24). A parameter on a known noun, not a cmdlet.
   - **What still owes nothing.** Authentication and runtime capability reach
     no surface because nothing publishes them; the rig says so in its own
     evidence rather than being silent. The prompt segment is unchanged.
 
-- **Not decided here.** How a capability is written in configuration, how
-  a requirement is written beside a Journey or a Receive Location, and
-  whether the four kinds are a closed set. Named so the gaps are on the
-  record rather than in someone's memory.
+- **Decided by the amendments.** A node's capabilities are written in the
+  cluster's file, `[nodes.<name>] roles` and `capabilities`; a requirement
+  is the stage the work needs served and the Node capabilities it names in
+  `requires`; and Node capabilities are an open set of words, which Xmip
+  only matches (amendments 2026-10-20, 2026-11-13 and 2026-11-24).
 
 ## Alternatives considered
 
@@ -181,21 +172,23 @@ and a node that did so last week may have lost its keytab since. The
 estate does not infer between configured and observed.
 
 **One flat list of capability strings.** Simpler to match, and it loses
-the question each kind answers. An operator diagnosing a refusal wants to
-know whether the node lacked a contract, a credential, a route or room to
-host — four different mornings' work.
+the question each kind answers. Taken in part: a node's Node capabilities
+are words beside its roles, which Xmip only matches, and a refusal names
+what each node considered declares (amendment 2026-11-24).
 
 **Leave it to configuration alone.** Configuration says what a node *is
 to do*; capability says what it *could do*. A cluster where every node is
 configured identically has no placement problem and also no reason for
-more than one node.
+more than one node. Taken in part: the cluster's file declares each node's
+roles and Node capabilities and what each piece of work requires, never
+which node takes it (amendment 2026-11-24).
 
 ## Provenance
 
 The four kinds are the owner's, 2026-09-19, quoted in the Context. The
 five clauses, the consequences and the reconciliation with ADR-0022 and
-problem 17 are the assistant's drafting of them, and the record is
-Proposed rather than Accepted until the owner says so.
+problem 17 are the assistant's drafting of them. The owner accepted the
+record on 2026-09-20.
 
 ## Amendment, 2026-09-20: the last letter that meant something is gone
 
@@ -206,28 +199,26 @@ names, there may be one or more clusters.*
 The Consequences above record one surviving exception to clause 1 — that
 `Start-XmipTest -Nodes R1, P1, S1` read the first letter as a capability at
 the operator's door, and that nothing downstream did. That exception is
-struck. `Get-XmipNodeCapability` returns what `-NodeCapability` states for a
-node and nothing otherwise; no letter of any name means anything anywhere in
-Xmip.
+struck. A node carries only the roles stated for it (amendment
+2026-10-01); no letter of any name means anything anywhere in Xmip.
 
 What an operator gets instead, and how it is said:
 
-- **`-NodeCapability` states it**, one entry per node:
-  `-Nodes alpha, beta, gamma -NodeCapability @{ alpha = 'receive';
-  beta = 'process'; gamma = 'send' }`. This is now the only way a named node carries a stage.
-- **Omitting `-Nodes` deals them.** The level's full complement (ADR-0059,
-  amendment 2026-09-19) names its own nodes and deals receive, process and
-  send round the list by position, which reads no name either.
+- **`-NodeRole` states it**, one entry per node:
+  `-Nodes RX1, PX1, TX1 -NodeRole @{ RX1 = 'receiving'; PX1 = 'processing';
+  TX1 = 'sending' }` (amendment 2026-10-01). It is the only way a named
+  node carries a stage.
+- **Omitting `-Nodes` takes the Reference Environment's nodes** as they
+  are, each with the roles it declares (amendments 2026-10-03 and
+  2026-11-28), which reads no name either.
 - **A node given none declares none**, runs the shared-directory tests whole,
   and the roll runs `RoundTrip` itself. That is a real answer and is not
   refused. It is also not what an operator naming three nodes is likely to
   have meant, so `Start-XmipTest` **says so in words before anything spawns**
-  (ADR-0055 clause 5), naming `-NodeCapability` and the complement as the two
-  ways to split the message path.
+  (ADR-0055 clause 5).
 - **The `RoundTrip` refusal** — a roster that declares some stages but not all
-  three — now ends by naming both of those ways rather than only the
-  capability nobody declared. With the shorthand gone it is the signpost an
-  operator meets most often.
+  three — names the role no node declares, before anything starts. With the
+  shorthand gone it is the signpost an operator meets most often.
 
 The compromise this strikes was the assistant's, made on 2026-09-19 and
 flagged at the time as the one place a name still carried meaning. It carried
@@ -236,26 +227,23 @@ for a day.
 **2026-09-25: the names themselves go.** Nothing read the letter any more,
 but the estate's tests, fixtures and examples still named their nodes that
 way, and the owner: *Why does the test code include R1, P1 and S1, those are
-parameters to tests!* Every such node in code, tests, fixtures and help is now
-named for nothing — alpha, beta, gamma, delta, epsilon, zeta — with what it
-does stated in its capability declaration, and `test/NodeName.Test.ps1` fails
-the day a node named a stage letter and digits appears where a node's name
-stands (a scope, a process name, a declaration, a `-NodeCapability` entry, a
-flag naming nodes, or a quoted name). The records keep the names where they
-tell what happened.
+parameters to tests!* No cluster or node name is written in code or tests:
+a test takes its names from configuration, and finds a node by what it
+declares or by its place (amendments 2026-10-03 and 2026-11-28). The
+records keep the names where they tell what happened.
 
 **2026-09-25, later the same day: the help shows the tester's names.** The
-owner names clusters Cn and nodes Rn, Pn and Sn when he runs tests — *That is
-why I use Cn, Rn, Pn, Sn. No confusion*; he could not read `north`, which is a
-direction — and ruled that help examples and the README show `C1`, `R1`,
-`P1`, `S1` as parameter values, with `-NodeCapability @{ R1 = 'receive';
-P1 = 'process'; S1 = 'send' }` still saying what each node does and a
-sentence saying the names mean nothing to Xmip. Code, tests and fixtures keep
-names that carry no meaning; the ruling above stands for them.
-`test/NodeName.Test.ps1` allows such a name in a README.md, in the .EXAMPLE
-and .PARAMETER sections of a script's help, and in a binary's usage text, and
-nowhere else. Provenance: the owner's ruling, 2026-09-25; the placement of
-the allowance is the assistant's drafting of it.
+owner names clusters and nodes when he runs tests — *That is why I use Cn,
+Rn, Pn, Sn. No confusion*; he could not read `north`, which is a
+direction — and ruled that help examples and the README show the names he
+types as parameter values, two letters since the amendment of 2026-11-12
+(`CL1`, `RX1`, `PX1`, `TX1`), with `-NodeRole @{ RX1 = 'receiving'; PX1 =
+'processing'; TX1 = 'sending' }` saying what each node does and a sentence
+saying the names mean nothing to Xmip. `test/NodeName.Test.ps1` allows such
+a name in a cluster's file, a README.md, the .EXAMPLE and .PARAMETER
+sections of a script's help, and a binary's usage text, and nowhere else
+(amendment 2026-10-03). Provenance: the owner's ruling, 2026-09-25; the
+placement of the allowance is the assistant's drafting of it.
 
 ## Amendment, 2026-09-24: the node crate reads the words, lowercase exactly
 
@@ -265,40 +253,35 @@ System Tests and PowerShell refused an unknown word and ignored case;
 exactly. The decision above is unchanged; how and where the words are read
 is now one rule.
 
-- **The words are exact lowercase only.** The owner, 2026-09-24: `receive`,
-  `process` and `send` are the words, and `RECEIVE` or `Send` is an unknown
-  word, refused with the same sentence as any other. No record had ruled on
-  case before; this is his ruling, not a reconciliation of the copies.
-- **`node::Stage` is the stage, and `Stage::declared` the one parse**
-  (`module/foundation/node/src/stage.rs`). Words are separated by commas or
-  `+`, blanks ignored, returned in path order, and any word that is not one
-  of the three is REFUSED, naming every such word and the words there are
-  (ADR-0055).
-- **The System Tests read through it**: `--can`, `--nodes` and a published
-  capability record alike. Its own `Stage` copy is gone; every verdict, hop
-  and scope uses the node's.
-- **PowerShell and `Xmip.Surface` keep a copy**, because neither reaches
-  Rust for this: the script module calls no native library, and a surface
-  reads a snapshot with no runtime loaded while `xmip_operate.h` carries no
-  such call. Both copies follow the same rule, and a refused declaration
-  reaches the surfaces as its refusal (`NodeCapability.Refusal`, said by
-  `Line()`). `test/XmipTest.Test.ps1` holds the three word lists and the
-  refusal sentence equal.
-
-  **Corrected the same day, 2026-09-24.** The owner: *Code shall be uniquely
-  placed, used by others, who in turn have unique code used by others. It is
-  common sense.* Neither keeps a copy. The runtime's library exports the
-  words and the parse (`xmip_stage_words_v1`, `xmip_stage_declared_v1`,
-  `xmip_operate.h` section 7, forwarding to `node::Stage`);
-  `NodeCapability.Ordered` and `ScopeTree.Stages` call them, and the script
-  module's `ConvertTo-XmipNodeCapability` calls `NodeCapability.Ordered`
-  through the operator module it now loads. `test/XmipTest.Test.ps1` holds
-  that no word list is written outside the node crate (ADR-0052, amendment
-  "one implementation, and the surfaces call the runtime's exports").
+- **The words are exact lowercase only.** The owner, 2026-09-24: an
+  uppercase spelling is an unknown word, refused with the same sentence as
+  any other. No record had ruled on case before; this is his ruling, not a
+  reconciliation of the copies. The words are the role words (amendment
+  2026-10-01), so `Sending` is refused as `receive` is.
+- **`node::NodeRole::declared` is the one parse**
+  (`module/foundation/node/src/role.rs`; amendment 2026-10-01). Words are
+  separated by commas or `+`, blanks ignored, and any word that is not a
+  role is REFUSED, naming every such word and the words there are
+  (ADR-0055). `node::Stage` is the stage of the message path, and declares
+  nothing.
+- **The System Tests read through it**: `--role`, `--nodes` and a published
+  capability record alike. Its own copy is gone; every verdict, hop and
+  scope uses the node's.
+- **PowerShell and `Xmip.Surface` keep no copy.** The owner, 2026-09-24:
+  *Code shall be uniquely placed, used by others, who in turn have unique
+  code used by others. It is common sense.* The runtime's library exports
+  the words and the parse (`xmip_role_words_v1`, `xmip_role_declared_v1`
+  and `xmip_role_stages_v1`, `xmip_operate.h` section 7, forwarding to
+  `node::NodeRole`; amendment 2026-10-01), the surfaces and the script
+  module call them, and a refused declaration reaches the surfaces as its
+  refusal (`NodeCapability.Refusal`). `test/XmipTest.Test.ps1` holds that
+  no word list is written outside the node crate (ADR-0052, amendment "one
+  implementation, and the surfaces call the runtime's exports").
 
 - **The two forms a declaration is said in are the node crate's too**, the
-  same day. What a node publishes of itself — `declares receive,send;
-  online; …` — and the entry a run lists it by — `edge-01=receive+send` —
+  same day. What a node publishes of itself — `declares receiving,sending;
+  Node capabilities online; …` — and the entry a run lists it by —
+  `edge-01=receiving+sending` —
   were written by the System Tests and read again by `Xmip.Surface`. Both are
   `node::Capability` now (`evidence`, `from_evidence`, `entry`,
   `from_entry`), moved from the System Tests, which keep only the flags they
@@ -306,8 +289,7 @@ is now one rule.
   `observe::capability`'s. The surfaces call both through
   `xmip_capability_published_v1` and `xmip_capability_entry_v1` (ADR-0052,
   amendment "the last cross-language copies, and a publication read once").
-  A refused published declaration no longer reports the node online: it is
-  refused whole (ADR-0055).
+  A refused published declaration is refused whole (ADR-0055).
 
 Provenance: the case rule is the owner's, 2026-09-24. The rest is the
 assistant's drafting of problem 25's row.
@@ -353,10 +335,10 @@ name, and the name is the role.
   `XMIP_SYSTEM_TEST_NODE_CAPABILITIES`; `[run].capabilities` and
   `XMIP_RUN_CAPABILITIES`; the `capability` key of a System Tests node's
   declaration and `Get-XmipTestNode`'s `Capability`.
-- **In their place:** `-NodeRole @{ R1 = 'receiving'; P1 = 'processing';
-  S1 = 'sending' }` (or `@{ E1 = 'executing' }`), `--role`,
-  `XMIP_SYSTEM_TEST_NODE_ROLES`, `[run].roles` and `XMIP_RUN_ROLES`, the
-  declaration's `role` key and `Get-XmipTestNode`'s `Role`, all in role words;
+- **In their place:** `-NodeRole @{ RX1 = 'receiving'; PX1 = 'processing';
+  TX1 = 'sending' }` (or `@{ EX1 = 'executing' }`), `--role`, `[run].roles` and
+  `XMIP_RUN_ROLES`, the declaration's `role` key and `Get-XmipTestNode`'s
+  `Role`, all in role words;
   the evidence reads `declares receiving,sending; online; …`, or `declares no
   role`. `xmip_operate.h` section 7 gains `xmip_role_words_v1`,
   `xmip_role_declared_v1` and `xmip_role_stages_v1`, forwarding
@@ -386,12 +368,10 @@ name, and the name is the role.
   (`deploy/profile/role/<role>.toml`, one per role; ADR-0015, amendment
   2026-10-01).
 
-**Not decided here.** How a node's TOML configuration states its roles —
-`xmip-service` derives them from its Locations today; the storage role is
-read from its `roles` since the amendment of 2026-10-20 — and whether placement
-(ADR-0022's solver) matches work against roles or against the stages they
-serve. Named so the gaps are on the record. *Placement is answered by the
-amendment of 2026-11-13: against the stages.*
+**Decided by later amendments.** A node's TOML configuration states its
+roles in `[nodes.<name>] roles` (amendments 2026-10-20 and 2026-11-13), and
+placement (ADR-0022's solver) matches work against the stages they serve,
+never the role words (amendment 2026-11-13).
 
 Provenance: the seven roles, the three new ones and Executing as their sum
 for low latency are the owner's, 2026-10-01, quoted above, as is the
@@ -418,13 +398,15 @@ nodes*.
   — and every other node calls them, never a database directly. Configuration
   is not among them: each node reads its own TOML into memory (ADR-0031,
   amendment 2026-10-01). It serves no stage of the message path.
-- **Round robin, and more than one is the safety.** A node reaches the
-  Storage nodes round robin; a Storage node that stops is passed over.
+- **More than one is the safety.** A node takes its turns over the Storage
+  nodes from one `cluster::Rotation`, asking one that did not answer lately
+  last and a standby after those that are not (amendment 2026-11-13).
 - **What is behind them is IT's.** A database server IT runs on the internal
-  network (option A), or, for a single machine or an edge site, the Storage
-  node is embedded and keeps RocksDB and SQLite itself, with no failover
-  (`deployment-model.md` section 7). A one-node deployment is its own
-  Storage node.
+  network (option A), or Storage nodes that are embedded and keep RocksDB
+  and SQLite themselves, a primary and its standbys: a standby answers by
+  naming its primary, and a primary stopped in order hands over to a ready
+  successor (amendments 2026-10-22 and 2026-11-23; `deployment-model.md`
+  section 7). A one-node deployment is its own Storage node.
 - **The executing role is unchanged** (the amendment above): receiving,
   processing and sending in one Host Service, for low latency. Its hand-ons
   still go through the Ledger (`runtime-model.md` section 3).
@@ -474,27 +456,29 @@ way to go, Xmip.toml.*
 
 - **No cluster or node name is written in code or tests.** The invented names
   are struck everywhere outside these records, as the stage letters were.
-- **A test's names come from configuration**: the test cluster's `cluster.xmip`
-  (`test/cluster.xmip`, ADR-0031 amendment of this date), or the one a run names
-  — `Start-XmipTest` passes `-Cluster` and `-Nodes` and the cluster file it
-  writes. One fixture per language reads it; a test finds a node by what it
-  declares or by position, never by a literal name.
+- **A test's names come from configuration**: the Reference Environment
+  (amendment 2026-11-28), or the run's own cluster file, which
+  `Start-XmipTest` writes from it and `-Nodes`. One fixture per language
+  reads it; a test finds a node by what it declares or by position, never
+  by a literal name.
 - **Where a name may stand**: in an `cluster.xmip`, in a README, in the help
-  examples of a command, and in a binary's usage text — C1, R1, P1, S1 as the
-  owner types them. `test/NodeName.Test.ps1` refuses any other.
+  examples of a command, and in a binary's usage text — CL1, RX1, PX1, TX1
+  as the owner types them (amendment 2026-11-12). `test/NodeName.Test.ps1`
+  refuses any other.
 
-Built 2026-10-03: one fixture per language — `configure::fixture`
-(`test_cluster`, `other_cluster`), .NET's `TestCluster` (`Read`,
-`ReadOther`) and PowerShell's `Get-XmipTestCluster` — reading
-`test/cluster.xmip` and the second test cluster's `test/other/cluster.xmip`, each
-node's roles through `configure::cluster::roles`; every literal cluster and
+Built 2026-10-03: one fixture per language — `configure::fixture::test_cluster`,
+.NET's `TestCluster` and PowerShell's `Get-XmipTestCluster` — reading the
+Reference Environment, a test of two clusters taking the second's name from
+its fixture (amendment 2026-11-28), each node's roles through
+`configure::cluster::roles`; every literal cluster and
 node name in code and tests moved onto them, and the snapshot fixtures a
 .NET test holds to a test cluster are allowed by `test/NodeName.Test.ps1`'s
 `$script:Held`, which also catches the `Nn` shape. A System Tests roll's nodes
 are its cluster file's `[nodes]` (`Roster::of_cluster`), named by
-`XMIP_TEST_CLUSTER`: `Start-XmipTest -Cluster -Nodes -NodeRole` writes the
-run's own (`Write-XmipTestCluster`), and an omitted `-Nodes` takes the test
-cluster's as it is. The node count is deleted — `-Nodes <count>`,
+`XMIP_SYSTEM_TEST_CLUSTER_FILE`: `Start-XmipTest -Nodes -NodeRole
+-NodeCapability` writes the run's own (`Write-XmipTestCluster`), and an
+omitted `-Nodes` takes the Reference Environment's as it is (amendment
+2026-11-28). The node count is deleted — `-Nodes <count>`,
 `XMIP_SYSTEM_TEST_NODES`, `XMIP_SYSTEM_TEST_NODE_NAMES`,
 `XMIP_SYSTEM_TEST_NODE_ROLES`, `roll --roster <level>`,
 `Get-XmipNodeComplement`, `complement.rs` and `Stress::nodes`.
@@ -506,28 +490,25 @@ Processing & Sending. We are missing Ln nodes, Low latency nodes. We are also
 missing Operation nodes*; and for Storage nodes, S being Sending's: *Dn for
 Data will be the name for Storage Nodes*.
 
-- **The letter is the owner's convention for reading a name, never what a
-  node does.** Rn receiving, Pn processing, Sn sending, Ln low latency (the
-  `executing` role, ADR-0018's amendment of 2026-10-01), On operation (the
-  `operational` and `monitoring` roles together, the owner the same day:
-  *Yes*, to one node rather than a node per role), Dn
-  Storage (the `storage` role, which holds the data domains' databases); Cn
-  stays a cluster. A node still does what its `roles` declare, and nothing
-  reads its letter (clause 1; the 2026-09-20 amendment).
+- **The letters are the owner's convention for reading a name, never what
+  a node does**, two of them since the amendment of 2026-11-12 (CLn, RXn,
+  PXn, TXn, EXn, OPn, DSn). The owner the same day: *Yes*, to one operation
+  node for the `operational` and `monitoring` roles together rather than a
+  node per role. A node still does what its `roles` declare, and nothing
+  reads its letters (clause 1; the 2026-09-20 amendment).
 - **No node for Observer or Event.** Observer is a person's role
   (ADR-0009). Every node is the cluster's door for Events (ADR-0065,
   amendment 2026-10-02: *they should be able to hook up to any node and
   expect events from the complete cluster*), so a node only for them would
   contradict it.
-- **The test clusters carry one of each kind.** C1 (`test/cluster.xmip`): R1,
-  R2, P1, S1, S2, L1, O1, D1 and D2; C2 (`test/other/cluster.xmip`): R1, S1 and
-  L1. `test/NodeName.Test.ps1` knows the Ln, On and Dn shapes. R2 joined C1
-  the same day, the owner: *We need an R2, to stress the obvious, concurrency
-  of resources like FILE and (S)FTP(s)* — and *only one Rn should win*: two
-  receiving nodes on one shared drop, each file taken by exactly one.
-
-*The letters became two on 2026-11-12: CLn, RXn, PXn, TXn, EXn, OPn and
-DSn (the amendment of that date).*
+- **The test cluster carries one of each kind**: the Reference Environment,
+  every test's cluster (amendment 2026-11-28), with the nodes of the plan
+  of the amendment of 2026-11-22. `test/NodeName.Test.ps1` knows the
+  two-letter shapes (amendment 2026-11-12). A second receiving node joined
+  the same day, the owner: *We need an R2, to stress the obvious,
+  concurrency of resources like FILE and (S)FTP(s)* — and *only one Rn
+  should win*: two receiving nodes on one shared drop, each file taken by
+  exactly one.
 
 ## Amendment, 2026-10-20: only a node with the Storage role stores
 
@@ -628,7 +609,8 @@ names no `listen` is refused at phase 3, in words. `xmip-service
   promoted only where every one listed answered and none of them is a
   primary: the one holding most of the latest epoch, the first listed of
   equals, none copying or catching up (amendment 2026-11-12). A primary
-  that is gone is waited for, never replaced (amendment 2026-11-08).
+  that vanishes is waited for, never replaced (amendment 2026-11-08); one
+  stopped in order hands over to a ready successor (amendment 2026-11-23).
 - **A standby copies the primary's engine writes, in order,
   asynchronously** (wire operation 30): each write as the primary's engine
   took it, numbered in that order under the write's own lock, so claims are
@@ -650,8 +632,9 @@ names no `listen` is refused at phase 3, in words. `xmip-service
   ask a primary of an earlier one. A standby serves no operation: it answers
   that it is one, naming its primary, and a node asks the next.
 - **A primary stopped in order hands on everything it wrote** — it serves
-  no operation more, waits for each one under way, and ends each standby's
-  connection only once it has had every write. One killed loses the writes
+  no operation more, waits for each one under way, hands each standby every
+  write, and hands over to its successor (amendment 2026-11-23). One killed
+  loses the writes
   it had not handed on, as the owner accepted on 2026-10-01: once it is
   back, a standby holding more is promoted, the former primary follows it,
   copied whole, and what it held alone is gone.
@@ -710,11 +693,12 @@ others serves on, so either made two primaries.
   none of them is a primary.** Among them the one holding most of the
   latest epoch is promoted, the first listed of equals, and never one
   that is not ready: copying, or catching up (amendment 2026-11-12).
-- **A primary that is gone is not replaced.** Stopped, killed or cut off,
-  it is waited for: the cluster settles once it is back and every one
-  listed answers again. Until then the nodes that cannot reach it store
+- **A primary that vanishes is not replaced.** Killed, its machine lost or
+  cut off, it is waited for: the cluster settles once it is back and every
+  one listed answers again. Until then the nodes that cannot reach it store
   nothing, and say so at `<node>/storage`. Automatic failover returns with
-  a witness (open problem 45).
+  a witness (open problem 45). A primary stopped in order hands over to a
+  ready successor (amendments 2026-11-23, 2026-11-24 and 2026-12-05).
 - **The silence-based promotion is deleted**, not switched off: no flag
   and no configuration key keeps it. `[tuning] storage_silence` stays for
   what it still bounds: how long a Storage node waits for another's
@@ -902,17 +886,13 @@ from the list; put to him as EX: *Let's go with it, EX*. And of Storage:
   | Ln | EXn | a node that declares `executing`, the low-latency one |
   | On | OPn | a node that declares `operational` and `monitoring` |
   | Dn | DSn | a node that declares `storage`, Xmip Storage |
-
-  CT, the assistant's own hidden test cluster, is unchanged.
 - **They are still parameters and configuration** (the amendment of
   2026-10-03; the owner, 2026-10-03: *Parameters and configuration is the
   way to go*). The letters remind a person; nothing reads them, and a node
   does what its `roles` declare (clause 1). They change where they are
-  values: the test clusters, `test/cluster.xmip` (CL1: RX1, RX2, PX1, TX1,
-  TX2, EX1, OP1, DS1 and DS2) and `test/other/cluster.xmip` (CL2: RX1, TX1
-  and EX1); the Reference Environment; the snapshot fixtures the
-  .NET tests hold to them, the second test cluster's renamed
-  `cluster-cl2.xmip`; the snapshot the surfaces ship following,
+  values: the Reference Environment, every test's cluster (amendment
+  2026-11-28); the snapshot fixtures the .NET tests hold to it; the
+  snapshot the surfaces ship following,
   `CL1-snapshot.xmip`; the example environments under `deploy/dsc`; and
   every README, help example and usage text that shows them.
 - **What was measured or said under a one-letter name keeps it**: this
@@ -1044,8 +1024,9 @@ are columns of the table.
   a stop with Storage gone under a millisecond). Its columns: `node`, its
   scope; `roles`, the
   roles `[nodes.<name>] roles` declares as one declaration says them, and
-  `evidence`, that declaration's evidence with the node's online
-  capability (`node::Capability::evidence`); `operate`, where its operate
+  `evidence`, that declaration's evidence with the node's Node
+  capabilities (`node::Capability::evidence`; amendment 2026-11-24);
+  `operate`, where its operate
   listener answers on the network, as bound, or none; `sync`, where its sync
   listener answers, none while no node starts one (ADR-0065); for a Storage
   node of several, `storage_place`, its place in `[storage] nodes`, which it
@@ -1098,14 +1079,14 @@ select_capable_node, the string capabilities, are deleted*.
   against the stages a node's roles serve, never against the role words:
   a Receive Location requires the receive stage served, a Send Port the
   send stage, and the executing role serves every stage, so it satisfies
-  both. Work that must reach off the machine requires the online
-  capability too (clause 2).
+  both. Work that must reach off the machine requires the Node capability
+  `online` too, matched as any other (clause 2; amendment 2026-11-24).
 - **Work states its requirement in a node's own terms** (clause 3):
-  `node::Requirement` — the stage the work needs served, if any, and
-  whether it needs the online capability — said in words for a refusal
-  (`Requirement::said`: *serving Receive*, *serving Send, online*). The
-  one match is `node::Capability::satisfies`: one of the node's roles
-  serves the stage, and it is online where the work needs it to be.
+  `node::Requirement` — the stage the work needs served, if any, and the
+  Node capabilities it needs (amendment 2026-11-24) — said in words for a
+  refusal (`Requirement::said`: *serving Receive*, *serving Send, online*).
+  The one match is `node::Capability::satisfies`: one of the node's roles
+  serves the stage, and it declares every Node capability the work needs.
   Authentication and runtime capability stay unmodeled, as no node
   declares them.
 - **Placement is `xmip-core-cluster`'s `place`** (ADR-0058, amendment of
@@ -1208,13 +1189,14 @@ same day.
   Work Process. What each node present declares is read from the file
   (`configure::cluster::capabilities`): its roles, which
   `configure::cluster::roles` reads through `node::NodeRole::declared` — a
-  word that is no role REFUSED, naming the node — and its online
-  capability, `[service] online` as its slice reads it. A Receive Location
-  or Send Port goes to the one node `xcluster::place` gives it, a rotation
-  for each of the two, in the file's order — the round robin of before,
-  matched against capability where it matched role words. The by-word
-  path is deleted. No design says its work reaches off the machine, so
-  none requires the online capability yet.
+  word that is no role REFUSED, naming the node — and its Node
+  capabilities, `[nodes.<name>] capabilities` (amendment 2026-11-24). A
+  Receive Location or Send Port goes to the one node `xcluster::place`
+  gives it, a rotation for each distinct requirement, in the file's order
+  (amendment 2026-11-24) — the round robin of before, matched against
+  capability where it matched role words. The by-word path is deleted.
+  Work that reaches off the machine says `requires = ["online"]`
+  (amendment 2026-11-24).
 - **A Work Process runs on every node serving its stage**
   (`xcluster::every`, beside `place`, refusing in the same words): the
   processing and executing nodes, whose turns of it Xmip Storage already
@@ -1884,20 +1866,16 @@ assistant's, the same day, for the owner to strike.
   The plan names the processing node EX1, where the designations of
   2026-11-12 give such a node PXn. The letters only remind, and nothing reads
   them (that amendment). The plan is the owner's later word, so EX1 declares
-  processing in the System Tests' file and PX1 is no node of it. The estate's
-  test cluster, `test/cluster.xmip`, keeps PX1.
+  processing in the System Tests' file and PX1 is no node of it. Every test
+  reads that file (amendment 2026-11-28).
 - **Order approval and the executing node.** The plan keeps *Order
-  approval* on EX1. A Work Process still runs on every node serving its
-  stage (the amendment of 2026-11-13, *a cluster's file places its work
-  through `place`*), so the executing EX2 takes its turns too. A rule keeping
-  a Work Process on the processing nodes while one is present is drafted and
-  waits for the owner's answer, since it changes his choice of that day.
-  Receive Locations and Send Ports are placed as before: round robin over
-  every node serving their stage, the executing ones included.
-- **Found, not built: placement goes round the nodes in their names' order,
-  not the file's.** Configure reads `[nodes]` into a table sorted by name,
-  where placement says it goes in the file's order. A node renamed can take
-  other work. It is recorded in `doc/planning/open-problems.md`.
+  approval* on EX1: it requires `order-approval-module`, which EX1 alone
+  declares, so it runs on EX1 alone, and a rule keeping a Work Process on
+  the processing nodes is not taken (amendment 2026-11-24). Receive
+  Locations and Send Ports are placed as before: round robin over every
+  node serving their stage, the executing ones included.
+- **Placement goes round the nodes in the file's order** (amendment
+  2026-11-24; open problem 104).
 
 Held by the System Tests' test of the plan over its own files
 (`served::given`).
@@ -1935,10 +1913,12 @@ waited for, never replaced. Only a ready Storage node is promoted (amendment
 - **The successor is promoted at once.** It is promoted where every other
   Storage node listed answers, none is a primary, and none other holds that
   epoch or a later one (`StorageNode::succeed`, `unrivalled`). The primary
-  that handed over is not asked: its hand-over is its answer. With two
-  Storage nodes, nobody is asked.
+  that handed over is not asked once it acknowledged the epoch kept
+  (amendment 2026-11-24): its hand-over is its answer. With two Storage
+  nodes and that acknowledgment, nobody is asked.
 - **The stopped primary cannot be promoted beside it.** The primary's stop
-  waits for its successor's answer before it ends, within the silence. So
+  waits for its successor's answer before it ends, for as long as it hears
+  the successor keeping the epoch (amendment 2026-12-05). So
   the successor has kept its epoch before the primary can start again, and
   started again, the primary finds that epoch kept and is never the one to
   promote.
@@ -2200,10 +2180,11 @@ propose*. The build is the assistant's, the same day.
 **At most one primary in an epoch, whatever a disk does** (open problem
 134). The amendment of 2026-11-23 excused the stopping primary from the
 successor's question on the grounds that its stop waited for the successor
-to keep its epoch; that wait is bounded by the silence, and a successor
-slower than it — a disk stalled, a machine paused — left the former primary
-free to come back, find the epoch not kept yet, and be promoted in it, the
-successor promoted in it after.
+to keep its epoch; that wait ends at a silence (amendment 2026-12-05: it
+lasts while the successor is heard keeping the epoch), and a successor
+silent past it — a machine paused — left the former primary free to come
+back, find the epoch not kept yet, and be promoted in it, the successor
+promoted in it after.
 
 - **The former primary acknowledges the epoch kept.** Having read the
   successor's `Succeeding::Kept`, the stopping primary answers it on the
@@ -2221,8 +2202,9 @@ server, at the address listed, and as a client. Each keeps the leaf every
 one listed presented as it asked it its standing, its host checked against
 the address listed by the TLS client (`standby::proven`). The Storage plane
 admits `follow` to a standing of its own, a Storage node's, only where the
-caller's leaf is one of those, asking each listed again once where none
-matches, as one renews its certificate; the place is that one's, worked
+caller's leaf is one of those, asking each listed again where none matches,
+as one renews its certificate, for a caller of a node's standing only and
+at most once a silence (amendment 2026-12-02); the place is that one's, worked
 out by the primary. `Follow` carries no place any more. A node of another
 role — a certificate of the same authority, for the same host even — is
 refused in words, and is handed no write, no whole copy and no data key.
@@ -2337,8 +2319,9 @@ are load; the handshake and the unwraps are not, and are recorded.
 wakes in turn more, which the timing program holds (four, where it held
 two); a node keeps as many connections to each standby as it holds to the
 primary, each one more idle connection the standby serves; a refused
-`follow` from a certificate no Storage node presented when last asked has
-the primary ask each Storage node listed again once. Three or more Storage
+`follow` from a node's certificate no Storage node presented when last
+asked has the primary ask each Storage node listed again, at most once a
+silence (amendment 2026-12-02). Three or more Storage
 nodes sharing one certificate cannot be told apart, and none follows: each
 needs its own, as every deployment template gives it; two sharing one still
 can, the primary's own place set aside, as the root's service tests have
@@ -2471,8 +2454,8 @@ assistant's, for the owner to overrule.
 Linux run of the internal tests, and passed in every rerun. Narrowed the
 same day: late, not lost, and by the switchover's design. A primary
 stopped in order waited for its successor's answer, that it kept the next
-epoch, only within the silence (the amendment of 2026-11-23, *within the
-silence*; that of 2026-11-24, *that wait is bounded by the silence*), and
+epoch, only within the silence (the amendments of 2026-11-23 and
+2026-11-24), and
 the successor answers only once it has synced what it took and kept that
 epoch, durable: disk syncs a loaded machine stalls past the silence. The
 primary then ended without acknowledging the epoch, the successor was

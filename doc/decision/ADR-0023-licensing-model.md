@@ -31,10 +31,11 @@ nothing is offered under a second.*
 
 ## Context
 
-Every Xmip repository is AGPL-3.0-or-later. That was settled early and has never
-been in question. What did not exist was a record of it — ADR-0012 clause 9
-answers whether the *module boundary* carries a license exception, not why Xmip
-is licensed the way it is.
+Every Xmip repository but the module boundary and the examples, which are
+Apache-2.0 (amendments 2026-11-24 and 2026-11-28), is AGPL-3.0-or-later. That
+was settled early and has never been in question. What did not exist was a
+record of it — ADR-0012 clause 9 answers whether the *module boundary*
+carries a license exception, not why Xmip is licensed the way it is.
 
 The absence invited the question to be reopened, on 2026-08-27, by someone
 reading the estate and finding no record. This exists so it is not reopened
@@ -42,8 +43,9 @@ again.
 
 ## Decision
 
-**Xmip is AGPL-3.0-or-later. There is no commercial license and no dual
-licensing.**
+**Xmip is AGPL-3.0-or-later; the module boundary and the examples are
+Apache-2.0 (amendments 2026-11-24 and 2026-11-28). Each piece of code has one
+license: there is no commercial license and no dual licensing.**
 
 ## Why
 
@@ -75,10 +77,11 @@ the product.
   everyone else. This removes permanent administrative cost and one deterrent to
   casual contribution.
 - **Some buyers will refuse Xmip on license grounds alone.** Accepted.
-- **The boundary is unaffected.** `include/xmip_module.h` stays
-  AGPL-3.0-or-later. A third party writing a Module compiles against a C ABI
-  rather than against Xmip source, which is a technical boundary and was never a
-  license exemption. ADR-0012 clause 9, unchanged.
+- **The boundary is Apache-2.0.** `include/xmip_module.h` and what a
+  developer's module compiles into itself — xmip-core-abi, with `Xmip.Module`
+  and the `dotnet new` templates — are Apache-2.0, as are the examples, so a
+  developer may keep a module closed (amendments 2026-11-24 and 2026-11-28;
+  ADR-0012, amendment 2026-11-24).
 
 ## What was considered and rejected
 
@@ -102,8 +105,7 @@ It is still one license per piece of code and no dual licensing: nothing is
 offered under a second license, and no right to relicense the platform is
 held back. Apache-2.0 gives a patent grant, and the AGPL-3.0 estate may keep
 using Apache-2.0 code, so the runtime links the boundary as before. The
-Consequences' bullet *The boundary is unaffected* no longer holds: the header
-is Apache-2.0 (ADR-0012, amendment 2026-11-24).
+header is Apache-2.0 (ADR-0012, amendment 2026-11-24), as the Consequences say.
 
 ## Amendment, 2026-11-28: the examples are Apache-2.0
 

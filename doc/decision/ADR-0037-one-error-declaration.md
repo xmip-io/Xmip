@@ -16,7 +16,8 @@
 **Thirteen crates hand-rolled the identical error boilerplate — a
 `{ message: String }` struct, a `Display` that writes the message, an empty
 `Error` impl. That is now one macro in `xmip-core`: `declare_error!`, and
-`declare_retryable_error!` for the two that also carry a `retryable` flag.** The
+`declare_retryable_error!` for a crate's own name for the one retryable failure,
+`Failure`.** The
 estate already centralizes shared types in `foundation/core` (`Severity`,
 `Mechanism`, the id types); these errors were the anomaly.
 
@@ -42,16 +43,17 @@ pass through (`declare_error!(#[doc = "…"] Name)`).
 
 ### 2. Retryable errors get the sibling macro
 
-`declare_retryable_error!(Name)` adds `pub retryable: bool` and `retryable` /
-`permanent` constructors, matching what `transport` already offers. This is where
-the "modeled three ways" `retryable` flag (the survey's finding) is reconciled
-for send and process; the resilience distinction itself is ADR-0026's.
+`declare_retryable_error!(Name)` declares a crate's own name for the shape of
+`xcore::Failure`, the one retryable failure — `message`, `retryable` and the
+`retryable` / `permanent` constructors — and a conversion into `Failure` that
+keeps the judgment (the amendment of 2026-09-27). The resilience distinction
+itself is ADR-0026's.
 
 ### 3. Transport keeps its own
 
-`transport`'s error carries `classify` and a richer construction surface; it is
-the good version, not the boilerplate, and it stays as it is rather than being
-forced through the macro.
+`transport` declares `TransportError` with `declare_retryable_error!` and keeps
+`classify` and its `From` conversions beside it; nothing writes the shape by
+hand (the amendment of 2026-09-27).
 
 ## Consequences
 
@@ -74,16 +76,17 @@ Whether a failure is worth retrying was still modeled five times: `send`'s
   (`src/error.rs`): `message`, `retryable`, `retryable` / `permanent`
   constructors, `at` to say where it was met without losing the judgment,
   and a `Display` that writes the judgment after the message —
-  `the peer hung up (retryable)` — as transport's did. A send answers with
-  it, and the resilience guards judge an attempt by it.
+  `the peer hung up (retryable)` — as transport's did. A send's failure
+  converts into it, and the resilience guards judge an attempt by it.
 - **`declare_retryable_error!(Name)` declares a crate's own name for that
   shape** and a conversion into `Failure` that keeps the judgment. It is for
   a crate that must convert its dependencies' errors into its own with `?`,
   which only a type it owns can do: `transport` declares `TransportError`
   with it and keeps `classify` and its `From` conversions beside it. Clause
   3's exception is withdrawn; nothing writes the shape by hand.
-- `SendError` and `ProcessError` are deleted; `SendTransport::send` and
-  `XmipProcess::execute` answer with `Failure`.
+- `SendError` and `ProcessError` are deleted; `WorkProcess::execute` answers
+  with `Failure` (ADR-0035, amendment 2026-10-06), and a send with the
+  transport's failure (the amendment of 2026-09-28).
 
 ## Provenance
 

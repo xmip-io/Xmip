@@ -66,10 +66,13 @@ history. A scope with nothing recent says so.
 - `xmip-core-observe` gains `Activity`; producers push items as they observe
   them; the file surface and, later, the runtime publish them; the GUIs, CLI and
   ABI read them.
-- The System Tests publish a Stream and a Message per round — the two ends each
-  RoundTrip drives. They publish **no Journeys**: they exercise transport and
-  contract, not processing, so there is no Journey to show until a real node
-  runs. The view says so rather than inventing one.
+- A System Tests run that reads every node publishes what the rig did as the
+  Parties and the ERP: each document it dropped, a Stream item, and each it
+  found arrived, a Message item, each saying where it came from and where it
+  went (the amendment of 2026-11-11). Where it simulates the nodes, it
+  publishes a Stream and a Message per round — the two ends each RoundTrip
+  drives. It publishes **no Journeys**, and the view says so rather than
+  inventing one.
 - Bounded like history, for the same reason: a node runs for weeks, and the list
   is memory proportional to how many items are kept, not how many have flowed.
 

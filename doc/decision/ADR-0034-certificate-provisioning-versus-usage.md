@@ -61,8 +61,9 @@ reachability. Separated, the question answers itself.
 | A tiny device (Meadow-class) | provisioned into it | a certificate pushed in; no on-device ACME |
 
 The estate's default for private, high-assurance Party integration is the
-**internal CA + mutual-TLS** (`transport/http/tls.rs` already says so). Let's
-Encrypt is prioritized for the **public-edge** source specifically (ADR-0033),
+**internal CA + mutual-TLS**, and offline the cluster's own authority serves
+ACME on the premises (the amendment of 2026-10-22). Let's Encrypt is one option
+for the **public-edge** source, never a default (the amendment of 2026-10-13),
 and adds nothing to the other rows.
 
 ### 3. A provisioner is its own abstraction
@@ -78,10 +79,10 @@ touching usage.
 The System Tests are offline (ADR-0028), so they exercise **usage** — mutual-TLS on
 Receive and Send over loopback, with a stand-in certificate authority — and they
 already simulate **provisioning faults** ("ACME challenge failed", "certificate
-expired"). It does not, and will not, perform real public issuance: there is no
-public name on a laptop with no network for an authority to validate. Real ACME
-and Let's Encrypt are exercised only where there is a public domain, which is a
-deployment scenario outside the offline System Tests.
+expired"). They do not issue publicly from a laptop: there is no public name on
+a laptop with no network for an authority to validate. Real ACME issuance runs
+against an ACME service on the machine, and against Let's Encrypt only where a
+node is online (the amendment of 2026-09-24, item 4).
 
 ## Consequences
 
@@ -106,20 +107,18 @@ of it, on the instruction to write the overall answer down.
 The owner, 2026-09-24: *The identity test has to be split into two. One local,
 on-prem version and one using ACME when a node is online.* Told that an ACME
 server can run locally, he ruled: *ACME has to be incorporated both locally and
-internetwise for Xmip*; then *we have an online switch for nodes: if a node is
-online use Let's Encrypt, otherwise internal emulated ACME service*; and, of
-that service: *step-ca is only for test. The end user will choose their CA.*
+internetwise for Xmip*; and, of a local ACME service: *step-ca is only for
+test. The end user will choose their CA.*
 
 1. **Provisioning is a capability, `xmip-core-provision`**, mounted at
    `module/core/capability/provision` (ADR-0016), with a technology per source:
    `acme`, `internal-ca`, `self-signed` and `platform`. Clause 3's provisioner is
    this capability's trait; usage stays where ADR-0033 put it.
 2. **ACME is one technology for both reaches**, speaking RFC 8555 to whatever
-   ACME directory it is pointed at. **The node's online switch chooses the
-   default** (ADR-0045, ADR-0056): a node that declares itself online uses
-   Let's Encrypt; a node that does not uses the certificate authority its end
-   user configures — any ACME service on the premises, or an internal CA. The
-   end user chooses their CA; Xmip ships none for production.
+   ACME directory it is pointed at. A node's configuration names its source
+   and its directory, and no source is a default (the amendment of
+   2026-10-13): any ACME service on the premises, an internal CA, or Let's
+   Encrypt. The end user chooses their CA; Xmip ships none for production.
 3. **The System Tests test identity twice**, as two tests of the
    `Core.System` suite rather than one stage of the round trip:
    - **`identity-local`** — a node that is not online obtains its certificate
@@ -138,13 +137,13 @@ Open problem 27 holds the work.
 
 ## Amendment, 2026-10-13: Let's Encrypt is an option, never the default
 
-Clause 2 of the amendment above let a node's online switch choose Let's
-Encrypt by default. The owner, 2026-10-13, told that Let's Encrypt has issued
-no client authentication since 2026-07-08 and so cannot prove a node between
-nodes: *As an option.* So no source is a default: a node's configuration
-names its source and, for ACME, its directory, and `online = true` still
-only permits (ADR-0045 clause 3). Let's Encrypt serves what Parties reach;
-between nodes the cluster's own authority (`internal-ca`) issues, over ACME.
+This amends clause 2 of the amendment above. The owner, 2026-10-13, told that
+Let's Encrypt has issued no client authentication since 2026-07-08 and so
+cannot prove a node between nodes: *As an option.* So no source is a default:
+a node's configuration names its source and, for ACME, its directory, and the
+Node capability `online` only permits (ADR-0045, amendment 2026-11-24). Let's
+Encrypt serves what Parties reach; between nodes the cluster's own authority
+(`internal-ca`) issues, over ACME.
 
 Built the same day: `xmip-core-provision` with `acme`, `internal-ca` and
 `self-signed`; `platform` stays reserved. What `identity-local` proves — a
@@ -300,10 +299,11 @@ keeper is built and not yet run on a phone; the iOS keeper is written and
 neither built nor run — iOS builds only on macOS. The TPM is not asked by
 any test: a key it made would outlive a failed run in the machine's chip.
 
-**Not yet.** `xmip-service` reads no `[provision]` table yet (open problem
-27), so no node holds an authority on its own; the folder
-`[provision.operator] authority` names is the one `internal-ca` keeps.
-Revocation of an operator's certificate is not decided. The command line
+The folder `[provision.operator] authority` names is the one `internal-ca`
+keeps, which the node serving the cluster's ACME holds (the amendment of
+2026-10-22, section 3); an operator's certificate is registered and revoked
+there like any other (sections 1 and 6, and the amendment of 2026-11-07).
+**Not yet.** The command line
 and the PowerShell module still make the key as a PEM file
 (`--operator`, `-Operator`) and take no keeper: the keepers live in the
 MAUI host, and whether those two surfaces gain one — Windows CNG first — is
@@ -826,10 +826,11 @@ owner to strike.
 1. **The relay is whichever node is online.** Clause 2 of the amendment of
    2026-11-22 put the relay on the node that serves the cluster's ACME
    service. It is amended: the cluster's ACME service passes an order for a
-   public name to a node whose `online` switch is on (ADR-0045), found by
-   that switch and never by its name or role, and that node orders from the
-   public authority as its ACME client and hands the chain back the same
-   way. A node that is both online and the cluster's ACME service does both.
+   public name to a node that declares the Node capability `online`
+   (ADR-0045, amendment 2026-11-24), found by it and never by its name or
+   role, and that node orders from the public authority as its ACME client
+   and hands the chain back the same way. A node that is both online and the
+   cluster's ACME service does both.
    Where several nodes are online, any one of them serves an order; where
    none is, the order waits, said in words, and the node's certificate in
    use stays until it expires.

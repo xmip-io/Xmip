@@ -104,14 +104,10 @@ directory bind.
   and drops its own `Account` parsing.
 - `identify/kerberos` keeps the service principal as its value and adds it
   as `principal.service`; the client principal is sealed in an AP-REQ and
-  becomes `principal.user` only at the second gate, which is the gap the
-  next point names.
-- **The second gate cannot yet hand a verified name back.** `Authenticator`
-  answers `Verified` and nothing else, so a mechanism that learns the real
-  name only by verifying — Kerberos, and an opaque token by introspection —
-  has nowhere to put it. Recorded here as open; it is a change to the
-  capability's trait and the owner's to rule on. *Closed by the amendment
-  of 2026-09-19 below.*
+  becomes `principal.user` only at the second gate.
+- **The second gate hands a verified name back.** A mechanism that learns
+  the real name only by verifying — Kerberos, and an opaque token by
+  introspection — returns it in its `Conclusion` (amendment 2026-09-19).
 - The technologies adopt the type in the order they are touched; the table
   in clause 4 is the list.
 
@@ -126,8 +122,9 @@ checked on disk.
   text is not a principal name: an application's GUID is not a service
   principal name and is left alone. `certificate` reads a new transport
   property, `tls.peer.upn`, and parses no X.509. A token's principal is
-  read once, by `Compact::principal` in the capability, because `jwt` and
-  `oidc` both need it.
+  read once in the capability, by `identify::jwt::principal` over
+  `jose::jwt::Token` (amendment 2026-11-16), because `jwt` and `oidc` both
+  need it.
 - **The second gate compares accounts, not strings.** `windows` is rebuilt
   over the capability's type and its own parsing is gone; `ldap` can bind
   by the user principal name itself, as Active Directory accepts, beside
@@ -161,9 +158,6 @@ checked on disk.
   `MaxLifetime` as current Windows sets it.
 - **Not done, and said so in the crates.** `mutual-tls` reads no name of
   its own; the transport's handshake is where that certificate is verified.
-  NTLM's MIC and channel bindings need the three messages and the channel,
-  which only the transport holds. And the open point of the Consequences
-  stands: a name learned only by verifying has nowhere to go.
 
 ## Amendment, 2026-09-19: the second gate hands back what it learned
 

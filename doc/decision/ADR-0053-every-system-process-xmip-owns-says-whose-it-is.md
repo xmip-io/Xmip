@@ -4,9 +4,7 @@
 - Date: 2026-09-18
 - Related: ADR-0011 (names), ADR-0014 (the operator surfaces; clause 8, the
   executable), ADR-0052 (clause 5, the executable), ADR-0028 (the
-  System Tests spawn nodes as System Processes; a hidden run's roll, cluster
-  and nodes declared `hidden = "true"` from its amendment 2026-09-30 until
-  its amendment 2026-11-25),
+  System Tests spawn nodes as System Processes),
   ADR-0025 (module loading), ADR-0045 (offline is the default)
 
 ## In brief
@@ -17,10 +15,10 @@
 - Order: 13
 - Concepts: System Process names; xmip-; process declaration; purpose, test, runtime; process description, version resource; process icon, badge
 
-**Every System Process and every service Xmip owns is named `xmip-<what>`,
-and declares three things about itself: its name, its location and its
-purpose, which is Test or Runtime. One line finds them all, and one line
-stops them all: `Get-Process xmip-* | Stop-Process -Force`.**
+**Every System Process and every service Xmip owns is named `xmip` or
+`xmip-<what>`, and declares three things about itself: its name, its
+location and its purpose, which is Test or Runtime. One line finds them all,
+and one line stops them all: `Get-Process xmip, xmip-* | Stop-Process -Force`.**
 
 ## Context
 
@@ -56,21 +54,19 @@ the service list can tell what each one does* (`terminology.md`).
 
 ## Decision
 
-### 1. The name is `xmip-<what>`
+### 1. The name is `xmip` or `xmip-<what>`
 
 Every executable Xmip builds, and every service it registers, is named
-`xmip-` and then what it is, lower case, words joined by dashes. No
-exception: the executable is `xmip-cli`, by the owner's word the same day,
-because a forgotten `--follow` session is exactly the process that holds a
-lock, and a rule with one exception is a rule someone has to remember.
-*Amended 2026-10-22: the command is `xmip`, and the rule is `xmip` or
-`xmip-<what>`; see the amendment of that date.*
+`xmip-` and then what it is, lower case, words joined by dashes; the
+command a person types is `xmip` alone (amendment 2026-10-22). A forgotten
+`xmip --follow` session is exactly the process that holds a lock, so the one
+line finds `xmip` as it finds `xmip-*`.
 
 | was | is |
 |---|---|
 | `roll` | `xmip-system-test-roll` |
 | `node` | `xmip-system-test-node` |
-| `xmip` | `xmip-cli` |
+| `xmip` | `xmip` |
 | `Xmip.Gui.Web` | `xmip-gui-web` |
 | `Xmip.Operations` | `xmip-operations` |
 | `xmip-lsp` | `xmip-lsp` |
@@ -109,9 +105,10 @@ cannot take its declaration away, so whoever lists them drops those whose
 process is gone, and those whose pid now belongs to something not named
 `xmip-*`.
 
-One declaration, written twice in two languages because the estate has two:
-`Declaration` in `xmip-core-node` for a Rust process, `ProcessDeclaration`
-in `Xmip.Surface` for a .NET one, the same file in the same place. The
+One declaration: what it says is `xmip-core-node`'s (`Declaration`), and its
+file is `xmip-core-runtime`'s (`declared`), forwarded by `xmip_operate.h`
+section 13, which .NET (`ProcessDeclaration`) and the estate's PowerShell
+module call (amendments 2026-09-27 and 2026-11-13). The
 System Tests' roll and nodes say test and the scope they are; the web host
 says the surface it reads and test where `Start-XmipOperationWeb` started it over a
 roll's file; the executable says the scope it was asked about and the
@@ -125,9 +122,8 @@ depends on the ABI alone, and the declaration is not the ABI's.
 
 ## Consequences
 
-- ADR-0014 clause 8 and ADR-0052 clause 5 name the executable `xmip`; it is
-  `xmip-cli`, and an operator types `xmip-cli health <scope>`. Both records
-  are amended.
+- ADR-0014 clause 8 and ADR-0052 clause 5 name the executable `xmip`, and
+  an operator types `xmip health <scope>`.
 - `Get-XmipOperationWeb`, `Get-XmipTestStatus` and `Get-XmipTestNode` find processes
   by the new names, and see one started elevated.
 - On Linux the kernel keeps fifteen characters of a process name, so
@@ -137,9 +133,11 @@ depends on the ABI alone, and the declaration is not the ABI's.
 
 ## Alternatives considered
 
-**Keep `xmip` for the executable and exempt it.** The command stays short.
-Declined by the owner: the one line would miss a running `xmip ... --follow`,
-and that is the process most likely to be forgotten.
+**Keep `xmip` for the executable and exempt it.** Declined: the one line
+would miss a running `xmip ... --follow`, the process most likely to be
+forgotten, and a rule with one exception is a rule someone has to remember.
+The command is `xmip`, and the rule is widened to take it rather than to
+exempt it (amendment 2026-10-22).
 
 **A registry of process ids instead of a name.** The System Tests already
 writes a record per roll. A record is lost where a process dies hard, and a
@@ -148,9 +146,9 @@ name and not in place of it.
 
 ## Provenance
 
-The requirement, the one line and the executable's new name are the
-owner's, 2026-09-18. The table, clause 2 and the shape of clause 3 are the
-assistant's drafting of it.
+The requirement and the one line are the owner's, 2026-09-18; the
+command's name, `xmip`, is his, 2026-10-22. The table, clause 2 and the
+shape of clause 3 are the assistant's drafting of it.
 
 ## Amendment, 2026-09-19: the cluster is a process, and says so
 
@@ -199,7 +197,7 @@ tool the operating system gives show the image name and nothing else.
 | a node | `xmip-system-test-W1-node-alpha` | `xmip:///W1/node/alpha` |
 
 Clause 1 is untouched and is why this works: every one still begins `xmip-`,
-so `Get-Process Xmip-* | Stop-Process -Force` still stops them all, and
+so `Get-Process xmip, xmip-* | Stop-Process -Force` still stops them all, and
 `Get-Process xmip-system-test-W1-*` is now one cluster's tree. The cluster
 sits at a fixed column, which is what makes twenty rows readable at a glance;
 the kind follows it, which is what tells the roll and its cluster apart where
@@ -273,7 +271,7 @@ the name the same way on both paths. A roll stays findable and stoppable by
   once (ADR-0052, amendment 2026-09-20), so there is no one cluster to put in
   its name, and its declared location already says which surface it reads.
   Naming it for a cluster would be the lie this amendment exists to remove.
-- `xmip-cli` keeps its name. An invocation is short-lived and answers about
+- `xmip` keeps its name. An invocation is short-lived and answers about
   one scope, which it declares; it is not a process an operator finds in a
   list and wonders about. `--snapshot <path>` already says which cluster it
   read.
@@ -295,9 +293,9 @@ the name the same way on both paths. A roll stays findable and stoppable by
   it is the System Tests' without further proof — which is what keeps the
   rebuilt-binary warning of 2026-09-19 from firing on every ordinary run.
 - **Every surface, and the one that owes nothing** (ADR-0014, amendment
-  2026-08-30). A process name reaches exactly one surface: PowerShell's
+  2026-09-19). A process name reaches exactly one surface: PowerShell's
   `Get-XmipProcess`, whose table widened for it, with `Get-XmipTestStatus`
-  and `Get-XmipTestNode` finding a run's tree by kind. `xmip-cli`, the web
+  and `Get-XmipTestNode` finding a run's tree by kind. `xmip`, the web
   GUI, the desktop and the prompt show scopes, health and rates and have
   never shown a process name, so none of them changes; a scope like
   `xmip:///W1/node/alpha` already said which cluster and which node, and this
@@ -346,10 +344,11 @@ its own; a System Tests node's flags were read by parsing its command line
 again, with a copy of the node binary's defaults. Code is placed once
 (CONTRIBUTING), so:
 
-- The declaration's file, its directory, its purpose words and its reading
-  are `xmip-core-node`'s alone (`Declaration`, `standing`). The runtime's
-  library forwards them as `xmip_process_declare_v1` and
-  `xmip_process_declarations_v1` (`xmip_operate.h` section 13); .NET binds
+- The declaration's purpose words and its reading are `xmip-core-node`'s
+  (`Declaration`), and its file and directory `xmip-core-runtime`'s
+  (`declared`; amendment 2026-11-13). The runtime's library forwards them
+  as `xmip_process_declare_v1` and `xmip_process_declarations_v1`
+  (`xmip_operate.h` section 13); .NET binds
   them as `RuntimeProcesses`, `ProcessDeclaration` declares and lists through
   them, and `Read-XmipProcessDeclaration` calls that and only judges which
   processes still run.
@@ -398,8 +397,8 @@ rename it, and widen the one place that finds Xmip's processes.
    nothing is deprecated before the first release).
 2. **Every System Process Xmip owns is named `xmip` or `xmip-<what>`.** The
    one line becomes `Get-Process xmip, xmip-* | Stop-Process -Force`;
-   `Get-XmipProcess` lists both, and the node's reading of declarations
-   (`xmip-core-node`'s `standing`) takes both, so a forgotten `xmip
+   `Get-XmipProcess` lists both, and the runtime's reading of declarations
+   (`xmip-core-runtime`'s `declared::standing`) takes both, so a forgotten `xmip
    --follow` is found and stopped with the rest — held by
    `test/XmipProcess.Test.ps1`.
 3. **No collision**: the PowerShell module is `Xmip`, a module and not a
@@ -534,10 +533,6 @@ Description on every system. The roll's image, which
 `New-XmipSystemTestImage` links before the roll exists, keeps the roll's
 words; its declaration names the cluster.
 
-*Amended 2026-12-08: from 2026-12-06 an image on Windows was a copy stamped
-with its instance's words and its purpose's icon, at some 0.37 s an
-instance; see the amendment of that date.*
-
 ### 11. A service is named as its process says it
 
 A node's Xmip Service is shown as `Xmip node DS1, cluster CRE`, where it was
@@ -558,10 +553,7 @@ one for each executable of clause 7; a simulated node's is the node's
 hexagon with a dot. `Write-XmipBrand` draws them in PowerShell from the shapes
 `asset/brand/brand.toml` declares, alike on every system, as part of
 `Sync-XmipEstate -Brand`; no second pipeline. A line is never thinner than
-1.25 pixels, so a glyph holds at 16. *Amended 2026-12-08: eleven until then,
-with a far end's image that sends or receives (an arrow out of a tray, or
-into one), which only a stamped image showed; see the amendment of that
-date.*
+1.25 pixels, so a glyph holds at 16.
 
 **The badges are drafts for the owner's approval.** `Sync-XmipEstate -Brand
 -Preview <path>` draws every icon at 16, 32 and 256 on a light and a dark
@@ -614,9 +606,8 @@ host is what any system lists, so it says nothing of its own.
 - `xmip-lsp` is started by the editor and declares nothing; its executable
   says what it is.
 
-The requirement is the owner's, 2026-12-06; the table, the words, the copy on
-Windows, the badges' shapes and the build servers' rule are the assistant's
-drafting.
+The requirement is the owner's, 2026-12-06; the table, the words, the badges'
+shapes and the build servers' rule are the assistant's drafting.
 
 ## Amendment, 2026-12-08: an instance's image is a link on every system
 

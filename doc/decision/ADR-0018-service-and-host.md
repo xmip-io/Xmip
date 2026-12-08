@@ -56,9 +56,10 @@ principle as ADR-0014 clause 4 holds for observation, and for the same reason.
 **3. An Xmip Host Service is a long-running service, not a child process.**
 Registered with the service manager, started and stopped by name, supervised by
 the operating system. Many per node. Each hosts its configured Modules and does
-the work: Receive Locations, Xmip Processes, Send Locations. Each holds
-the claim on what it is working on, per ADR-0024 — taken at the endpoint rather
-than from a lease store inside Xmip.
+the work: Receive Locations, Work Processes, Send Locations. Each holds
+the claim on what it is working on, per ADR-0024: an arrival's at its endpoint,
+a Journey's through Xmip Storage, time-limited and renewed while the work runs
+(amendment 2026-10-01).
 
 **4. Startup is nine phases, split between the two.**
 
@@ -75,11 +76,11 @@ Xmip Service:
 Xmip Host Service, each within itself:
 
 ```
-6  load-modules            its own Modules, ABI-verified per ADR-0012
+6  load-modules            its own eager Modules (ADR-0025), ABI-verified per ADR-0012
 7  register-capabilities   into its capability registry
 8  verify-extensions       verified, not loaded
 9  accept-work             Receive Locations poll, Send Locations ready,
-                           Xmip Processes runnable
+                           Work Processes runnable
 ```
 
 Phase 3 is the gate. The master proves the whole node's configuration coherent
@@ -88,9 +89,11 @@ clear error rather than as four half-started services.
 
 **5. Losing the master must not stop the node.** The Xmip Service is a
 supervisor, not a participant. When it dies, Host Services keep receiving,
-processing and sending, and keep their claims — which are held at the endpoint
-and owe the master nothing. What is lost is supervision and reconfiguration, not
-work.
+processing and sending, and keep their claims, which owe the master nothing:
+an arrival's is held at its endpoint, and a Journey's lapses only when its Host
+Service stops renewing it, and then any capable node resumes from the last
+finished step (amendment 2026-10-01). What is lost is supervision and
+reconfiguration, not work.
 
 **6. The master re-attaches; it does not re-spawn.** On restart it enumerates
 the services it registered, adopts those already running, and starts only what
@@ -153,10 +156,10 @@ whatever anybody labels it.
 
 So there is no `low_latency` flag on a Host Service and no `low_latency_capable`
 on a Module. Neither was ever a property of the thing it was attached to. What
-exists instead is the role combination already in
-`runtime-roles-and-isolation.md`: a host configured as Reader, Executor *and*
-Writer runs a whole Journey without a hop, and a host configured as Reader only
-cannot.
+exists instead is the **executing** node role (`node::NodeRole`, ADR-0056;
+amendment 2026-10-01): receiving, processing and sending in one process runs a
+whole Journey without a hop, and a node that declares only one of the three
+hands every Journey on to another process and pays the hops.
 
 The trade is real and belongs to the operator, not to a boolean. One Host
 Service doing everything is the fastest and shares a process between an
@@ -197,8 +200,8 @@ live host from a dead one.
   `xmip-core-resilience`. Platform on Platform, still acyclic.
 - The crate layering `xmip-service → xmip-host → xmip-runtime` is correct and
   survives the fold as module layering inside one crate.
-- `terminology.md` gains **Xmip Service** and **Xmip Host Service**, and
-  **Host Process** is narrowed to the System Process a Host Service runs as.
+- `terminology.md` carries **Xmip Service** and **Xmip Host Service**, and a
+  Host Service is itself the process (amendment 2026-10-06).
 
 ## Open
 
@@ -226,10 +229,8 @@ decision rather than an assumption made here.
 The startup phases 4 and 5 were named `plan-system-processes` /
 `start-system-processes`, and the code mirrored them
 (`StartupPhase::PlanSystemProcesses`, `XmipServiceState::ReadyToStartSystemProcesses`).
-That carried the exact "Process" overload the owner flagged: terminology.md is
-explicit that a Host Service is **not** a System Process (a Host Process is the
-operating-system process a Host Service runs as). ADR-0035 settled that
-terminology.md arbitrates such a collision, so the phases are renamed to
+That carried the exact "Process" overload the owner flagged, and ADR-0035
+settled that terminology.md arbitrates such a collision, so the phases are renamed to
 `plan-host-services` / `start-host-services` — they plan and start **Host
 Services**, which is what phase 3's tree already validated. The state and phase
 enums in `service.rs` were renamed to match. No behavior changed; the names now
@@ -255,7 +256,7 @@ Location held to its technology's settings declaration, and a transport, an
 accepted mechanism or a filter name the program was not built with refused
 there; phase 4 plans the Host Services the started Modules need
 (`host::plan`, one host-type rule); phase 5 starts the one this process is,
-the in-process host, and refuses a Module needing a Host Process of its own,
+the in-process host, and refuses a Module needing a Host Service of its own,
 which nothing spawns yet; phase 6 loads each technology the configuration
 names once and opens each started library once (ADR-0025, ADR-0057); phase
 7 registers each capability once; phase 8 is the execution tree's; phase 9
@@ -265,11 +266,10 @@ a thread of its own. `Running::stop` is clause 12 for one process: drain
 returns), finish (what it took is carried whole), release (transports and
 Modules let go), exit.
 
-What is not built: the master supervising Host Processes, registration
-(`registration.rs` generates what a service manager is told, and nothing
-applies it), and the executable the amendment of 2026-09-26 decides —
-`xmip-service` in the root crate — so the program starting a node today is
-the runtime's own test. `service.rs` keeps the phase names; the plan type
+What is not built: the master supervising Host Services. The executable is
+`xmip-service` in the root crate (the amendment below), and an installer
+registers through `xmip-service --install` (amendment 2026-10-13), which
+applies what `registration.rs` generates. `service.rs` keeps the phase names; the plan type
 and the service state that restated phases 1 to 3 are deleted, and
 `start::start`, what `xmip_start_v1` runs, is those three phases alone.
 
@@ -320,12 +320,6 @@ SIGTERM on Linux, and holds the drain, exit code 0 and the audit to a bound.
 The Service Control Manager's controls are tested at the handler.
 macOS compiles by `cfg` and has not been run.
 
-What it cannot do yet: the build links no authenticator, policy or
-identifier, because a node configuration cannot yet say how one is set up.
-A Receive Location that accepts nothing therefore refuses every Stream at
-its gate. The node receives and counts every Message, and carries none
-onward until the configuration can name its gates.
-
 ## Amendment, 2026-09-30: `xmip-service` opens the node's runtime store
 
 Since the amendment of 2026-09-30 to ADR-0013 a paused Subscription holds
@@ -333,42 +327,40 @@ what it matches in the runtime store, so the pause and what it holds survive
 a restart. `xmip-service` opened no store: no node configuration could name
 one, and a node it ran held in memory for its own life. Now:
 
-- **The configuration names the store** in `[store]`
-  (`xmip-core-configure`'s `store.rs`, `node-configuration.md`): `engine`
-  and `key_store` by module name, as a Location names its transport, and
-  `place` and `keys`, where each keeps its bytes, relative to the
-  configuration file. Every key may be left out. The defaults follow the
-  records: the engine is `xmip-core-persist-rocksdb`, the runtime store's
-  (ADR-0015, amendment 2026-09-25), at `<data>/persistence-rocksdb`, the
-  installed layout's (`deployment-model.md` section 6); the key store is the
-  platform's (ADR-0063 clause 4) — `xmip-core-secret-dpapi` on Windows,
-  `-keychain` on macOS, `-file` on every other Unix — keeping its keys at
-  `<data>/key`, under the key-encryption key `runtime`. `<data>` is the
-  node's data directory, `[service] data`, relative to the configuration
-  file and `../data` when absent: in the installed layout (ADR-0015 clause
-  10) the `data` beside the `config` the file is in. An engine other than
-  the default names its `place`, since a default place is the default
-  engine's.
+- **The configuration names the key store** in `[store]`
+  (`xmip-core-configure`'s `store.rs`, `node-configuration.md`): `key_store`
+  by module name, as a Location names its transport, and `keys`, where a key
+  store that keeps files keeps them, relative to the configuration file.
+  Either may be left out. The engines are no node's choice: an embedded
+  Storage node's runtime database is always RocksDB (amendment 2026-10-01;
+  ADR-0015, amendment 2026-10-01), and a `[store]` naming an `engine` or a
+  `place` is refused. The key store is the platform's (ADR-0063 clause 4,
+  amendment 2026-12-06) — `xmip-core-secret-dpapi` on Windows, `-file` on
+  every Unix, macOS among them, the keychain only where `[store]` names it —
+  keeping its keys at `<data>/key`, under the key-encryption key `runtime`.
+  `<data>` is the node's data directory, `[service] data`, relative to the
+  configuration file and `../data` when absent: in the installed layout
+  (ADR-0015 clause 10) the `data` beside the `config` the file is in.
 - **The runtime opens it** (`xmip-core-runtime`'s `store.rs`). The program
   links engines and key stores as it links transports (`Linked::engines`,
-  `Linked::key_stores`); phase 3 refuses a `[store]` naming one the program
-  was not built with, and phase 9 opens persist's `EncryptedStore` over the
-  engine and refuses a store that does not open — its directory, the
-  engine's lock held by another process, a key that does not unwrap —
+  `Linked::key_stores`); phase 3 refuses a `[store]` naming a key store the
+  program was not built with, and phase 9 opens persist's `EncryptedStore`
+  over the engine and refuses a store that does not open — its directory,
+  the engine's lock held by another process, a key that does not unwrap —
   before anything serves. A program that linked no engine, starting a node
   that names no store, holds in memory as before; a program that opened a
   store itself (the System Tests) hands it over and that one is the node's.
-- **`xmip-service` links them by build feature**: `persist-rocksdb` for a
-  server or hosted site, `persist-sqlite` for an edge or computer site
-  (ADR-0015, amendment 2026-10-01), and with either the
-  platform's key store. A refused store is the refusal every node that
-  cannot start gets: words on stderr, exit 2 (`registration::REFUSED`), and
-  the failure audited (ADR-0062). The start record says the store, and the
-  console says where it is.
+- **`xmip-service` links them by build feature**: `persist-rocksdb`, the
+  runtime database's engine, and `persist-sqlite`, the administration
+  database's (ADR-0015, amendment 2026-10-01), with the platform's key
+  store. A refused store is the refusal every node that cannot start gets:
+  words on stderr, exit 2 (`registration::REFUSED`), and the failure
+  audited (ADR-0062). The start record says the store, and the console
+  says where it is.
 - **It takes orders.** An operator's pause or resume of a Subscription
   reaches the service as an `observe::Order` left in `<data>/orders`, which
-  the service declares (ADR-0053, `orders`) and looks in between its waits
-  for a stop, every ten milliseconds; each is applied through the runtime's
+  the service declares (ADR-0053, `orders`) and is told of by its directory
+  watch (amendment 2026-10-17); each is applied through the runtime's
   act (`Pickup::act`), audited as `subscription.pause` or
   `subscription.resume`, and said on the console. An order for an Event
   subscription is refused in words: this process keeps no hub.
@@ -376,17 +368,14 @@ one, and a node it ran held in memory for its own life. Now:
 The root crate's test starts the service over a configured store, pauses a
 Subscription by an order, stops it the operating system's way, starts it
 again, and hears the Subscription answer a second pause as already paused;
-a store naming an engine the build left out, and one that does not open,
-are refused with exit 2. What the pause held is not seen there: the build
-links no authenticator, so every Stream is refused at its gate before
-routing (the amendment of 2026-09-28), and that a held Message survives a
-restart is proved where Streams route, in the runtime's `pickup` and the
-System Tests.
+a store that does not open is refused with exit 2. That a held Message
+survives a restart is proved where Streams route, in the runtime's `pickup`
+and the System Tests.
 
 Provenance: the owner, 2026-09-30, *Sort what you can*, after the gap was
-reported. The keys, their defaults, the data directory, the order place and
-the look of ten milliseconds are the assistant's drafting from the records
-named, for the owner to overrule.
+reported. The keys, their defaults, the data directory and the order place
+are the assistant's drafting from the records named, for the owner to
+overrule.
 
 ## Amendment, 2026-09-30: `xmip-service` publishes its node
 
@@ -400,9 +389,8 @@ publishes its node through the one publication there is (ADR-0052;
 - **What.** The runtime says what a running node is
   (`xmip-core-runtime`'s `Running::publication`, `running/publication.rs`):
   records beneath its location — itself, its System Process alive, what it
-  declares at `capability` (ADR-0056: receive where a Receive Location
-  starts, process where a Subscription routes, send where a Send Port
-  starts), each module loaded, each Location, each Subscription Fine or
+  declares at `capability` (ADR-0056: the roles its slice declares,
+  amendment 2026-11-25), each module loaded, each Location, each Subscription Fine or
   Paused by whom — the figures its tally counted at the stage that counts
   each kind (Streams at receive, Journeys at process, Messages at send, and
   what failed at the node), its Subscriptions with their standing, and the
@@ -458,9 +446,8 @@ records named, for the owner to overrule.
 
 ## Amendment, 2026-10-01: the combination in clause 10a is the executing role
 
-Clause 10a says a host configured as Reader, Executor *and* Writer runs a
-whole Journey without a hop. Those three words were `deployment-model.md`
-section 3's, and the owner, 2026-10-01, gave the node one vocabulary: *Leave
+Clause 10a prices the hops a Journey pays when its receive, process and send
+run apart. The owner, 2026-10-01, gave the node one vocabulary: *Leave
 Executing as a sum of Receiving, Processing and Sending. Executing would be
 used for Low Latency.* The combination clause 10a describes is now named:
 **executing**, a node role (`node::NodeRole`, ADR-0056, amendment
@@ -483,7 +470,7 @@ shows thread switching dominating.
 **A Host Service runs a dynamic, bounded pool per step** (the owner: *Go with
 the dynamic, bounded pool*): a bounded pool of I/O threads per Receive
 Location, routing inside it (amendment 2026-10-03), a pool for the
-Xmip Process step, a Send pool. A
+Work Process step, a Send pool. A
 CPU-bound step's pool is capped at the core count. An I/O-bound step's pool
 grows while work waits, up to a configured maximum — the bulkhead of clause
 11 — never below one thread, and shrinks after a configured idle time.
@@ -492,7 +479,7 @@ the Ledger, serialized through Xmip Storage and deserialized by the next
 step's thread (the owner: *every sub action starts a new thread, in between
 the stream shall be serialized and then on every sub a new thread
 deserializes the message from RocksDB* — realized as pools, which he
-accepted). A waiting Xmip Process and a retry waiting for its backoff hold
+accepted). A waiting Work Process and a retry waiting for its backoff hold
 no thread; their state and due time are in the Ledger. A Stream is written
 in chunks sized from the memory available, never whole in memory
 (`runtime-model.md` section 3).
@@ -540,7 +527,7 @@ are shared through Xmip Storage** (the owner, 2026-10-02: *Routes are
 defined in TOML, read into Storage at Xmip Host Service startup, read from
 Storage when needed and kept in memory until "not used for a while"*, and
 *They are shared*). Each node reads its TOML configuration as it starts and
-holds its Locations, Xmip Processes and Send Ports as its **execution
+holds its Locations, Work Processes and Send Ports as its **execution
 tree**, which `build_execution_tree` in `xmip-core-runtime` builds. Its
 Subscriptions it writes into Xmip Storage's administration database, so any
 node with a routing role routes a Message another node received; routing
@@ -568,11 +555,11 @@ Routing runs inside the receive cycle, on the Receive Location's pool, before
 the sender is acknowledged (the owner, 2026-10-03: *Go with A*; ADR-0013,
 amendment of this date). The amendment of 2026-10-01 named a routing pool
 among the pools per step; there is none. The pools are one per Receive
-Location, one for the Xmip Process step and one for send.
+Location, one for the Work Process step and one for send.
 
 ## Amendment, 2026-10-05: another runtime runs out of process
 
-The owner, 2026-10-05, asked whether an Xmip Process should run in a
+The owner, 2026-10-05, asked whether a Work Process should run in a
 process engine on another runtime: *Xmip Service or Xmip Hosts does not run
 other runtimes in-house, they run outhouse. I know that is a performance
 penalty but that is what it takes. The only runtime, for now that I'd
@@ -584,7 +571,7 @@ configurable switch. InProcess = true | false*
   a process of its own beside it, and Xmip talks to it out of process (over
   gRPC on a named pipe on one machine, on TCP between machines; ADR-0052,
   amendment 2026-10-05). The cost in speed is accepted.
-- **Rust runs on threads within the Xmip Host Process; .NET is invited
+- **Rust runs on threads within the Xmip Host Service; .NET is invited
   unless excluded; every other runtime is invited only by configuration.**
   The owner, the same day: *Read it as InProcess with threads is default
   true, any other runtime has to be opt in by configuration*; *As long as
@@ -592,7 +579,7 @@ configurable switch. InProcess = true | false*
   have to be exclusively invited. I do not like JVM or dotnet Runtime within
   our perfect Rust code*; and, correcting the assistant's reading: *I said
   that dotnet runtime was invited unless excluded.* So `InProcess`
-  defaults to `true`, and .NET runs on threads within the Xmip Host Process
+  defaults to `true`, and .NET runs on threads within the Xmip Host Service
   unless configuration sets it `false`; a JVM, Go, Python or any other
   runtime is never loaded into an Xmip process unless configuration
   explicitly invites it. Where `InProcess` lives is not decided.
@@ -726,10 +713,12 @@ Linux runner and 32 on its macOS one, and none on Windows, which drained
 faster than the test sent.
 
 A Location whose receive waits for what arrives (`transport::Waiting::Waits`)
-and whose far end let go of what it handed over
-(`transport::Acknowledgement::at_most_once`) now goes on receiving after
-the stop until a receive finds nothing, which its own wait bounds, and never
-past `[tuning] receive_drain` from the stop (a second by default; asked,
+goes on receiving after the stop unless what it handed over showed a far end
+that keeps it: one whose far end let go of what it handed over
+(`transport::Acknowledgement::at_most_once`), and one that has handed over
+nothing yet (amendment 2026-12-05), go on until a receive finds nothing,
+which its own wait bounds, and never past `[tuning] receive_drain` from the
+stop (a second by default; asked,
 the owner chose it, 2026-10-15: *1 second*), so senders that never
 pause cannot hold the stop. A polled Location, and one whose far end is
 told, stops as before: its far end keeps what it holds and sends it again.
@@ -832,10 +821,11 @@ a quantity held at once:
   the transport streams — and waits for room before the transport's I/O,
   its claim renewed and asked again after the wait.
 
-A holder with no room waits for a holder to let go: nothing is dropped,
-refused or taken from a far end without room, and a charge above a whole
-budget waits until it is alone and holds all of it, so nothing is too large
-to go. What a carry and a streamed send hold is counted as measured: a carry
+A holder with no room waits for a holder to let go: nothing is dropped or
+taken from a far end without room. A charge above the node's ceiling
+(`[tuning] whole_chunks`) is refused, never held, and one up to it that is
+above a whole budget waits until it is alone and holds all it charges
+(amendment 2026-12-02). What a carry and a streamed send hold is counted as measured: a carry
 of a 64 MiB Stream held seven chunks at most, counted as eight
 (`budget::CARRY_CHUNKS`); a send that streams a 64 MiB Message a little
 over five, counted as six (`budget::STREAM_CHUNKS`).
@@ -860,8 +850,8 @@ to overrule.
 
 ## Amendment, 2026-10-19: `xmip-service` links its gates and receives from a Party
 
-What the amendment of 2026-09-28 said it could not do yet, it now does for
-one mechanism (open problem 33): the build links `identify/certificate`,
+`xmip-service` links its gates for one mechanism (open problem 33): the
+build links `identify/certificate`,
 `authenticate/mutual-tls` and `authorize/location` by feature, its tcp
 terminates TLS where a Receive Location says `tls = true` with the node's
 `[provision.receive]` certificate, and a Receive Location accepting
@@ -869,14 +859,11 @@ terminates TLS where a Receive Location says `tls = true` with the node's
 Stream and refuses any other at authentication, audited (ADR-0019 and
 ADR-0033, amendments 2026-10-19). `.src/test/service/accepted.rs` starts the
 service and proves both. A Location accepting a mechanism that needs a
-credential store is still refused as the node starts, and a Message routed
-onward is refused at send authorization: no policy speaks for a Send
-Location yet.
+credential store is still refused as the node starts.
 
 ## Amendment, 2026-10-20: one node carries a file in to a file out
 
-The last sentence of the amendment above no longer holds: the `location`
-policy admits each Send Location the node starts (the owner, 2026-10-19;
+The `location` policy admits each Send Location the node starts (the owner, 2026-10-19;
 ADR-0050, amendment 2026-10-20), so a Message routed onward is sent. Every
 build of `xmip-service` carries the authenticate capability and its
 `circumstance` authenticator, so a file Receive Location accepting
@@ -949,12 +936,14 @@ Profiled step by step, the gates, the route and the hand-offs between
 threads were each tens of microseconds; the Publication's sync of the
 write-ahead log was 1.6 to 2.1 ms of it, and the send began only after it.
 
-- **The writer answers once written, and syncs after.** The embedded
-  Storage node's one writer writes a batch unsynced, answers every write in
-  it with the batch's durability (`persist::storage::Durable`), then syncs
-  the write-ahead log (`persist::Engine::sync`: `RocksDB`'s `flush_wal`, a
-  full checkpoint of `SQLite`'s log). Every write but a Publication is
-  waited on until durable, as before (`Committer::submit`); a Publication
+- **A batch is answered once written, and synced after.** The embedded
+  Storage node writes a batch unsynced, decided on the thread of the caller
+  that leads it (amendment 2026-11-01), and answers every write in it with
+  the batch's durability (`persist::storage::Durable`); its sync thread then
+  syncs the write-ahead log (`persist::Engine::sync`: `RocksDB`'s
+  `flush_wal`, a full checkpoint of `SQLite`'s log; amendment 2026-10-21).
+  Every write but a Publication is waited on until durable, as before
+  (`Committer::submit`); a Publication
   is answered with its claims and its durability (`XmipStorage::publish`).
   A Storage node reached over the network answers once durable there.
 - **The receive cycle still ends once durable.** It hands the Journeys it
@@ -1035,11 +1024,11 @@ and over a millisecond beyond load is a defect.
 - **So one about to be left behind holds the one ahead back a while.** A
   departure about to let go of the chunk another of its read takes next
   waits for that one to take it (`stream_share::one_read`, on
-  `xcore::wake::Wake`), for at most what the kept chunks take the read to
-  pass at its own pace, summed over the whole Stream for each departure
-  waited for. A slow or stuck Send Port holds the others back no longer
-  than that, once, and is then left behind to read by itself: clause 11's
-  bulkhead, bounded, where the amendment above had no departure wait.
+  `xcore::wake::Wake`), for as long as that one keeps taking, counted in
+  chunks, not time; one that takes nothing for `[tuning] stream_stall` is
+  left behind to read by itself (amendment 2026-10-27). A stalled Send Port
+  holds the others back for the stall, once: clause 11's bulkhead, bounded,
+  where the amendment above had no departure wait.
 - **And the reads of a Stream come together.** One behind every read reads
   on from its place, from a read of its Stream that reaches it — a chunk it
   keeps, its next, or one ahead it reads on to within what it may keep —
@@ -1085,11 +1074,11 @@ the last of them with the machine's ports in use, as when the hang came;
 what failed there failed to connect at all.
 
 Provenance: the defects and the terms are the owner's; holding one ahead
-back, its bound, the reads coming together, the log written at a sync and
-the stop's knock are the assistant's, 2026-10-20. **Decided by the owner,
-2026-10-21:** the bounded fan-out wait — one about to be left behind holds
-the one ahead back, for at most its bound — and that unsynced writes are
-lost with the process. The reads coming together and the stop's knock stay
+back, the reads coming together, the log written at a sync and the stop's
+knock are the assistant's, 2026-10-20. **Decided by the owner, 2026-10-21:**
+the bounded fan-out wait — one about to be left behind holds the one ahead
+back, bounded in chunks, not time (the owner, 2026-10-27) — and that
+unsynced writes are lost with the process. The reads coming together and the stop's knock stay
 the assistant's, for the owner to confirm or strike.
 
 ## Amendment, 2026-10-21: connections are kept, a test's port block is held, and a passed deadline cancels until heard
@@ -1239,13 +1228,13 @@ millisecond beyond load is a defect.
   synced, was decided only after that sync: answered in 0.53 ms at the
   median with a pause between Messages, and 1.2 ms back to back. The sync
   is now a thread of its own (`xmip-storage-sync`,
-  `persist::storage::commit::Syncer`): the writer hands it each batch's
-  `Durable` once the batch is written and takes the next, and one sync
-  makes every batch handed over meanwhile durable together — group commit
-  of the syncs, as a batch is group commit of the writes. A sync makes
-  durable everything written before it began, and a batch reaches the
-  thread only once it is written, so the sync that tells it holds it; the
-  thread syncs whatever it was handed before the writer's thread ends.
+  `persist::storage::commit::Syncer`): each batch's `Durable` is handed to
+  it once the batch is written, by the caller that led the batch (amendment
+  2026-11-01), and one sync makes every batch handed over meanwhile durable
+  together — group commit of the syncs, as a batch is group commit of the
+  writes. A sync makes durable everything written before it began, and a
+  batch reaches the thread only once it is written, so the sync that tells
+  it holds it; the thread syncs whatever it was handed before it ends.
 - **A key's cipher and keyed hash are set up once.** `secret::DataKey`
   set up AES-256-GCM and HMAC-SHA-256 (keyed BLAKE3 since ADR-0063's
   amendment of 2026-11-02) from its bytes for every seal, open
@@ -1431,14 +1420,15 @@ Party link moves as it receives).
 Every slice carries every Subscription, so every node of the System Tests'
 cluster declared processing and drew a Work Process stage — the Storage
 nodes, the operational node and the sending nodes too — against ADR-0056's
-amendment of 2026-10-01 and the paragraph *What* above (*process where a
-Subscription routes*). Routing runs in a Receive Location's receive cycle
+amendment of 2026-10-01. Routing runs in a Receive Location's receive cycle
 (`message_path`), so:
 
-- **Processing is declared where routing runs:** where a Receive Location
-  starts, or a Work Process runs (`running::starting::routes`), decided once
-  as the node starts. **The rule is the pickup's, once:** a node that routes
-  by none takes its Subscriptions up as none (`Pickup::routing_none`), so
+- **A node routes where routing runs:** where a Receive Location starts, or
+  a Work Process runs (`running::starting::routes`), decided once as the
+  node starts; its capability record says the roles its slice declares,
+  never what it serves (amendment 2026-11-25). **The rule is the pickup's,
+  once:** a node that routes by none takes its Subscriptions up as none
+  (`Pickup::routing_none`), so
   its publication, `xmip_operate.h` section 14 (`xmip_subscriptions_v1`)
   and an operator's order agree: it lists none, and a pause or resume on
   one is refused in words, *routes by no Subscription*.
@@ -1525,10 +1515,12 @@ sync plane (ADR-0067) is not built for it.
   batch that takes an entry out moves no place and tells no one. A waiter
   is listed before the store is read, so a write between the two is read
   or told, never lost. Readable is soon enough: what a woken node finds it
-  sends only under a claim, and a claim is answered once its own batch is
-  durable, after the batches before it. The watch keeps where its writer
-  left each queue a node has waited on, so a wait reads the store only for
-  a queue none waited on before, never once per queue per wake.
+  sends only under a claim, answered once readable, and its far end sees
+  the send only once the claim is durable (the second amendment of this
+  date). The watch keeps where its writer left each queue waited on now,
+  and what none waits on within a bound (the third amendment of this date),
+  so a wait reads the store only for a queue it does not keep, never once
+  per queue per wake.
 - **A node is not woken by what it claimed itself.** A waiter is a node's
   (`Waiter::of`, the holder its claims name). A batch whose every Journey in
   a queue that one holder claimed in the same write — a Publication into a
@@ -1806,10 +1798,10 @@ durable. Not agreed, and left out: a Publication answered early over the
 wire — a Storage node reached over the network still answers a Publication
 once durable (amendment of 2026-10-20).
 
-This corrects the first amendment of this date, *a claim is answered once
-its own batch is durable, after the batches before it*: the claim a send
-scan takes is answered once readable. What that sentence relied on holds
-still, at the send instead of the answer: no far end sees a send before its
+The claim a send scan takes is answered once readable, not once its own
+batch is durable, after the batches before it, in the first amendment of
+this date too. What a claim answered once durable relied on holds still, at
+the send instead of the answer: no far end sees a send before its
 claim is durable, and a claim decided in a batch after its Publication's is
 durable only after that Publication is, since the one writer's batches are
 synced in order and a sync covers every write before it. *Every Ledger write
@@ -1932,10 +1924,8 @@ count to the watch, and the last waiter letting go took the waiter out and
 left the count. Nothing bounded what was kept and nothing let one go, so
 it grew with every Instance, correlation key and sequence head ever waited
 on — with every conversation the node carried — never with the waits under
-way. The first amendment of this date, *the watch keeps where its writer
-left each queue a node has waited on, so a wait reads the store only for a
-queue none waited on before*, holds for what is waited on now and is
-bounded for the rest:
+way. The watch the first amendment of this date describes keeps where its
+writer left what is waited on now, and is bounded for the rest:
 
 - **What is waited on now is always kept.** A waiter is listed before the
   store is read, and a count it lists is kept as its writer tells it or the
@@ -2143,26 +2133,17 @@ every batch, every record the Publication made read before it was written
 — a read of nothing — and decoded and encoded again to be stamped, and the
 whole Publication written out again and hashed to recognize a repeat.
 
-- **The writer keeps each queue's places by when each is due**
-  (`persist::storage::due::Kept`): read from the store the first time one of
-  its batches writes a held Message of the queue, and kept as each batch
-  leaves them once the batch is in the engine, so a batch refused keeps what
-  the store keeps. The writer is their one writer: a Storage node opened
-  anew — restarted, or a standby promoted, which copied its primary's writes
-  beneath no writer of its own — reads each again, and a writer that
-  panicked forgets them. How many queues it keeps is a hardware assumption:
-  `[tuning] storage_due_places`, set per cluster and per node in the Cluster
-  TOML, 16,384 by default (`persist::storage::DUE_QUEUES`, some 100 bytes
-  each; 0 to 4,194,304, 0 keeping none), handed to the only Storage node as
-  it opens and to a primary among several as it is promoted
-  (`Embedded::keep_due`, `standby::Timings::due_places`); past it the first
-  kept is let go of first, read again by the next batch that writes it. A
-  queue a batch
-  leaves holding none finds each part's first where its next place is, with
-  no range read. Since 2026-11-15 they are kept among every record the
-  writer wrote (`persist::storage::commit::kept`), bounded in bytes by
-  `[tuning] storage_writer_kept` in place of `storage_due_places`
-  (amendment 2026-11-15).
+- **The writer keeps each queue's places by when each is due**, among every
+  record it wrote (`persist::storage::commit::kept`, amendment 2026-11-15):
+  read from the store the first time one of its batches writes a held
+  Message of the queue, and kept as each batch leaves them once the batch is
+  in the engine, so a batch refused keeps what the store keeps. The writer
+  is their one writer: a Storage node opened anew — restarted, or a standby
+  promoted, which copied its primary's writes beneath no writer of its own —
+  reads each again, and a writer that panicked forgets them. What it keeps
+  is bounded in bytes by `[tuning] storage_writer_kept`, set per cluster and
+  per node in the Cluster TOML. A queue a batch leaves holding none finds
+  each part's first where its next place is, with no range read.
 - **A place a batch makes new is never read** (`Batch::absent`): a queue's
   next place; and a Publication's Message, its Journeys, their claims, the
   places it holds of them or of its Message, its Dead Message Queue entry
@@ -2526,7 +2507,10 @@ Message, each a write and a sync's wait, slowing every hand-on and every
 Publication.
 
 - **What waits behind is taken up once what it waits on moves**
-  (`send_step::behind`). A Message found behind a head is claimed by no
+  (`send_step::behind`). A Message behind the head of a sequence its own
+  Stream holds is kept by the head (`sequence::Heads`, amendment 2026-12-05);
+  one behind its Send Port's, its Send Location's or its Group's sequence
+  is taken up as follows. A Message found behind such a head is claimed by no
   read of its queue until that head moves, and then only the first behind
   it, by a read begun after the move — told apart from one begun before it
   by a count of the moves the step was told of, under its lock, never a
@@ -3434,14 +3418,17 @@ transport gathers holds of a Message at the node's ceiling.
    content is refused (`transport::Refusal::Unacceptable`), and it is
    audited as a refusal, with the Location and why
    (`Receiving::audit_refused`). The check is placed once, where a Stream
-   is read whole; a Location with no such step takes a Message of any size.
+   is read whole; a Location that takes no large Messages refuses one over
+   the ceiling whatever its steps (`allow_large_message`, amendment
+   2026-12-03).
 3. **At a Send Location whose transport gathers** a Message above the
    node's ceiling fails in words as its send's outcome, never tried again
    and nothing held for it (`NodeBudget::hold_send`): its Journey waits
    Failed for an operator's Retry or Dismiss, as other send failures do. A
    transport that streams holds a few chunks of any Message.
-4. **Open problem 256 lifts it** for a Location that takes large
-   Messages: the ceiling is each Location's to hold, not only the node's.
+4. **A Location or Port that takes large Messages says so**
+   (`allow_large_message`, open problem 256, amendment 2026-12-03): the
+   ceiling is lifted for it, and its Messages take the node's large lane.
 5. **What streams the same day** (open problem 50): CSV validated a record
    at a time through the Foundation's streamed record walk, whose piece
    cut now reads a quote as the walk does; bare XML held well-formed a
@@ -3452,9 +3439,8 @@ transport gathers holds of a Message at the node's ceiling.
 Proved by `xmip-core-runtime`'s `budget` and `tuning` tests and
 `tests/ledger/held_whole.rs`: a Message at its Location's ceiling routed
 through a path into its content and one a byte over refused before its
-sender is told, its far end told it is refused, the refusal audited; one
-far over the ceiling taken where no step holds it whole, and a 64 MiB one
-refused unread where one does, holding a few chunks; a send that gathers
+sender is told, its far end told it is refused, the refusal audited; a
+64 MiB one refused unread where a step holds it whole, holding a few chunks; a send that gathers
 taking a Message at the ceiling and failing one a byte over in words; no
 budget holding more than its ceiling. And by `xmip-core-unit`'s
 `tests/bounded.rs`: CSV, XML and JSON Streams of 1,200,000 records each

@@ -177,7 +177,7 @@ worse than none, because it is trusted exactly when nobody is checking.
 
 Three of its items are still open, and this register is where they belong:
 
-- **Tracking and message search.** Finding a Message by a promoted
+- **Message search.** Finding a Message by a promoted
   property is not built: the laid-out columns a search reads wait on the
   owner (`deployment-model.md`, *Proposed 2026-10-09: laid-out columns, in
   the clear*; the amendment drafted for ADR-0063).
@@ -219,7 +219,7 @@ Three of its items are still open, and this register is where they belong:
 
 # The operator surfaces
 
-## 20. An operator session is a host process, and nobody has said which
+## 20. An operator session is a Host Service, and nobody has said which
 
 **At GA:** not needed. Close it: every surface operates a node through the
 node's operate listener and holds no runtime state, option C in effect, so no
@@ -227,7 +227,7 @@ operator session sits beside a node's identity contexts.
 
 ADR-0014's amendment of 2026-08-26 made every operator surface a client of
 the ABI, loaded in-process. So a PowerShell session calling it holds runtime
-state, which makes it a host process — and ADR-0022 clause 3 says different
+state, which makes it a Host Service — and ADR-0022 clause 3 says different
 identity contexts must not share one.
 
 The amendment recorded this in one sentence and left it: *that needs settling
@@ -5380,7 +5380,7 @@ delegation, or resource-based on the target). To look at:
   to the SPNs it is allowed, so a Send Location asks it only where its
   Party is authorized to, each ticket audited;
 - ADR-0022 clause 2: constrained and unconstrained delegation are distinct
-  identity contexts and run in distinct host processes.
+  identity contexts and run in distinct Host Services.
 
 ## 291. The SFTP far end answers a key query with a refusal
 
@@ -8897,15 +8897,15 @@ The four options as they were recorded:
 | option | effect |
 |---|---|
 | **A. One node holds the cluster lease store** | simple; that node is now a single point of failure and a shared write path for exactly the thing that must not have one |
-| **B. Consensus among nodes** | correct and honest about the problem. It is also a distributed-consensus implementation, which ADR-0017 spent its entire argument avoiding |
-| **C. Cluster scope requires an external store, declared as such** | the five coordinators ADR-0017 removed, readmitted for one narrow purpose and only when Cluster scope is actually used |
+| **B. Consensus among nodes** | correct and honest about the problem. It is also a distributed-consensus implementation, which the exclusiveness record ADR-0024 replaced spent its entire argument avoiding |
+| **C. Cluster scope requires an external store, declared as such** | the five coordinators that record removed, readmitted for one narrow purpose and only when Cluster scope is actually used |
 | **D. Cluster scope is not offered** | Node scope and resource-native claims cover more than expected — the file case is already handled by claiming the artifact itself |
 
-**Lean: D first, C as the escape hatch.** ADR-0017 clause 2 already says a
-transport addressing a discrete claimable artifact claims the artifact, and that
-claim is cluster-wide without any lease at all. The remaining need for true
-Cluster scope may be small enough to make B's cost absurd. Worth counting the
-real cases before building anything.
+**Lean: D first, C as the escape hatch.** The exclusiveness record ADR-0024
+replaced already said a transport addressing a discrete claimable artifact
+claims the artifact, and that claim is cluster-wide without any lease at all.
+The remaining need for true Cluster scope may be small enough to make B's cost
+absurd. Worth counting the real cases before building anything.
 
 ## 43. A Message waiting for a retry holds a place every Port shares — **Resolved**
 
