@@ -28,7 +28,7 @@
       [nodes.<name>];
     - a parameter or flag that names a cluster or nodes: -Cluster, -Nodes,
       -Node, -Name, --cluster, --name, --nodes, --node, --capabilities;
-    - one of the names the owner types (CLn, RXn, PXn, TXn, EXn, OPn, DSn),
+    - one of the names the owner types (CLn, RXn, WPn, TXn, OPn, DSn),
       the one-letter ones they replaced (Cn, Rn, Pn, Sn, Ln, On, Dn), the Nn
       a test once numbered its nodes with, or the struck ones (alpha … zeta,
       and CT, which the owner struck on 2026-11-28: CT should not exist),
@@ -61,8 +61,10 @@
     And where a name stands, it is written as the owner writes it since
     2026-11-12: *I think we should name C CL, R RX, P PX, O OP, S TX, D DT*;
     *Let's go with it, EX*; *DT, if that's what for storage, it would be
-    better as DS instead of DT* (ADR-0056, amendment 2026-11-12). A one-letter
-    designation, C1 for CL1, is refused in every place above, a cluster
+    better as DS instead of DT* (ADR-0056, amendment 2026-11-12); and since
+    2026-12-08, *So TX, WP and RX then*: a node working between them and one
+    serving all three alike are WPn (ADR-0056, amendments 2026-12-08). A
+    one-letter designation, C1 for CL1, is refused in every place above, a cluster
     file's [environment] among them, in the estate's README.md, and in
     deploy/'s READMEs; what a record measured or quoted under one keeps it,
     and those places hold no record.
@@ -88,9 +90,10 @@ BeforeAll {
 
     [string] $quote = '[''"`]'
     # The owner's designations, each one-letter one with the two letters that
-    # replaced it (ADR-0056, amendment 2026-11-12).
+    # replace it (ADR-0056, amendments 2026-11-12 and 2026-12-08): process
+    # and low latency are both WP now.
     $script:Designation = [ordered]@{
-        C = 'CL'; R = 'RX'; P = 'PX'; S = 'TX'; L = 'EX'; O = 'OP'; D = 'DS'
+        C = 'CL'; R = 'RX'; P = 'WP'; S = 'TX'; L = 'WP'; O = 'OP'; D = 'DS'
     }
     [string] $twoLetter = "(?:$(@($script:Designation.Values) -join '|'))[0-9]+"
     # Numbered from 1: S009, a UN/EDIFACT composite element, is no designation.
@@ -106,7 +109,7 @@ BeforeAll {
     # The role words a node declares and the stage words it declared before
     # them (ADR-0056, amendment 2026-10-01): a name beside either stands where
     # a node's name stands.
-    [string] $role = 'operational|monitoring|receiving|processing|sending|executing|' +
+    [string] $role = 'operational|monitoring|receiving|work-processing|sending|' +
         'development|storage|receive|process|send'
     [string] $flag = '-Cluster|-Nodes|-Node|--cluster|--nodes|--node|--capabilities'
 
@@ -422,8 +425,8 @@ Describe 'No cluster or node is named in code or tests' {
         )
 
         $found | Should -BeNullOrEmpty -Because (
-            'the owner names CLn, RXn, PXn, TXn, EXn, OPn and DSn since 2026-11-12 ' +
-            '(ADR-0056, amendment 2026-11-12)')
+            'the owner names CLn, RXn, WPn, TXn, OPn and DSn (ADR-0056, amendments ' +
+            '2026-11-12 and 2026-12-08)')
     }
 
     It 'writes the short name the Reference Environment declares in that file alone' {

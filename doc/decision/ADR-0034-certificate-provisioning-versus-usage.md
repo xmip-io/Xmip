@@ -120,7 +120,7 @@ test. The end user will choose their CA.*
    2026-10-13): any ACME service on the premises, an internal CA, or Let's
    Encrypt. The end user chooses their CA; Xmip ships none for production.
 3. **The System Tests test identity twice**, as two tests of the
-   `Core.System` suite rather than one stage of the round trip:
+   `Xmip.ReferenceEnvironment` suite rather than one stage of the round trip:
    - **`identity-local`** — a node that is not online obtains its certificate
      by ACME from **step-ca** (Smallstep, Apache-2.0), which the System Tests run
      on the machine, and presents it on mutual TLS. No internet, repeatable, on

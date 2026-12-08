@@ -643,7 +643,7 @@ a random and no resumption. The reason for an exact pin still holds; the
 version it names moves to 0.23.47, the library's README and source with it.
 
 Verified on pluto, Linux, on 2026-12-03 (`Start-XmipTest -Suite
-Core.Internal` over the nineteen modules and the root): the workspace
+Xmip.Internal` over the nineteen modules and the root): the workspace
 linted with every feature, warnings denied, clean but for a crate name
 without backticks in a comment of mysql's, fixed and that module run again
 clean; 1,138 tests passed with the default features, the possession

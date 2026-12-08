@@ -23,7 +23,7 @@ using namespace System.Collections.Generic
     `.local-work/landing/part-<name>.log`. The first part to fail ends the
     others, every process beneath them with them, and is named with what
     failed in it, each crate or project and test, and the lines that say why;
-    for Core.Internal every part runs to its end (-Whole). The timing
+    for Xmip.Internal every part runs to its end (-Whole). The timing
     programs run after, alone.
 
     Style: doc/governance/powershell-style.md
@@ -46,7 +46,7 @@ function Invoke-XmipLandingPart {
 
         .PARAMETER Whole
             Every part runs to its end, one's failure stopping no other, for
-            Core.Internal, which names every failure; a landing ends the
+            Xmip.Internal, which names every failure; a landing ends the
             rest at the first.
     #>
     [CmdletBinding()]

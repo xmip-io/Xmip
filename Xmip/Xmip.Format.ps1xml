@@ -55,7 +55,7 @@
               <TableColumnItem><ScriptBlock>if ($null -eq $_.Nodes) { '' } elseif ($_.Nodes.Count -eq 0) { 'none' } else { $_.Nodes -join ',' }</ScriptBlock></TableColumnItem>
               <TableColumnItem><ScriptBlock>if ($null -eq $_.NodeCapability) { '' } elseif ($_.NodeCapability.Count -eq 0) { 'none' } else { $_.NodeCapability -join ',' }</ScriptBlock></TableColumnItem>
               <TableColumnItem><ScriptBlock>if ($null -eq $_.RealNodes -or $_.RealNodes.Count -eq 0) { '' } else { $_.RealNodes -join ',' }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($_.Kind -in 'pester', 'internal', 'build', 'demo') { $_.Tally } else { $_.Worst }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>if ($_.Kind -in 'pester', 'internal', 'build', 'check') { $_.Tally } else { $_.Worst }</ScriptBlock></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>

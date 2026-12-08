@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-    The demo readiness check's web part: the web operations tool started
+    The Web check over a Reference Environment roll: the web operations tool started
     over the roll's snapshot, answering over https at its address under the
     System Tests' authority.
 
@@ -31,10 +31,10 @@
 
 # How long a web host just started is given to answer before the check says
 # it did not. A start is seconds; how long it took is said either way.
-[timespan] $script:XmipDemoAnswerWait = [timespan]::FromMinutes(1)
+[timespan] $script:XmipWebPartAnswerWait = [timespan]::FromMinutes(1)
 
 
-function Test-XmipDemoWeb {
+function Test-XmipWebPart {
     <#
         .SYNOPSIS
             Starts the web operations tool over the run's snapshot and checks
@@ -42,7 +42,7 @@ function Test-XmipDemoWeb {
             what it found in words, or throws why not.
 
         .PARAMETER Run
-            The run, from New-XmipDemoState: its snapshot and tester, and
+            The run, from New-XmipReferenceCheckState: its snapshot and tester, and
             where the host it launched is kept.
     #>
     [CmdletBinding()]
@@ -69,10 +69,10 @@ function Test-XmipDemoWeb {
     }
 
     $Run['launched']['web'] = [int] $web.Id
-    Write-XmipDemoRecord -Run $Run
+    Write-XmipReferenceCheckRecord -Run $Run
 
-    [string] $anchor = Get-XmipDemoWebAnchor -Id $web.Id
-    [string] $answered = Test-XmipDemoHttps -Url $web.Url -TrustAnchor $anchor
+    [string] $anchor = Get-XmipWebPartAnchor -Id $web.Id
+    [string] $answered = Test-XmipWebPartHttps -Url $web.Url -TrustAnchor $anchor
     [string] $for = if ($Run['tester'] -ne '') {
         "for the tester $($Run['tester'])"
     }
@@ -85,7 +85,7 @@ function Test-XmipDemoWeb {
 }
 
 
-function Get-XmipDemoWebAnchor {
+function Get-XmipWebPartAnchor {
     <#
         .SYNOPSIS
             The trust anchor a running web host was given, which must be the
@@ -130,7 +130,7 @@ function Get-XmipDemoWebAnchor {
 }
 
 
-function Test-XmipDemoHttps {
+function Test-XmipWebPartHttps {
     <#
         .SYNOPSIS
             Asks an address over https until it answers or the wait ends:
@@ -157,7 +157,7 @@ function Test-XmipDemoHttps {
         [string] $TrustAnchor,
 
         [Parameter()]
-        [timespan] $Wait = $script:XmipDemoAnswerWait
+        [timespan] $Wait = $script:XmipWebPartAnswerWait
     )
 
     $anchors = [System.Security.Cryptography.X509Certificates.X509Certificate2Collection]::new()
@@ -173,11 +173,11 @@ function Test-XmipDemoHttps {
     [System.Diagnostics.Stopwatch] $clock = [System.Diagnostics.Stopwatch]::StartNew()
 
     try {
-        $asked = Get-XmipDemoAnswer -Client $client -Url $Url
+        $asked = Get-XmipWebPartAnswer -Client $client -Url $Url
 
         while ($asked.Status -eq 0 -and -not $asked.Refused -and $clock.Elapsed -lt $Wait) {
             Start-Sleep -Milliseconds 250
-            $asked = Get-XmipDemoAnswer -Client $client -Url $Url
+            $asked = Get-XmipWebPartAnswer -Client $client -Url $Url
         }
     }
     finally {
@@ -200,7 +200,7 @@ function Test-XmipDemoHttps {
 }
 
 
-function Get-XmipDemoAnswer {
+function Get-XmipWebPartAnswer {
     <#
         .SYNOPSIS
             One request to an address: Status, the HTTP status or 0 where

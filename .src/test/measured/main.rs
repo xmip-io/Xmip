@@ -7,10 +7,11 @@
 //! -- --test-threads=1`), so what is measured is Xmip's work and not its
 //! neighbors':
 //!
-//! - `carried.rs`: the getting-started node — roles executing and storage —
-//!   carries a file dropped in its drop directory, accepted by the
-//!   circumstance, to a file of the same name in its send directory, whole,
-//!   audited, with Xmip's own work measured against the millisecond rule;
+//! - `carried.rs`: the getting-started node — roles receiving,
+//!   work-processing, sending and storage — carries a file dropped in its
+//!   drop directory, accepted by the circumstance, to a file of the same
+//!   name in its send directory, whole, audited, with Xmip's own work
+//!   measured against the millisecond rule;
 //!   and, where the build links `content` and `edi`, the same with an
 //!   EDIFACT order routed by its message type, promoted from the content
 //!   (ADR-0046, amendment 2026-11-11).

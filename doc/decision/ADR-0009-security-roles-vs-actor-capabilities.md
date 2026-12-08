@@ -9,7 +9,7 @@ Accepted.
 - Subject: Security roles are not Actor capabilities
 - Name: Security roles versus Actor capabilities
 - Order: 4
-- Concepts: Security roles; Observer, a read-only role
+- Concepts: Security roles; Observer, a read-only role; Sign-in, current user; directory file; Test and Demo mode
 
 Two separate concepts that look alike and are constantly conflated. A security
 role is what a human or Service Identity is permitted to do. An Actor capability
@@ -361,7 +361,8 @@ Built the same day:
   (`provision::Issuer::kept_or_made`, which internal-ca's authority calls
   too; signed anew where it names another, amendment 2026-12-08), and
   issues the host a certificate for 127.0.0.1 as an iPAddress
-  alternative name (`provision::host::issue_into`, `xmip_host_issue_v1`).
+  alternative name, and for `localhost` and `::1` beside it (amendment
+  2026-12-08) (`provision::host::issue_into`, `xmip_host_issue_v1`).
   One authority serves every roll, since one host serves several. Beside it
   `operator.xmip` names it in `[provision.operator]`, so the tester's
   request is signed by it.
@@ -1048,7 +1049,7 @@ interact with Xmip, a Developer can change Xmip's behaviour.*
   name listed twice; `authorize::plane::granted` grants the least a
   caller's entries are listed with. Open problem 324.
 
-## Amendment, 2026-12-08: the System Tests' authority is kept under its name
+## Amendment, 2026-12-08: the System Tests' authority is kept under its name, and a host on loopback is named by every name of loopback
 
 **Provenance.** The owner, 2026-12-08, over a roll of the Reference
 Environment: the browser showed the web host's certificate issued by the
@@ -1078,9 +1079,113 @@ owner to strike.
   `operator.xmip` is signed again at each call; a tester asks for their
   operator certificate again, and a browser or phone that trusted the old
   anchor trusts the new one.
+- **A host on loopback is named by every name of loopback.** The owner,
+  2026-12-08: *Still getting 'Certificate Error' when navigating to
+  localhost:5087.* The host's certificate named 127.0.0.1 alone. Where the
+  host is `localhost` or a loopback address, `provision::host::issue_into`
+  names it `localhost`, `127.0.0.1` and `::1` (`host::LOOPBACK`), its
+  subject still the name asked; any other host is named by its own name
+  alone. Where the host is printed it is still 127.0.0.1.
 
 Proved by `provision`'s `issuer`
 (`an_authority_kept_under_another_name_is_signed_anew_where_its_name_is_asked`)
 and `host`
-(`a_host_is_issued_under_the_name_asked_though_the_authority_kept_named_another`),
+(`a_host_is_issued_under_the_name_asked_though_the_authority_kept_named_another`,
+`a_host_on_loopback_is_named_localhost_and_both_loopback_addresses`,
+`a_host_elsewhere_is_named_by_its_own_name_alone`),
 and `test/SystemTestAuthority.Test.ps1`.
+
+## Amendment, 2026-12-08: sign-in is by the current user, and with no directory a TOML directory file
+
+The owner, 2026-12-08, three rulings, in order:
+
+1. *We also have to solve the sign-in problem. It is vital, you can't run a
+   serious platform with no one logged in. Use current user. If there is no
+   Directory to match to, use a simple TOML file to just define users,
+   groups and permissions.*
+2. *In the TOML directory file you have to use a 'wildcard' for current
+   user, the scenario is for test & demo.*
+3. *\* is for Test and Demo mode, unless there is a Directory present to
+   use.*
+
+- **Sign-in is by the current user**: the operating system user signed on
+  where the surface runs, proven by the operating system as today — the
+  account a surface's process runs as (`xmip_caller_process_v1`, the
+  amendment of 2026-11-01), and on a node's local endpoint the account the
+  connection names (the first amendment of 2026-10-21). A caller from
+  another computer is proven as today, by the subject of the operator
+  certificate it presents (the amendments of 2026-10-21), or, where a
+  directory is present, by the directory's own proof (ADR-0077, clause 11).
+- **Where a directory is present, the current user is matched against it,
+  always**, in Test and Demo mode too: the directory answers which roles it
+  grants (the amendment of 2026-09-14), by the directory groups the person
+  belongs to (ADR-0077, clause 11), and no file is read in its place.
+- **Where none is present, a TOML directory file defines users, groups and
+  permissions**: the users, the groups they belong to, and the permissions,
+  each a grant of a security role — Observer, Operator or Developer, each
+  held independently (the amendment of 2026-12-05) — to a user or a group.
+  Users, groups and permissions are each a table of their own.
+- **The directory file holds no secret.** It proves no one: the current
+  user is proven by the operating system or by a certificate, as above,
+  never by a password kept in the file.
+- **`*` stands for the current user, in Test and Demo mode, where no
+  directory is present.** A user written `*` in the directory file is
+  whoever the current user is, so the file a test or a demo runs with names
+  no person, and no person's name enters a tracked file. Where a directory
+  is present the directory answers and `*` grants nothing, and outside Test
+  and Demo mode `*` grants nothing. *The assistant's drafting, open to the
+  owner's striking:* `*` is the current user however that user is proven on
+  its own computer — the operating system user a surface runs as (the
+  Desktop, the command line, PowerShell), and an operator certificate
+  presented over this computer's loopback whose subject names that same
+  operating system user: the browser's, to the web host, which
+  `New-XmipCertificate -Operator` makes for the current user as the
+  tester's certificate is made today (the amendments of 2026-10-21 and
+  2026-11-19). A certificate naming anyone else, or any caller from another
+  computer, never matches `*`.
+- **The directory file replaces the tester directory.** As it is built, the
+  System Tests and the demo sign in by its `*`, and `TesterDirectory`, the
+  configuration's `Directory = "tester"` (`Xmip:Directory`), `Xmip:Tester`
+  and `Start-XmipOperationWeb -Tester` are deleted with every use. Until
+  then the tester directory stands as the amendments of 2026-10-06 and
+  2026-10-21 have it. This amendment builds nothing.
+- **"Xmip keeps no user store" is replaced where no directory is present.**
+  The amendment of 2026-09-14 had it that "Xmip keeps no user store and
+  assigns no role of its own; it reads which of Observer, Operator and
+  Developer the directory grants the proven identity", and so does
+  `IDirectory`'s summary. That stands where a directory is present. Where
+  none is, the owner's *If there is no Directory to match to, use a simple
+  TOML file to just define users, groups and permissions* replaces it: the
+  directory file is Xmip's own user store, and Xmip grants the roles it
+  lists.
+
+**Not decided**, each asked of the owner:
+
+- The directory file's name and place: a file of its own, or part of the
+  Xmip domain's own file, which declares who holds each role (ADR-0077,
+  clause 10); and where a node, a surface and the System Tests find it.
+- How Test and Demo mode is known: what tells a node or a surface it is in
+  it, so that `*` is honored there and nowhere else.
+- The file's exact tables: their names and keys, how a user is named — an
+  operating system account, a certificate's subject — and what a
+  permission names beside its role, such as an Xmip subdomain (ADR-0077,
+  clause 5).
+- Whether a node's `[operate]` lists (the amendment of 2026-11-07), where
+  the System Tests list the account their run runs as by its name, are read
+  from the directory file too.
+- Whether a role the run states, `Xmip:Role` or `XMIP_ROLE`, which every
+  proven caller holds (the amendment of 2026-10-06), stays beside the file.
+
+Built: nothing; open problem 444 holds the work. Asked of the owner
+2026-12-08: build before the demo of 2026-12-18 or after.
+
+Provenance: the three rulings are the owner's, quoted, and so are the
+current user, a directory matched in Test and Demo mode too, and `*`
+standing for the current user only in Test and Demo mode and only where no
+directory is present. A caller from another computer proven as today, the
+permissions read as grants of the security roles, each kind of data in a
+table of its own, the file holding no secret, the tester directory's
+deletion as the consequence, and `*` matching the current user as proven
+on its own computer alone — its operating system user, or an operator
+certificate over loopback naming that user — are the coordinator's brief
+and the assistant's drafting, open to the owner's striking.

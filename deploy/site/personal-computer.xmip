@@ -10,7 +10,7 @@ target = "computer"
 
 # One machine, so it keeps Xmip Storage itself: only a node with the storage
 # role stores (ADR-0056, amendment 2026-10-20).
-roles = ["executing", "monitoring", "storage"]
+roles = ["receiving", "work-processing", "sending", "monitoring", "storage"]
 
 # The technologies this deployment chose, by repository name (ADR-0015,
 # amendment 2026-10-19). The `location` policy admits at each Location the

@@ -42,7 +42,7 @@ fn configuration(drop: &Path, orders: &Path, invoices: &Path) -> String {
     let local = format!("xmip-routed-{}", std::process::id());
     let (drop, orders, invoices) = (named(drop), named(orders), named(invoices));
     format!(
-        r#"roles = "executing, storage"
+        r#"roles = "receiving, work-processing, sending, storage"
 
 [service]
 name = "xmip-{node}"

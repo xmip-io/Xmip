@@ -7,13 +7,14 @@ Set-StrictMode -Version Latest
     A run of the estate's Pester suite, as its run record says it, and what failed in it.
 
 .DESCRIPTION
-    Core.Estate runs as a roll does since 2026-09-25: in a process of its own,
-    detached, recorded, observed and stopped from outside. It blocked the
-    owner's console for ten minutes before that, and the rule is his: nothing
-    starts itself; Start starts, Status observes, Stop stops (the owner,
-    2026-09-12). Start-XmipEstateSuite starts it, Complete-XmipEstateRun is
+    The estate's Pester suite, Xmip.Core, runs as a roll does since 2026-09-25:
+    in a process of its own, detached, recorded, observed and stopped from
+    outside. It blocked the owner's console for ten minutes before that, and
+    the rule is his: nothing starts itself; Start starts, Status observes, Stop
+    stops (the owner, 2026-09-12). Start-XmipEstateSuite starts it,
+    Complete-XmipEstateRun is
     what the run writes when it ends, Stop-XmipDetachedRun ends it early; what
-    reads a run is here. A run of Core.Internal is recorded and read the same
+    reads a run is here. A run of Xmip.Internal is recorded and read the same
     way (Start-XmipInternalSuite), its kind internal.
 
     A run is one TOML record under .local-work/estate (Get-XmipSystemTestLayout's
@@ -137,7 +138,7 @@ function Resolve-XmipDetachedRun {
 
         .DESCRIPTION
             The one reading for every run that is a pwsh of its own: an
-            estate run, a demo run and a roll's build. Each spelled it out
+            estate run, a run of the checks over a roll and a roll's build. Each spelled it out
             until 2026-11-10, two of them word for word. A run whose pwsh is
             gone and which wrote nothing was stopped or died: never running,
             and never OK.
@@ -187,8 +188,8 @@ function Test-XmipDetachedAlive {
         .SYNOPSIS
             Whether the process a record names is still the one it started,
             and not another process later given the same id: a run's pwsh —
-            an estate run's, a demo run's, a roll's detached build's — or,
-            with -Program, the program a demo run started.
+            an estate run's, a check run's, a roll's detached build's — or,
+            with -Program, the program a check run started.
 
         .PARAMETER Id
             The process id the record names.
@@ -243,7 +244,7 @@ function Get-XmipEstateResult {
         .SYNOPSIS
             The failures of the latest run of a suite recorded in the
             estate's area, one Xmip.TestResult each, for Get-XmipTestResult
-            -Suite Core.Estate and -Suite Core.Internal.
+            -Suite Xmip.Core and -Suite Xmip.Internal.
 
         .DESCRIPTION
             The latest run is the one of -Suite started last. While it runs there is
@@ -264,7 +265,7 @@ function Get-XmipEstateResult {
             Only the first failure.
 
         .PARAMETER Suite
-            Whose run: Core.Estate unless said.
+            Whose run: Xmip.Core unless said.
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestResult')]
@@ -281,7 +282,7 @@ function Get-XmipEstateResult {
         [switch] $Worst,
 
         [Parameter()]
-        [string] $Suite = $script:XmipEstateSuite
+        [string] $Suite = $script:XmipCoreSuite
     )
 
     $run = @(

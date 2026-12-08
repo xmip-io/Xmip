@@ -3837,3 +3837,18 @@ where it lies, its queue's places and the entry, no range; one not held
 there read by one range; a page from the kept first reading one range and
 none for its first) and its `storage` suite (252), and the runtime's
 ledger suite and `measured` program unchanged.
+
+## Amendment, 2026-12-08: clause 10a's combination has no name of its own
+
+The first amendment of 2026-10-01 named the combination clause 10a
+describes after a role the owner retired on 2026-12-08: *So let's retire
+Executing and introduce Work Processing to be clear, other roles are
+Receiving and Sending* (ADR-0056, amendment 2026-12-08). That amendment
+and the second of the same date stay as written, as every record's past
+does; read their role word as this says.
+
+The combination is now a node declaring the three stage roles, receiving,
+work-processing and sending: one process, a whole Journey with no hop, the
+low-latency choice. Nothing else in clause 10a changes: still no
+`low_latency` flag, the roles are the choice, and the trade stays the
+operator's.

@@ -110,8 +110,9 @@ deployment or deterministic behavior.
 
 **A purpose-compiled runtime is a site's build.** A site,
 `deploy/site/<name>.xmip`, picks one target, the node roles it serves
-(`deploy/profile/role`, one per `NodeRole` word; executing is receiving,
-processing and sending in one process) and the technologies its user
+(`deploy/profile/role`, one per `NodeRole` word; a site naming receiving,
+work-processing and sending runs the three in one process) and the
+technologies its user
 chose, by repository name: which technologies a node carries is every end
 user's choice, and every built technology is built and tested (ADR-0015,
 amendment 2026-10-19). `Build-XmipService -Site` turns it into one
@@ -168,34 +169,34 @@ once.
 
 A node declares its roles, and they are the one vocabulary for what a node is
 for — at run time, in a deployment, and in what its program is built with
-(`node::NodeRole`; ADR-0056, amendments 2026-10-01). Eight:
+(`node::NodeRole`; ADR-0056, amendments 2026-10-01 and 2026-12-08). Seven:
 
 | Role | Serves | May | Examples |
 | --- | --- | --- | --- |
 | **Receiving** | the receive stage | take Streams in and make Messages | a Receive Location, deserialize, promote, publish |
-| **Processing** | the process stage | route and transform by Subscription | a Subscription, a Work Process, transform |
+| **Work Processing** | the process stage | route and transform by Subscription | a Subscription, a Work Process, transform |
 | **Sending** | the send stage | deliver Messages out | a Send Port, demote, serialize, send |
-| **Executing** | all three, in one process | everything the three may | a whole Journey with no process hop: the low-latency choice |
 | **Operational** | no stage | change runtime state or operational outcome | claim work, checkpoint, preserve, acknowledge, retry, resume, suspend, terminate, move a Message |
 | **Monitoring** | no stage | inspect runtime state | Message Context, lineage, logs, metrics, health, publication history; the web GUI (ADR-0056, amendment 2026-11-05) |
 | **Development** | no stage | exercise Xmip from outside | the System Tests (ADR-0028) |
 | **Storage** | no stage | be the doorway to all storage | Xmip Storage: write a Stream chunk, write a Message, claim a Message, hand it on, write an audit record |
 
-**Executing is the sum of receiving, processing and sending** (the owner,
-2026-10-01: *Leave Executing as a sum of Receiving, Processing and Sending.
-Executing would be used for Low Latency*). A node that declares the three is
-executing, and is said so: one thing has one name. It is what buys latency —
-a Journey whose receive, process and send run in one process crosses no
-process boundary — per ADR-0018 clause 10a. A node declaring one of the three
-hands every Journey on, and pays the hop.
+**A node declaring all three stage roles runs a whole Journey in one
+process**, and has no name of its own (the owner, 2026-12-08: *So let's
+retire Executing and introduce Work Processing to be clear, other roles are
+Receiving and Sending*; ADR-0056, amendment 2026-12-08, which quotes the
+ruling of 2026-10-01 it replaces). Declaring the three is what buys
+latency — a Journey whose receive, process and send run in one process
+crosses no process boundary — per ADR-0018 clause 10a. A node declaring one
+of the three hands every Journey on, and pays the hop.
 
 Roles combine per deployment:
 
 ```text
-Edge node          Executing + Monitoring + Operational
+Edge node          Receiving + Work Processing + Sending + Monitoring + Operational
 Monitor component  Monitoring
-Recovery component Monitoring + Operational + Executing
-Hosted worker      Receiving + Operational, or Processing + Sending
+Recovery component Monitoring + Operational + Receiving + Work Processing + Sending
+Hosted worker      Receiving + Operational, or Work Processing + Sending
 ```
 
 These are deployment choices, not separate runtime models.
@@ -207,8 +208,8 @@ receive stage served and a Send Port the send stage, and any of them, a
 Work Process too, may require Node capabilities in its `requires` — words
 naming what a node's environment gives it, a firewall opening, software
 installed, `online` for a route off the machine (`node::Requirement`); a
-node satisfies it where one of its roles serves that stage, executing
-serving every stage, and it declares each of those words in its
+node satisfies it where one of its roles serves that stage, and it
+declares each of those words in its
 `[nodes.<name>] capabilities` (`Capability::satisfies`). Among the nodes
 that satisfy it, in the file's order, the next in turn takes it
 (`cluster::place`), work requiring more taking its turns apart; where none
@@ -283,8 +284,9 @@ trust boundary     what may it touch?
 isolation boundary what can it infect if compromised?
 ```
 
-> Executing is not one trust level. A node serving the message path —
-> receiving, processing, sending, executing — is scoped by isolation boundary.
+> Serving the message path is not one trust level. A node serving it —
+> receiving, work-processing, sending, or all three — is scoped by isolation
+> boundary.
 
 The rules:
 

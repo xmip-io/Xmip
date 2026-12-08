@@ -23,7 +23,7 @@ function Read-XmipRunRecord {
 
         .PARAMETER Kind
             The record's kind, the start of its file name: roll, estate,
-            build or demo.
+            build or check.
 
         .PARAMETER Name
             One record's name, such as a roll's pid.
@@ -35,7 +35,7 @@ function Read-XmipRunRecord {
         [string] $Path,
 
         [Parameter(Mandatory)]
-        [ValidateSet('roll', 'estate', 'build', 'demo')]
+        [ValidateSet('roll', 'estate', 'build', 'check')]
         [string] $Kind,
 
         [string] $Name = '*'

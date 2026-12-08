@@ -321,9 +321,9 @@ manifest, trust, platform and configured policy.
 There is **no low-latency host type.** Earlier drafts listed one alongside the
 32-bit and 64-bit cases, as though latency were a property a process could
 declare. ADR-0018 clause 10a settled it: latency is bought with isolation and
-paid for in process hops. A node that is executing — receiving, processing
-and sending in one process (ADR-0056, amendment 2026-10-01) — runs a whole
-Journey without crossing a boundary; three Host Services
+paid for in process hops. A node declaring receiving, work-processing and
+sending — all three in one process (ADR-0056, amendments 2026-10-01 and
+2026-12-08) — runs a whole Journey without crossing a boundary; three Host Services
 doing the same work pay three hops. The role combination in
 `deployment-model.md` is the real control, and a boolean was never going to be.
 

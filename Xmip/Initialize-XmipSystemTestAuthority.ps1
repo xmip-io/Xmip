@@ -50,7 +50,9 @@ function Initialize-XmipSystemTestAuthority {
 
         .PARAMETER HostName
             The name a browser reaches the host by, and its certificate names:
-            127.0.0.1 unless given.
+            127.0.0.1 unless given. A host on loopback is named localhost,
+            127.0.0.1 and ::1 alike, so https://localhost:5087 reaches it as
+            https://127.0.0.1:5087 does (ADR-0009, amendment 2026-12-08).
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([PSCustomObject])]

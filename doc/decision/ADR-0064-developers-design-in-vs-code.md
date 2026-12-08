@@ -460,8 +460,8 @@ the extension.
   form, what commonly comes before and after it (an X12 interchange and its
   acknowledgment), and which of its settings a developer sets first.
 - ***Sort out* and *Put together*** are the two ways through both, from a
-  sample or from a goal, done in the Floating Predictable Designers (the
-  amendments of 2026-12-04 and 2026-12-05). *Sort out*: a sample file or
+  sample or from a goal, done in the Forgiving Floating Predictive Design
+  (the amendments of 2026-12-04, 2026-12-05 and 2026-12-08). *Sort out*: a sample file or
   Stream is given; the runtime answers what it most likely is, with the
   evidence, and which contract reads it. *Put together*: from the Receive
   Location through contract, prepare, transform and route to the Send
@@ -1132,6 +1132,10 @@ described, for the owner to overrule.
 
 ## Amendment, 2026-12-05: the designers are Floating Predictable Designers
 
+Its name, and Predictable, are superseded by the amendment of 2026-12-08:
+Forgiving Floating Predictive Design, FFPD. Floating and the retired
+Wizard hold.
+
 The owner, 2026-12-05: *We need a new term, as I said I hate, strong word,
 wizard. I prefer Floating Predictable Designers, FPDs*; and, told that FPD
 is no public acronym, *Write it out if you want to, everyone is just going
@@ -1152,13 +1156,13 @@ to say FPD*.
 Provenance: the name is the owner's, 2026-12-05; the reading of its two
 words is the assistant's, offered to him the same day and not overruled.
 
-## Amendment, 2026-12-06: the designer asks the modules; the FPD is a canvas of the cluster
+## Amendment, 2026-12-06: the designer asks the modules; the FFPD is a canvas of the cluster
 
 The owner, 2026-11-27 (ADR-0025, amendment 2026-12-06): *When the VS Code
 designer starts it's not a bad idea to cache the Xmip binaries with the
 correct C ABIs, interfaces and enumerations*; *Caching the modules for
-design purposes*. And 2026-12-06, walking through what blocks the Floating
-Predictable Designers: *Why not let the language server help out*; *Sort
+design purposes*. And 2026-12-06, walking through what blocks the Forgiving
+Floating Predictive Design: *Why not let the language server help out*; *Sort
 it*; and of what the developer works in: *I'd like a canvas in VS Code
 reflecting the cluster.xmip file. Drillable to change each artifact*;
 *That is Floating Predictable Design, FPD*; *The end user, developer.
@@ -1197,11 +1201,11 @@ Draws, changes the cluster. Node exists or not*.
 
   Clause 5 holds: the rules are the runtime's, reached through its library;
   the language server places, caches and asks; the extension draws.
-- **The FPD is a canvas of the cluster's file.** The developer, the end
+- **The FFPD is a canvas of the cluster's file.** The developer, the end
   user here, draws and changes the cluster on one canvas reflecting
   `cluster.xmip` — its nodes, Locations, Ports, Xmip Applications and every
   other artifact — and drills into each artifact to change it, in place,
-  where the Floating Predictable Designers come. Whether a node exists or
+  where the Forgiving Floating Predictive Design comes. Whether a node exists or
   not does not matter: the canvas is the file's, never a running
   cluster's, and a node drawn is a node of the file. The Xmip cluster
   designer of the amendment of 2026-10-03, one view per artifact kind, is
@@ -1214,3 +1218,39 @@ drill opens — is asked of the owner before it is drawn. Provenance: the
 ruling, the cache and the canvas are the owner's; the four answers, the
 language server's part and the canvas growing from the cluster designer
 are the assistant's drafting, for the owner to overrule.
+
+## Amendment, 2026-12-08: Forgiving Floating Predictive Design, FFPD
+
+The owner, 2026-12-08: *What about FPD, now called FFPD. Forgiving
+Floating Predictive Design*; and *Forgiving, meaning, you can draw it as an
+FPD, save it, come back and resolve it*; *One can't get a server on the
+design day*. Asked whether to name it otherwise: *I want it to be fluent.
+Drag and drop, talk, see and think*; and of talk: *Siri or what not, let's
+skip that*.
+
+- **Fluent.** The developer drags and drops on the canvas, sees each part
+  and what it does in place, and thinks there, never in a dialog. Speaking
+  to it is not part of it.
+
+- **The name.** The way a developer designs in VS Code — the canvas of the
+  cluster's file and every designer that comes to it — is Forgiving
+  Floating Predictive Design, in the terminology, the documents and every
+  surface that names it; said FFPD, written out. Floating Predictable
+  Designer and FPD are retired, in the terminology's retired terms.
+- **Forgiving**: the developer draws it, saves it unresolved, comes back
+  and resolves it. A server is seldom there on the design day, so a node
+  is drawn before its machine exists and resolved when it does. What is
+  unresolved is marked where it is drawn, and the cluster's file is sliced
+  and delivered only once it is resolved.
+- **Floating**, as the amendment of 2026-12-05 says: it comes to where the
+  developer works and never opens a dialog or a page of its own.
+- **Predictive**: at each place it offers what fits what comes before it,
+  read from the sample and from the modules on the path (the amendment of
+  2026-12-06), and each gesture is the design's text at once (clause 4).
+  It replaces Predictable; that the same gesture always does the same was
+  the assistant's reading and goes with the word.
+
+Decided, not built; built after the demo of 2026-12-18. Provenance: the
+name and the meaning of Forgiving are the owner's, 2026-12-08; the
+unresolved marked and held from slicing, and the reading of Predictive,
+are the assistant's, for the owner to overrule.

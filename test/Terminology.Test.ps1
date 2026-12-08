@@ -51,22 +51,29 @@ BeforeAll {
 
     # A retired name across every file the estate and its submodules track:
     # the files naming it, and those that still use it once each record
-    # $Kept matches is taken out, rustdoc, READMEs and fixtures alike.
+    # $Kept matches is taken out, rustdoc, READMEs and fixtures alike. $Use,
+    # where a name's use is narrower than the word, is what counts as one;
+    # $Pattern, as git grep reads it, finds the files that may hold it. A
+    # file $KeptFile names is a record whole and is not searched.
     function Find-RetiredName {
-        param([string] $Pattern, [string[]] $Kept)
+        param(
+            [string] $Pattern, [string[]] $Kept, [string] $Use = "(?i)$Pattern",
+            [string[]] $KeptFile = @()
+        )
 
         [string[]] $named = @(
             git -C $script:Root grep --recurse-submodules -I -l -i -E $Pattern |
                 Where-Object { $_ -ne 'test/Terminology.Test.ps1' }
         )
-        [string[]] $uses = foreach ($file in $named) {
+        [string[]] $searched = @($named | Where-Object { $_ -notin $KeptFile })
+        [string[]] $uses = foreach ($file in $searched) {
             [string] $text = Get-Content -Raw -LiteralPath (Join-Path $script:Root $file)
 
             foreach ($record in $Kept) {
                 $text = [regex]::Replace($text, $record, '')
             }
 
-            if ($text -match "(?i)$Pattern") { $file }
+            if ($text -cmatch $Use) { $file }
         }
 
         [pscustomobject] @{ Named = $named; Uses = $uses }
@@ -144,6 +151,153 @@ Describe 'Terminology: the Reference Environment' {
         $terminology | Should -Match '(?m)^\| \*\*Reference Environment\*\* \|'
         $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
         $found.Uses | Should -BeNullOrEmpty -Because 'the estate says the Reference Environment'
+    }
+}
+
+Describe 'Terminology: the suites Xmip runs' {
+    It 'keeps the suite names retired on 2026-12-08 out of all but the records of them' {
+        # The owner, 2026-12-08, folded the suites that rolled the Reference
+        # Environment into one: *And then Core.Core, Core.Internal* and *If we
+        # agree, let's go*; then gave Xmip's own suites the provider Xmip,
+        # *Good, go ahead*. Pre-GA no alias is kept: ADR-0028 and ADR-0059,
+        # whose amendments record the suites before and after, and the
+        # terminology row are the only places the old names stand. No letter
+        # or dot may lead, so a package's AndroidX.Core.Core is no suite.
+        [string[]] $records = @(
+            'doc/decision/ADR-0028-the-xmip-system-test.md'
+            'doc/decision/ADR-0059-a-test-suite-carries-its-provider.md'
+        )
+        [string[]] $kept = @('(?m)^\| \*\*Core\.System, Core\.Systems, Core\.Estate.*$')
+        [string] $suite = 'Demo|Estate|System|Systems|ReferenceEnvironment|Core|Internal'
+        [string] $retired = "(^|[^A-Za-z.])Core\.($suite)([^A-Za-z]|`$)"
+        $found = Find-RetiredName -Pattern $retired -Kept $kept -KeptFile $records
+
+        $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should -BeNullOrEmpty -Because (
+            'the estate says Xmip.ReferenceEnvironment, Xmip.Core and Xmip.Internal')
+    }
+}
+
+Describe 'Terminology: Forgiving Floating Predictive Design' {
+    It 'is named, and the Floating Predictable Designer and FPD are kept out but in the rulings' {
+        # The owner, 2026-12-08: *FPD, now called FFPD. Forgiving Floating
+        # Predictive Design*. ADR-0064's amendment of 2026-12-05 named the old
+        # word, the one of 2026-12-06 quotes it once, the one of 2026-12-08
+        # retires it, and the terminology's retired row says what replaces it;
+        # nothing else the estate or a submodule of it tracks may use either.
+        [string] $terminology = Get-Content -Raw -LiteralPath (
+            Join-Path $script:DocsRoot 'terminology.md')
+        [string[]] $kept = @(
+            ('(?s)## Amendment, 2026-12-05: the designers are Floating Predictable ' +
+                'Designers.*?(?=\n## |\z)')
+            '\*That is Floating Predictable Design, FPD\*'
+            '\*FPD, now called FFPD\. Forgiving Floating Predictive Design\*'
+            ('(?s)## Amendment, 2026-12-08: Forgiving Floating Predictive Design, ' +
+                'FFPD.*?(?=\n## |\z)')
+            '(?m)^\| \*\*Floating Predictable Designer\*\*, FPD \|.*$'
+        )
+        [hashtable] $retired = @{
+            Pattern = 'floating predictable|predictable designer|fpd'
+            Kept    = $kept
+            Use     = ('(?i:floating\s+predictable|predictable\s+designer)' +
+                '|(?<![A-Za-z])FPDs?(?![A-Za-z])')
+        }
+        $found = Find-RetiredName @retired
+
+        $terminology | Should -Match '(?m)^\| \*\*Forgiving Floating Predictive Design\*\* \|'
+        $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should -BeNullOrEmpty -Because (
+            'the estate says Forgiving Floating Predictive Design, FFPD')
+    }
+}
+
+Describe 'Terminology: Receiving, Work Processing and Sending, and the nodes WPn' {
+    BeforeAll {
+        # The owner, 2026-12-08: *So let's retire Executing and introduce Work
+        # Processing to be clear, other roles are Receiving and Sending*; *Sort
+        # it out all over files and code*; *So TX, WP and RX then*; and *So be
+        # sure to erase EXn and use WPn*. ADR-0056's two amendments of that
+        # date say so. Nothing else the estate or a submodule of it tracks may
+        # say the retired role words or name a node EXn or PXn, but what stays
+        # as it was written: a decision record before that date, a record's
+        # past being history (ADR-0018, amendment 2026-12-08), the owner's
+        # words quoted in italics, terminology.md's row retiring the word, and
+        # the license's own sentence.
+        $script:RoleKept = @(
+            ('(?s)\A# ADR-\d{4}:.*?(?=\n## Amendment, ' +
+                '(?:2026-12-(?:0[89]|[12]\d|3[01])|20(?:2[7-9]|[3-9]\d)-)|\z)')
+            ('(?s)\n## Amendment, 2026-12-08: (?:Work Processing, and Executing retired|' +
+                'WPn names the nodes between)[^\n]*.*?(?=\n## |\z)')
+            '(?<![*\w/])\*(?=[^*\s])(?:[^*\n]|\n(?![ \t]*\n))*?(?<=[^*\s])\*(?![*\w])'
+            '(?m)^\| \*\*Executing\*\*, the node role \|.*$'
+            'except\s+executing\s+it\s+on\s+a'
+        )
+        # Processing is a word of its own, so only its forms as the role's
+        # count: the role's variant and profile, the word quoted or declared,
+        # a node, role or lane named by it.
+        $script:RoleFile = 'executing|\b(ex|px)([0-9]+|n)\b|processing'
+        $script:RoleUse = '(?i:\bexecuting\b)|\b(?:EX|PX)(?:[0-9]+|n)\b|' +
+            'NodeRole::Processing|(?i:(?<![\w-])processing\.toml\b|role/processing\b)|' +
+            '(?<![\w-])["''`]processing["''`]|(?<![\w-])processing[,+]sending\b|' +
+            '(?<=\broles?\s*=[^\n]*)(?<![\w-])processing\b|' +
+            '(?<=--role[ =]\S*)(?<![\w-])processing\b|' +
+            '(?i:(?<!work[ -])(?<![\w-])processing (?:node|role|lane)s?\b)'
+    }
+
+    It 'keeps the retired role words and EXn out of every file but the records of them' {
+        [hashtable] $retired = @{
+            Pattern = $script:RoleFile; Kept = $script:RoleKept; Use = $script:RoleUse
+        }
+        $found = Find-RetiredName @retired
+
+        $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should -BeNullOrEmpty -Because (
+            'the stage roles are receiving, work-processing and sending, and their nodes RXn, ' +
+            'WPn and TXn (ADR-0056, amendments 2026-12-08)')
+    }
+
+    It 'counts each retired form as a use, and the records and the new words as none' {
+        [string[]] $used = @(
+            'roles = "executing"', 'The executing lane', 'the node EX1', 'XMIP-EX2', 'EXn and PX1'
+            'NodeRole::Processing', "-Role 'processing'", 'processing+sending'
+            'roles = "receiving, processing"', '--role processing', 'the processing node'
+            'deploy/profile/role/processing.toml'
+        )
+        [string[]] $unused = @(
+            'roles = "receiving, work-processing, sending"', 'the work-processing node'
+            'Work Processing node', '--role work-processing,sending', 'EXTTX1 and EXTRX3'
+            'routing, processing, waiting', 'a Stream-processing node', 'the WP1 node'
+            'stream processing depth', 'deploy/profile/role/work-processing.toml'
+        )
+
+        foreach ($line in $used) {
+            $line | Should -MatchExactly $script:RoleUse -Because "$line says a retired word"
+        }
+
+        foreach ($line in $unused) {
+            $line | Should -Not -MatchExactly $script:RoleUse -Because "$line says none"
+        }
+
+        [string] $record = "# ADR-0001: a`n`nEX1 then`n`n## Amendment, 2026-12-08: x`n`nEX1 now`n"
+        [string] $quoted = 'the owner: *Leave Executing as it is* and EX2 here'
+        [string[]] $kept = @(
+            foreach ($text in $record, $quoted) {
+                [string] $left = $text
+
+                foreach ($each in $script:RoleKept) {
+                    $left = [regex]::Replace($left, $each, '')
+                }
+
+                $left
+            }
+        )
+
+        $kept[0] | Should -MatchExactly '\bEX1 now' -Because (
+            'an amendment of the ruling''s day is read')
+        $kept[0] | Should -Not -MatchExactly '\bEX1 then' -Because (
+            'a record''s past stays as written')
+        $kept[1] | Should -Not -MatchExactly 'Executing' -Because 'the owner''s words stay his'
+        $kept[1] | Should -MatchExactly '\bEX2 here' -Because 'only the quote is kept'
     }
 }
 

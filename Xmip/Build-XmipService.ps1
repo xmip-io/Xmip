@@ -13,8 +13,8 @@ function Build-XmipService {
             technologies its user chose, by repository name; the profiles
             under deploy/profile say what a target and a role bring
             (ADR-0015, amendments 2026-10-01 and 2026-10-19). The build
-            carries the target's features, every role's (executing is
-            receiving, processing and sending), each chosen technology the
+            carries the target's features, every role's (a role a profile
+            composes of others brings theirs), each chosen technology the
             root crate links through a feature, and xmip-service's own
             required features, which its [[bin]] entry in Cargo.toml
             declares. The archive targets are technologies the site chooses

@@ -561,7 +561,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 456696 lines of production
+Where each repository mounts and what it holds: 457784 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -704,7 +704,7 @@ hold no source to count.
 │   │   │   │   ├── basic                        157
 │   │   │   │   ├── certificate                  153
 │   │   │   │   └── mutual-tls                   130
-│   │   │   ├── provision                       3919
+│   │   │   ├── provision                       3946
 │   │   │   │   ├── internal-ca                 2607
 │   │   │   │   ├── acme                        1278
 │   │   │   │   ├── self-signed                   81
@@ -839,13 +839,13 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        53657  C# 33340 · Rust 20317
+│   │       ├── operate                        53680  C# 33363 · Rust 20317
 │   │       ├── cli                            12596
-│   │       ├── observe                         9228
-│   │       │   ├── otlp                         591
-│   │       │   └── prometheus                   332
-│   │       ├── gui                             8882
+│   │       ├── gui                             9818
 │   │       │   └── vscode                      3423
+│   │       ├── observe                         9301
+│   │       │   ├── otlp                         591
+│   │       │   └── prometheus                   334
 │   │       ├── powershell                      3951  C# 3951 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
@@ -889,24 +889,24 @@ hold no source to count.
 │   │   │   ├── text                              59
 │   │   │   ├── edi-tradacoms                     56
 │   │   │   └── binary                            38
-│   │   ├── node                                1685
+│   │   ├── node                                1689
 │   │   ├── event                               1392
 │   │   ├── context                             1149
 │   │   ├── journey                              751
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57856
+│       ├── runtime                            57863
 │       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6543
+│       ├── configure                           6556
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        19757
+        ├── system-test                        19760
         └── module                                83
 ```
 

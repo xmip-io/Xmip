@@ -24,7 +24,7 @@ function Write-XmipWholeFile {
             The text is written beside the file and only then moved into
             place, so a reader finds the file whole or not at all: written in
             place, a reader polling for it read it empty for the instant
-            between its creation and its text (the estate suite's own test,
+            between its creation and its text (Xmip.Core's own test,
             2026-10-22). A move over a file a reader holds open for that
             instant is asked again.
 

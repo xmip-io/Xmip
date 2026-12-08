@@ -1,7 +1,8 @@
 //! The getting-started node, assembled: one `xmip-service` on one computer,
-//! its roles executing and storage, carries a file dropped in its drop
-//! directory to a file of the same name in its send directory, whole, and
-//! audits it (open problem 33, repaired 2026-10-20). Every gate is the
+//! its roles receiving, work-processing, sending and storage, carries a file
+//! dropped in its drop directory to a file of the same name in its send
+//! directory, whole, and audits it (open problem 33, repaired 2026-10-20).
+//! Every gate is the
 //! build's own: the file transport's arrival, the circumstance the node
 //! infers where nothing was presented and its `circumstance` authenticator
 //! the Location's `accept` chooses (the owner, 2026-10-19), the `location`
@@ -84,7 +85,7 @@ fn file_node(directory: &Path, filter: &str) -> std::path::PathBuf {
             .replace('\\', "/")
     };
     let text = format!(
-        r#"roles = "executing, storage"
+        r#"roles = "receiving, work-processing, sending, storage"
 
 [service]
 name = "xmip-{node}"

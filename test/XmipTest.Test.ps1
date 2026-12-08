@@ -24,7 +24,7 @@ BeforeAll {
 
         .DESCRIPTION
         One file of 944 lines until 2026-09-22 and a family now: the cmdlet,
-        the suite groups, the estate's suite, the System Tests' checks and the
+        the suite groups, the Pester suites, the checks over a roll and the
         roll it hands its work to. A test asking what the start does reads all
         of them, so it does not care which file a line moved to.
     #>
@@ -38,17 +38,40 @@ BeforeAll {
     . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
 
     # Every cluster and node name below is the test cluster's (ADR-0056,
-    # amendment 2026-10-03): its own name, and the first node declaring each
-    # stage of the message path. A name a case needs beyond those is built
-    # from them.
+    # amendment 2026-10-03): its own name, and for each stage of the message
+    # path, by its stage word, the first node declaring the role serving it
+    # and serving no stage that role does not, so never a node serving all
+    # three (ADR-0056, amendment 2026-12-08), as configure's fixture finds
+    # one. Which role serves which stage is the node crate's, asked through
+    # the runtime. A name a case needs beyond those is built from them.
     $script:Cluster = Get-XmipTestCluster
-    $script:Stage = @{}
+    $script:Stage = & (Get-Module -Name Xmip) {
+        param($Cluster)
 
-    foreach ($role in 'receiving', 'processing', 'sending') {
-        $script:Stage[$role] = @($script:Cluster.Nodes | Where-Object {
-                @($script:Cluster.Role[$_] -split '[,+ ]+') -contains $role
-            })[0]
-    }
+        [hashtable] $picked = @{}
+
+        foreach ($role in @(Get-XmipNodeRoleWord)) {
+            [string[]] $serves = @([Xmip.Surface.NodeCapability]::Started("n=$role").Stages)
+
+            if ($serves.Count -ne 1) {
+                continue
+            }
+
+            $picked[$serves[0]] = @($Cluster.Nodes | Where-Object {
+                    [string] $roles = ConvertTo-XmipNodeRole -Role $Cluster.Role[$_]
+                    [string[]] $served = @()
+
+                    if ($roles -ne '') {
+                        $served = @([Xmip.Surface.NodeCapability]::Started("n=$roles").Stages)
+                    }
+
+                    @($roles -split ',') -contains $role -and
+                        @($served | Where-Object { $_ -notin $serves }).Count -eq 0
+                })[0]
+        }
+
+        $picked
+    } $script:Cluster
 
     $script:Named = @{ Cluster = $script:Cluster; Stage = $script:Stage }
 }
@@ -69,7 +92,7 @@ Describe 'Start, Get and Stop, and nothing else' {
         # System Tests are one suite Xmip provides, and a transport's or a
         # contract's suite may join it. He voted for Start, not Invoke: Invoke
         # is for crossing a boundary — a language, a process, a computer — and
-        # a test run crosses none. The Pester door is -Suite Core.Estate.
+        # a test run crosses none. The Pester door is -Suite Xmip.Core.
         foreach ($name in 'Start-XmipTest', 'Get-XmipTestStatus', 'Stop-XmipTest') {
             Get-Command -Module Xmip -Name $name | Should -Not -BeNullOrEmpty
         }
@@ -80,7 +103,7 @@ Describe 'Start, Get and Stop, and nothing else' {
         Get-Command -Module Xmip -Name 'Invoke-XmipTest*' | Should -BeNullOrEmpty
     }
 
-    It 'reads "Start-XmipTest Core.System HeavyLoad" as suite then test, nothing by position' {
+    It 'reads "Start-XmipTest Xmip.ReferenceEnvironment HeavyLoad" as suite, then test' {
         # 2026-09-12: typed positionally, the second word landed on -Stress.
         $parameters = (Get-Command -Name Start-XmipTest).Parameters
         [hashtable] $position = @{}
@@ -100,7 +123,7 @@ Describe 'Start, Get and Stop, and nothing else' {
         $position.Test | Should -Be 1
     }
 
-    It 'offers the System Tests and the estate suite by name, System Tests first' {
+    It 'offers Xmip''s suites by name, the Reference Environment first' {
         # ADR-0059: a suite carries its provider, and which suites there are
         # cannot be a ValidateSet, since a provider declares its own. The shape
         # is the door; the completer is the offer (ADR-0055 clauses 1 and 4).
@@ -118,54 +141,67 @@ Describe 'Start, Get and Stop, and nothing else' {
             $completer.ScriptBlock.Invoke('Start-XmipTest', 'Suite', '', $null, @{})
         )
 
-        $offered |
-            Should -Be @('Core.System', 'Core.Systems', 'Core.Estate', 'Core.Internal', 'Core.Demo')
+        $offered | Should -Be @('Xmip.ReferenceEnvironment', 'Xmip.Core', 'Xmip.Internal')
     }
 
-    It 'canonicalizes every spelling to the qualified name, and accepts the bare one' {
-        # The owner, 2026-09-20: "Sort it, there was a decision made. It's
-        # name is Core.System, to give place for third parties." The
-        # qualified form is canonical again; a bare name is still accepted
-        # and resolves to it, so nothing he has typed refuses (ADR-0059,
-        # amendment 2026-09-20). The assertion is on what comes back, not on
-        # what goes in: one spelling out of three spellings in.
+    It 'canonicalizes every spelling of the full name, and refuses a bare one' {
+        # The owner, 2026-09-20: a suite's name carries its provider, "to give
+        # place for third parties." Since 2026-12-08 a suite is named in full:
+        # a bare name is refused, saying the full name it could have meant
+        # (ADR-0059, amendment 2026-12-08). The assertion is on what comes
+        # back, not on what goes in: one spelling out of two spellings in.
         InModuleScope Xmip {
             [object[]] $known = @(Get-XmipTestSuite)
 
-            foreach ($spelling in 'System', 'Core.System', 'core.system') {
+            foreach ($spelling in 'Xmip.ReferenceEnvironment', 'xmip.referenceenvironment') {
                 (Get-XmipNamedTestSuite -Name $spelling -Known $known).Name |
-                    Should -Be 'Core.System'
+                    Should -Be 'Xmip.ReferenceEnvironment'
                 Get-XmipTestSuiteRefusal -Name $spelling -Known $known | Should -Be ''
             }
 
-            foreach ($spelling in 'Estate', 'Core.Estate', 'CORE.ESTATE') {
+            foreach ($spelling in 'Xmip.Core', 'XMIP.CORE') {
                 (Get-XmipNamedTestSuite -Name $spelling -Known $known).Name |
-                    Should -Be 'Core.Estate'
+                    Should -Be 'Xmip.Core'
                 Get-XmipTestSuiteRefusal -Name $spelling -Known $known | Should -Be ''
             }
 
-            # A bare name reaches the reserved provider's suites and no one
-            # else's: it is shorthand for Core., never for whoever declared
-            # a suite of the same name.
+            foreach ($bare in 'ReferenceEnvironment', 'Core', 'internal') {
+                @(Get-XmipNamedTestSuite -Name $bare -Known $known).Count | Should -Be 0
+            }
+            Get-XmipTestSuiteRefusal -Name 'Core' -Known $known |
+                Should -Be ('REFUSED. Core is a bare name: a suite is named with its ' +
+                    "provider, <Provider>.<Name>, Xmip's own as Xmip.<Name>. Say Xmip.Core.")
+            Get-XmipTestSuiteRefusal -Name 'referenceenvironment' -Known $known |
+                Should -BeLike '*bare name*Say Xmip.ReferenceEnvironment.'
+
+            # A provider's suite is named in full too: Research is no one's,
+            # and Xmip.Research is not Example's Example.Xmip.Research.
             [hashtable] $declared = @{
                 Provider = 'Example'
-                Name     = 'System'
+                Name     = 'Xmip.Research'
                 Kind     = 'command'
                 Command  = 'Start-ExampleXmipTest'
             }
             [object[]] $third = @($known; New-XmipTestSuite @declared)
 
-            @(Get-XmipNamedTestSuite -Name 'System' -Known $third).Name |
-                Should -Be 'Core.System'
+            @(Get-XmipNamedTestSuite -Name 'Research' -Known $third).Count | Should -Be 0
+            Get-XmipTestSuiteRefusal -Name 'Research' -Known $third |
+                Should -BeLike '*Research is a bare name*Say Example.Xmip.Research.'
+            @(Get-XmipNamedTestSuite -Name 'Xmip.Research' -Known $third).Count | Should -Be 0
+            @(Get-XmipNamedTestSuite -Name 'example.xmip.research' -Known $third).Name |
+                Should -Be 'Example.Xmip.Research'
         }
     }
 
-    It 'refuses a bare name nobody provides, and says how a provider''s is spelled' {
-        [string] $expected = '*REFUSED. No test suite is called Nonsense*' +
-            'Core.System, Core.Systems, Core.Estate*<Provider>.<Name>*'
+    It 'refuses a name nobody provides, and says how a third party''s is spelled' {
+        [string] $expected = '*REFUSED. No test suite is called Example.Nonsense*' +
+            'Xmip.ReferenceEnvironment, Xmip.Core, Xmip.Internal*<Provider>.Xmip.<Purpose>*'
 
-        { Start-XmipTest -Suite Nonsense -ErrorAction Stop } |
+        { Start-XmipTest -Suite Example.Nonsense -ErrorAction Stop } |
             Should -Throw -ExpectedMessage $expected
+        { Start-XmipTest -Suite Nonsense -ErrorAction Stop } |
+            Should -Throw -ExpectedMessage ('*REFUSED. Nonsense is a bare name*' +
+                'The suites are Xmip.ReferenceEnvironment, Xmip.Core, Xmip.Internal.')
         { Start-XmipTest -Suite 'Core.' -ErrorAction Stop } |
             Should -Throw -ExpectedMessage '*REFUSED. No test suite is called Core.*'
     }
@@ -176,24 +212,24 @@ Describe 'Start, Get and Stop, and nothing else' {
         InModuleScope Xmip {
             [object[]] $known = @(Get-XmipTestSuite)
 
-            # Core.Demo and Core.Systems are started by their name alone, never by a
-            # pattern (ADR-0028, amendments 2026-11-10 and 2026-11-23).
+            # Xmip.Internal is started by its name alone, never by a pattern:
+            # it runs the module paths -Test names, and a pattern names none.
             @(Get-XmipNamedTestSuite -Name '*' -Known $known | ForEach-Object { $_.Name }) |
-                Should -Be @('Core.System', 'Core.Estate')
-            @(Get-XmipNamedTestSuite -Name '*Sys*' -Known $known).Name |
-                Should -Be 'Core.System'
-            @(Get-XmipNamedTestSuite -Name 'Core.*' -Known $known).Count | Should -Be 2
-            @(Get-XmipNamedTestSuite -Name '*Demo*' -Known $known).Count | Should -Be 0
-            @(Get-XmipNamedTestSuite -Name 'core.demo' -Known $known).Name |
-                Should -Be 'Core.Demo'
-            Get-XmipTestSuiteRefusal -Name '*Demo*' -Known $known |
-                Should -BeLike '*Core.Demo is started by its name alone, never by a pattern.*'
+                Should -Be @('Xmip.ReferenceEnvironment', 'Xmip.Core')
+            @(Get-XmipNamedTestSuite -Name '*Ref*' -Known $known).Name |
+                Should -Be 'Xmip.ReferenceEnvironment'
+            @(Get-XmipNamedTestSuite -Name 'Xmip.*' -Known $known).Count | Should -Be 2
+            @(Get-XmipNamedTestSuite -Name '*Internal*' -Known $known).Count | Should -Be 0
+            @(Get-XmipNamedTestSuite -Name 'xmip.internal' -Known $known).Name |
+                Should -Be 'Xmip.Internal'
+            Get-XmipTestSuiteRefusal -Name '*Internal*' -Known $known |
+                Should -BeLike '*Xmip.Internal is started by its name alone, never by a pattern.*'
             @(Get-XmipNamedTestSuite -Name 'Nope*' -Known $known).Count | Should -Be 0
 
             Get-XmipTestSuiteRefusal -Name '*' -Known $known | Should -Be ''
             Get-XmipTestSuiteRefusal -Name 'Nope*' -Known $known |
                 Should -BeLike ('REFUSED. No test suite matches Nope*' +
-                    'Core.System, Core.Systems, Core.Estate*')
+                    'Xmip.ReferenceEnvironment, Xmip.Core, Xmip.Internal*')
         }
 
         { Start-XmipTest -Suite 'Nope*' -ErrorAction Stop } |
@@ -201,32 +237,35 @@ Describe 'Start, Get and Stop, and nothing else' {
     }
 
     It 'runs every suite a pattern matched, in order, and says which are about to run' {
-        # -Suite * is the System Tests and the estate, each started the way it
-        # starts. -Rounds belongs to the System Tests alone and is dropped for
-        # the Pester suite rather than refused, because a pattern chose the
-        # group; an operator who named one suite is still refused.
+        # -Suite * is the Reference Environment and the Pester suite, each
+        # started the way it starts. -Rounds belongs to the roll alone and is
+        # dropped for the Pester suite rather than refused, because a pattern
+        # chose the group; an operator who named one suite is still refused.
         [string[]] $said = @(
             Start-XmipTest -Suite * -Rounds 1 -WhatIf 6>&1 |
                 ForEach-Object { "$_" }
         )
 
-        # Never Core.Demo, which a pattern does not start: it would build and
-        # open the desktop app and hold the web host's address beside the
-        # roll (ADR-0028, amendment 2026-11-10).
-        "$said" | Should -BeLike '*Running 2 suites in order: Core.System, Core.Estate.*'
-        "$said" | Should -BeLike '*OK 2 suites started: Core.System, Core.Estate.*'
-        "$said" | Should -Not -BeLike '*Core.Demo*'
+        # Never Xmip.Internal, which a pattern does not start.
+        [string] $both = 'Xmip.ReferenceEnvironment, Xmip.Core'
+        "$said" | Should -BeLike "*Running 2 suites in order: $both.*"
+        "$said" | Should -BeLike "*OK 2 suites started: $both.*"
+        "$said" | Should -Not -BeLike '*Xmip.Internal*'
     }
 
     It 'refuses a qualified suite nobody provides, naming the suites there are' {
-        [string] $expected = '*REFUSED. No test suite is called Example.System*' +
-            'Core.System, Core.Systems, Core.Estate*'
+        # A third party's Core or Internal is no suite: an installation has
+        # one of each, Xmip's (the owner, 2026-12-08).
+        foreach ($nobody in 'Example.Xmip.Research', 'Example.Core', 'Example.Internal') {
+            [string] $expected = "*REFUSED. No test suite is called $nobody.*" +
+                'Xmip.ReferenceEnvironment, Xmip.Core, Xmip.Internal*'
 
-        { Start-XmipTest -Suite Example.System -ErrorAction Stop } |
-            Should -Throw -ExpectedMessage $expected
+            { Start-XmipTest -Suite $nobody -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage $expected
+        }
     }
 
-    It 'runs the estate suite in a pwsh of its own, never in the module it tests' {
+    It 'runs Xmip.Core in a pwsh of its own, never in the module it tests' {
         # 2026-09-12: these files begin by removing Xmip and importing it
         # afresh. Run from inside the module, the suite tore down the module
         # that was running it. A thread job kept the runspace apart and held
@@ -241,10 +280,10 @@ Describe 'Start, Get and Stop, and nothing else' {
         $door | Should -Not -Match '(?m)^\s*\$result = Invoke-Pester'
     }
 
-    It 'refuses System Tests switches on the estate suite' {
-        { Start-XmipTest -Suite Core.Estate -Stress Harsh -ErrorAction Stop } |
+    It 'refuses the roll''s switches on the Pester suite' {
+        { Start-XmipTest -Suite Xmip.Core -Stress Harsh -ErrorAction Stop } |
             Should -Throw -ExpectedMessage (
-                '*belong to Core.System and Core.Systems, not Core.Estate*')
+                '*-Stress belong to Xmip.ReferenceEnvironment, not Xmip.Core*')
     }
 
     It 'rehearses every Start and Stop with -WhatIf' {
@@ -280,7 +319,7 @@ Describe 'Start, Get and Stop, and nothing else' {
     It 'names no automatic start anywhere in the module' {
         # The keeper is gone and nothing may grow back in its place: no module
         # file starts a roll, a node or the web host outside its Start-* door.
-        # .NET's own start counts as Start-Process does: the demo check's
+        # .NET's own start counts as Start-Process does: the Extension check's
         # language server was started with it from a Test-* file (2026-11-10).
         [string[]] $files = @(
             Get-ChildItem -Path (Join-Path $script:Root 'Xmip') -Filter '*.ps*1' |
@@ -316,18 +355,19 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             Should -Throw -ErrorId 'AmbiguousParameterSet*'
         { Start-XmipTest -VM -Container -WhatIf -ErrorAction Stop } |
             Should -Throw -ErrorId 'AmbiguousParameterSet*'
-        { Start-XmipTest -Suite Core.Estate -VM -ErrorAction Stop } |
+        { Start-XmipTest -Suite Xmip.Core -VM -ErrorAction Stop } |
             Should -Throw -ExpectedMessage (
-                '*-VirtualMachine belong to Core.System and Core.Systems, not Core.Estate*')
+                '*-VirtualMachine belong to Xmip.ReferenceEnvironment, not Xmip.Core*')
 
-        # The System Tests test the internals and the Systems Tests how nodes
-        # interact (the owner, 2026-11-25): two suites, each a roll the switch
-        # places, never the suite, and Core.Systems started by its name alone.
+        # One suite rolls the Reference Environment, every node of it, as
+        # local processes or on machines as the switch places it: the switch,
+        # never the suite (the owner, 2026-12-08: "If we agree, let's go";
+        # ADR-0028, amendment 2026-12-08).
         InModuleScope Xmip {
             [object[]] $known = @(Get-XmipTestSuite)
-            $systems = $known | Where-Object { $_.Name -eq 'Core.Systems' }
-            $systems.Kind | Should -Be 'roll'
-            $systems.ByName | Should -BeTrue -Because 'never selected by a pattern'
+            [object[]] $rolls = @($known | Where-Object { $_.Kind -eq 'roll' })
+            $rolls.Name | Should -Be 'Xmip.ReferenceEnvironment'
+            $rolls[0].ByName | Should -BeFalse -Because '-Suite * runs it'
             $known[0].PSObject.Properties.Name | Should -Not -Contain 'Machines'
         }
     }
@@ -345,18 +385,19 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
 
             # First the host's container tool, in its own words.
             Mock Get-XmipContainerTool { throw 'REFUSED: no container tool on this host' }
-            foreach ($suite in 'Core.System', 'Core.Systems') {
-                { Start-XmipTest -Suite $suite -Container -ErrorAction Stop } |
-                    Should -Throw -ExpectedMessage '*REFUSED: no container tool on this host*'
-                { Start-XmipTest -Suite $suite -C -ErrorAction Stop } |
-                    Should -Throw -ExpectedMessage '*REFUSED: no container tool on this host*'
-            }
+            [string] $suite = 'Xmip.ReferenceEnvironment'
+            { Start-XmipTest -Suite $suite -Container -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage '*REFUSED: no container tool on this host*'
+            { Start-XmipTest -Suite $suite -C -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage '*REFUSED: no container tool on this host*'
 
             # Then nodes chosen: the containers run the file's every node.
             Mock Get-XmipContainerTool { 'a container tool' }
             Mock Get-XmipContainerImage { throw 'REFUSED: no image named' }
+            # One node serving all three stages, so the roles asked pass their own check.
             [hashtable] $named = @{
-                Nodes = @($Stage.receiving); NodeRole = @{ $Stage.receiving = 'executing' }
+                Nodes    = @($Stage.receive)
+                NodeRole = @{ $Stage.receive = 'receiving,work-processing,sending' }
             }
             { Start-XmipTest -C @named -ErrorAction Stop } |
                 Should -Throw -ExpectedMessage (
@@ -370,8 +411,8 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             { Start-XmipTest -C -ErrorAction Stop } |
                 Should -Throw -ExpectedMessage '*REFUSED: no Linux build*'
 
-            { Start-XmipTest -Suite Core.Estate -C -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage '*-Container belong to Core.System and Core.Systems*'
+            { Start-XmipTest -Suite Xmip.Core -C -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage '*-Container belong to Xmip.ReferenceEnvironment*'
             Should -Invoke Start-XmipSystemTestBuild -Times 0
             Should -Invoke Get-XmipDeployHypervisor -Times 0
 
@@ -380,11 +421,11 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             # amendment 2026-11-28), which Resolve-XmipSystemTestChoice reads.
             Mock Start-XmipChosenRoll { $script:Handed = $Choice }
             Mock Start-XmipTestOnComputer { $script:On = $Bound }
-            Start-XmipTest -Suite Core.System
+            Start-XmipTest -Suite Xmip.ReferenceEnvironment
             $script:Handed.Keys | Should -Not -Contain 'Cluster'
             $script:Handed.Bound.Keys | Should -Not -Contain 'Container'
             (Resolve-XmipSystemTestChoice -Choice $script:Handed).Cluster | Should -Be $Cluster
-            Start-XmipTest -Suite Core.Estate -ComputerName 'absent-computer'
+            Start-XmipTest -Suite Xmip.Core -ComputerName 'absent-computer'
             $script:On['ComputerName'] | Should -Be 'absent-computer'
             $script:On.Keys | Should -Not -Contain 'Container'
         }
@@ -410,8 +451,10 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
 
             # Then nodes chosen: the machines run the file's every node.
             Mock Get-XmipDeployHypervisor { 'hyperv' }
+            # One node serving all three stages, so the roles asked pass their own check.
             [hashtable] $named = @{
-                Nodes = @($Stage.receiving); NodeRole = @{ $Stage.receiving = 'executing' }
+                Nodes    = @($Stage.receive)
+                NodeRole = @{ $Stage.receive = 'receiving,work-processing,sending' }
             }
             { Start-XmipTest @door @named } | Should -Throw -ExpectedMessage (
                 '*REFUSED. -Nodes, -NodeRole belong to -Process, not -VirtualMachine*')
@@ -420,10 +463,9 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             # Then nothing deployed here: the switch never makes a machine.
             [string] $deploy = "Deploy-XmipEnvironment -Path $file deploys it, " +
                 'in an elevated Xmip PowerShell Console on Windows; -VirtualMachine never*'
-            foreach ($suite in 'Core.System', 'Core.Systems') {
-                { Start-XmipTest @door -Suite $suite } | Should -Throw -ExpectedMessage (
+            { Start-XmipTest @door -Suite Xmip.ReferenceEnvironment } |
+                Should -Throw -ExpectedMessage (
                     "*REFUSED. No environment of cluster $name is deployed on this host. $deploy")
-            }
 
             # Then another cluster file deployed, by its SHA-256.
             Mock Read-XmipDeployedEnvironment { @{ Sha256 = 'f' * 64 } }
@@ -455,12 +497,14 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             Mock Start-XmipSystemTestBuild { $script:Started = $Start; 4242 }
             Mock Get-XmipSystemTestPublication { throw 'no binary in this test' }
             Mock Get-XmipTestStatus { }
+            # A roll of the cluster elsewhere on this computer is not this test's.
+            Mock Get-XmipClusterTaken { }
             Mock Write-Host { }
 
-            Start-XmipTest -Suite Core.Systems -VM -Rounds 1 -Path $Area
+            Start-XmipTest -Suite Xmip.ReferenceEnvironment -VM -Rounds 1 -Path $Area
             $script:Started.Cluster | Should -Be $Cluster.Name -Because 'its file names it'
 
-            $script:Started.Suite | Should -Be 'Core.Systems' -Because 'the Systems Tests'' own'
+            $script:Started.Suite | Should -Be 'Xmip.ReferenceEnvironment'
             $script:Started.RunsAs | Should -Be 'VirtualMachine'
             [hashtable] $choice = $script:Started.Choice
             $environment = New-XmipSystemTestEnvironment @choice
@@ -505,9 +549,11 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             Mock Start-XmipSystemTestBuild { $script:Started = $Start; 4242 }
             Mock Get-XmipSystemTestPublication { throw 'no binary in this test' }
             Mock Get-XmipTestStatus { }
+            # A roll of the cluster elsewhere on this computer is not this test's.
+            Mock Get-XmipClusterTaken { }
             Mock Write-Host { }
 
-            Start-XmipTest -Suite Core.System -C -Rounds 1 -Path $Area
+            Start-XmipTest -Suite Xmip.ReferenceEnvironment -C -Rounds 1 -Path $Area
 
             # Nothing is made before the build: the console returns at once.
             $script:Started.RunsAs | Should -Be 'Container'
@@ -613,8 +659,8 @@ Describe 'The environment a roll is started with' {
         InModuleScope Xmip -Parameters $script:Named {
             param($Cluster, $Stage)
 
-            [string] $r = $Stage.receiving
-            [string] $p = $Stage.processing
+            [string] $r = $Stage.receive
+            [string] $p = $Stage.process
             [string] $area = Join-Path $TestDrive 'run'
             $typed = @{
                 Nodes    = @($r, $p)
@@ -653,16 +699,16 @@ Describe 'The environment a roll is started with' {
             Mock Read-XmipToml { throw 'a cluster''s file is the runtime''s to read' }
             Mock Write-XmipToml { throw 'a cluster''s file is the runtime''s to write' }
             [hashtable] $typed = @{
-                Nodes    = @($Stage.receiving)
-                NodeRole = @{ $Stage.receiving = 'receiving' }
+                Nodes    = @($Stage.receive)
+                NodeRole = @{ $Stage.receive = 'receiving' }
                 Path     = Join-Path $TestDrive 'reader'
             }
 
             [string] $file = Write-XmipTestCluster @typed
             $read = Read-XmipTestCluster -Path $file
 
-            $read.Nodes | Should -Be @($Stage.receiving)
-            $read.Role[$Stage.receiving] | Should -Be 'receiving'
+            $read.Nodes | Should -Be @($Stage.receive)
+            $read.Role[$Stage.receive] | Should -Be 'receiving'
             Should -Invoke Read-XmipToml -Times 0 -Exactly
             Should -Invoke Write-XmipToml -Times 0 -Exactly
 
@@ -676,8 +722,8 @@ Describe 'The environment a roll is started with' {
         InModuleScope Xmip -Parameters $script:Named {
             param($Cluster, $Stage)
 
-            [string] $r = $Stage.receiving
-            [string] $p = $Stage.processing
+            [string] $r = $Stage.receive
+            [string] $p = $Stage.process
 
             { Assert-XmipNodeName -Nodes $r, $r.ToLowerInvariant() } |
                 Should -Throw -ExpectedMessage '*named once*'
@@ -735,7 +781,10 @@ Describe 'The environment a roll is started with' {
             [string[]] $taken = @((Get-Command -Name $name).Parameters.Keys)
             $taken | Should -Not -Contain 'Cluster' -Because $name
         }
-        { Start-XmipTest -Suite Core.System -Cluster $script:Cluster.Name -ErrorAction Stop } |
+        [hashtable] $named = @{
+            Suite = 'Xmip.ReferenceEnvironment'; Cluster = $script:Cluster.Name
+        }
+        { Start-XmipTest @named -ErrorAction Stop } |
             Should -Throw -ErrorId 'NamedParameterNotFound*'
 
         InModuleScope Xmip -Parameters $script:Named {
@@ -744,7 +793,7 @@ Describe 'The environment a roll is started with' {
             Get-XmipClusterName -Path (Get-XmipSystemTestLayout).Configuration |
                 Should -Be $Cluster.Name
             [string] $unnamed = Join-Path $TestDrive 'unnamed.xmip'
-            Set-Content -LiteralPath $unnamed -Value "[nodes.$($Stage.receiving)]"
+            Set-Content -LiteralPath $unnamed -Value "[nodes.$($Stage.receive)]"
             { Get-XmipClusterName -Path $unnamed } |
                 Should -Throw -ExpectedMessage '*REFUSED*names no cluster*'
         }
@@ -764,20 +813,20 @@ Describe 'The environment a roll is started with' {
                 Get-XmipNodeRole -Name $name | Should -Be ''
             }
 
-            [string] $r = $Stage.receiving
-            [string] $p = $Stage.processing
-            [string] $s = $Stage.sending
-            $stated = @{ $r = 'receiving'; $s = 'processing,sending'; $p = @() }
+            [string] $r = $Stage.receive
+            [string] $p = $Stage.process
+            [string] $s = $Stage.send
+            $stated = @{ $r = 'receiving'; $s = 'work-processing,sending'; $p = @() }
             Get-XmipNodeRole -Name $r -NodeRole $stated | Should -Be 'receiving'
-            Get-XmipNodeRole -Name $s -NodeRole $stated | Should -Be 'processing,sending'
+            Get-XmipNodeRole -Name $s -NodeRole $stated | Should -Be 'work-processing,sending'
             Get-XmipNodeRole -Name $p -NodeRole $stated | Should -Be ''
 
             Get-XmipNodeRoleText -Nodes $Cluster.Nodes | Should -Be ''
             Get-XmipNodeRoleText -Nodes $r, $p -NodeRole $stated |
                 Should -Be "$r=receiving"
             Get-XmipNodeRoleText -Nodes $r, $p -NodeRole @{
-                $r = 'receiving'; $p = 'processing+sending'
-            } | Should -Be "$r=receiving,$p=processing+sending"
+                $r = 'receiving'; $p = 'work-processing+sending'
+            } | Should -Be "$r=receiving,$p=work-processing+sending"
 
             { ConvertTo-XmipNodeRole -Role 'relay' } |
                 Should -Throw -ExpectedMessage 'REFUSED: no role is called relay*'
@@ -795,7 +844,7 @@ Describe 'The environment a roll is started with' {
         # the node crate (the owner, 2026-09-24: code is placed once).
         [string] $root = Get-XmipRepositoryRoot
         [string] $list = '[''"]receive[''"],\s*[''"]process[''"],\s*[''"]send[''"]|' +
-            '[''"]receiving[''"],\s*[''"]processing[''"],\s*[''"]sending[''"]'
+            '[''"]receiving[''"],\s*[''"]work-processing[''"],\s*[''"]sending[''"]'
 
         foreach ($copy in @(
                 'Xmip/Get-XmipNodeRole.ps1'
@@ -808,11 +857,12 @@ Describe 'The environment a roll is started with' {
 
         InModuleScope Xmip {
             ConvertTo-XmipNodeRole -Role 'sending + receiving' | Should -Be 'receiving,sending'
-            ConvertTo-XmipNodeRole -Role @('processing', 'sending') |
-                Should -Be 'processing,sending'
-            ConvertTo-XmipNodeRole -Role 'sending,receiving,processing' | Should -Be 'executing'
+            ConvertTo-XmipNodeRole -Role @('work-processing', 'sending') |
+                Should -Be 'work-processing,sending'
+            ConvertTo-XmipNodeRole -Role 'sending,receiving,work-processing' |
+                Should -Be 'receiving,work-processing,sending'
             Get-XmipNodeRoleWord | Should -Be @(
-                'operational', 'monitoring', 'receiving', 'processing', 'sending', 'executing',
+                'operational', 'monitoring', 'receiving', 'work-processing', 'sending',
                 'development', 'storage')
 
             foreach ($said in 'Sending + RECEIVING', 'receiving,relay+hold', 'receive') {
@@ -859,7 +909,7 @@ Describe 'The environment a roll is started with' {
         InModuleScope Xmip -Parameters $script:Named {
             param($Cluster, $Stage)
 
-            [string[]] $three = @($Stage.receiving, $Stage.processing, $Stage.sending)
+            [string[]] $three = @($Stage.receive, $Stage.process, $Stage.send)
             [string] $said = Get-XmipNodeRoleWarning -Nodes $three
 
             $said | Should -BeLike "*None of $($three -join ', ') declares a role*"
@@ -868,7 +918,7 @@ Describe 'The environment a roll is started with' {
 
             # Nothing to say: a role declared, a run without RoundTrip, or
             # no nodes named at all.
-            [string] $r = $Stage.receiving
+            [string] $r = $Stage.receive
             Get-XmipNodeRoleWarning -Nodes $r -NodeRole @{ $r = 'receiving' } |
                 Should -Be ''
             Get-XmipNodeRoleWarning -Nodes $three[0, 1] -Test 'HeavyLoad' | Should -Be ''
@@ -878,8 +928,8 @@ Describe 'The environment a roll is started with' {
         # A node the Reference Environment declares takes the roles it
         # declares there (ADR-0028, amendment 2026-10-21), so nothing is said;
         # nodes it does not declare declare none, and that is said.
-        [string[]] $declared = @($script:Stage.receiving, $script:Stage.processing,
-            $script:Stage.sending)
+        [string[]] $declared = @($script:Stage.receive, $script:Stage.process,
+            $script:Stage.send)
         [hashtable] $door = @{ Nodes = $declared }
         Start-XmipTest @door -WhatIf -WarningVariable quiet | Out-Null
         "$quiet" | Should -Not -BeLike '*declares a role*'
@@ -896,18 +946,18 @@ Describe 'The environment a roll is started with' {
             param($Cluster, $Stage)
 
             # The stages' nodes, and a second node for each built from its name.
-            [string] $r = $Stage.receiving
-            [string] $p = $Stage.processing
-            [string] $s = $Stage.sending
+            [string] $r = $Stage.receive
+            [string] $p = $Stage.process
+            [string] $s = $Stage.send
             [string] $r2 = "${r}2"
-            $whole = @{ $r = 'receiving'; $p = 'processing'; $s = 'sending' }
+            $whole = @{ $r = 'receiving'; $p = 'work-processing'; $s = 'sending' }
             $half = @{ $r = 'receiving'; $r2 = 'receiving'; $s = 'sending' }
 
             $six = @{
                 Nodes          = @($r, $r2, $p, "${p}2", $s, "${s}2")
                 Test           = 'RoundTrip'
                 NodeRole       = $whole + @{
-                    $r2 = 'receiving'; "${p}2" = 'processing'; "${s}2" = 'sending'
+                    $r2 = 'receiving'; "${p}2" = 'work-processing'; "${s}2" = 'sending'
                 }
             }
             Get-XmipNodeRoleRefusal @six | Should -Be ''
@@ -920,12 +970,13 @@ Describe 'The environment a roll is started with' {
             }
             [string] $said = Get-XmipNodeRoleRefusal @short
 
-            $said | Should -BeLike 'REFUSED. RoundTrip across nodes*no node declares processing.*'
+            $said | Should -BeLike (
+                'REFUSED. RoundTrip across nodes*no node declares work-processing.*')
             $said | Should -BeLike '*-NodeRole*'
             $said | Should -BeLike '*omit -Nodes*'
 
             $one = @{ Nodes = @($r); NodeRole = @{ $r = 'receiving' } }
-            Get-XmipNodeRoleRefusal @one | Should -BeLike '*declares processing or sending.*'
+            Get-XmipNodeRoleRefusal @one | Should -BeLike '*declares work-processing or sending.*'
             Get-XmipNodeRoleRefusal @one -Test 'roundtrip', 'Filing' |
                 Should -BeLike 'REFUSED.*'
 
@@ -933,9 +984,12 @@ Describe 'The environment a roll is started with' {
             $named = @{ Nodes = @($r, $p, $s); NodeRole = $whole }
             Get-XmipNodeRoleRefusal @named | Should -Be ''
 
-            # One executing node is the whole path in one process: no refusal.
-            $executing = @{ Nodes = @($r, $p); NodeRole = @{ $r = 'executing' } }
-            Get-XmipNodeRoleRefusal @executing | Should -Be ''
+            # One node declaring the three stage roles is the whole path in one
+            # process: no refusal.
+            $three = @{
+                Nodes = @($r, $p); NodeRole = @{ $r = 'receiving,work-processing,sending' }
+            }
+            Get-XmipNodeRoleRefusal @three | Should -Be ''
 
             # Not RoundTrip, nothing declared, or no nodes: nothing to refuse.
             # A node with no role stated declares nothing, so it is the third case.
@@ -948,11 +1002,12 @@ Describe 'The environment a roll is started with' {
             $chosen = @{
                 Nodes = @($r, $s); NodeRole = @{ $r = 'receiving'; $s = 'sending' }; Named = $true
             }
-            Get-XmipNodeSelectionRefusal @chosen | Should -BeLike '*no node declares processing.*'
+            Get-XmipNodeSelectionRefusal @chosen |
+                Should -BeLike '*no node declares work-processing.*'
         }
 
-        [string] $r = $script:Stage.receiving
-        [string] $s = $script:Stage.sending
+        [string] $r = $script:Stage.receive
+        [string] $s = $script:Stage.send
         [hashtable] $door = @{
             Test           = 'RoundTrip'
             Nodes          = @($r, $s)
@@ -961,7 +1016,8 @@ Describe 'The environment a roll is started with' {
         }
 
         { Start-XmipTest @door } |
-            Should -Throw -ExpectedMessage 'REFUSED. RoundTrip across nodes*declares processing.*'
+            Should -Throw -ExpectedMessage (
+                'REFUSED. RoundTrip across nodes*declares work-processing.*')
     }
 
     It 'rolls at the hardest level when -Stress is omitted, and a named level pins it' {
@@ -996,7 +1052,7 @@ Describe 'The environment a roll is started with' {
             $read.Role.Keys | ForEach-Object { $declared[$_] = $read.Role[$_] }
 
             $read.Nodes | Should -Be $Cluster.Nodes
-            $declared[$Stage.receiving] | Should -Be 'receiving'
+            $declared[$Stage.receive] | Should -Be 'receiving'
             Get-XmipNodeRoleRefusal -Nodes $read.Nodes -Test 'RoundTrip' -NodeRole $declared |
                 Should -Be ''
         }
@@ -1011,8 +1067,8 @@ Describe 'The environment a roll is started with' {
     }
 
     It 'refuses Node capabilities for a node that was not named a node' {
-        [string] $r = $script:Stage.receiving
-        [string] $p = $script:Stage.processing
+        [string] $r = $script:Stage.receive
+        [string] $p = $script:Stage.process
 
         { Start-XmipTest -Nodes $r -NodeCapability @{ $p = 'online' } -ErrorAction Stop } |
             Should -Throw -ExpectedMessage '*-Nodes does not*'
@@ -1026,8 +1082,8 @@ Describe 'The environment a roll is started with' {
         InModuleScope Xmip -Parameters $script:Named {
             param($Cluster, $Stage)
 
-            [string] $r = $Stage.receiving
-            [string] $s = $Stage.sending
+            [string] $r = $Stage.receive
+            [string] $s = $Stage.send
             [string] $area = Join-Path -Path $TestDrive -ChildPath 'capable'
             [hashtable] $stated = @{ $r = 'online, firewall-party-x' }
             [hashtable] $capable =
@@ -1059,7 +1115,7 @@ Describe 'The environment a roll is started with' {
             $storing.Count | Should -BeGreaterOrEqual 2
             [string] $first = $storing[0]
             [string] $second = $storing[1]
-            [string] $r = $Stage.receiving
+            [string] $r = $Stage.receive
             [string] $area = Join-Path -Path $TestDrive -ChildPath 'storing'
             [hashtable] $typed = @{
                 Nodes   = @($r, $first, $second)
@@ -1104,9 +1160,10 @@ Describe 'The environment a roll is started with' {
 }
 
 Describe 'A suite carries its provider' {
-    It 'reads a third party''s declaration and makes room for its suite' {
+    It 'reads a third party''s signed declaration and makes room for its suite' {
         # ADR-0059, and the point of the whole change: a third party adds a
-        # suite by dropping a file, with no edit to Xmip's own source.
+        # suite by dropping a file, with no edit to Xmip's own source, named
+        # <Provider>.Xmip.<Purpose> and signed (the owner, 2026-12-08).
         # Example is a stand-in token and not a company: the estate names
         # no placeholder company (ADR-0059, amendment 2026-09-20).
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
@@ -1116,67 +1173,109 @@ Describe 'A suite carries its provider' {
             New-Item -ItemType Directory -Path $area | Out-Null
             Set-Content -LiteralPath (Join-Path $area 'example.toml') -Encoding utf8 -Value @(
                 'provider = "Example"'
-                'name = "System"'
+                'purpose = "Research"'
                 'command = "Start-ExampleXmipTest"'
             )
+            Mock Test-XmipTestSuiteSigned { '' }
 
             [object[]] $known = @(Get-XmipTestSuite -Path $area)
 
             @($known | ForEach-Object { $_.Name }) |
-                Should -Be @('Core.System', 'Core.Systems', 'Core.Estate', 'Core.Internal',
-                    'Core.Demo', 'Example.System')
-            $known[5].Kind | Should -Be 'command'
-            $known[5].Command | Should -Be 'Start-ExampleXmipTest'
-            $known[5].Provider | Should -Be 'Example'
-            Get-XmipTestSuiteRefusal -Name 'example.system' -Known $known |
+                Should -Be @('Xmip.ReferenceEnvironment', 'Xmip.Core', 'Xmip.Internal',
+                    'Example.Xmip.Research')
+            $known[3].Kind | Should -Be 'command'
+            $known[3].Command | Should -Be 'Start-ExampleXmipTest'
+            $known[3].Provider | Should -Be 'Example'
+            Get-XmipTestSuiteRefusal -Name 'example.xmip.research' -Known $known |
                 Should -Be ''
         }
     }
 
-    It 'warns a half-written declaration by name, and keeps the other suites' {
+    It 'holds a declaration to its detached signature, by a certificate this computer trusts' {
+        InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
+            param($Area)
+
+            [string] $area = Join-Path $Area 'signed'
+            New-Item -ItemType Directory -Path $area | Out-Null
+            [string] $file = Join-Path $area 'example.toml'
+            Set-Content -LiteralPath $file -Encoding utf8 -Value @(
+                'provider = "Example"', 'purpose = "Research"', 'command = "Start-ExampleXmipTest"'
+            )
+
+            # A signer of the test's own, as a third party signs with its own.
+            [type] $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]
+            $asked = $request::new('CN=Example', [System.Security.Cryptography.ECDsa]::Create(),
+                [System.Security.Cryptography.HashAlgorithmName]::SHA256)
+            [DateTimeOffset] $now = [DateTimeOffset]::UtcNow
+            $signer = $asked.CreateSelfSigned($now.AddDays(-1), $now.AddDays(1))
+            $content = [System.Security.Cryptography.Pkcs.ContentInfo]::new(
+                [System.IO.File]::ReadAllBytes($file))
+            $cms = [System.Security.Cryptography.Pkcs.SignedCms]::new($content, $true)
+            $cms.ComputeSignature([System.Security.Cryptography.Pkcs.CmsSigner]::new($signer))
+            [System.IO.File]::WriteAllBytes("$file.p7s", $cms.Encode())
+
+            Test-XmipTestSuiteSigned -Path $file -Anchor $signer | Should -Be ''
+            Test-XmipTestSuiteSigned -Path $file |
+                Should -BeLike '*its signer, CN=Example, is not trusted here*'
+
+            # Unsigned, its suite is not there, and asking for it is refused
+            # as for a suite nobody declared.
+            [object[]] $known = @(
+                Get-XmipTestSuite -Path $area -WarningVariable said -WarningAction SilentlyContinue
+            )
+            "$said" | Should -BeLike "*REFUSED. $file is not signed: its signer*"
+            @($known | Where-Object Provider -EQ 'Example') | Should -BeNullOrEmpty
+
+            Add-Content -LiteralPath $file -Value 'command = "Start-Another"'
+            Test-XmipTestSuiteSigned -Path $file -Anchor $signer |
+                Should -BeLike '*its signature does not hold over the file*'
+
+            Remove-Item -LiteralPath "$file.p7s"
+            Test-XmipTestSuiteSigned -Path $file -Anchor $signer |
+                Should -Be "no signature, $file.p7s"
+        }
+    }
+
+    It 'warns a half-written declaration, or one claiming Xmip''s, by name and keeps the rest' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
             param($Area)
 
             [string] $area = Join-Path $Area 'bad'
             New-Item -ItemType Directory -Path $area | Out-Null
             [string] $file = Join-Path $area 'half.toml'
-            Set-Content -LiteralPath $file -Encoding utf8 -Value @(
-                'provider = "Example"'
-                'name = "System"'
+            Mock Test-XmipTestSuiteSigned { '' }
+
+            # Each declaration, and the words it is refused in: an
+            # installation's one Core and one Internal suite are Xmip's.
+            [object[]] $cases = @(
+                , @('*declares no command*', 'provider = "Example"', 'purpose = "Research"')
+                , @('*declares no purpose*', 'provider = "Example"', 'name = "System"',
+                    'command = "Start-ExampleXmipTest"')
+                , @('*the provider xmip, which is reserved for Xmip itself*',
+                    'provider = "xmip"', 'purpose = "Research"', 'command = "Start-X"')
+                , @('*the provider Core, which is reserved for Xmip itself*',
+                    'provider = "Core"', 'purpose = "Research"', 'command = "Start-X"')
+                , @('*declares Example.Xmip.Internal, whose purpose is one of Xmip''s own*',
+                    'provider = "Example"', 'purpose = "Internal"', 'command = "Start-X"')
+                , @('*declares Example.Xmip.Core, whose purpose is one of Xmip''s own*',
+                    'provider = "Example"', 'purpose = "Core"', 'command = "Start-X"')
+                , @('*which is not a name*',
+                    'provider = "Example Ltd"', 'purpose = "Research"', 'command = "Start-X"')
             )
 
-            [object[]] $read = @(
-                Get-XmipTestSuite -Path $area -WarningVariable said -WarningAction SilentlyContinue
-            )
-            "$said" | Should -BeLike '*REFUSED*declares no command*'
-            @($read | Where-Object { $_.Provider -eq 'Example' }) | Should -BeNullOrEmpty
-            @($read | ForEach-Object { $_.Name }) | Should -Contain 'Core.Estate'
+            foreach ($case in $cases) {
+                [string[]] $lines = @($case | Select-Object -Skip 1)
+                Set-Content -LiteralPath $file -Encoding utf8 -Value $lines
 
-            Set-Content -LiteralPath $file -Encoding utf8 -Value @(
-                'provider = "core"'
-                'name = "System"'
-                'command = "Start-ExampleXmipTest"'
-            )
-
-            [object[]] $read = @(
-                Get-XmipTestSuite -Path $area -WarningVariable said -WarningAction SilentlyContinue
-            )
-            "$said" | Should -BeLike '*REFUSED*reserved for Xmip itself*'
-            @($read | Where-Object { $_.Provider -eq 'Example' }) | Should -BeNullOrEmpty
-            @($read | ForEach-Object { $_.Name }) | Should -Contain 'Core.Estate'
-
-            Set-Content -LiteralPath $file -Encoding utf8 -Value @(
-                'provider = "Example Ltd"'
-                'name = "System"'
-                'command = "Start-ExampleXmipTest"'
-            )
-
-            [object[]] $read = @(
-                Get-XmipTestSuite -Path $area -WarningVariable said -WarningAction SilentlyContinue
-            )
-            "$said" | Should -BeLike '*REFUSED*which is not a name*'
-            @($read | Where-Object { $_.Provider -eq 'Example' }) | Should -BeNullOrEmpty
-            @($read | ForEach-Object { $_.Name }) | Should -Contain 'Core.Estate'
+                [hashtable] $quiet = @{
+                    WarningVariable = 'said'
+                    WarningAction   = 'SilentlyContinue'
+                }
+                [object[]] $read = @(Get-XmipTestSuite -Path $area @quiet)
+                "$said" | Should -BeLike "*REFUSED*$($case[0])"
+                @($read | ForEach-Object { $_.Name }) |
+                    Should -Be @('Xmip.ReferenceEnvironment', 'Xmip.Core', 'Xmip.Internal')
+            }
         }
     }
 
@@ -1187,7 +1286,7 @@ Describe 'A suite carries its provider' {
             [string] $c = 'Calm'
             [hashtable] $made = @{
                 Provider = 'Example'
-                Name     = 'System'
+                Name     = 'Xmip.Research'
                 Kind     = 'command'
                 Command  = 'Start-ExampleXmipTest'
                 Source   = 'example.toml'
@@ -1195,7 +1294,7 @@ Describe 'A suite carries its provider' {
             $theirs = New-XmipTestSuite @made
 
             { Start-XmipProviderSuite -Suite $theirs -Bound @{} -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage '*REFUSED. Example.System starts with*'
+                Should -Throw -ExpectedMessage '*REFUSED. Example.Xmip.Research starts with*'
 
             # The provider's own command, once this session has it. -Test is
             # handed on only when tests were named: nothing named is the whole
@@ -1336,7 +1435,7 @@ Describe 'What a node was started with' {
             Get-Command -Name 'Read-XmipTestNodeCommandLine' -ErrorAction SilentlyContinue |
                 Should -BeNullOrEmpty
 
-            [string] $p = $Stage.processing
+            [string] $p = $Stage.process
             [string] $location = "$($Cluster.Scope)/node/$p"
             $self = Get-Process -Id $PID
             [hashtable] $declared = @{
@@ -1350,7 +1449,7 @@ Describe 'What a node was started with' {
                     rounds       = '0'
                     snapshot     = "D:\a b\$p.xmip"
                     interval_ms  = '500'
-                    role         = 'processing,sending'
+                    role         = 'work-processing,sending'
                     capabilities = 'online+erp-direct'
                 }
             }
@@ -1363,7 +1462,7 @@ Describe 'What a node was started with' {
             $node.Rounds | Should -Be 0
             $node.Snapshot | Should -Be "D:\a b\$p.xmip"
             $node.Interval | Should -Be ([timespan]::FromMilliseconds(500))
-            $node.Role | Should -Be 'processing,sending'
+            $node.Role | Should -Be 'work-processing,sending'
             $node.Capability | Should -Be @('online', 'erp-direct')
             $node.Location | Should -Be $location
         }
@@ -1383,11 +1482,11 @@ Describe 'What a node was started with' {
 
 Describe 'What a run says' {
     BeforeAll {
-        # The claim is the processing node's, the receive stage the
+        # The claim is the work-processing node's, the receive stage the
         # receiving node's.
         [string] $scope = $script:Cluster.Scope
-        [string] $claimed = $script:Stage.processing
-        [string] $receiver = $script:Stage.receiving
+        [string] $claimed = $script:Stage.process
+        [string] $receiver = $script:Stage.receive
         $script:Snapshot = Join-Path $TestDrive "$($script:Cluster.Name)-snapshot.xmip"
         @"
 source = "System Tests"
@@ -1435,12 +1534,12 @@ observed_unix_nanos = 1789208338038783900
         $roundTrip.Node | Should -Be ''
 
         $claim = $results | Where-Object Scenario -eq 'exclusive-claim'
-        $claim.Node | Should -Be $script:Stage.processing
+        $claim.Node | Should -Be $script:Stage.process
         $claim.Transport | Should -Be 'file'
         $claim.Contract | Should -Be 'parallel'
 
         # A role node's stage is RoundTrip's, published under the node.
-        $received = $results | Where-Object Node -eq $script:Stage.receiving
+        $received = $results | Where-Object Node -eq $script:Stage.receive
         $received.Test | Should -Be 'RoundTrip'
         $received.Transport | Should -Be 'receive'
         $received.Contract | Should -Be 'tcp/json'
@@ -1456,7 +1555,7 @@ observed_unix_nanos = 1789208338038783900
         # the configured flows, and Carried's verdict sits beneath the Receive
         # Location on the node it is placed on.
         [string] $scope = $script:Cluster.Scope
-        [string] $node = $script:Stage.receiving
+        [string] $node = $script:Stage.receive
         [string] $area = Join-Path $TestDrive 'served'
         $null = New-Item -ItemType Directory -Force -Path $area
         [string] $served = Join-Path $area "$($script:Cluster.Name)-snapshot.xmip"
@@ -1512,7 +1611,7 @@ observed_unix_nanos = 1789208338038783900
     It 'says a served run''s tests from its snapshot, never what the start record asked' {
         # ADR-0028, amendment 2026-11-11: an unnamed run asked for nothing,
         # and a run that reads its nodes runs Carried alone.
-        [string] $node = $script:Stage.receiving
+        [string] $node = $script:Stage.receive
         [string] $area = Join-Path $TestDrive 'status'
         $null = New-Item -ItemType Directory -Force -Path $area
         [string] $served = Join-Path $area "$($script:Cluster.Name)-snapshot.xmip"
@@ -1538,8 +1637,8 @@ real = ["$node"]
     It 'filters by test and by node, and names the worst' {
         @(Get-XmipTestResult -Path $script:Snapshot -Test RoundTrip).Count | Should -Be 2
         # A wildcard over each node's first letter picks that node alone.
-        [string] $claimed = "$($script:Stage.processing[0])*"
-        [string] $receiver = "$($script:Stage.receiving[0])*"
+        [string] $claimed = "$($script:Stage.process[0])*"
+        [string] $receiver = "$($script:Stage.receive[0])*"
 
         @(Get-XmipTestResult -Path $script:Snapshot -Node $claimed).Count | Should -Be 1
         @(Get-XmipTestResult -Path $script:Snapshot -Node $receiver).Count | Should -Be 1
@@ -1636,12 +1735,12 @@ Describe 'A cluster rolls once' {
             [string] $one = "$($Name[0])$Name"
             [string] $ten = "${one}0"
             Set-Content -LiteralPath (Join-Path $Area 'roll-4242.toml') -Encoding utf8 -Value @(
-                'suite = "System"'
+                'suite = "ReferenceEnvironment"'
                 "cluster = `"$one`""
                 'pid = 4242'
             )
             Set-Content -LiteralPath (Join-Path $Area 'roll-4343.toml') -Encoding utf8 -Value @(
-                'suite = "Core.System"'
+                'suite = "Xmip.ReferenceEnvironment"'
                 "cluster = `"$ten`""
                 'pid = 4343'
             )
@@ -1682,7 +1781,7 @@ Describe 'A cluster rolls once' {
 
             Mock -CommandName Start-XmipSystemTestBuild -MockWith { throw 'built' }
             Mock -CommandName Get-XmipClusterRollingHere -MockWith { 5151 }
-            { Start-XmipTest -Suite Core.System -Path $Area -ErrorAction Stop } |
+            { Start-XmipTest -Suite Xmip.ReferenceEnvironment -Path $Area -ErrorAction Stop } |
                 Should -Throw -ExpectedMessage (
                     "*REFUSED: cluster $Cluster already rolls or builds on this computer as pid " +
                     "5151*xmip-$Cluster-<node>, would collide*")
@@ -1698,7 +1797,7 @@ Describe 'A roll that ended is listed from its record' {
         [hashtable] $given = @{
             Name  = $script:Cluster.Name
             Scope = $script:Cluster.Scope
-            Node  = $script:Stage.receiving
+            Node  = $script:Stage.receive
         }
 
         InModuleScope Xmip -Parameters $given {
@@ -1738,7 +1837,7 @@ observed_unix_nanos = 1789208338038783900
             foreach ($roll in $rolls) {
                 [string] $record = Join-Path $area "roll-$($roll.Id).toml"
                 Set-Content -LiteralPath $record -Encoding utf8 -Value @(
-                    'suite = "Core.System"'
+                    'suite = "Xmip.ReferenceEnvironment"'
                     "cluster = `"$($roll.Cluster)`""
                     "pid = $($roll.Id)"
                     "started = `"$($began.AddSeconds($roll.Id - 4646).ToString('o'))`""
@@ -1777,7 +1876,7 @@ observed_unix_nanos = 1789208338038783900
             # Nothing of it is stopped: its pid may be another process's now.
             Mock -CommandName Get-XmipTestStatus -MockWith {
                 [PSCustomObject]@{
-                    Id = 4646; Kind = 'roll'; State = 'ended'; Suite = 'Core.System'
+                    Id = 4646; Kind = 'roll'; State = 'ended'; Suite = 'Xmip.ReferenceEnvironment'
                 }
             }
             { Stop-XmipTest -Id 4646 -ErrorAction Stop } |
@@ -1845,7 +1944,12 @@ Describe 'What a web host reads' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive; Name = $script:Cluster.Name } {
             param($Area, $Name)
 
-            $rolling = [PSCustomObject]@{ Suite = 'Core.System'; Cluster = $Name }
+            # A roll and the checks over it, each listed; the roll is said once.
+            [string] $ours = 'Xmip.ReferenceEnvironment'
+            $rolling = @(
+                [PSCustomObject]@{ Suite = $ours; Kind = 'roll'; Cluster = $Name }
+                [PSCustomObject]@{ Suite = $ours; Kind = 'check'; Cluster = $Name }
+            )
             Mock -CommandName Start-XmipHiddenProcess -MockWith { [PSCustomObject]@{ Id = 1 } }
             Mock -CommandName Test-XmipOperationWebAnswering -MockWith { $false }
             Mock -CommandName Get-XmipTestStatus -MockWith { $rolling }
@@ -1853,6 +1957,7 @@ Describe 'What a web host reads' {
 
             Start-XmipOperationWeb -WarningVariable said -WarningAction SilentlyContinue
             "$said" | Should -BeLike "*will not show the roll $Name*Get-XmipTestStatus |*"
+            "$said" | Should -Not -BeLike "*$Name, $Name*"
 
             # A snapshot that is there: ADR-0055 refuses one that is not.
             [string] $real = Join-Path $Area 'warn.xmip'
@@ -1907,8 +2012,9 @@ Describe 'What a web host reads' {
     }
 
     It 'refuses at once a snapshot whose roll stopped, whatever rows outlive it' {
-        # 2026-11-10: a demo run's verdict and a build that FAILED stay listed
-        # by Get-XmipTestStatus with the cluster's name, and counting them as
+        # 2026-11-10: the verdict of a run of the checks and a build that
+        # FAILED stay listed by Get-XmipTestStatus with the cluster's name,
+        # and counting them as
         # rolling waited out the whole bound for a roll that had died.
         InModuleScope Xmip -Parameters @{ Area = $TestDrive; Name = $script:Cluster.Name } {
             param($Area, $Name)
@@ -1916,7 +2022,7 @@ Describe 'What a web host reads' {
             [string] $never = Join-Path $Area "xmip-$Name-never-snapshot.xmip"
             $script:Rows = @(
                 [PSCustomObject]@{ Cluster = $Name; Snapshot = $never; Kind = 'roll' }
-                [PSCustomObject]@{ Cluster = $Name; Snapshot = $null; Kind = 'demo' }
+                [PSCustomObject]@{ Cluster = $Name; Snapshot = $null; Kind = 'check' }
             )
 
             Mock -CommandName Start-Sleep -MockWith { }
@@ -1957,7 +2063,7 @@ Describe 'What a web host reads' {
     }
 
     It 'waits past a snapshot an earlier roll of the cluster left, where the spawn is named' {
-        # 2026-12-04: Core.Demo run twice took the first run's snapshot for
+        # 2026-12-04: the checks run twice took the first run's snapshot for
         # the second's, 2.3 s after its spawn, and found none of its nodes.
         InModuleScope Xmip -Parameters @{ Area = $TestDrive; Name = $script:Cluster.Name } {
             param($Area, $Name)
@@ -2266,7 +2372,7 @@ Describe 'Stop-XmipTest picks runs by suite and test, and refuses what it cannot
         # A run as Get-XmipTestStatus describes it, and nothing more: the
         # choosing is tested without a process started or stopped.
         function New-FakeRoll {
-            param([int] $Id, [string] $Suite = 'Core.System', [string[]] $Tests = @())
+            param([int] $Id, [string] $Suite = 'Xmip.ReferenceEnvironment', [string[]] $Tests = @())
 
             [PSCustomObject]@{
                 Id      = $Id
@@ -2296,28 +2402,31 @@ Describe 'Stop-XmipTest picks runs by suite and test, and refuses what it cannot
     It 'stops the runs a suite and a test name pick, as they were started' {
         [object[]] $running = @(
             New-FakeRoll -Id 11 -Tests RoundTrip
-            New-FakeRoll -Id 12 -Suite Core.Systems -Tests RoundTrip, Retention
-            New-FakeRoll -Id 13 -Suite Core.Systems
+            New-FakeRoll -Id 12 -Tests Retention
+            New-FakeRoll -Id 13
+            [PSCustomObject]@{ Id = 14; Cluster = $null; Suite = 'Xmip.Core'; Tests = @('Toml') }
         )
 
         InModuleScope Xmip -Parameters @{ Running = $running } {
             param($Running)
 
-            @(Select-XmipTestRoll -Running $Running -Suite Core.System -Test RoundTrip).Id |
+            [hashtable] $roll = @{ Suite = 'Xmip.ReferenceEnvironment' }
+            @(Select-XmipTestRoll -Running $Running[0, 1, 3] @roll -Test RoundTrip).Id |
                 Should -Be 11
             @(Select-XmipTestRoll -Running $Running[0, 1] -Test RoundTrip, Retention).Id |
                 Should -Be 11, 12
-            @(Select-XmipTestRoll -Running $Running -Suite Core.Systems -Test '*').Id |
-                Should -Be 12, 13 -Because 'a run of the whole suite is every test in it'
+            @(Select-XmipTestRoll -Running $Running @roll -Test '*').Id |
+                Should -Be 11, 12, 13 -Because 'a run of the whole suite is every test in it'
+            @(Select-XmipTestRoll -Running $Running -Suite Xmip.Core).Id | Should -Be 14
             @(Select-XmipTestRoll -Running $Running).Count |
-                Should -Be 3 -Because 'nothing named is every run'
+                Should -Be 4 -Because 'nothing named is every run'
         }
     }
 
     It 'refuses a run that also drives a test not named, and picks nothing' {
         [object[]] $running = @(
             New-FakeRoll -Id 11 -Tests RoundTrip
-            New-FakeRoll -Id 12 -Suite Core.Systems -Tests RoundTrip, Retention
+            New-FakeRoll -Id 12 -Tests RoundTrip, Retention
         )
 
         InModuleScope Xmip -Parameters @{ Running = $running } {
@@ -2356,30 +2465,37 @@ Describe 'Stop-XmipTest picks runs by suite and test, and refuses what it cannot
         # among the runs, and it is spelled as Start-XmipTest spells it.
         [object[]] $running = @(
             New-FakeRoll -Id 11 -Tests RoundTrip
-            [PSCustomObject]@{ Id = 77; Cluster = $null; Suite = 'Core.Estate'; Tests = @() }
+            [PSCustomObject]@{ Id = 77; Cluster = $null; Suite = 'Xmip.Core'; Tests = @() }
         )
 
         InModuleScope Xmip -Parameters @{ Running = $running; One = $script:One } {
             param($Running, $One)
 
-            @(Select-XmipTestRoll -Running $Running -Suite Estate).Id | Should -Be 77
-            @(Select-XmipTestRoll -Running $Running -Suite 'Core.*').Count | Should -Be 2
+            @(Select-XmipTestRoll -Running $Running -Suite xmip.core).Id | Should -Be 77
+            @(Select-XmipTestRoll -Running $Running -Suite 'Xmip.*').Count | Should -Be 2
 
-            [string] $nothing = '*REFUSED. No run of a suite matching Nope* is running.*' +
-                "$One running RoundTrip; Core.Estate 77 running the whole suite.*"
+            # A name that names no suite is refused as Start-XmipTest refuses
+            # it, a bare one saying the full name; a suite not running says so.
+            { Select-XmipTestRoll -Running $Running -Suite Core -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage '*REFUSED. Core is a bare name*Say Xmip.Core.'
             { Select-XmipTestRoll -Running $Running -Suite 'Nope*' -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage '*REFUSED. No test suite matches Nope**'
+
+            [string] $nothing = '*REFUSED. No run of a suite matching Xmip.Core is running.*' +
+                "$One running RoundTrip.*"
+            { Select-XmipTestRoll -Running @($Running[0]) -Suite Xmip.Core -ErrorAction Stop } |
                 Should -Throw -ExpectedMessage $nothing
         }
     }
 }
 
-Describe 'A run of the estate suite is started, observed and stopped like a roll' {
+Describe 'A run of a Pester suite is started, observed and stopped like a roll' {
     <#
-        The owner, 2026-09-25: Start-XmipTest -Suite Core.Estate held his
-        console for ten minutes. It runs in a pwsh of its own now and writes
-        a record; these check the start without running the estate's suite,
-        over a directory of two tiny test files, and the record without a
-        process at all.
+        The owner, 2026-09-25: Start-XmipTest held his console for ten
+        minutes running the Pester suite. It runs in a pwsh of its own now
+        and writes a record; these check the start without running the
+        suite, over a directory of two tiny test files, and the
+        record without a process at all.
     #>
     BeforeAll {
         $script:Tiny = Join-Path $TestDrive 'tiny'
@@ -2409,7 +2525,7 @@ Describe 'A run of the estate suite is started, observed and stopped like a roll
             $run = Start-XmipEstateSuite -Path $Tiny -Test 'Kept', 'Brok*' 6>$null
 
             ((Get-Date) - $asked).TotalSeconds | Should -BeLessThan 15 -Because 'nothing waits'
-            $run.Suite | Should -Be 'Core.Estate'
+            $run.Suite | Should -Be 'Xmip.Core'
             $run.Kind | Should -Be 'pester'
             $run.State | Should -Be 'running'
             @($run.Tests) | Should -Be @('Kept', 'Broken')
@@ -2427,12 +2543,12 @@ Describe 'A run of the estate suite is started, observed and stopped like a roll
             $ended.Passed | Should -Be 1
             $ended.Failed | Should -Be 1
 
-            [object[]] $failed = @(Get-XmipTestResult -Suite Core.Estate -Path $Area)
+            [object[]] $failed = @(Get-XmipTestResult -Suite Xmip.Core -Path $Area)
             $failed.Count | Should -Be 1
             $failed[0].Test | Should -Be 'Broken'
             $failed[0].Name | Should -Be 'broken.breaks'
             $failed[0].Message | Should -BeLike '*Expected 2*'
-            @(Get-XmipTestResult -Suite Core.Estate -Path $Area -Test 'Kept').Count | Should -Be 0
+            @(Get-XmipTestResult -Suite Xmip.Core -Path $Area -Test 'Kept').Count | Should -Be 0
         }
     }
 
@@ -2454,7 +2570,7 @@ Describe 'A run of the estate suite is started, observed and stopped like a roll
 
             New-Item -ItemType Directory -Path $Area | Out-Null
             Set-Content -LiteralPath (Join-Path $Area 'estate-20260925-120000-000.toml') -Value @(
-                'suite = "Core.Estate"'
+                'suite = "Xmip.Core"'
                 'pid = 2000000000'
                 'started = "2026-09-25T10:00:00.0000000Z"'
                 'tests = []'
@@ -2486,7 +2602,7 @@ Describe 'A run of the estate suite is started, observed and stopped like a roll
             $process = Start-XmipHiddenProcess -Launch $sleeping
             [hashtable] $start = @{
                 Record  = Join-Path $Area 'estate-20260925-120000-001.toml'
-                Suite   = 'Core.Estate'
+                Suite   = 'Xmip.Core'
                 Path    = $Area
                 Log     = Join-Path $Area 'estate-20260925-120000-001.log'
                 Id      = $process.Id
@@ -2502,7 +2618,7 @@ Describe 'A run of the estate suite is started, observed and stopped like a roll
             Test-Path -LiteralPath $start.Record | Should -BeFalse
 
             Mock -CommandName Get-XmipTestStatus -MockWith {
-                [PSCustomObject]@{ Id = 5; Kind = 'pester'; State = 'OK'; Suite = 'Core.Estate' }
+                [PSCustomObject]@{ Id = 5; Kind = 'pester'; State = 'OK'; Suite = 'Xmip.Core' }
             }
             { Stop-XmipTest -Id 5 -ErrorAction Stop } |
                 Should -Throw -ExpectedMessage '*REFUSED*run 5 has ended (OK)*'

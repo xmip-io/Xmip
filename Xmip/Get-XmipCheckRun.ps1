@@ -3,15 +3,15 @@
 
 <#
 .SYNOPSIS
-    A run of Core.Demo, the demo readiness check, as its record says it, and
-    each of its parts in words.
+    A run of the checks over a Reference Environment roll, as its record
+    says it, and each of its parts in words.
 
 .DESCRIPTION
-    A run is one TOML record under .local-work/demo (Get-XmipEstateLayout's
-    Demo), demo-<yyyyMMdd-HHmmss-fff>.toml, beside the run's own log. The
+    A run is one TOML record under .local-work/check (Get-XmipEstateLayout's
+    Check), check-<yyyyMMdd-HHmmss-fff>.toml, beside the run's own log. The
     console writes it once when it starts the run; the run writes it whole
-    after every launch and every part (Test-XmipDemoReady.ps1). Read by the
-    one reading of every detached run (Resolve-XmipDetachedRun): running
+    after every launch and every part (Test-XmipReferenceCheck.ps1). Read by
+    the one reading of every detached run (Resolve-XmipDetachedRun): running
     while the run's pwsh is alive and has written no verdict, then OK or
     FAILED.
 
@@ -19,14 +19,14 @@
 #>
 
 
-function Get-XmipDemoRun {
+function Get-XmipCheckRun {
     <#
         .SYNOPSIS
-            Every recorded run of the demo readiness check, as the
+            Every recorded run of the checks over a roll, as the
             Xmip.TestStatus objects Get-XmipTestStatus lists beside rolls.
 
         .PARAMETER Path
-            Where the records are. Defaults to .local-work/demo.
+            Where the records are. Defaults to .local-work/check.
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestStatus')]
@@ -36,19 +36,19 @@ function Get-XmipDemoRun {
     )
 
     if ([string]::IsNullOrWhiteSpace($Path)) {
-        $Path = (Get-XmipSystemTestLayout).Demo
+        $Path = (Get-XmipSystemTestLayout).Check
     }
 
-    foreach ($read in @(Read-XmipRunRecord -Path $Path -Kind demo)) {
-        ConvertTo-XmipDemoRun -Record $read.Record -File $read.File -Area $Path
+    foreach ($read in @(Read-XmipRunRecord -Path $Path -Kind check)) {
+        ConvertTo-XmipCheckRun -Record $read.Record -File $read.File -Area $Path
     }
 }
 
 
-function ConvertTo-XmipDemoRun {
+function ConvertTo-XmipCheckRun {
     <#
         .SYNOPSIS
-            One demo run record as an Xmip.TestStatus: State running, OK or
+            One record of the checks as an Xmip.TestStatus: State running, OK or
             FAILED, and Tally the part it is on or how many were OK.
 
         .DESCRIPTION
@@ -96,18 +96,17 @@ function ConvertTo-XmipDemoRun {
         "$passed of $($said.Count) parts OK"
     }
 
-    [string] $stress = [string](Get-TomlValue -Node $Record -Name 'stress' -Default '')
     [hashtable] $row = @{
         Suite    = [string](Get-TomlValue -Node $Record -Name 'suite' -Default '')
-        Kind     = 'demo'
+        Kind     = 'check'
         State    = $run.State
         Id       = $run.Id
         Property = @{
-            RunsAs    = Get-TomlValue -Node $Record -Name 'runs_as'
+            RunsAs    = $null
             Cluster   = [string](Get-TomlValue -Node $Record -Name 'cluster' -Default '')
             StartTime = $run.Started.ToLocalTime()
-            Stress    = if ($stress -ne '') { $stress } else { $null }
-            Tests     = @()
+            Stress    = $null
+            Tests     = @(Get-TomlValue -Node $Record -Name 'checks' -Default @())
             Tally     = $tally
             Passed    = $passed
             Failed    = @($said | Where-Object { $_ -eq 'FAILED' }).Count
@@ -123,20 +122,23 @@ function ConvertTo-XmipDemoRun {
 }
 
 
-function Get-XmipDemoResult {
+function Get-XmipCheckResult {
     <#
         .SYNOPSIS
-            Every part of the latest demo run, one Xmip.TestResult each, OK,
-            FAILED or SKIPPED, the reason in Message, for Get-XmipTestResult
-            -Suite Core.Demo.
+            Every part of the latest run of the checks, one Xmip.TestResult
+            each, OK, FAILED or SKIPPED, the reason in Message, for
+            Get-XmipTestResult -Suite Xmip.ReferenceEnvironment beside the
+            roll's own results.
 
         .DESCRIPTION
             The latest run is the one started last. While it runs, the parts
             written so far are returned and the part it is on is said. A run
             that ended without a verdict returns one result more saying so.
+            No run recorded returns nothing: a roll asked for no check is a
+            run of the suite too, and its results are the roll's alone.
 
         .PARAMETER Path
-            Where the records are. Defaults to .local-work/demo.
+            Where the records are. Defaults to .local-work/check.
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestResult')]
@@ -145,12 +147,11 @@ function Get-XmipDemoResult {
         [string] $Path
     )
 
-    $latest = @(Get-XmipDemoRun -Path $Path | Sort-Object -Property StartTime) |
+    $latest = @(Get-XmipCheckRun -Path $Path | Sort-Object -Property StartTime) |
         Select-Object -Last 1
 
     if ($null -eq $latest) {
-        Write-Error ("No run of $script:XmipDemoSuite is recorded. Start-XmipTest -Suite " +
-            "$script:XmipDemoSuite starts one.")
+        Write-Verbose 'No run of the checks over a roll is recorded.'
         return
     }
 
@@ -167,23 +168,23 @@ function Get-XmipDemoResult {
             State  = [string](Get-TomlValue -Node $part -Name 'state' -Default '')
             Reason = [string](Get-TomlValue -Node $part -Name 'reason' -Default '')
         }
-        New-XmipDemoResult @made
+        New-XmipCheckResult @made
     }
 
     if ($latest.Fault -ne '') {
-        New-XmipDemoResult -Run $latest -Name 'run' -State 'FAILED' -Reason $latest.Fault
+        New-XmipCheckResult -Run $latest -Name 'run' -State 'FAILED' -Reason $latest.Fault
     }
 }
 
 
-function New-XmipDemoResult {
+function New-XmipCheckResult {
     <#
         .SYNOPSIS
-            One part of a demo run as an Xmip.TestResult, the shape
+            One part of a run of the checks as an Xmip.TestResult, the shape
             Get-XmipTestResult returns for every suite.
 
         .PARAMETER Run
-            The run, from Get-XmipDemoRun.
+            The run, from Get-XmipCheckRun.
 
         .PARAMETER Name
             The part.
@@ -211,8 +212,8 @@ function New-XmipDemoResult {
         [string] $Reason
     )
 
-    [string] $words = Format-XmipDemoPart -Part (
-        New-XmipDemoPart -Name $Name -State $State -Reason $Reason)
+    [string] $words = Format-XmipCheckPart -Part (
+        New-XmipCheckPart -Name $Name -State $State -Reason $Reason)
 
     return [PSCustomObject]@{
         PSTypeName = 'Xmip.TestResult'

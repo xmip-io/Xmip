@@ -12,24 +12,27 @@ function Start-XmipTest {
         .DESCRIPTION
             Xmip provides its tests as suites, and -Suite says which one runs.
             A suite carries the provider who publishes it, exactly as a module
-            does (ADR-0011): Core.System is a roll that runs detached
-            until you stop it, Get-XmipTestStatus says what runs and
-            Stop-XmipTest ends it; Core.Estate is the Pester suite under
-            test/, the estate's memory of every past defect, which runs in a
-            pwsh of its own, detached, and says OK or FAILED when it ends, as
-            Core.Internal, named modules verified as a landing verifies them,
-            does, and Core.Demo, the demo readiness check, does part by part.
-            Core.Estate and Core.Internal run on a Linux or macOS test computer by -ComputerName.
-            A third party's suite is <Provider>.<Name> and joins by a declaration.
+            does (ADR-0011): Xmip.ReferenceEnvironment, the default, is the
+            Reference Environment run in full, a roll that runs detached until
+            you stop it, with the checks over it — Get-XmipTestStatus says
+            what runs and Stop-XmipTest ends it; Xmip.Core is the Pester suite
+            under test/, the estate's memory of every past defect, which runs
+            in a pwsh of its own, detached, and says OK or FAILED when it ends,
+            as Xmip.Internal, named modules verified as a landing verifies
+            them, does. Xmip.Core and Xmip.Internal run on a Linux or macOS
+            test computer by -ComputerName.
 
-            The System Tests (ADR-0028) is the estate's integration test over
-            time: a roll drives every scenario round after round and publishes
-            a snapshot, a history and the recent activity as TOML files a
-            monitor reads. This starts exactly one roll as a background
-            process, hands it every switch through its own environment — your
-            session's environment is untouched — and writes a run record beside
-            the snapshot so Get-XmipTestStatus can say what is running and
-            Stop-XmipTest can end it, nodes first.
+            The roll (ADR-0028) is the estate's integration test over time:
+            it drives every scenario round after round through every node,
+            Receive Location, Send Port and transport the Reference
+            Environment declares, and publishes a snapshot, a history and the
+            recent activity as TOML files a monitor reads. This starts one
+            roll as a background process, hands it every switch through its
+            own environment, and writes a run record beside the snapshot so
+            Get-XmipTestStatus can say what runs and Stop-XmipTest can end it,
+            nodes first. The checks over it — Coverage, Web, Desktop and
+            Extension (-Test) — run in a pwsh of their own beside it and say
+            each part OK, FAILED or SKIPPED in words (amendment 2026-12-08).
 
             The cluster is the Reference Environment's, named by its file: its
             [service] short_name, read by the runtime's one rule
@@ -58,44 +61,43 @@ function Start-XmipTest {
             `roll-<start time>.log` and `.err`, and `roll-<pid>.toml`.
 
         .PARAMETER Suite
-            Which test suite to run: Core.System (the default), the System
-            Tests, the internals; Core.Systems, the Systems Tests, how nodes
-            interact; Core.Estate; Core.Internal, the internal tests of modules
-            as a landing verifies them; or Core.Demo. Every suite is <Provider>.<Name>
-            and core is the reserved provider that means Xmip itself (ADR-0011):
-            a bare System is accepted and resolves to Core.System. A third
-            party's suite carries its own provider. Case does not matter. The
-            parameters below are the two rolls', and Core.Demo takes -Stress,
-            -Process, -VirtualMachine, -Container and its own -Tester.
+            Which test suite to run, <Provider>.<Name> (ADR-0011, ADR-0059).
+            Xmip's are Xmip.ReferenceEnvironment (the default), the Reference
+            Environment run in full; Xmip.Core, the Pester suite under test/;
+            and Xmip.Internal, the modules' own tests by -Test <module path>.
+            An installation has one Core and one Internal suite, Xmip's: a
+            third party's core and internal tests go back into them (the
+            owner, 2026-12-08). A bare name, Core, is REFUSED, saying Xmip.Core.
+            Case does not matter. The parameters below are the roll's unless
+            they say otherwise.
 
             Wildcards select a group, exactly as -Test does (the owner,
-            2026-09-19): -Suite * is every suite but those started by their name
-            alone, Core.Systems, Core.Internal and Core.Demo; -Suite *Sys* is
-            the System Tests, a literal name one suite as before. A pattern matching
-            nothing is REFUSED, naming it and the suites there are, before anything starts.
+            2026-09-19): -Suite * is every suite but those started by their
+            name alone, Xmip.Internal; -Suite *Ref* is the Reference
+            Environment. A pattern matching nothing is REFUSED, naming it and
+            the suites there are, before anything starts.
 
-            Several suites matched run one after another in the order they
-            are listed, each returning what it returns — the System Tests a
-            detached roll, the estate a detached Pester run, both back at
-            once, a provider's whatever its command gives — so a caller reads
-            the stream by type. It is said in words which are about to run and
-            which did not start; one suite failing to start never stops the
-            rest. A switch that belongs to one suite alone is not a fault when
-            a pattern chose the group: -Suite * -Stress Harsh rolls at harsh
-            and runs the estate's Pester files beside it.
+            Several suites matched run one after another in the order they are
+            listed, each returning what it returns, so a caller reads the stream by
+            type; which are about to run and which did not start is said in words,
+            and one failing to start never stops the rest. A switch of one suite
+            alone is not a fault when a pattern chose the group: -Suite * -Stress
+            Harsh rolls at harsh and runs the estate's Pester files beside it.
 
-            A third party adds a suite by dropping a declaration in
-            test/suite, with no edit to Xmip's own source. Example stands in
-            for whatever it calls itself; the estate names no placeholder
-            company (ADR-0059, amendment 2026-09-20):
+            A third party adds a suite of its own, signed, by dropping a
+            declaration in test/suite, never by an edit to Xmip; Example
+            stands in for whatever it calls itself (ADR-0059, 2026-12-08):
 
                 provider = "Example"
-                name     = "System"
+                purpose  = "Research"
                 command  = "Start-ExampleXmipTest"
 
-            Start-XmipTest hands that command everything it was given beside
-            -Suite. A declaration missing any of the three, or claiming the
-            reserved provider core, is REFUSED by name.
+            That is Example.Xmip.Research, signed by the file's name with .p7s
+            added: a detached Cryptographic Message Syntax signature over the
+            file, by a certificate this computer trusts. Start-XmipTest hands
+            the command everything it was given beside -Suite. A declaration
+            unsigned, incomplete, claiming the provider Xmip or one of Xmip's
+            own suites as its purpose is REFUSED, saying what would be right.
 
         .PARAMETER Stress
             How hard: Calm, Realistic, Harsh or Brutal. Omit it and the roll
@@ -106,12 +108,16 @@ function Start-XmipTest {
 
         .PARAMETER Test
             Which tests of the suite to run. Omit it, for any suite and any
-            provider, and the whole suite runs (the owner, 2026-09-19). The
-            System Tests' are RoundTrip, LowLatency, HeavyLoad, Retention,
-            Filing, ExclusiveClaim and DailyBacklog. The estate's are its
-            Pester files by name: Allocation, Decision, Rust.Style, XmipTest
-            and the rest of test/; Core.Internal's, modules by folder as a
-            landing names them, `.` the root crate. Tab completes each.
+            provider, and the whole suite runs (the owner, 2026-09-19).
+            Xmip.ReferenceEnvironment's are the roll's scenarios, RoundTrip,
+            LowLatency, HeavyLoad, Retention, Filing, ExclusiveClaim and
+            DailyBacklog, and the checks over it, Coverage, Web, Desktop and
+            Extension: Web and Desktop bring Coverage, a check that reads the
+            roll rolls every scenario where none is named, and Extension alone
+            rolls nothing. Xmip.Core's are its Pester files by name:
+            Allocation, Decision, Rust.Style, XmipTest and the rest of test/;
+            Xmip.Internal's, modules by folder as a landing names them, and
+            `.` for the root crate. Tab completes each.
 
             Wildcards select a group: -Test Round* is RoundTrip, -Test * is
             every test and says the same as omitting it. A pattern that
@@ -131,7 +137,7 @@ function Start-XmipTest {
             simulated clock faster (the Retention test ages on it).
 
         .PARAMETER Nodes
-            The nodes, by name — one process each: -Nodes RX1, PX1, TX1 is three called that
+            The nodes, by name — one process each: -Nodes RX1, WP1, TX1 is three called that
             in the cluster the Reference Environment names. They are written, with
             -NodeRole and -NodeCapability, into the run's own cluster.xmip,
             <Path>/<cluster>.xmip, under the Reference Environment's [service],
@@ -142,8 +148,8 @@ function Start-XmipTest {
             -NodeRole. A name says nothing about it: the owner,
             2026-09-20, *Rn, Pn and Sn are arbitrary node names*. The names
             are the tester's: these examples call nodes
-            RX1, PX1, TX1, as the owner names them (ADR-0056, amendment
-            2026-11-12), a reminder to the person and never to Xmip. A node given no
+            RX1, WP1, TX1, as the owner names them (ADR-0056, amendments
+            2026-11-12 and 2026-12-08), a reminder to the person and never to Xmip. A node given no
             role declares none and runs the shared-directory tests
             whole, which is said in words where RoundTrip was asked for.
             RoundTrip across nodes hands each pair from receive to process to
@@ -166,13 +172,14 @@ function Start-XmipTest {
             and the [run] table carry the nodes and the cluster file.
 
         .PARAMETER NodeRole
-            The roles each node declares, stated per node: -Nodes RX1, PX1
-            -NodeRole @{ RX1 = 'receiving'; PX1 = 'processing,sending' }, or
-            @{ EX1 = 'executing' }. The roles are node::NodeRole's (ADR-0056, amendment 2026-10-01):
-            receiving, processing and sending serve one stage of the message
-            path each, and executing serves all three in one process, the
-            low-latency choice — each pair it receives stays in it to the end;
-            operational, monitoring and development serve no stage. Lowercase
+            The roles each node declares, stated per node: -Nodes RX1, WP1
+            -NodeRole @{ RX1 = 'receiving'; WP1 = 'work-processing,sending' }, or
+            @{ WP2 = 'receiving,work-processing,sending' }. The roles are
+            node::NodeRole's (ADR-0056, amendments 2026-10-01 and 2026-12-08):
+            receiving, work-processing and sending serve one stage of the
+            message path each, and a node declaring all three serves them in one
+            process, the low-latency choice — each pair it receives stays in it
+            to the end; operational, monitoring and development serve no stage. Lowercase
             exactly, by comma or plus; any other word ('Sending' and the old
             'receive' too), or a node -Nodes does not name, is REFUSED before
             anything starts. A node the table does not name declares what the
@@ -185,7 +192,7 @@ function Start-XmipTest {
             internet (ADR-0056, amendment 2026-11-24); unnamed, the System Tests' file's.
 
         .PARAMETER Process
-            Each node and far end a local process, as with no switch; rolls' and Core.Demo's. -Proc.
+            Each node and far end a local process, as with no switch. -Proc.
 
         .PARAMETER VirtualMachine
             On the virtual machines Deploy-XmipEnvironment deployed for the cluster here,
@@ -203,65 +210,62 @@ function Start-XmipTest {
             Omit for a megabyte.
 
         .PARAMETER Path
-            System Tests: where the run writes — snapshot, history, activity,
+            Xmip.ReferenceEnvironment: where the roll writes — snapshot, history, activity,
             run record and the roll's own log; defaults to
-            `.local-work/system-test` under the repository. Estate: the
+            `.local-work/system-test` under the repository. Xmip.Core: the
             directory of Pester tests; defaults to test/ under the repository.
 
         .PARAMETER PassThru
             Return the Xmip.TestStatus object for the run started, building.
 
         .PARAMETER Tester
-            Core.Demo's alone: the person who demonstrates, as New-XmipCertificate
+            The Web check's alone: the person who demonstrates, as New-XmipCertificate
             -Operator named them, handed to Start-XmipOperationWeb -Tester.
 
         .PARAMETER ComputerName
-            Core.Estate's and Core.Internal's: runs the suite detached on the Linux
+            Xmip.Core's and Xmip.Internal's: runs the suite detached on the Linux
             or macOS computer .local-work/test-computer/<name>.toml names, never in
             Git (Read-XmipTestComputer), in a copy of what Git holds of this estate.
 
         .EXAMPLE
             # Omitted -Nodes: the Reference Environment's nodes
             # ([nodes.RX1] roles = "receiving", and so on), in the cluster it names.
-            Start-XmipTest -Suite Core.System
+            Start-XmipTest -Suite Xmip.ReferenceEnvironment
 
         .EXAMPLE
-            Start-XmipTest -Suite Core.System -Test HeavyLoad -Stress Harsh -Process
+            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test HeavyLoad -Stress Harsh -Process
 
         .EXAMPLE
-            Start-XmipTest -Suite Core.System -Nodes RX1, TX1 -PassThru |
+            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Filing -Nodes RX1, TX1 -PassThru |
                 Start-XmipOperationWeb
 
         .EXAMPLE
             # The names are the tester's; -NodeRole says what each does.
-            Start-XmipTest -Test RoundTrip -Nodes RX1, PX1, TX1
-                -NodeRole @{ RX1 = 'receiving'; PX1 = 'processing'; TX1 = 'sending' }
+            Start-XmipTest -Test RoundTrip -Nodes RX1, WP1, TX1
+                -NodeRole @{ RX1 = 'receiving'; WP1 = 'work-processing'; TX1 = 'sending' }
 
         .EXAMPLE
-            Start-XmipTest -Test RoundTrip -Nodes RX1, RX2, PX1, TX1
+            Start-XmipTest -Test RoundTrip -Nodes RX1, RX2, WP1, TX1
                 -NodeCapability @{ RX1 = 'online'; TX1 = 'online' } -NodeRole @{ RX1 = 'receiving'
-                    RX2 = 'receiving'; PX1 = 'processing'; TX1 = 'sending' }
+                    RX2 = 'receiving'; WP1 = 'work-processing'; TX1 = 'sending' }
 
         .EXAMPLE
-            Start-XmipTest -Suite Core.Estate -Test Rust.Style, XmipTest
+            Start-XmipTest -Suite Xmip.Core -Test Rust.Style, XmipTest
 
         .EXAMPLE
             Start-XmipTest -Duration 00:15:00 -TimeFactor 9.5e-6 -WhatIf
 
         .EXAMPLE
-            Start-XmipTest -Suite Example.System
-
-        .EXAMPLE
-            Start-XmipTest -Suite Core.Estate -Test Sync-Xmip*
+            Start-XmipTest -Suite Example.Xmip.Research
 
         .EXAMPLE
             Start-XmipTest -Suite * -VirtualMachine
 
         .EXAMPLE
-            Start-XmipTest -Suite Core.Demo -Stress Realistic -Tester alice@example.org
+            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Web -Tester alice@example.org
 
         .EXAMPLE
-            Start-XmipTest -Suite Core.Internal -Test module/foundation/core -ComputerName build1
+            Start-XmipTest -Suite Xmip.Internal -Test module/foundation/core -ComputerName build1
     #>
     [CmdletBinding(SupportsShouldProcess, PositionalBinding = $false,
         DefaultParameterSetName = 'Process')]
@@ -278,7 +282,7 @@ function Start-XmipTest {
             & (Get-Module -Name Xmip | Select-Object -First 1) {
                 Get-XmipTestSuiteChoice -Word $args[0] } $args[2]
         })]
-        [string] $Suite = 'Core.System',
+        [string] $Suite = $script:XmipReferenceEnvironmentSuite,
 
         # The hardest level, because an omitted selector means the most the
         # rig can give and not a cautious default (the owner, 2026-09-19;

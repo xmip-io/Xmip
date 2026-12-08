@@ -8,6 +8,11 @@
   Core.Systems on an environment's machines (ADR-0028, amendment of that date)
 - Amended: 2026-11-28 — no filter names a cluster (ADR-0028, amendment of
   that date)
+- Amended: 2026-12-08 — Xmip's suites are Xmip.ReferenceEnvironment,
+  Xmip.Core and Xmip.Internal, one of each per installation and reserved;
+  the names before are refused, no alias kept (ADR-0028, amendment of that
+  date); a bare name is refused; a provider's own suite is
+  `<Provider>.Xmip.<Purpose>`, read only when signed
 - Related: ADR-0011 (module and repository naming), ADR-0055 (bad input is
   refused at the door), ADR-0028 (the System Tests), ADR-0014 (the operator
   surfaces), ADR-0052 (the operator surfaces share one model), ADR-0031
@@ -22,11 +27,14 @@
 - Concepts: qualified suite name; suite declaration; the whole suite; wildcard on a filter
 
 **A test suite is named `<Provider>.<Name>`, the same rule that names every
-module (ADR-0011): `Core.System` is the name, and it is what the estate
-prints, records and documents. `core` is Xmip itself, so a bare `System`
-is accepted as its shorthand and canonicalized; a third party names itself
-and adds a suite by declaring it rather than by editing Xmip. Naming no test
-runs the whole suite, for every suite and every provider.**
+module (ADR-0011): `Xmip.ReferenceEnvironment` is the name, and it is what
+the estate prints, records and documents. A bare name is refused, saying
+the full name it could have meant. An installation has one Core and one
+Internal suite, Xmip's, `Xmip.Core` and `Xmip.Internal`; the provider of a
+module loaded through the C ABI adds a suite of its own purpose,
+`<Provider>.Xmip.<Purpose>`, by declaring it, signed, rather than by
+editing Xmip. Naming no test runs the whole suite, for every suite and
+every provider.**
 
 ## Context
 
@@ -653,3 +661,75 @@ parameter set as before; `Start-XmipTest -Test RoundTrip` and
 `Stop-XmipTest -Test RoundTrip` are each other's inverse, and a run is
 stopped whole with `-Suite` or `-Id`. Where a command would choose among
 clusters it chooses by the cluster file's path, never a typed name.
+
+## Amendment, 2026-12-08: Xmip.ReferenceEnvironment, Xmip.Core and Xmip.Internal
+
+The owner, 2026-12-08: *The Core.Estate does it all. Core.Demo is not
+needed*; *Why don't we call it Test `Core.<Full Name of CRE>`* (CRE, the
+Reference Environment's short name); *And then Core.Core, Core.Internal*;
+and *If we agree, let's go* (ADR-0028, amendment of this date). Then, of a
+third party's suites: *Xmip.Core does not compete with `<Provider>.Core`,
+there can be only one / installation. Nor does `<Provider>.Internal`
+compete with Xmip.Internal. It is fine, develop, research. AGPL, it has to
+go back to Xmip.Core, Xmip.Internal. `<Provider>.<Xmip>.<Purpose>`, signed
+that is fine.* And of the draft that gave Xmip's own suites the provider
+`Xmip`: *Good, go ahead*.
+
+**Xmip's own suites, one of each per installation and reserved.** Their
+provider is `Xmip`, and they are three, in this order:
+`Xmip.ReferenceEnvironment`, the Reference Environment run in full with
+its checks, the default; `Xmip.Core`, the root's Pester suite under
+`test/`; and `Xmip.Internal`, each module's own tests by
+`-Test <module path>`, started by its name alone. `Core.System`,
+`Core.Systems`, `Core.Estate` and `Core.Demo`, and the names this
+amendment first gave the three, `Core.ReferenceEnvironment`, `Core.Core`
+and `Core.Internal`, are deleted with every use. Pre-GA no alias is kept:
+each is refused as any unknown suite is, naming the suites there are.
+
+**A module built into Xmip is Xmip.** A module linked into Xmip at build
+time is part of Xmip and AGPL-3.0-or-later (ADR-0061 clause 6), so its core
+and internal tests belong to `Xmip.Core` and `Xmip.Internal`. No third
+party has a Core or Internal suite of its own: `Example.Core` and
+`Example.Internal` are refused as any unknown suite is.
+
+**A module loaded through the C ABI belongs to its provider** (ADR-0061
+clause 6), and that provider may declare suites of its own purpose,
+`<Provider>.Xmip.<Purpose>`, read only when signed (ADR-0015). The middle
+word is Xmip's provider, so the name has three words and is never one of
+Xmip's: `Example.Xmip.Research`. It is declared under `test/suite` as
+clause 4 says, its three lines now `provider`, `purpose` and `command`.
+Beside the file is its name with `.p7s` added: a detached Cryptographic
+Message Syntax signature (RFC 5652) over its bytes, by a certificate that
+builds to a root the computer trusts, revocation not asked, offline first.
+The signature's form and its trust are the worker's drafting, for the
+owner to strike.
+
+**Refused, each saying what would be right.**
+
+- **A bare name.** `Core` is refused: *REFUSED. Core is a bare name: a
+  suite is named with its provider, `<Provider>.<Name>`, Xmip's own as
+  `Xmip.<Name>`. Say Xmip.Core.* A bare name no suite ends in is refused
+  naming the suites there are. This **supersedes clauses 22 and 23** and
+  restores clause 2, with the full name the refusal suggests read from the
+  suites there are, a third party's among them.
+- **An unsigned `<Provider>.*` suite.** A declaration with no signature,
+  or edited since it was signed, or signed by a certificate the computer
+  does not trust, is refused saying how to sign it: as its provider, a
+  detached signature over the file in the file's name with `.p7s` added.
+  Its suite is not there.
+- **A third party naming an `Xmip.*` suite.** A declaration whose provider
+  is `Xmip`, or `core`, Xmip's provider in ADR-0011, is refused saying to
+  name the provider who publishes the suite, as `<Provider>.Xmip.<Purpose>`.
+  One whose purpose is `ReferenceEnvironment`, `Core` or `Internal` is
+  refused saying its core and internal tests go back into Xmip's, and to
+  name its own purpose, as `Example.Xmip.Research`.
+
+`-Suite` stays, for a provider's signed `<Provider>.Xmip.<Purpose>`, and
+`-Suite *` runs `Xmip.ReferenceEnvironment`, `Xmip.Core` and the
+providers' suites. A switch is said with the suite it belongs to:
+*-Stress belong to Xmip.ReferenceEnvironment, not Xmip.Core*;
+*-ComputerName belong to Xmip.Core and Xmip.Internal, not
+Xmip.ReferenceEnvironment*. `Stop-XmipTest` and `Get-XmipTestResult` read
+`-Suite` as `Start-XmipTest` does and refuse in its words. This overtakes
+the amendment of 2026-11-23 and the names the clauses above give as
+Xmip's; those clauses stand for the rule they state.

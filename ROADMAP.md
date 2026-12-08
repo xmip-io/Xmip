@@ -17,11 +17,12 @@ order nobody retires entries from stops being an order.
 The owner, 2026-12-03: *we shall finish. But a demo has to work on the 18th
 of December. So let's say the 10th of December. So hold me back.*
 
-- **Demo-ready on 2026-12-10.** The demo runs what the Core.Demo readiness
-  check runs (ADR-0028, amendment 2026-11-10): a roll of the Reference
-  Environment, cluster CRE, as processes; the web operations tool; the
-  Desktop operations app over the same snapshot; and the VS Code extension
-  with its language server. Core.Demo gates every landing from 2026-12-04.
+- **Demo-ready on 2026-12-10.** The demo runs what
+  `Xmip.ReferenceEnvironment` runs (ADR-0028, amendment 2026-12-08): a roll
+  of the Reference Environment, cluster CRE, as processes, every node and
+  Location of it exercised; the web operations tool; the Desktop operations
+  app over the same snapshot; and the VS Code extension with its language
+  server. It gates every landing from 2026-12-04.
 - **Minor changes land now** (the owner, 2026-12-07: *The demo is on
   2026-12-18, not 2026-12-10. We can do minor changes for now.*); a new
   feature or a wide change gets a round after the demo, and is told so in
@@ -44,8 +45,8 @@ of December. So let's say the 10th of December. So hold me back.*
   way: built, held by a problem, or given one.
 - **Speed's held part.** The AES-GCM nonce drawn without a system call for
   each seal, built and held until after 2026-12-18 (330).
-- **The Floating Predictable Designers** (ADR-0064, amendments 2026-12-04
-  to 2026-12-06). First a module taking part by its library on the path,
+- **The Forgiving Floating Predictive Design** (ADR-0064, amendments 2026-12-04
+  to 2026-12-08). First a module taking part by its library on the path,
   and the language server caching the modules and asking them (217, 48;
   ADR-0025, amendment 2026-12-06); then the canvas of `cluster.xmip` the
   developer draws and drills into, its form asked of the owner first.
@@ -54,6 +55,18 @@ of December. So let's say the 10th of December. So hold me back.*
   setup packages with an SBOM (42, 280), and BizTalk migration (238). A
   release set of about 20 transports, each complete with its security,
   was recommended the same day and waits for the owner.
+- **An Instance's path** (445; the owner, 2026-12-08). Every surface shows
+  the hops an Instance's Messages took, node to node, in place of its count
+  of turns; about 15 hours.
+- **Whom to ask** (446; the owner, 2026-12-08). Every Receive Location,
+  Send Port and Party may name a Contact, a person or a group, from the
+  directory or by name and address; about a day.
+- **Secrets by Party** (447; the owner, 2026-12-08). A Location names its
+  Party, never a secret; the Party's identities name what Xmip presents;
+  about a day.
+- **The System Tests' authority bound to its names** (448; the owner,
+  2026-12-08). It signs only for loopback and a roll's own names, so a
+  tester who trusts it trusts nothing else; a few hours.
 
 ## 3. To GA: what a BizTalk or MuleSoft user needs
 
@@ -225,6 +238,13 @@ from BizTalk.
 - **432.** A reading names its artifact by stage word, not by kind and name
 - **433.** An operator's role is granted by name alone, never by a directory
   group
+- **444.** Where no directory is present, no TOML directory file signs the
+  current user in; asked of the owner 2026-12-08: before the demo or after
+- **445.** An Instance shows how many turns it took, never the path its
+  Messages took
+- **446.** No Receive Location, Send Port or Party names whom to ask
+- **447.** A Location names its own secret instead of its Party
+- **448.** The System Tests' authority may sign for any name, and a tester trusts it
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
@@ -348,14 +368,15 @@ previous roll's verdicts as current; 413, a roll never sees its cluster's
 process end; 414, headroom counts the run's own nodes as others' load; 415,
 the System Tests' budgets pass a regression and fail a busy machine; 416, a
 gate that does not see what it guards; 418, nodes of the Topology's
-executing lane can stand on one another. By the workers the same day: 419,
+combined lane can stand on one another. By the workers the same day: 419,
 every audited command builds the operator module and the runtime library on
 a fresh clone; 420, from Git Bash, `Start-XmipTest -ComputerName` runs Git
 Bash's own tar and ssh; 421, `Get-XmipTestStatus -ComputerName` exits with
 code 7 and says nothing in a host that is not interactive. By the Mac's
 round: 441, `Install-XmipPrerequisite` on Ubuntu 24.04 installs a git below
 the floor; 442, RoundTrip's rounds over one in-process bus take each other's
-frames.
+frames. By the suite fold of 2026-12-08: 449, the Desktop check cannot
+follow a roll on another computer.
 
 ## 5. Vision
 
@@ -509,7 +530,7 @@ The cluster designer there is today, in VS Code (ADR-0064;
 [its README](module/core/operation/gui/vscode/README.md#the-cluster-designer)),
 is a form for each artifact kind over the cluster's one file; nothing draws
 the cluster yet. ADR-0064's amendment of 2026-12-06 decides the first
-drawing, the Floating Predictable Designers' canvas of `cluster.xmip`, which
+drawing, the Forgiving Floating Predictive Design's canvas of `cluster.xmip`, which
 the developer draws and drills into whether a node exists or not, and
 section 2 takes it after the demo; this vision is what that canvas grows
 into. A node's Node capabilities are words today. Whoever runs a node names in

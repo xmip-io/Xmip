@@ -7,14 +7,13 @@
 
 .DESCRIPTION
     One answer to "does this cluster roll or build", for every command that
-    asks: Start-XmipSystemTestRoll refusing a second roll of one cluster,
-    the demo readiness check refusing a cluster already taken and stopping
-    the roll it started, and Wait-XmipSnapshot deciding whether a snapshot is
+    asks: Start-XmipSystemTestRoll refusing a second roll of one cluster, and
+    Wait-XmipSnapshot deciding whether a snapshot is
     still coming. Read from the run records, never from Get-XmipTestStatus,
-    whose rows include runs that have ended — a demo run's verdict, a build
+    whose rows include runs that have ended — a check run's verdict, a build
     that FAILED — and which loads the operator module to list them. Apart
-    from Start-XmipSystemTestRoll.ps1 since 2026-11-10, when the demo
-    readiness check asked the same question a second way (ADR-0028,
+    from Start-XmipSystemTestRoll.ps1 since 2026-11-10, when the checks
+    over a roll asked the same question a second way (ADR-0028,
     amendment 2026-11-10).
 
     Style: doc/governance/powershell-style.md
@@ -70,8 +69,8 @@ function Get-XmipClusterTaken {
 
         .DESCRIPTION
             The file names the cluster, so a cluster rolls once on a computer
-            (ADR-0028, amendment 2026-11-28): the one answer a second roll and
-            the demo readiness check are refused by.
+            (ADR-0028, amendment 2026-11-28): the one answer a second roll is
+            refused by.
 
         .PARAMETER Path
             The System Tests' area the records are in.

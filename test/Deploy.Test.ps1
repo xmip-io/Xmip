@@ -492,7 +492,7 @@ Describe 'Every site becomes a build, or is refused where its target says' {
         [string] $path = Join-Path $TestDrive 'unbuilt.xmip'
         Set-Content -LiteralPath $path -Value @(
             'target = "server"'
-            'roles = ["executing"]'
+            'roles = ["receiving", "work-processing", "sending"]'
             'technologies = ["xmip-core-transport-file", "xmip-core-transport-telescope"]'
         )
 
@@ -507,7 +507,7 @@ Describe 'Every site becomes a build, or is refused where its target says' {
 # build links no module for. The System Tests start their Storage nodes as the
 # deploy's site builds xmip-service, and the Reference Environment's Parties
 # are known by mutual TLS: the site linked none, every Storage node refused
-# its slice, and Core.Demo's roll failed (found 2026-12-04).
+# its slice, and the roll of the checks failed (found 2026-12-04).
 Describe 'The deploy''s site links what the Reference Environment''s Parties are known by' {
     It 'links every mechanism a Party of the Reference Environment is identified under' {
         [string] $site = InModuleScope Xmip { $script:XmipDeploySite }

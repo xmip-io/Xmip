@@ -261,8 +261,8 @@ its log.
 order** (`observe::topology::relate`; ADR-0052 and ADR-0056, amendments
 2026-11-13, the owner: *Related by its role in the cluster, not by name*).
 Work is handed from stage to stage: a node serving a stage *hands work to*
-each node serving the next — receiving to processing, processing to
-sending — through Xmip Storage, written into the first Storage node
+each node serving the next — receiving to work-processing, work-processing
+to sending — through Xmip Storage, written into the first Storage node
 `[storage] nodes` lists, the configured primary, which *copies to* each
 later-listed one; a node declaring operational or monitoring *operates*,
 *monitors*, or *operates and monitors* every other. No configured line runs
@@ -271,8 +271,9 @@ each node (ADR-0052, amendment 2026-12-05). The configured lines never
 move with a promotion: after one, a hand-over's words still name the first
 listed, which is the truth of the configuration. The map stands the nodes
 by the same roles and order, never by traffic, as the Reference
-Environment map draws them: the receiving, processing and sending nodes
-across the path, Xmip Storage beneath it (`observe::topology::layout`).
+Environment map draws them: the receiving, work-processing and sending
+nodes across the path, a node serving more than one stage in the combined
+lane below it, Xmip Storage beneath (`observe::topology::layout`).
 
 **What is behind the Storage nodes is decided per site** (the owner, later on
 2026-10-01: *The storage node may or may not carry the SQL storage, it is an
@@ -794,13 +795,13 @@ own, `[tuning] large_threads` carries and Send places of
 `large_chunks_per_thread` chunks each, so a large Message never waits
 ahead of a small one; the lane is the Location's or Port's, decided as
 the node starts, never a Message's by its size. **No latency switch**:
-latency stays the Executing role's, so a node doing all three on one
-computer takes large Messages in their own lane.
+latency stays the three stage roles' declared together, so a node doing all
+three on one computer takes large Messages in their own lane.
 
-**Executing keeps the hops in one process.** A node declaring the executing
-role runs receiving, processing and sending in one Host Service for low
-latency (ADR-0056 and ADR-0018 clause 10a, amendments 2026-10-01); the steps
-still hand on through the Ledger.
+**Three stage roles together keep the hops in one process.** A node
+declaring receiving, work-processing and sending runs the three in one Host
+Service for low latency (ADR-0018 clause 10a; ADR-0056, amendments
+2026-10-01 and 2026-12-08); the steps still hand on through the Ledger.
 
 **Platforms.** The code and its tests are as operating-system agnostic as
 they can be (the owner: *it has to be as OS agnostic as it can*). Test runs
@@ -2861,7 +2862,7 @@ Definition + Module Instance + Validated Contracts + Runtime Context
 ```
 
 An Instance is active, not a passive record. It is responsible for starting,
-executing its capability, ending successfully or unsuccessfully, and reporting
+running its capability, ending successfully or unsuccessfully, and reporting
 its due audit — at start including why it started, during execution when
 something meaningful happens, and at completion with the outcome.
 
@@ -3099,14 +3100,14 @@ Locations' sequences went through at two to four a minute.
 its library is found from its configuration** (ADR-0056, amendment
 2026-11-13). An Application's Work Process requires the process stage
 served, and an environment that writes no bindings by hand binds it on
-every node present whose roles serve that stage — processing or
-executing — as `[[applications.work_processes]]`, its name and its node
+every node present whose roles serve that stage — work-processing,
+alone or with the other two — as `[[applications.work_processes]]`, its name and its node
 (`configure::placed`, `xcluster::every`); work no node present satisfies
 is refused, naming the requirement, every node considered and the work.
 Every such node runs it, its turns shared as above. A node starts each
 Work Process bound to it as its own `[[work_processes]]` are, its flow its
 design's `module` and `unit` (`configure::bind`, the execution tree), so a
-node running one declares processing. A module holding only Work Process
+node running one declares work-processing. A module holding only Work Process
 units is opened where a Work Process the node starts names it and nowhere
 else, and a module's `library_path` is read against the folder of the
 node's configuration, as every other path it names is

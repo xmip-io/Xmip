@@ -55,7 +55,7 @@ function Start-XmipTestNode {
             Return one Xmip.TestNode object per node started.
 
         .EXAMPLE
-            Start-XmipTestNode -Nodes RX1, PX1, TX1 -NodeCapability @{ RX1 = 'online' }
+            Start-XmipTestNode -Nodes RX1, WP1, TX1 -NodeCapability @{ RX1 = 'online' }
 
             The names are the tester's and mean nothing to Xmip: a node
             started here declares no stage, whatever it is called.

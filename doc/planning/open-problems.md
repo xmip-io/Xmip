@@ -465,7 +465,7 @@ escaping and nothing else.
 | q | Where a node sits in a scope | `ScopeTree.Node` takes segment 0, so the Monitor's rows name the cluster as a record's node, and the prompt's `SegmentRender.At` reads the literal `node` segment itself: the scope's shape known in two surfaces (found 2026-09-25) | **Resolved 2026-09-25:** `observe::Scope::node` and `Scope::stage` are the one reading — the node the segment after the `node` marker beneath the cluster, never the cluster, the stage the first stage word beneath it — forwarded as `xmip_scope_node_v1` (`xmip_operate.h` section 7) and bound once in `RuntimeRules.Node`; `ScopeTree.Node`, `ScopeTree.Stage`, `ScopeIndex` and the prompt's `SegmentRender.At` call it, and a Monitor row names the node, not the cluster (ADR-0027, ADR-0052, amendments 2026-09-25) |
 | r | Headers into the Message Context | `<protocol>.header.<name>` is one name (`context::property::header`, case folded per protocol), but `transport::Arrived` carries only an origin and bytes, so no header reaches a Message | **Resolved 2026-10-08:** a transport hands the headers it received with `transport::Arrived` (`transport::Headers`, under the protocol's word) and writes into no context; the runtime writes each into the Message Context once, at arrival, as `<protocol>.header.<name>` through `context::property::header`, case folded where the protocol folds it (`arrival::identity_context`; ADR-0046, amendment 2026-09-25, later) |
 | s | Tests that fail under load | google-pub-sub's brim (10 MiB in a debug build against a 2 s loopback timeout), the System Tests' `cluster::a_silent_node_is_restarted_and_the_restart_is_a_yellow` and `low_latency::spikes_push_a_pair_over_its_budget` fail when the machine is busy and pass alone; they stopped two landings on 2026-09-25 | a test judges what it tests, not the machine's speed: a deadline scaled to the payload or measured from the work itself, never a wall-clock guess |
-| t | Slow where it should not be | Xmip's own, the Rust: a brutal node's first round far past 10 s (the millisecond rule, CONTRIBUTING). The estate's tooling: the estate suite takes 11 minutes idle, `EstateMap.Test.ps1` 104 s idle and 1,170 s under load, `Dependency.Test.ps1` 104 s, `Start-XmipTest` 2.5 to 4.8 s to return, importing the module seconds (PSToml); `transport::socket::accept_tcp` with a timeout sleeps 2 ms between polls, adding up to 2 ms to every bounded accept (found 2026-09-26) | the Rust measured and fixed to the millisecond rule; the tooling made quick enough that a developer does not wait on it — the owner, 2026-09-26: *CLI, PowerShell and Web operation tools are built on .NET for the tooling and ease of development* |
+| t | Slow where it should not be | Xmip's own, the Rust: a brutal node's first round far past 10 s (the millisecond rule, CONTRIBUTING). The estate's tooling: Xmip.Core takes 11 minutes idle, `EstateMap.Test.ps1` 104 s idle and 1,170 s under load, `Dependency.Test.ps1` 104 s, `Start-XmipTest` 2.5 to 4.8 s to return, importing the module seconds (PSToml); `transport::socket::accept_tcp` with a timeout sleeps 2 ms between polls, adding up to 2 ms to every bounded accept (found 2026-09-26) | the Rust measured and fixed to the millisecond rule; the tooling made quick enough that a developer does not wait on it — the owner, 2026-09-26: *CLI, PowerShell and Web operation tools are built on .NET for the tooling and ease of development* |
 | u | Xmip's tools not using Xmip | the .NET surfaces use the platform's TLS (problem 29 step 6); the .NET side reads TOML with Tomlyn and the PowerShell module with PSToml, where `configure` and `codec` are Xmip's; the web host serves HTTP with Kestrel where `net::http` and `net::http2` are Xmip's | the owner, 2026-09-26: *Xmip shall use its own tool chain, dogfooding as much as possible* (CONTRIBUTING) — each moved onto Xmip's own implementation through the runtime's library, or its reason recorded. **TOML resolved 2026-11-17:** every TOML read or write .NET makes crosses `xmip_operate.h` section 27 to `configure::document`, the runtime's one reader, and Tomlyn is deleted (`TomlDocument`, `TomlConfigurationSource`; ADR-0052 and ADR-0031, amendments 2026-11-17); the estate's PowerShell reads and writes a configuration Xmip runs — a cluster's `cluster.xmip`, a node's document — the same way over the operator module (`Read-XmipConfiguration`). **PSToml stays, by decision** (the placement plan of 2026-11-13): for the estate's own files alone — its manifests (`architecture.toml`, `allocation.toml`, `prerequisite.toml`), its run and build records, its profiles, sites and deployment environments, through `Read-XmipToml` — since the tool that builds the runtime reads them and cannot need the runtime to. TLS and Kestrel remain open. |
 | v | Observation lags, or never arrives | what a node observes reaches the surfaces as a TOML publication written once per round, re-read and re-parsed; and in the runtime itself `start_published` (`runtime/src/start.rs`) publishes once, at start, while Receive, Work Process and Send never call `record_count` (outside tests it is called only in `ffi/operate.rs`'s fixtures) — so nothing a node does after it starts reaches an operator, a surface or an exporter (found 2026-09-26 building OTLP and Prometheus) | the owner, 2026-09-26: *everything — stream, message, receive, process, send, observe, event — has to be near, very near real time* (CONTRIBUTING) — every Receive, Work Process and Send outcome records its figure as it happens, the runtime publishes on change to the surfaces' change feed and to observe's exporters (`offer(Arc<Snapshot>)`, measured at a lock and a handle), and a file written per round becomes a record, not the channel |
 | w | A host and its port | split by hand in seven places beside `net::authority`, which reads an IPv6 literal in its brackets: `configure/src/cluster.rs`, lines 170 to 172, keeps the brackets on the host it compares with a node's name; `configure/src/storage.rs`, lines 155 to 166, refuses an IPv6 address out of brackets, and `configure/src/placed.rs`, lines 319 to 327, brackets one; `cluster/src/sync/upstream.rs`, lines 99 to 103, `persist/.src/storage/client/node.rs`, lines 50 to 58, `persist/.src/storage/standby/finding.rs`, lines 309 to 313, and `runtime/src/plane/line.rs`, lines 269 to 277, trim brackets they never check are closed (found 2026-12-06, the estate code review) | `net::authority::parse` and `host_of`, called by every one |
@@ -918,10 +918,10 @@ passing at `RUST_TEST_THREADS=4` across six runs (ADR-0033, amendment
 2026-10-20); and every one-machine example site declares `storage`
 (ADR-0056 and ADR-0015, the amendments of 2026-10-20). Proved in the
 assembled service by `.src/test/measured/carried.rs`: one node, roles
-executing and storage, a file Receive Location accepting by circumstance,
-the Loopback Application's Subscription, a file Send Port; ten files
-dropped one after another each arrive whole in the send directory under
-their names, counted in the node's audit.
+receiving, work-processing, sending and storage, a file Receive Location
+accepting by circumstance, the Loopback Application's Subscription, a file
+Send Port; ten files dropped one after another each arrive whole in the
+send directory under their names, counted in the node's audit.
 
 **Measured against the millisecond rule.** From the node's claim of a
 dropped file to the file whole in the send directory — read, the three
@@ -1709,11 +1709,11 @@ ADR-0018, second amendment 2026-11-12).
 
 - **The claim, 0.37 to 0.58 ms**, the readable round trip, where it was
   3.4 to 5.8 ms with its sync on the path; like for like, one Send Port sent
-  by the executing node, a delivery from another node is 1.2 ms behind one
-  the node received itself, where it was 3.9 ms (ADR-0028, third amendment
-  2026-11-12, the record roll of 18:54). What is left of the 1.2 ms is the
-  send of a Stream another node received, 1.36 ms longer than one handed in
-  memory, its chunks read over the wire, below. **A technology that cannot hold its last
+  by the node serving all three stages, a delivery from another node is
+  1.2 ms behind one the node received itself, where it was 3.9 ms
+  (ADR-0028, third amendment 2026-11-12, the record roll of 18:54). What is
+  left of the 1.2 ms is the send of a Stream another node received, 1.36 ms
+  longer than one handed in memory, its chunks read over the wire, below. **A technology that cannot hold its last
   step waits for the claim's sync before its first byte**, the read and the
   sequences overlapping it only: on machines of their own the System Tests'
   Send Ports are SFTP, which holds next, then FTP and FTPS, then the SQL
@@ -2656,7 +2656,7 @@ is ready after two.
 the estate's own; no user runs it.
 
 Found 2026-11-21, once the roll could be started on Linux at all (problem 88):
-`Start-XmipTest -Suite Core.System` built, started the roll,
+`Start-XmipTest -Suite Xmip.ReferenceEnvironment` built, started the roll,
 and the roll ended within its first second, its standard output and error
 empty and its run record unchanged. Not looked into.
 
@@ -2685,13 +2685,13 @@ unmeasured on a real cluster.
 
 Found 2026-11-22 on the Hyper-V environment's real cluster. The System Tests'
 Parties dropped files for five and a half hours while Windows Firewall kept
-EX1 from them (problem 91). Once let through, every direct route drained its
+WP1 from them (problem 91). Once let through, every direct route drained its
 backlog of about 5,000 at about four a second, and the sales orders bound
 for the Work Process "Order approval", 10,777 in its queue, went through at
 two to four a minute, in bursts about 45 s apart: some 50 hours to drain.
-Restarting EX1 changed nothing.
+Restarting WP1 changed nothing.
 
-Read from Xmip Storage as EX1 reads it, every entry was due, unclaimed and
+Read from Xmip Storage as WP1 reads it, every entry was due, unclaimed and
 not failed, its Journey, Message and identity facts readable, no Instance
 written. The first entry of each Receive Location heads its end-to-end
 sequence (the owner, 2026-10-22: *one stream, message, journey at a time*);
@@ -2951,16 +2951,6 @@ expected value at line 1 column 1*, and none of what the resource itself
 wrote, so the cause was not in the log and was found only by running the
 resource again with its errors captured.
 
-## 117. A Systems Tests result is labeled Core.System
-
-**At GA:** after GA. A label in the estate's own test results; no user runs the
-Systems Tests.
-
-Found 2026-11-23 with the split of the System Tests and the Systems Tests
-(ADR-0028, amendment 2026-11-23): `Get-XmipTestResult` labels every result
-of a snapshot `Core.System`, a Systems Tests run's too, since the snapshot
-does not say which suite rolled it.
-
 ## 119. Every mutual-TLS connection to a Storage node is a full handshake
 
 **At GA:** after GA. A node reconnecting at failover spends a few milliseconds
@@ -3076,7 +3066,7 @@ concern, two homes.
 **At GA:** after GA. The internal tests and a landing on one computer share a
 log folder; development tooling only.
 
-Found 2026-11-23 the same day: `Core.Internal` and a landing on the same
+Found 2026-11-23 the same day: `Xmip.Internal` and a landing on the same
 computer both write their part logs and the runtime copy under
 `.local-work/landing`, so running both at once overwrites the landing's.
 
@@ -3129,7 +3119,7 @@ computer; users install built packages.
 
 Found 2026-11-24 running the internal tests on Linux: `Xmip.Operations`
 targets Windows and phones through MAUI, and its build there stops at
-NETSDK1147, the `maui-tizen` workload not installed, so `Core.Internal`
+NETSDK1147, the `maui-tizen` workload not installed, so `Xmip.Internal`
 of `module/core/operation/gui` cannot pass on a Linux computer and the
 module's other projects go unverified there.
 
@@ -3353,17 +3343,6 @@ promoted until ready*, and a persist Storage succession test failed once;
 each passed alone, the first 3 of 3 in 0.35 to 0.43 s. Needed: what each
 waits on found, and the wait bounded by the event, never by more time
 (the millisecond rule), so a loaded machine changes nothing.
-## 185. Core.System and Core.Systems run the same roll
-
-**At GA:** after GA. The two System Tests suites are the estate's own rig; no
-moving user runs a roll.
-
-Found 2026-11-25 building the switch: the owner, *System Tests tests the
-internals, Systems Tests tests how nodes interacts*, and both suites stay,
-each taking `-Process`, `-VirtualMachine` or `-Container`; but nothing yet
-differs in what the roll runs, only the suite's name in records and status.
-Needed: the Systems Tests' own tests of how the nodes interact, and the
-System Tests' of the internals, each the suite's alone.
 
 ## 186. A far end's SFTP port and `--slice --bind` to one far end are reached by no run
 
@@ -3653,15 +3632,15 @@ answer already is; and a device's class a setting.
 estate's rig, which users never run.
 
 Found 2026-11-27 starting one node of every role on a macOS 15 test
-computer: `Start-XmipTest -Suite Core.System` with `-Cluster`, `-Nodes` and
-`-ComputerName xmip-mac01` is REFUSED before anything is sent, *-ComputerName
-belong to Core.Estate and Core.Internal, not Core.System*, as
-`Get-XmipSuiteSwitchRefusal`'s table gives it to the `pester` and `internal`
-kinds alone (and its sentence says belong for belongs). So the node was
-started by hand: the estate sent by a Core.Estate run, then, over ssh,
-`pwsh` in the copy, the module imported and `Start-XmipTest -Suite
-Core.System` run there, with the environment the copy's runs are given and
-outside the copy's lock, which the next send does not wait on. Needed: the
+computer: `Start-XmipTest -Suite Xmip.ReferenceEnvironment` with `-Cluster`,
+`-Nodes` and `-ComputerName xmip-mac01` is REFUSED before anything is sent,
+*-ComputerName belong to Xmip.Core and Xmip.Internal, not
+Xmip.ReferenceEnvironment*, as `Get-XmipSuiteSwitchRefusal`'s table gives it
+to the `pester` and `internal` kinds alone (and its sentence says belong for
+belongs). So the node was started by hand: the estate sent by a Xmip.Core
+run, then, over ssh, `pwsh` in the copy, the module imported and
+`Start-XmipTest -Suite Xmip.ReferenceEnvironment` run there, with the
+environment the copy's runs are given and outside the copy's lock, which the next send does not wait on. Needed: the
 rolls taking `-ComputerName` as the internal tests do, sent, started,
 observed and stopped by `Get-XmipTestStatus`, `Get-XmipTestResult` and
 `Stop-XmipTest -ComputerName`.
@@ -3673,14 +3652,16 @@ testers time, never a user's Messages.
 
 Found 2026-11-27 starting the System Tests with one node of every role on a
 macOS 15 test computer: one node in `-Nodes`, its `-NodeRole`
-'operational,monitoring,executing,development,storage', and no
+'operational,monitoring,receiving,work-processing,sending,development,storage',
+and no
 `-NodeCapability`, passed every check `Start-XmipTest` makes, built for 22
 minutes, and the roll ended before its first snapshot: *REFUSED: no node
 satisfies work requiring serving Receive, firewall-party-e; considered* the
-one node, *(operational,monitoring,executing,development,storage; declares
-none)*, and
-the same for firewall-party-d, erp-direct and order-approval-module, the
-Node capabilities the Reference Environment's work is placed by. A node's
+one node,
+*(operational,monitoring,receiving,work-processing,sending,development,storage;
+declares none)*, and the same for firewall-party-d, erp-direct and
+order-approval-module, the Node capabilities the Reference Environment's
+work is placed by. A node's
 roles are refused before anything starts (`Get-XmipNodeRoleRefusal`,
 ADR-0055); the placement of the cluster's work on its nodes' capabilities
 is refused by the roll, after the build. Neither
@@ -4091,8 +4072,10 @@ cluster's short name and its tooltip are shown (ADR-0028, amendment
   the audit filters, the sort heads and the pager
   (`Components/SortHead.razor`), and every status bar fact but the role and
   the cluster. Medium.
-- **WCAG 2.2 AA** (item 1): in the light theme `--muted`, `--brand-deep` (every
-  link), the mood words and the hover text stand below 4.5:1, and several
+- **WCAG 2.2 AA** (item 1): in the light theme `--muted`, the mood words and
+  the hover text stand below 4.5:1 (the accent's deep cut, every link, reads
+  at 4.5:1 or more in each color and theme since 2026-12-08,
+  `AccentStylesheetTest`), and several
   focus borders below 3:1 (`wwwroot/xmip.css`); the Topology is an `svg`
   of `role="img"`, so its links and lines never reach a screen reader
   (`Components/TopologyGraph.razor`); no skip link, no `<main>` and no
@@ -4105,7 +4088,7 @@ cluster's short name and its tooltip are shown (ADR-0028, amendment
   (`Xmip.Gui.Web/Components/Layout/MainLayout.razor`). Medium.
 - **The theme** (item 2): no high contrast, the system's,
   light and dark alone (`Surface/Theme.cs`), the mood dots vanishing in a
-  contrast theme; the web's reconnecting panel wears the brand green.
+  contrast theme; the web's reconnecting panel wears the accent.
   Medium.
 - **200 % zoom** (item 3): the audit, Subscription, Event subscription and
   Dead Message Queue rows are fixed grids of 50 to 72 rem with no narrow
@@ -4131,9 +4114,10 @@ cluster's short name and its tooltip are shown (ADR-0028, amendment
 - **Shortcuts** (item 9): none beyond Escape in Settings and Enter on a
   topology line. Medium.
 - **The last view, resources, dates** (items 10 and 11): the bare address
-  opens the first view, never the last, and Pause movement is not kept
-  (`Pages/Start.razor`, `Surface/IPreferenceStore.cs`; ADR-0052, amendment
-  2026-11-28), small; every word is a literal in the Razor or the C#, with
+  opens the first view, never the last (`Pages/Start.razor`,
+  `Surface/IPreferenceStore.cs`; ADR-0052, amendment 2026-11-28; the
+  Topology's movement is a choice kept in Settings since 2026-12-08), small;
+  every word is a literal in the Razor or the C#, with
   no resources, large; dates follow four rules, the invariant UTC form,
   the machine's culture and zone (`Surface/PersonTime.cs`), Audit's own
   and the Authority's, and some counts are raw where the rest are the
@@ -4240,12 +4224,12 @@ Found 2026-11-28 when the Reference Environment became the test cluster
 `no_line_runs_through_a_node_it_does_not_join`, which the nine nodes of the
 old test cluster's file passed, fails on its eleven. Since the map is laid
 out as the Reference Environment map (ADR-0052, amendment 2026-12-05) —
-three receiving and three sending nodes a column, the processing node on
+three receiving and three sending nodes a column, the work-processing node on
 the path between them, Xmip Storage at the bottom — the operation node,
 standing where the search finds its lines clearest
 (`topology::layout::grid::search`), runs its lines to the second and the
 third receiving node past the first and the second, at 0.049 and 0.033,
-and its line to the standby past the processing node, at 0.037, against
+and its line to the standby past the work-processing node, at 0.037, against
 the clearance of 0.05: three lines, where the earlier layout ran two past a
 node, each at 0.044. The test is ignored naming this problem. Needed: a
 layout that runs every line of a cluster of that shape clear — the
@@ -4280,7 +4264,7 @@ surfaces in the owner's tree rebuilt the language server, the extension,
 Desktop, Android and the .NET GUI, but not `xmip_core_operate`, whose
 library the PowerShell module loads (`Import-XmipOperatorModule` copies
 `target/debug/xmip_core_operate.dll` under `.local-work/operator`). The one
-there was from 2026-11-25, so `Start-XmipTest -Suite Core.System` failed:
+there was from 2026-11-25, so `Start-XmipTest -Suite Xmip.ReferenceEnvironment` failed:
 the library *does not export xmip_cluster_said_v1*. Needed: the library
 PowerShell loads built by every landing with the surfaces, or the module
 refusing a library older than its source in words, naming the command that
@@ -4373,9 +4357,10 @@ Port's:
   destination that takes large Messages, a Send Port with the switch, a
   Send Port Group whose every Port has it; otherwise it is a Dead Message
   saying why, never a send that fails halfway.
-- **No latency switch**: latency stays the Executing role (ADR-0018 clause
-  10a, amendment 2026-10-01), so a node doing all three on one computer
-  still takes large Messages; the LowLatency System Test runs with large
+- **No latency switch**: latency stays the three stage roles declared together
+  (ADR-0018 clause 10a, amendment 2026-10-01; ADR-0056, amendment
+  2026-12-08), so a node doing all three on one computer still takes large
+  Messages; the LowLatency System Test runs with large
   traffic beside it and holds its budget.
 - **Every surface, with a tooltip**: the Cluster TOML's schema and the
   language server, the C ABI, the CLI, PowerShell, Desktop, Mobile and the
@@ -4490,7 +4475,7 @@ bytes.
 test tooling, which no user meets.
 
 Found 2026-12-02 verifying 172 on pluto: `Start-XmipTest -Suite
-Core.Internal -ComputerName pluto`, from a clone that had built nothing,
+Xmip.Internal -ComputerName pluto`, from a clone that had built nothing,
 ran `cargo build --lib` of `xmip-core-operate` here, the library the
 PowerShell module loads (open problem 253), for 5 min 39 s at normal
 priority, before it sent the difference to pluto, which builds everything
@@ -4659,7 +4644,7 @@ manual; until then each term an operator meets is added to the list above.
 **At GA:** after GA. Whether a test computer compiles the VS Code extension is
 the estate's landing check, unseen by a user installing the built extension.
 
-Found 2026-12-03 verifying problem 256's surfaces: Core.Internal of
+Found 2026-12-03 verifying problem 256's surfaces: Xmip.Internal of
 `module/core/operation/gui/vscode` on pluto said *SKIPPED: extension not
 compiled: TypeScript's native compiler is absent* and passed the module, so
 no run there had ever compiled the extension's shell or webview; a change to
@@ -4675,7 +4660,7 @@ checked failing its run rather than passing it.
 **At GA:** after GA. Which modules a quick landing checks is the estate's
 landing tool, and the daily full landing still builds every dependent.
 
-Found 2026-12-03 by the first full Core.Internal after e03837fe: 1269b455
+Found 2026-12-03 by the first full Xmip.Internal after e03837fe: 1269b455
 made the HTTP technologies take a request's body as `endpoint::Body`, read
 a piece at a time, and checked the modules it changed;
 `archive/azure-blob`, whose tests put bytes through the Azure Blob
@@ -5254,10 +5239,10 @@ meets; it cost a run's result on 2026-12-03 and will again.
 
 Found 2026-12-03: a worker imported the PowerShell module from its clone
 (`Import-Module <clone>\Xmip\Xmip.psd1`) and started `Start-XmipTest -Suite
-Core.Internal -ComputerName pluto` from another folder. The estate it sent
+Xmip.Internal -ComputerName pluto` from another folder. The estate it sent
 and tested was the one the current folder lay in, the owner's tree, not the
 clone the module came from; the run took over that tree's copy on pluto,
-and the log of the full `Core.Internal` run started there at 21:51 was gone
+and the log of the full `Xmip.Internal` run started there at 21:51 was gone
 afterwards, its result lost. Importing the module with
 `XMIP_AUDIT_DIRECTORY` set also builds `Xmip.PowerShell` with dotnet on the
 computer it is imported on, which a machine kept free of builds cannot have.
@@ -5905,7 +5890,7 @@ Size: large.
 fails after ten seconds where it takes milliseconds, and until its cause is
 known it counts as Xmip's.
 
-Found 2026-12-05 in a Core.Internal gate run on a Linux test computer
+Found 2026-12-05 in a Xmip.Internal gate run on a Linux test computer
 (persist, runtime and system-test, every feature built): `system-test`'s
 `login::mysql_family::a_full_login_under_tls_sends_the_password_inside_it`
 failed when the far end's read of the TLS handshake waited its full ten
@@ -6246,9 +6231,10 @@ upstream takes it.
 
 ## 337. A hand-over between several nodes on both its ends carries no measured traffic
 
-**At GA:** after GA. The Topology of a cluster with more than one processing
-node shows its hand-overs still while Messages pass; the words on each line
-say what was measured, and nothing is routed, stored or sent differently.
+**At GA:** after GA. The Topology of a cluster with more than one
+work-processing node shows its hand-overs still while Messages pass; the
+words on each line say what was measured, and nothing is routed, stored or
+sent differently.
 
 Found 2026-12-05 laying the Topology out as the Reference Environment map
 (ADR-0052, amendment 2026-12-05). A Storage node measures what each node
@@ -6257,9 +6243,9 @@ wrote into it and took on from it, not which node took what another wrote
 measurement on a hand-over only where the hand-over is the one taken on at
 its receiving end, or else the one handed on from its sending end. In the
 Reference Environment every hand-over is: each receiving node hands to the
-one processing node, which hands to each sending node. With *More EX as the
-load needs*, as the map draws them, each receiving node hands to two
-processing nodes, each of which is handed work by three, and those lines
+one work-processing node, which hands to each sending node. With *More WP as
+the load needs*, as the map draws them, each receiving node hands to two
+work-processing nodes, each of which is handed work by three, and those lines
 say the measurements in their words but carry no volume, so no pulse rides
 them. Needed: the Storage node to count what it hands on by the node that
 wrote it, so each hand-over between two nodes is measured as a pair, and
@@ -8469,7 +8455,7 @@ owner's ruling that authorship stays, recorded beside the rule.
 
 Size: small, an hour once decided.
 
-## 418. Nodes of the Topology's executing lane can stand on one another
+## 418. Nodes of the Topology's combined lane can stand on one another
 
 **At GA:** after GA. A cluster with three or more nodes that each serve
 several stages can draw them on one spot in the Topology; nothing runs
@@ -8478,7 +8464,7 @@ beside it.
 
 Found 2026-12-06 by the estate code review, and still so in the Topology
 laid out as the Reference Environment map: a node declaring more than one
-stage role stands in the executing lane at the mean of its stages'
+stage role stands in the combined lane at the mean of its stages'
 columns (`module/core/operation/observe/.src/topology/layout/grid.rs`,
 `by_roles`, lines 155 to 178), and every such node is of one group,
 spread about its own mean by its place in the group (lines 61 to 77;
@@ -8487,7 +8473,7 @@ three nodes in name order, one serving process and send (0.65), one all
 three stages (0.5) and one receive and process (0.35), are moved by
 -0.15, 0 and +0.15, and all three stand at 0.5. Seven or more push the
 first past the map's left edge, where `spread` promises its row never
-leaves the unit square. Needed: the executing lane ordered by its nodes'
+leaves the unit square. Needed: the combined lane ordered by its nodes'
 means before it is spread, and the spread held to the map.
 
 Size: small, an hour or two.
@@ -8606,6 +8592,146 @@ of the same day, 424 rounds, said the same over the same technologies
 (problem 273). Needed: each round on a medium of its own, or the rounds
 over one medium taken in turn, as one master takes a real line; the faults
 the roll injects then the only ones these leaves show.
+
+Size: medium, about a day.
+
+## 445. An Instance shows how many turns it took, never the path its Messages took
+
+**At GA:** required. A BizTalk operator follows an orchestration
+instance's messages through the ports and hosts that handled them; an Xmip
+operator is shown a count of turns that says nothing of where its work
+went.
+
+The owner, 2026-12-08, on the Instances view: *It has to be more
+instructive for the operator, jumps between processes or nodes is
+instructive. The number presented now is uninformative* — the number being
+an Instance's turns. Today an Instance's history entry holds a time, what
+happened, the Message and the Journey (`process`'s `Handled`), and reaches
+the surfaces with the count of turns through observe's
+`work_process_instance` and `xmip_operate.h` section 29
+(`xmip_instances_v1`). No node is recorded: a Journey keeps its Receive
+Location, its Receive Port and its Send Port, and none of its entries a
+node (`journey`'s `lib.rs` and `received.rs`).
+
+Needed: *turns* leaves every surface and stays inside the runtime as the
+write guard; an Instance shows its path instead — for each Message it
+handled, the hops: received (Receive Location, Receive Port, node, time),
+work-processed (node, Work Process, time) and published (its destination;
+the sending node and time read when one Instance is opened, through
+persist's `JourneysAfter`). The list shows a compact path such as
+RX1 › WP1 › TX3, the whole path in its tooltip; the detail shows each hop,
+each a link. In surface order:
+
+1. Runtime and persist: the hops kept with each history entry.
+2. Observe, operate and the ABI: the hops in `xmip_instances_v1`, the
+   count of turns out of it.
+3. The command line (`cli`'s `instance.rs`), PowerShell
+   (`InstanceCommands.cs`) and the GUI (`InstanceTable`, `InstanceDetail`).
+4. `runtime-model.md` section 22 and an ADR-0066 amendment.
+
+Size: medium, about 15 hours.
+
+## 446. No Receive Location, Send Port or Party names whom to ask
+
+**At GA:** required. Finding out who has the answers about an endpoint is a
+time-consuming part of integration work; an operator facing a failing
+Receive Location or Send Port today finds no person, group or address in
+Xmip to turn to.
+
+The owner, 2026-12-08: *Every Send or Receive (Location) should have the
+option for a Contact Individual, Group or Person. It is a time consuming
+part of work. Finding out who has the answers.* He named the sources as a
+directory, a name or an e-mail address.
+
+Needed: an optional **Contact** on every Receive Location, Send Port and
+Party: a person or a group. Where a directory is present (ADR-0009,
+amendment 2026-12-08), the cluster file names the directory's entry and the
+directory gives the name and address; with none, the TOML directory file of
+problem 444 holds them. A plain name or e-mail address is accepted where no
+entry exists. The contact reaches every surface in surface order: the ABI,
+the command line, PowerShell and the GUI, where a failing Location, the
+Dead Message Queue, an Instance and the Firewall Report show it with its
+tooltip. A contact is personal data (GDPR): the cluster file names it, the
+directory keeps it, and Audit records who looked it up. ITIL's
+configuration item owner is the nearest standard.
+
+Size: medium, about a day; after the demo (the owner, 2026-12-08).
+
+## 447. A Location names its own secret instead of its Party
+
+**At GA:** required. The same Party reached by three Send Locations has
+its secret named three times, and changing it means finding every Location
+that names it.
+
+The owner, 2026-12-08: *Good manners would be to declare a Party and use
+that instead of using specific credentials on Receive and Send Locations.
+One does not specify credentials on Locations, one does it with Party.*
+And, the same evening: *have Party save its external, shared secrets, to
+be reused within Xmip.*
+
+Today a Party holds the identities it is recognized by and the ones Xmip
+presents when reaching it (`[[parties]]`, ADR-0031, amendment 2026-10-01),
+but the secret a Location presents is named on the Location,
+`secret = "<name>"` (ADR-0019, amendment 2026-10-29).
+
+Needed: a Party keeps the secrets shared with it, and every Location that
+reaches it or receives from it reuses them. A Receive Location and a Send
+Location name their Party, never a secret. The Party's `send` identity,
+one per mechanism, names the secret Xmip presents to it, and its `receive`
+identity says how it is recognized.
+A system of one's own, the ERP among them, is a Party too. `secret` leaves
+the Locations with every use, in the cluster file, the Reference
+Environment, the designers and every surface. ADR-0019 and ADR-0031 are
+amended when it is built.
+
+Size: medium, about a day; after the demo, with 446 (the owner's Party
+contact).
+
+## 448. The System Tests' authority may sign for any name, and a tester trusts it
+
+**At GA:** required. An authority a tester must trust signs for nothing
+but the names a roll uses, as the Cyber Resilience Act's secure defaults
+ask.
+
+The owner, 2026-12-08, after trusting the System Tests' authority in his
+own Windows store so that Edge would open the web tool: *That worked,
+secure?*
+
+The authority Initialize-XmipSystemTestAuthority keeps carries no name
+constraints, and its key is kept unencrypted in
+`.local-work/system-test/authority`, readable by the tester and the
+system. A tester who trusts it, as the web tool needs, trusts a
+certificate it signs for any site, not only the host on loopback.
+
+Needed: the authority constrains what it may sign (RFC 5280, name
+constraints) to the names a roll uses — loopback (`localhost`,
+`127.0.0.1`, `::1`) for processes, and a roll's own names and addresses on
+machines — so its key signs nothing a browser trusts for anyone else. It
+is signed anew under the constraint for the key kept, as
+`Issuer::named_or_made` signs it anew under its name (ADR-0009, amendment
+2026-12-08), and a tester trusts it once more. Defect 90 of the surface
+survey (one act that prepares the tester) prints that one trust step.
+
+Size: small, a few hours; after the demo.
+
+## 449. The Desktop check cannot follow a roll on another computer
+
+**At GA:** after GA. The check is the estate's own suite's; a roll started on
+the Windows computer, as processes or on machines, gives the Desktop its
+snapshot, and no user runs the suite.
+
+Found 2026-12-08 folding the suites that rolled the Reference Environment
+into `Xmip.ReferenceEnvironment` (ADR-0028, amendment 2026-12-08). The
+Desktop operations app is built for Windows alone, so the Desktop check runs
+on the Windows computer at Idle priority and is SKIPPED, saying so, on
+Linux and macOS; the Extension check runs there at Idle priority too. The
+checks read the snapshot of the roll the same `Start-XmipTest` started, and
+a roll as processes listens on the loopback address of the computer it
+runs on, so a roll on the Linux test computer is out of the Windows
+computer's reach; the roll takes no `-ComputerName` either (problem 222).
+Needed: the checks on the Windows computer pointed at a roll on the test
+computer, its snapshot read across the two over Xmip's own mutual
+Transport Layer Security.
 
 Size: medium, about a day.
 
@@ -8746,6 +8872,37 @@ purpose — operate, alive, Storage and sync. Built: operate, and Storage
 (2026-10-22). Not built: nothing reads `[alive]`; `[sync]` is problem 19's.
 Open, the owner's: whether an alive listener is still wanted now that
 membership runs through Xmip Storage.
+
+## 444. Where no directory is present, no TOML directory file signs the current user in
+
+**At GA:** required. A BizTalk Server administrator works as the Windows
+user signed on, granted by Windows groups; with no directory, an Xmip
+operator holds only a role the run states for every caller, or none.
+
+Decided 2026-12-08 (ADR-0009, amendment 2026-12-08; ADR-0077, amendment
+2026-12-08): sign-in is by the current user; where a directory is present
+the current user is matched against it, always; where none is, a TOML
+directory file defines users, groups and permissions, and in Test and Demo
+mode alone its `*` stands for the current user. Not built: a surface's role
+comes from `RoleAssignment` in `Xmip.Surface` — a role the run states, else
+the System Tests' `TesterDirectory` where the configuration says
+`Directory = "tester"`, else Observer — and a node's from its `[operate]`
+lists, where the System Tests list the account their run runs as by its
+name (`served::given`). Problem 433 holds the directory's side: which
+directory group means which role.
+
+Needed: the directory file read once, beneath every surface and node, its
+`*` honored only in Test and Demo mode and only where no directory is
+present; then `TesterDirectory`, `Directory = "tester"`, `Xmip:Tester` and
+`Start-XmipOperationWeb -Tester` deleted with every use. It waits on the
+record's questions: the file's name and place, how Test and Demo mode is
+known, its tables, a node's `[operate]` lists and a role the run states.
+What a permission grants is problem 324's set of roles.
+
+Asked of the owner 2026-12-08: build before the demo of 2026-12-18 or
+after.
+
+Size: medium, about two days once the questions are answered.
 
 ---
 
@@ -9618,7 +9775,7 @@ roll, a test's nodes, the web host, the detached shells and the tests that
 start a process of their own call it, and nothing else asks for a window.
 
 Found 2026-11-21, the first served System Tests run on the Linux build
-machine: `Start-XmipTest -Suite Core.System` built for eight minutes and
+machine: `Start-XmipTest -Suite Xmip.ReferenceEnvironment` built for eight minutes and
 then FAILED, *The parameter '-WindowStyle' is not supported for the cmdlet
 'Start-Process' on this edition of PowerShell.* Where a process is started
 detached, one rule says a hidden window is asked for on Windows alone, and
@@ -9662,7 +9819,7 @@ or two of a stop, or up to the 30 s write bound for one gone without a
 word.
 
 Found 2026-11-22 stopping DS2 on the Hyper-V environment while it was a
-standby: for the whole minute it was down, EX1's `<node>/storage` said
+standby: for the whole minute it was down, WP1's `<node>/storage` said
 "DS2:7443 a standby Storage node, epoch 6, ready". What a node shows of
 each Storage node is what it last came to with it (`client::Reached`), and
 a node asks a standby nothing once it knows it is one, so a standby that
@@ -9835,9 +9992,9 @@ names one; `Stop-XmipTest` refuses an ended roll, whose pid may since be
 another process's (`test/XmipTest.Test.ps1`).
 
 Found 2026-11-24 running the System Tests: `Get-XmipTestStatus` lists a
-roll only while its process lives, so a Core.System run that ended FINE
-shows nothing, where a Core.Estate, Core.Internal or Core.Demo run stays
-listed with OK or FAILED and its tally. The roll's record is still there,
+roll only while its process lives, so a roll that ended FINE shows
+nothing, where a Xmip.Core or Xmip.Internal run stays listed with OK or
+FAILED and its tally. The roll's record is still there,
 and the verdict only in its log and its snapshot through
 `Get-XmipTestResult -Path`, which refuses without `-Path` while an older
 cluster's snapshot shares the folder. Needed: a finished roll listed from
@@ -9890,13 +10047,13 @@ Found 2026-11-24 the same day: the Systems Tests resolve the nodes the
 System Tests' cluster file names and refuse every unmapped one, where the
 environment file already says which nodes its machines run.
 
-## 149. `Core.Systems` without `-Nodes` is refused for both example environments — **Resolved**
+## 149. The Systems Tests without `-Nodes` are refused for both example environments — **Resolved**
 
 *Resolved 2026-11-25:* superseded: there are no example environments; one virtual machine runs each node of the cluster file, OP1 on the plan's operator machine (ADR-0028, amendment 2026-11-25).
 
 Found 2026-11-24 by the same review: the System Tests' cluster file
 declares OP1, which no machine of either example environment maps, and
-`Core.Systems` refuses a node that does not answer.
+the roll on machines refuses a node that does not answer.
 
 Built 2026-11-24 (ADR-0028, amendment 2026-11-24): the rig resolves every
 node of the run before it asks any, and refuses every one that does not
@@ -10044,7 +10201,7 @@ Needed: the owner's choice of binding, then a veth pair as the far end.
 
 Found 2026-11-25 landing ADR-0015's isolation amendment: `Start-XmipTest
 -ComputerName` sends the estate's change but builds no runtime there, so
-pluto's Core.Estate loaded the operate library its morning run had built,
+pluto's Xmip.Core loaded the operate library its morning run had built,
 without that day's `xmip_publication_instances_v1`, and 391 tests failed
 before testing anything; the operator module's key, counting a target that
 had not changed, kept the stale copy, and `Get-XmipTestStatus` and
@@ -10054,7 +10211,7 @@ load, as a landing does, or refuses in words, naming what is stale.
 
 ## 188. The tests and the demo do not run in containers — **Resolved**
 
-*Resolved 2026-11-25:* `Start-XmipTest -Container` (`-C`) runs Core.System, Core.Systems and Core.Demo's roll with every node and far end in a Linux container of its own the run makes, WSL containers on Windows and rootless Podman on Linux, and `Stop-XmipTest` takes them away (ADR-0015 and ADR-0028, amendments 2026-11-25); a Core.System run in seventeen WSL containers proved it.
+*Resolved 2026-11-25:* `Start-XmipTest -Container` (`-C`) runs the roll of the Reference Environment with every node and far end in a Linux container of its own the run makes, WSL containers on Windows and rootless Podman on Linux, and `Stop-XmipTest` takes them away (ADR-0015 and ADR-0028, amendments 2026-11-25); a roll in seventeen WSL containers proved it.
 
 Recorded 2026-11-25 with `Start-XmipTest -Container` (the owner: *We missed a
 switch -As Container*, *Aliased as C*), which refuses naming this: WSL
@@ -10075,16 +10232,16 @@ MQTT, IMAP and the SQL transports read a password. An S3, Azure Blob or
 Google Cloud Storage Send Location also names its object after its whole
 endpoint.
 
-## 195. Root Core.Internal fails its .NET part on the test computer — **Resolved**
+## 195. Root Xmip.Internal fails its .NET part on the test computer — **Resolved**
 
-*Resolved 2026-11-27:* a module reads the runtime's remote builds of every module it holds as its own (`Get-XmipRemoteBuildRead`, `Test-XmipOwnFolder`), so the root of a test computer's copy has the Desktop and Android builds made before its parts, and where the Android NDK is absent Xmip.Operations' Android target is skipped in one line by the landing's own rule (`Get-XmipProjectFramework`, `Get-XmipLandingSkipReason`); the NDK r30, 30.0.16248370, is on pluto per user (prerequisite.toml, android-ndk.linux), where `Core.Internal -Test .` passed, its .NET part included, Xmip.Operate.Test 108 of 108; held by `RemoteRuntime.Test.ps1`.
+*Resolved 2026-11-27:* a module reads the runtime's remote builds of every module it holds as its own (`Get-XmipRemoteBuildRead`, `Test-XmipOwnFolder`), so the root of a test computer's copy has the Desktop and Android builds made before its parts, and where the Android NDK is absent Xmip.Operations' Android target is skipped in one line by the landing's own rule (`Get-XmipProjectFramework`, `Get-XmipLandingSkipReason`); the NDK r30, 30.0.16248370, is on pluto per user (prerequisite.toml, android-ndk.linux), where `Xmip.Internal -Test .` passed, its .NET part included, Xmip.Operate.Test 108 of 108; held by `RemoteRuntime.Test.ps1`.
 
 Found 2026-11-25: Xmip.Operations' build there stops NETSDK1147, the
 maui-android workload not installed. Needed: the workload installed there,
 or the Android target skipped in words where it is absent, as the landing
 does without the NDK.
 
-Wider 2026-11-25: on a test computer, `Core.Internal -Test .` builds every module's .NET projects, because the copy holds no submodule `.git`; on the Linux test computer Xmip.Operations needs the same workload and Xmip.Operate.Test fails 8 of 106, which stops the root's Rust part.
+Wider 2026-11-25: on a test computer, `Xmip.Internal -Test .` builds every module's .NET projects, because the copy holds no submodule `.git`; on the Linux test computer Xmip.Operations needs the same workload and Xmip.Operate.Test fails 8 of 106, which stops the root's Rust part.
 
 *Workload installed 2026-11-27 on pluto, per user and without sudo
 (prerequisite.toml, maui.linux, android-sdk.linux, android-jdk.linux), and
@@ -10225,7 +10382,7 @@ C ABI and turned in the runtime's own test, and the Ledger's tests run a
 Work Process compiled in memory, but no test a landing runs starts a node,
 gives it a Receive Location, a Work Process whose unit is a library, and a
 Send Port, and sees a Message through all three. The System Tests do so in
-a served run (`Start-XmipTest -Suite Core.System`), which a landing
+a served run (`Start-XmipTest -Suite Xmip.ReferenceEnvironment`), which a landing
 does not run. The root's service tests start `xmip-service` but have no unit
 library to give it: a root example would be a second copy of a generated
 unit, and the runtime's `approval_unit` waits for a second Message of its
@@ -10588,7 +10745,7 @@ failed on the code before.
 
 *Resolved 2026-12-03, found by the register's audit:* a failed part names its tool's failure (`Get-XmipToolFailure`, `Xmip.PartFailure`), and `Get-XmipTestResult -ComputerName` reads it from the test computer.
 
-Found 2026-11-24 by the same review: `Core.Internal` records "Rust" or
+Found 2026-11-24 by the same review: `Xmip.Internal` records "Rust" or
 ".NET" failed with 0 passed (`Test-XmipChangeTree.ps1`), never the crate
 or the test, and with `-ComputerName` the logs that say it stay on the
 other computer with no cmdlet to bring them back.
@@ -10599,7 +10756,7 @@ what cargo or dotnet said and reads what failed in it
 first error and its place, each test that failed, with what it panicked
 at, a file the formatter would change, a project's error and each failing
 test. The parts return each as `Xmip.PartFailure`, read back to the
-crate's folder; Core.Internal runs every step and part to its end and
+crate's folder; Xmip.Internal runs every step and part to its end and
 records one failure for each, its module, test and those words, so
 `Get-XmipTestResult -ComputerName` brings them back; the modules no failure
 names count as passed. The part's log stays on the computer that ran it.
@@ -10616,10 +10773,10 @@ named.
 
 Built 2026-11-24 (ADR-0028, amendment 2026-11-24): `Test-XmipRustChange`
 runs one cargo for each mode over the crates named, the landing's and
-Core.Internal's alike, then `cargo check --all-targets` of each crate alone,
+Xmip.Internal's alike, then `cargo check --all-targets` of each crate alone,
 which keeps a crate that compiles only through another's features caught; a
 crate with a cargo configuration of its own is run in its folder. Measured
-on the Linux test computer, Core.Internal of the transports' 89 crates:
+on the Linux test computer, Xmip.Internal of the transports' 89 crates:
 before, 673 s on a cold build and 86 s warm; after, 549 s on the first
 build with the crates' features unified and 81 s warm, of which the 89
 checks alone take some 29 s (52 s without them). One cargo costs about
@@ -10719,8 +10876,8 @@ remove the shared write path BizTalk's MessageBox never escaped. The cost was
 that a Message in node A's store was node A's work, and nothing moved it.
 
 That is fine for an estate where each node owns its own Receive Locations. It is
-not fine when a Receive node should hand processing to an Executing node, which
-`deployment-model.md` node capabilities explicitly anticipate.
+not fine when a Receive node should hand processing to a node serving every
+stage, which `deployment-model.md` node capabilities explicitly anticipate.
 
 | option | effect |
 |---|---|
@@ -11009,7 +11166,7 @@ routed one. Both are now told in the arrival's turn, and `each` hears a
 receive's ordered arrivals in the order their far ends were told. The test
 is unchanged.
 
-Found 2026-12-04, Core.Internal on the Linux test computer, in a round that
+Found 2026-12-04, Xmip.Internal on the Linux test computer, in a round that
 changed no code in the runtime: `tests/ledger/held_whole.rs`, the tests that a
 Message over the ceiling is refused before its sender is told
 (`…_is_refused_before_it_is_told`), read the over-ceiling Message's record
@@ -11043,7 +11200,7 @@ archive by `apt-get download`. `Install-XmipPrerequisite` on Ubuntu 24.04
 still installs the distribution's git, below the floor; an administrator
 adds the git-core PPA, or the account builds its own as here.
 
-Found 2026-11-27 running Core.Estate on a macOS 15 test computer (ADR-0028,
+Found 2026-11-27 running Xmip.Core on a macOS 15 test computer (ADR-0028,
 amendment 2026-11-27): its git is Apple's, 2.39.5 of the Xcode command-line
 tools, where `prerequisite.toml` sets 2.56 and the estate needs 2.41's
 `for-each-ref --format=%(ahead-behind:HEAD)`, which `Get-XmipStatus` counts
@@ -11075,7 +11232,7 @@ unchanged: a macOS host is refused in words (ADR-0015, amendment
 computer the same day `test/DeployEnvironment.Test.ps1` and
 `test/DeployHost.Test.ps1` passed, none failing.
 
-Found 2026-11-27 running Core.Estate on a macOS 15 test computer: five tests
+Found 2026-11-27 running Xmip.Core on a macOS 15 test computer: five tests
 of `test/DeployEnvironment.Test.ps1` — a second run of the environment
 refused, twice, and three of msdsc's — reach `Get-XmipDeployHypervisor`,
 which refuses a host making no virtual machine Xmip deploys, as macOS makes
@@ -11300,12 +11457,12 @@ each scan.
 Found 2026-12-05 measuring Xmip beside other integration platforms on a
 Linux laptop (Intel Core i7-12700H, NVMe, ext4): the getting-started node of
 `.src/test/measured/carried.rs` (a file Receive Location, the Loopback
-Application's Subscription onward, a file Send Port, roles executing and
-storage) and 2,000 files of 1 KB renamed into its drop directory at once,
-three rounds each. In order they went at 18 a second on the disk and 480 in
-memory, whatever their size, while the node held about 0.7 of a core; with
-the Location naming a Correlation keyed by `journey:origin` the same burst
-went at 446 and 5,794 a second. Profiled the same evening (problem 330):
+Application's Subscription onward, a file Send Port, roles receiving,
+work-processing, sending and storage) and 2,000 files of 1 KB renamed into
+its drop directory at once, three rounds each. In order they went at 18 a
+second on the disk and 480 in memory, whatever their size, while the node
+held about 0.7 of a core; with the Location naming a Correlation keyed by
+`journey:origin` the same burst went at 446 and 5,794 a second. Profiled the same evening (problem 330):
 the time is the node's own work, 4.3 ms of user time a file in order
 against 0.42 ms side by side, while its kernel time barely moves (0.45 ms
 against 0.33) and its system calls rise only from 175 to some 240 a file,
@@ -11497,7 +11654,7 @@ under twenty busy loops on its twenty hardware threads failed
 of 31 runs before the change, with 2, 6, 91 and 223 of 300 sent, and in
 none of 60 after, its bound unchanged.
 
-Found 2026-12-06 and again 2026-12-07 running the runtime's Core.Internal
+Found 2026-12-06 and again 2026-12-07 running the runtime's Xmip.Internal
 on the Linux test computer while other runs used it, the second time at a
 load average of 15: `tests/ledger/stream_order.rs`'s
 `a_burst_behind_one_sequence_is_handed_over_one_by_one_past_a_page`, 300
@@ -11511,3 +11668,29 @@ Not looked into: whether the runtime misses the hand-over under load, or
 the test's far end or threads do. Needed: the cause found, and a Stream
 behind a sequence handed over as the one ahead ends whatever the load, the
 test passing on a busy computer with its bound unchanged.
+
+## 117. A Systems Tests result is labeled as the System Tests' — **Resolved**
+
+*Resolved 2026-12-08:* one suite rolls the Reference Environment,
+`Xmip.ReferenceEnvironment` (ADR-0028 and ADR-0059, amendments
+2026-12-08), so the suite a snapshot's results are labeled with is the one
+that rolled it.
+
+Found 2026-11-23 with the split of the System Tests and the Systems Tests
+(ADR-0028, amendment 2026-11-23): `Get-XmipTestResult` labeled every result
+of a snapshot with the System Tests' suite, a Systems Tests run's too,
+since the snapshot did not say which suite rolled it.
+
+## 185. The System Tests' and the Systems Tests' suites run the same roll — **Resolved**
+
+*Resolved 2026-12-08:* the two fold into `Xmip.ReferenceEnvironment`, the
+Reference Environment run in full (ADR-0028, amendment 2026-12-08): one
+roll through every node, Receive Location, Send Port and transport its file
+declares, as processes or on machines by `-Process`, `-VirtualMachine` or
+`-Container`, its Coverage check failing where any of them is left
+unexercised (`test/ReferenceCheck.Test.ps1`).
+
+Found 2026-11-25 building the switch: the owner, *System Tests tests the
+internals, Systems Tests tests how nodes interact*, and both suites stayed,
+each taking `-Process`, `-VirtualMachine` or `-Container`; but nothing
+differed in what the roll ran, only the suite's name in records and status.

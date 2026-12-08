@@ -22,9 +22,10 @@ function Get-XmipTestNode {
             (ADR-0053), xmip:///<cluster>/node/<name>, which says its
             cluster whatever the process tree says at the moment it is read.
 
-            Role is the roles the node declared (ADR-0056, amendment
-            2026-10-01), in the words -NodeRole takes them: 'receiving',
-            'processing,sending', 'executing', or empty for a node that
+            Role is the roles the node declared (ADR-0056, amendments
+            2026-10-01 and 2026-12-08), in the words -NodeRole takes them:
+            'receiving', 'work-processing,sending',
+            'receiving,work-processing,sending', or empty for a node that
             declared no role and runs whole tests itself. Capability is the
             Node capabilities of the same record, 'online' among them where it
             may assume the internet (ADR-0056, amendment 2026-11-24). The
@@ -132,7 +133,7 @@ function ConvertTo-XmipTestNode {
 
     return [PSCustomObject]@{
         PSTypeName = 'Xmip.TestNode'
-        Suite      = $script:XmipSystemTestSuite
+        Suite      = $script:XmipReferenceEnvironmentSuite
         Name       = Get-TomlValue -Node $said -Name 'node'
         Id         = $Process.Id
         Stress     = Get-TomlValue -Node $said -Name 'stress'
