@@ -456,6 +456,8 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             Mock Start-XmipSystemTestBuild { $script:Started = $Start; 4242 }
             Mock Get-XmipSystemTestPublication { throw 'no binary in this test' }
             Mock Get-XmipTestStatus { }
+            # A roll of the cluster elsewhere on this computer is not this test's.
+            Mock Get-XmipClusterTaken { }
             Mock Write-Host { }
 
             Start-XmipTest -Suite Core.ReferenceEnvironment -VM -Rounds 1 -Path $Area
@@ -506,6 +508,8 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             Mock Start-XmipSystemTestBuild { $script:Started = $Start; 4242 }
             Mock Get-XmipSystemTestPublication { throw 'no binary in this test' }
             Mock Get-XmipTestStatus { }
+            # A roll of the cluster elsewhere on this computer is not this test's.
+            Mock Get-XmipClusterTaken { }
             Mock Write-Host { }
 
             Start-XmipTest -Suite Core.ReferenceEnvironment -C -Rounds 1 -Path $Area
