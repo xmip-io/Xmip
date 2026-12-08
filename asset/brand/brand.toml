@@ -53,11 +53,11 @@ in = "test/core/system-test/build.rs"
 names = "\"src/icon\""
 
 [[surface]]
-name = "A System Tests node, simulated or served, and each node's image"
+name = "The System Tests simulated node, xmip-system-test-node"
 from = "icon/xmip-x-test-node.ico"
 copy = "test/core/system-test/src/icon/xmip-x-test-node.ico"
-in = "test/core/system-test/src/image.rs"
-names = "icon/xmip-x-test-node.ico"
+in = "test/core/system-test/build.rs"
+names = "\"src/icon\""
 
 [[surface]]
 name = "The System Tests far end, xmip-system-test-external"
@@ -65,20 +65,6 @@ from = "icon/xmip-x-far-end.ico"
 copy = "test/core/system-test/src/icon/xmip-x-far-end.ico"
 in = "test/core/system-test/build.rs"
 names = "\"src/icon\""
-
-[[surface]]
-name = "A System Tests far end's image that sends"
-from = "icon/xmip-x-far-end-sender.ico"
-copy = "test/core/system-test/src/icon/xmip-x-far-end-sender.ico"
-in = "test/core/system-test/src/image.rs"
-names = "icon/xmip-x-far-end-sender.ico"
-
-[[surface]]
-name = "A System Tests far end's image that receives"
-from = "icon/xmip-x-far-end-receiver.ico"
-copy = "test/core/system-test/src/icon/xmip-x-far-end-receiver.ico"
-in = "test/core/system-test/src/image.rs"
-names = "icon/xmip-x-far-end-receiver.ico"
 
 [[surface]]
 name = "The PowerShell module"
@@ -225,7 +211,7 @@ dot = [0.34, 0.27, 0.2]
 
 [[badge]]
 purpose = "test-node"
-what = "A node a test started, simulated or served: the node's hexagon with a dot."
+what = "A System Tests simulated node, xmip-system-test-node: the node's hexagon with a dot."
 
 [[badge.shape]]
 line = [[0.0, -0.6], [0.52, -0.3], [0.52, 0.3], [0.0, 0.6], [-0.52, 0.3], [-0.52, -0.3]]
@@ -246,29 +232,3 @@ line = [[-0.3, -0.28], [-0.56, 0.0], [-0.3, 0.28]]
 
 [[badge.shape]]
 line = [[0.3, -0.28], [0.56, 0.0], [0.3, 0.28]]
-
-[[badge]]
-purpose = "far-end-sender"
-what = "A far end that sends into Xmip: up, out of its tray."
-
-[[badge.shape]]
-line = [[0.0, 0.22], [0.0, -0.5]]
-
-[[badge.shape]]
-line = [[-0.3, -0.22], [0.0, -0.52], [0.3, -0.22]]
-
-[[badge.shape]]
-line = [[-0.45, 0.48], [0.45, 0.48]]
-
-[[badge]]
-purpose = "far-end-receiver"
-what = "A far end that receives from Xmip: down, into its tray."
-
-[[badge.shape]]
-line = [[0.0, -0.52], [0.0, 0.18]]
-
-[[badge.shape]]
-line = [[-0.3, -0.1], [0.0, 0.2], [0.3, -0.1]]
-
-[[badge.shape]]
-line = [[-0.45, 0.48], [0.45, 0.48]]

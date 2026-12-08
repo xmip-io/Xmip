@@ -10,10 +10,12 @@ Set-StrictMode -Version Latest
 # node, and copies where it will not. They live under .local-work, device-local
 # and never in the repository (CONTRIBUTING.md), and go when the roll does.
 # The images the roll and the cluster make beside these for each node and far
-# end are copies on Windows, each saying which one it is where Task Manager
-# lists it (test/core/system-test, src/image.rs).
+# end are laid the same way on every system (test/core/system-test,
+# src/image.rs): a link is the same file, so where Task Manager lists one it
+# shows its executable's words and badge, and its name and its declaration
+# say which one it is.
 #
-# ADR-0053, amendments 2026-09-20 and 2026-12-06.
+# ADR-0053, amendments 2026-09-20 and 2026-12-08.
 
 function Get-XmipSystemTestImageArea {
     <#

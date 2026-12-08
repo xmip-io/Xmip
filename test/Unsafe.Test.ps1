@@ -23,11 +23,8 @@ BeforeAll {
 
     # A crate whose C boundary is too long for one file keeps it in one folder
     # (ADR-0050, refined 2026-09-25 and amended 2026-10-21 and 2026-11-16):
-    # the runtime's, the loader (ADR-0057), the calls a directory watch
-    # makes (ffi/directory_watch.rs; ADR-0018, amendment 2026-10-17) and
-    # those that stamp an executable copied for one instance with the words
-    # and the icon that name it (ffi/stamped.rs; ADR-0053, amendment
-    # 2026-12-06);
+    # the runtime's, the loader (ADR-0057) and the calls a directory watch
+    # makes (ffi/directory_watch.rs; ADR-0018, amendment 2026-10-17);
     # xmip-core-operate's, the operator's table and exports (ADR-0027); and
     # net's calls to the operating system: Windows' named pipe, which
     # the runtime's local endpoint and the named pipe transport both make

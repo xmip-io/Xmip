@@ -520,28 +520,23 @@ A node the System Tests start of the assembled service runs the image
 the simulated ones. `test/XmipProcess.Test.ps1` holds both paths to
 `image::of_node`.
 
-### 10. On Windows an instance's image is a copy that says which one
+### 10. An instance's image is a link on every system
 
-Clause 5 linked each image to the built binary. A hard link is the same file,
-so it shares the binary's resources, and every node would say `Xmip System
-Tests simulated node` with no name. On Windows an image is therefore a copy,
-stamped with the instance's words and its purpose's icon through Windows'
-resource update calls (`runtime::ffi::stamped`, beside the runtime's other
-unsafe code). Elsewhere an image is a hard link as before, since nothing
-there reads an executable's resources.
-
-It costs what clause 5 spared. On the owner's laptop on 2026-12-06, its
-processor busy, the 30 MB `xmip-service` took 1.8 ms to link, 34 ms to copy
-and 340 ms more to stamp, the median of five
-(`BeginUpdateResourceW` to `EndUpdateResourceW`, which writes the image
-whole): the CRE roll's eleven served nodes start some four seconds later on
-Windows, and the brutal level's forty some fifteen. By the millisecond rule
-(`CONTRIBUTING.md`) that is a defect unless the owner rules the words worth
-it. The alternative is clause 5's link on every system: each image says its
-executable's words and badge, which name the purpose and not the instance,
-and its name and its declaration say which one it is. The roll's image, which
+Clause 5 holds on every system: each image is a hard link to the built
+binary, and a copy only where a link cannot be made. A hard link is the same
+file, so it shares the binary's resources: where Windows lists an image, it
+shows its executable's words and badge, which name the purpose and not the
+instance — a simulated node `Xmip System Tests simulated node` with
+`test-node`, a served node `Xmip node` with `node`, a far end `Xmip System
+Tests far end` with `far-end`. Which instance it is, its name says (clause 4)
+and its declaration (clause 8), which `Get-XmipProcess` shows as its
+Description on every system. The roll's image, which
 `New-XmipSystemTestImage` links before the roll exists, keeps the roll's
 words; its declaration names the cluster.
+
+*Amended 2026-12-08: from 2026-12-06 an image on Windows was a copy stamped
+with its instance's words and its purpose's icon, at some 0.37 s an
+instance; see the amendment of that date.*
 
 ### 11. A service is named as its process says it
 
@@ -558,13 +553,15 @@ registered as a service is named `Xmip System Tests far end <name>`.
 
 Every process Xmip starts shows the mark as drawn, never redrawn, with a
 badge in its lower right corner: a disc of the mark's own fold green with the
-purpose's glyph cut out of it, the mark cleared around it. Eleven purposes:
-the nine of clause 7, a node a test started (the node's hexagon with a dot),
-and a far end's image that sends or receives (an arrow out of a tray, or into
-one). `Write-XmipBrand` draws them in PowerShell from the shapes
+purpose's glyph cut out of it, the mark cleared around it. Nine purposes,
+one for each executable of clause 7; a simulated node's is the node's
+hexagon with a dot. `Write-XmipBrand` draws them in PowerShell from the shapes
 `asset/brand/brand.toml` declares, alike on every system, as part of
 `Sync-XmipEstate -Brand`; no second pipeline. A line is never thinner than
-1.25 pixels, so a glyph holds at 16.
+1.25 pixels, so a glyph holds at 16. *Amended 2026-12-08: eleven until then,
+with a far end's image that sends or receives (an arrow out of a tray, or
+into one), which only a stamped image showed; see the amendment of that
+date.*
 
 **The badges are drafts for the owner's approval.** `Sync-XmipEstate -Brand
 -Preview <path>` draws every icon at 16, 32 and 256 on a light and a dark
@@ -611,11 +608,46 @@ host is what any system lists, so it says nothing of its own.
 - `test/XmipProcess.Test.ps1` holds every Rust executable and every .NET
   program to saying what it is; `test/Brand.Test.ps1` holds the icons to
   what `Write-XmipBrand` makes and each badge to a surface that shows it;
-  `xmip-core-node` tests the words; the System Tests test a stamped image on
-  Windows.
+  `xmip-core-node` tests the words; the System Tests test that an instance's
+  image is a link to its binary where one can be made (amendment
+  2026-12-08).
 - `xmip-lsp` is started by the editor and declares nothing; its executable
   says what it is.
 
 The requirement is the owner's, 2026-12-06; the table, the words, the copy on
 Windows, the badges' shapes and the build servers' rule are the assistant's
 drafting.
+
+## Amendment, 2026-12-08: an instance's image is a link on every system
+
+The owner, 2026-12-08: *Go with the hard link.* That answers clause 10 as it
+stood, which left him the choice. A copy stamped with each instance's words
+and its purpose's icon cost what clause 5 spared: on 2026-12-06 the 30 MB
+`xmip-service` took 1.8 ms to link, 34 ms to copy and 340 ms more to stamp,
+so the CRE roll's eleven served nodes started some four seconds later on
+Windows, and the brutal level's forty some fifteen. By the millisecond rule
+(`CONTRIBUTING.md`) that was a defect unless he ruled the words worth it, and
+he ruled the link.
+
+- **Clause 10 is replaced.** Every system links an instance's image to the
+  built binary, and copies it only where a link cannot be made, as clause 5
+  said: one `image::laid` for every system. Each image shows its
+  executable's words and badge, which name the purpose; its name and its
+  declaration say which instance it is.
+- **The stamp is deleted**, with its unsafe code: `runtime::ffi::stamped`,
+  Windows' resource update calls and the version read beside them, and the
+  System Tests' icon for each purpose. `node::executable::resources` stays,
+  private, as what `linked` builds each executable's resource file from.
+  `Described` carries words alone, since nothing shows an instance's icon.
+- **The badges only a stamped image showed are deleted**: `far-end-sender`
+  and `far-end-receiver`, with their icons and the System Tests' copies. A
+  far end still declares which way it carries, `Xmip System Tests sending
+  far end A1, cluster CRE`, and its image shows `xmip-system-test-external`'s
+  `far-end` badge. Clause 12 counts nine purposes.
+- **Measured** on the owner's laptop on 2026-12-08, its processor 66% busy,
+  under `.local-work`: a hard link to a 30 MB executable took 1.2 ms and a
+  copy 37 ms, the median of nine. Laying an image is the link
+  again, where the stamped copy took some 0.37 s.
+
+The ruling is the owner's, 2026-12-08; what follows from it is the
+assistant's drafting.

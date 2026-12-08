@@ -561,7 +561,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 456895 lines of production
+Where each repository mounts and what it holds: 456708 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -828,7 +828,7 @@ hold no source to count.
 │   │   │   └── migrate                            8
 │   │   ├── library/
 │   │   │   ├── net                            10363
-│   │   │   ├── codec                           6950
+│   │   │   ├── codec                           6948
 │   │   │   ├── tls                             4910
 │   │   │   ├── ssh                             2769
 │   │   │   ├── mariadb                         1939
@@ -889,14 +889,14 @@ hold no source to count.
 │   │   │   ├── text                              59
 │   │   │   ├── edi-tradacoms                     56
 │   │   │   └── binary                            38
-│   │   ├── node                                1696
+│   │   ├── node                                1685
 │   │   ├── event                               1392
 │   │   ├── context                             1149
 │   │   ├── journey                              751
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            58003
+│       ├── runtime                            57894
 │       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
@@ -906,7 +906,7 @@ hold no source to count.
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        19822
+        ├── system-test                        19757
         └── module                                83
 ```
 

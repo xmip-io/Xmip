@@ -12,7 +12,7 @@ same values.
 | `icon/xmip-x-<size>.png` | The X mark at 16, 32, 48, 64, 128, 256 and 512, each downscaled from the 1024 PNG with high-quality bicubic smoothing. |
 | `xmip-logo.png` | The logo: the X mark followed by "mip", 888 × 403, transparent background. |
 | `xmip-x.ico` | The Windows icon: the PNGs at 16 to 256 packed as they are, nothing redrawn. Made by `Sync-XmipEstate -Brand`. |
-| `icon/xmip-x-<purpose>.ico` | The icon of each process Xmip starts: the mark at 16 to 256 with its purpose's badge in the lower right corner. Linked into each Rust executable with its version resource by its `build.rs`, named by each .NET executable's `ApplicationIcon`, and stamped on each System Tests image copied for one instance. Made by `Sync-XmipEstate -Brand`. |
+| `icon/xmip-x-<purpose>.ico` | The icon of each process Xmip starts: the mark at 16 to 256 with its purpose's badge in the lower right corner. Linked into each Rust executable with its version resource by its `build.rs`, so each System Tests image linked to one for an instance shows it too, and named by each .NET executable's `ApplicationIcon`. Made by `Sync-XmipEstate -Brand`. |
 | `icon/xmip-x-<purpose>.png` | The same at 256, for what takes a picture rather than an icon: the desktop app's Windows icon. Made by `Sync-XmipEstate -Brand`. |
 | `brand.toml` | Every surface that shows the mark or the logo, the copy it keeps and the file that names it; and each purpose's badge, its glyph as shapes. |
 
@@ -60,10 +60,8 @@ share; a line is never thinner than 1.25 pixels, so the glyph holds at 16.
 | `desktop` | a screen on its stand | `xmip-operations`, the Operations Desktop, on Windows |
 | `test-roll` | play | `xmip-system-test-roll` |
 | `test-cluster` | three dots | `xmip-system-test-cluster` |
-| `test-node` | the hexagon with a dot | a node a test started, simulated or served, and each node's image |
+| `test-node` | the hexagon with a dot | `xmip-system-test-node`, a simulated node |
 | `far-end` | both ways | `xmip-system-test-external` |
-| `far-end-sender` | up, out of a tray | a far end's image that sends |
-| `far-end-receiver` | down, into a tray | a far end's image that receives |
 
 Each glyph is shapes on the disc in `brand.toml`'s `[[badge]]`; the drawing
 is `Xmip/Add-XmipIconBadge.ps1`, in PowerShell alone, so it is made alike on
