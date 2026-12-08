@@ -827,7 +827,7 @@ nothing is released (open problem 41); the scripts under
 ## Amendment, 2026-11-03: the machines in one command, on Hyper-V or libvirt
 
 The owner, 2026-11-03: *It should be easy, now it is hard*; *one should be
-able to set up the Core.System on virtual servers with msdsc or Ansible
+able to set up the [Reference Environment] on virtual servers with msdsc or Ansible
 by a command*; *From whatever platform, you should be able fire up the test
 environment with DSC*; and of the language of what manages it: *.NET or
 PowerShell. That is for management, Rust is for runtime.*

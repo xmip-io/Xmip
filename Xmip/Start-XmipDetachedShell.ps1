@@ -7,7 +7,7 @@
     own, and the values written into that script.
 
 .DESCRIPTION
-    The estate's Pester suite, a roll's build and the demo readiness check each
+    The estate's Pester suite, a roll's build and the checks over a roll each
     run in a pwsh of their own, detached, so the console is the operator's
     meanwhile (the owner, 2026-09-12 and 2026-10-13: nothing starts itself,
     and nothing holds the console). The launch was written out in the first

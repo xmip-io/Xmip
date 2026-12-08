@@ -9,12 +9,13 @@ function Get-XmipTestStatus {
             suite, what it was started with and how it stands.
 
         .DESCRIPTION
-            A run of the System Tests is a roll, and the suite it names is the
-            one it was started with, read back from the run record. A run of
-            Core.Estate is the estate's Pester suite in a pwsh of its own,
-            listed from its record under .local-work/estate while it runs and
-            after it ends: State says running, OK or FAILED in words, and
-            Tally the counts. A new estate run clears the ended ones.
+            A run of Xmip.ReferenceEnvironment is a roll, and the suite it
+            names is the one it was started with, read back from the run
+            record. A run of Xmip.Core is the estate's Pester suite in a pwsh
+            of its own, listed from its record under .local-work/estate while
+            it runs and after it ends: State says running, OK or FAILED in
+            words, and Tally the counts. A new estate run clears the ended
+            ones.
 
             A roll builds before it rolls, detached, and is listed while it
             does as kind build, State building, Tally saying how many crates
@@ -23,11 +24,12 @@ function Get-XmipTestStatus {
             FAILED, the reason in Fault and Tally — cargo's first error, or
             that its pwsh was stopped or died — until that cluster is started
             again.
-            A run of Core.Demo, the demo readiness check, is listed from its
-            record under .local-work/demo as an estate run is, with the
-            cluster it rolls: State running, OK or FAILED in
-            words, and Tally the part it is on or how many parts were OK;
-            Get-XmipTestResult -Suite Core.Demo says each part and why.
+            The checks over a roll, Coverage, Web, Desktop and Extension, are
+            listed from their record under .local-work/check as an estate run
+            is, kind check, with the cluster they follow: State running, OK or
+            FAILED in words, and Tally the check it is on or how many parts
+            were OK; Get-XmipTestResult -Suite Xmip.ReferenceEnvironment says
+            each part and why, beside the roll's own results.
             A roll is listed from the run record Start-XmipTest wrote under
             -Path: State running while its process is alive and is the System
             Tests' own roll binary — never a process that merely shares the
@@ -38,10 +40,10 @@ function Get-XmipTestStatus {
             --bin xmip-system-test-roll`) has no record and is listed with
             what a process alone can tell.
 
-            A run of Core.Internal, the internal tests of named modules, is
+            A run of Xmip.Internal, the internal tests of named modules, is
             listed as an estate run is, kind internal.
 
-            A roll, its build and a demo run say in RunsAs what Start-XmipTest
+            A roll and its build say in RunsAs what Start-XmipTest
             ran them as: Process, as local processes, or VirtualMachine, on
             the virtual machines Deploy-XmipEnvironment deployed; and in
             Cluster the cluster its file names (ADR-0028, amendment
@@ -74,7 +76,7 @@ function Get-XmipTestStatus {
             Get-XmipTestStatus | Where-Object -Property Kind -EQ -Value roll | Format-List
 
         .EXAMPLE
-            Get-XmipTestStatus | Where-Object -Property Suite -EQ -Value Core.Estate
+            Get-XmipTestStatus | Where-Object -Property Suite -EQ -Value Xmip.Core
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestStatus')]
@@ -121,15 +123,15 @@ function Get-XmipTestStatus {
     # pid no live roll has is a roll that ended.
     [object[]] $ended = @(Get-XmipRollRecord -Path $Path | Where-Object { $_.Id -notin $live })
     [object[]] $builds = @(Get-XmipSystemTestBuild -Path $Path)
-    [object[]] $demos = @(Get-XmipDemoRun -Path $layout.Demo)
+    [object[]] $checks = @(Get-XmipCheckRun -Path $layout.Check)
 
-    if ($rolls.Count + $ended.Count + $builds.Count + $demos.Count -eq 0) {
+    if ($rolls.Count + $ended.Count + $builds.Count + $checks.Count -eq 0) {
         return
     }
 
-    # A demo run, running or finished, and a roll still building, or whose
+    # A run of the checks, running or finished, and a roll still building, or whose
     # build FAILED, until its nodes start.
-    $demos
+    $checks
     $builds
 
     if ($rolls.Count + $ended.Count -eq 0) {
@@ -249,9 +251,9 @@ function ConvertTo-XmipRollStatus {
 
     # The suite the run was started with, from the record that carries it,
     # said the one way whatever spelling started it: a record written
-    # earlier may say System and this says Core.System
+    # earlier may say ReferenceEnvironment and this says Xmip.ReferenceEnvironment
     # (ADR-0059, amendment 2026-09-20). A roll started by hand has no
-    # record and is the System Tests by the binary it is.
+    # record and is the Reference Environment's roll by the binary it is.
     [string] $named = [string](Get-TomlValue -Node $record -Name 'suite' -Default '')
     $ran = if ($named -ne '') {
         Get-XmipNamedTestSuite -Name $named -Known $Suites | Select-Object -First 1
@@ -269,7 +271,7 @@ function ConvertTo-XmipRollStatus {
     [string] $state = if ($Ended) { 'ended' } else { 'running' }
 
     [hashtable] $row = @{
-        Suite    = if ($named -ne '') { $named } else { $script:XmipSystemTestSuite }
+        Suite    = if ($named -ne '') { $named } else { $script:XmipReferenceEnvironmentSuite }
         Kind     = 'roll'
         State    = $state
         Id       = $Id

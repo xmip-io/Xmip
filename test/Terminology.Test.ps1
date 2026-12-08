@@ -53,15 +53,20 @@ BeforeAll {
     # the files naming it, and those that still use it once each record
     # $Kept matches is taken out, rustdoc, READMEs and fixtures alike. $Use,
     # where a name's use is narrower than the word, is what counts as one;
-    # $Pattern, as git grep reads it, finds the files that may hold it.
+    # $Pattern, as git grep reads it, finds the files that may hold it. A
+    # file $KeptFile names is a record whole and is not searched.
     function Find-RetiredName {
-        param([string] $Pattern, [string[]] $Kept, [string] $Use = "(?i)$Pattern")
+        param(
+            [string] $Pattern, [string[]] $Kept, [string] $Use = "(?i)$Pattern",
+            [string[]] $KeptFile = @()
+        )
 
         [string[]] $named = @(
             git -C $script:Root grep --recurse-submodules -I -l -i -E $Pattern |
                 Where-Object { $_ -ne 'test/Terminology.Test.ps1' }
         )
-        [string[]] $uses = foreach ($file in $named) {
+        [string[]] $searched = @($named | Where-Object { $_ -notin $KeptFile })
+        [string[]] $uses = foreach ($file in $searched) {
             [string] $text = Get-Content -Raw -LiteralPath (Join-Path $script:Root $file)
 
             foreach ($record in $Kept) {
@@ -146,6 +151,30 @@ Describe 'Terminology: the Reference Environment' {
         $terminology | Should -Match '(?m)^\| \*\*Reference Environment\*\* \|'
         $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
         $found.Uses | Should -BeNullOrEmpty -Because 'the estate says the Reference Environment'
+    }
+}
+
+Describe 'Terminology: the suites Xmip runs' {
+    It 'keeps the suite names retired on 2026-12-08 out of all but the records of them' {
+        # The owner, 2026-12-08, folded the suites that rolled the Reference
+        # Environment into one: *And then Core.Core, Core.Internal* and *If we
+        # agree, let's go*; then gave Xmip's own suites the provider Xmip,
+        # *Good, go ahead*. Pre-GA no alias is kept: ADR-0028 and ADR-0059,
+        # whose amendments record the suites before and after, and the
+        # terminology row are the only places the old names stand. No letter
+        # or dot may lead, so a package's AndroidX.Core.Core is no suite.
+        [string[]] $records = @(
+            'doc/decision/ADR-0028-the-xmip-system-test.md'
+            'doc/decision/ADR-0059-a-test-suite-carries-its-provider.md'
+        )
+        [string[]] $kept = @('(?m)^\| \*\*Core\.System, Core\.Systems, Core\.Estate.*$')
+        [string] $suite = 'Demo|Estate|System|Systems|ReferenceEnvironment|Core|Internal'
+        [string] $retired = "(^|[^A-Za-z.])Core\.($suite)([^A-Za-z]|`$)"
+        $found = Find-RetiredName -Pattern $retired -Kept $kept -KeptFile $records
+
+        $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should -BeNullOrEmpty -Because (
+            'the estate says Xmip.ReferenceEnvironment, Xmip.Core and Xmip.Internal')
     }
 }
 

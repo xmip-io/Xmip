@@ -44,7 +44,7 @@ backend for .NET MAUI, a preview on .NET 11
 Blazor. All (G)UI Tools has there purpose*; and 2026-10-19: *.NET MAUI is
 cross platform* (ADR-0014, amendments 2026-10-13 and 2026-10-19).
 
-*Tested*: the estate's internal tests, Core.Estate and Core.Internal, run on
+*Tested*: the estate's internal tests, Xmip.Core and Xmip.Internal, run on
 a Linux test computer by `Start-XmipTest -ComputerName` (ADR-0028,
 amendments 2026-11-23 and 2026-11-27). *Written, not run*: the code is written for the
 target, and nothing runs there yet. The owner, 2026-11-02: *Just build

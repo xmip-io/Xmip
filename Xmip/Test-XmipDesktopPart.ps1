@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-    The demo readiness check's desktop part: the Desktop operations app
+    The Desktop check over a Reference Environment roll: the Desktop operations app
     started over the roll's snapshot as an operator starts it, told the
     System Tests' tester directory, and up for a minute.
 
@@ -32,10 +32,10 @@
 
 
 # How long the app must stay up over the snapshot to be said OK.
-[timespan] $script:XmipDemoDesktopUp = [timespan]::FromMinutes(1)
+[timespan] $script:XmipDesktopPartUp = [timespan]::FromMinutes(1)
 
 
-function Test-XmipDemoDesktop {
+function Test-XmipDesktopPart {
     <#
         .SYNOPSIS
             Starts the Desktop operations app over the run's snapshot with
@@ -43,7 +43,7 @@ function Test-XmipDemoDesktop {
             what it found in words, or throws why not.
 
         .PARAMETER Run
-            The run, from New-XmipDemoState: its snapshot, and where the app
+            The run, from New-XmipReferenceCheckState: its snapshot, and where the app
             and the document it launched are kept.
     #>
     [CmdletBinding()]
@@ -70,10 +70,10 @@ function Test-XmipDemoDesktop {
     $Run['launched']['desktop'] = [int] $app.Id
     $Run['launched']['desktop_started'] = $app.StartTime.ToUniversalTime().ToString('o')
     $Run['launched']['desktop_program'] = $app.Program
-    Write-XmipDemoRecord -Run $Run
+    Write-XmipReferenceCheckRecord -Run $Run
 
-    # What it read as it started; the stop part ends it either way.
-    [string] $told = Get-XmipDemoDesktopDirectory -Document $app.Document
+    # What it read as it started; the Stop part ends it either way.
+    [string] $told = Get-XmipDesktopPartDirectory -Document $app.Document
 
     if ($told -ne 'tester') {
         throw ("the app, pid $($app.Id), reads $($app.Document), which names no tester " +
@@ -81,17 +81,17 @@ function Test-XmipDemoDesktop {
     }
 
     try {
-        Wait-XmipDemoUp -Process $app.Process -For $script:XmipDemoDesktopUp
+        Wait-XmipDesktopPartUp -Process $app.Process -For $script:XmipDesktopPartUp
     }
     catch {
         # Ended by itself: its pid is the system's to give again, and the
-        # stop part must never end what was given it.
+        # Stop part must never end what was given it.
         $Run['launched']['desktop'] = 0
-        Write-XmipDemoRecord -Run $Run
+        Write-XmipReferenceCheckRecord -Run $Run
         throw
     }
 
-    [string] $read = Get-XmipDemoDesktopRead -Process $app.Process
+    [string] $read = Get-XmipDesktopPartRead -Process $app.Process
 
     if ($read -ne $Run['snapshot']) {
         throw ("the app, pid $($app.Id), declares it reads '$read', not the roll's " +
@@ -101,11 +101,11 @@ function Test-XmipDemoDesktop {
     return ("built and started by Start-XmipOperationWeb -Desktop as pid $($app.Id), " +
         "$($app.Document) naming $($Run['snapshot']) and the System Tests' tester " +
         'directory, so the user it runs as acts with every role; it stayed up for ' +
-        "$($script:XmipDemoDesktopUp) and declares it reads that snapshot")
+        "$($script:XmipDesktopPartUp) and declares it reads that snapshot")
 }
 
 
-function Get-XmipDemoDesktopDirectory {
+function Get-XmipDesktopPartDirectory {
     <#
         .SYNOPSIS
             The directory the app's deployed gui.toml names in its [Xmip]
@@ -129,7 +129,7 @@ function Get-XmipDemoDesktopDirectory {
 }
 
 
-function Get-XmipDemoDesktopRead {
+function Get-XmipDesktopPartRead {
     <#
         .SYNOPSIS
             What the started app declares it reads: the location of its own
@@ -153,7 +153,7 @@ function Get-XmipDemoDesktopRead {
 }
 
 
-function Wait-XmipDemoUp {
+function Wait-XmipDesktopPartUp {
     <#
         .SYNOPSIS
             Watches a process stay up for a while; throws, saying when and

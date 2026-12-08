@@ -7,7 +7,7 @@
     own Start-XmipTest starts it; Get-XmipTestStatus, Get-XmipTestResult and
     Stop-XmipTest read and stop it there. Until 2026-11-23 the Linux checks
     ran through two bash scripts outside the estate (the owner, 2026-11-23:
-    "Do what you recommend"). Core.Internal, the internal tests of named
+    "Do what you recommend"). Xmip.Internal, the internal tests of named
     modules, came the same day.
 
     Nothing here reaches a computer: ssh and scp are mocked, and what crosses
@@ -33,7 +33,7 @@ BeforeAll {
 
     # A row as a computer's Get-XmipTestStatus answers it, crossed.
     $script:FarRow = [pscustomobject]@{
-        Suite = 'Core.Estate'; Kind = 'pester'; State = 'running'; Id = 42
+        Suite = 'Xmip.Core'; Kind = 'pester'; State = 'running'; Id = 42
         Tests = @('Toml'); Log = '/far/estate.log'; ComputerName = $null
     }
 
@@ -411,7 +411,8 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
 
     It 'says in its help which suites run there and which are started by name alone' {
         # 2026-11-24: the help said the first two suites it listed ran there,
-        # Core.System among them, and named Core.Demo alone as started by name.
+        # the roll among them, and named another suite alone as started by
+        # name. Xmip.Internal is the one started by name since 2026-12-08.
         [string] $help = (Get-Help -Name Start-XmipTest -Full | Out-String) -replace '\s+', ' '
         $table = InModuleScope Xmip {
             [pscustomobject]@{
@@ -423,6 +424,11 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
         }
         [scriptblock] $listed = {
             param([string[]] $Name)
+
+            if ($Name.Count -eq 1) {
+                return $Name[0]
+            }
+
             (@($Name | Select-Object -SkipLast 1) -join ', ') + " and $($Name[-1])"
         }
 
@@ -435,12 +441,12 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
     It 'refuses what does not run there before anything is sent' {
         Mock Send-XmipTestComputerEstate -ModuleName Xmip { }
 
-        { Start-XmipTest -Suite Core.System -ComputerName build1 -ErrorAction Stop } |
-            Should -Throw -ExpectedMessage ('*REFUSED. -ComputerName belong to Core.Estate and ' +
-                'Core.Internal, not Core.System.*')
-        { Start-XmipTest -Suite Core.Estate -Path . -ComputerName build1 -ErrorAction Stop } |
+        { Start-XmipTest -Suite Xmip.ReferenceEnvironment -ComputerName build1 -ErrorAction Stop } |
+            Should -Throw -ExpectedMessage ('*REFUSED. -ComputerName belong to Xmip.Core and ' +
+                'Xmip.Internal, not Xmip.ReferenceEnvironment.*')
+        { Start-XmipTest -Suite Xmip.Core -Path . -ComputerName build1 -ErrorAction Stop } |
             Should -Throw -ExpectedMessage '*REFUSED. -Path names a folder of this computer*'
-        { Start-XmipTest -Suite Core.Estate -Test Nope* -ComputerName build1 -ErrorAction Stop } |
+        { Start-XmipTest -Suite Xmip.Core -Test Nope* -ComputerName build1 -ErrorAction Stop } |
             Should -Throw -ExpectedMessage '*REFUSED. No test matches Nope*'
         Should -Invoke Send-XmipTestComputerEstate -ModuleName Xmip -Times 0
     }
@@ -450,8 +456,8 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
         Mock Send-XmipTestComputerEstate -ModuleName Xmip { }
         Mock Invoke-XmipTestComputer -ModuleName Xmip { }
 
-        Start-XmipTest -Suite Core.Estate -ComputerName build1 -WhatIf
-        Stop-XmipTest -ComputerName build1 -Suite Core.Estate -WhatIf
+        Start-XmipTest -Suite Xmip.Core -ComputerName build1 -WhatIf
+        Stop-XmipTest -ComputerName build1 -Suite Xmip.Core -WhatIf
 
         Should -Invoke Send-XmipTestComputerEstate -ModuleName Xmip -Times 0
         Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 0
@@ -462,14 +468,14 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
         Mock Send-XmipTestComputerEstate -ModuleName Xmip { }
         Mock Invoke-XmipTestComputer -ModuleName Xmip { $script:FarRow }
 
-        $run = Start-XmipTest -Suite Core.Estate -Test Toml -ComputerName build1 6>$null
+        $run = Start-XmipTest -Suite Xmip.Core -Test Toml -ComputerName build1 6>$null
 
         $run.PSObject.TypeNames[0] | Should -Be 'Xmip.TestStatus'
         $run.ComputerName | Should -Be 'build1'
         $run.Id | Should -Be 42
         Should -Invoke Send-XmipTestComputerEstate -ModuleName Xmip -Times 1 -Exactly
         Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 1 -Exactly -ParameterFilter {
-            $Command -eq 'Start-XmipTest' -and $Start -and $Parameter.Suite -eq 'Core.Estate' -and
+            $Command -eq 'Start-XmipTest' -and $Start -and $Parameter.Suite -eq 'Xmip.Core' -and
                 "$($Parameter.Test)" -eq 'Toml' -and -not $Parameter.ContainsKey('ComputerName')
         }
     }
@@ -490,9 +496,9 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
             $Command -eq 'Get-XmipTestStatus' -and $AllowAbsent -and $Parameter.Count -eq 0
         }
 
-        Stop-XmipTest -ComputerName build1 -Suite Core.Estate -Confirm:$false
+        Stop-XmipTest -ComputerName build1 -Suite Xmip.Core -Confirm:$false
         Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 1 -ParameterFilter {
-            $Command -eq 'Stop-XmipTest' -and $Parameter.Suite -eq 'Core.Estate' -and
+            $Command -eq 'Stop-XmipTest' -and $Parameter.Suite -eq 'Xmip.Core' -and
                 $Parameter.Confirm -eq $false
         }
 
@@ -519,7 +525,7 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
 Describe 'What crosses to the computer and back' {
     It 'hands the parameters over as PowerShell serializes them, and runs the copy''s module' {
         InModuleScope Xmip {
-            [hashtable] $given = @{ Suite = 'Core.Internal'; Test = [string[]] @('a', 'b') }
+            [hashtable] $given = @{ Suite = 'Xmip.Internal'; Test = [string[]] @('a', 'b') }
             [string] $script = New-XmipTestComputerCommand -Command Start-XmipTest -Parameter $given
 
             $script | Should -Match ([regex]::Escape('Import-Module -Name ./Xmip/Xmip.psd1'))
@@ -529,7 +535,7 @@ Describe 'What crosses to the computer and back' {
             [string] $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($packed))
             $back = [System.Management.Automation.PSSerializer]::Deserialize($text)
 
-            $back.Suite | Should -Be 'Core.Internal'
+            $back.Suite | Should -Be 'Xmip.Internal'
             @($back.Test) | Should -Be @('a', 'b')
 
             # A start makes the copy ready to build first, RocksDB's library
@@ -768,10 +774,10 @@ Describe 'What crosses to the computer and back' {
     }
 }
 
-Describe 'Core.Internal is the internal tests of named modules' {
+Describe 'Xmip.Internal is the internal tests of named modules' {
     It 'is started by its name alone, and knows the modules a landing names' {
         InModuleScope Xmip {
-            $internal = Get-XmipTestSuite | Where-Object Name -EQ 'Core.Internal'
+            $internal = Get-XmipTestSuite | Where-Object Name -EQ 'Xmip.Internal'
             $internal.Kind | Should -Be 'internal'
             $internal.ByName | Should -BeTrue
 
@@ -780,7 +786,7 @@ Describe 'Core.Internal is the internal tests of named modules' {
             $known | Should -Contain 'module/foundation/core'
         }
 
-        { Start-XmipTest -Suite Core.Internal -Test 'nowhere/*' -WhatIf -ErrorAction Stop } |
+        { Start-XmipTest -Suite Xmip.Internal -Test 'nowhere/*' -WhatIf -ErrorAction Stop } |
             Should -Throw -ExpectedMessage '*REFUSED. No test matches nowhere/*'
     }
 
@@ -869,7 +875,7 @@ Describe 'Core.Internal is the internal tests of named modules' {
             $failed[0].Message | Should -Be ('the tests: panicked at src/lib.rs:10:9: ' +
                 'assertion `left == right` failed: two is not three')
             $script:Ran | Should -Contain 'check --all-targets -p pkg-two' -Because (
-                'Core.Internal runs every step to its end')
+                'Xmip.Internal runs every step to its end')
         }
     }
 
@@ -941,7 +947,7 @@ Describe 'Core.Internal is the internal tests of named modules' {
 
             [hashtable] $run = @{
                 Record = Join-Path $Area 'estate-20261123-120000-000.toml'
-                Suite  = 'Core.Internal'; Path = $Root; Test = @('module/one')
+                Suite  = 'Xmip.Internal'; Path = $Root; Test = @('module/one')
                 Log    = Join-Path $Area 'estate-20261123-120000-000.log'
             }
             $stopped = [pscustomobject]@{ Verified = @(); Skipped = @(); Failed = 'module/one' }
@@ -951,11 +957,11 @@ Describe 'Core.Internal is the internal tests of named modules' {
             $listed.Kind | Should -Be 'internal'
             $listed.State | Should -Be 'FAILED'
 
-            $failed = @(Get-XmipEstateResult -Path $Area -Suite Core.Internal)
+            $failed = @(Get-XmipEstateResult -Path $Area -Suite Xmip.Internal)
             $failed[0].Test | Should -Be 'module/one'
             $failed[0].Message | Should -BeLike 'module/one did not verify*'
             { Get-XmipEstateResult -Path $Area -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage '*No run of Core.Estate is recorded*'
+                Should -Throw -ExpectedMessage '*No run of Xmip.Core is recorded*'
         }
     }
 
@@ -970,7 +976,7 @@ Describe 'Core.Internal is the internal tests of named modules' {
 
             [hashtable] $run = @{
                 Record = Join-Path $Area 'estate-20261124-120000-000.toml'
-                Suite  = 'Core.Internal'; Path = $Root; Test = @('module/one', 'module/two')
+                Suite  = 'Xmip.Internal'; Path = $Root; Test = @('module/one', 'module/two')
                 Log    = Join-Path $Area 'estate-20261124-120000-000.log'
             }
             $verdict = [pscustomobject]@{
@@ -984,7 +990,7 @@ Describe 'Core.Internal is the internal tests of named modules' {
             Complete-XmipInternalRun @run -Verdict $verdict -Started (Get-Date)
 
             (Get-XmipEstateRun -Path $Area).Tally | Should -BeLike '1 passed, 1 failed, 0 skipped*'
-            $failed = @(Get-XmipEstateResult -Path $Area -Suite Core.Internal)
+            $failed = @(Get-XmipEstateResult -Path $Area -Suite Xmip.Internal)
             $failed.Count | Should -Be 1
             $failed[0].Test | Should -Be 'module/two'
             $failed[0].Name | Should -Be 'tests::adds_up'

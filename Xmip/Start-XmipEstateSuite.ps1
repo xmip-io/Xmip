@@ -19,14 +19,14 @@
 function Start-XmipEstateSuite {
     <#
         .SYNOPSIS
-            Starts the estate's Pester suite under test/ in a pwsh of its own,
-            detached, and returns the run at once — as a roll starts.
+            Starts Xmip.Core, the estate's Pester suite under test/, in a pwsh
+            of its own, detached, and returns the run at once — as a roll starts.
 
         .DESCRIPTION
             It ran in a thread job and waited for it until 2026-09-25, when
             the owner's console was held for ten minutes by a run he could
             neither watch nor stop. Now it is a roll's shape: Start starts,
-            Get-XmipTestStatus observes, Get-XmipTestResult -Suite Core.Estate
+            Get-XmipTestStatus observes, Get-XmipTestResult -Suite Xmip.Core
             reads what failed, Stop-XmipTest stops (the owner, 2026-09-12:
             nothing starts itself).
 
@@ -88,13 +88,13 @@ function Start-XmipEstateSuite {
     [string] $area = $layout.Estate
     New-Item -ItemType Directory -Path $area -Force | Out-Null
     Remove-XmipRunFinished -Run @(
-        Get-XmipEstateRun -Path $area | Where-Object Suite -EQ $script:XmipEstateSuite
+        Get-XmipEstateRun -Path $area | Where-Object Suite -EQ $script:XmipCoreSuite
     )
 
     [string] $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
     [hashtable] $run = @{
         Record = Join-Path -Path $area -ChildPath "estate-$stamp.toml"
-        Suite  = $script:XmipEstateSuite
+        Suite  = $script:XmipCoreSuite
         Path   = (Resolve-Path -LiteralPath $Path).ProviderPath
         Test   = $named
         Log    = Join-Path -Path $area -ChildPath "estate-$stamp.log"
@@ -298,7 +298,7 @@ function Remove-XmipRunFinished {
             read. A run still running is left alone.
 
         .PARAMETER Run
-            The runs of one suite, from Get-XmipEstateRun or Get-XmipDemoRun.
+            The runs of one suite, from Get-XmipEstateRun or Get-XmipCheckRun.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]

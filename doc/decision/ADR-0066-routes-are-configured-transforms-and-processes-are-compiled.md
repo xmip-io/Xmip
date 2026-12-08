@@ -1289,7 +1289,7 @@ System Tests' own simulated node runs no Work Process step, so it publishes
 the Message the Work Process would, carrying what the design assigns
 (ADR-0028, amendment 2026-11-21).
 
-A served run on Windows, `Start-XmipTest -Suite Core.System -Cluster
+A served run on Windows, `Start-XmipTest -Suite Xmip.ReferenceEnvironment -Cluster
 CL1 -Stress Realistic`, the nodes as `xmip-service`, about two minutes in:
 the unit beside EX1 and PX1 alone, both accepting work; on EX1 the
 Subscription *Sales orders* to the Work Process `picked_up = 21`; and every

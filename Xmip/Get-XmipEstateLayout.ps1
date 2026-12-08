@@ -55,7 +55,7 @@ function Get-XmipEstateLayout {
         Work         = $work
         SystemTest   = Join-Path -Path $work -ChildPath 'system-test'
         Estate       = Join-Path -Path $work -ChildPath 'estate'
-        Demo         = Join-Path -Path $work -ChildPath 'demo'
+        Check        = Join-Path -Path $work -ChildPath 'check'
         Landing      = Join-Path -Path $work -ChildPath 'landing'
         Package      = Join-Path -Path $work -ChildPath 'package'
         Operator     = Join-Path -Path $work -ChildPath 'operator'

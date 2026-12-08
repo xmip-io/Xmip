@@ -3,13 +3,13 @@
 
 <#
 .SYNOPSIS
-    Starting a run of Core.Internal, the internal tests of the modules -Test
+    Starting a run of Xmip.Internal, the internal tests of the modules -Test
     names: detached, in a pwsh of its own, recorded as an estate run is.
 
 .DESCRIPTION
     The internal tests are the code's own, cargo's, Pester's and .NET's,
-    which every landing runs (ADR-0028, amendment 2026-11-23). Core.Estate is
-    the root's Pester files; Core.Internal is the landing's own verification
+    which every landing runs (ADR-0028, amendment 2026-11-23). Xmip.Core is
+    the root's Pester files; Xmip.Internal is the landing's own verification
     of the modules named (Test-XmipChangeTree -Alone): what their tests load,
     built first; the crates' format, their lints with every feature, their
     tests and lints with their default features and their tests with every
@@ -19,7 +19,7 @@
     failure names every crate or project and test that failed, with the
     words that say why, in the run's record. Not the root crate, the
     workspace's lints or the timing programs, which a landing adds for the
-    change as a whole. It runs as Core.Estate runs, detached,
+    change as a whole. It runs as Xmip.Core runs, detached,
     its record and log under .local-work/estate, so Get-XmipTestStatus,
     Get-XmipTestResult and Stop-XmipTest read and stop it the same way, here
     or on a test computer (-ComputerName). Its whole suite is every module,
@@ -33,7 +33,7 @@
 function Start-XmipInternalSuite {
     <#
         .SYNOPSIS
-            Starts Core.Internal for Start-XmipTest and returns the run at
+            Starts Xmip.Internal for Start-XmipTest and returns the run at
             once, running.
 
         .PARAMETER Caller
@@ -105,7 +105,7 @@ function Start-XmipInternalSuite {
 function Get-XmipInternalTest {
     <#
         .SYNOPSIS
-            The modules Core.Internal knows, as a landing names them: the
+            The modules Xmip.Internal knows, as a landing names them: the
             root crate, `.`; every member of the estate's one workspace, as
             the root's Cargo.toml lists it; and every module holding .NET
             projects and no crate of its own.
@@ -139,7 +139,7 @@ function Get-XmipInternalTest {
 function New-XmipInternalCommand {
     <#
         .SYNOPSIS
-            The script a detached run of Core.Internal executes in its own
+            The script a detached run of Xmip.Internal executes in its own
             pwsh: the landing's verification of the modules named, then its
             verdict written (Complete-XmipInternalRun).
 
@@ -204,7 +204,7 @@ function New-XmipInternalCommand {
 function Complete-XmipInternalRun {
     <#
         .SYNOPSIS
-            Writes a finished run of Core.Internal's verdict into its record:
+            Writes a finished run of Xmip.Internal's verdict into its record:
             OK where every module named verified; FAILED with one failure for
             each crate or project and test that failed, its module as `file`,
             the test as `path` and the words that say why as `message`, so

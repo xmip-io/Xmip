@@ -3,48 +3,46 @@
 
 <#
 .SYNOPSIS
-    Stopping what a run of the demo readiness check started: the one
-    implementation its own last part, stop, and Stop-XmipTest both call.
+    Stopping what a run of the checks over a roll started: the one
+    implementation its own last part, Stop, and Stop-XmipTest both call.
 
 .DESCRIPTION
     A run names in its record what it launched, as it launches it
-    (New-XmipDemoState): the cluster it started with the pids of its build
-    and its roll, the web host, the desktop app with when it started and its
-    program, and the desktop app's deployed gui.toml with the source the
-    build deploys it from. Each is ended the estate's way, and only where it
-    is still what the run started: the roll by Stop-XmipTest, nodes first,
-    where its pid still rolls or builds as that cluster
-    (Get-XmipClusterRunning); the web host by Stop-XmipOperationWeb, where
-    Get-XmipOperationWeb still lists it; the desktop app by Stop-XmipProcess,
-    where its pid is still that program started then (Test-XmipDetachedAlive);
-    the document given back by copying its source over it. One that fails is
-    said and never keeps the others from being stopped (ADR-0028, amendment
-    2026-11-10).
+    (New-XmipReferenceCheckState): the web host, the desktop app with when
+    it started and its program, and the desktop app's deployed gui.toml with
+    the source the build deploys it from. Each is ended the estate's way, and
+    only where it is still what the run started: the web host by
+    Stop-XmipOperationWeb, where Get-XmipOperationWeb still lists it; the
+    desktop app by Stop-XmipProcess, where its pid is still that program
+    started then (Test-XmipDetachedAlive); the document given back by copying
+    its source over it. One that fails is said and never keeps the others
+    from being stopped (ADR-0028, amendment 2026-11-10). The roll is never
+    among them: it is the suite's, and rolls until Stop-XmipTest stops it
+    (amendment 2026-12-08).
 
     Style: doc/governance/powershell-style.md
 #>
 
 
-function Stop-XmipDemoStarted {
+function Stop-XmipCheckLaunched {
     <#
         .SYNOPSIS
-            Stops everything a demo run launched and returns the part stop:
-            OK saying what was stopped, or FAILED saying what was not and why.
-            Never throws.
+            Stops everything a run of the checks launched and returns the
+            part Stop: OK saying what was stopped, or FAILED saying what was
+            not and why. Never throws.
 
         .PARAMETER Launched
-            The run's launched table, from its record or New-XmipDemoState.
+            The run's launched table, from its record or
+            New-XmipReferenceCheckState.
     #>
     [CmdletBinding()]
-    [OutputType('Xmip.DemoPart')]
+    [OutputType('Xmip.CheckPart')]
     param(
         [Parameter(Mandatory)]
         [AllowNull()]
         [System.Collections.IDictionary] $Launched
     )
 
-    [string] $roll = [string](Get-TomlValue -Node $Launched -Name 'roll' -Default '')
-    [int[]] $ours = @(Get-TomlValue -Node $Launched -Name 'roll_ids' -Default @())
     [int] $web = [int](Get-TomlValue -Node $Launched -Name 'web' -Default 0)
     [int] $desktop = [int](Get-TomlValue -Node $Launched -Name 'desktop' -Default 0)
     [string] $document = [string](Get-TomlValue -Node $Launched -Name 'document' -Default '')
@@ -52,26 +50,8 @@ function Stop-XmipDemoStarted {
     [System.Collections.Generic.List[string]] $said = @()
     [System.Collections.Generic.List[string]] $failed = @()
 
-    # Named by id, never piped: an empty pipeline leaves Stop-XmipTest and
-    # Stop-XmipOperationWeb their default, which is every run and every host.
-    if ($roll -ne '') {
-        try {
-            [string] $area = (Get-XmipSystemTestLayout).Area
-            [int[]] $rolling = @(
-                Get-XmipClusterRunning -Path $area -Cluster $roll | Where-Object { $_ -in $ours }
-            )
-
-            if ($rolling.Count -gt 0) {
-                Stop-XmipTest -Id $rolling -Confirm:$false -ErrorAction Stop
-            }
-
-            $said.Add("stopped $roll, $($rolling.Count) of its runs running")
-        }
-        catch {
-            $failed.Add("$roll was not stopped: $($_.Exception.Message)")
-        }
-    }
-
+    # Named by id, never piped: an empty pipeline leaves Stop-XmipOperationWeb
+    # its default, which is every host.
     if ($web -gt 0) {
         try {
             [bool] $hosting = @(Get-XmipOperationWeb | Where-Object { $_.Id -eq $web }).Count -gt 0
@@ -129,29 +109,29 @@ function Stop-XmipDemoStarted {
     [string] $state = if ($failed.Count -eq 0) { 'OK' } else { 'FAILED' }
     [string] $reason = (@($failed) + @($said)) -join '; '
 
-    return New-XmipDemoPart -Name 'stop' -State $state -Reason $reason
+    return New-XmipCheckPart -Name 'Stop' -State $state -Reason $reason
 }
 
 
-function Stop-XmipDemoRun {
+function Stop-XmipCheckRun {
     <#
         .SYNOPSIS
-            Stops what a demo run launched, as its record names it, says so
-            in words, and returns the cluster whose roll it stopped, or
-            nothing: Stop-XmipTest's half before it ends a running run's
-            pwsh, and what is left of a run that ended without a verdict.
+            Stops what a run of the checks launched, as its record names it,
+            and says so in words: Stop-XmipTest's half before it ends a
+            running run's pwsh, and what is left of a run that ended without
+            a verdict.
 
         .DESCRIPTION
             A run whose pwsh died or was killed outside Stop-XmipTest never
-            ran its stop part, so its roll, web host, desktop app and
-            rewritten gui.toml may still be there; its record still names
-            them, and this stops them as the run would have.
+            ran its Stop part, so its web host, desktop app and rewritten
+            gui.toml may still be there; its record still names them, and
+            this stops them as the run would have.
 
         .PARAMETER Run
-            The run, from Get-XmipTestStatus or Get-XmipDemoRun.
+            The run, from Get-XmipTestStatus or Get-XmipCheckRun.
     #>
     [CmdletBinding()]
-    [OutputType([string])]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [PSObject] $Run
@@ -165,8 +145,6 @@ function Stop-XmipDemoRun {
             Get-TomlValue -Node $read -Name 'launched' -Default ([ordered]@{}))
     }
 
-    $part = Stop-XmipDemoStarted -Launched $launched
-    Write-Host "$($Run.Suite) run $($Run.Id): $(Format-XmipDemoPart -Part $part)"
-
-    return [string](Get-TomlValue -Node $launched -Name 'roll' -Default '')
+    $part = Stop-XmipCheckLaunched -Launched $launched
+    Write-Host "$($Run.Suite) run $($Run.Id): $(Format-XmipCheckPart -Part $part)"
 }
