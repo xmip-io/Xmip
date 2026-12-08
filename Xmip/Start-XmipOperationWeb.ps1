@@ -57,7 +57,9 @@ function Start-XmipOperationWeb {
             is served https://127.0.0.1:5087 in Xmip's own TLS under the
             System Tests' authority, .local-work/system-test/authority, made
             there the first time (Initialize-XmipSystemTestAuthority), and
-            verifies a browser's certificate against it. From nothing to acting
+            verifies a browser's certificate against it. Its certificate names
+            localhost and ::1 beside 127.0.0.1, so https://localhost:5087
+            reaches it too (ADR-0009, amendment 2026-12-08). From nothing to acting
             in the browser: New-XmipCertificate -Operator <person> -Path
             <folder>; New-XmipCertificate -Request <folder>/operator.csr
             -Configuration .local-work/system-test/authority/operator.xmip

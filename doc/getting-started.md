@@ -98,7 +98,7 @@ destination = { send-port = "Out" }
 filter = "xmip.transport.mechanism = 'circumstance'"
 
 [nodes.first]
-roles = "executing, storage"
+roles = "receiving, work-processing, sending, storage"
 
 [[nodes.first.applications]]
 name = "FileCopy"
@@ -119,8 +119,8 @@ address = ".local-work/node/out"
 ```
 
 `[[xmip_applications]]` is the design; `[nodes.first]` binds it to the node,
-which receives, processes and sends in one process (`executing`) and keeps
-Xmip Storage (`storage`). A dropped file presents no identity, so `Drop`
+which receives, processes and sends in one process (`receiving`,
+`work-processing`, `sending`) and keeps Xmip Storage (`storage`). A dropped file presents no identity, so `Drop`
 accepts `circumstance`: whoever may write in the folder.
 [cluster-configuration.md](../module/platform/configure/doc/cluster-configuration.md)
 describes every key.

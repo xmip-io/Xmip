@@ -251,6 +251,8 @@ directory's own identifier, so nothing reads a role from a group's name.
 The directory's group hierarchy, a group within a group, is a different
 thing and is not decided here.
 
+Where no directory is present: the amendment of 2026-12-08 below.
+
 ## Consequences
 
 - **Addresses gain a level**: the Xmip domain in the host, then cluster,
@@ -354,3 +356,15 @@ Walked through with the owner the same day, point by point:
   administers the Xmip domain alone; the owner: *Administrator, belonging
   to group Administrators, can do everything from here down*. The first
   grant made a domain-wide Administrator follows from it, the assistant's.
+
+## Amendment, 2026-12-08: with no directory present, a TOML directory file (clause 11)
+
+The owner, 2026-12-08: *Use current user. If there is no Directory to
+match to, use a simple TOML file to just define users, groups and
+permissions.* Clause 11 holds where a directory is present: the current
+user is matched against it, always, in Test and Demo mode too. Where none
+is, a TOML directory file defines the users, groups and permissions, and in
+Test and Demo mode alone its `*` stands for the current user. What that
+file is, and whether it is part of the Xmip domain's own file of clause
+10, is ADR-0009's, amendment 2026-12-08, and this record does not repeat
+it.

@@ -58,7 +58,7 @@ Describe 'Start-XmipTest returns before the build' {
             [hashtable] $door = @{
                 Suite    = 'Xmip.ReferenceEnvironment'
                 Nodes    = @($Node)
-                NodeRole = @{ $Node = 'executing' }
+                NodeRole = @{ $Node = 'receiving,work-processing,sending' }
                 Rounds   = 1
                 Path     = $Area
             }
@@ -88,7 +88,7 @@ Describe 'Start-XmipTest returns before the build' {
 
             [hashtable] $door = @{
                 Nodes    = @($Node)
-                NodeRole = @{ $Node = 'executing' }
+                NodeRole = @{ $Node = 'receiving,work-processing,sending' }
                 Path     = $Area
             }
 

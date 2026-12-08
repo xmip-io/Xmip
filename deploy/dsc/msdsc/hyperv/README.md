@@ -61,8 +61,8 @@ addresses are given:
 | XMIP-RX1 | AlmaLinux 10 | Xmip node RX1, receiving | 2, 0.5-3 GiB | 2 | 32 GiB |
 | XMIP-RX2 | Windows Server 2025 | Xmip node RX2, receiving | 1, 0.5-3 GiB | 2 | 64 GiB |
 | XMIP-RX3 | AlmaLinux 10 | Xmip node RX3, receiving | 2, 0.5-3 GiB | 2 | 32 GiB |
-| XMIP-EX1 | Windows Server 2025 | Xmip node EX1, processing | 1, 0.5-4 GiB | 2 | 64 GiB |
-| XMIP-EX2 | AlmaLinux 10 | Xmip node EX2, executing | 2, 0.5-4 GiB | 2 | 32 GiB |
+| XMIP-WP1 | Windows Server 2025 | Xmip node WP1, work-processing | 1, 0.5-4 GiB | 2 | 64 GiB |
+| XMIP-WP2 | AlmaLinux 10 | Xmip node WP2, receiving, work-processing and sending | 2, 0.5-4 GiB | 2 | 32 GiB |
 | XMIP-TX1 | Windows Server 2025 | Xmip node TX1, sending | 1, 0.5-3 GiB | 2 | 64 GiB |
 | XMIP-TX2 | AlmaLinux 10 | Xmip node TX2, sending | 2, 0.5-3 GiB | 2 | 32 GiB |
 | XMIP-TX3 | Windows Server 2025 | Xmip node TX3, sending | 1, 0.5-3 GiB | 2 | 64 GiB |

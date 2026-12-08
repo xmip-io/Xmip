@@ -3454,32 +3454,193 @@ the operation lines, the map drawing none; the Storage row's equal shares;
 receiving handing to sending where nothing processes; and what Storage
 measured carried on the hand-overs, the executing lane's left drawn where
 no hand-over reaches it.
-## Amendment, 2026-12-08: Arrange is in Settings, and no label of the bar wraps
+## Amendment, 2026-12-08: Settings holds Arrange, the accent color, Visualize Integration and the administration, the bar keeps the order of usage and need, and no label of the bar wraps
 
 **Provenance.** The owner, 2026-12-08, over the web view and the Desktop
-of a roll: *Ev Sub* split into two rows when the window was narrow; and
-*The Arrange functionality shall be moved to under settings.* The rest is
-the worker's drafting, for the owner to strike.
+of a roll: the bar's label for the Event subscriptions split into two rows
+when the window was narrow; *The Arrange functionality shall be moved to
+under settings*; later the same day, *More actions shall go to settings.
+For example 'Pause Movement'. The default order of operation views is a bit
+messy, place them in logical order of use*; and *Under settings one should
+be able to select color, the logo shall always be green but the rest should
+be configurable.* Reviewing what was built from those, the same day: *The
+accent colors offered are too few, Black on White (inverts depending on
+Dark Mode or not, call it monochrome), blue, brown, yellow. Still do not
+like the order in the main menu. Audit should only be under Reports, it is
+a Report of type. The order in the main menu is better, but still not
+logical. It should be in the order of usage and need. Monitor, DMQ,
+Topology, Instances, Subscriptions, Ev Sub, Reports. Configuration and
+Secrets can move to Settings as the lost Authorities and Certificates*;
+then *When we have taken away things from the main row, menu, to Reports
+and Settings. I think we now can take back the full name for Ev Sub to
+Event Subscriptions*; *Event Subscriptions may still not break into
+multiple rows. Better if the whole row splits into multiple rows than just
+a header, link*; *Under settings, the option Movement has to change,
+Visualize Integration, On or Off*; and *The Settings headline Color has to
+be changed to Accent Color.* The colors, the order, where each view goes
+and the names *Visualize Integration* and *Accent Color* are his; the color
+values, the Manage row's name and place, and the rest are the worker's
+drafting, for the owner to strike.
 
-**Amends the amendment of 2026-11-12, *an operator arranges the bar*, and
-that of 2026-11-25, *the theme is chosen in Settings*.**
+**Amends the amendment of 2026-11-12, *the bar, most wanted first*, that of
+2026-11-12, *an operator arranges the bar*, that of 2026-11-10, *motion
+follows traffic*, and that of 2026-11-25, *the theme is chosen in
+Settings*.**
 
-- **Arrange and Reset are a row of Settings,** *Views*, after the theme,
-  each with the tooltip it had on the bar. Arrange is pressed while the bar
-  is arranged; choosing it closes the panel, so nothing stands over the bar,
+- **Arrange and Reset are a row of Settings,** *Views*, after the
+  operator's choices, each with the tooltip it had on the bar. Arrange is
+  pressed while the bar is arranged; choosing it closes the panel, so
+  nothing stands over the bar,
   and says so in its tooltip, and the bar shows a ‹ and a › beside each view
   until Arrange is chosen again. Reset puts the default order back. Dragging
   a view onto another needs neither. On the Web host a kept order loads the
   page again, which ends arranging, as before.
-- **No label of the bar wraps.** The views and the host's links are one
+- **No label of the bar wraps; the bar wraps instead.** The views are one
   strip between the logo and the cog (`.topnav-views`): each keeps its
-  width, and where the bar runs out of room the strip scrolls sideways, at
-  every width, as the status bar's line does. The logo and the cog stay
-  put, and the cog's panel, outside the strip, is never clipped. Until now
-  the tabs shrank to their longest word between a phone's width and the
-  bar's own, and on a phone the whole bar scrolled under a cog held at its
-  edge.
+  width, and where the bar runs out of room the strip wraps onto further
+  rows, whole links moving down, and the bar grows in height, at every
+  width. The logo stays first and the cog at the bar's end, standing the
+  bar's whole height, so its panel opens beneath the bar, outside the strip,
+  never clipped; nothing overlaps and nothing scrolls sideways. Before this
+  amendment the tabs shrank to their longest word between a phone's width
+  and the bar's own, and on a phone the whole bar scrolled under a cog held
+  at its edge; earlier the same day the strip scrolled sideways, which the
+  owner replaced with the rows.
+- **The operator's choices are one rule.** The theme, the accent color and
+  Visualize Integration are each a `Choice` (`Surface/Choices.cs`): a key —
+  the word the Web host's address keeps it by, the Desktop file's table
+  and the frame's `data-` attribute — a cookie, `xmip-<key>`, and what it
+  offers, the default first, each with its tooltip. A word kept that it
+  does not offer is its default, and so is a word kept under a key no
+  choice has. Settings draws a row for each, in that order, before
+  *Views*, its name saying in its tooltip what the choice is; the store
+  keeps each (`IPreferenceStore.Said`,
+  `Keep`), and the frame every host draws in paints it (`Themed`). The
+  theme's words and its cookie are as they were.
+- **Visualize Integration is a choice in Settings.** The Topology's own
+  *Pause movement* button is gone; *Visualize Integration*, keyed
+  `visualize-integration`, offers On, the default, where what moved rides
+  the Topology's lines as pulses, and Off, where the pulses stand along
+  their lines, where the traffic is; its name's tooltip says it is whether
+  the Topology shows what moved between the integration's parts as
+  pulses. It is kept like the theme and handed down by the frame to the
+  view that moves, so the pulses stand at once on the Desktop as on the
+  Web. Earlier the same day the row was *Movement*, Moving or Paused, kept
+  under `movement`; that name and key are deleted, and a value kept under
+  them is not read. A reader who asked the system for reduced motion sees
+  the pulses stand whatever is chosen, as before. Every other control on the views was weighed and kept where it
+  is: each is an act on the cluster — Pause and Resume of a Subscription
+  or a node, Replay, Retry, Dismiss, setting a secret, a Report's probe —
+  or narrows what a view shows in its own address — the filter box, the
+  audit's filters, the sort heads, More, the cluster chooser, a stage, a
+  line or a Traffic entry selected, a drill opened — none a preference
+  about how the GUI looks or behaves.
+- **The accent color is a choice in Settings.** *Accent Color*, named
+  *Color* earlier the same day, offers Green, the
+  brand's and the default, Monochrome, Blue, Teal, Violet, Pink, Brown and
+  Yellow, each shown in its own color, Monochrome's tooltip saying it is
+  black on white in the light theme and white on black in the dark. It
+  sets the stylesheet's accent, five tokens, one rule per color on
+  `data-accent`, never a second stylesheet: `--accent`, the accent on the
+  page — a line, a ring, an outline, the ground of a primary button or a
+  badge; `--accent-bar`, the accent on the ink bar — the chosen view, its
+  hover, the ‹ and ›, the cog and the bar's edge — with ink the text on
+  it; `--on-accent`, the text on the accent's ground; `--accent-deep`,
+  text on paper; and `--accent-tint`, a ground beneath the page's text.
+  The bar's and the text's follow the accent by one rule, `:root,
+  [data-accent]`, a custom property resolving on each element, and
+  Monochrome alone sets them apart after it: its accent black in the light
+  theme and white in the dark, white on the ink bar, its text white on
+  black and ink on white. Everything that was the brand's green as an
+  accent follows it: the chosen view, the bar's line, focus and selection,
+  buttons, links, hovered rows, the Topology's lines, pulses and rings. The
+  logo and the mark are images in the brand's own green, `--brand`,
+  `#75c93b`, which no setting reaches. Each color reads at WCAG AA, 4.5 to
+  1, in both themes: the bar's accent on ink, the text on the accent, the
+  deep cut on paper, the ground and the tint, and the text on the tint;
+  the green's deep cut was 3.5 to 1 on white, and is deeper now. The moods
+  keep their colors (ADR-0041): none shared the accent but Configure's
+  *saved* line, which was the brand's deep cut and is the mood Fine's
+  green now, as its failure is Failed's red; the cluster chooser's hover
+  text, the accent on paper at 2.1 to 1, is the deep cut.
+- **The bar holds seven views, in the owner's order of usage and need**:
+  Monitor, Dead Message Queue, Topology, Instances, Subscriptions, Event
+  subscriptions, Reports. Until 2026-12-08 the bar held ten, most wanted
+  first: Monitor, Dead Message Queue, Instances, Subscriptions, Topology,
+  Configuration, Event subscriptions, Audit, Reports, Secrets; earlier the
+  same day, ten in an order of use the owner found better but still not
+  logical. An order an operator kept is read by the same rule as before:
+  the views it names, then the rest in the default's order; a word it
+  names that the bar no longer holds, the Audit, the Configuration or the
+  Secrets, is dropped as any unknown word is.
+- **The Event subscriptions are named whole on the bar.** With fewer
+  views on it, the short name of 2026-12-05 is deleted and the bar says
+  *Event subscriptions*, the word `doc/terminology.md` gives, with no
+  tooltip saying it again. The Dead Message Queue stays *DMQ*, whole in
+  its tooltip.
+- **The Audit is a Report, under the Reports.** The Audit view's address
+  is `/reports/audit` (`ScopeLink.AuditPath`, the one place it is written,
+  the page's route read from it), so the bar's Reports is the view in force
+  there; the Audit Report in the Reports' list opens it, its crumbs begin
+  with *reports*, on the cluster in view, then *audit*, and *clear
+  filters* stays on it. `/audit` is deleted, with no other address left in
+  its place.
+- **Settings holds the administration**, a row named *Manage*, last: a
+  link to the Configuration and to the Secrets on every host, then what
+  the host adds — on the Desktop, Configure for a role that may configure,
+  Certificate for every role, and Authority for a role that may configure
+  on a desktop and not on a phone — each saying in its tooltip what it
+  opens, the one open outlined; to follow one closes the panel. The
+  host's links were on the bar after the views, scrolled off its end where
+  the bar ran out of room. Each view still says itself what a role may do
+  there.
 
 Proved by `Xmip.Gui.Test`'s `TopNavTest` (Arrange and Reset in Settings,
-the bar holding neither, the strip and the cog beside it) and
-`StylesheetTest` (`NoLabelOfTheBarWrapsAndItsViewsScrollWhereTheBarRunsOutOfRoom`).
+the bar holding neither, the strip of the seven views and the cog beside
+it, the order of usage and need, the Reports in force at the Audit, the
+Manage row and its links closing the panel), `StylesheetTest`
+(`NoLabelOfTheBarWrapsAndItsViewsWrapOntoRowsWhereTheBarRunsOutOfRoom`),
+`SettingsTest` (the accent color and Visualize Integration chosen, the
+owner's colors and Monochrome's tooltip, the logo unchanged, the Topology's
+pulses standing at once where Off is chosen, a value kept under
+`movement` not read, the rows in their order, each name with its
+tooltip), `AccentStylesheetTest` (each color at AA
+in both themes on the bar and on the page, the text on an accent its own,
+the bar reading the bar's accent, the brand declared once and nothing
+painting the logo), `AuditViewTest`
+(`TheAuditIsAReportAndStandsUnderTheReports`), `ReportsViewTest`,
+`StatusBarTest` (the bar's seven views, the Audit, the Configuration and
+the Secrets routed),
+`ClusterTopologyTest`
+(`TheTopologyStandsStillWhereVisualizeIntegrationIsOffAndHoldsNoButton`)
+and `BarOrderTest` (each choice read and kept by one rule, and an order
+kept before this amendment read without the views the bar left).
+
+## Amendment, 2026-12-08: the Topology's combined lane, and the work-processing column
+
+**Provenance.** The owner, 2026-12-08: *So let's retire Executing and
+introduce Work Processing to be clear, other roles are Receiving and
+Sending*, and *Sort it out all over files and code*; and of the names, *So
+TX, WP and RX then* (ADR-0056, amendments 2026-12-08). It renames, in the
+amendment of 2026-12-05, *the Topology is laid out as the Reference
+Environment map*, the lane and the column its retired words named, and
+changes nothing of where anything stands. The lane's new name is the
+worker's, for the owner to strike.
+
+- **The combined lane.** A node serving more than one stage, the one
+  declaring all three among them, stands in a lane of its own below the
+  path, as before: the combined lane (`observe::topology::layout`,
+  `Band::Combined`). The work-processing node stands between the receiving
+  and the sending nodes, as WP1 does on the Reference Environment map.
+- **Across the ABI, changed in place** (pre-GA, no `_v2`): `XmipTopologyBand`
+  2 is `XMIP_BAND_COMBINED` and `XmipTopologyColumn` 2
+  `XMIP_COLUMN_WORK_PROCESSING`, inside a node still the Work Process
+  stage's column.
+- **Links run stage to stage as before**: receiving to work-processing,
+  work-processing to sending, or receiving to sending where nothing but a
+  node of the combined lane processes, which keeps its hand-overs within
+  itself.
+
+Open problem 418 says *the combined lane* since. Tested as the amendment of
+2026-12-05 was, in observe, the ABI's drift tests and the shared pages,
+under the new names.

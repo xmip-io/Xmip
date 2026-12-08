@@ -52,8 +52,11 @@ The owner approved these as estate rules on 2026-11-28: *Do it*.
    rule for the text surfaces.
 2. **The theme follows the operating system**: light, dark and high
    contrast, the person's own choice kept where they make one. Brand green
-   (`xmip.css`'s brand tokens) is an accent only, never a mood or a state:
-   a mood has its own color and its own word.
+   (`xmip.css`'s `--brand`) is the logo's, whatever else is chosen, and
+   the default accent; the accent, the color of whatever is chosen, active
+   or primary, is the person's choice too — green, monochrome, blue, teal,
+   violet, pink, brown or yellow (ADR-0052, amendment 2026-12-08) — and is
+   never a mood or a state: a mood has its own color and its own word.
 3. **Usable at 200 % zoom and on a high DPI screen**: the layout reflows
    rather than scrolling sideways, a wide table scrolls inside its own box,
    and pinch zoom is never blocked. **Reduced motion is honored**: what

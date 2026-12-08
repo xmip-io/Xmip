@@ -71,7 +71,8 @@ fn configuration(directory: &Path, inbox: &Path, erp: &Path) -> (String, String)
         .to_string();
     let (cluster_name, node) = (&test_cluster().name, &test_cluster().node(0).name);
     let text = format!(
-        "roles = \"executing, storage\"\n\n[service]\nname = \"xmip-{node}\"\n\
+        "roles = \"receiving, work-processing, sending, storage\"\n\n\
+         [service]\nname = \"xmip-{node}\"\n\
          cluster_name = \"{cluster_name}\"\nnode_name = \"{node}\"\n\n\
          [tuning]\nsend_scan = \"50ms\"\nreceive_backoff = \"50ms\"\n\n\
          [[applications]]\nname = {application_name}\n\n\

@@ -79,7 +79,8 @@ function Get-XmipRoleComposition {
     <#
         .SYNOPSIS
             One role and every role it is composed of, each read once
-            (executing is receiving, processing and sending): Role and Read.
+            (development is receiving, work-processing, sending and more):
+            Role and Read.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]

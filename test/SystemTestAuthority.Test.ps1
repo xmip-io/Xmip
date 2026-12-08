@@ -45,6 +45,14 @@ Describe "The System Tests' authority" {
             $loader = [System.Security.Cryptography.X509Certificates.X509CertificateLoader]
             $leaf = $loader::LoadCertificateFromFile($again.Certificate)
             $leaf.Subject | Should -Be 'CN=127.0.0.1'
+            # Named by every name of loopback, so https://localhost reaches it
+            # as https://127.0.0.1 does (ADR-0009, amendment 2026-12-08).
+            $named = $leaf.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }
+            [type] $alternative = 'System.Security.Cryptography.X509Certificates.' +
+                'X509SubjectAlternativeNameExtension'
+            $names = $alternative::new($named.RawData, $named.Critical)
+            ($names.EnumerateDnsNames() -join ',') | Should -Be 'localhost'
+            ($names.EnumerateIPAddresses() -join ',') | Should -Be '127.0.0.1,::1'
             $leaf.Dispose()
             $again.PrivateKey | Should -Exist
 

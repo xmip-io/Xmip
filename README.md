@@ -550,21 +550,23 @@ node behind it — validating, editing and slicing configuration, the
 language server's design exports, module probing, the audit file and
 Modules — is called across the C ABI directly.
 
-Both GUIs show ten views, most wanted first by default, and an operator
-rearranges them (ADR-0052, amendments 2026-11-12):
+Both GUIs show seven views on the bar, in the order of usage and need by
+default, and an operator rearranges them; the Audit stands under the
+Reports, and the Configuration and the Secrets are in Settings, under
+Manage (ADR-0052, amendments 2026-11-12 and 2026-12-08):
 
 | View | What it shows |
 | --- | --- |
 | Monitor | The board that follows receive, process and send as the cluster moves. |
 | Dead Message Queue | The accepted Messages no Subscription matched, each with every Subscription's decline; an Operator replays one ([ADR-0052](doc/decision/ADR-0052-the-operator-surfaces-share-one-model.md), amendment 2026-10-01). |
+| Topology | The cluster's own communication, the Parties that send into it on the left and those it delivers to on the right. |
 | Instances | What each Work Process holds, as BizTalk's console shows its orchestrations' instances; a Message that failed at one takes Retry and Dismiss ([ADR-0066](doc/decision/ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md), amendment 2026-11-25). |
 | Subscriptions | Every Subscription the nodes route by, active or paused, what it picked up and what it holds; an Operator pauses and resumes one, and nobody removes one: that is the TOML configuration's ([ADR-0013](doc/decision/ADR-0013-journey-model.md), amendment 2026-09-30). |
-| Topology | The cluster's own communication, the Parties that send into it on the left and those it delivers to on the right. |
-| Configuration | The classic tree of the whole cluster, held still. |
 | Event subscriptions | Who hears what Xmip did; an Operator pauses, resumes and removes one ([ADR-0065](doc/decision/ADR-0065-events-are-subscribed-from-any-language.md), amendments 2026-09-29 and 2026-09-30). |
-| Audit | What every Xmip program recorded, drilled cluster → node → program → record, sorted and filtered, all in the address ([ADR-0062](doc/decision/ADR-0062-every-xmip-tool-audits.md), amendment 2026-09-29). |
 | Reports | Every Report in one list: a Report presents data that already exists, a Probing report what a Quest probes first, with how long its last probe took; one not built yet is listed as not yet available ([ADR-0072](doc/decision/ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md), amendments 2026-11-10 and 2026-11-12). |
-| Secrets | What each Location presents to the party it connects to, named and never shown ([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md), amendment 2026-10-30). |
+| Audit | What every Xmip program recorded, drilled cluster → node → program → record, sorted and filtered, all in the address ([ADR-0062](doc/decision/ADR-0062-every-xmip-tool-audits.md), amendment 2026-09-29). A Report, under the Reports. |
+| Configuration | The classic tree of the whole cluster, held still. In Settings. |
+| Secrets | What each Location presents to the party it connects to, named and never shown ([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md), amendment 2026-10-30). In Settings. |
 
 From any row the drill-down goes through the configuration that declared
 the scope and ends at that configuration
@@ -653,8 +655,8 @@ computer and on the virtual machines, and slicing gives no node its
 A site, `deploy/site/<name>.xmip`, says what one deployment's program is
 built with: one **target** it runs on (`device`, `edge`, `computer`,
 `server` or `hosted`), the node **roles** it serves (`receiving`,
-`processing`, `sending`, `executing`, `operational`, `monitoring`,
-`development`, `storage`) and the **technologies** its user chose, by
+`work-processing`, `sending`, `operational`, `monitoring`, `development`,
+`storage`) and the **technologies** its user chose, by
 repository name: which ones is every end user's own choice, and every built
 technology is built and tested. The profiles under `deploy/profile` say
 what a target and a role bring, and `Build-XmipService -Site <name>` builds
@@ -873,8 +875,8 @@ over as many node processes as you name.
 
 ```powershell
 Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test HeavyLoad, LowLatency `
-    -Stress Harsh -Nodes RX1, RX2, PX1, TX1 -NodeCapability @{ RX1 = 'online' } `
-    -NodeRole @{ RX1 = 'receiving'; RX2 = 'receiving'; PX1 = 'processing'; TX1 = 'sending' }
+    -Stress Harsh -Nodes RX1, RX2, WP1, TX1 -NodeCapability @{ RX1 = 'online' } `
+    -NodeRole @{ RX1 = 'receiving'; RX2 = 'receiving'; WP1 = 'work-processing'; TX1 = 'sending' }
 Get-XmipTestStatus
 Get-XmipTestResult -Test HeavyLoad -Worst
 Stop-XmipTest -Test HeavyLoad, LowLatency

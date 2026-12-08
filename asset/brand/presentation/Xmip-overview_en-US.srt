@@ -187,71 +187,71 @@ It uses the Language Server Protocol, or LSP: the standard that connects editors
 Other editors with an LSP client can use those same services.
 
 48
-00:03:54,516 --> 00:03:57,378
+00:03:54,600 --> 00:03:57,462
 Here is the path every message takes.
 
 49
-00:03:57,378 --> 00:04:03,003
+00:03:57,462 --> 00:04:03,087
 A Party, an external system Xmip knows by its identity, sends to a receiving node.
 
 50
-00:04:03,003 --> 00:04:10,041
-A processing node does the work in between, such as a Work Process, and a sending node delivers to the Party that receives.
+00:04:03,087 --> 00:04:10,437
+A work-processing node does the work in between, such as a Work Process, and a sending node delivers to the Party that receives.
 
 51
-00:04:10,041 --> 00:04:14,391
-An executing node does all three on its own, for low latency.
+00:04:10,437 --> 00:04:15,375
+A node declaring all three roles does them in one process, for low latency.
 
 52
-00:04:14,391 --> 00:04:20,553
+00:04:15,375 --> 00:04:21,537
 A node is a running Xmip program; the Reference Environment runs three receiving and three sending nodes.
 
 53
-00:04:20,553 --> 00:04:27,591
+00:04:21,537 --> 00:04:28,575
 Beneath the path, Xmip Storage keeps every hand-over between nodes, so the work belongs to the cluster, not to a node.
 
 54
-00:04:27,591 --> 00:04:32,191
+00:04:28,575 --> 00:04:33,175
 If a node fails, another takes its work over when its claim expires.
 
 55
-00:04:32,191 --> 00:04:36,503
+00:04:33,175 --> 00:04:37,487
 The primary Storage node has a standby that follows every write.
 
 56
-00:04:36,503 --> 00:04:41,978
+00:04:37,487 --> 00:04:42,962
 Stopped in order, the primary hands over and waits for as long as it hears the standby working.
 
 57
-00:04:41,978 --> 00:04:47,378
+00:04:42,962 --> 00:04:48,362
 If it vanishes, takeover waits the safety interval, so there are never two primaries.
 
 58
-00:04:49,508 --> 00:04:53,895
+00:04:50,550 --> 00:04:54,950
 Xmip places work by configuration, never by a node's name.
 
 59
-00:04:53,895 --> 00:05:00,195
-Each node declares its roles: receiving, processing, sending, or all three as an executing node.
+00:04:54,950 --> 00:05:00,487
+Each node declares its roles: receiving, work processing, sending, or all three.
 
 60
-00:05:00,195 --> 00:05:08,658
+00:05:00,487 --> 00:05:08,987
 It also declares Node capabilities, which describe what its environment provides, such as access through a firewall or an installed module.
 
 61
-00:05:08,658 --> 00:05:12,883
+00:05:08,987 --> 00:05:13,162
 Each piece of work says what it requires, and Xmip matches the two.
 
 62
-00:05:12,883 --> 00:05:16,620
+00:05:13,162 --> 00:05:16,887
 Work that requires nothing goes to any node with the right role.
 
 63
-00:05:16,620 --> 00:05:28,220
-Work that requires something goes only to a node that declares it: here, the two Send Ports to the ERP run on the executing node, the one node that declares direct access to the ERP.
+00:05:16,887 --> 00:05:28,225
+Work that requires something goes only to a node that declares it: here, the two Send Ports to the ERP run on the node that serves all three, the one node that declares direct access to the ERP.
 
 64
-00:05:28,220 --> 00:05:33,958
+00:05:28,225 --> 00:05:34,025
 You can run all roles on one node, or distribute them as security boundaries and load require.
 
 65

@@ -2508,3 +2508,24 @@ assistant's, the same day, for the owner to strike.
 Proved by `asset/brand/presentation/tools/prepare.ps1 -Validate`, which
 refuses the material's sections that say what Xmip will do rather than what
 it does.
+
+## Amendment, 2026-12-08: the work-processing profile, and a site names the three stage roles
+
+**Provenance.** The owner, 2026-12-08: *So let's retire Executing and
+introduce Work Processing to be clear, other roles are Receiving and
+Sending*, and *Sort it out all over files and code* (ADR-0056, amendment
+2026-12-08). The wording below is the worker's, for the owner to strike.
+
+- **One profile per role word, `work-processing` among them.**
+  `deploy/profile/role/work-processing.toml` is the process stage's
+  profile, with the features it always brought; the profile that summed the
+  three stage roles is gone with its role, since a role is a word a node
+  declares.
+- **A site serving the whole path in one process names the three.**
+  `factory-gateway`, `hospital-interface` and `personal-computer` say
+  `roles = ["receiving", "work-processing", "sending", …]`, and the
+  development profile composes the three beside operational, monitoring and
+  storage, so every build carries what it carried before.
+
+Proved by `test/Deploy.Test.ps1`, which resolves every site and refuses a
+role no profile has.

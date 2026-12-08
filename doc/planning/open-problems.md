@@ -918,10 +918,10 @@ passing at `RUST_TEST_THREADS=4` across six runs (ADR-0033, amendment
 2026-10-20); and every one-machine example site declares `storage`
 (ADR-0056 and ADR-0015, the amendments of 2026-10-20). Proved in the
 assembled service by `.src/test/measured/carried.rs`: one node, roles
-executing and storage, a file Receive Location accepting by circumstance,
-the Loopback Application's Subscription, a file Send Port; ten files
-dropped one after another each arrive whole in the send directory under
-their names, counted in the node's audit.
+receiving, work-processing, sending and storage, a file Receive Location
+accepting by circumstance, the Loopback Application's Subscription, a file
+Send Port; ten files dropped one after another each arrive whole in the
+send directory under their names, counted in the node's audit.
 
 **Measured against the millisecond rule.** From the node's claim of a
 dropped file to the file whole in the send directory — read, the three
@@ -1709,11 +1709,11 @@ ADR-0018, second amendment 2026-11-12).
 
 - **The claim, 0.37 to 0.58 ms**, the readable round trip, where it was
   3.4 to 5.8 ms with its sync on the path; like for like, one Send Port sent
-  by the executing node, a delivery from another node is 1.2 ms behind one
-  the node received itself, where it was 3.9 ms (ADR-0028, third amendment
-  2026-11-12, the record roll of 18:54). What is left of the 1.2 ms is the
-  send of a Stream another node received, 1.36 ms longer than one handed in
-  memory, its chunks read over the wire, below. **A technology that cannot hold its last
+  by the node serving all three stages, a delivery from another node is
+  1.2 ms behind one the node received itself, where it was 3.9 ms
+  (ADR-0028, third amendment 2026-11-12, the record roll of 18:54). What is
+  left of the 1.2 ms is the send of a Stream another node received, 1.36 ms
+  longer than one handed in memory, its chunks read over the wire, below. **A technology that cannot hold its last
   step waits for the claim's sync before its first byte**, the read and the
   sequences overlapping it only: on machines of their own the System Tests'
   Send Ports are SFTP, which holds next, then FTP and FTPS, then the SQL
@@ -2685,13 +2685,13 @@ unmeasured on a real cluster.
 
 Found 2026-11-22 on the Hyper-V environment's real cluster. The System Tests'
 Parties dropped files for five and a half hours while Windows Firewall kept
-EX1 from them (problem 91). Once let through, every direct route drained its
+WP1 from them (problem 91). Once let through, every direct route drained its
 backlog of about 5,000 at about four a second, and the sales orders bound
 for the Work Process "Order approval", 10,777 in its queue, went through at
 two to four a minute, in bursts about 45 s apart: some 50 hours to drain.
-Restarting EX1 changed nothing.
+Restarting WP1 changed nothing.
 
-Read from Xmip Storage as EX1 reads it, every entry was due, unclaimed and
+Read from Xmip Storage as WP1 reads it, every entry was due, unclaimed and
 not failed, its Journey, Message and identity facts readable, no Instance
 written. The first entry of each Receive Location heads its end-to-end
 sequence (the owner, 2026-10-22: *one stream, message, journey at a time*);
@@ -3652,14 +3652,16 @@ testers time, never a user's Messages.
 
 Found 2026-11-27 starting the System Tests with one node of every role on a
 macOS 15 test computer: one node in `-Nodes`, its `-NodeRole`
-'operational,monitoring,executing,development,storage', and no
+'operational,monitoring,receiving,work-processing,sending,development,storage',
+and no
 `-NodeCapability`, passed every check `Start-XmipTest` makes, built for 22
 minutes, and the roll ended before its first snapshot: *REFUSED: no node
 satisfies work requiring serving Receive, firewall-party-e; considered* the
-one node, *(operational,monitoring,executing,development,storage; declares
-none)*, and
-the same for firewall-party-d, erp-direct and order-approval-module, the
-Node capabilities the Reference Environment's work is placed by. A node's
+one node,
+*(operational,monitoring,receiving,work-processing,sending,development,storage;
+declares none)*, and the same for firewall-party-d, erp-direct and
+order-approval-module, the Node capabilities the Reference Environment's
+work is placed by. A node's
 roles are refused before anything starts (`Get-XmipNodeRoleRefusal`,
 ADR-0055); the placement of the cluster's work on its nodes' capabilities
 is refused by the roll, after the build. Neither
@@ -4070,8 +4072,10 @@ cluster's short name and its tooltip are shown (ADR-0028, amendment
   the audit filters, the sort heads and the pager
   (`Components/SortHead.razor`), and every status bar fact but the role and
   the cluster. Medium.
-- **WCAG 2.2 AA** (item 1): in the light theme `--muted`, `--brand-deep` (every
-  link), the mood words and the hover text stand below 4.5:1, and several
+- **WCAG 2.2 AA** (item 1): in the light theme `--muted`, the mood words and
+  the hover text stand below 4.5:1 (the accent's deep cut, every link, reads
+  at 4.5:1 or more in each color and theme since 2026-12-08,
+  `AccentStylesheetTest`), and several
   focus borders below 3:1 (`wwwroot/xmip.css`); the Topology is an `svg`
   of `role="img"`, so its links and lines never reach a screen reader
   (`Components/TopologyGraph.razor`); no skip link, no `<main>` and no
@@ -4084,7 +4088,7 @@ cluster's short name and its tooltip are shown (ADR-0028, amendment
   (`Xmip.Gui.Web/Components/Layout/MainLayout.razor`). Medium.
 - **The theme** (item 2): no high contrast, the system's,
   light and dark alone (`Surface/Theme.cs`), the mood dots vanishing in a
-  contrast theme; the web's reconnecting panel wears the brand green.
+  contrast theme; the web's reconnecting panel wears the accent.
   Medium.
 - **200 % zoom** (item 3): the audit, Subscription, Event subscription and
   Dead Message Queue rows are fixed grids of 50 to 72 rem with no narrow
@@ -4110,9 +4114,10 @@ cluster's short name and its tooltip are shown (ADR-0028, amendment
 - **Shortcuts** (item 9): none beyond Escape in Settings and Enter on a
   topology line. Medium.
 - **The last view, resources, dates** (items 10 and 11): the bare address
-  opens the first view, never the last, and Pause movement is not kept
-  (`Pages/Start.razor`, `Surface/IPreferenceStore.cs`; ADR-0052, amendment
-  2026-11-28), small; every word is a literal in the Razor or the C#, with
+  opens the first view, never the last (`Pages/Start.razor`,
+  `Surface/IPreferenceStore.cs`; ADR-0052, amendment 2026-11-28; the
+  Topology's movement is a choice kept in Settings since 2026-12-08), small;
+  every word is a literal in the Razor or the C#, with
   no resources, large; dates follow four rules, the invariant UTC form,
   the machine's culture and zone (`Surface/PersonTime.cs`), Audit's own
   and the Authority's, and some counts are raw where the rest are the
@@ -4219,12 +4224,12 @@ Found 2026-11-28 when the Reference Environment became the test cluster
 `no_line_runs_through_a_node_it_does_not_join`, which the nine nodes of the
 old test cluster's file passed, fails on its eleven. Since the map is laid
 out as the Reference Environment map (ADR-0052, amendment 2026-12-05) —
-three receiving and three sending nodes a column, the processing node on
+three receiving and three sending nodes a column, the work-processing node on
 the path between them, Xmip Storage at the bottom — the operation node,
 standing where the search finds its lines clearest
 (`topology::layout::grid::search`), runs its lines to the second and the
 third receiving node past the first and the second, at 0.049 and 0.033,
-and its line to the standby past the processing node, at 0.037, against
+and its line to the standby past the work-processing node, at 0.037, against
 the clearance of 0.05: three lines, where the earlier layout ran two past a
 node, each at 0.044. The test is ignored naming this problem. Needed: a
 layout that runs every line of a cluster of that shape clear — the
@@ -4352,9 +4357,10 @@ Port's:
   destination that takes large Messages, a Send Port with the switch, a
   Send Port Group whose every Port has it; otherwise it is a Dead Message
   saying why, never a send that fails halfway.
-- **No latency switch**: latency stays the Executing role (ADR-0018 clause
-  10a, amendment 2026-10-01), so a node doing all three on one computer
-  still takes large Messages; the LowLatency System Test runs with large
+- **No latency switch**: latency stays the three stage roles declared together
+  (ADR-0018 clause 10a, amendment 2026-10-01; ADR-0056, amendment
+  2026-12-08), so a node doing all three on one computer still takes large
+  Messages; the LowLatency System Test runs with large
   traffic beside it and holds its budget.
 - **Every surface, with a tooltip**: the Cluster TOML's schema and the
   language server, the C ABI, the CLI, PowerShell, Desktop, Mobile and the
@@ -6225,9 +6231,10 @@ upstream takes it.
 
 ## 337. A hand-over between several nodes on both its ends carries no measured traffic
 
-**At GA:** after GA. The Topology of a cluster with more than one processing
-node shows its hand-overs still while Messages pass; the words on each line
-say what was measured, and nothing is routed, stored or sent differently.
+**At GA:** after GA. The Topology of a cluster with more than one
+work-processing node shows its hand-overs still while Messages pass; the
+words on each line say what was measured, and nothing is routed, stored or
+sent differently.
 
 Found 2026-12-05 laying the Topology out as the Reference Environment map
 (ADR-0052, amendment 2026-12-05). A Storage node measures what each node
@@ -6236,9 +6243,9 @@ wrote into it and took on from it, not which node took what another wrote
 measurement on a hand-over only where the hand-over is the one taken on at
 its receiving end, or else the one handed on from its sending end. In the
 Reference Environment every hand-over is: each receiving node hands to the
-one processing node, which hands to each sending node. With *More EX as the
-load needs*, as the map draws them, each receiving node hands to two
-processing nodes, each of which is handed work by three, and those lines
+one work-processing node, which hands to each sending node. With *More WP as
+the load needs*, as the map draws them, each receiving node hands to two
+work-processing nodes, each of which is handed work by three, and those lines
 say the measurements in their words but carry no volume, so no pulse rides
 them. Needed: the Storage node to count what it hands on by the node that
 wrote it, so each hand-over between two nodes is measured as a pair, and
@@ -8448,7 +8455,7 @@ owner's ruling that authorship stays, recorded beside the rule.
 
 Size: small, an hour once decided.
 
-## 418. Nodes of the Topology's executing lane can stand on one another
+## 418. Nodes of the Topology's combined lane can stand on one another
 
 **At GA:** after GA. A cluster with three or more nodes that each serve
 several stages can draw them on one spot in the Topology; nothing runs
@@ -8457,7 +8464,7 @@ beside it.
 
 Found 2026-12-06 by the estate code review, and still so in the Topology
 laid out as the Reference Environment map: a node declaring more than one
-stage role stands in the executing lane at the mean of its stages'
+stage role stands in the combined lane at the mean of its stages'
 columns (`module/core/operation/observe/.src/topology/layout/grid.rs`,
 `by_roles`, lines 155 to 178), and every such node is of one group,
 spread about its own mean by its place in the group (lines 61 to 77;
@@ -8466,7 +8473,7 @@ three nodes in name order, one serving process and send (0.65), one all
 three stages (0.5) and one receive and process (0.35), are moved by
 -0.15, 0 and +0.15, and all three stand at 0.5. Seven or more push the
 first past the map's left edge, where `spread` promises its row never
-leaves the unit square. Needed: the executing lane ordered by its nodes'
+leaves the unit square. Needed: the combined lane ordered by its nodes'
 means before it is spread, and the spread held to the map.
 
 Size: small, an hour or two.
@@ -8588,7 +8595,126 @@ the roll injects then the only ones these leaves show.
 
 Size: medium, about a day.
 
-## 444. The Desktop check cannot follow a roll on another computer
+## 445. An Instance shows how many turns it took, never the path its Messages took
+
+**At GA:** required. A BizTalk operator follows an orchestration
+instance's messages through the ports and hosts that handled them; an Xmip
+operator is shown a count of turns that says nothing of where its work
+went.
+
+The owner, 2026-12-08, on the Instances view: *It has to be more
+instructive for the operator, jumps between processes or nodes is
+instructive. The number presented now is uninformative* — the number being
+an Instance's turns. Today an Instance's history entry holds a time, what
+happened, the Message and the Journey (`process`'s `Handled`), and reaches
+the surfaces with the count of turns through observe's
+`work_process_instance` and `xmip_operate.h` section 29
+(`xmip_instances_v1`). No node is recorded: a Journey keeps its Receive
+Location, its Receive Port and its Send Port, and none of its entries a
+node (`journey`'s `lib.rs` and `received.rs`).
+
+Needed: *turns* leaves every surface and stays inside the runtime as the
+write guard; an Instance shows its path instead — for each Message it
+handled, the hops: received (Receive Location, Receive Port, node, time),
+work-processed (node, Work Process, time) and published (its destination;
+the sending node and time read when one Instance is opened, through
+persist's `JourneysAfter`). The list shows a compact path such as
+RX1 › WP1 › TX3, the whole path in its tooltip; the detail shows each hop,
+each a link. In surface order:
+
+1. Runtime and persist: the hops kept with each history entry.
+2. Observe, operate and the ABI: the hops in `xmip_instances_v1`, the
+   count of turns out of it.
+3. The command line (`cli`'s `instance.rs`), PowerShell
+   (`InstanceCommands.cs`) and the GUI (`InstanceTable`, `InstanceDetail`).
+4. `runtime-model.md` section 22 and an ADR-0066 amendment.
+
+Size: medium, about 15 hours.
+
+## 446. No Receive Location, Send Port or Party names whom to ask
+
+**At GA:** required. Finding out who has the answers about an endpoint is a
+time-consuming part of integration work; an operator facing a failing
+Receive Location or Send Port today finds no person, group or address in
+Xmip to turn to.
+
+The owner, 2026-12-08: *Every Send or Receive (Location) should have the
+option for a Contact Individual, Group or Person. It is a time consuming
+part of work. Finding out who has the answers.* He named the sources as a
+directory, a name or an e-mail address.
+
+Needed: an optional **Contact** on every Receive Location, Send Port and
+Party: a person or a group. Where a directory is present (ADR-0009,
+amendment 2026-12-08), the cluster file names the directory's entry and the
+directory gives the name and address; with none, the TOML directory file of
+problem 444 holds them. A plain name or e-mail address is accepted where no
+entry exists. The contact reaches every surface in surface order: the ABI,
+the command line, PowerShell and the GUI, where a failing Location, the
+Dead Message Queue, an Instance and the Firewall Report show it with its
+tooltip. A contact is personal data (GDPR): the cluster file names it, the
+directory keeps it, and Audit records who looked it up. ITIL's
+configuration item owner is the nearest standard.
+
+Size: medium, about a day; after the demo (the owner, 2026-12-08).
+
+## 447. A Location names its own secret instead of its Party
+
+**At GA:** required. The same Party reached by three Send Locations has
+its secret named three times, and changing it means finding every Location
+that names it.
+
+The owner, 2026-12-08: *Good manners would be to declare a Party and use
+that instead of using specific credentials on Receive and Send Locations.
+One does not specify credentials on Locations, one does it with Party.*
+And, the same evening: *have Party save its external, shared secrets, to
+be reused within Xmip.*
+
+Today a Party holds the identities it is recognized by and the ones Xmip
+presents when reaching it (`[[parties]]`, ADR-0031, amendment 2026-10-01),
+but the secret a Location presents is named on the Location,
+`secret = "<name>"` (ADR-0019, amendment 2026-10-29).
+
+Needed: a Party keeps the secrets shared with it, and every Location that
+reaches it or receives from it reuses them. A Receive Location and a Send
+Location name their Party, never a secret. The Party's `send` identity,
+one per mechanism, names the secret Xmip presents to it, and its `receive`
+identity says how it is recognized.
+A system of one's own, the ERP among them, is a Party too. `secret` leaves
+the Locations with every use, in the cluster file, the Reference
+Environment, the designers and every surface. ADR-0019 and ADR-0031 are
+amended when it is built.
+
+Size: medium, about a day; after the demo, with 446 (the owner's Party
+contact).
+
+## 448. The System Tests' authority may sign for any name, and a tester trusts it
+
+**At GA:** required. An authority a tester must trust signs for nothing
+but the names a roll uses, as the Cyber Resilience Act's secure defaults
+ask.
+
+The owner, 2026-12-08, after trusting the System Tests' authority in his
+own Windows store so that Edge would open the web tool: *That worked,
+secure?*
+
+The authority Initialize-XmipSystemTestAuthority keeps carries no name
+constraints, and its key is kept unencrypted in
+`.local-work/system-test/authority`, readable by the tester and the
+system. A tester who trusts it, as the web tool needs, trusts a
+certificate it signs for any site, not only the host on loopback.
+
+Needed: the authority constrains what it may sign (RFC 5280, name
+constraints) to the names a roll uses — loopback (`localhost`,
+`127.0.0.1`, `::1`) for processes, and a roll's own names and addresses on
+machines — so its key signs nothing a browser trusts for anyone else. It
+is signed anew under the constraint for the key kept, as
+`Issuer::named_or_made` signs it anew under its name (ADR-0009, amendment
+2026-12-08), and a tester trusts it once more. Defect 90 of the surface
+survey (one act that prepares the tester) prints that one trust step.
+
+Size: small, a few hours; after the demo.
+
+## 449. The Desktop check cannot follow a roll on another computer
 
 **At GA:** after GA. The check is the estate's own suite's; a roll started on
 the Windows computer, as processes or on machines, gives the Desktop its
@@ -8746,6 +8872,37 @@ purpose — operate, alive, Storage and sync. Built: operate, and Storage
 (2026-10-22). Not built: nothing reads `[alive]`; `[sync]` is problem 19's.
 Open, the owner's: whether an alive listener is still wanted now that
 membership runs through Xmip Storage.
+
+## 444. Where no directory is present, no TOML directory file signs the current user in
+
+**At GA:** required. A BizTalk Server administrator works as the Windows
+user signed on, granted by Windows groups; with no directory, an Xmip
+operator holds only a role the run states for every caller, or none.
+
+Decided 2026-12-08 (ADR-0009, amendment 2026-12-08; ADR-0077, amendment
+2026-12-08): sign-in is by the current user; where a directory is present
+the current user is matched against it, always; where none is, a TOML
+directory file defines users, groups and permissions, and in Test and Demo
+mode alone its `*` stands for the current user. Not built: a surface's role
+comes from `RoleAssignment` in `Xmip.Surface` — a role the run states, else
+the System Tests' `TesterDirectory` where the configuration says
+`Directory = "tester"`, else Observer — and a node's from its `[operate]`
+lists, where the System Tests list the account their run runs as by its
+name (`served::given`). Problem 433 holds the directory's side: which
+directory group means which role.
+
+Needed: the directory file read once, beneath every surface and node, its
+`*` honored only in Test and Demo mode and only where no directory is
+present; then `TesterDirectory`, `Directory = "tester"`, `Xmip:Tester` and
+`Start-XmipOperationWeb -Tester` deleted with every use. It waits on the
+record's questions: the file's name and place, how Test and Demo mode is
+known, its tables, a node's `[operate]` lists and a role the run states.
+What a permission grants is problem 324's set of roles.
+
+Asked of the owner 2026-12-08: build before the demo of 2026-12-18 or
+after.
+
+Size: medium, about two days once the questions are answered.
 
 ---
 
@@ -9662,7 +9819,7 @@ or two of a stop, or up to the 30 s write bound for one gone without a
 word.
 
 Found 2026-11-22 stopping DS2 on the Hyper-V environment while it was a
-standby: for the whole minute it was down, EX1's `<node>/storage` said
+standby: for the whole minute it was down, WP1's `<node>/storage` said
 "DS2:7443 a standby Storage node, epoch 6, ready". What a node shows of
 each Storage node is what it last came to with it (`client::Reached`), and
 a node asks a standby nothing once it knows it is one, so a standby that
@@ -10719,8 +10876,8 @@ remove the shared write path BizTalk's MessageBox never escaped. The cost was
 that a Message in node A's store was node A's work, and nothing moved it.
 
 That is fine for an estate where each node owns its own Receive Locations. It is
-not fine when a Receive node should hand processing to an Executing node, which
-`deployment-model.md` node capabilities explicitly anticipate.
+not fine when a Receive node should hand processing to a node serving every
+stage, which `deployment-model.md` node capabilities explicitly anticipate.
 
 | option | effect |
 |---|---|
@@ -11300,12 +11457,12 @@ each scan.
 Found 2026-12-05 measuring Xmip beside other integration platforms on a
 Linux laptop (Intel Core i7-12700H, NVMe, ext4): the getting-started node of
 `.src/test/measured/carried.rs` (a file Receive Location, the Loopback
-Application's Subscription onward, a file Send Port, roles executing and
-storage) and 2,000 files of 1 KB renamed into its drop directory at once,
-three rounds each. In order they went at 18 a second on the disk and 480 in
-memory, whatever their size, while the node held about 0.7 of a core; with
-the Location naming a Correlation keyed by `journey:origin` the same burst
-went at 446 and 5,794 a second. Profiled the same evening (problem 330):
+Application's Subscription onward, a file Send Port, roles receiving,
+work-processing, sending and storage) and 2,000 files of 1 KB renamed into
+its drop directory at once, three rounds each. In order they went at 18 a
+second on the disk and 480 in memory, whatever their size, while the node
+held about 0.7 of a core; with the Location naming a Correlation keyed by
+`journey:origin` the same burst went at 446 and 5,794 a second. Profiled the same evening (problem 330):
 the time is the node's own work, 4.3 ms of user time a file in order
 against 0.42 ms side by side, while its kernel time barely moves (0.45 ms
 against 0.33) and its system calls rise only from 175 to some 240 a file,
