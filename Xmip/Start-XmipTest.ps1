@@ -284,9 +284,8 @@ function Start-XmipTest {
             })]
         [string] $Suite = $script:XmipReferenceEnvironmentSuite,
 
-        # The hardest level, because an omitted selector means the most the
-        # rig can give and not a cautious default (the owner, 2026-09-19;
-        # ADR-0059). Naming a level still pins it.
+        # The hardest level, because an omitted selector means the most the rig can give and not a
+        # cautious default (the owner, 2026-09-19; ADR-0059). Naming a level still pins it.
         [Parameter()]
         [ValidateSet('Calm', 'Realistic', 'Harsh', 'Brutal')]
         [string] $Stress = 'Brutal',
