@@ -1563,6 +1563,8 @@ observed_unix_nanos = 1789208338038783900
         [string] $area = Join-Path $TestDrive 'served'
         $null = New-Item -ItemType Directory -Force -Path $area
         [string] $served = Join-Path $area "$($script:Cluster.Name)-snapshot.xmip"
+        [string] $location = "$scope/node/$node/ReceivePort/Sales%20orders/" +
+            'ReceiveLocation/Sales%20orders%20from%20Party-A'
         @"
 source = "System Tests"
 node = "$scope"
@@ -1573,14 +1575,14 @@ tests = ["Carried"]
 real = ["$node"]
 
 [[records]]
-scope = "$scope/node/$node/ReceivePort/Sales%20orders/ReceiveLocation/Sales%20orders%20from%20Party-A/delivery"
+scope = "$location/delivery"
 state = "stressed"
 severity = 60
 evidence = "a document no Subscription takes was dropped this turn"
 observed_unix_nanos = 1789208338038783900
 
 [[records]]
-scope = "$scope/node/$node/ReceivePort/Sales%20orders/ReceiveLocation/Sales%20orders%20from%20Party-A"
+scope = "$location"
 state = "fine"
 severity = 0
 evidence = "started at C:/drop"
