@@ -17,7 +17,7 @@
 - Subject: What a Quest is, and how the Regulation Report presents what the Regulation Quest finds: a regulation's evidence and gaps
 - Name: A Quest probes, and the regulation is a parameter
 - Order: 22
-- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict
+- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict; a Report the runtime reads; one shape for every opened Report
 
 **A Quest probes an installation handed to it and returns what it found,
 the data a Report presents; it changes nothing it probes. The first is the
@@ -94,9 +94,9 @@ Being the first Quest, it defines the seam every later Quest uses.
    Stream by its identifier, a setting by its key and value — and the
    `Action`s that close it. Only a gap carries actions, at least one: a
    change to the configuration (`Configure`, the setting and what to make
-   it say), something done outside Xmip by whoever owns it (`Outside`), or
-   `NotYetAvailable`, saying that what would close it is not yet available
-   in Xmip.
+   it say), or something done outside Xmip by whoever owns it (`Outside`);
+   a third kind, saying that what would close it is not yet available in
+   Xmip, is gone (amendment 2026-12-09).
 6. **Three levels.** What the Quest returns, `Probed`, is the first level:
    the regulation's name and title and its `Tally`. `rows()` is the second,
    a `Row` per requirement with its citation and state. `requirement(name)`
@@ -104,9 +104,9 @@ Being the first Quest, it defines the seam every later Quest uses.
 7. **Where a regulation's requirements come from.** From the regulation's
    own text: each requirement cites the article it rests on, checked
    against the published text, and its probe reads only what the
-   installation can answer. A requirement Xmip cannot support is shown as a
-   gap whose action says *not yet available in Xmip*, never left out and
-   never answered by guess.
+   installation can answer. A requirement Xmip does not close itself is
+   shown as a gap whose action says what closes it outside Xmip today
+   (amendment 2026-12-09), never left out and never answered by guess.
 8. **No verdict.** No name, finding or action says the installation meets,
    satisfies or is approved under a regulation; a test holds every word
    the GDPR Quest says to it.
@@ -740,3 +740,64 @@ for the owner to change: e-Evidence and the Data Act as those counterparts;
 exposure rather than duties for the three; the four exposure requirements,
 their names and citations; each regulation's requirements, names and
 citations; the order; and the reading of Article 3, point (1).
+
+## Amendment, 2026-12-09: a Report the runtime reads, one shape for every opened Report, and every gap closed today
+
+The owner, 2026-12-09, set the round its aim: each Report that answers
+*not yet available* is built and opens with real data on every surface,
+and each action of a regulation that says *not yet available in Xmip* is
+made real or says what closes the gap today. What is presented says what
+Xmip does.
+
+**A quick Report the runtime reads.** A quick Report presented data that
+already exists at another reader's view: the audit, the Dead Message Queue
+(DMQ). One whose data no view presents is read by section 25 itself:
+`Data::Read` in `xmip-core-report`, its reader a `Probe` as a Quest's is,
+opened by `xmip_report_v1`'s `open` on the configuration it is given,
+changing nothing. It stays quick: its kind follows from what it holds,
+existing data, and it carries no time to expect. Its opening is audited as
+`report.read` (`runtime::report::READ`), a Quest's as `quest.probe`, and
+the answer says which, `done`: *read* or *probed*. An entry the runtime
+opens, either kind, names its levels and its parameter; a surface opens it
+in its own Reports view (`ReportEntry.Opens`).
+
+**One shape for every opened Report.** What the Regulation Report answered
+was worded for requirements: a row's citation, one requirement in full.
+Every opened Report now answers one shape, `Sheet` in `xmip-core-report`
+(`sheet.rs`): a title; `detail`, the word the Report calls a row's detail,
+which a surface heads that column by; a tally of each of the Report's
+states in its order, one with none in it included; a row per item, its
+name, detail and state; and one row in `full`, what was found, what is
+behind it and the actions that close it. The Regulation Report's detail is
+the citation. A surface keeps no word of any Report: in `Xmip.Surface`,
+`ReportFull` replaces `ReportRequirement` and `ReportRow` holds `Detail`;
+`xmip report`, `Get-XmipReport` and the Reports view head the column by the
+runtime's word and say *read* or *probed*.
+
+**Every gap closed today.** Clause 5's third kind of action and clause 7's
+*not yet available in Xmip* are gone: an action is a setting of Xmip's to
+configure, or what closes the gap outside Xmip today, said for whoever owns
+it. Each requirement Xmip does not close itself is a `ClosedOutside`
+(`outside.rs`, replacing `unavailable.rs`), its action naming what of
+Xmip's helps where something does: GDPR's masking, by the audit spelling
+out what it holds (ADR-0070); access, from the systems of record; erasure
+and storage limitation, by the archive's owner on the retention schedule
+(ADR-0040); records of processing, from `cluster.xmip`, which names every
+flow, and the Topology, which draws them; transfers, from the record of
+jurisdiction (ADR-0045). PDL's telling the patient, and strong
+authentication by a smart card or a TPM PIN (ADR-0034). The AI Act's
+inventory, by the deployer; human oversight, an Operator pausing a
+Subscription and resuming it once reviewed; logs, kept on the retention
+schedule; disclosure, marked where the system produces its output. The
+exposure of the CLOUD Act, e-Evidence and the Data Act names who runs each
+Send Location's destination, from the agreement with that Party. A test
+holds that no word of any regulation of Xmip's own promises *not yet*.
+
+**The web opens Reports too.** A web host whose `gui.toml` names a
+cluster's file, `Xmip:ClusterConfiguration`, opens Reports on it, as the
+desktop opens them on the file it edits (`ReportHosting.Named`); one that
+names none lists every Report and says where one opens.
+
+Who decided what. The owner's: the aim, above. The assistant's, for the
+owner to change: `Data::Read` and the word *read*; the shape and its words
+*detail* and *full*; each outside action's words; the web host's key.

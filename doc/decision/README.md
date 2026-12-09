@@ -1115,6 +1115,7 @@ You have a word. This gives you the decision that governs it.
 | a contract version | [A contract holds well-formedness always and conformance when named](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md) |
 | a definition has no verb | [Foundation is a noun; Platform is a lifecycle](ADR-0058-foundation-is-a-noun-platform-is-a-lifecycle.md) |
 | a leaf's mood does not propagate | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
+| a Report the runtime reads | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | ABI-friendly trait | [A vtable is a promise; only a loader is a saving](ADR-0057-a-vtable-is-a-promise-only-a-loader-is-a-saving.md) |
 | ABI, C header, `xmip_module.h` | [The module boundary](ADR-0012-module-boundary.md) |
 | ABI, the interface into Xmip | [The operator surfaces](ADR-0014-operator-surfaces.md) |
@@ -1269,6 +1270,7 @@ You have a word. This gives you the decision that governs it.
 | Observer, a read-only role | [Security roles versus Actor capabilities](ADR-0009-security-roles-vs-actor-capabilities.md) |
 | offered choice | [Bad input is refused at the door](ADR-0055-bad-input-is-refused-at-the-door.md) |
 | Offline | [Offline is the default](ADR-0045-offline-is-the-default.md) |
+| one shape for every opened Report | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | online capability | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | online, the switch | [Offline is the default](ADR-0045-offline-is-the-default.md) |
 | operate | [A node has one address](ADR-0067-a-node-has-one-address.md) |
