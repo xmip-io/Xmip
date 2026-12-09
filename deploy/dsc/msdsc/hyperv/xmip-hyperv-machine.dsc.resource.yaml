@@ -1,6 +1,6 @@
 $schema: https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json
 type: Xmip.HyperV/Machine
-version: '0.1.0'
+version: "0.1.0"
 description: >-
   One machine as a generation 2 Hyper-V VM, installed unattended from its
   operating system's ISO.
@@ -47,80 +47,77 @@ set:
     - set
   input: stdin
   return: state
-exitCodes:
-  '0': Success
-  '1': Error
 schema: !embedded
-    $schema: https://json-schema.org/draft/2020-12/schema
-    type: object
-    required:
-      - name
-      - root
-      - address
-      - memoryGB
-      - cpu
-      - diskGB
-      - network
-      - image
-    properties:
-      name:
-        description: 'The machine''s name, its VM''s and its computer''s.'
-        type: string
-      description:
-        description: 'The machine''s role and operating system in one line, the VM''s notes.'
-        type: string
-      root:
-        description: 'The folder that holds a folder per machine on the host.'
-        type: string
-      address:
-        type: string
-      memoryGB:
-        description: 'The VM''s memory, in GiB; the memory it starts with where it is dynamic.'
-        type: integer
-      dynamicMemory:
-        description: >-
-          minimumMB and maximumMB, the least and the most memory the VM is
-          given, in MiB; empty where its memory is static.
-        type: object
-      cpu:
-        description: 'The VM''s virtual processors.'
-        type: integer
-      diskGB:
-        description: 'The size of the VM''s new dynamic disk, in GiB, when it is made.'
-        type: integer
-      network:
-        description: 'name (the switch''s), gateway, prefixLength and dnsServer.'
-        type: object
-      image:
-        description: >-
-          path, sha256, family (Windows or Linux), edition, secureBootTemplate
-          and tpm.
-        type: object
-      domainName:
-        type: string
-      linuxAccount:
-        type: string
-      sshPublicKeyPath:
-        type: string
-      hostKeyPath:
-        description: 'An AlmaLinux machine''s SSH host key, which its kickstart gives it.'
-        type: string
-      secretPath:
-        description: 'The Windows machines'' Administrator secret, Export-Clixml.'
-        type: string
-      installation:
-        readOnly: true
-        type: string
-      running:
-        readOnly: true
-        type: boolean
-      findings:
-        readOnly: true
-        type: array
-      _exist:
-        description: 'Whether the VM exists.'
-        type: boolean
-        readOnly: true
-      _inDesiredState:
-        type: boolean
-        readOnly: true
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required:
+    - name
+    - root
+    - address
+    - memoryGB
+    - cpu
+    - diskGB
+    - network
+    - image
+  properties:
+    name:
+      description: 'The machine''s name, its VM''s and its computer''s.'
+      type: string
+    description:
+      description: 'The machine''s role and operating system in one line, the VM''s notes.'
+      type: string
+    root:
+      description: "The folder that holds a folder per machine on the host."
+      type: string
+    address:
+      type: string
+    memoryGB:
+      description: 'The VM''s memory, in GiB; the memory it starts with where it is dynamic.'
+      type: integer
+    dynamicMemory:
+      description: >-
+        minimumMB and maximumMB, the least and the most memory the VM is
+        given, in MiB; empty where its memory is static.
+      type: object
+    cpu:
+      description: 'The VM''s virtual processors.'
+      type: integer
+    diskGB:
+      description: 'The size of the VM''s new dynamic disk, in GiB, when it is made.'
+      type: integer
+    network:
+      description: 'name (the switch''s), gateway, prefixLength and dnsServer.'
+      type: object
+    image:
+      description: >-
+        path, sha256, family (Windows or Linux), edition, secureBootTemplate
+        and tpm.
+      type: object
+    domainName:
+      type: string
+    linuxAccount:
+      type: string
+    sshPublicKeyPath:
+      type: string
+    hostKeyPath:
+      description: 'An AlmaLinux machine''s SSH host key, which its kickstart gives it.'
+      type: string
+    secretPath:
+      description: 'The Windows machines'' Administrator secret, Export-Clixml.'
+      type: string
+    installation:
+      readOnly: true
+      type: string
+    running:
+      readOnly: true
+      type: boolean
+    findings:
+      readOnly: true
+      type: array
+    _exist:
+      description: "Whether the VM exists."
+      type: boolean
+      readOnly: true
+    _inDesiredState:
+      type: boolean
+      readOnly: true

@@ -22,8 +22,9 @@ parameters:
       node), identity (a folder per node of what New-XmipCertificate -Node
       wrote), secretPath, keyPath, knownHosts, linuxAccount, farEnd (the
       Parties' far ends, comma separated), listen (whether each Receive
-      Location listens on its node for the far ends' push) and operators
-      (who operates the nodes, comma separated).
+      Location listens on its node for the far ends' push), operators (who
+      operates the nodes, comma separated) and names (every node by its name
+      at its machine's address, a line each).
   packages:
     type: object
     description: Per family, the package's path and the file name it is given there.
@@ -98,7 +99,8 @@ resources:
       files: >-
         [createObject(
         'node.xmip', path(parameters('common').slices, parameters('node'), 'node.xmip'),
-        'authority.pem', path(parameters('common').slices, parameters('node'), 'authority', 'authority.pem'),
+        'authority.pem',
+        path(parameters('common').slices, parameters('node'), 'authority', 'authority.pem'),
         'node.pem', path(parameters('common').identity, parameters('node'), 'node.pem'),
         'node.key', path(parameters('common').identity, parameters('node'), 'node.key'),
         'anchors.pem', path(parameters('common').identity, parameters('node'), 'anchors.pem'),

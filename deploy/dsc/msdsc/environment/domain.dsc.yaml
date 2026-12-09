@@ -4,8 +4,7 @@
 # domain, then every other Windows machine joined to it, each restarted.
 # Deploy-XmipEnvironment applies it where the cluster file's [environment]
 # names a domain_controller: the controller before the names, which go into
-# its zone, and
-# each member after (deploy/dsc/README.md).
+# its zone, and each member after (deploy/dsc/README.md).
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:
   version: ^3.4.0-preview.3

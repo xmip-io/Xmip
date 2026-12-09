@@ -28,6 +28,7 @@ parameters:
 resources:
   - name: Network
     type: Xmip.Libvirt/Network
+    requireVersion: ^0.1
     properties:
       name: "[parameters('network').name]"
       bridge: "[parameters('network').bridge]"
@@ -38,6 +39,7 @@ resources:
       names: "[parameters('names')]"
   - name: Pool
     type: Xmip.Libvirt/Pool
+    requireVersion: ^0.1
     properties:
       name: "[parameters('environment')]"
       path: "[parameters('root')]"

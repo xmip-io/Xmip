@@ -64,6 +64,7 @@ parameters:
 resources:
   - name: Machine
     type: Xmip.HyperV/Machine
+    requireVersion: ^0.1
     properties:
       name: "[parameters('name')]"
       description: "[parameters('description')]"

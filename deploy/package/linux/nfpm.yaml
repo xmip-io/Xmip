@@ -27,8 +27,11 @@
 # and nothing else. postinstall.sh runs xmip-service --install, which lays
 # out /opt/xmip (clause 10), writes the command line's cli.toml beside
 # /opt/xmip/bin/xmip where there is none, and registers the systemd unit
-# registration.rs writes; preremove.sh runs --uninstall on removal only. Nothing removes
-# configuration, cli.toml, data, audit or logs (ADR-0040).
+# registration.rs writes; preremove.sh runs --uninstall on removal only.
+# Nothing removes configuration, cli.toml, data, audit or logs (ADR-0040).
+#
+# The schema line below is nfpm's own, for the editor's checking.
+# yaml-language-server: $schema=https://nfpm.goreleaser.com/schema.json
 name: xmip
 arch: ${XMIP_ARCH}
 platform: linux

@@ -1,6 +1,6 @@
 $schema: https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json
 type: Xmip.Libvirt/Machine
-version: '0.1.0'
+version: "0.1.0"
 description: >-
   One machine as a libvirt domain, installed unattended from its operating
   system's ISO.
@@ -47,81 +47,78 @@ set:
     - set
   input: stdin
   return: state
-exitCodes:
-  '0': Success
-  '1': Error
 schema: !embedded
-    $schema: https://json-schema.org/draft/2020-12/schema
-    type: object
-    required:
-      - name
-      - address
-      - memoryGB
-      - cpu
-      - diskGB
-      - pool
-      - network
-      - image
-      - technology
-    properties:
-      name:
-        description: 'The machine''s name, its domain''s and its computer''s.'
-        type: string
-      technology:
-        description: >-
-          The technology making the environment, msdsc, which the domain's
-          record names; a machine another technology made is refused.
-        type: string
-      description:
-        description: 'The machine''s role and operating system in one line, its domain''s description.'
-        type: string
-      address:
-        type: string
-      memoryGB:
-        description: >-
-          The domain's memory, in GiB; where it is dynamic, the memory it
-          starts with, its balloon's.
-        type: integer
-      dynamicMemory:
-        description: >-
-          minimumMB and maximumMB: the domain's memory is maximumMB, which
-          its balloon gives back; empty where its memory is static.
-        type: object
-      cpu:
-        type: integer
-      diskGB:
-        type: integer
-      pool:
-        type: string
-      network:
-        description: 'name, gateway, prefixLength and dnsServer.'
-        type: object
-      image:
-        description: >-
-          path, sha256, family (Windows or Linux), edition, environment and
-          tpm.
-        type: object
-      domainName:
-        type: string
-      linuxAccount:
-        type: string
-      sshPublicKeyPath:
-        type: string
-      hostKeyPath:
-        description: 'An AlmaLinux machine''s SSH host key, which its kickstart gives it.'
-        type: string
-      secretPath:
-        description: 'The Windows machines'' Administrator secret, Export-Clixml.'
-        type: string
-      installation:
-        readOnly: true
-        type: string
-      running:
-        readOnly: true
-        type: boolean
-      findings:
-        readOnly: true
-        type: array
-      _inDesiredState:
-        type: boolean
-        readOnly: true
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required:
+    - name
+    - address
+    - memoryGB
+    - cpu
+    - diskGB
+    - pool
+    - network
+    - image
+    - technology
+  properties:
+    name:
+      description: 'The machine''s name, its domain''s and its computer''s.'
+      type: string
+    technology:
+      description: >-
+        The technology making the environment, msdsc, which the domain's
+        record names; a machine another technology made is refused.
+      type: string
+    description:
+      description: 'The machine''s role and operating system in one line, its domain''s description.'
+      type: string
+    address:
+      type: string
+    memoryGB:
+      description: >-
+        The domain's memory, in GiB; where it is dynamic, the memory it
+        starts with, its balloon's.
+      type: integer
+    dynamicMemory:
+      description: >-
+        minimumMB and maximumMB: the domain's memory is maximumMB, which
+        its balloon gives back; empty where its memory is static.
+      type: object
+    cpu:
+      type: integer
+    diskGB:
+      type: integer
+    pool:
+      type: string
+    network:
+      description: "name, gateway, prefixLength and dnsServer."
+      type: object
+    image:
+      description: >-
+        path, sha256, family (Windows or Linux), edition, environment and
+        tpm.
+      type: object
+    domainName:
+      type: string
+    linuxAccount:
+      type: string
+    sshPublicKeyPath:
+      type: string
+    hostKeyPath:
+      description: 'An AlmaLinux machine''s SSH host key, which its kickstart gives it.'
+      type: string
+    secretPath:
+      description: 'The Windows machines'' Administrator secret, Export-Clixml.'
+      type: string
+    installation:
+      readOnly: true
+      type: string
+    running:
+      readOnly: true
+      type: boolean
+    findings:
+      readOnly: true
+      type: array
+    _inDesiredState:
+      type: boolean
+      readOnly: true

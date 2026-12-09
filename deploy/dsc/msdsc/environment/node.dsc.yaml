@@ -2,14 +2,14 @@
 # its slice, node.xmip, as the machine deploying the environment sliced and
 # signed it, writable by its account and the administrators alone (ADR-0031,
 # amendment 2026-11-06, point 4), with the certificate of the authority
-# that signed it, its certificate from the cluster's own authority, the estate's package, which
-# installs and starts its service, the firewall openings its configuration
-# listens on, and its service running, restarted once and waited for once
-# after the last step that changes what it runs (ADR-0056, amendment
-# 2026-11-24). The node never slices
-# (ADR-0031, amendment 2026-11-06). Applied on the node machine itself by Xmip.Environment/Machine
-# (machine.dsc.yaml), which copies this folder and the files
-# below to the machine's staging folder first; README.md says how.
+# that signed it, its certificate from the cluster's own authority, the
+# estate's package, which installs and starts its service, the firewall
+# openings its configuration listens on, and its service running, restarted
+# once and waited for once after the last step that changes what it runs
+# (ADR-0056, amendment 2026-11-24). The node never slices (ADR-0031,
+# amendment 2026-11-06). Applied on the node machine itself by
+# Xmip.Environment/Machine (machine.dsc.yaml), which copies this folder and
+# the files below to the machine's staging folder first; README.md says how.
 #
 # Every resource is a Xmip resource of this folder (node.resource.ps1),
 # because the rules it applies — the ports, the layout — are xmip-service's,
@@ -38,7 +38,6 @@ parameters:
   cluster:
     type: string
     description: The cluster's name, which the package's install is given.
-
   account:
     type: string
     description: >-
@@ -130,7 +129,6 @@ resources:
       configuration: "[parameters('layout').configuration]"
       names: "[parameters('names')]"
       program: "[parameters('layout').program]"
-
   - name: Opening
     type: Xmip.Node/Opening
     requireVersion: ^0.1

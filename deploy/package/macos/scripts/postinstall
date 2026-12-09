@@ -1,10 +1,11 @@
 #!/bin/sh
 # After the .pkg is unpacked (distribution.xml): xmip-service lays the node
-# out under /opt/xmip and registers it — the starter config/cluster.xmip where
-# there is none, the node's slice, the folders, and the launchd daemon
-# registration.rs writes, loaded, after the daemon that makes /var/run/xmip/xmip-<node>
-# for the node's account, where its local endpoint is. An upgrade keeps the configuration and
-# loads the daemon again on the new program.
+# out under /opt/xmip and registers it — the starter config/cluster.xmip
+# where there is none, the node's slice, the folders, and the launchd daemon
+# registration.rs writes, loaded, after the daemon that makes
+# /var/run/xmip/xmip-<node> for the node's account, where its local endpoint
+# is. An upgrade keeps the configuration and loads the daemon again on the
+# new program.
 #
 # XMIP_NODE and XMIP_CLUSTER name the node and the cluster, each the
 # machine's local host name unless set; the cluster is used where the
@@ -21,20 +22,13 @@ set -e
 node="${XMIP_NODE:-$(scutil --get LocalHostName)}"
 cluster="${XMIP_CLUSTER:-$node}"
 
+# The installer's own arguments are not read: the positional parameters
+# become xmip-service's, the one list sh has.
+set -- --configuration /opt/xmip/config/cluster.xmip --node "$node" --cluster "$cluster"
 if [ -n "${XMIP_ACCOUNT:-}" ]; then
-    /opt/xmip/bin/xmip-service \
-        --configuration /opt/xmip/config/cluster.xmip \
-        --node "$node" \
-        --cluster "$cluster" \
-        --account "$XMIP_ACCOUNT" \
-        --install
-else
-    /opt/xmip/bin/xmip-service \
-        --configuration /opt/xmip/config/cluster.xmip \
-        --node "$node" \
-        --cluster "$cluster" \
-        --install
+    set -- "$@" --account "$XMIP_ACCOUNT"
 fi
+/opt/xmip/bin/xmip-service "$@" --install
 
 # /usr/local/bin is on the PATH /etc/paths gives; made where a Mac has none.
 mkdir -p /usr/local/bin
