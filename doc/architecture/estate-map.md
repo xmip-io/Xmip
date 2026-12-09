@@ -411,7 +411,7 @@ evaluated on them by `xcore::Residency` (`configure::residence`);
 connection and every gap with the action closing it (`configure::dependency`);
 where each piece of work runs is `configure::placed::running`'s.
 `xmip-core-operate`, the library every surface loads, carries the three into
-the runtime's list after the standard list (`operate::report`), since a
+the runtime's list after the standard list (`operate::reports`), since a
 platform service depends on no technology, and the runtime opens them as every
 Report, through `xmip_operate.h` section 25, handing in the cluster's file and
 `authenticate::mechanism::declared()`; a row per integration waits on open
@@ -592,7 +592,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 463579 lines of production
+Where each repository mounts and what it holds: 463577 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -870,7 +870,7 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54269  C# 33618 · Rust 20651
+│   │       ├── operate                        54267  C# 33618 · Rust 20649
 │   │       ├── cli                            12836
 │   │       ├── gui                            10144
 │   │       │   └── vscode                      3423
