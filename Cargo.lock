@@ -6160,6 +6160,7 @@ dependencies = [
  "xmip-core-context",
  "xmip-core-contract",
  "xmip-core-demote",
+ "xmip-core-library-file",
  "xmip-core-library-net",
  "xmip-core-library-proxy",
  "xmip-core-node",
