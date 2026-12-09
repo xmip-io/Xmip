@@ -3491,6 +3491,7 @@ legend staying at the foot. The assistant's, for the owner to change:
 it, the wide view filling the window rather than the legend fixed over the
 canvas, and the meanings' words.
 
+
 ## Amendment, 2026-12-09: an action belongs to the type of an object
 
 **Provenance.** The owner, 2026-12-09, of the Reports: *Reports (Querying).
@@ -3684,3 +3685,49 @@ and its acts greyed over a snapshot and for an Observer, the Audit's words
 for a cluster on another machine, the stylesheet's act column,
 `Invoke-XmipAction`'s warning under `-WhatIf` and its one refusal under
 `-Confirm:$false`, and the action model's own tests in its repository.
+
+## Amendment, 2026-12-09: a Windows clone's first runtime library is built at Idle, and a start it fails is refused in the compiler's words
+
+**Provenance.** Asked for on 2026-12-09 by the lead of the round, after a
+Xmip.Core start in a clone that had no runtime library; **the owner has not
+yet ruled on it.** Amends the amendment of 2026-11-21.
+
+**What happened.** `Start-XmipTest`'s first record reached the operator
+module, which built the clone's runtime library where none was (amendment
+2026-11-21) at full speed, beside other builds on the same computer. The
+build ended with no word from the compiler but *could not compile
+`xmip-core-operate`*; the audit, which never fails what it records, warned
+that it was not reached; and the start sent the tree and started its run
+anyway. Built again with the computer quieter, the same library built in 34
+seconds.
+
+- **At Idle, with at most four jobs.** A Windows clone's first build of the
+  runtime library (`Build-XmipFirstRuntimeLibrary`) runs at Idle priority
+  (`Invoke-XmipAtIdle`, as the checks over a Reference Environment roll do,
+  ADR-0028, amendment 2026-12-08) with at most four jobs (`XMIP_TOOL_SHARE`,
+  a smaller share already told kept), so it leaves the computer to what
+  else runs there. A library already there, a `-Fresh` build of one and
+  every build on another system are built as before.
+- **By the start, before anything is recorded.** `Start-XmipTest` has it
+  built first (`Initialize-XmipRuntimeLibrary`), and where it does not build
+  the start is REFUSED: nothing is recorded, sent or started. The refusal is
+  an error of its own, not the audit's, since the audit reads through the
+  library and recording through it would build it once more. Under
+  `-WhatIf` nothing is built.
+- **In the compiler's words.** A crate's build that fails says, after the
+  command and the crate, each crate cargo named with its first error and
+  its place (`Get-XmipToolFailure`), else the last lines that say why
+  (`Invoke-XmipCrateBuild`); until then it said the command and the crate
+  alone.
+
+`test/OperatorModule.Test.ps1` holds the first build at Idle with four jobs
+and every other as before, the start building it before its first record
+and nothing under `-WhatIf`, and the refusal in the compiler's words with
+nothing recorded or started; `test/Deploy.Test.ps1` holds a failed build's
+words.
+
+Who decided what. The lead's: Idle, four jobs, and the refusal in the
+compiler's words. The assistant's, for the owner to change: the refusal said
+outside the audit, a smaller share kept, and a `-Fresh` build, a library
+there and other systems left as they were.
+

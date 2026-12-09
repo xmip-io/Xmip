@@ -8,7 +8,9 @@
 # run, that the types this module names are found once the operator module
 # the estate built is imported (Import-XmipOperatorAssembly), and that the
 # runtime library it copies is built first where none is
-# (Build-XmipRuntimeLibrary).
+# (Build-XmipRuntimeLibrary): a Windows clone's first at Idle with at most four
+# jobs, by Start-XmipTest before anything is recorded, a build that fails
+# refusing the start in the compiler's words (Initialize-XmipRuntimeLibrary).
 
 BeforeAll {
     . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
@@ -353,5 +355,112 @@ Describe 'The runtime library the operator module copies' {
         }
 
         $order | Should -Be @('runtime', 'dotnet')
+    }
+}
+
+Describe 'A clone''s first runtime library' {
+    # On 2026-12-09 a Windows clone with none built it at full speed beside
+    # other builds, the build ended with no word from the compiler, the audit
+    # warned that it was not reached, and Start-XmipTest started its run anyway.
+    BeforeAll {
+        $script:TargetBefore = $env:CARGO_TARGET_DIR
+        $script:ShareBefore = $env:XMIP_TOOL_SHARE
+    }
+
+    AfterAll {
+        $env:CARGO_TARGET_DIR = $script:TargetBefore
+        $env:XMIP_TOOL_SHARE = $script:ShareBefore
+    }
+
+    It 'is built on Windows at Idle with at most four jobs, and otherwise as it was' {
+        $global:XmipTestCrateBuild = [System.Collections.Generic.List[string]]::new()
+
+        try {
+            InModuleScope Xmip -Parameters @{ Tree = [string] $TestDrive } {
+                param([string] $Tree)
+
+                Mock Invoke-XmipAtIdle {
+                    $global:XmipTestAtIdle = $true
+                    try { & $Script } finally { $global:XmipTestAtIdle = $false }
+                }
+                Mock Invoke-XmipCrateBuild {
+                    [string] $idle = if ($global:XmipTestAtIdle) { 'Idle' } else { 'as it was' }
+                    $global:XmipTestCrateBuild.Add("$idle, share '$env:XMIP_TOOL_SHARE'")
+                    $library = Get-XmipPackageProgram | Where-Object -Property Kind -EQ 'Library'
+                    [string] $debug = Join-Path -Path $TargetDirectory -ChildPath 'debug'
+                    $null = New-Item -ItemType Directory -Path $debug -Force
+                    Set-Content -LiteralPath (Join-Path $debug $library.File) -Value 'library'
+                }
+                Mock Get-XmipOperatingSystem { 'windows' }
+                Remove-Item -LiteralPath 'Env:XMIP_TOOL_SHARE' -ErrorAction Ignore
+
+                $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'first'
+                $null = Build-XmipRuntimeLibrary -Root $Tree
+                $null = Build-XmipRuntimeLibrary -Root $Tree -Fresh
+                $env:XMIP_TOOL_SHARE = '2'
+                $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'smaller'
+                $null = Build-XmipRuntimeLibrary -Root $Tree
+                $env:XMIP_TOOL_SHARE | Should -Be '2' -Because 'the share told is given back'
+                Remove-Item -LiteralPath 'Env:XMIP_TOOL_SHARE'
+                Mock Get-XmipOperatingSystem { 'linux' }
+                $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'linux'
+                $null = Build-XmipRuntimeLibrary -Root $Tree
+                $env:XMIP_TOOL_SHARE | Should -BeNullOrEmpty -Because 'none was told'
+            }
+            [string[]] $built = @($global:XmipTestCrateBuild)
+        }
+        finally {
+            [string[]] $kept = @('XmipTestCrateBuild', 'XmipTestAtIdle')
+            Remove-Variable -Name $kept -Scope Global -ErrorAction Ignore
+        }
+
+        $built | Should -Be @(
+            "Idle, share '4'", "as it was, share ''", "Idle, share '2'", "as it was, share ''")
+    }
+
+    It 'is built by Start-XmipTest before anything is recorded, and nothing under -WhatIf' {
+        $global:XmipTestOrder = [System.Collections.Generic.List[string]]::new()
+
+        try {
+            InModuleScope Xmip {
+                Mock Build-XmipRuntimeLibrary { $global:XmipTestOrder.Add('library'); 'library' }
+                Mock Write-XmipAudit { $global:XmipTestOrder.Add("audit $Phase") }
+                Mock Assert-XmipModuleCurrent { }
+                Mock Resolve-XmipTestSuite { @() }
+
+                Start-XmipTest -Suite Xmip.Core
+                Start-XmipTest -Suite Xmip.Core -WhatIf
+            }
+            [string[]] $order = @($global:XmipTestOrder)
+        }
+        finally {
+            Remove-Variable -Name XmipTestOrder -Scope Global
+        }
+
+        # The second start's Begin is under -WhatIf, which builds nothing.
+        $order | Should -Be @('library', 'audit Begin', 'audit Begin')
+    }
+
+    It 'refuses the start in the compiler''s words where it does not build' {
+        [string] $words = 'xmip-core-operate: error[E0425]: cannot find value `x` at src/lib.rs:3:5'
+
+        InModuleScope Xmip -Parameters @{ Words = $words } {
+            param([string] $Words)
+
+            $script:Words = $Words
+            Mock Build-XmipRuntimeLibrary { throw "FAILED: cargo build --lib, in X. $script:Words" }
+            Mock Write-XmipAudit { }
+            Mock Assert-XmipModuleCurrent { }
+            Mock Resolve-XmipTestSuite { @() }
+
+            $said = Start-XmipTest -Suite Xmip.Core -ErrorVariable refused 2>$null
+            $said | Should -BeNullOrEmpty
+            [string[]] $told = @($refused | ForEach-Object { "$_" } |
+                    Where-Object { $_.StartsWith('REFUSED. ') })
+            $told.Count | Should -Be 1
+            $told[0].EndsWith($Words) | Should -BeTrue -Because $told[0]
+            Should -Invoke Write-XmipAudit -Times 0 -Exactly -Because 'the audit reads through it'
+            Should -Invoke Resolve-XmipTestSuite -Times 0 -Exactly -Because 'nothing starts'
+        }
     }
 }

@@ -1405,7 +1405,11 @@ the operator module (ADR-0062): every start and stop of a test or a web
 monitor, every refusal and failure of those commands, and a landing that
 stopped or finished, into `.local-work/audit/audit.toml` — the directory it
 sets `XMIP_AUDIT_DIRECTORY` to for the session when nothing else did, so
-everything it starts records there too. On Linux and macOS it sets
+everything it starts records there too. One refusal is said and not
+recorded: a test's start in a clone whose runtime library, which the audit
+reads through, does not build, REFUSED in the compiler's words before
+anything starts; a Windows clone builds its first at Idle with at most four
+jobs (ADR-0052, amendment 2026-12-09). On Linux and macOS it sets
 `XMIP_RUNTIME_DIRECTORY` the same way, to `xmip` under `$XDG_RUNTIME_DIR` or
 `$TMPDIR`, before it starts a process or runs cargo or dotnet, so the nodes
 it starts, which no service manager started, and the surfaces beside them

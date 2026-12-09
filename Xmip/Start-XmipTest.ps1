@@ -20,7 +20,9 @@ function Start-XmipTest {
             in a pwsh of its own, detached, and says OK or FAILED when it ends,
             as Xmip.Internal, named modules verified as a landing verifies
             them, does. Xmip.Core and Xmip.Internal run on a Linux or macOS
-            test computer by -ComputerName.
+            test computer by -ComputerName. A clone with no runtime library builds
+            it first, on Windows at Idle with at most four jobs, and one that does
+            not build is REFUSED in the compiler's words before anything starts.
 
             The roll (ADR-0028) is the estate's integration test over time:
             it drives every scenario round after round through every node,
@@ -140,15 +142,13 @@ function Start-XmipTest {
             The nodes, by name — one process each: -Nodes RX1, WP1, TX1 is three called that
             in the cluster the Reference Environment names. They are written, with
             -NodeRole and -NodeCapability, into the run's own cluster.xmip,
-            <Path>/<cluster>.xmip, under the Reference Environment's [service],
-            and XMIP_SYSTEM_TEST_CLUSTER_FILE names it to the
-            roll: a node is configuration (ADR-0056, amendment 2026-10-03), and
-            there is no count. What each node does is the
-            roles it is started with (ADR-0056), stated with
-            -NodeRole. A name says nothing about it: the owner,
-            2026-09-20, *Rn, Pn and Sn are arbitrary node names*. The names
-            are the tester's: these examples call nodes
-            RX1, WP1, TX1, as the owner names them (ADR-0056, amendments
+            <Path>/<cluster>.xmip, under the Reference Environment's [service], and
+            XMIP_SYSTEM_TEST_CLUSTER_FILE names it to the roll: a node is configuration
+            (ADR-0056, amendment 2026-10-03), and there is no count. What each node does
+            is the roles it is started with (ADR-0056), stated with -NodeRole. A name says
+            nothing about it: the owner, 2026-09-20, *Rn, Pn and Sn are arbitrary node
+            names*. The names are the tester's: these examples call nodes RX1, WP1, TX1,
+            as the owner names them (ADR-0056, amendments
             2026-11-12 and 2026-12-08), a reminder to the person and never to Xmip. A node given no
             role declares none and runs the shared-directory tests
             whole, which is said in words where RoundTrip was asked for.
@@ -364,6 +364,7 @@ function Start-XmipTest {
     # Every start, refusal and failure is audited (ADR-0062): under 'Stop' a
     # Write-Error ends the call in the trap, is recorded and goes on unchanged.
     trap { Write-XmipAudit -Action 'Start-XmipTest' -ErrorRecord $_; break }
+    if (-not (Initialize-XmipRuntimeLibrary -Root (Get-XmipRepositoryRoot))) { return }
     Write-XmipAudit -Action 'Start-XmipTest' -Phase Begin -Property $PSBoundParameters
     Assert-XmipModuleCurrent
 

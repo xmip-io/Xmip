@@ -7421,23 +7421,6 @@ of each.
 
 Size: small to medium, a day.
 
-## 379. SSH key exchange takes an all-zero X25519 shared secret
-
-**At GA:** required. RFC 8731 requires an SSH implementation to abort a key
-exchange whose shared secret is all zeros, and a moving user's security
-review holds the SSH under their SFTP Locations to it.
-
-Found 2026-12-06 by the estate code review: both sides of Xmip's
-`curve25519-sha256` key exchange compute the shared secret and use it
-whatever it is (`module/core/library/ssh/src/kex.rs`, lines 147 and 189),
-never asking `x25519-dalek`'s `SharedSecret::was_contributory`. A peer
-sending a public key of small order makes the secret all zeros, known to
-anyone, and the session's keys are derived from it (RFC 8731 section 3).
-Needed: the exchange aborted in words where the secret is not
-contributory, on both sides; a test with a point of small order.
-
-Size: small, a few hours.
-
 ## 380. Work that grows with the square of its input
 
 **At GA:** required. One large document stalls the thread that checks it
@@ -11811,3 +11794,28 @@ Found 2026-11-25 building the switch: the owner, *System Tests tests the
 internals, Systems Tests tests how nodes interact*, and both suites stayed,
 each taking `-Process`, `-VirtualMachine` or `-Container`; but nothing
 differed in what the roll ran, only the suite's name in records and status.
+
+## 379. SSH key exchange takes an all-zero X25519 shared secret — **Resolved**
+
+*Resolved 2026-12-09* (the owner, 2026-12-09: *Go ahead with 379*): both
+ends of the key exchange take the shared secret one way, `kex::agree`, which
+asks `x25519-dalek`'s `SharedSecret::was_contributory` and refuses in words
+a secret that is not, all zeros as a public key of small order makes it,
+and a peer's ephemeral key that is not 32 bytes. Either aborts the exchange
+as RFC 8731 section 3 defines it: the peer is told in an
+`SSH_MSG_DISCONNECT` of reason `SSH_DISCONNECT_KEY_EXCHANGE_FAILED`
+(`packet::Conn::disconnect`), and the end that aborts says why, before any
+key is derived or the server signs anything. Held by
+`a_client_aborts_where_the_server_key_is_of_small_order` and
+`a_server_aborts_where_the_client_key_is_of_small_order_and_replies_nothing`
+(`module/core/library/ssh/src/kex.rs`), each against three points of small
+order: zero, one of order eight, and p - 1.
+
+Found 2026-12-06 by the estate code review: both sides of Xmip's
+`curve25519-sha256` key exchange compute the shared secret and use it
+whatever it is (`module/core/library/ssh/src/kex.rs`, lines 147 and 189),
+never asking `x25519-dalek`'s `SharedSecret::was_contributory`. A peer
+sending a public key of small order makes the secret all zeros, known to
+anyone, and the session's keys are derived from it (RFC 8731 section 3).
+Needed: the exchange aborted in words where the secret is not
+contributory, on both sides; a test with a point of small order.
