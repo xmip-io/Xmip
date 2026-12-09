@@ -210,7 +210,6 @@ the record had said post-quantum before; this does.
   handshake, which is rustls's and follows rustls on post-quantum
   certificates. Each is a slice of its own.
 
-
 ## Amendment, 2026-09-23: the handshake's key exchange is hybrid, and TLS has a home
 
 The owner asked whether TLS hybrid was built, and on hearing it was not:

@@ -267,7 +267,7 @@ Describe 'ADR-0021: current platforms only, enforced' {
             # One string: a `+` at the end of a line inside an array literal
             # starts another element rather than continuing this one.
             [string] $available = "$toolchain - update available: " +
-                '1.94.1 (e408947bf 2026-03-25) -> 1.98.1 (48a229cea 2026-09-01)'
+            '1.94.1 (e408947bf 2026-03-25) -> 1.98.1 (48a229cea 2026-09-01)'
             [string[]] $behind = @('rustup - up to date : 1.29.1', $available)
 
             $old = Read-XmipRustCheck -Said $behind -Toolchain $toolchain
@@ -513,8 +513,8 @@ Describe 'The estate is more than its modules' {
         # (ADR-0016, amendment 2026-11-28).
         foreach ($at in @($script:Submodule | ForEach-Object { $_.Path })) {
             [string] $shape = '^(module/(foundation|platform)/[a-z0-9-]+|' +
-                'module/(?!foundation/|platform/)[a-z0-9]+/[a-z]+/[a-z0-9-]+|' +
-                'test/[a-z0-9]+/[a-z0-9-]+|template/[a-z]+|example/[a-z0-9_-]+|sdk)$'
+            'module/(?!foundation/|platform/)[a-z0-9]+/[a-z]+/[a-z0-9-]+|' +
+            'test/[a-z0-9]+/[a-z0-9-]+|template/[a-z]+|example/[a-z0-9_-]+|sdk)$'
             $at | Should -Match $shape -Because "$at is where a submodule mounts"
         }
     }
@@ -751,7 +751,7 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
                 if ($script:Mounted.ContainsKey($key.Package) -and
                     $script:Mounted[$key.Package] -cne $key.Path) {
                     "$($key.Key): $($key.Path), and .gitmodules mounts it at " +
-                        $script:Mounted[$key.Package]
+                    $script:Mounted[$key.Package]
                 }
             }
         )
@@ -775,7 +775,7 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
                 '[workspace]', 'members = [', ']', '', '[package]', 'name = "xmip"', '',
                 '[dependencies]'
                 ('a = { package = "xmip-core-a", ' + $source + 'a", branch = "main", ' +
-                    'default-features = false, features = ["x"] }')
+                'default-features = false, features = ["x"] }')
                 'serde = "1"', '', '# The estate crates, patched.'
                 '[patch."https://github.com/xmip-io/xmip-core-a"]'
                 'xmip-core-a = { path = "module/foundation/a" }'
@@ -786,7 +786,7 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
             'module/foundation/b/Cargo.toml' = @(
                 '[package]', 'name = "xmip-core-b"', '', '[dependencies]'
                 ('a = { package = "xmip-core-a", ' + $source + 'a", branch = "main", ' +
-                    'optional = true }  # kept')
+                'optional = true }  # kept')
             )
             'module/foundation/c/Cargo.toml' = @(
                 '[package]', 'name = "xmip-core-c"', '', '[dependencies]'

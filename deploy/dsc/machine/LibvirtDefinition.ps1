@@ -93,9 +93,9 @@ function Get-LibvirtVolumeName {
     )
 
     return @{
-        Disk = "$($Instance['name']).qcow2"
+        Disk   = "$($Instance['name']).qcow2"
         Answer = "$($Instance['name'])-answer.iso"
-        Image = "image-$($Instance['image'].sha256.Substring(0, 16).ToLowerInvariant()).iso"
+        Image  = "image-$($Instance['image'].sha256.Substring(0, 16).ToLowerInvariant()).iso"
     }
 }
 
@@ -143,10 +143,10 @@ function Get-LibvirtNetworkDefinition {
         }
     }
     [string[]] $dns = @(foreach ($address in $named.Keys) {
-        [string[]] $names = @($named[$address] | Where-Object { $_ })
-        "    <host ip='$address'>" +
+            [string[]] $names = @($named[$address] | Where-Object { $_ })
+            "    <host ip='$address'>" +
             (($names | ForEach-Object { "<hostname>$_</hostname>" }) -join '') + '</host>'
-    })
+        })
     [string] $network = ConvertTo-LibvirtText -Value $Instance['name']
     [string] $bridge = ConvertTo-LibvirtText -Value $Instance['bridge']
     return @(
@@ -352,11 +352,11 @@ function New-LibvirtAnswerMedium {
     )
 
     [hashtable] $asked = @{
-        Machine = [pscustomobject] $Instance
-        MacAddress = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
+        Machine      = [pscustomobject] $Instance
+        MacAddress   = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
             $script:LibvirtMacPrefix)
         GuestPackage = $script:LibvirtGuestPackage
-        Clock = $script:LibvirtClock
+        Clock        = $script:LibvirtClock
     }
     if ($PSCmdlet.ShouldProcess($Path, 'Write the answer medium')) {
         [hashtable] $medium = Get-MachineAnswerMedium @asked
@@ -382,13 +382,13 @@ function Get-LibvirtMachinePlan {
     [string] $technology = ConvertTo-LibvirtText -Value ([string] $Instance['technology'])
     return @{
         definition = Get-LibvirtMachineDefinition -Instance $Instance
-        volume = Get-LibvirtVolumeName -Instance $Instance
-        drives = @($script:LibvirtInstallTarget, $script:LibvirtAnswerTarget)
-        metadata = @{
-            uri = $script:LibvirtMetadata
-            key = 'xmip'
+        volume     = Get-LibvirtVolumeName -Instance $Instance
+        drives     = @($script:LibvirtInstallTarget, $script:LibvirtAnswerTarget)
+        metadata   = @{
+            uri    = $script:LibvirtMetadata
+            key    = 'xmip'
             record = "<machine installed='yes' technology='$technology'/>"
         }
-        port = if (Test-LibvirtWindows -Instance $Instance) { 5985 } else { 22 }
+        port       = if (Test-LibvirtWindows -Instance $Instance) { 5985 } else { 22 }
     }
 }

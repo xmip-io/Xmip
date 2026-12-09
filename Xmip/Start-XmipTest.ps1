@@ -279,9 +279,9 @@ function Start-XmipTest {
         [Parameter(Position = 0)]
         [SupportsWildcards()]
         [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestSuiteChoice -Word $args[0] } $args[2]
-        })]
+                & (Get-Module -Name Xmip | Select-Object -First 1) {
+                    Get-XmipTestSuiteChoice -Word $args[0] } $args[2]
+            })]
         [string] $Suite = $script:XmipReferenceEnvironmentSuite,
 
         # The hardest level, because an omitted selector means the most the
@@ -294,9 +294,9 @@ function Start-XmipTest {
         [Parameter(Position = 1)]
         [SupportsWildcards()]
         [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestChoice -Suite $args[0] -Word $args[1] } "$($args[4]['Suite'])" $args[2]
-        })]
+                & (Get-Module -Name Xmip | Select-Object -First 1) {
+                    Get-XmipTestChoice -Suite $args[0] -Word $args[1] } "$($args[4]['Suite'])" $args[2]
+            })]
         [string[]] $Test = @(),
 
         [Parameter()]
@@ -351,9 +351,9 @@ function Start-XmipTest {
 
         [Parameter()]
         [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestComputerChoice -Word $args[0] } $args[2]
-        })]
+                & (Get-Module -Name Xmip | Select-Object -First 1) {
+                    Get-XmipTestComputerChoice -Word $args[0] } $args[2]
+            })]
         [ValidateNotNullOrWhiteSpace()]
         [string] $ComputerName
     )

@@ -127,10 +127,10 @@ function Get-XmipWebPartAnchor {
     # Inside the folder, never beside it: authority-old\ca.pem shares the
     # folder's name as a prefix, and a separator after it tells them apart.
     [string] $inside = [System.IO.Path]::TrimEndingDirectorySeparator($authority) +
-        [System.IO.Path]::DirectorySeparatorChar
+    [System.IO.Path]::DirectorySeparatorChar
     [System.StringComparison] $case = [System.StringComparison]::OrdinalIgnoreCase
     [bool] $under = $anchor -ne '' -and
-        [System.IO.Path]::GetFullPath($anchor).StartsWith($inside, $case)
+    [System.IO.Path]::GetFullPath($anchor).StartsWith($inside, $case)
 
     if (-not $under) {
         throw "the web host trusts '$anchor', not the System Tests' authority under $authority."

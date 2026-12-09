@@ -76,6 +76,6 @@ function Add-XmipDeployGateway {
     }
     $Read['Gateway'] = @{
         machine = @{ name = $gateway['name']; address = $gateway['address']; family = 'Windows' }
-        uplink = $Uplink
+        uplink  = $Uplink
     }
 }

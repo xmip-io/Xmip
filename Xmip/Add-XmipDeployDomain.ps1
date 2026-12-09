@@ -45,8 +45,8 @@ function Add-XmipDeployDomain {
             'of the environment.')
     }
     $Read['Domain'] = @{
-        name = $Read.Common.domainName
+        name       = $Read.Common.domainName
         controller = $controller
-        members = @($windows | Where-Object { $_.name -ne $controller.name })
+        members    = @($windows | Where-Object { $_.name -ne $controller.name })
     }
 }

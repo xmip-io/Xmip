@@ -446,7 +446,7 @@ to say so.**
   untouched. ADR-0055 clause 5 forbids silence, not judgment; a warning
   naming the file and the fault is not silence. Corrected the same day it
   was written, before landing.
-- ADR-0055's consequence note that ``-Suite`` is a set is superseded by
+- ADR-0055's consequence note that `-Suite` is a set is superseded by
   clauses 3, 16 and 20 here; the parameter is a filter with a completer,
   checked in the body, which is the same ruling applied to a set that is
   open.

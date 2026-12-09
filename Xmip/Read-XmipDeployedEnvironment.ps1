@@ -54,7 +54,8 @@ function Read-XmipDeployedEnvironment {
     $read = Read-XmipToml -Path $path
     [hashtable] $deployed = @{ Folder = $folder; Path = $path }
     [hashtable] $named = @{ Cluster = 'cluster'; File = 'file'; Sha256 = 'sha256'
-        Technology = 'technology'; Hypervisor = 'hypervisor'; Operator = 'operator' }
+        Technology = 'technology'; Hypervisor = 'hypervisor'; Operator = 'operator'
+    }
     foreach ($key in $named.Keys) {
         $deployed[$key] = [string] (Get-TomlValue -Node $read -Name $named[$key] -Default '')
     }

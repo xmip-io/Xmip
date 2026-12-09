@@ -96,27 +96,27 @@ BeforeAll {
     # zones holding the uplink's address too, and no Routing.
     function Reset-FakeGateway {
         $script:Gw = @{
-            Adapters = @(
+            Adapters  = @(
                 [pscustomobject] @{ Name = 'Ethernet'; InterfaceIndex = 4 }
                 [pscustomobject] @{ Name = 'Ethernet 2'; InterfaceIndex = 7 })
             Addresses = @(
                 [pscustomobject] @{ IPAddress = '10.77.0.10'; InterfaceIndex = 4 }
                 [pscustomobject] @{ IPAddress = '192.0.2.50'; InterfaceIndex = 7 })
-            Register = @{ 4 = $true; 7 = $true }
-            Servers = @{ 4 = @('127.0.0.1'); 7 = @('192.0.2.1') }
-            Netbios = @{ 4 = 0; 7 = 0 }
-            Category = @{ 4 = 'DomainAuthenticated'; 7 = 'Private' }
-            Rule = $null
-            Services = @{
-                DNS = [pscustomobject] @{ Status = 'Running'; StartType = 'Automatic' }
+            Register  = @{ 4 = $true; 7 = $true }
+            Servers   = @{ 4 = @('127.0.0.1'); 7 = @('192.0.2.1') }
+            Netbios   = @{ 4 = 0; 7 = 0 }
+            Category  = @{ 4 = 'DomainAuthenticated'; 7 = 'Private' }
+            Rule      = $null
+            Services  = @{
+                DNS          = [pscustomobject] @{ Status = 'Running'; StartType = 'Automatic' }
                 RemoteAccess = [pscustomobject] @{ Status = 'Stopped'; StartType = 'Disabled' }
             }
-            Server = $true
+            Server    = $true
             Listening = @()
-            Zones = @('xmip.test', '_msdcs.xmip.test', '0.77.10.in-addr.arpa')
-            Records = [Collections.Generic.List[object]]::new()
-            Routing = $false
-            Nat = $null
+            Zones     = @('xmip.test', '_msdcs.xmip.test', '0.77.10.in-addr.arpa')
+            Records   = [Collections.Generic.List[object]]::new()
+            Routing   = $false
+            Nat       = $null
         }
         foreach ($record in @(
                 @('xmip.test', 'XMIP-DC01', '10.77.0.10'), @('xmip.test', 'XMIP-DC01', '192.0.2.50')
@@ -124,7 +124,8 @@ BeforeAll {
                 @('xmip.test', 'web', '10.77.0.41'), @('_msdcs.xmip.test', 'gc', '192.0.2.50'))) {
             $script:Gw.Records.Add([pscustomobject] @{ ZoneName = $record[0]
                     HostName = $record[1]; RecordType = 'A'
-                    RecordData = [pscustomobject] @{ IPv4Address = $record[2] } })
+                    RecordData                                  = [pscustomobject] @{ IPv4Address = $record[2] }
+                })
         }
         $script:Done = [Collections.Generic.List[string]]::new()
     }
@@ -146,7 +147,8 @@ BeforeAll {
     function Get-DnsClient {
         param([int] $InterfaceIndex)
         return [pscustomobject] @{
-            RegisterThisConnectionsAddress = $script:Gw.Register[$InterfaceIndex] }
+            RegisterThisConnectionsAddress = $script:Gw.Register[$InterfaceIndex]
+        }
     }
 
     function Set-DnsClient {
@@ -170,7 +172,8 @@ BeforeAll {
         param([string] $ClassName, [string] $Filter)
         [int] $index = $Filter -replace '^InterfaceIndex = ', ''
         return [pscustomobject] @{ Index = $index
-            TcpipNetbiosOptions = $script:Gw.Netbios[$index] }
+            TcpipNetbiosOptions          = $script:Gw.Netbios[$index]
+        }
     }
 
     function Invoke-CimMethod {
@@ -217,7 +220,8 @@ BeforeAll {
             [Alias('Profile')] [string] $Profiles, [string] $InterfaceAlias, [string] $Enabled)
         $script:Done.Add("New-NetFirewallRule $Name $Direction $Action $Profiles $InterfaceAlias")
         $script:Gw.Rule = [pscustomobject] @{ Name = $Name; Enabled = $Enabled
-            Direction = $Direction; Action = $Action; Profile = $Profiles; Alias = $InterfaceAlias }
+            Direction = $Direction; Action = $Action; Profile = $Profiles; Alias = $InterfaceAlias
+        }
     }
 
     function Get-Service {
@@ -245,7 +249,8 @@ BeforeAll {
     function Get-DnsServerZone {
         return @($script:Gw.Zones | ForEach-Object {
                 [pscustomobject] @{ ZoneName = $_; IsAutoCreated = $false; ZoneType = 'Primary'
-                    IsReverseLookupZone = $_ -like '*.arpa' } })
+                    IsReverseLookupZone = $_ -like '*.arpa'
+                } })
     }
 
     function Get-DnsServerResourceRecord {
@@ -275,7 +280,8 @@ BeforeAll {
         param([string] $VpnType, [switch] $Confirm)
         $script:Done.Add("Install-RemoteAccess $VpnType")
         $script:Gw.Services.RemoteAccess = [pscustomobject] @{
-            Status = 'Running'; StartType = 'Automatic' }
+            Status = 'Running'; StartType = 'Automatic'
+        }
     }
 
     function Start-Service {
@@ -347,16 +353,18 @@ Describe 'The cluster file''s environment' {
         $read.Gateway | Should -BeNullOrEmpty
         $read.Common.network.uplink | Should -Be ''
         @($read.Machines | Where-Object { $_['network']['gateway'] } |
-            ForEach-Object { "$($_['name']) $($_['network']['gateway'])" }) |
-            Should -Be @(Get-OnlineMachine -Made $made | ForEach-Object { "$_ 10.77.0.1" })
+                ForEach-Object { "$($_['name']) $($_['network']['gateway'])" }) |
+                Should -Be @(Get-OnlineMachine -Made $made | ForEach-Object { "$_ 10.77.0.1" })
     }
 
     It 'gives the host NAT: <Nat>, where <Because>' -ForEach @(
         @{ Because = 'a gateway is named'; Change = @{}; Offline = $false; Nat = $false }
         @{ Because = 'no gateway is named and a node is online'; Change = @{ gateway = $null }
-            Offline = $false; Nat = $true }
+            Offline = $false; Nat = $true
+        }
         @{ Because = 'no node is online'; Change = @{ gateway = $null }; Offline = $true
-            Nat = $false }
+            Nat = $false
+        }
     ) {
         [hashtable] $read = Read-Environment -Made (New-Environment -Change $Change -Offline:(
                 $Offline))
@@ -429,7 +437,7 @@ Describe 'Where each technology makes the gateway' {
     It 'has no gateway step where no gateway machine is named' {
         [hashtable] $made = New-Environment -Change @{ gateway = $null }
         @(Get-XmipTestDeployStep -Environment $made -Run $made.Folder |
-            Where-Object { $_.Name -eq 'gateway' }) | Should -BeNullOrEmpty
+                Where-Object { $_.Name -eq 'gateway' }) | Should -BeNullOrEmpty
     }
 
     It 'names the gateway machine in Ansible''s xmip_gateway, played before the names' {
@@ -451,9 +459,11 @@ Describe 'Where each technology makes the gateway' {
 
     It 'hands <Script> whole to win_powershell in <Task>, written nowhere else' -ForEach @(
         @{ Script = 'WindowsGateway.ps1'; Task = 'xmip_gateway/tasks/main.yml'
-            Rule = 'function Set-WindowsGateway\b' }
+            Rule = 'function Set-WindowsGateway\b'
+        }
         @{ Script = 'HyperVUplink.ps1'; Task = 'xmip_machine/tasks/hyperv.yml'
-            Rule = 'function Get-HyperVUplinkFinding\b' }
+            Rule = 'function Get-HyperVUplinkFinding\b'
+        }
     ) {
         [string] $tasks = Get-Content -Raw -LiteralPath (
             Join-Path $script:Root "deploy/dsc/ansible/roles/$Task")
@@ -463,7 +473,7 @@ Describe 'Where each technology makes the gateway' {
         [string[]] $holding = @(Get-ChildItem -Path $deploy -File -Recurse -Include '*.ps1',
             '*.yml', '*.yaml' | Where-Object {
                 (Get-Content -Raw -LiteralPath $_.FullName) -match $Rule } |
-            ForEach-Object { $_.Name })
+                ForEach-Object { $_.Name })
         $holding | Should -Be @($Script)
     }
 }
@@ -486,7 +496,7 @@ Describe 'The gateway machine, every Windows command a stub' {
             'Ethernet 2: NetBIOS over TCP/IP is not off.'
             'Ethernet 2: a Private network, not Public.'
             ('Ethernet 2: the inbound rule Xmip-Uplink-Inbound does not block everything ' +
-                'arriving on it.')
+            'arriving on it.')
             "The DNS server listens on '', not 10.77.0.10 alone."
             'The DNS record XMIP-DC01 of xmip.test holds 192.0.2.50.'
             'The DNS record @ of xmip.test holds 192.0.2.50.'
@@ -584,7 +594,8 @@ Describe 'Xmip.Environment/Gateway, the session a stub' {
         }
 
         [hashtable] $script:Instance = @{ name = 'XMIP-DC01'; address = '10.77.0.10'
-            prefix = '10.77.0.0/24'; domain = 'xmip.test'; secretPath = 'secret.xml' }
+            prefix = '10.77.0.0/24'; domain = 'xmip.test'; secretPath = 'secret.xml'
+        }
     }
 
     BeforeEach {

@@ -112,8 +112,8 @@ Describe 'ADR-0021: the .NET surfaces are on the latest target' {
 
             foreach ($actual in @(Get-TargetFramework -File $file)) {
                 [bool] $ok =
-                    $actual -eq $expected -or
-                    $actual.StartsWith($suffix, [System.StringComparison]::Ordinal)
+                $actual -eq $expected -or
+                $actual.StartsWith($suffix, [System.StringComparison]::Ordinal)
 
                 if (-not $ok) {
                     $wrong += "$where is '$actual', expected '$expected'"

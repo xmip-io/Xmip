@@ -80,8 +80,8 @@ function Invoke-XmipCompose {
     }
 
     [string] $summary =
-        'Compose: {0} added, {1} moved, {2} refused, {3} already mounted, {4} waiting' -f
-        $added, $moved, $refused, $plan.mounted, $plan.waiting
+    'Compose: {0} added, {1} moved, {2} refused, {3} already mounted, {4} waiting' -f
+    $added, $moved, $refused, $plan.mounted, $plan.waiting
 
     Write-XmipStep -Message $summary
 

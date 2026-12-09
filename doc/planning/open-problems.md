@@ -3492,6 +3492,7 @@ Found 2026-11-25 resolving 180: the first start of a newly built image took
 once per build, since each far end's image is a hard link to it. Needed:
 what Windows does in that time measured and named, and whether a signed or
 excluded image is spared it.
+
 ## 207. An Ethernet Receive Location takes every frame its interface carries
 
 **At GA:** after GA. Raw Ethernet frames are neither a BizTalk adapter nor a
@@ -9152,8 +9153,6 @@ Size: small, a day with its designer and documents.
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
 
-
-
 ## 1. Eight orphaned tests hold the build red — **Resolved**
 
 *Resolved by option A before 2026-08-30, recorded here 2026-09-03.*
@@ -9162,7 +9161,6 @@ it and when. Nothing below is work.
 that emptied `src/`, and the Suggested order recorded them gone on 2026-08-30.
 This entry did not move with it, so the register went on opening with a red
 build for four days after the build was green.
-
 
 Every `.rs` file in `test/` imports `xmip_linear_kernel`, the crate's pre-narrowing name.
 They reference modules `src/lib.rs` does not publish. One, `xmip_message_model`, names a
@@ -9186,7 +9184,6 @@ read the old design without `git log`.
 than to `attic/`, and `src/lib.rs` names every destination in its own header.
 The command this problem opens with cannot be run: `src/main.rs` is deleted,
 which answers the question it was meant to ask.
-
 
 `src/lib.rs` exposes four modules — `contracts`, `journey_model`, `transport_technology`,
 `vertical_slice`. `src/` holds about forty-five files.
@@ -9216,7 +9213,6 @@ name below was already wrong when it was written.
 Option A — the migration to 2024 — is undone and unfiled. It is a migration
 rather than a mismatch, and it needs its own entry the day someone wants it.
 
-
 `cratePolicy` says edition 2024. The workspace `Cargo.toml` says 2021. Toolchain is 1.94.1,
 so both are available.
 
@@ -9236,7 +9232,6 @@ the manifest tell the truth today, migrate deliberately once green.
 seven files at `module/foundation/abi`, with the specification beside them.
 What remains are citations inside ADR-0012 and ADR-0016, and those are correct
 as they stand: a record says what was true when it was written.
-
 
 `xmip-module-api` re-exports `xmip_core::contracts::*`, which is what pulls implementers into
 Rust and into AGPL by linkage. `xmip-module-abi` still carries `ModuleAbiKind`, removed by
@@ -9310,7 +9305,6 @@ absurd. Worth counting the real cases before building anything.
 *Resolved 2026-10-16 by the owner's decision of that day, built the same
 day; recorded here 2026-10-16. What it left is problem 40 and the store
 encoding below, which no release carries yet.*
-
 
 Raised by the outside review of 2026-10-16. Admission counts every Journey
 the node owns against one node-wide number of places
@@ -11555,6 +11549,7 @@ was fine. What failed there beside the injected faults is not known to be
 macOS's: serial's sends, *what was taken back differs*, as on 2026-11-27,
 and the ftps drop box's files never taken, still growing at the end.
 Still needed: a check on the Mac in a landing's round.
+
 ## 295. HTTP/2 takes a field value holding a CR, an LF or a NUL — **Resolved**
 
 *Resolved 2026-12-05:* the rule that no field value holds a CR, an LF or a NUL is written once, in `net::head::one_line`, and every head calls it: HTTP/1.1's field check (`head::field`) and first line, a signing challenge's scope, and HTTP/2's header list both ways. HTTP/2 holds every regular field it reads to `head::field` and every pseudo-field's value to `one_line` (`http2::message::check`), so such a request is a stream error, `RST_STREAM` with `PROTOCOL_ERROR`, and the connection and its header table go on; the client refuses such a request in words before it takes a stream (`Client::send_from`), and the server resets an answer holding one, its header or its trailers, with `INTERNAL_ERROR` before any of it is written (`Server::respond`). The two checks HTTP/1.1 carried inline, its first line's and the signing scope's, are deleted for the one. No ADR holds HTTP's field rules, as none did for 287. Held by `net`'s tests: `http2::message`'s (CR, LF and NUL in a regular value and CRLF in `:path` malformed), `http2::hostile`'s (five smuggled header blocks each reset, a good request after them answered) and `http2`'s (a client's refused requests taking no stream, a server's refused header and trailer each resetting its stream). Found beside it and open: 300, a value's surrounding whitespace and the connection fields.

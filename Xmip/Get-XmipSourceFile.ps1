@@ -202,12 +202,12 @@ function Find-XmipFileBelow {
             Where-Object { $_.Name -notin $script:XmipSourceSkip } |
             Where-Object {
                 $_.Name -ne $script:XmipDotnetOutput -or
-                    $Directory.GetFiles($script:XmipDotnetProject).Count -eq 0
+                $Directory.GetFiles($script:XmipDotnetProject).Count -eq 0
             } |
             Where-Object {
                 $Filter -ne $script:XmipDotnetProject -or
-                    -not [System.IO.Directory]::Exists(
-                        (Join-Path -Path $_.FullName -ChildPath $script:XmipTemplateConfig))
+                -not [System.IO.Directory]::Exists(
+                    (Join-Path -Path $_.FullName -ChildPath $script:XmipTemplateConfig))
             } |
             Where-Object { -not $_.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) } |
             Where-Object {

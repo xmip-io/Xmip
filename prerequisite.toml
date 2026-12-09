@@ -268,7 +268,7 @@ fallback = "https://developer.android.com/ndk/downloads"
 note = "The latest LTS is r30, 30.0.16248370 (checked 2026-10-22 on developer.android.com/ndk/downloads)."
 
 [prerequisite.android-ndk.linux]
-present_path = ['%ANDROID_HOME%/ndk/*/toolchains/llvm/prebuilt/linux-x86_64', '%HOME%/Android/Sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64']
+present_path = ["%ANDROID_HOME%/ndk/*/toolchains/llvm/prebuilt/linux-x86_64", "%HOME%/Android/Sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64"]
 command = "JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/Android/Sdk 'ndk;30.0.16248370' && rustup target add aarch64-linux-android x86_64-linux-android"
 note = "Per user and without sudo, by the SDK's own sdkmanager, which android-sdk.linux's command puts in ~/Android/Sdk/cmdline-tools/latest and which runs on the Android JDK; it downloads Google's zip and checks it. The latest LTS is r30, 30.0.16248370 (checked 2026-11-27 on developer.android.com/ndk/downloads); on pluto 2026-11-27."
 

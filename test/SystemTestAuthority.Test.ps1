@@ -49,7 +49,7 @@ Describe "The System Tests' authority" {
             # as https://127.0.0.1 does (ADR-0009, amendment 2026-12-08).
             $named = $leaf.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }
             [type] $alternative = 'System.Security.Cryptography.X509Certificates.' +
-                'X509SubjectAlternativeNameExtension'
+            'X509SubjectAlternativeNameExtension'
             $names = $alternative::new($named.RawData, $named.Critical)
             ($names.EnumerateDnsNames() -join ',') | Should -Be 'localhost'
             ($names.EnumerateIPAddresses() -join ',') | Should -Be '127.0.0.1,::1'

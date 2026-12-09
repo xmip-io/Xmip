@@ -86,9 +86,9 @@ function Get-XmipTestStatus {
 
         [Parameter()]
         [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestComputerChoice -Word $args[0] } $args[2]
-        })]
+                & (Get-Module -Name Xmip | Select-Object -First 1) {
+                    Get-XmipTestComputerChoice -Word $args[0] } $args[2]
+            })]
         [ValidateNotNullOrWhiteSpace()]
         [string] $ComputerName
     )
@@ -282,14 +282,16 @@ function ConvertTo-XmipRollStatus {
             Stress         = Get-TomlValue -Node $record -Name 'stress'
             Tests          = if ($null -ne $run -and $run.Tests.Count -gt 0) {
                 @($run.Tests)
-            } else {
+            }
+            else {
                 $asked
             }
             Rounds         = [int](Get-TomlValue -Node $record -Name 'rounds' -Default 0)
             # An ended roll's nodes are the ones it was started with.
             Nodes          = if ($Ended) {
                 @(Get-TomlValue -Node $record -Name 'nodes' -Default @())
-            } else {
+            }
+            else {
                 $alive
             }
             NodeCapability = if ($Ended) { $null } else { $capable }
@@ -298,7 +300,8 @@ function ConvertTo-XmipRollStatus {
             Tally          = $state
             Fault          = if ($Ended -and -not $published) {
                 'The roll ended before it published a snapshot; its log says why.'
-            } else {
+            }
+            else {
                 $null
             }
             Snapshot       = $snapshot

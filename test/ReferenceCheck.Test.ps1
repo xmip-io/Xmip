@@ -193,7 +193,7 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
     It 'starts the roll, then the checks detached, which follow that roll and no other' {
         [hashtable] $given = @{
             Cluster = $script:Cluster; Reference = $script:Reference
-            Area    = (New-XmipCheckArea -Name 'start')
+            Area = (New-XmipCheckArea -Name 'start')
         }
 
         InModuleScope Xmip -Parameters $given {
@@ -290,7 +290,7 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
     It 'refuses a second run of the checks while one runs, before anything starts' {
         [hashtable] $given = @{
             Cluster = $script:Cluster; Reference = $script:Reference
-            Area    = (New-XmipCheckArea -Name 'two')
+            Area = (New-XmipCheckArea -Name 'two')
         }
 
         InModuleScope Xmip -Parameters $given {
@@ -332,7 +332,7 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
     It 'stops what a run that died left running before it clears that run' {
         [hashtable] $given = @{
             Cluster = $script:Cluster; Reference = $script:Reference
-            Area    = (New-XmipCheckArea -Name 'left')
+            Area = (New-XmipCheckArea -Name 'left')
         }
 
         InModuleScope Xmip -Parameters $given {
@@ -1728,7 +1728,7 @@ Describe 'The language server is asked as an editor asks' {
                 '{"reason":"compiler-artifact","target":{"name":"xmip_core"},"executable":null}'
                 '   Compiling xmip-core-gui-vscode v0.1.0'
                 '{"reason":"compiler-artifact","target":{"name":"xmip-lsp"},' +
-                    '"executable":"D:/t/debug/xmip-lsp.exe"}'
+                '"executable":"D:/t/debug/xmip-lsp.exe"}'
                 '{"reason":"build-finished","success":true}'
             )
 
@@ -1784,7 +1784,7 @@ Describe 'The language server is asked as an editor asks' {
 
             [hashtable] $refused = @{
                 jsonrpc = '2.0'; id = 2
-                error   = @{ code = -32001; message = "no runtime library at $library" }
+                error = @{ code = -32001; message = "no runtime library at $library" }
             }
             { Test-XmipLanguageServerRuntime @asking -Heard (& $heard $refused) } |
                 Should -Throw -ExpectedMessage (

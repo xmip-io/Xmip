@@ -67,7 +67,7 @@ Describe 'Start-XmipTest returns before the build' {
             Should -Invoke Invoke-XmipSystemTestBuild -Times 0
             Should -Invoke Start-XmipSystemTestBuild -Times 1 -ParameterFilter {
                 $Start.Cluster -eq $Cluster -and $Start.Rounds -eq 1 -and
-                    $Start.Path -eq $Area -and $Start.Snapshot -eq ''
+                $Start.Path -eq $Area -and $Start.Snapshot -eq ''
             }
             Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*pid 4242, detached*' }
         }

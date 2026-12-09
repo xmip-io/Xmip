@@ -252,7 +252,7 @@ foreach ($name in $first) {
 }
 
 foreach ($file in @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.ps1' |
-        Where-Object { $_.Name -notin $first } | Sort-Object -Property Name)) {
+            Where-Object { $_.Name -notin $first } | Sort-Object -Property Name)) {
     . $file.FullName
 }
 

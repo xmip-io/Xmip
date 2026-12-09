@@ -53,7 +53,7 @@ function Get-XmipEstateSent {
     [string] $full = [System.IO.Path]::GetFullPath($Root)
     [string[]] $listed = @(
         (Invoke-XmipGit -At $full -Arguments @(
-                'ls-files', '--cached', '--recurse-submodules', '-z')) -join '' -split "`0" |
+            'ls-files', '--cached', '--recurse-submodules', '-z')) -join '' -split "`0" |
             Where-Object { $_ -ne '' }
     )
     [HashSet[string]] $held = [HashSet[string]]::new([string[]] $listed, [StringComparer]::Ordinal)

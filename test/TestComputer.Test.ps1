@@ -368,7 +368,7 @@ Describe 'The estate travels as a difference' {
         [string] $file = Join-Path $from 'edited.rs'
         Set-Content -LiteralPath $file -Value 'edited before a build there'
         (Get-Item -LiteralPath $file).LastWriteTimeUtc =
-            [datetime]::new(2020, 1, 1, 0, 0, 0, [DateTimeKind]::Utc)
+        [datetime]::new(2020, 1, 1, 0, 0, 0, [DateTimeKind]::Utc)
         & tar -cf (Join-Path $folder 'send.tar') -C $from 'edited.rs'
         Set-Content -LiteralPath (Join-Path $folder 'gone.txt') -Value '' -NoNewline
         [datetime] $before = [datetime]::UtcNow.AddSeconds(-2)
@@ -386,7 +386,7 @@ Describe 'The estate travels as a difference' {
         # and git, and nothing of util-linux's or GNU's.
         [hashtable] $asked = @{
             Asked = 'probe'; Folder = (Join-Path $TestDrive 'bare'); Slots = 2
-            Work  = '.local-work'; Given = ''
+            Work = '.local-work'; Given = ''
         }
         $said = & $script:Remote -Asked $asked -Environment @{ PATH = '' }
 
@@ -408,7 +408,7 @@ Describe 'The estate travels as a difference' {
         [IO.File]::SetUnixFileMode($git, [IO.UnixFileMode] 'UserRead, UserWrite, UserExecute')
         [hashtable] $asked = @{
             Asked = 'probe'; Folder = (Join-Path $TestDrive 'old'); Slots = 2
-            Work  = '.local-work'; Given = ''; Floor = $floor
+            Work = '.local-work'; Given = ''; Floor = $floor
         }
         [hashtable] $path = @{ PATH = $bin + [IO.Path]::PathSeparator + $env:PATH }
         $said = & $script:Remote -Asked $asked -Environment $path
@@ -499,7 +499,7 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
         Should -Invoke Send-XmipTestComputerEstate -ModuleName Xmip -Times 1 -Exactly
         Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 1 -Exactly -ParameterFilter {
             $Command -eq 'Start-XmipTest' -and $Start -and $Parameter.Suite -eq 'Xmip.Core' -and
-                "$($Parameter.Test)" -eq 'Toml' -and -not $Parameter.ContainsKey('ComputerName')
+            "$($Parameter.Test)" -eq 'Toml' -and -not $Parameter.ContainsKey('ComputerName')
         }
     }
 
@@ -522,7 +522,7 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
         Stop-XmipTest -ComputerName build1 -Suite Xmip.Core -Confirm:$false
         Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 1 -ParameterFilter {
             $Command -eq 'Stop-XmipTest' -and $Parameter.Suite -eq 'Xmip.Core' -and
-                $Parameter.Confirm -eq $false
+            $Parameter.Confirm -eq $false
         }
 
         $listed | Stop-XmipTest -Confirm:$false
@@ -637,9 +637,9 @@ Describe 'What crosses to the computer and back' {
                     $given.Given)
 
                 $all -match '-i key -o BatchMode=yes .+ -- tester@build1\.example' -and
-                    $all.Contains("command -v pwsh > /dev/null 2>&1 || { echo ""$lacking""") -and
-                    $all -match "$pwsh /dev/null$" -and $all -notmatch 'EncodedCommand' -and
-                    ($told -join ' ') -eq 'observe xmip-test 2 .local-work Zm9v'
+                $all.Contains("command -v pwsh > /dev/null 2>&1 || { echo ""$lacking""") -and
+                $all -match "$pwsh /dev/null$" -and $all -notmatch 'EncodedCommand' -and
+                ($told -join ' ') -eq 'observe xmip-test 2 .local-work Zm9v'
             }
         }
     }
@@ -669,10 +669,10 @@ Describe 'What crosses to the computer and back' {
             [string] $sent = [System.Management.Automation.PSSerializer]::Serialize(
                 @([pscustomobject]@{ Id = 7 }), 4)
             [string] $line = $script:XmipTestComputerAnswer +
-                [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($sent))
+            [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($sent))
             [hashtable] $read = @{
                 Computer = $Computer; Doing = 'run'
-                Answer   = [pscustomobject]@{ Code = 0; Out = @('said there', $line); Err = @() }
+                Answer = [pscustomobject]@{ Code = 0; Out = @('said there', $line); Err = @() }
             }
 
             @(Read-XmipTestComputerAnswer @read)[0].Id | Should -Be 7
@@ -969,7 +969,7 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
 
             [hashtable] $run = @{
                 Record = Join-Path $Area 'estate-20261123-120000-000.toml'
-                Suite  = 'Xmip.Internal'; Path = $Root; Test = @('module/one')
+                Suite = 'Xmip.Internal'; Path = $Root; Test = @('module/one')
                 Log    = Join-Path $Area 'estate-20261123-120000-000.log'
             }
             $stopped = [pscustomobject]@{ Verified = @(); Skipped = @(); Failed = 'module/one' }
@@ -998,15 +998,15 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
 
             [hashtable] $run = @{
                 Record = Join-Path $Area 'estate-20261124-120000-000.toml'
-                Suite  = 'Xmip.Internal'; Path = $Root; Test = @('module/one', 'module/two')
+                Suite = 'Xmip.Internal'; Path = $Root; Test = @('module/one', 'module/two')
                 Log    = Join-Path $Area 'estate-20261124-120000-000.log'
             }
             $verdict = [pscustomobject]@{
                 Verified = @('module/one'); Skipped = @(); Failed = 'module/two'
-                Failure  = @([pscustomobject]@{
+                Failure = @([pscustomobject]@{
                         Module = 'module/two'; Test = 'tests::adds_up'; Part = 'Rust'
                         Message = 'the tests: panicked at src/lib.rs:10:9: two is not three'
-                        Log = '/far/part-rust.log'
+                        Log     = '/far/part-rust.log'
                     })
             }
             Complete-XmipInternalRun @run -Verdict $verdict -Started (Get-Date)

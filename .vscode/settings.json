@@ -1,130 +1,130 @@
 {
-    // The estate is 43 submodules. VS Code stops detecting them at 10 by
-    // default and says nothing about it, so the Source Control view shows an
-    // apparently arbitrary subset while the rest are present on disk, in
-    // .gitmodules and in HEAD. Nothing errors, which is why it reads as
-    // repositories going missing rather than as a setting.
-    //
-    // Raised well above the current count so adding the next module does not
-    // bring the same silence back.
-    "git.detectSubmodules": true,
-    "git.detectSubmodulesLimit": 100,
+  // The estate is 43 submodules. VS Code stops detecting them at 10 by
+  // default and says nothing about it, so the Source Control view shows an
+  // apparently arbitrary subset while the rest are present on disk, in
+  // .gitmodules and in HEAD. Nothing errors, which is why it reads as
+  // repositories going missing rather than as a setting.
+  //
+  // Raised well above the current count so adding the next module does not
+  // bring the same silence back.
+  "git.detectSubmodules": true,
+  "git.detectSubmodulesLimit": 100,
 
-    "git.openRepositoryInParentFolders": "never",
-    "git.repositoryScanMaxDepth": 4,
-    // .local-work and .ai-interaction are ignored by git and never part of
-    // the estate; a clone there showed in the Source Control view as 119
-    // changes nobody could land (2026-11-03).
-    "git.repositoryScanIgnoredFolders": ["node_modules", ".local-work", ".ai-interaction"],
-    "scm.alwaysShowRepositories": true,
+  "git.openRepositoryInParentFolders": "never",
+  "git.repositoryScanMaxDepth": 4,
+  // .local-work and .ai-interaction are ignored by git and never part of
+  // the estate; a clone there showed in the Source Control view as 119
+  // changes nobody could land (2026-11-03).
+  "git.repositoryScanIgnoredFolders": ["node_modules", ".local-work", ".ai-interaction"],
+  "scm.alwaysShowRepositories": true,
 
-    // 43 repositories times target/ is a large number of files nobody wants
-    // watched, indexed, or offered in Quick Open. The working areas hold the
-    // shared build directory (.ai-interaction/target-windows) and whole
-    // clones of the estate (.local-work/*-work): watched, a build sent the
-    // C/C++ extension 74,000 file events and crashed its language server
-    // (microsoft/vscode-cpptools#14841, 2026-10-22).
-    "files.watcherExclude": {
-        "**/target/**": true,
-        "**/target-*/**": true,
-        "**/bin/**": true,
-        "**/obj/**": true,
-        "**/.ai-interaction/**": true,
-        "**/.local-work/**": true
-    },
-    "search.exclude": {
-        "**/target": true,
-        "**/target-*": true,
-        "**/bin": true,
-        "**/obj": true,
-        "**/.ai-interaction": true,
-        "**/.local-work": true
-    },
-    // The C/C++ extension checks these against folders alone
-    // (C_Cpp.exclusionPolicy checkFolders), so each names the folder, not
-    // what is inside it: "**/target/**" left target itself scanned.
-    "C_Cpp.files.exclude": {
-        "**/target": true,
-        "**/target-*": true,
-        "**/bin": true,
-        "**/obj": true,
-        "**/.ai-interaction": true,
-        "**/.local-work": true
-    },
+  // 43 repositories times target/ is a large number of files nobody wants
+  // watched, indexed, or offered in Quick Open. The working areas hold the
+  // shared build directory (.ai-interaction/target-windows) and whole
+  // clones of the estate (.local-work/*-work): watched, a build sent the
+  // C/C++ extension 74,000 file events and crashed its language server
+  // (microsoft/vscode-cpptools#14841, 2026-10-22).
+  "files.watcherExclude": {
+    "**/target/**": true,
+    "**/target-*/**": true,
+    "**/bin/**": true,
+    "**/obj/**": true,
+    "**/.ai-interaction/**": true,
+    "**/.local-work/**": true
+  },
+  "search.exclude": {
+    "**/target": true,
+    "**/target-*": true,
+    "**/bin": true,
+    "**/obj": true,
+    "**/.ai-interaction": true,
+    "**/.local-work": true
+  },
+  // The C/C++ extension checks these against folders alone
+  // (C_Cpp.exclusionPolicy checkFolders), so each names the folder, not
+  // what is inside it: "**/target/**" left target itself scanned.
+  "C_Cpp.files.exclude": {
+    "**/target": true,
+    "**/target-*": true,
+    "**/bin": true,
+    "**/obj": true,
+    "**/.ai-interaction": true,
+    "**/.local-work": true
+  },
 
-    "files.trimTrailingWhitespace": true,
-    "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
 
-    // Format Document, and format on save, run the formatter the landing
-    // checks each language by (Format-XmipSource; ADR-0021, amendment
-    // 2026-12-09): rustfmt through rust-analyzer, Roslyn through the C#
-    // extension as dotnet format does, Invoke-Formatter through the
-    // PowerShell extension, and dprint, with dprint.json at the root, for
-    // the rest. dprint's extension runs the dprint on PATH, or the one the
-    // user's own dprint.path names: the one Install-XmipPrerequisite unpacks.
-    // Razor, SQL and XML have no formatter the landing checks, so they are
-    // not formatted on save. Extensions: .vscode/extensions.json.
-    "[rust]": {
-        "editor.defaultFormatter": "rust-lang.rust-analyzer",
-        "editor.formatOnSave": true
-    },
-    "[csharp]": {
-        "editor.defaultFormatter": "ms-dotnettools.csharp",
-        "editor.formatOnSave": true
-    },
-    "[powershell]": {
-        "editor.defaultFormatter": "ms-vscode.powershell",
-        "editor.formatOnSave": true
-    },
-    "[typescript]": {
-        "editor.defaultFormatter": "dprint.dprint",
-        "editor.formatOnSave": true
-    },
-    "[json]": {
-        "editor.defaultFormatter": "dprint.dprint",
-        "editor.formatOnSave": true
-    },
-    "[jsonc]": {
-        "editor.defaultFormatter": "dprint.dprint",
-        "editor.formatOnSave": true
-    },
-    "[css]": {
-        "editor.defaultFormatter": "dprint.dprint",
-        "editor.formatOnSave": true
-    },
-    "[toml]": {
-        "editor.defaultFormatter": "dprint.dprint",
-        "editor.formatOnSave": true
-    },
-    "[yaml]": {
-        "editor.defaultFormatter": "dprint.dprint",
-        "editor.formatOnSave": true
-    },
-    "[markdown]": {
-        "editor.defaultFormatter": "dprint.dprint",
-        "editor.formatOnSave": true
-    },
+  // Format Document, and format on save, run the formatter the landing
+  // checks each language by (Format-XmipSource; ADR-0021, amendment
+  // 2026-12-09): rustfmt through rust-analyzer, Roslyn through the C#
+  // extension as dotnet format does, Invoke-Formatter through the
+  // PowerShell extension, and dprint, with dprint.json at the root, for
+  // the rest. dprint's extension runs the dprint on PATH, or the one the
+  // user's own dprint.path names: the one Install-XmipPrerequisite unpacks.
+  // Razor, SQL and XML have no formatter the landing checks, so they are
+  // not formatted on save. Extensions: .vscode/extensions.json.
+  "[rust]": {
+    "editor.defaultFormatter": "rust-lang.rust-analyzer",
+    "editor.formatOnSave": true
+  },
+  "[csharp]": {
+    "editor.defaultFormatter": "ms-dotnettools.csharp",
+    "editor.formatOnSave": true
+  },
+  "[powershell]": {
+    "editor.defaultFormatter": "ms-vscode.powershell",
+    "editor.formatOnSave": true
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "dprint.dprint",
+    "editor.formatOnSave": true
+  },
+  "[json]": {
+    "editor.defaultFormatter": "dprint.dprint",
+    "editor.formatOnSave": true
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "dprint.dprint",
+    "editor.formatOnSave": true
+  },
+  "[css]": {
+    "editor.defaultFormatter": "dprint.dprint",
+    "editor.formatOnSave": true
+  },
+  "[toml]": {
+    "editor.defaultFormatter": "dprint.dprint",
+    "editor.formatOnSave": true
+  },
+  "[yaml]": {
+    "editor.defaultFormatter": "dprint.dprint",
+    "editor.formatOnSave": true
+  },
+  "[markdown]": {
+    "editor.defaultFormatter": "dprint.dprint",
+    "editor.formatOnSave": true
+  },
 
-    // The PowerShell extension formats by these settings, not by a file:
-    // each is PSScriptAnalyzerSettings.psd1's rule set the same, which
-    // Format-XmipSource formats by. Change one, change the other.
-    "powershell.codeFormatting.preset": "Custom",
-    "powershell.codeFormatting.openBraceOnSameLine": true,
-    "powershell.codeFormatting.newLineAfterOpenBrace": true,
-    "powershell.codeFormatting.newLineAfterCloseBrace": true,
-    "powershell.codeFormatting.ignoreOneLineBlock": true,
-    "powershell.codeFormatting.pipelineIndentationStyle": "IncreaseIndentationForFirstPipeline",
-    "powershell.codeFormatting.whitespaceBeforeOpenBrace": true,
-    "powershell.codeFormatting.whitespaceBeforeOpenParen": true,
-    "powershell.codeFormatting.whitespaceAroundOperator": true,
-    "powershell.codeFormatting.whitespaceAfterSeparator": true,
-    "powershell.codeFormatting.whitespaceInsideBrace": true,
-    "powershell.codeFormatting.whitespaceBetweenParameters": false,
-    "powershell.codeFormatting.addWhitespaceAroundPipe": true,
-    "powershell.codeFormatting.trimWhitespaceAroundPipe": false,
-    "powershell.codeFormatting.alignPropertyValuePairs": true,
-    "powershell.codeFormatting.useConstantStrings": false,
-    "powershell.codeFormatting.useCorrectCasing": false,
-    "powershell.codeFormatting.avoidSemicolonsAsLineTerminators": false,
-    "powershell.codeFormatting.autoCorrectAliases": false
+  // The PowerShell extension formats by these settings, not by a file:
+  // each is PSScriptAnalyzerSettings.psd1's rule set the same, which
+  // Format-XmipSource formats by. Change one, change the other.
+  "powershell.codeFormatting.preset": "Custom",
+  "powershell.codeFormatting.openBraceOnSameLine": true,
+  "powershell.codeFormatting.newLineAfterOpenBrace": true,
+  "powershell.codeFormatting.newLineAfterCloseBrace": true,
+  "powershell.codeFormatting.ignoreOneLineBlock": true,
+  "powershell.codeFormatting.pipelineIndentationStyle": "IncreaseIndentationForFirstPipeline",
+  "powershell.codeFormatting.whitespaceBeforeOpenBrace": true,
+  "powershell.codeFormatting.whitespaceBeforeOpenParen": true,
+  "powershell.codeFormatting.whitespaceAroundOperator": true,
+  "powershell.codeFormatting.whitespaceAfterSeparator": true,
+  "powershell.codeFormatting.whitespaceInsideBrace": true,
+  "powershell.codeFormatting.whitespaceBetweenParameters": false,
+  "powershell.codeFormatting.addWhitespaceAroundPipe": true,
+  "powershell.codeFormatting.trimWhitespaceAroundPipe": false,
+  "powershell.codeFormatting.alignPropertyValuePairs": true,
+  "powershell.codeFormatting.useConstantStrings": false,
+  "powershell.codeFormatting.useCorrectCasing": false,
+  "powershell.codeFormatting.avoidSemicolonsAsLineTerminators": false,
+  "powershell.codeFormatting.autoCorrectAliases": false
 }

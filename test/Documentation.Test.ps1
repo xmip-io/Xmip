@@ -90,7 +90,7 @@ Describe 'README names every command that exists' {
 
         [string] $detail = $unnamed -join ', '
         [string] $where = 'name each in README.md where it is used, or in the estate-module ' +
-            'table under Developer if it belongs nowhere else'
+        'table under Developer if it belongs nowhere else'
 
         $unnamed | Should -BeNullOrEmpty -Because "README.md names none of these: $detail. $where"
     }
@@ -372,7 +372,7 @@ Describe 'A document cites what is built in the manifest''s words' {
         )
 
         [string] $because = "a promise's state is the manifest's, word for word " +
-            "(case aside):`n$($wrong -join "`n")"
+        "(case aside):`n$($wrong -join "`n")"
 
         $wrong | Should -BeNullOrEmpty -Because $because
     }
@@ -399,7 +399,7 @@ Describe 'A record holds its own evidence' {
                 Select-String -Pattern $pointer |
                 ForEach-Object {
                     '{0}:{1}: {2}' -f [IO.Path]::GetRelativePath($script:Root, $_.Path),
-                        $_.LineNumber, $_.Matches[0].Value
+                    $_.LineNumber, $_.Matches[0].Value
                 }
         )
 

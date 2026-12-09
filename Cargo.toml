@@ -453,7 +453,7 @@ assign = ["dep:xmip-assign"]
 # the operating system's log for when audit cannot persist. Each log's crate
 # is empty off its own platform, so each is a dependency of its own platform
 # alone, in the target tables below (ADR-0062, amendment 2026-11-19).
-audit =["dep:xmip-audit", "dep:xmip-audit-file", "dep:xmip-audit-syslog", "dep:xmip-audit-windows-event-log"]
+audit = ["dep:xmip-audit", "dep:xmip-audit-file", "dep:xmip-audit-syslog", "dep:xmip-audit-windows-event-log"]
 authenticate = ["dep:xmip-authenticate"]
 authorize = ["dep:xmip-authorize"]
 cluster = ["dep:xmip-cluster"]
@@ -468,7 +468,7 @@ identify = ["dep:xmip-identify"]
 # links neither, which cargo refuses as unused dependencies
 # (unused_dependencies, Cargo 1.100).
 node = ["dep:xmip-node", "dep:ctrlc", "dep:xmip-operate"]
-observe =["dep:xmip-observe"]
+observe = ["dep:xmip-observe"]
 party = ["dep:xmip-party"]
 path = ["dep:xmip-path"]
 persist = ["dep:xmip-persist"]
@@ -699,7 +699,7 @@ transport-mariadb = [
     "authenticate-mysql-native-password",
 ]
 transport-mdns = ["dep:xmip-transport-mdns"]
-transport-mllp =["dep:xmip-transport-mllp"]
+transport-mllp = ["dep:xmip-transport-mllp"]
 transport-modbus = ["dep:xmip-transport-modbus"]
 transport-mqtt = ["dep:xmip-transport-mqtt", "authenticate-password"]
 transport-msmq = ["dep:xmip-transport-msmq", "xmip-transport-msmq/tls"]
@@ -792,7 +792,7 @@ persist-sqlite = ["persist", "secret", "dep:xmip-persist-sqlite"]
 # keychain on macOS where a node's [store] names it. Each crate is empty
 # off its own platform, so each is a dependency of its own platform alone, in
 # the target tables below (ADR-0062, amendment 2026-11-19).
-secret =["dep:xmip-secret", "dep:xmip-secret-dpapi", "dep:xmip-secret-file", "dep:xmip-secret-keychain"]
+secret = ["dep:xmip-secret", "dep:xmip-secret-dpapi", "dep:xmip-secret-file", "dep:xmip-secret-keychain"]
 
 [dependencies]
 xmip-abi = { workspace = true }

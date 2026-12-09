@@ -154,7 +154,7 @@ function Invoke-XmipReferenceCheck {
         }
         elseif ($name -eq 'Desktop' -and -not $IsWindows) {
             ('Not tried: the Desktop operations app is built for Windows alone; a run ' +
-                'started on Windows checks it.')
+            'started on Windows checks it.')
         }
 
         if ($skipped) {

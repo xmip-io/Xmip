@@ -53,14 +53,14 @@ BeforeAll {
 Describe 'A complete configuration a document shows is one the runtime would start' {
     BeforeAll {
         [System.Collections.Generic.List[PSCustomObject]] $marked =
-            [System.Collections.Generic.List[PSCustomObject]]::new()
+        [System.Collections.Generic.List[PSCustomObject]]::new()
 
         foreach ($document in $script:Document) {
             [string[]] $lines = @(Get-Content -LiteralPath (Join-Path $script:Root $document))
             [bool] $inside = $false
             [int] $start = 0
             [System.Collections.Generic.List[string]] $block =
-                [System.Collections.Generic.List[string]]::new()
+            [System.Collections.Generic.List[string]]::new()
 
             for ([int] $at = 0; $at -lt $lines.Count; $at++) {
                 [string] $line = $lines[$at]
@@ -79,9 +79,9 @@ Describe 'A complete configuration a document shows is one the runtime would sta
                     if ($text.Count -gt 0 -and
                         $text[0].Trim() -match '^#\s*a complete (node|cluster) file\s*$') {
                         $marked.Add([PSCustomObject] @{
-                            Where = "${document}:$start"
-                            Text  = ($text -join "`n")
-                        })
+                                Where = "${document}:$start"
+                                Text  = ($text -join "`n")
+                            })
                     }
 
                     continue
@@ -177,7 +177,7 @@ Describe 'A xmip line a document shows is one the command line takes' {
         )
 
         [System.Collections.Generic.List[PSCustomObject]] $shown =
-            [System.Collections.Generic.List[PSCustomObject]]::new()
+        [System.Collections.Generic.List[PSCustomObject]]::new()
 
         foreach ($document in $script:Document) {
             [string[]] $lines = @(Get-Content -LiteralPath (Join-Path $script:Root $document))
@@ -207,10 +207,10 @@ Describe 'A xmip line a document shows is one the command line takes' {
                     # What follows two spaces or a comment is the line's prose.
                     [string] $command = ($one -split '\s{2,}|\s#')[0].Trim()
                     $shown.Add([PSCustomObject] @{
-                        Where  = "${document}:$($at + 1)"
-                        Line   = $command
-                        Fenced = $fenced
-                    })
+                            Where  = "${document}:$($at + 1)"
+                            Line   = $command
+                            Fenced = $fenced
+                        })
                 }
             }
         }

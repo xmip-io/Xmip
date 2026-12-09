@@ -103,18 +103,18 @@ function Get-XmipLatestRollSnapshot {
                     '0001-01-01T00:00:00Z')
                 [datetimeoffset]::Parse($started, [cultureinfo]::InvariantCulture).UtcDateTime
             }
-    ) | Select-Object -Last 1
+        ) | Select-Object -Last 1
 
-    if ($null -eq $latest) {
-        return ''
+        if ($null -eq $latest) {
+            return ''
+        }
+
+        return [string](Get-TomlValue -Node $latest.Record -Name 'snapshot' -Default '')
     }
 
-    return [string](Get-TomlValue -Node $latest.Record -Name 'snapshot' -Default '')
-}
 
-
-function Get-XmipRollClusterFile {
-    <#
+    function Get-XmipRollClusterFile {
+        <#
         .SYNOPSIS
             The cluster file the roll publishing the first of these snapshots
             was started with, as its run record names it (cluster_file): the
@@ -133,54 +133,54 @@ function Get-XmipRollClusterFile {
         .PARAMETER Path
             The roll area; the System Tests' unless given.
     #>
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [AllowEmptyCollection()]
-        [string[]] $Snapshot,
+        [CmdletBinding()]
+        [OutputType([string])]
+        param(
+            [Parameter(Mandatory = $true)]
+            [AllowEmptyCollection()]
+            [string[]] $Snapshot,
 
-        [Parameter(Mandatory = $false)]
-        [AllowEmptyCollection()]
-        [string[]] $Local = @(),
+            [Parameter(Mandatory = $false)]
+            [AllowEmptyCollection()]
+            [string[]] $Local = @(),
 
-        [Parameter(Mandatory = $false)]
-        [string] $Path = (Get-XmipSystemTestLayout).Area
-    )
+            [Parameter(Mandatory = $false)]
+            [string] $Path = (Get-XmipSystemTestLayout).Area
+        )
 
-    [object[]] $records = @(Get-XmipRollRecord -Path $Path)
+        [object[]] $records = @(Get-XmipRollRecord -Path $Path)
 
-    foreach ($named in $Snapshot) {
-        foreach ($read in $records) {
-            [string] $published = Get-TomlValue -Node $read.Record -Name 'snapshot' -Default ''
-            [string] $file = Get-TomlValue -Node $read.Record -Name 'cluster_file' -Default ''
+        foreach ($named in $Snapshot) {
+            foreach ($read in $records) {
+                [string] $published = Get-TomlValue -Node $read.Record -Name 'snapshot' -Default ''
+                [string] $file = Get-TomlValue -Node $read.Record -Name 'cluster_file' -Default ''
 
-            if ($file -ne '' -and (Test-XmipSamePath -Left $published -Right $named)) {
-                return $file
+                if ($file -ne '' -and (Test-XmipSamePath -Left $published -Right $named)) {
+                    return $file
+                }
             }
         }
-    }
 
-    if ($Local.Count -eq 0) {
+        if ($Local.Count -eq 0) {
+            return ''
+        }
+
+        [object[]] $nodes = @(Get-XmipRollNode -Path $Path)
+
+        foreach ($endpoint in $Local) {
+            foreach ($node in $nodes) {
+                if ($node.Endpoint -eq $endpoint) {
+                    return $node.ClusterFile
+                }
+            }
+        }
+
         return ''
     }
 
-    [object[]] $nodes = @(Get-XmipRollNode -Path $Path)
 
-    foreach ($endpoint in $Local) {
-        foreach ($node in $nodes) {
-            if ($node.Endpoint -eq $endpoint) {
-                return $node.ClusterFile
-            }
-        }
-    }
-
-    return ''
-}
-
-
-function Get-XmipRollNode {
-    <#
+    function Get-XmipRollNode {
+        <#
         .SYNOPSIS
             Each node of every roll whose run record is in a roll area, as
             its run started it: Cluster, the name its cluster file declares;
@@ -194,42 +194,42 @@ function Get-XmipRollNode {
         .PARAMETER Path
             The roll area; the System Tests' unless given.
     #>
-    [CmdletBinding()]
-    [OutputType([pscustomobject])]
-    param(
-        [Parameter(Mandatory = $false)]
-        [string] $Path = (Get-XmipSystemTestLayout).Area
-    )
+        [CmdletBinding()]
+        [OutputType([pscustomobject])]
+        param(
+            [Parameter(Mandatory = $false)]
+            [string] $Path = (Get-XmipSystemTestLayout).Area
+        )
 
-    foreach ($read in @(Get-XmipRollRecord -Path $Path)) {
-        [string] $file = Get-TomlValue -Node $read.Record -Name 'cluster_file' -Default ''
+        foreach ($read in @(Get-XmipRollRecord -Path $Path)) {
+            [string] $file = Get-TomlValue -Node $read.Record -Name 'cluster_file' -Default ''
 
-        if ($file -eq '' -or -not (Test-Path -LiteralPath $file -PathType Leaf)) {
-            continue
-        }
+            if ($file -eq '' -or -not (Test-Path -LiteralPath $file -PathType Leaf)) {
+                continue
+            }
 
-        [string] $published = Get-TomlValue -Node $read.Record -Name 'snapshot' -Default ''
-        $rolled = Read-XmipTestCluster -Path $file
+            [string] $published = Get-TomlValue -Node $read.Record -Name 'snapshot' -Default ''
+            $rolled = Read-XmipTestCluster -Path $file
 
-        foreach ($node in $rolled.Nodes) {
-            [string] $declares = ConvertTo-XmipNodeRole -Role $rolled.Role[$node]
+            foreach ($node in $rolled.Nodes) {
+                [string] $declares = ConvertTo-XmipNodeRole -Role $rolled.Role[$node]
 
-            [pscustomobject] @{
-                Cluster     = $rolled.Name
-                Node        = $node
-                Scope       = "$($rolled.Scope)/node/$node"
-                Endpoint    = Get-XmipSystemTestEndpoint -Cluster $rolled.Name -Node $node
-                Roles       = [string[]] @($declares -split ',' | Where-Object { $_ -ne '' })
-                Snapshot    = $published
-                ClusterFile = $file
+                [pscustomobject] @{
+                    Cluster     = $rolled.Name
+                    Node        = $node
+                    Scope       = "$($rolled.Scope)/node/$node"
+                    Endpoint    = Get-XmipSystemTestEndpoint -Cluster $rolled.Name -Node $node
+                    Roles       = [string[]] @($declares -split ',' | Where-Object { $_ -ne '' })
+                    Snapshot    = $published
+                    ClusterFile = $file
+                }
             }
         }
     }
-}
 
 
-function Get-XmipRollMonitoringNode {
-    <#
+    function Get-XmipRollMonitoringNode {
+        <#
         .SYNOPSIS
             The node of the roll publishing a snapshot that declares the
             monitoring role, which gathers its cluster's view (ADR-0027
@@ -242,27 +242,27 @@ function Get-XmipRollMonitoringNode {
         .PARAMETER Path
             The roll area; the System Tests' unless given.
     #>
-    [CmdletBinding()]
-    [OutputType([pscustomobject])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [string] $Snapshot,
+        [CmdletBinding()]
+        [OutputType([pscustomobject])]
+        param(
+            [Parameter(Mandatory = $true)]
+            [string] $Snapshot,
 
-        [Parameter(Mandatory = $false)]
-        [string] $Path = (Get-XmipSystemTestLayout).Area
-    )
+            [Parameter(Mandatory = $false)]
+            [string] $Path = (Get-XmipSystemTestLayout).Area
+        )
 
-    [object[]] $monitoring = @(
-        Get-XmipRollNode -Path $Path | Where-Object {
-            (Test-XmipSamePath -Left $_.Snapshot -Right $Snapshot) -and
-            $_.Roles -ccontains 'monitoring'
+        [object[]] $monitoring = @(
+            Get-XmipRollNode -Path $Path | Where-Object {
+                (Test-XmipSamePath -Left $_.Snapshot -Right $Snapshot) -and
+                $_.Roles -ccontains 'monitoring'
+            }
+        )
+
+        if ($monitoring.Count -ne 1) {
+            throw ("the roll publishing $Snapshot declares $($monitoring.Count) nodes with the " +
+                'monitoring role in its cluster file; its Desktop and Web follow the one that does')
         }
-    )
 
-    if ($monitoring.Count -ne 1) {
-        throw ("the roll publishing $Snapshot declares $($monitoring.Count) nodes with the " +
-            'monitoring role in its cluster file; its Desktop and Web follow the one that does')
+        return $monitoring[0]
     }
-
-    return $monitoring[0]
-}

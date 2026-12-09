@@ -1,6 +1,7 @@
 # ADR-0009: Security Roles vs Actor Capabilities
 
 ## Status
+
 Accepted.
 
 ## In brief
@@ -951,8 +952,7 @@ test result: ok. 322 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi
 
 `xmip-core-operate`'s `design::tests::a_signed_slice_takes_the_cluster_and_authority_its_argument_names`,
 run against the export's code before this change (`cargo test -j 4
---config .local-work/landing/patch.toml --lib design::tests::a_signed_slice
--- --test-threads 4` in `module/core/operation/operate`), signed beside the
+--config .local-work/landing/patch.toml --lib design::tests::a_signed_slice -- --test-threads 4` in `module/core/operation/operate`), signed beside the
 cluster's file and left the cluster's name out:
 
 ```text

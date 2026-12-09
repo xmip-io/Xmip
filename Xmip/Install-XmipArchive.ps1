@@ -58,7 +58,7 @@ function Get-XmipArchiveTool {
     }
 
     [string] $architecture =
-        [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLower()
+    [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLower()
     [string] $platform = "$(Get-XmipOperatingSystem)-$architecture"
     $asset = Get-TomlValue -Node $tool -Name $platform -Default $null
     [string] $version = [string](Get-TomlValue -Node $tool -Name 'version')

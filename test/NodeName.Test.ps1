@@ -110,7 +110,7 @@ BeforeAll {
     # them (ADR-0056, amendment 2026-10-01): a name beside either stands where
     # a node's name stands.
     [string] $role = 'operational|monitoring|receiving|work-processing|sending|' +
-        'development|storage|receive|process|send'
+    'development|storage|receive|process|send'
     [string] $flag = '-Cluster|-Nodes|-Node|--cluster|--nodes|--node|--capabilities'
 
     # Where a name stands, each place named for the failure message. Every
@@ -122,22 +122,22 @@ BeforeAll {
         # A name a test makes unique, a prefix and a value it formats in,
         # is not written: the prefix alone is no name.
         'a scope'                  =
-            "(?i:xmip):///(?!(?:$kind)/)(?>(?<n>$literal))(?![{`$])"
+        "(?i:xmip):///(?!(?:$kind)/)(?>(?<n>$literal))(?![{`$])"
         'a node in a scope'        =
-            "(?:[})]|xmip:///[^/\s]*|\$\w+)/node/(?<n>$literal)|(?<!\w)${quote}node/(?<n>$literal)"
+        "(?:[})]|xmip:///[^/\s]*|\$\w+)/node/(?<n>$literal)|(?<!\w)${quote}node/(?<n>$literal)"
         'a process name'           = "(?<!\w)(?:node|handoff)[/-](?<n>$known)\b"
         'a handoff'                =
-            "\b(?<n>$known)->|->(?<n>$known)\b|$quote(?<n>$literal)->(?<n>$literal)$quote"
+        "\b(?<n>$known)->|->(?<n>$known)\b|$quote(?<n>$literal)->(?<n>$literal)$quote"
         # A query's parameter, ?phase=receive, is no declaration.
         'a declaration'            = "(?<![\w`$\{?&])(?<n>$literal)=(?:$role)\b"
         'a -NodeRole entry'        = "(?<![\w`$])(?<n>$known)\s*=\s*$quote(?:$role)"
         'a configured name'        =
-            "\b(?:cluster_name|node_name)\s*[=:]\s*\\?$quote(?<n>$literal)|" +
-            "\[nodes\.(?<n>$literal)\]"
+        "\b(?:cluster_name|node_name)\s*[=:]\s*\\?$quote(?<n>$literal)|" +
+        "\[nodes\.(?<n>$literal)\]"
         'a parameter naming nodes' =
-            "(?:$flag|-Name|--name)\s+$quote?(?<n>$known)\b|" +
-            "(?:$flag)\s+$quote(?<n>$literal)$quote|" +
-            "$quote--(?:cluster|nodes?|online)$quote\s*,\s*$quote(?<n>$literal)$quote"
+        "(?:$flag|-Name|--name)\s+$quote?(?<n>$known)\b|" +
+        "(?:$flag)\s+$quote(?<n>$literal)$quote|" +
+        "$quote--(?:cluster|nodes?|online)$quote\s*,\s*$quote(?<n>$literal)$quote"
         'a quoted name'            = "(?<!\w)$quote(?<n>$known)$quote"
         'a scope''s part'          = "(?<![\w-])(?<n>$known)/(?=\w)"
     }
@@ -267,7 +267,7 @@ BeforeAll {
         [bool] $test = $Path -like 'test/*' -or $leaf -like '*.Test.ps1'
 
         [bool] $cluster = $extension -eq '.xmip' -and
-            @($Line | Where-Object { $_ -match '^\s*\[nodes\.' }).Count -gt 0
+        @($Line | Where-Object { $_ -match '^\s*\[nodes\.' }).Count -gt 0
 
         if ($leaf -eq 'README.md' -or $Path -eq 'doc/getting-started.md' -or $cluster) {
             return 0..([Math]::Max($Line.Count - 1, 0))
@@ -401,7 +401,7 @@ Describe 'No cluster or node is named in code or tests' {
 
         $found | Should -BeNullOrEmpty -Because (
             ('a name is configuration: take it from the test cluster''s cluster.xmip ' +
-                'through the fixture, by role or place (ADR-0056, amendment 2026-10-03)'))
+            'through the fixture, by role or place (ADR-0056, amendment 2026-10-03)'))
     }
 
     It 'writes the owner''s two-letter designations where a name may stand, never one letter' {
@@ -599,7 +599,7 @@ Describe 'No cluster or node is named in code or tests' {
             $script:Value.Keys | Where-Object {
                 [string] $path = Join-Path $script:Root $_
                 -not (Test-Path -LiteralPath $path) -or
-                    -not (Find-NodeName -Path $_ -Line (Get-Content -LiteralPath $path))
+                -not (Find-NodeName -Path $_ -Line (Get-Content -LiteralPath $path))
             }
         )
 

@@ -69,7 +69,7 @@ function Invoke-XmipDeployPlaybook {
         }
         [hashtable] $result = @{
             InDesiredState = -not $play.Failed
-            Seconds = [int] ([datetime]::UtcNow - $play.Begun).TotalSeconds
+            Seconds        = [int] ([datetime]::UtcNow - $play.Begun).TotalSeconds
         }
         [hashtable] $at = @{ Index = $play.Index; Count = $count; Started = $started }
         Write-XmipDeployLine -Step @{ Name = $play.Name } -Result $result @at
@@ -108,11 +108,11 @@ function Invoke-XmipDeployPlaybook {
             foreach ($line in $said[$from..($said.Count - 1)]) {
                 if ($line -match $recap) {
                     [pscustomobject] @{
-                        Host = $Matches[1]
-                        Ok = [int] $Matches[2]
-                        Changed = [int] $Matches[3]
-                        Unreachable = [int] $Matches[4]
-                        Failed = [int] $Matches[5]
+                        Host           = $Matches[1]
+                        Ok             = [int] $Matches[2]
+                        Changed        = [int] $Matches[3]
+                        Unreachable    = [int] $Matches[4]
+                        Failed         = [int] $Matches[5]
                         # Under --check a change is what a run would make.
                         InDesiredState = $Matches[4] -eq '0' -and $Matches[5] -eq '0' -and (
                             -not $Check -or $Matches[3] -eq '0')
@@ -124,14 +124,15 @@ function Invoke-XmipDeployPlaybook {
     # play run a host at a time, is answered unreached.
     foreach ($name in @($Named | Where-Object { $_ -notin @($hosts | ForEach-Object Host) })) {
         $hosts += [pscustomobject] @{ Host = $name; Ok = 0; Changed = 0; Unreachable = 1
-            Failed = 0; InDesiredState = $false }
+            Failed = 0; InDesiredState = $false
+        }
     }
     # A check of machines not made yet reaches none of them: that is its answer.
     [bool] $unmade = $Check -and $hosts.Count -gt 0 -and
-        @($hosts | Where-Object { $_.Failed -gt 0 }).Count -eq 0
+    @($hosts | Where-Object { $_.Failed -gt 0 }).Count -eq 0
     if ($exit -ne 0 -and -not $unmade) {
         [string[]] $last = @($said | Where-Object { $_ -match '^(fatal|failed|ERROR)' } |
-            Select-Object -Last 3)
+                Select-Object -Last 3)
         throw "REFUSED: ansible-playbook exit $exit. $($last -join ' ') ($trace)"
     }
     return $hosts

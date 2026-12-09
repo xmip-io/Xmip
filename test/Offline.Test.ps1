@@ -56,7 +56,7 @@ BeforeAll {
     # What reaches a network: the standard library's sockets, and the crates
     # that are sockets or clients over them.
     $script:Reaching = 'std::net::(TcpStream|TcpListener|UdpSocket)|\bToSocketAddrs\b|' +
-        '\bsocket2::|\bmio::net\b|\btokio::net\b|\breqwest::|\bureq::|\bhyper::|\bcurl::'
+    '\bsocket2::|\bmio::net\b|\btokio::net\b|\breqwest::|\bureq::|\bhyper::|\bcurl::'
     $script:Clients = @(
         'reqwest', 'ureq', 'hyper', 'curl', 'isahc', 'attohttpc', 'surf', 'h2', 'h3',
         'socket2', 'mio', 'tokio', 'rustls', 'native-tls', 'openssl', 'hickory-resolver',

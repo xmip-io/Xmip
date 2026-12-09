@@ -252,7 +252,6 @@ gui joins abi, cli and powershell in surfaceModules. A provider may ship xmip-<p
 
 **Backpressure.** Clause 10 settles what a follow mode emits and says nothing about what happens when a consumer cannot keep up. Dropping is consistent with clause 5, since observation is lossy by design and says so. Which samples are dropped, and whether the consumer is told it missed some, is not settled. A monitor that silently skips is worse than one that admits a gap.
 
-
 ## Amendment, 2026-09-05: the desktop GUI runs what a browser cannot
 
 Both GUIs read the same operator surface, but they are not interchangeable, and
@@ -897,10 +896,10 @@ longer trusted by itself* (ADR-0009, amendment 2026-10-21).
     ride a boxed connection and ask the code `net` compiled
     (`net::http2::BoxedClient`, `BoxedServer`), and a call takes about
     0.2 ms.
-  A surface that states no wait of its own first lists the node
-  declarations to learn the node's (`deadline::declared`), which took 0.4
-  to 0.6 ms of processor time on this machine's temporary folder alone;
-  that is not taken out, and is the owner's to weigh.
+    A surface that states no wait of its own first lists the node
+    declarations to learn the node's (`deadline::declared`), which took 0.4
+    to 0.6 ms of processor time on this machine's temporary folder alone;
+    that is not taken out, and is the owner's to weigh.
 
 **Drafted, for the owner:** the key's name and reach, `[operate] admit`, a
 list of accounts and groups beside the node's account and the machine's
@@ -1222,6 +1221,7 @@ and *We have operations Web, just incorporate that.* The extension's command
 **Xmip: Open Operations** opens the Operations Web in VS Code's own browser
 view at the address the `xmip.operations.url` setting names, required; no
 page is drawn twice, and the shell holds no rule for finding the address.
+
 ## Amendment, 2026-11-05: the Rust command line's ten choices, as decided on 2026-10-12
 
 The owner, 2026-10-12, on the choices the move of the command line to Rust

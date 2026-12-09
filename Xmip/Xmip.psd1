@@ -76,7 +76,7 @@
     VariablesToExport    = @()
     AliasesToExport      = @('xmip-git', 'xgit')
 
-    PrivateData = @{
+    PrivateData          = @{
         PSData = @{
             Tags         = @('xmip', 'integration', 'estate', 'devops')
             LicenseUri   = 'https://www.gnu.org/licenses/agpl-3.0.html'

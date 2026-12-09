@@ -1,6 +1,6 @@
 $schema: https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json
 type: Xmip.Environment/Machine
-version: '0.1.0'
+version: "0.1.0"
 description: >-
   A document of this folder applied on another machine: over PowerShell
   Remoting, WinRM, to Windows as its Administrator; over OpenSSH to AlmaLinux
@@ -50,73 +50,73 @@ set:
   implementsPretest: true
   return: state
 exitCodes:
-  '0': Success
-  '1': Error
+  "0": Success
+  "1": Error
 schema: !embedded
-    $schema: https://json-schema.org/draft/2020-12/schema
-    type: object
-    required:
-      - name
-      - address
-      - family
-      - document
-      - parameters
-    properties:
-      name:
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required:
+    - name
+    - address
+    - family
+    - document
+    - parameters
+  properties:
+    name:
+      type: string
+      description: "The machine."
+    address:
+      type: string
+      description: "Where it is reached."
+    family:
+      description: "Its operating system: WinRM to Windows, SSH to Linux."
+      type: string
+      enum:
+        - Windows
+        - Linux
+    login:
+      type: string
+      description: "Linux: the account SSH logs in as."
+    secretPath:
+      type: string
+      description: 'Windows: the Administrator''s secret, Export-Clixml.'
+    domain:
+      type: string
+      description: >-
+        Windows: the environment's Active Directory domain, whose
+        Administrator a domain controller is logged on to as, once its own
+        Administrator is the domain's.
+    keyPath:
+      type: string
+      description: "Linux: the private SSH key, readable by its owner alone."
+    knownHosts:
+      type: string
+      description: 'Linux: the environment''s known_hosts, holding the machine''s host key.'
+    tools:
+      type: object
+      description: >-
+        Linux: each tool DSC is brought to the machine with, a name and its
+        tarball's path and SHA-256: pwsh and dsc.
+    document:
+      type: string
+      description: "The document of this folder applied there."
+    files:
+      type: object
+      description: >-
+        What the document is given: a name under the staging folder's files,
+        and the path here it is copied from.
+    parameters:
+      type: object
+      description: >-
+        The document's parameters; staging is added, where its files are.
+    differing:
+      items:
         type: string
-        description: 'The machine.'
-      address:
-        type: string
-        description: 'Where it is reached.'
-      family:
-        description: 'Its operating system: WinRM to Windows, SSH to Linux.'
-        type: string
-        enum:
-          - Windows
-          - Linux
-      login:
-        type: string
-        description: 'Linux: the account SSH logs in as.'
-      secretPath:
-        type: string
-        description: 'Windows: the Administrator''s secret, Export-Clixml.'
-      domain:
-        type: string
-        description: >-
-          Windows: the environment's Active Directory domain, whose
-          Administrator a domain controller is logged on to as, once its own
-          Administrator is the domain's.
-      keyPath:
-        type: string
-        description: 'Linux: the private SSH key, readable by its owner alone.'
-      knownHosts:
-        type: string
-        description: 'Linux: the environment''s known_hosts, holding the machine''s host key.'
-      tools:
-        type: object
-        description: >-
-          Linux: each tool DSC is brought to the machine with, a name and its
-          tarball's path and SHA-256: pwsh and dsc.
-      document:
-        type: string
-        description: 'The document of this folder applied there.'
-      files:
-        type: object
-        description: >-
-          What the document is given: a name under the staging folder's files,
-          and the path here it is copied from.
-      parameters:
-        type: object
-        description: >-
-          The document's parameters; staging is added, where its files are.
-      differing:
-        items:
-          type: string
-        readOnly: true
-        type: array
-      _exist:
-        type: boolean
-        readOnly: true
-      _inDesiredState:
-        type: boolean
-        readOnly: true
+      readOnly: true
+      type: array
+    _exist:
+      type: boolean
+      readOnly: true
+    _inDesiredState:
+      type: boolean
+      readOnly: true

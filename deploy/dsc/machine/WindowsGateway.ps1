@@ -32,15 +32,16 @@ function Get-WindowsGatewayAdapter {
     )
 
     [hashtable] $adapter = @{
-        Inner = $null; Uplink = $null; Others = 0; Rule = 'Xmip-Uplink-Inbound'; Sides = @() }
+        Inner = $null; Uplink = $null; Others = 0; Rule = 'Xmip-Uplink-Inbound'; Sides = @()
+    }
     [object[]] $held = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-        Where-Object { $_.IPAddress -eq $Address })
+            Where-Object { $_.IPAddress -eq $Address })
     if ($held.Count -eq 0) {
         return $adapter
     }
     $adapter.Inner = Get-NetAdapter -InterfaceIndex $held[0].InterfaceIndex
     [object[]] $others = @(Get-NetAdapter -Physical | Where-Object {
-        $_.InterfaceIndex -ne $adapter.Inner.InterfaceIndex })
+            $_.InterfaceIndex -ne $adapter.Inner.InterfaceIndex })
     $adapter.Others = $others.Count
     if ($others.Count -eq 1) {
         $adapter.Uplink = $others[0]
@@ -105,18 +106,19 @@ function Get-WindowsGatewayRecord {
 
     [string[]] $named = @($env:COMPUTERNAME, '@', 'gc')
     [object[]] $zones = @(Get-DnsServerZone | Where-Object {
-        -not $_.IsReverseLookupZone -and -not $_.IsAutoCreated -and "$($_.ZoneType)" -eq 'Primary'
-    })
+            -not $_.IsReverseLookupZone -and -not $_.IsAutoCreated -and "$($_.ZoneType)" -eq 'Primary'
+        })
     foreach ($zone in $zones) {
         foreach ($record in @(Get-DnsServerResourceRecord -ZoneName $zone.ZoneName | Where-Object {
-            "$($_.RecordType)" -in @('A', 'AAAA') -and $_.HostName -in $named })) {
+                    "$($_.RecordType)" -in @('A', 'AAAA') -and $_.HostName -in $named })) {
             [string] $held = if ("$($record.RecordType)" -eq 'A') {
                 "$($record.RecordData.IPv4Address)"
             }
             else { "$($record.RecordData.IPv6Address)" }
             if (-not (Test-WindowsGatewayPrefix -Address $held -Prefix $Prefix)) {
                 [pscustomobject] @{ ZoneName = $zone.ZoneName; HostName = $record.HostName
-                    Address = $held; Record = $record }
+                    Address = $held; Record = $record
+                }
             }
         }
     }
@@ -142,7 +144,8 @@ function Get-WindowsGatewayDns {
     )
 
     [hashtable] $dns = @{ Listening = ''
-        Serves = $null -ne (Get-Service -Name DNS -ErrorAction SilentlyContinue) }
+        Serves                      = $null -ne (Get-Service -Name DNS -ErrorAction SilentlyContinue)
+    }
     [hashtable] $asked = @{}
     foreach ($each in @($Adapter.Inner, $Adapter.Uplink)) {
         $asked[$each.Name] = @((Get-DnsClientServerAddress -InterfaceIndex (
@@ -152,7 +155,7 @@ function Get-WindowsGatewayDns {
     [object[]] $decided = @($Adapter.Uplink | Where-Object { $wanted })
     if ($dns.Serves) {
         $dns.Listening = @((Get-DnsServerSetting -All).ListeningIPAddress | Where-Object { $_ } |
-            ForEach-Object { "$_" }) -join ','
+                ForEach-Object { "$_" }) -join ','
         $wanted = $Address
         $decided = @($Adapter.Inner, $Adapter.Uplink)
     }
@@ -179,7 +182,7 @@ function Test-WindowsGatewayRule {
         return $false
     }
     [string] $on = @(Get-NetFirewallInterfaceFilter -AssociatedNetFirewallRule $rule |
-        ForEach-Object { $_.InterfaceAlias }) -join ','
+            ForEach-Object { $_.InterfaceAlias }) -join ','
     return "$($rule.Enabled)" -eq 'True' -and "$($rule.Direction)" -eq 'Inbound' -and
     "$($rule.Action)" -eq 'Block' -and "$($rule.Profile)" -eq 'Any' -and
     $on -eq $Adapter.Uplink.Name

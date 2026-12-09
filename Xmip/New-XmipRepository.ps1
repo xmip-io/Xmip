@@ -43,7 +43,7 @@ function New-XmipGitHubRepository {
     $visibility = [string](
         Get-XmipPropertyValue -Object $wanted -Name 'visibility' -Default 'public'
     )
-    if ($visibility -notin @('public','private','internal')) {
+    if ($visibility -notin @('public', 'private', 'internal')) {
         throw "Unsupported GitHub visibility '$visibility' for '$name'."
     }
     if ($OwnerType -eq 'User' -and $visibility -eq 'internal') {
@@ -51,11 +51,11 @@ function New-XmipGitHubRepository {
     }
 
     $settings = [ordered]@{
-        has_issues = [bool](Get-XmipPropertyValue -Object $wanted -Name 'hasIssues' -Default $true)
+        has_issues   = [bool](Get-XmipPropertyValue -Object $wanted -Name 'hasIssues' -Default $true)
         has_projects = [bool](
             Get-XmipPropertyValue -Object $wanted -Name 'hasProjects' -Default $false
         )
-        has_wiki = [bool](Get-XmipPropertyValue -Object $wanted -Name 'hasWiki' -Default $false)
+        has_wiki     = [bool](Get-XmipPropertyValue -Object $wanted -Name 'hasWiki' -Default $false)
     }
 
     # One template per language. A module generated from the wrong one
@@ -73,7 +73,7 @@ function New-XmipGitHubRepository {
     }
     elseif ($Template.Count -gt 0) {
         [string] $warning = "$name is language '$language', which crate.template does not " +
-            'cover. Creating it empty; it needs its own scaffolding.'
+        'cover. Creating it empty; it needs its own scaffolding.'
 
         Write-Warning $warning
     }
@@ -87,11 +87,11 @@ function New-XmipGitHubRepository {
         }
 
         $body = [ordered]@{
-            owner = $Owner
-            name = $name
-            description = $description
+            owner                = $Owner
+            name                 = $name
+            description          = $description
             include_all_branches = $false
-            private = ($visibility -eq 'private')
+            private              = ($visibility -eq 'private')
         }
 
         [hashtable] $generate = @{
@@ -112,10 +112,10 @@ function New-XmipGitHubRepository {
     }
 
     $body = [ordered]@{
-        name = $name
+        name        = $name
         description = $description
-        private = ($visibility -eq 'private')
-        auto_init = [bool](
+        private     = ($visibility -eq 'private')
+        auto_init   = [bool](
             Get-XmipPropertyValue -Object $wanted -Name 'autoInitialize' -Default $true
         )
     }
@@ -202,14 +202,14 @@ function Set-XmipRepository {
                 Select-Object -Unique)
 
         $settings = [ordered]@{
-            description = [string](Get-XmipPropertyValue -Object $repository -Name 'description')
-            has_issues = [bool](
+            description  = [string](Get-XmipPropertyValue -Object $repository -Name 'description')
+            has_issues   = [bool](
                 Get-XmipPropertyValue -Object $wanted -Name 'hasIssues' -Default $true
             )
             has_projects = [bool](
                 Get-XmipPropertyValue -Object $wanted -Name 'hasProjects' -Default $false
             )
-            has_wiki = [bool](Get-XmipPropertyValue -Object $wanted -Name 'hasWiki' -Default $false)
+            has_wiki     = [bool](Get-XmipPropertyValue -Object $wanted -Name 'hasWiki' -Default $false)
         }
 
         if (-not $PSCmdlet.ShouldProcess("$owner/$name", 'Configure repository')) {
@@ -279,7 +279,7 @@ function New-XmipRepository {
 
     if ($template.Count -eq 0) {
         [string] $warning = 'No crate.template in the manifest. Repositories will be created ' +
-            'blank, with no license, workflow or layout.'
+        'blank, with no license, workflow or layout.'
 
         Write-Warning $warning
     }
@@ -297,7 +297,7 @@ function New-XmipRepository {
 
         if (-not $isTemplate) {
             [string] $message = "'$name' is not marked as a template repository. Enable " +
-                'Settings, Template repository on it, or remove it from crate.template.'
+            'Settings, Template repository on it, or remove it from crate.template.'
 
             throw $message
         }
@@ -318,7 +318,7 @@ function New-XmipRepository {
         foreach ($wanted in $Only) {
             if (-not $desired.ContainsKey($wanted)) {
                 throw "-Only '$wanted' is not declared in the manifest; " +
-                    'nothing is created by guess.'
+                'nothing is created by guess.'
             }
         }
     }

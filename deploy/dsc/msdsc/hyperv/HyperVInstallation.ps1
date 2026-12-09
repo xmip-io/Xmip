@@ -24,8 +24,8 @@ function Test-HyperVGuestInstalled {
 
     if ($Instance['image'].family -eq 'Windows') {
         [hashtable] $direct = @{
-            VMName = $Instance['name']
-            Credential = Import-Clixml -LiteralPath $Instance['secretPath']
+            VMName      = $Instance['name']
+            Credential  = Import-Clixml -LiteralPath $Instance['secretPath']
             ScriptBlock = { $true }
             ErrorAction = 'SilentlyContinue'
         }
@@ -112,13 +112,13 @@ function Complete-HyperVInstallation {
     )
 
     [object[]] $loaded = @(Get-VMDvdDrive -VMName $Instance['name'] |
-        Where-Object { -not [string]::IsNullOrEmpty($_.Path) })
+            Where-Object { -not [string]::IsNullOrEmpty($_.Path) })
     foreach ($drive in $loaded) {
         [hashtable] $eject = @{
-            VMName = $Instance['name']
-            ControllerNumber = $drive.ControllerNumber
+            VMName             = $Instance['name']
+            ControllerNumber   = $drive.ControllerNumber
             ControllerLocation = $drive.ControllerLocation
-            Path = $null
+            Path               = $null
         }
         Set-VMDvdDrive @eject
     }

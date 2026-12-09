@@ -145,7 +145,7 @@ function Invoke-XmipLandingPart {
         [object[]] $said = @(Receive-Job -Job $done -ErrorAction SilentlyContinue 2>&1)
         [object[]] $failure = @(ConvertTo-XmipPartFailure -Said $said)
         [bool] $passed = $done.State -eq 'Completed' -and $failure.Count -eq 0 -and
-            @($said | Where-Object { $_ -is [bool] -and -not $_ }).Count -eq 0
+        @($said | Where-Object { $_ -is [bool] -and -not $_ }).Count -eq 0
         Remove-Job -Job $done -Force
         Remove-Item -LiteralPath "$($entry.Log).pid" -ErrorAction SilentlyContinue
         $running.Remove($entry) | Out-Null

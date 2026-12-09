@@ -173,8 +173,8 @@ speak HTTP/1.1 unchanged (ADR-0043, amendment 2026-09-25).
 Clause 2 left each SQL technology "its own quoting". Five crates read that as
 writing the rule itself: a literal between quotes with the quote doubled, an
 identifier between delimiters with the closing one doubled. That rule is the
-same everywhere; only which delimiter is the dialect's. The `MariaDB` and
-`PostgreSQL` far ends had it wrong, reading `` `in``box` `` and `"in""box"` as
+same everywhere; only which delimiter is the dialect's. The ``MariaDB`` and
+``PostgreSQL`` far ends had it wrong, reading `` `in``box``` `` and ```"in""box"` as
 ending at the first doubled delimiter.
 
 - **The doubling is `codec::sql::Delimiter`'s** (`xmip-core-library-codec`,

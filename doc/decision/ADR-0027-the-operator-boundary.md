@@ -167,7 +167,6 @@ An unpublished figure is absent, never silently zero. Every surface says the
 six under their own names — there is no Received, Processed or Sent, because
 those are the words this clause exists to keep apart (amendment of 2026-09-14).
 
-
 ### 6. The boundary reads snapshots and never counts on demand
 
 The runtime publishes measurements asynchronously; this boundary reads what was
@@ -334,7 +333,6 @@ tests fail to compile if an export drifts from them; `Xmip.Abi`'s
 `RuntimeRules` binds them once for every .NET surface. ADR-0052's amendment of
 the same date says who calls each.
 
-
 ## Amendment, 2026-09-24 (later the same day): section 7 grows, and section 8 reads a publication
 
 ADR-0052's amendment "the last cross-language copies, and a publication read
@@ -383,7 +381,6 @@ declarations beside them (`StartFn`, `ValidateFn`, which the language server
 now calls through) declare their shapes; `Xmip.Abi`'s `RuntimeRules` and
 `PublicationReader` bind them once.
 
-
 ## Amendment, 2026-09-25: section 9, a program's audit record
 
 ADR-0062: every Xmip program audits through `xmip-core-audit`, and a .NET
@@ -415,7 +412,6 @@ drifts; `Xmip.Abi`'s `RuntimeAudit` binds it once,
 reached as `RuntimeRules.Audit`, and `Xmip.Surface`'s `ProgramAudit` is what
 every .NET program and both PowerShell modules call.
 
-
 ## Amendment, 2026-09-25: section 7 says where a scope sits
 
 Open problem 25, row q: `Xmip.Surface`'s `ScopeTree.Node` took a scope's
@@ -438,7 +434,6 @@ cluster's or a node's name is never a stage. xmip-core-operate's
 `src/ffi/rule.rs` implements it, `xmip-core-abi`'s `operate::rule` declares
 its shape (`ScopeNodeFn`), and `Xmip.Abi`'s `RuntimeRules.Node` binds it;
 ADR-0052's amendment of the same date says who calls it.
-
 
 ## Amendment, 2026-09-26: section 11, Events subscribed
 
@@ -474,7 +469,6 @@ declares their shapes, and xmip-core-operate's tests fail to compile if an
 export drifts; `Xmip.Abi` binds them
 once for .NET, and C, C++, Java and Python bind the header beside it.
 
-
 ## Amendment, 2026-09-30: the library stays loaded
 
 The runtime's library runs threads of its own that outlive every call: the
@@ -489,7 +483,6 @@ unloads a library holding thread-local variables. `FreeLibrary` and
 `dlclose` release a reference and never unmap it; a binding may still close
 the library. A test pins a system library and proves it stays mapped after
 it is freed; `verify-event-bindings.ps1` loads and closes the real one.
-
 
 ## Alternatives considered
 

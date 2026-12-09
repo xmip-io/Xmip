@@ -129,7 +129,7 @@ function Get-XmipInternalTest {
         Get-XmipSubmodule -Root $RepositoryRoot | ForEach-Object { $_.Path } | Where-Object {
             [string] $folder = Join-Path -Path $RepositoryRoot -ChildPath $_
             -not (Test-Path -LiteralPath (Join-Path $folder 'Cargo.toml')) -and
-                $null -ne (Find-XmipModuleProject -Path $folder | Select-Object -First 1)
+            $null -ne (Find-XmipModuleProject -Path $folder | Select-Object -First 1)
         }
     )
 

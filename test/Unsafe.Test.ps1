@@ -43,47 +43,47 @@ BeforeAll {
     # Every other crate: exactly one file, and why it crosses a C interface.
     $script:Allowed = [ordered]@{
         # The far side of xmip_module.h: the conforming module a loader probes.
-        'module/foundation/abi/examples/conforming.rs'          = 'ADR-0012, the probe fixture'
+        'module/foundation/abi/examples/conforming.rs'                 = 'ADR-0012, the probe fixture'
         # A contract's export table (ADR-0061).
-        'module/core/capability/contract/.src/export.rs'        = 'ADR-0061 clause 8'
+        'module/core/capability/contract/.src/export.rs'               = 'ADR-0061 clause 8'
         # A Work Process unit's export table, xmip_module.h section 13.
-        'module/core/capability/process/.src/export.rs'         = 'ADR-0066, amendment 2026-10-22'
+        'module/core/capability/process/.src/export.rs'                = 'ADR-0066, amendment 2026-10-22'
         # The language server loads the runtime's library.
-        'module/core/operation/gui/vscode/.src/runtime.rs'      = 'ADR-0014, amendment 2026-09-10'
+        'module/core/operation/gui/vscode/.src/runtime.rs'             = 'ADR-0014, amendment 2026-09-10'
         # Ctrl+C handed to the command line, so a follow ends cleanly:
         # SetConsoleCtrlHandler on Windows, sigaction elsewhere.
-        'module/core/operation/cli/src/system/interrupt.rs'     = 'ADR-0014, amendment 2026-11-17'
+        'module/core/operation/cli/src/system/interrupt.rs'            = 'ADR-0014, amendment 2026-11-17'
         # The Windows Event Log and the registry (ADR-0062), audit's
         # windows-event-log technology (amendment 2026-11-16).
-        'module/core/operation/audit/windows-event-log/src/system.rs' =
-            'ADR-0050, amendment 2026-09-25'
+        'module/core/operation/audit/windows-event-log/src/system.rs'  =
+        'ADR-0050, amendment 2026-09-25'
         # CryptProtectData and CryptUnprotectData: the key home on Windows.
-        'module/core/capability/secret/dpapi/src/crypt_protect.rs' = 'ADR-0063 clause 4'
+        'module/core/capability/secret/dpapi/src/crypt_protect.rs'     = 'ADR-0063 clause 4'
         # A private file's calls to Windows: the owner-only access list and
         # the move that never replaces, for every key and identity the
         # estate keeps on disk (secret::private_file).
-        'module/core/capability/secret/.src/private_file/windows.rs' = 'ADR-0063 clause 4'
+        'module/core/capability/secret/.src/private_file/windows.rs'   = 'ADR-0063 clause 4'
         # A serial port's own calls to the system: on Windows the COM port
         # opened for overlapped I/O, its settings and the starts of its
         # reads, writes and WaitCommEvent, each waited for by net's one
         # overlapped wait (src/system/overlapped.rs, in net's folder); on
         # Unix the descriptor its watch lends to poll.
-        'module/core/capability/transport/serial/src/system.rs' = 'ADR-0064, amendment 2026-11-15'
+        'module/core/capability/transport/serial/src/system.rs'        = 'ADR-0064, amendment 2026-11-15'
         # The kernel's L2CAP socket address on Linux, `struct sockaddr_l2`,
         # which rustix does not write: handed to bind and connect, and read
         # back from accept; every call on the socket is rustix's own.
-        'module/core/capability/transport/bluetooth/src/system.rs' =
-            'ADR-0015, amendment 2026-11-27'
+        'module/core/capability/transport/bluetooth/src/system.rs'     =
+        'ADR-0015, amendment 2026-11-27'
         # A Script runtime's process tree, ended as one: on Windows the job
         # object it runs in, its first thread let run once it is in the job,
         # and the job terminated; on Unix the kill of the group it leads.
         'module/core/capability/transform/.src/script/process_tree.rs' =
-            'ADR-0066, amendment 2026-11-20'
+        'ADR-0066, amendment 2026-11-20'
         # xmip-core's calls to the operating system: the timed wait's kernel
         # event and high-resolution timer on Windows, the processor time tests
         # measure with, and the one counting allocator every test of bounded
         # memory installs (`xcore::held`), the runtime's Ledger tests' too.
-        'module/foundation/core/src/system.rs'                 = 'ADR-0050, amendment 2026-10-17'
+        'module/foundation/core/src/system.rs'                         = 'ADR-0050, amendment 2026-10-17'
     }
 
     # The crate a file belongs to: the nearest directory above it with a
@@ -100,7 +100,7 @@ BeforeAll {
 
     function Test-UnsafePlace([string] $Path) {
         return @($script:Folders | Where-Object { $Path.StartsWith($_) }).Count -gt 0 -or
-            $script:Allowed.Contains($Path)
+        $script:Allowed.Contains($Path)
     }
 
     $script:Rust = @(Get-XmipSourceFile -Language Rust)
@@ -115,7 +115,7 @@ Describe 'Unsafe code lives only in the files the estate lists' {
         [string[]] $found = @(
             $script:Rust | Where-Object {
                 (Get-Content -LiteralPath (Join-Path $script:Root $_.Path) -Raw) -match
-                    $script:Lowering
+                $script:Lowering
             } | ForEach-Object { $_.Path -replace '\\', '/' }
         )
         [string[]] $stranger = @($found | Where-Object { -not (Test-UnsafePlace $_) })
@@ -140,7 +140,7 @@ Describe 'Unsafe code lives only in the files the estate lists' {
             $script:Allowed.Keys | Where-Object {
                 $path = Join-Path $script:Root $_
                 -not (Test-Path -LiteralPath $path) -or
-                    (Get-Content -LiteralPath $path -Raw) -notmatch $script:Lowering
+                (Get-Content -LiteralPath $path -Raw) -notmatch $script:Lowering
             }
         )
 
@@ -184,7 +184,7 @@ Describe 'Unsafe code lives only in the files the estate lists' {
             $script:Rust | ForEach-Object { Get-UnsafeCrate $_.Path } | Sort-Object -Unique |
                 Where-Object {
                     (Get-Content -LiteralPath (Join-Path $_ 'Cargo.toml') -Raw) -match
-                        'unsafe_code\s*=\s*"(deny|warn|allow)"'
+                    'unsafe_code\s*=\s*"(deny|warn|allow)"'
                 } | Where-Object { $_ -notin $crates }
         )
 

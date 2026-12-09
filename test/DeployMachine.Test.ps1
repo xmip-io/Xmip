@@ -39,8 +39,9 @@ BeforeAll {
             name = 'XMIP-IN01'; environment = 'xmip'; technology = $Technology
             address = '10.77.0.61'; memoryGB = 4; cpu = 2; diskGB = 32; pool = 'xmip'
             network = @{ name = 'xmip'; gateway = '10.77.0.1'; prefixLength = 24 }
-            image = @{ family = 'Linux'; path = 'image.iso'
-                sha256 = ('90244AC532F67C97' + ('0' * 48)) }
+            image   = @{ family = 'Linux'; path = 'image.iso'
+                sha256 = ('90244AC532F67C97' + ('0' * 48))
+            }
         }
     }
 }
@@ -48,11 +49,11 @@ BeforeAll {
 Describe 'What a machine is' {
     It 'gives an AlmaLinux machine the host key made for it, mode 0600' {
         [string] $key = "-----BEGIN OPENSSH PRIVATE KEY-----`nAAAA`n" +
-            '-----END OPENSSH PRIVATE KEY-----'
+        '-----END OPENSSH PRIVATE KEY-----'
         [string] $kickstart = Get-MachineKickstart -Machine ([pscustomobject] @{
                 name = 'XMIP-IN01'; domainName = 'xmip.test'; address = '10.77.0.61'
                 linuxAccount = 'account'
-                network = @{ prefixLength = 24; gateway = '10.77.0.1'; dnsServer = '10.77.0.1' }
+                network      = @{ prefixLength = 24; gateway = '10.77.0.1'; dnsServer = '10.77.0.1' }
             }) -PublicKey 'ssh-ed25519 AAAA' -MacAddress '5254004D003D' -GuestPackage (
             'qemu-guest-agent') -HostKey $key
         [string] $post = $kickstart.Substring($kickstart.IndexOf('%post'))
@@ -69,10 +70,11 @@ Describe 'What a machine is' {
     It 'answers Ansible the network definition Microsoft DSC hands libvirt' {
         [hashtable] $network = @{ name = 'xmip'; bridge = 'virbr-xmip'; gateway = '10.77.0.1'
             prefixLength = 24; machines = @(@{ name = 'XMIP-IN01'; address = '10.77.0.61' })
-            names = @(@{ name = 'n'; addresses = @('10.77.0.61') }) }
+            names = @(@{ name = 'n'; addresses = @('10.77.0.61') })
+        }
         [string] $entry = Join-Path $script:Machine 'machine.ps1'
         [string] $asked = ($network | ConvertTo-Json -Depth 5 |
-            & pwsh -NoProfile -File $entry -Hypervisor libvirt -Kind Network) -join "`n"
+                & pwsh -NoProfile -File $entry -Hypervisor libvirt -Kind Network) -join "`n"
         $asked | Should -Be (Get-LibvirtNetworkDefinition -Instance $network)
     }
 

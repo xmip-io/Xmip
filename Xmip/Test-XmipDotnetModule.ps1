@@ -55,7 +55,7 @@ function Test-XmipExtensionShell {
 
     if (-not $tsc.Present) {
         [string] $note = "   SKIPPED: $Name/extension not compiled: TypeScript's native " +
-            'compiler is absent. Install-XmipPrerequisite -Install -IncludeOptional'
+        'compiler is absent. Install-XmipPrerequisite -Install -IncludeOptional'
 
         Write-Host $note -ForegroundColor Yellow
 
@@ -75,7 +75,7 @@ function Test-XmipExtensionShell {
     }
 
     [string] $skipped = "   SKIPPED: the shell's tests run in its CI alone, where " +
-        'Node.js lives in a throwaway runner (ADR-0014, amendment 2026-10-22)'
+    'Node.js lives in a throwaway runner (ADR-0014, amendment 2026-10-22)'
 
     Write-Host $skipped -ForegroundColor Yellow
 

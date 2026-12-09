@@ -118,16 +118,16 @@ function New-XmipMapImplementation {
     }
 
     [string] $opening = 'One state per user-facing capability, declared in the manifest''s ' +
-        '`[implementation]` table: built, in the assembled service — `xmip-service`, or for ' +
-        'an operator''s act the surfaces that operate it; built, not in the assembled ' +
-        'service; decided, not built; or open. A document that promises one cites its ' +
-        'state beside the promise, as a link to the entry here, and ' +
-        '`test/Documentation.Test.ps1` fails a citation whose words the manifest does not ' +
-        'say. The requirement stays in the document; this says how much of it is true ' +
-        'now, and changes in the same change as the code that changes it.'
+    '`[implementation]` table: built, in the assembled service — `xmip-service`, or for ' +
+    'an operator''s act the surfaces that operate it; built, not in the assembled ' +
+    'service; decided, not built; or open. A document that promises one cites its ' +
+    'state beside the promise, as a link to the entry here, and ' +
+    '`test/Documentation.Test.ps1` fails a citation whose words the manifest does not ' +
+    'say. The requirement stays in the document; this says how much of it is true ' +
+    'now, and changes in the same change as the code that changes it.'
 
     [string[]] $line = @('## What is built', '') +
-        @(Format-XmipMapLine -Text $opening -Indent '') + @('')
+    @(Format-XmipMapLine -Text $opening -Indent '') + @('')
 
     foreach ($state in $script:XmipImplementationState.Keys) {
         [PSCustomObject[]] $group = @($entry | Where-Object { $_.State -eq $state })
@@ -147,7 +147,7 @@ function New-XmipMapImplementation {
             }
 
             $line += @("#### ``$($one.Key)``", '') +
-                @(Format-XmipMapLine -Text $text.Trim() -Indent '') + @('')
+            @(Format-XmipMapLine -Text $text.Trim() -Indent '') + @('')
         }
     }
 

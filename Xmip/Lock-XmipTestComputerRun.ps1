@@ -101,7 +101,7 @@ function Copy-XmipTestComputerTree {
     [string] $tree = Join-Path -Path $Folder -ChildPath 'xmip'
     [string[]] $kept = @("/$Work/", '/.git/', 'obj/', 'bin/Debug/', 'bin/Release/', 'node_modules/')
     [string[]] $argument = @('-a', '--delete') + @($kept | ForEach-Object { "--filter=P $_" }) +
-        "$(Join-Path -Path $Folder -ChildPath 'mirror')/" + "$tree/"
+    "$(Join-Path -Path $Folder -ChildPath 'mirror')/" + "$tree/"
     $null = New-Item -ItemType Directory -Path $tree -Force
     & rsync @argument > (Join-Path -Path $Folder -ChildPath 'rsync.log')
 

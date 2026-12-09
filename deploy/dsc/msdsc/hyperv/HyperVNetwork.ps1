@@ -70,10 +70,10 @@ function Get-HyperVHostAddress {
 
     [string] $alias = "vEthernet ($Switch)"
     return (Get-NetIPAddress -AddressFamily IPv4 | Where-Object {
-        $_.InterfaceAlias -eq $alias -and "$($_.PrefixOrigin)" -eq 'Manual'
-    } | ForEach-Object {
-        [pscustomobject] @{ Text = "$($_.IPAddress)/$($_.PrefixLength)"; Entry = $_ }
-    })
+            $_.InterfaceAlias -eq $alias -and "$($_.PrefixOrigin)" -eq 'Manual'
+        } | ForEach-Object {
+            [pscustomobject] @{ Text = "$($_.IPAddress)/$($_.PrefixLength)"; Entry = $_ }
+        })
 }
 
 function Get-HyperVNatFinding {
@@ -150,7 +150,7 @@ function Get-HyperVNetworkState {
 
     [object[]] $findings = @(Get-HyperVNetworkFinding -Instance $Instance)
     return @{
-        _exist = @(Get-HyperVSwitch -Name $Instance['name']).Count -gt 0
+        _exist   = @(Get-HyperVSwitch -Name $Instance['name']).Count -gt 0
         findings = $findings
     }
 }
@@ -216,8 +216,8 @@ function Set-HyperVHostAddress {
     if (@($held | Where-Object { $_.Text -eq $gateway }).Count -eq 0) {
         [hashtable] $address = @{
             InterfaceAlias = "vEthernet ($name)"
-            IPAddress = $Instance['gateway']
-            PrefixLength = $Instance['prefixLength']
+            IPAddress      = $Instance['gateway']
+            PrefixLength   = $Instance['prefixLength']
         }
         New-NetIPAddress @address | Out-Null
     }

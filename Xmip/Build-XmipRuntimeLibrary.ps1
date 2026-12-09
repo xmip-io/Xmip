@@ -166,7 +166,7 @@ function Initialize-XmipRuntimeLibrary {
     }
     catch {
         [string] $refused = 'REFUSED. The runtime library Xmip reads its rules and its audit ' +
-            "through did not build: $($_.Exception.Message)"
+        "through did not build: $($_.Exception.Message)"
         Write-Error -Message $refused -ErrorAction Continue
         return $false
     }

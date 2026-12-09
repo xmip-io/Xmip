@@ -220,7 +220,7 @@ function Sync-XmipRepository {
 
             if ($repositoryStatus.HasUpstream) {
                 $position = 'ahead {0}, behind {1}' -f
-                    $repositoryStatus.AheadBy, $repositoryStatus.BehindBy
+                $repositoryStatus.AheadBy, $repositoryStatus.BehindBy
             }
 
             if ($repositoryStatus.Detached) {
@@ -228,7 +228,7 @@ function Sync-XmipRepository {
             }
 
             [string] $counts = 'changed {0}; untracked {1}' -f
-                $repositoryStatus.Changed, $repositoryStatus.Untracked
+            $repositoryStatus.Changed, $repositoryStatus.Untracked
 
             Write-Host "STATUS: $repositoryName [$head] $statusValue; $position; $counts"
         }
@@ -290,54 +290,54 @@ function Sync-XmipRepository {
         }
 
         $results.Add([pscustomobject]@{
-            repository = $repositoryName
-            path = $repositoryPath
-            url = $cloneUrl
-            operation = $operation.ToLowerInvariant()
-            branch = $branchName
-            branches = $branches
-            status = $statusValue
-            clean = if ($repositoryStatus) { $repositoryStatus.Clean } else { $null }
-            detached = if ($repositoryStatus) { $repositoryStatus.Detached } else { $null }
-            changed = if ($repositoryStatus) { $repositoryStatus.Changed } else { $null }
-            untracked = if ($repositoryStatus) { $repositoryStatus.Untracked } else { $null }
-            hasUpstream = if ($repositoryStatus) { $repositoryStatus.HasUpstream } else { $null }
-            ahead = if ($repositoryStatus) { $repositoryStatus.AheadBy } else { $null }
-            behind = if ($repositoryStatus) { $repositoryStatus.BehindBy } else { $null }
-        })
+                repository  = $repositoryName
+                path        = $repositoryPath
+                url         = $cloneUrl
+                operation   = $operation.ToLowerInvariant()
+                branch      = $branchName
+                branches    = $branches
+                status      = $statusValue
+                clean       = if ($repositoryStatus) { $repositoryStatus.Clean } else { $null }
+                detached    = if ($repositoryStatus) { $repositoryStatus.Detached } else { $null }
+                changed     = if ($repositoryStatus) { $repositoryStatus.Changed } else { $null }
+                untracked   = if ($repositoryStatus) { $repositoryStatus.Untracked } else { $null }
+                hasUpstream = if ($repositoryStatus) { $repositoryStatus.HasUpstream } else { $null }
+                ahead       = if ($repositoryStatus) { $repositoryStatus.AheadBy } else { $null }
+                behind      = if ($repositoryStatus) { $repositoryStatus.BehindBy } else { $null }
+            })
     }
 
     $summary = [pscustomobject]@{
-        operation = $operation.ToLowerInvariant()
-        owner = $owner
-        manifestPath = [IO.Path]::GetFullPath($ManifestPath)
+        operation       = $operation.ToLowerInvariant()
+        owner           = $owner
+        manifestPath    = [IO.Path]::GetFullPath($ManifestPath)
         destinationPath = $resolvedDestination
-        transport = $Transport
-        branch = switch ($operation) {
+        transport       = $Transport
+        branch          = switch ($operation) {
             'Push' { $Push }
             'BranchCreate' { $Create }
             default { $null }
         }
         repositoryCount = $repositoryNames.Count
-        clean = @($results | Where-Object status -eq 'clean').Count
-        dirty = @($results | Where-Object status -eq 'dirty').Count
-        detached = @($results | Where-Object detached -eq $true).Count
+        clean           = @($results | Where-Object status -eq 'clean').Count
+        dirty           = @($results | Where-Object status -eq 'dirty').Count
+        detached        = @($results | Where-Object detached -eq $true).Count
         withoutUpstream = @(
             $results | Where-Object { $_.operation -eq 'status' -and $_.hasUpstream -eq $false }
         ).Count
-        ahead = @($results | Where-Object { $_.operation -eq 'status' -and $_.ahead -gt 0 }).Count
-        behind = @($results | Where-Object { $_.operation -eq 'status' -and $_.behind -gt 0 }).Count
-        cloned = @($results | Where-Object status -eq 'cloned').Count
-        pulled = @($results | Where-Object status -eq 'pulled').Count
-        listed = @($results | Where-Object status -eq 'listed').Count
-        branchCreated = @($results | Where-Object status -eq 'branch-created').Count
-        branchExisting = @($results | Where-Object status -eq 'branch-existing').Count
-        pushed = @($results | Where-Object status -eq 'pushed').Count
-        existing = @($results | Where-Object status -eq 'existing').Count
-        missing = @($results | Where-Object status -eq 'missing').Count
-        branchMissing = @($results | Where-Object status -eq 'branch-missing').Count
-        skipped = @($results | Where-Object status -eq 'skipped').Count
-        repositories = @($results)
+        ahead           = @($results | Where-Object { $_.operation -eq 'status' -and $_.ahead -gt 0 }).Count
+        behind          = @($results | Where-Object { $_.operation -eq 'status' -and $_.behind -gt 0 }).Count
+        cloned          = @($results | Where-Object status -eq 'cloned').Count
+        pulled          = @($results | Where-Object status -eq 'pulled').Count
+        listed          = @($results | Where-Object status -eq 'listed').Count
+        branchCreated   = @($results | Where-Object status -eq 'branch-created').Count
+        branchExisting  = @($results | Where-Object status -eq 'branch-existing').Count
+        pushed          = @($results | Where-Object status -eq 'pushed').Count
+        existing        = @($results | Where-Object status -eq 'existing').Count
+        missing         = @($results | Where-Object status -eq 'missing').Count
+        branchMissing   = @($results | Where-Object status -eq 'branch-missing').Count
+        skipped         = @($results | Where-Object status -eq 'skipped').Count
+        repositories    = @($results)
     }
 
     if ($operation -eq 'Status') {
@@ -353,7 +353,7 @@ function Sync-XmipRepository {
             "No upstream: $($summary.withoutUpstream)"
             "Missing: $($summary.missing)"
         )
-        
+
         Write-Host "Status completed. $($parts -join '; ')"
     }
     else {
@@ -370,7 +370,7 @@ function Sync-XmipRepository {
             "Branch missing: $($summary.branchMissing)"
             "Skipped: $($summary.skipped)"
         )
-        
+
         Write-Host "$operation completed. $($parts -join '; ')"
     }
 

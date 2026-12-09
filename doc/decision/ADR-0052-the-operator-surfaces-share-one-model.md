@@ -1201,7 +1201,6 @@ three nodes) and `Xmip.Gui.Test` (`ClusterTopologyTest`: the Monitor's three
 nodes, an open node framed with its traffic outside; `ThreeViewsTest`: the
 root's crumb).
 
-
 ## Amendment, 2026-09-25: the node a scope is on is observe's
 
 Open problem 25, row q. The Monitor's rows named a record's node by

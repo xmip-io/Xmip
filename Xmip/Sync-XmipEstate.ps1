@@ -279,7 +279,7 @@ function Sync-XmipEstate {
 
     if (0 -lt $split.expected.Count) {
         [string] $note = '{0} reserved and not created, as designed. -IncludeReserved overrides.' -f
-            $split.expected.Count
+        $split.expected.Count
 
         Write-XmipStep -Message $note
     }

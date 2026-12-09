@@ -204,7 +204,6 @@ the one Send Location its binding gives it is not yet decided. The node's
 `[[parties]]` are read (`configure::party`; ADR-0028, amendment
 2026-10-13); its `[retention]` and `[audit]` are not read yet.
 
-
 ## Amendment, 2026-10-02: Subscriptions are shared through Xmip Storage
 
 The owner, 2026-10-02: *Routes are defined in TOML, read into Storage at
@@ -1023,8 +1022,7 @@ Shown by `xmip-core-runtime`'s `running` tests, an unreadable candidate
 being a folder where the file goes, which no platform reads as a file, and
 an administrator's account reads past a file's permissions. Written first
 and run against the code before this change on 2026-11-19 on Windows
-(`cargo test -j 2 --config .local-work/landing/patch.toml --test running
--- activated:: --test-threads 2` in `module/platform/runtime`):
+(`cargo test -j 2 --config .local-work/landing/patch.toml --test running -- activated:: --test-threads 2` in `module/platform/runtime`):
 
 ```text
 test activated::no_active_plus_missing_candidate_is_refused_at_read_configuration ... FAILED

@@ -117,9 +117,9 @@ function Get-XmipTestResult {
 
         [Parameter()]
         [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestComputerChoice -Word $args[0] } $args[2]
-        })]
+                & (Get-Module -Name Xmip | Select-Object -First 1) {
+                    Get-XmipTestComputerChoice -Word $args[0] } $args[2]
+            })]
         [ValidateNotNullOrWhiteSpace()]
         [string] $ComputerName
     )
@@ -205,7 +205,8 @@ function Get-XmipTestResult {
         [string] $latest = Get-XmipLatestRollSnapshot -Path $Path
         $Path = if ($latest -ne '') {
             $latest
-        } else {
+        }
+        else {
             Resolve-XmipClusterFile -Directory $Path -Kind 'snapshot'
         }
     }
@@ -342,7 +343,7 @@ function ConvertTo-XmipTestResult {
     }
 
     [bool] $staged = $node -ne '' -and $segments.Count -ge 1 -and
-        [Xmip.Surface.ScopeTree]::Stages.Contains($segments[0])
+    [Xmip.Surface.ScopeTree]::Stages.Contains($segments[0])
     [string] $stage = if ($staged) { $segments[0] } else { '' }
     [string] $location = if ($staged -and $segments.Count -ge 2) { $segments[1] } else { '' }
     [string] $test = ''
@@ -355,7 +356,7 @@ function ConvertTo-XmipTestResult {
         # (ADR-0028, amendment 2026-11-11). Neither the test's name nor its
         # leaf is written here, so a rename on either side moves nothing.
         [bool] $verdict = $staged -and $segments.Count -ge 3 -and $Tests.Count -eq 1 -and
-            $stage -eq [Xmip.Surface.ScopeTree]::Stages[0]
+        $stage -eq [Xmip.Surface.ScopeTree]::Stages[0]
 
         if (-not $verdict) {
             return

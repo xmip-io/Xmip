@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 
 # The attributes every component of an amd64 answer file carries.
 $script:UnattendComponent = 'processorArchitecture="amd64" ' +
-    'publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS"'
+'publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS"'
 
 function Get-MachineMacAddress {
     <#
@@ -95,13 +95,13 @@ function Get-MachineWindowsAnswer {
 
     [object] $network = $Machine.network
     [hashtable] $value = @{
-        EDITION = $Machine.image.edition
+        EDITION      = $Machine.image.edition
         COMPUTERNAME = $Machine.name
-        MACADDRESS = $MacAddress -replace '(..)(?!$)', '$1-'
-        IPADDRESS = "$($Machine.address)/$($network.prefixLength)"
-        GATEWAY = $network.gateway
-        DNSSERVER = $network.dnsServer
-        PASSWORD = ConvertTo-UnattendPassword -Password $AdministratorPassword -Element (
+        MACADDRESS   = $MacAddress -replace '(..)(?!$)', '$1-'
+        IPADDRESS    = "$($Machine.address)/$($network.prefixLength)"
+        GATEWAY      = $network.gateway
+        DNSSERVER    = $network.dnsServer
+        PASSWORD     = ConvertTo-UnattendPassword -Password $AdministratorPassword -Element (
             'AdministratorPassword')
     }
     [string] $template = Get-Content -LiteralPath (
@@ -190,7 +190,8 @@ function Get-MachineKickstart {
     }
     # A desktop starts to its graphical target; a minimal machine has no X.
     [string] $display = if ($environment -eq 'minimal-environment') { 'skipx' } else {
-        'xconfig --startxonboot' }
+        'xconfig --startxonboot'
+    }
     [string[]] $kickstart = @(
         "# $($Machine.name), installed from the DVD."
         'cdrom'
@@ -201,9 +202,9 @@ function Get-MachineKickstart {
         'keyboard --vckeymap=us'
         'timezone Etc/UTC --utc'
         "network --device=$mac --bootproto=static --ip=$($Machine.address) " +
-            "--netmask=$netmask $gateway" +
-            "--nameserver=$($network.dnsServer) --hostname=$hostName --noipv6 " +
-            '--onboot=yes --activate'
+        "--netmask=$netmask $gateway" +
+        "--nameserver=$($network.dnsServer) --hostname=$hostName --noipv6 " +
+        '--onboot=yes --activate'
         'rootpw --lock'
         "user --name=$user --groups=wheel --lock"
         "sshkey --username=$user `"$PublicKey`""
@@ -344,13 +345,13 @@ function Get-MachineAnswerMedium {
     if ($Machine.image.family -eq 'Windows') {
         [pscredential] $administrator = Read-MachineSecret -Path $Machine.secretPath
         [hashtable] $windows = @{
-            Machine = $Machine
-            MacAddress = $MacAddress
+            Machine               = $Machine
+            MacAddress            = $MacAddress
             AdministratorPassword = $administrator.Password
         }
         return @{
             Label = 'XMIP'
-            File = [ordered] @{ 'autounattend.xml' = Get-MachineWindowsAnswer @windows }
+            File  = [ordered] @{ 'autounattend.xml' = Get-MachineWindowsAnswer @windows }
         }
     }
     [string] $key = Get-MachinePublicKey -Path $Machine.sshPublicKeyPath
@@ -360,16 +361,16 @@ function Get-MachineAnswerMedium {
     }
     else { '' }
     [hashtable] $asked = @{
-        Machine = $Machine
-        PublicKey = $key
-        MacAddress = $MacAddress
+        Machine      = $Machine
+        PublicKey    = $key
+        MacAddress   = $MacAddress
         GuestPackage = $GuestPackage
-        Clock = $Clock
-        HostKey = $hostKey
+        Clock        = $Clock
+        HostKey      = $hostKey
     }
     return @{
         Label = 'OEMDRV'
-        File = [ordered] @{ 'ks.cfg' = Get-MachineKickstart @asked }
+        File  = [ordered] @{ 'ks.cfg' = Get-MachineKickstart @asked }
     }
 }
 
@@ -458,7 +459,7 @@ function Save-MachineImageStream {
     [long] $left = [long] $Result.TotalBlocks * $Result.BlockSize
     # The image is a COM IStream; its Read is reached through the interface.
     [Reflection.MethodInfo] $read =
-        [System.Runtime.InteropServices.ComTypes.IStream].GetMethod('Read')
+    [System.Runtime.InteropServices.ComTypes.IStream].GetMethod('Read')
     [byte[]] $buffer = [byte[]]::new(64KB)
     [IO.FileStream] $out = [IO.File]::Create($Path)
     try {

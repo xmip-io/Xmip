@@ -44,17 +44,17 @@ planned = [
 ]
 
 fromOrphanCrate = [
-    "xmip-core-runtime",   # crates/xmip-runtime + -service + -host, ADR-0018
-    "xmip-core-persist",   # crates/xmip-persistence   RuntimeStore, checkpoints, recovery, leases
+    "xmip-core-runtime", # crates/xmip-runtime + -service + -host, ADR-0018
+    "xmip-core-persist", # crates/xmip-persistence   RuntimeStore, checkpoints, recovery, leases
     "xmip-core-configure", # crates/xmip-configuration parses declared configuration
 ]
 
 # Surfaces named in surface with no module, so nothing would have created a
 # repository for them. ADR-0014 clauses 7, 12 and 14.
 fromSurface = [
-    "xmip-core-cli",        # the xmip executable and the operations library
+    "xmip-core-cli", # the xmip executable and the operations library
     "xmip-core-powershell", # PowerShell Core module, cross-platform
-    "xmip-core-gui",        # .NET 11 Blazor, MAUI desktop and server-side web
+    "xmip-core-gui", # .NET 11 Blazor, MAUI desktop and server-side web
 ]
 
 # No xmip-core-track. crates/xmip-tracking is an early xmip-core-audit under
@@ -1574,7 +1574,6 @@ reason = "One document per subject, no versions in filenames, and the six-docume
 path = "doc/architecture/data-flow.md, doc/data/data-model.md, doc/data/privacy.md, doc/operations/roles.md, doc/operations/workflows.md, doc/ux/personas.md, doc/ux/principles.md, doc/ux/user-flows.md, doc/vision/problem.md, doc/vision/roadmap.md, doc/vision/value-proposition.md"
 reason = "Zero bytes. ADR-0020 clause 7."
 
-
 [count]
 # Removed 2026-08-26.
 #
@@ -1602,7 +1601,6 @@ reason = "Zero bytes. ADR-0020 clause 7."
 # *unaccounted for*, and a rule accounts for a directory without naming it.
 
 verifiedBy = "test/Allocation.Test.ps1"
-
 
 # ---------------------------------------------------------------------------
 # Planning directory consolidation, 2026-08-30. Every file below was read in

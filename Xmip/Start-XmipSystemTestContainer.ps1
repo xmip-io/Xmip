@@ -128,7 +128,7 @@ function Start-XmipSystemTestContainer {
     [hashtable] $slicing = @{
         program = $Slicer; configuration = $file; cluster = $Cluster
         authority = $facts.Authority; bind = $receivers -join ','; listen = $receivers.Count -gt 0
-        nodes = @($nodes | ForEach-Object { $_.name }) -join ','
+        nodes     = @($nodes | ForEach-Object { $_.name }) -join ','
         operators = $facts.Operators -join ','
     }
     Initialize-XmipAudit
@@ -138,9 +138,10 @@ function Start-XmipSystemTestContainer {
         [string] $config = New-XmipContainerFolder -State $state -Name $far.name -Identity (
             $facts.Identity) -Into '.'
         $made.Add(@{ name = $far.name; kind = 'external'; config = $config
-                ports = @(Get-XmipListeningPort -Program $Listener -Configuration $config)
+                ports   = @(Get-XmipListeningPort -Program $Listener -Configuration $config)
                 command = @("/xmip/bin/$(Split-Path -Path $built.FarEnd -Leaf)", '--name',
-                    $far.name, '--serve', '--configuration', '/xmip/config') })
+                    $far.name, '--serve', '--configuration', '/xmip/config')
+            })
     }
     foreach ($node in $nodes) {
         [string] $config = New-XmipContainerFolder -State $state -Name $node.name -Identity (
@@ -149,25 +150,29 @@ function Start-XmipSystemTestContainer {
         Set-EnvironmentSlice -Instance $sliced -Confirm:$false
         [string] $slice = Join-Path $config 'node.xmip'
         $made.Add(@{ name = $node.name; kind = 'node'; config = $config
-                ports = @(Get-XmipListeningPort -Program $Slicer -Configuration $slice)
+                ports   = @(Get-XmipListeningPort -Program $Slicer -Configuration $slice)
                 command = @("/xmip/bin/$(Split-Path -Path $built.Service -Leaf)",
-                    '--configuration', '/xmip/config/node.xmip', '--console') })
+                    '--configuration', '/xmip/config/node.xmip', '--console')
+            })
     }
 
     # Recorded before anything is made, so whatever a failure leaves is
     # taken away by the next start or by Stop-XmipTest.
     [hashtable] $common = @{ Tool = $tool; Image = $image; Network = "Xmip-$Cluster"
-        Program = $program }
+        Program = $program
+    }
     foreach ($one in $made) {
         $one['container'] = "xmip-system-test-$Cluster-$($one.kind)-$($one.name)"
     }
     Write-XmipToml -Path (Join-Path $state 'containers.toml') -Value ([ordered] @{
             tool = $tool; network = $common.Network
-            containers = @($made | ForEach-Object { $_.container }) })
+            containers = @($made | ForEach-Object { $_.container })
+        })
     $null = Invoke-XmipContainerTool -Tool $tool -Argument @('network', 'create', $common.Network)
     [int[]] $free = @(Get-XmipFreePort -Count (@($made | ForEach-Object { $_.ports }).Count))
     [hashtable] $deployed = @{ Operator = $facts.Operator; Published = [ordered] @{}
-        Nodes = [ordered] @{}; FarEnds = [ordered] @{} }
+        Nodes = [ordered] @{}; FarEnds = [ordered] @{}
+    }
     [int] $next = 0
     foreach ($one in $made) {
         [int[]] $hosted = @($free | Select-Object -Skip $next -First $one.ports.Count)

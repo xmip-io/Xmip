@@ -194,7 +194,7 @@ function Build-XmipOperationDesktop {
 
     if (-not $built.Passed) {
         [string] $first = @($said | Where-Object { $_ -match '\berror\b' }) +
-            @($said) | Select-Object -First 1
+        @($said) | Select-Object -First 1
 
         throw "the Desktop operations app did not build: $first"
     }
@@ -244,8 +244,8 @@ function Select-XmipBuiltTarget {
     [string[]] $paths = @(
         $Said | ForEach-Object { "$_".Trim() } | Where-Object {
             $_.EndsWith('.dll', [System.StringComparison]::OrdinalIgnoreCase) -and
-                [System.IO.Path]::IsPathFullyQualified($_) -and
-                (Test-Path -LiteralPath $_ -PathType Leaf)
+            [System.IO.Path]::IsPathFullyQualified($_) -and
+            (Test-Path -LiteralPath $_ -PathType Leaf)
         }
     )
 

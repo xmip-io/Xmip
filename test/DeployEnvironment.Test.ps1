@@ -95,7 +95,8 @@ BeforeAll {
         )
 
         [hashtable] $given = @{ Environment = $Environment; Answer = $Answer; Value = $Value
-            WhatIf = $WhatIf.IsPresent }
+            WhatIf = $WhatIf.IsPresent
+        }
         return @(InModuleScope Xmip -Parameters $given {
                 param($Environment, $Answer, $Value, $WhatIf)
                 $script:Called = [Collections.Generic.List[string]]::new()
@@ -179,7 +180,8 @@ Describe 'The cluster file''s environment' {
         -not $IsWindows) {
         $made = New-Environment -Technology 'ansible'
         [hashtable] $asked = @{ Path = $made.File
-            Technology = 'ansible'; WindowsHost = 'host'; WhatIf = $true }
+            Technology = 'ansible'; WindowsHost = 'host'; WhatIf = $true
+        }
         { Deploy-XmipEnvironment @asked } |
             Should -Throw (
                 '*wsl.exe -- pwsh*-Technology ansible -Hypervisor hyperv -WindowsHost host*')
@@ -269,10 +271,12 @@ Describe 'msdsc' {
             @{ Step = $Step.Name; InDesiredState = $done; Seconds = 0 }
         }
         [string[]] $calls = @(Invoke-Deploy -Environment $made -Answer $answer -Value @{
-                Running = $running; Settled = $true })
+                Running = $running; Settled = $true
+            })
         $calls[-2..-1] | Should -Be @('started set', "$running test")
         { Invoke-Deploy -Environment $made -Answer $answer -Value @{
-                Running = $running; Settled = $false } } |
+                Running = $running; Settled = $false
+            } } |
             Should -Throw "*not in their desired state after set: $running*"
     }
 
@@ -402,7 +406,7 @@ Describe 'Ansible' {
         [Collections.IDictionary] $nodes = $inventory.xmip_nodes.hosts
         [string[]] $mapped = @(Get-XmipTestDeployStep -Environment $made -Run (
                 $made.Folder) | Where-Object { $_.Value.ContainsKey('node') } |
-            ForEach-Object { "$($_.Value.machine.name) $($_.Name)" })
+                ForEach-Object { "$($_.Value.machine.name) $($_.Name)" })
         # In the steps' order, the order the nodes play runs them in.
         [string] $text = Get-Content -LiteralPath $path -Raw
         [string[]] $order = @([regex]::Matches($text.Substring($text.IndexOf('xmip_nodes:')),
@@ -431,16 +435,16 @@ Describe 'Ansible' {
         # ansible-core 2.24 no longer injects facts as variables; what is left
         # is how a machine is reached and Ansible's own.
         [string] $own = '^ansible_(facts|host|port|user|connection|password|' +
-            '(pwsh|python)_interpreter|winrm_\w+|ssh_\w+|become\w*|check_mode)$'
+        '(pwsh|python)_interpreter|winrm_\w+|ssh_\w+|become\w*|check_mode)$'
         [string[]] $found = @(Get-ChildItem -LiteralPath (
                 Join-Path $script:Root 'deploy/dsc/ansible') -Recurse -File -Filter '*.yml' |
-            Select-String -Pattern '\bansible_\w+' -AllMatches | ForEach-Object {
-                foreach ($match in $_.Matches) {
-                    if ($match.Value -notmatch $own) {
-                        "$($_.Path):$($_.LineNumber) $($match.Value)"
+                Select-String -Pattern '\bansible_\w+' -AllMatches | ForEach-Object {
+                    foreach ($match in $_.Matches) {
+                        if ($match.Value -notmatch $own) {
+                            "$($_.Path):$($_.LineNumber) $($match.Value)"
+                        }
                     }
-                }
-            })
+                })
         $found | Should -BeNullOrEmpty
     }
 
@@ -485,10 +489,12 @@ Describe 'Ansible' {
         }
         try {
             [object[]] $hosts = @(InModuleScope Xmip -Parameters @{
-                    Log = [string] $TestDrive; Estate = $script:Root } {
+                    Log = [string] $TestDrive; Estate = $script:Root
+                } {
                     param($Log, $Estate)
                     [hashtable] $asked = @{ Inventory = 'inventory.yml'; Estate = $Estate
-                        Log = $Log; Named = @('XMIP-APP03', 'XMIP-APP04', 'XMIP-IN01') }
+                        Log = $Log; Named = @('XMIP-APP03', 'XMIP-APP04', 'XMIP-IN01')
+                    }
                     Invoke-XmipDeployPlaybook @asked -Check 6> $null
                 })
         }
@@ -517,7 +523,7 @@ Describe 'Ansible' {
                     }
                     [Collections.IDictionary] $asked = $task[$module]
                     [bool] $reads = $task.Contains('changed_when') -and
-                        $false -eq $task['changed_when']
+                    $false -eq $task['changed_when']
                     [bool] $told = $task.Contains('check_mode') -and $false -eq $task['check_mode']
                     [bool] $says = $asked.Contains('removes') -or $asked.Contains('creates')
                     if (($reads -and -not $told) -or (-not $reads -and -not $says)) {
@@ -620,8 +626,8 @@ Describe 'Ansible' {
     It 'writes no network, pool, domain or kickstart in any task: the machine folder does' {
         [string[]] $found = @(Get-ChildItem -LiteralPath (
                 Join-Path $script:Root 'deploy/dsc/ansible') -Recurse -File -Filter '*.yml' |
-            Select-String -Pattern '<domain|<network|<pool|%post|%packages' |
-            ForEach-Object { "$($_.Path):$($_.LineNumber)" })
+                Select-String -Pattern '<domain|<network|<pool|%post|%packages' |
+                ForEach-Object { "$($_.Path):$($_.LineNumber)" })
         $found | Should -BeNullOrEmpty
     }
 }

@@ -142,7 +142,7 @@ BeforeAll {
             }
 
             [bool] $opens = $next -lt $Line.Count -and
-                $Line[$next] -match '^\s*(pub(\([\w:]+\))?\s+)?mod\s'
+            $Line[$next] -match '^\s*(pub(\([\w:]+\))?\s+)?mod\s'
             if (-not $Module -or $opens) {
                 return $index
             }
@@ -340,7 +340,7 @@ BeforeAll {
                 foreach ($clause in $assertion.Clause) {
                     $bound = Get-ConstantBound -Clause $clause -Local $local
                     [bool] $literal = $clause -match $script:Bound -and
-                        $clause -match $script:Measured
+                    $clause -match $script:Measured
                     if ($literal -or ($null -ne $bound -and $bound -lt $script:Unit['secs'])) {
                         $assertion.At
                     }
@@ -517,7 +517,7 @@ Describe 'A timing test runs alone, in its module''s measured program' {
         )
 
         [string] $because = "each belongs in its module's measured program (rust-style.md 5c):`n" +
-            ($outside -join "`n")
+        ($outside -join "`n")
         $outside.Count | Should -Be 0 -Because $because
     }
 
@@ -534,7 +534,7 @@ Describe 'A timing test runs alone, in its module''s measured program' {
         )
 
         [string] $because = 'a single sample, a batch, a mean or a median fails on load alone ' +
-            "(rust-style.md 5c):`n" + ($unheld -join "`n")
+        "(rust-style.md 5c):`n" + ($unheld -join "`n")
         $unheld.Count | Should -Be 0 -Because $because
     }
 
@@ -551,7 +551,7 @@ Describe 'A timing test runs alone, in its module''s measured program' {
         )
 
         [string] $because = 'a hold only a release build runs never runs here (rust-style.md 5c):' +
-            "`n" + ($gated -join "`n")
+        "`n" + ($gated -join "`n")
         $gated.Count | Should -Be 0 -Because $because
     }
 

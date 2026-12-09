@@ -118,8 +118,8 @@ function Test-XmipChangeTree {
             [bool] $projects = @(Find-XmipModuleProject -Path $path).Count -gt 0
             [bool] $consuming = $Consumer -contains $module
             [bool] $other = $projects -or
-                (Test-Path -LiteralPath (Join-Path $path 'extension/package.json')) -or
-                (Test-Path -LiteralPath (Join-Path $path $script:XmipEventBinding))
+            (Test-Path -LiteralPath (Join-Path $path 'extension/package.json')) -or
+            (Test-Path -LiteralPath (Join-Path $path $script:XmipEventBinding))
 
             # Cannot be verified here and did not fail are different answers:
             # skipped, or landed unverified under -All.
@@ -258,7 +258,8 @@ function Test-XmipChangeTree {
             # stopped at the first one's module, else its part.
             $failure = @(foreach ($verdict in @($verdicts | Where-Object { -not $_.Passed })) {
                     $verdict.Failure | Select-Object -Property *, @{ n = 'Part'; e = {
-                            $verdict.Name } }, @{ n = 'Log'; e = { $verdict.Log } }
+                            $verdict.Name }
+                    }, @{ n = 'Log'; e = { $verdict.Log } }
                 })
             $failed = @($failure | Select-Object -First 1 | ForEach-Object {
                     if ($_.Module) { $_.Module } else { $_.Part }
@@ -310,7 +311,7 @@ function Test-XmipChangeTree {
 
             return [pscustomobject]@{
                 Verified = @($verified | Where-Object { $_ -notin $failing })
-                Skipped  = $skipped.ToArray(); Failed = $failed; Failure = $failure
+                Skipped = $skipped.ToArray(); Failed = $failed; Failure = $failure
             }
         }
 
@@ -319,7 +320,7 @@ function Test-XmipChangeTree {
             Write-Host "FAILED. Stopping at $failed. Nothing landed this run." -ForegroundColor Red
             Write-Host 'Fix it and run again.'
             [string] $stopped =
-                "The landing stopped at $failed, which did not verify; nothing landed."
+            "The landing stopped at $failed, which did not verify; nothing landed."
             [hashtable] $stoppedAt = @{
                 Action   = 'Publish-XmipChange'
                 Phase    = 'Failure'

@@ -2934,8 +2934,7 @@ test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 134 filtered out
 `of_eight_simultaneous_starts_exactly_one_binds` passes on both, as it
 must.
 
-After the claim, in the guest, `cargo clippy --all-targets --all-features
--- -D warnings` is clean and `cargo test --all-features` passes in net (153
+After the claim, in the guest, `cargo clippy --all-targets --all-features -- -D warnings` is clean and `cargo test --all-features` passes in net (153
 passed), the Unix domain socket transport (10) and the named pipe transport
 (11), and `ls /tmp/xmip-*.lock` finds none after them; the runtime's
 `cargo test --lib -- plane::local` passes 12, and its
