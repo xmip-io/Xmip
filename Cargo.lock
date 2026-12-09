@@ -7186,6 +7186,11 @@ dependencies = [
  "xmip-core-party",
  "xmip-core-persist",
  "xmip-core-provision",
+ "xmip-core-report",
+ "xmip-core-report-capacity",
+ "xmip-core-report-expiring",
+ "xmip-core-report-parties",
+ "xmip-core-report-throughput",
  "xmip-core-route",
  "xmip-core-runtime",
  "xmip-core-secret",
@@ -7477,6 +7482,53 @@ dependencies = [
  "xmip-core-abi",
  "xmip-core-action",
  "xmip-core-configure",
+ "xmip-core-node",
+ "xmip-core-observe",
+ "xmip-core-provision",
+]
+
+[[package]]
+name = "xmip-core-report-capacity"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "xmip-core-configure",
+ "xmip-core-node",
+ "xmip-core-observe",
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-expiring"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-library-codec",
+ "xmip-core-provision",
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-parties"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-throughput"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "xmip-core-configure",
+ "xmip-core-node",
+ "xmip-core-observe",
+ "xmip-core-report",
 ]
 
 [[package]]
@@ -7687,6 +7739,9 @@ dependencies = [
  "xmip-core-provision",
  "xmip-core-receive",
  "xmip-core-report",
+ "xmip-core-report-expiring",
+ "xmip-core-report-parties",
+ "xmip-core-report-throughput",
  "xmip-core-resilience",
  "xmip-core-resilience-retry",
  "xmip-core-route",
