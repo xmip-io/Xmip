@@ -1,6 +1,6 @@
 # The Xmip estate
 
-341 repositories are declared and 297 of them are
+342 repositories are declared and 298 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -33,17 +33,17 @@ the estate tree, and are counted nowhere below.
 | Foundation | 9 | 9 | 0 |
 | Library | 1 | 0 | 1 |
 | Capability | 25 | 25 | 0 |
-| Operation | 11 | 10 | 1 |
+| Operation | 12 | 11 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
 | Technology | 287 | 245 | 42 |
-| **Total** | 341 | 297 | 44 |
+| **Total** | 342 | 298 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 297 | 297 | 0 |
+| scaffolded | 298 | 298 | 0 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -234,20 +234,37 @@ technology is linked by feature, so adding one means running
 `Build-XmipService` again. Records: ADR-0025, ADR-0057, ADR-0066 (amendments
 2026-10-22, 2026-11-24).
 
+#### `object-actions`
+
+**An action belongs to the type of an object.** A type of object implements
+`action::Actionable`, `xmip-core-action`'s, and declares its actions once, as
+static data, each named by a typed identifier and of one closed kind: an act,
+a change to `cluster.xmip`, one done outside Xmip, or one not yet available. A
+Report or a view only finds objects; every surface reads the one declaration —
+the C ABI's section 30, the command line's `--act` and `--yes`, the PowerShell
+module's `Invoke-XmipAction`, the GUIs' one action bar — and previews,
+confirms and answers per object. One call per node carries every object of
+that node, each with the state it was found in; the node that owns it refuses
+one that has moved since, nothing done, and audits each. A Report's finding
+names its actions in the same kinds. Records: ADR-0052 (amendment 2026-12-09),
+ADR-0072 (amendment 2026-12-09), doc/terminology.md, Action.
+
 #### `operator-acts-through-storage`
 
-**An operator's act written to Xmip Storage, honored by every node.** A pause,
-resume, retry, dismiss or replay reaching any node's operate listener is
-admitted there by the caller's own role and written to the administration
-database's `operator_act` table, asked of the node that owns what it acts on,
-with who, how proven, the role, the relay, the door and when: through that
-node's Xmip Storage where it runs in the door's process, and otherwise only at
-a door declaring the operational role, every other refusing in words. Every
-node's act watch in `xmip-service` is told at once by its wait on Xmip
-Storage, judges the caller again by its own `[operate]` lists, takes the act
-by the one apply, decides it once and audits it; an act asked of a node that
-is not running stays asked, never expiring, and is taken as it starts. The
-door answers the decision, or `asked` past `[tuning] operate_act`, which every
+**An operator's act written to Xmip Storage, honored by every node.** An act,
+an action of the type of what it acts on — a Subscription's or an Event
+subscription's pause, resume or removal, a Journey's resume or dismissal, a
+Message's replay — reaching any node's operate listener is admitted there by
+the caller's own role and written to the administration database's
+`operator_act` table, asked of the node that owns what it acts on, with who,
+how proven, the role, the relay, the door and when: through that node's Xmip
+Storage where it runs in the door's process, and otherwise only at a door
+declaring the operational role, every other refusing in words. Every node's
+act watch in `xmip-service` is told at once by its wait on Xmip Storage,
+judges the caller again by its own `[operate]` lists, takes the act by the one
+apply, decides it once and audits it; an act asked of a node that is not
+running stays asked, never expiring, and is taken as it starts. The door
+answers the decision, or `asked` past `[tuning] operate_act`, which every
 surface says. Every act reaches its node through a door and Xmip Storage
 alone, and a snapshot is never acted on. Records: ADR-0014 (amendments
 2026-10-13, acts through Xmip Storage, and 2026-11-13), ADR-0052 (note of
@@ -305,8 +322,8 @@ ADR-0062, ADR-0070.
 built as the retry guard its node's program linked (`xmip-service` links
 `xmip-core-resilience-retry`); after each failed try the guard decides whether
 and when it is tried again, and a Message whose every Location failed its
-tries is written Failed and waits for Retry or Dismiss. Records: ADR-0013,
-ADR-0048 (amendment 2026-11-14), runtime-model.md section 10.
+tries is written Failed and its Journey waits for Resume or Dismiss. Records:
+ADR-0013, ADR-0048 (amendment 2026-11-14), runtime-model.md section 10.
 
 #### `storage-nodes`
 
@@ -565,7 +582,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 462400 lines of production
+Where each repository mounts and what it holds: 466295 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -834,7 +851,7 @@ hold no source to count.
 │   │   │   ├── net                            10363
 │   │   │   ├── codec                           6948
 │   │   │   ├── tls                             4910
-│   │   │   ├── ssh                             2769
+│   │   │   ├── ssh                             2819
 │   │   │   ├── mariadb                         1939
 │   │   │   ├── sql                             1304
 │   │   │   ├── ntlm                             995
@@ -843,15 +860,15 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54496  C# 33810 · Rust 20686
-│   │       ├── cli                            12856
-│   │       ├── gui                            10025
+│   │       ├── operate                        55219  C# 34357 · Rust 20862
+│   │       ├── cli                            13547
+│   │       ├── gui                            11055
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9704
+│   │       ├── observe                         9601
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      4691  C# 4309 · PowerShell 382
-│   │       ├── report                          3659
+│   │       ├── powershell                      4611  C# 4229 · PowerShell 382
+│   │       ├── report                          3673
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
 │   │       ├── audit                           3596
@@ -872,10 +889,11 @@ hold no source to count.
 │   │       │   ├── mariadb                      101
 │   │       │   ├── postgresql                    62
 │   │       │   └── mssql                         59
+│   │       ├── action                          1124
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                 8523  C# 4732 · Rust 3411 · PowerShell 380
+│   │   ├── abi                                 8622  C# 4805 · Rust 3437 · PowerShell 380
 │   │   ├── core                                4741
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
@@ -900,17 +918,17 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            58482
-│       ├── persist                            26762
+│       ├── runtime                            58813
+│       ├── persist                            26779
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
 │       ├── configure                           6667
-│       └── cluster                             5218
+│       └── cluster                             5216
 └── test/
     └── core/
-        ├── system-test                        19781
+        ├── system-test                        19782
         └── module                                83
 ```
 
@@ -1122,6 +1140,7 @@ Running and governing Xmip.
 
 | Repository | Maturity | Mount | Technologies |
 | --- | --- | --- | ---: |
+| `xmip-core-action` | scaffolded | `module/core/operation/action` | — |
 | `xmip-core-archive` | scaffolded | `module/core/operation/archive` | 10 |
 | `xmip-core-audit` | scaffolded | `module/core/operation/audit` | 10 |
 | `xmip-core-cli` | scaffolded | `module/core/operation/cli` | — |

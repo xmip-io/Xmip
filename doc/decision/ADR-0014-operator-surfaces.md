@@ -1650,14 +1650,20 @@ node. The amendment of 2026-10-13 had already placed it (ADR-0052, that
 day's amendment: *a scope's pause … every node the act concerns honors it
 from there*); this builds it.
 
-- **One more noun at the door.** `observe::Noun::Scope`, the word `scope`,
-  takes `pause` and `resume`; its target is the scope's Xmip URI. A pause or
-  resume is asked at a node's door as a Subscription's is, written to Xmip
+- **Each its own type's, at the door.** A node, a stage, a Receive
+  Location, a Work Process and a Send Port each declare Pause and Resume, an
+  act (`action::HELD`; ADR-0052, amendment 2026-12-09, *an action belongs
+  to the type of an object*); a scope is no type. The target is the scope's
+  Xmip URI, and which of the five it is is read by its place beneath its
+  node, once (`observe::held`). A pause or resume is asked at a node's door
+  with that type's own action, as a Subscription's is, written to Xmip
   Storage, taken by the act watch of the node the scope is on and applied
-  by the one apply (`applied::apply`), answered *taken*, *asked* or
-  *refused* (amendment 2026-11-13). A scope above every node, the cluster,
-  is refused in words before any door is asked: each node beneath it, or a
-  scope beneath one, is paused.
+  by the one apply (`applied::apply`), which hands each of the five to the
+  one scope pause, audited under its type (`node.pause`,
+  `send-port.resume`); answered *taken*, *asked* or *refused* (amendment
+  2026-11-13). A scope asked as another type than it is, or above every
+  node — the cluster — is refused in words, nothing done: each node beneath
+  it, or a scope beneath one, is paused.
 - **A paused scope takes no new work.** What can be paused is what takes
   work on the node: the node, its receive, send or process stage, or a
   Receive Location, Send Port or Work Process it runs; any other scope is
@@ -1687,5 +1693,7 @@ from there*); this builds it.
   declines both.
 
 Provenance: the owner's words of 2026-12-08, and the amendment of
-2026-10-13; the noun, the record, what a paused scope holds and the
-refusals are the assistant's, decided while building.
+2026-10-13; the five types' own Pause and Resume, one scope pause holding
+them all, the coordinator's, after the owner's ruling of 2026-12-09 that an
+action belongs to the type of an object; the record, what a paused scope
+holds and the refusals are the assistant's, decided while building.
