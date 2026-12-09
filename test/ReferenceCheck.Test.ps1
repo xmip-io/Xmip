@@ -920,13 +920,13 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
             [object[]] $carried = @(
                 foreach ($name in $Receive) {
                     [pscustomobject]@{
-                        Node = $Pair[0]; Stage = 'receive'; Name = $name; Messages = [uint64] 3
+                        Node = $Pair[0]; Stage = 'receive'; Name = $name; Carried = [uint64] 3
                         Delivery = 'Fine'; Evidence = '3 documents delivered whole'
                     }
                 }
                 foreach ($name in $Send) {
                     [pscustomobject]@{
-                        Node = $Pair[1]; Stage = 'send'; Name = $name; Messages = [uint64] 3
+                        Node = $Pair[1]; Stage = 'send'; Name = $name; Carried = [uint64] 3
                         Delivery = ''; Evidence = ''
                     }
                 }
@@ -948,11 +948,11 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
             # Placed and counting nothing, or Done by the roll's own verdict.
             [object[]] $others = @($carried | Select-Object -Skip 1)
             $idle = $carried[0].PSObject.Copy()
-            $idle.Messages = [uint64] 0
+            $idle.Carried = [uint64] 0
             [string] $at = "the Receive Location $($idle.Name), on $($Pair[0])"
 
             Get-XmipCoverageMissing -Declared $declared -Fact (@($idle) + $others) |
-                Should -Be "$at, has carried no Message yet"
+                Should -Be "$at, has carried nothing yet"
 
             $done = $carried[0].PSObject.Copy()
             $done.Delivery = 'Done'
@@ -967,6 +967,67 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
             Get-XmipCoverageMissing -Declared $declared -Fact (@($unjudged) + $others) |
                 Should -Be "$at, has no delivery verdict of the roll's yet"
         }
+    }
+
+    It 'reads each Location by its node and its own name, and the figure its stage counts' {
+        # A Receive Location counts Streams and a Send Port Messages
+        # (observe::Counted::at), and a surface's row is named by its path
+        # beneath the cluster: read as Messages and by the row's name, every
+        # Receive Location of a roll had carried nothing, on no node the file
+        # names (found 2026-12-09).
+        [string] $scope = "xmip:///$($script:Cluster)"
+        [string] $location = "$scope/node/$($script:Pair[0])/receive/$($script:File.Receive[0])"
+        [string] $port = "$scope/node/$($script:Pair[1])/send/$($script:File.Send[0])"
+        [string] $snapshot = Join-Path (New-XmipCheckArea -Name 'fact') 'snapshot.xmip'
+        @"
+source = "System Tests"
+node = "$scope"
+
+[[records]]
+scope = "$location/delivery"
+state = "fine"
+severity = 0
+evidence = "4 documents delivered whole"
+observed_unix_nanos = 1789208338038783900
+
+[[records]]
+scope = "$port"
+state = "fine"
+severity = 0
+evidence = ""
+observed_unix_nanos = 1789208338038783900
+
+[[counts]]
+counted = "streams"
+value = 4
+scope = "$location"
+
+[[counts]]
+counted = "messages"
+value = 3
+scope = "$port"
+"@ | Set-Content -LiteralPath $snapshot -Encoding utf8
+
+        [object[]] $fact = @(
+            InModuleScope Xmip -Parameters @{ Snapshot = $snapshot } {
+                param($Snapshot)
+                Get-XmipCoverageFact -Snapshot $Snapshot
+            }
+        )
+
+        $fact.Count | Should -Be 2
+        $received = $fact | Where-Object Stage -eq 'receive'
+        $received.Node | Should -Be $script:Pair[0]
+        $received.Name | Should -Be $script:File.Receive[0]
+        $received.Carried | Should -Be 4 -Because 'a Receive Location counts Streams'
+        $received.Delivery | Should -Be 'Fine'
+        $received.Evidence | Should -Be '4 documents delivered whole'
+
+        $sent = $fact | Where-Object Stage -eq 'send'
+        $sent.Node | Should -Be $script:Pair[1]
+        $sent.Name | Should -Be $script:File.Send[0]
+        $sent.Carried | Should -Be 3 -Because 'a Send Port counts Messages'
+        $sent.Delivery | Should -Be ''
     }
 
     It 'fails naming each node of the file the run does not run' {
