@@ -6557,7 +6557,7 @@ room grows to whatever length the module says it wrote, with no ceiling
 (`module/platform/runtime/src/ffi/loaded_work_process.rs`, lines 143 to
 171).
 
-*Narrowed 2026-12-09* (the transport redo, problems 470 and 473): DICOM's
+*Narrowed 2026-12-09* (the transport redo, problems 477 and 480): DICOM's
 command set is gathered within `net::MAX_BODY` (`dicom/src/data_set.rs`,
 line 97), and PROFINET's wait for cycles ends at its deadline on a busy
 link (`profinet/src/lib.rs`,
@@ -6596,7 +6596,7 @@ Found 2026-12-06 by the estate code review:
   194 to 205), and takes each telegram's address as the sender's, so two
   meters' telegrams can join.
 
-*Narrowed 2026-12-09* (the transport redo, problem 471): DDS counts the
+*Narrowed 2026-12-09* (the transport redo, problem 478): DDS counts the
 fragments that came, so a repeated one counts once, and refuses a
 fragment numbered 0 (`dds/src/rtps.rs`,
 `a_sample_is_whole_only_when_each_fragment_arrived`); its reassembly is
@@ -6993,7 +6993,7 @@ Found 2026-12-06 by the estate code review:
   which overflows for a time past the year 2554, as a file's time may be
   set.
 
-*Narrowed 2026-12-09* (the transport redo, problem 466): SECS/GEM refuses
+*Narrowed 2026-12-09* (the transport redo, problem 473): SECS/GEM refuses
 in words to reply to function 255, which has no function above it
 (`secs-gem/src/hsms.rs`, line 126).
 
@@ -7068,7 +7068,7 @@ Found 2026-12-06 by the estate code review:
   permanent refusal is asked twice, and a send the far end took before it
   failed to answer is sent twice.
 
-*Narrowed 2026-12-09* (the transport redo, problem 467): S7 refuses a
+*Narrowed 2026-12-09* (the transport redo, problem 474): S7 refuses a
 start or a count past what its field holds (`s7comm/src/item.rs`,
 `a_start_or_a_count_past_what_its_field_holds_is_refused_not_cut`).
 
@@ -8888,7 +8888,7 @@ and declaration, the Article 14 procedure — written once, beside
 
 Size: large, a week of records once the first question is answered.
 
-## 459. A file a broken receive held lies claimed until its node starts again
+## 466. A file a broken receive held lies claimed until its node starts again
 
 **At GA:** after GA. An SFTP file whose receive broke is received when its
 node starts again, as problem 361's is, never lost; the file transport
@@ -8917,7 +8917,7 @@ a test of each.
 
 Size: small, a day.
 
-## 460. Transport details: Service Bus, Redpanda, IO-Link, CAN, a SQL Server row, a type's name, two README forms
+## 467. Transport details: Service Bus, Redpanda, IO-Link, CAN, a SQL Server row, a type's name, two README forms
 
 **At GA:** after GA. Each is narrow: an answer without a field Azure
 Service Bus and Redpanda always send, an IO-Link device stricter than
@@ -8961,7 +8961,7 @@ choose.
 
 Size: small, a day for all.
 
-## 461. Kafka keeps two copies of each produced record
+## 468. Kafka keeps two copies of each produced record
 
 **At GA:** after GA. A producer writing straight into a node costs one
 more copy of each record's value: time, never a failure a moving user
@@ -8983,14 +8983,14 @@ and the arrival share one allocation; the three sessions moved onto it.
 
 Size: small, half a day.
 
-## 462. A transport error keeps its cause as text alone
+## 469. A transport error keeps its cause as text alone
 
 **At GA:** after GA. An operator reads why a send or a receive failed in
 words either way; what is lost is the cause as a value a caller can ask,
 which a module's author misses, never a moving user.
 
 Found 2026-12-09 by the transport redo, which gave every private function
-of the transport crates its crate's error type (problem 469) and left the
+of the transport crates its crate's error type (problem 476) and left the
 public error types for the round after it, layer by layer from the
 bottom, so that no owner breaks another's crate. `classify` turns an
 `io::Error` into text
@@ -9009,7 +9009,7 @@ Needed: the cause kept as a value through `declare_retryable_error!` and
 
 Size: medium, two days.
 
-## 463. A setting is read by its name, so a misspelled name compiles
+## 470. A setting is read by its name, so a misspelled name compiles
 
 **At GA:** after GA. A misspelled name is a slip in Xmip's own code,
 which the declaration tests catch where they cover it; a moving user
@@ -9029,7 +9029,7 @@ name is written once and the compiler holds every read of it.
 
 Size: large, a week across the transports.
 
-## 464. Test addresses outside the documentation ranges
+## 471. Test addresses outside the documentation ranges
 
 **At GA:** after GA. Test values and one module's documentation, which no
 moving user configures.
@@ -9047,7 +9047,7 @@ Needed: each moved into 192.0.2.0/24, 198.51.100.0/24 or 203.0.113.0/24.
 
 Size: small, an hour.
 
-## 465. The Unix socket loopback names its socket in the system's temporary directory
+## 472. The Unix socket loopback names its socket in the system's temporary directory
 
 **At GA:** after GA. The loopback is the round a technology's tests and
 checks run, never a user's Stream.
@@ -12168,7 +12168,7 @@ anyone, and the session's keys are derived from it (RFC 8731 section 3).
 Needed: the exchange aborted in words where the secret is not
 contributory, on both sides; a test with a point of small order.
 
-## 466. A number a Party sends, or a setting gives, could panic a node's thread — **Resolved**
+## 473. A number a Party sends, or a setting gives, could panic a node's thread — **Resolved**
 
 *Resolved 2026-12-09* (the transport redo): arithmetic on a number read
 off the wire, or taken from a setting, is checked (`checked_add`,
@@ -12217,7 +12217,7 @@ where the build checks overflow, as every correctness build and the
   `xcore::settings::read::duration` has no ceiling, so
   `18446744073709551615s` reached it.
 
-## 467. A length or an address its field cannot say was written cut or saturated — **Resolved**
+## 474. A length or an address its field cannot say was written cut or saturated — **Resolved**
 
 *Resolved 2026-12-09* (the transport redo): a length, count or address
 written into a field too small for it is refused in words, a
@@ -12290,7 +12290,7 @@ disagreed with its bytes, or a value other than the one given:
   framing; a listing's entry over 4 GiB,
   `u32::try_from(next).unwrap_or(0)`, ended the listing.
 
-## 468. Every HTTP/1.1 answer was copied whole, body included, to add one header — **Resolved**
+## 475. Every HTTP/1.1 answer was copied whole, body included, to add one header — **Resolved**
 
 *Resolved 2026-12-09* (the transport redo): the http transport answers
 with the response it is given, `answer(self, Response)`
@@ -12300,9 +12300,9 @@ its header to that one; nothing is copied.
 Found 2026-12-09 by the transport redo: every HTTP/1.1 answer cloned the
 whole `Response`, its body included, to add one header
 (`http/src/inbound.rs:220`), a copy of each answer on a Message's path.
-Kafka's copy of each produced record, found beside it, is problem 461.
+Kafka's copy of each produced record, found beside it, is problem 468.
 
-## 469. A transport's error was text, and a result was dropped without a reason — **Resolved**
+## 476. A transport's error was text, and a result was dropped without a reason — **Resolved**
 
 *Resolved 2026-12-09* (the transport redo): every private function of the
 transport crates returns its crate's error type, the parent's
@@ -12317,7 +12317,7 @@ negotiate keeps no answer it never reads (`smb/src/client.rs`); the
 parent's in-memory write needs none (`.src/stuffed.rs`). The lint holds
 each where it runs: in the redo's lint set, and in the root's
 `[workspace.lints.clippy]` once that lists it. The public error types
-follow in the round after the redo, problem 462.
+follow in the round after the redo, problem 469.
 
 Found 2026-12-09 by the transport redo, measuring the transport crates
 against two rules proposed for the estate's Rust style: a function's
@@ -12326,7 +12326,7 @@ error is a type of its crate that keeps its cause, never a `String`; and a
 both carriers' `join()` unread (`dns/src/loopback.rs`, `far_end`), so a
 carrier that panicked passed its round.
 
-## 470. Memory reserved on a Party's word before its bytes arrived — **Resolved**
+## 477. Memory reserved on a Party's word before its bytes arrived — **Resolved**
 
 *Resolved 2026-12-09* (the transport redo), problem 344's kind, under
 `module/core/capability/transport`: MQTT, NATS and Redis Streams read a
@@ -12350,7 +12350,7 @@ Found 2026-12-09 by the transport redo:
 - Kafka's session took `Vec::with_capacity(count)` from the topic count a
   client sent (`kafka/src/session/log.rs`).
 
-## 471. A value read or written as another, without a word — **Resolved**
+## 478. A value read or written as another, without a word — **Resolved**
 
 *Resolved 2026-12-09* (the transport redo): each is read or written as its
 protocol says, or refused in words, under
@@ -12387,7 +12387,7 @@ Found 2026-12-09 by the transport redo:
   `:353`), so past 2^32 hundredths of a second, 497 days, it was encoded
   over 32 bits, where RFC 2578's TimeTicks wrap modulo 2^32.
 
-## 472. A secret printed in a Debug form, or compared in time that tells it — **Resolved**
+## 479. A secret printed in a Debug form, or compared in time that tells it — **Resolved**
 
 *Resolved 2026-12-09* (the transport redo), problem 381's kind: LoRaWAN's
 session keys and ActiveMQ's CONNECT passcode are shown by a `Debug`
@@ -12406,7 +12406,7 @@ Found 2026-12-09 by the transport redo:
 - DB2's far end compared passwords with `!=` (`db2/src/admission.rs:62`),
   in time that tells how much of a guess was right.
 
-## 473. A wait that never ended, or a lock that held up other calls — **Resolved**
+## 480. A wait that never ended, or a lock that held up other calls — **Resolved**
 
 *Resolved 2026-12-09* (the transport redo), under
 `module/core/capability/transport`: a wait on a link checks its deadline
@@ -12434,7 +12434,7 @@ Found 2026-12-09 by the transport redo:
   whose drop says goodbye on the wire, a SECS/GEM host's Separate.req,
   held up every other call on the pool.
 
-## 474. A far end listening on every address could not be stopped on Windows — **Resolved**
+## 481. A far end listening on every address could not be stopped on Windows — **Resolved**
 
 *Resolved 2026-12-09* (the transport redo): `transport::concurrent::Concurrent`
 records the loopback of its listener's family where the listener is on
@@ -12458,7 +12458,7 @@ for good. Its `Drop` joined the accepting thread after the wake
 (`.src/concurrent.rs`), so a wake that failed left the drop waiting until
 another client connected.
 
-## 475. Words from another technology, a wrong answer documented, a test that did not compile — **Resolved**
+## 482. Words from another technology, a wrong answer documented, a test that did not compile — **Resolved**
 
 *Resolved 2026-12-09* (the transport redo), under
 `module/core/capability/transport`: Azure Blob's loopback says *a blob*
