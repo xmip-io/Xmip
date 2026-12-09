@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The landing verified one tree and committed another (the estate code
@@ -28,7 +27,7 @@ BeforeAll {
     $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
 
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # git's settings for this run alone, given back after: a local path is a
     # submodule's URL here, which git refuses by default since 2.38.
@@ -59,10 +58,10 @@ BeforeAll {
     #>
     function Invoke-XmipFixtureGit {
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $At,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string[]] $Arguments
         )
 
@@ -85,13 +84,13 @@ BeforeAll {
     #>
     function New-XmipFixtureCommit {
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $At,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $File,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Text
         )
 
@@ -109,7 +108,7 @@ BeforeAll {
     #>
     function New-XmipLandingEstate {
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Name
         )
 
@@ -160,10 +159,10 @@ BeforeAll {
     #>
     function Get-XmipFixtureOrigin {
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Folder,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Repository
         )
 
@@ -179,7 +178,7 @@ BeforeAll {
     #>
     function New-XmipFixtureElsewhere {
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Folder
         )
 
@@ -217,7 +216,7 @@ Describe 'What is committed is what was verified' {
         [string] $estate = Join-Path -Path $folder -ChildPath 'estate'
         Set-Content -LiteralPath "$estate/module/a/src/lib.rs" -Value 'a two'
 
-        Publish-XmipChange -RepositoryRoot $estate -Message 'Two' 6>$null | Out-Null
+        $null = Publish-XmipChange -RepositoryRoot $estate -Message 'Two' 6>$null
 
         [string] $landed = Get-XmipFixtureOrigin -Folder $folder -Repository 'a'
         [string] $bareA = Join-Path -Path $folder -ChildPath 'remote/a.git'
@@ -325,7 +324,7 @@ Describe 'Only main is ever pushed' {
         New-XmipFixtureCommit -At $at -File 'src/ahead.rs' -Text 'ahead'
         [string] $head = (Invoke-XmipFixtureGit -At $at -Arguments @('rev-parse', 'HEAD'))[0]
 
-        Publish-XmipChange -RepositoryRoot $estate -Message 'Ahead' 6>$null | Out-Null
+        $null = Publish-XmipChange -RepositoryRoot $estate -Message 'Ahead' 6>$null
 
         Should -Invoke -ModuleName Xmip Test-XmipChangeTree -Times 1 -Exactly -ParameterFilter {
             $Ordered -contains 'module/a'
@@ -392,7 +391,7 @@ Describe 'A pin moves only forward, to a commit origin has' {
         #>
         function Initialize-XmipFixturePull {
             param(
-                [Parameter(Mandatory = $true)]
+                [Parameter(Mandatory)]
                 [string] $Folder
             )
 
@@ -533,7 +532,7 @@ Describe 'What it says it pinned is every gitlink it pinned' {
         #>
         function Add-XmipFixtureTestMount {
             param(
-                [Parameter(Mandatory = $true)]
+                [Parameter(Mandatory)]
                 [string] $Folder
             )
 

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
 .SYNOPSIS
     The containers a run of the System Tests runs in: one for each node and
@@ -89,11 +85,11 @@ function Start-XmipSystemTestContainer {
     [hashtable[]] $farEnds = @($listed | Where-Object { $_.kind -eq 'far end' })
     [hashtable[]] $nodes = @(@($listed | Where-Object { $_.kind -eq 'node' -and $_.storage }) +
         @($listed | Where-Object { $_.kind -eq 'node' -and -not $_.storage }))
-    [string] $state = Join-Path $Area "container/$Cluster"
+    [string] $state = Join-Path -Path $Area -ChildPath "container/$Cluster"
     [hashtable] $facts = @{
-        Authority = Join-Path $Area 'authority'
-        Identity  = Join-Path $state 'identity'
-        Operator  = Join-Path $state 'operator'
+        Authority = Join-Path -Path $Area -ChildPath 'authority'
+        Identity  = Join-Path -Path $state -ChildPath 'identity'
+        Operator  = Join-Path -Path $state -ChildPath 'operator'
         Operators = @("CN=$([Environment]::UserName)")
     }
     $null = Initialize-XmipSystemTestAuthority -Folder $facts.Authority -Confirm:$false
@@ -108,20 +104,20 @@ function Start-XmipSystemTestContainer {
     # One copy of the programs for every container, mounted read-only, so a
     # later build never changes what a running container runs; emptied
     # first, since a copy over an earlier run's hard link writes the build.
-    [string] $program = Join-Path $state 'program'
+    [string] $program = Join-Path -Path $state -ChildPath 'program'
     Remove-Item -LiteralPath $program -Recurse -Force -ErrorAction Ignore
     $null = New-Item -ItemType Directory -Path $program -Force
     foreach ($source in $built.Service, $built.FarEnd) {
-        [string] $placed = Join-Path $program (Split-Path -Path $source -Leaf)
+        [string] $placed = Join-Path -Path $program -ChildPath (Split-Path -Path $source -Leaf)
         Copy-XmipSystemTestImage -Source $source -Image $placed
     }
 
     # Each node's slice, as a deployment slices it: every Receive Location
     # listening on its node, every Send Port bound to the receiver of its
     # turn (deploy/dsc/msdsc/environment/EnvironmentSlice.ps1).
-    [string] $templates = Join-Path $layout.Root 'deploy/dsc/msdsc/environment'
-    . (Join-Path $templates 'Program.ps1')
-    . (Join-Path $templates 'EnvironmentSlice.ps1')
+    [string] $templates = Join-Path -Path $layout.Root -ChildPath 'deploy/dsc/msdsc/environment'
+    . (Join-Path -Path $templates -ChildPath 'Program.ps1')
+    . (Join-Path -Path $templates -ChildPath 'EnvironmentSlice.ps1')
     $environment = Get-TomlValue -Node $content -Name 'environment' -Default $null
     $sides = Get-TomlValue -Node $environment -Name 'far_ends' -Default $null
     [string[]] $receivers = @(Get-TomlValue -Node $sides -Name 'receivers' -Default @())
@@ -147,7 +143,7 @@ function Start-XmipSystemTestContainer {
             $facts.Identity) -Into 'tls' -Modules $built.Modules
         [hashtable] $sliced = $slicing + @{ node = $node.name; into = $config }
         Set-EnvironmentSlice -Instance $sliced -Confirm:$false
-        [string] $slice = Join-Path $config 'node.xmip'
+        [string] $slice = Join-Path -Path $config -ChildPath 'node.xmip'
         $made.Add(@{ name = $node.name; kind = 'node'; config = $config
                 ports = @(Get-XmipListeningPort -Program $Slicer -Configuration $slice)
                 command = @("/xmip/bin/$(Split-Path -Path $built.Service -Leaf)",
@@ -161,7 +157,7 @@ function Start-XmipSystemTestContainer {
     foreach ($one in $made) {
         $one['container'] = "xmip-system-test-$Cluster-$($one.kind)-$($one.name)"
     }
-    Write-XmipToml -Path (Join-Path $state 'containers.toml') -Value ([ordered] @{
+    Write-XmipToml -Path (Join-Path -Path $state -ChildPath 'containers.toml') -Value ([ordered] @{
             tool = $tool; network = $common.Network
             containers = @($made | ForEach-Object { $_.container }) })
     $null = Invoke-XmipContainerTool -Tool $tool -Argument @('network', 'create', $common.Network)
@@ -222,7 +218,7 @@ function Remove-XmipSystemTestContainer {
         [string] $Area
     )
 
-    [string] $path = Join-Path $Area "container/$Cluster/containers.toml"
+    [string] $path = Join-Path -Path $Area -ChildPath "container/$Cluster/containers.toml"
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
         return
     }

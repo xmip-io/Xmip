@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The module's one YAML reader and writer.
@@ -43,7 +40,7 @@ function Read-XmipYaml {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -61,10 +58,10 @@ function Write-XmipYaml {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $Value
     )
 

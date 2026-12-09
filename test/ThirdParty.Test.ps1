@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     A third-party backend the estate reads a format through is linked by the
@@ -24,7 +23,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # Each backend and the crates that may name it.
     [Collections.Specialized.OrderedDictionary] $script:Backend = [ordered] @{
@@ -71,10 +70,10 @@ BeforeAll {
         }
 
         [string[]] $manifests = @(
-            Join-Path $Root 'Cargo.toml'
+            Join-Path -Path $Root -ChildPath 'Cargo.toml'
             Get-XmipEstateRepository -Root $Root |
                 Where-Object { $_.Mounted } |
-                ForEach-Object { Join-Path (Join-Path $Root $_.Mount) 'Cargo.toml' }
+                ForEach-Object { Join-Path -Path $Root -ChildPath $_.Mount, 'Cargo.toml' }
         )
 
         foreach ($manifest in $manifests) {

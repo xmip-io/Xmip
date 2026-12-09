@@ -24,7 +24,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Invoke-EnvironmentGateway {
     <#
@@ -35,13 +35,13 @@ function Invoke-EnvironmentGateway {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Session,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('Get-WindowsGatewayFinding', 'Set-WindowsGateway')]
         [string] $Act
     )
@@ -67,7 +67,7 @@ function Get-EnvironmentGateway {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -99,9 +99,9 @@ function Set-EnvironmentGateway {
     Makes the machine the network's gateway where it is not yet; nothing
     where it does not answer, or already is.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -114,8 +114,12 @@ function Set-EnvironmentGateway {
         return
     }
     try {
-        Invoke-EnvironmentGateway -Session $session -Instance $Instance -Act 'Set-WindowsGateway' |
-            Out-Null
+        [hashtable] $setting = @{
+            Session  = $session
+            Instance = $Instance
+            Act      = 'Set-WindowsGateway'
+        }
+        $null = Invoke-EnvironmentGateway @setting
     }
     finally {
         Remove-PSSession -Session $session

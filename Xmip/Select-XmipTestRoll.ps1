@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
 .SYNOPSIS
     Which running tests a set of filters picks, and when to refuse instead.
@@ -36,7 +32,7 @@ function Get-XmipTestOfRoll {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSObject] $Roll
     )
 
@@ -65,7 +61,7 @@ function Format-XmipRollingNow {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Running
     )
@@ -132,15 +128,15 @@ function Select-XmipTestRoll {
     [CmdletBinding()]
     [OutputType([object[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Running,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyCollection()]
         [string[]] $Test = @(),
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowNull()]
         [AllowEmptyString()]
         [string] $Suite
@@ -153,7 +149,7 @@ function Select-XmipTestRoll {
         [object[]] $known = @(Get-XmipTestSuite)
         [string] $wrong = Get-XmipTestSuiteRefusal -Name $Suite -Known $known
         if ($wrong -ne '') {
-            Write-Error $wrong
+            Write-Error -Message $wrong
             return
         }
 
@@ -163,7 +159,7 @@ function Select-XmipTestRoll {
         $rolls = @($Running | Where-Object { "$($_.Suite)" -in $named })
 
         if ($rolls.Count -eq 0) {
-            Write-Error "REFUSED. No run of a suite matching $Suite is running. $there"
+            Write-Error -Message "REFUSED. No run of a suite matching $Suite is running. $there"
             return
         }
     }
@@ -202,14 +198,14 @@ function Select-XmipTestRoll {
     [string] $asked = $Test -join ', '
 
     if ($refused.Count -gt 0) {
-        Write-Error ("REFUSED. A run is stopped whole, and stopping these would stop " +
+        Write-Error -Message ("REFUSED. A run is stopped whole, and stopping these would stop " +
             "tests not named in -Test ${asked}: $($refused -join '; '). Name every " +
             'test it runs, or stop the whole run with -Suite or -Id. Nothing was stopped.')
         return
     }
 
     if ($picked.Count -eq 0) {
-        Write-Error "REFUSED. No roll runs a test matching $asked. $there"
+        Write-Error -Message "REFUSED. No roll runs a test matching $asked. $there"
         return
     }
 

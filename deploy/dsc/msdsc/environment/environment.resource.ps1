@@ -37,17 +37,17 @@
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('Machine', 'Slice', 'Name', 'Domain', 'Gateway', 'Started')]
     [string] $Kind,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('get', 'set', 'test')]
     [string] $Operation
 )
 
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 # Name runs on the DNS server, where Machine copied this folder alone, so it
 # reads its own part and nothing of deploy/dsc/machine; every other kind

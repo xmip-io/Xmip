@@ -5,7 +5,7 @@
 # loaded into the VM's two DVD drives, the VM started, and once the guest
 # answers from its disk both drives emptied, the medium deleted and the
 # machine recorded installed, so it is never installed again.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Test-HyperVGuestInstalled {
@@ -18,7 +18,7 @@ function Test-HyperVGuestInstalled {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -46,10 +46,10 @@ function Get-HyperVInstallationState {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -74,7 +74,7 @@ function Start-HyperVInstallation {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -107,7 +107,7 @@ function Complete-HyperVInstallation {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -125,7 +125,7 @@ function Complete-HyperVInstallation {
     [string] $answer = Get-HyperVMachineFile -Instance $Instance -Name 'answer.iso'
     Remove-Item -LiteralPath $answer -Force -ErrorAction Ignore
     [string] $installed = Get-HyperVMachineFile -Instance $Instance -Name 'installed'
-    New-Item -Path $installed -ItemType File -Force | Out-Null
+    $null = New-Item -Path $installed -ItemType File -Force
 }
 
 function Set-HyperVInstallation {
@@ -137,10 +137,10 @@ function Set-HyperVInstallation {
     its state says so: DSC reads what the resource writes as its answer, so
     nothing else is written.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 

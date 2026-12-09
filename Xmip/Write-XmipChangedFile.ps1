@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     One file written where its bytes differ, said so: what the estate makes
@@ -12,16 +9,16 @@
 
 function Write-XmipChangedFile {
     # One file written where its bytes differ, said so.
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [byte[]] $Content,
 
         # What the file is, as the line that says it was written names it.
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $What
     )
 
@@ -31,7 +28,7 @@ function Write-XmipChangedFile {
     }
 
     if ($PSCmdlet.ShouldProcess($Path, "Write the $($What.ToLowerInvariant())")) {
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path)
         [System.IO.File]::WriteAllBytes($Path, $Content)
         Write-XmipStep -Message "${What}: $Path"
     }

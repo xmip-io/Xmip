@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     ADR-0021 for .NET: every project the estate ships targets the framework
@@ -10,9 +9,10 @@
 
 Describe 'ADR-0021: the .NET surfaces are on the latest target' {
     BeforeAll {
-        . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+        . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-        $manifest = Get-XmipManifest -Path (Join-Path $script:Root 'architecture.toml')
+        $manifest =
+            Get-XmipManifest -Path (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
 
         $script:Policy = $manifest.project
 
@@ -49,7 +49,7 @@ Describe 'ADR-0021: the .NET surfaces are on the latest target' {
             [CmdletBinding()]
             [OutputType([string[]])]
             param(
-                [Parameter(Mandatory = $true)]
+                [Parameter(Mandatory)]
                 [System.IO.FileInfo] $File
             )
 
@@ -72,7 +72,8 @@ Describe 'ADR-0021: the .NET surfaces are on the latest target' {
             [System.IO.DirectoryInfo] $folder = $File.Directory
 
             while ($null -ne $folder) {
-                [string] $props = Join-Path $folder.FullName 'Directory.Build.props'
+                [string] $props =
+                    Join-Path -Path $folder.FullName -ChildPath 'Directory.Build.props'
 
                 if (Test-Path -LiteralPath $props) {
                     [string] $shared = Get-Content -LiteralPath $props -Raw
@@ -164,7 +165,7 @@ Describe 'ADR-0021: the .NET surfaces are on the latest target' {
 
         foreach ($sdk in $script:Sdks) {
             [string] $where = $sdk.Directory.FullName.Replace($script:Root, '').TrimStart('\', '/')
-            [string] $config = Join-Path $sdk.Directory.FullName 'nuget.config'
+            [string] $config = Join-Path -Path $sdk.Directory.FullName -ChildPath 'nuget.config'
 
             if (-not (Test-Path -LiteralPath $config)) {
                 $wrong += "$where has no nuget.config"

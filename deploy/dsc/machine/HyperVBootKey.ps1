@@ -5,7 +5,7 @@
 # role hands it to the host whole as win_powershell's script
 # (tasks/hyperv-machine.yml), so it runs under Windows PowerShell there and
 # asks for no PowerShell 7.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Send-HyperVBootKey {
@@ -27,7 +27,7 @@ function Send-HyperVBootKey {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -45,7 +45,7 @@ function Send-HyperVBootKey {
         Arguments = @{ keyCode = [uint32] 0x0D }
     }
     for ([int] $pressed = 0; $pressed -lt 40; $pressed++) {
-        Invoke-CimMethod @press | Out-Null
+        $null = Invoke-CimMethod @press
         Start-Sleep -Milliseconds 500
     }
 }

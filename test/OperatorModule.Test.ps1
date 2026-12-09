@@ -1,5 +1,3 @@
-#Requires -Version 7.7.0
-
 # The operator module is built once per change, not once per session
 # (Import-XmipOperatorModule): into .local-work/operator/<key>, the key naming
 # what it is built from. Until 2026-10-13 every session built it again, and the
@@ -13,7 +11,7 @@
 # refusing the start in the compiler's words (Initialize-XmipRuntimeLibrary).
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The layout the key reads, with one file in each place and the build
     # output a build leaves under bin/ and obj/.
@@ -21,7 +19,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Name
         )
 
@@ -40,8 +38,7 @@ BeforeAll {
 
         foreach ($relative in $file) {
             [string] $path = Join-Path -Path $tree -ChildPath $relative
-            New-Item -ItemType Directory -Path (Split-Path -Path $path -Parent) -Force |
-                Out-Null
+            $null = New-Item -ItemType Directory -Path (Split-Path -Path $path -Parent) -Force
             Set-Content -LiteralPath $path -Value $relative -NoNewline
         }
 
@@ -138,10 +135,11 @@ Describe 'Reusing a build of the operator module' {
             [string] $built = Join-Path -Path $Area -ChildPath 'reuse/0123456789ABCDEF'
             Test-XmipOperatorModuleBuild -Directory $built | Should -BeFalse
 
-            New-Item -ItemType Directory -Path $built -Force | Out-Null
+            $null = New-Item -ItemType Directory -Path $built -Force
             Test-XmipOperatorModuleBuild -Directory $built | Should -BeFalse
 
-            Set-Content -Value 'module' -LiteralPath (Join-Path $built 'Xmip.PowerShell.dll')
+            Set-Content -Value 'module' -LiteralPath (
+                Join-Path -Path $built -ChildPath 'Xmip.PowerShell.dll')
             Test-XmipOperatorModuleBuild -Directory $built | Should -BeTrue
         }
     }
@@ -154,16 +152,17 @@ Describe 'Reusing a build of the operator module' {
 
             foreach ($name in @('KEEP', 'FREE', 'HELD', 'KEEP.build-1234abcd')) {
                 [string] $directory = Join-Path -Path $operator -ChildPath $name
-                New-Item -ItemType Directory -Path $directory -Force | Out-Null
-                Set-Content -Value $name -LiteralPath (Join-Path $directory 'Xmip.PowerShell.dll')
+                $null = New-Item -ItemType Directory -Path $directory -Force
+                Set-Content -Value $name -LiteralPath (
+                    Join-Path -Path $directory -ChildPath 'Xmip.PowerShell.dll')
             }
 
             # A session that imported a build holds its binary module open.
-            [System.IO.FileStream] $held = [System.IO.File]::Open(
-                (Join-Path $operator 'HELD/Xmip.PowerShell.dll'), 'Open', 'Read', 'Read')
+            [string] $binary = Join-Path -Path $operator -ChildPath 'HELD/Xmip.PowerShell.dll'
+            [System.IO.FileStream] $held = [System.IO.File]::Open($binary, 'Open', 'Read', 'Read')
 
             try {
-                Remove-XmipOperatorModuleBuild -Keep (Join-Path $operator 'KEEP')
+                Remove-XmipOperatorModuleBuild -Keep (Join-Path -Path $operator -ChildPath 'KEEP')
             }
             finally {
                 $held.Dispose()
@@ -185,7 +184,7 @@ Describe 'The built operator module reads the snapshot under the estate root' {
 
             [string] $tree = Join-Path -Path $Area -ChildPath 'estate'
             [string] $build = Join-Path -Path $tree -ChildPath '.local-work/operator/KEY.build-1'
-            New-Item -ItemType Directory -Path $build -Force | Out-Null
+            $null = New-Item -ItemType Directory -Path $build -Force
             [string] $document = Join-Path -Path $build -ChildPath 'powershell.toml'
             [string] $shipped = Join-Path -Path $Estate -ChildPath (
                 'module/core/operation/powershell/src/Xmip.PowerShell/powershell.toml')
@@ -269,7 +268,8 @@ Describe 'The runtime library the operator module copies' {
                     $library = Get-XmipPackageProgram | Where-Object -Property Kind -EQ 'Library'
                     [string] $debug = Join-Path -Path $TargetDirectory -ChildPath 'debug'
                     $null = New-Item -ItemType Directory -Path $debug -Force
-                    Set-Content -LiteralPath (Join-Path $debug $library.File) -Value 'library'
+                    Set-Content -LiteralPath (
+                        Join-Path -Path $debug -ChildPath $library.File) -Value 'library'
                 }
 
                 $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'shared'
@@ -290,8 +290,9 @@ Describe 'The runtime library the operator module copies' {
         [string] $shared = Join-Path -Path $tree -ChildPath 'shared'
         [string] $workspace = Join-Path -Path $tree -ChildPath 'target'
         $said | Should -Be @(
-            (Join-Path $shared "debug/$file"), (Join-Path $shared "debug/$file"),
-            (Join-Path $workspace "debug/$file"))
+            (Join-Path -Path $shared -ChildPath "debug/$file"), (
+                Join-Path -Path $shared -ChildPath "debug/$file"),
+            (Join-Path -Path $workspace -ChildPath "debug/$file"))
         @($built.Target) | Should -Be @($shared, $workspace)
         @($built.Folder | Sort-Object -Unique) | Should -Be 'module/core/operation/operate'
         @($built.Argument | Sort-Object -Unique) | Should -Be 'build --lib'
@@ -312,7 +313,8 @@ Describe 'The runtime library the operator module copies' {
                     $library = Get-XmipPackageProgram | Where-Object -Property Kind -EQ 'Library'
                     [string] $debug = Join-Path -Path $TargetDirectory -ChildPath 'debug'
                     $null = New-Item -ItemType Directory -Path $debug -Force
-                    Set-Content -LiteralPath (Join-Path $debug $library.File) -Value 'library'
+                    Set-Content -LiteralPath (
+                        Join-Path -Path $debug -ChildPath $library.File) -Value 'library'
                 }
 
                 $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'shared'
@@ -389,7 +391,8 @@ Describe 'A clone''s first runtime library' {
                     $library = Get-XmipPackageProgram | Where-Object -Property Kind -EQ 'Library'
                     [string] $debug = Join-Path -Path $TargetDirectory -ChildPath 'debug'
                     $null = New-Item -ItemType Directory -Path $debug -Force
-                    Set-Content -LiteralPath (Join-Path $debug $library.File) -Value 'library'
+                    Set-Content -LiteralPath (
+                        Join-Path -Path $debug -ChildPath $library.File) -Value 'library'
                 }
                 Mock Get-XmipOperatingSystem { 'windows' }
                 Remove-Item -LiteralPath 'Env:XMIP_TOOL_SHARE' -ErrorAction Ignore

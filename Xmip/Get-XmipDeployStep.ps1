@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipDeployStep {
     <#
         .SYNOPSIS
@@ -50,12 +46,16 @@ function Get-XmipDeployStep {
             @{ name = $_['name']; address = $_['address'] }
         })
     $common['names'] = $Read.Names
-    @{ Name = 'network'; Document = Join-Path $Read.Template 'network.dsc.yaml'; Value = $common }
+    @{
+        Name     = 'network'
+        Document = Join-Path -Path $Read.Template -ChildPath 'network.dsc.yaml'
+        Value    = $common
+    }
     foreach ($value in @(Get-XmipDeployMachine -Read $Read -State $State)) {
-        [string] $document = Join-Path $Read.Template 'machine.dsc.yaml'
+        [string] $document = Join-Path -Path $Read.Template -ChildPath 'machine.dsc.yaml'
         @{ Name = $value['name']; Document = $document; Value = $value; Install = $true }
     }
-    [string] $environment = Join-Path $Estate 'deploy/dsc/msdsc/environment'
+    [string] $environment = Join-Path -Path $Estate -ChildPath 'deploy/dsc/msdsc/environment'
     [hashtable] $reach = @{
         linuxAccount = $Read.Common.linuxAccount
         secretPath = $Read.Common.secretPath
@@ -65,7 +65,7 @@ function Get-XmipDeployStep {
     # The domain's controller before the names, which go into the zone its
     # DNS server holds, and each member after; each restarts, so it is set
     # again until it answers as asked.
-    [string] $domain = Join-Path $environment 'domain.dsc.yaml'
+    [string] $domain = Join-Path -Path $environment -ChildPath 'domain.dsc.yaml'
     if ($null -ne $Read.Domain) {
         @{
             Name = "domain-$($Read.Domain.controller.name)"
@@ -80,7 +80,7 @@ function Get-XmipDeployStep {
     if ($null -ne $Read.Gateway) {
         @{
             Name = 'gateway'
-            Document = Join-Path $environment 'gateway.dsc.yaml'
+            Document = Join-Path -Path $environment -ChildPath 'gateway.dsc.yaml'
             Value = @{ common = $reach; machine = $Read.Gateway.machine
                 prefix = $Read.Common.network.prefix; domain = $Read.Common.domainName }
         }
@@ -88,7 +88,7 @@ function Get-XmipDeployStep {
     if ($null -ne $Read.NameServer -and $Read.Names.Count -gt 0) {
         @{
             Name = 'names'
-            Document = Join-Path $environment 'names.dsc.yaml'
+            Document = Join-Path -Path $environment -ChildPath 'names.dsc.yaml'
             Value = @{ common = $reach; server = $Read.NameServer
                 zone = $Read.Common.domainName; records = $Read.Names; tools = $Read.Tools }
         }
@@ -109,7 +109,7 @@ function Get-XmipDeployStep {
     foreach ($far in @($Read.FarEnds)) {
         @{
             Name = $far.name
-            Document = Join-Path $environment 'far-end.dsc.yaml'
+            Document = Join-Path -Path $environment -ChildPath 'far-end.dsc.yaml'
             Value = @{ common = $reached; programs = $Read.Programs; tools = $Read.Tools
                 name = $far.name; machine = $far.machine }
         }
@@ -132,7 +132,7 @@ function Get-XmipDeployStep {
     foreach ($node in $Read.Nodes) {
         @{
             Name = $node.node
-            Document = Join-Path $environment 'machine.dsc.yaml'
+            Document = Join-Path -Path $environment -ChildPath 'machine.dsc.yaml'
             Value = @{
                 common = $given
                 packages = $Read.Node.packages
@@ -145,7 +145,7 @@ function Get-XmipDeployStep {
     }
     @{
         Name = 'started'
-        Document = Join-Path $environment 'started.dsc.yaml'
+        Document = Join-Path -Path $environment -ChildPath 'started.dsc.yaml'
         Value = @{ common = $reach; nodes = $Read.Nodes }
     }
 }

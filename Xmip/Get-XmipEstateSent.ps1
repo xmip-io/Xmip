@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -70,7 +67,7 @@ function Get-XmipEstateSent {
     [string[]] $untracked = @($found.Keys | Where-Object { -not $held.Contains($_) })
 
     foreach ($path in @(Get-XmipUnignoredFile -Root $full -Path $untracked)) {
-        [void] $held.Add($path)
+        $null = $held.Add($path)
     }
 
     [string[]] $sorted = @($held)

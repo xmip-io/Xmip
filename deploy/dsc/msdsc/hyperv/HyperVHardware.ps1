@@ -11,7 +11,7 @@
 # never the uplink's, and a virtual TPM where its image asks for one). It
 # changes only while the VM is off; the disk is never replaced and an
 # adapter never removed.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Get-HyperVMachineSetting {
@@ -22,7 +22,7 @@ function Get-HyperVMachineSetting {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -50,10 +50,10 @@ function Get-HyperVHardwareFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -79,10 +79,10 @@ function Test-HyperVMachineDisk {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -101,10 +101,10 @@ function Get-HyperVDeviceFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -132,10 +132,10 @@ function Get-HyperVAdapterPlan {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -160,10 +160,10 @@ function Get-HyperVAdapterFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -195,7 +195,7 @@ function Get-HyperVFirmwareFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -227,10 +227,10 @@ function Set-HyperVHardware {
     more than one adapter of its own, which would give each the machine's
     MAC, or an Uplink it is not given: an adapter is never removed.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -285,10 +285,10 @@ function Set-HyperVDevice {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -326,7 +326,7 @@ function Set-HyperVFirmware {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 

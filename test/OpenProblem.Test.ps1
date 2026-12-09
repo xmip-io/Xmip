@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     doc/planning/open-problems.md says, directly under each unresolved
@@ -41,7 +40,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([pscustomobject[]])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Path
         )
 

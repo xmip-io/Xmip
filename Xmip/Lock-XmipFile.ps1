@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The estate's one exclusive lock on a file: what a deployment's run, a send

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipDeployStateFolder {
     <#
         .SYNOPSIS
@@ -23,9 +19,9 @@ function Get-XmipDeployStateFolder {
     )
 
     if ($IsWindows) {
-        return Join-Path $Run 'state'
+        return Join-Path -Path $Run -ChildPath 'state'
     }
-    return Join-Path (Get-XmipAccountFolder) "deploy/$Name"
+    return Join-Path -Path (Get-XmipAccountFolder) -ChildPath "deploy/$Name"
 }
 
 function Initialize-XmipDeployState {
@@ -91,7 +87,7 @@ function Initialize-XmipDeployState {
     )
 
     [string] $name = $Read.Name
-    [string] $made = Join-Path $Folder 'technology'
+    [string] $made = Join-Path -Path $Folder -ChildPath 'technology'
     if (Test-Path -LiteralPath $made -PathType Leaf) {
         [string] $by = (Get-Content -LiteralPath $made -Raw).Trim()
         if ($by -ne $Technology) {
@@ -103,11 +99,12 @@ function Initialize-XmipDeployState {
     elseif ($Record) {
         [IO.File]::WriteAllText($made, "$Technology`n", [Text.UTF8Encoding]::new($false))
     }
-    foreach ($each in (Join-Path $Folder 'ssh'), (Join-Path $Folder 'host')) {
-        New-Item -Path $each -ItemType Directory -Force -WhatIf:$false | Out-Null
+    foreach ($each in (
+        Join-Path -Path $Folder -ChildPath 'ssh'), (Join-Path -Path $Folder -ChildPath 'host')) {
+        $null = New-Item -Path $each -ItemType Directory -Force -WhatIf:$false
         Protect-XmipDeployPath -Path $each
     }
-    [string] $key = Join-Path $Folder 'ssh/id_ed25519'
+    [string] $key = Join-Path -Path $Folder -ChildPath 'ssh/id_ed25519'
     New-XmipDeployKey -Path $key -Comment "xmip-$name"
     [hashtable] $hostKey = @{}
     [string[]] $known = @()
@@ -116,13 +113,13 @@ function Initialize-XmipDeployState {
             continue
         }
         [string] $machineName = $machine['name']
-        [string] $path = Join-Path $Folder "host/$machineName"
+        [string] $path = Join-Path -Path $Folder -ChildPath "host/$machineName"
         New-XmipDeployKey -Path $path -Comment $machineName
         $hostKey[$machineName] = $path
         [string[]] $field = @((Get-Content -LiteralPath "$path.pub" -Raw).Trim() -split '\s+')
         $known += "$machineName,$($machine['address']) $($field[0]) $($field[1])"
     }
-    [string] $knownHosts = Join-Path $Folder 'known_hosts'
+    [string] $knownHosts = Join-Path -Path $Folder -ChildPath 'known_hosts'
     [IO.File]::WriteAllText($knownHosts, (($known + '') -join "`n"),
         [Text.UTF8Encoding]::new($false))
     if ($Read.Common.secretPath) {
@@ -201,9 +198,9 @@ function Lock-XmipDeployState {
         [string] $Folder
     )
 
-    New-Item -Path $Folder -ItemType Directory -Force -WhatIf:$false | Out-Null
+    $null = New-Item -Path $Folder -ItemType Directory -Force -WhatIf:$false
     Protect-XmipDeployPath -Path $Folder
-    [string] $path = Join-Path $Folder 'run.lock'
+    [string] $path = Join-Path -Path $Folder -ChildPath 'run.lock'
     [IO.FileStream] $held = Lock-XmipFile -Path $path
 
     if ($null -eq $held) {
@@ -271,7 +268,7 @@ function Protect-XmipDeployPath {
         [Security.AccessControl.AccessControlSections]::Access)
     $acl.SetAccessRuleProtection($true, $false)
     foreach ($rule in @($acl.GetAccessRules($true, $true, [Security.Principal.NTAccount]))) {
-        $acl.RemoveAccessRule($rule) | Out-Null
+        $null = $acl.RemoveAccessRule($rule)
     }
     [string] $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
     [Security.AccessControl.InheritanceFlags] $inherit = if ($isFolder) {

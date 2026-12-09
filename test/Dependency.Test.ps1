@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The manifest says what each repository depends on, and until 2026-09-22 it
@@ -23,7 +22,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
 
     $script:Mounted = @(Get-XmipEstateRepository -Root $script:Root | Where-Object Mounted)

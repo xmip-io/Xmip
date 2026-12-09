@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Running one of the test cmdlets on a test computer, in the copy of the
@@ -231,7 +228,7 @@ function Invoke-XmipTestComputerShell {
         $out.Add($line)
 
         if ($show -and -not $line.StartsWith($script:XmipTestComputerAnswer, 'Ordinal')) {
-            Write-Host "$($Computer.Name)| $line"
+            Write-Host -Object "$($Computer.Name)| $line"
         }
     }
 

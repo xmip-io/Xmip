@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A PNG's pixels read, and pixels written as a PNG: what Write-XmipBrand
@@ -45,7 +42,7 @@ function Get-XmipPngCrc {
     [CmdletBinding()]
     [OutputType([uint32])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [byte[]] $Content
     )
 
@@ -62,7 +59,7 @@ function ConvertTo-XmipBigEndian {
     [CmdletBinding()]
     [OutputType([byte[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [uint32] $Number
     )
 
@@ -75,10 +72,10 @@ function ConvertFrom-XmipBigEndian {
     [CmdletBinding()]
     [OutputType([int])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [byte[]] $Content,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $At
     )
 
@@ -92,7 +89,7 @@ function ConvertFrom-XmipPng {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [byte[]] $Content
     )
 
@@ -134,13 +131,13 @@ function ConvertFrom-XmipPngRow {
     [CmdletBinding()]
     [OutputType([byte[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [byte[]] $Raw,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Width,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Height
     )
 
@@ -181,13 +178,13 @@ function ConvertTo-XmipPng {
     [CmdletBinding()]
     [OutputType([byte[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Width,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Height,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [byte[]] $Pixel
     )
 
@@ -218,13 +215,13 @@ function ConvertTo-XmipPngRow {
     [CmdletBinding()]
     [OutputType([byte[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [byte[]] $Pixel,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Width,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Height
     )
 
@@ -240,13 +237,13 @@ function Write-XmipPngChunk {
     # One chunk: its length, its type, its data and their CRC.
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.IO.Stream] $Stream,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Type,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [byte[]] $Data
     )

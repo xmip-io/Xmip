@@ -10,7 +10,7 @@
 # (EnvironmentGateway.ps1), and Ansible's xmip_gateway role hands it whole
 # to win_powershell, so it runs under Windows PowerShell and needs no
 # PowerShell 7.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Get-WindowsGatewayAdapter {
@@ -27,7 +27,7 @@ function Get-WindowsGatewayAdapter {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Address
     )
 
@@ -63,10 +63,10 @@ function Test-WindowsGatewayPrefix {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Address,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Prefix
     )
 
@@ -99,7 +99,7 @@ function Get-WindowsGatewayRecord {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Prefix
     )
 
@@ -134,10 +134,10 @@ function Get-WindowsGatewayDns {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Adapter,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Address
     )
 
@@ -170,7 +170,7 @@ function Test-WindowsGatewayRule {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Adapter
     )
 
@@ -195,7 +195,7 @@ function Get-WindowsGatewayNatFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Adapter
     )
 
@@ -224,10 +224,10 @@ function Get-WindowsGatewayFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Address,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Prefix
     )
 
@@ -282,13 +282,13 @@ function Set-WindowsGatewayDns {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Adapter,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Address,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Prefix
     )
 
@@ -321,23 +321,23 @@ function Set-WindowsGatewayNat {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Adapter
     )
 
     if (-not (Get-WindowsFeature -Name Routing).Installed) {
-        Install-WindowsFeature -Name Routing -IncludeManagementTools | Out-Null
+        $null = Install-WindowsFeature -Name Routing -IncludeManagementTools
     }
     # The service is disabled until Routing and Remote Access is configured.
     if ("$((Get-Service -Name RemoteAccess).StartType)" -ne 'Automatic') {
-        Install-RemoteAccess -VpnType RoutingOnly -Confirm:$false | Out-Null
+        $null = Install-RemoteAccess -VpnType RoutingOnly -Confirm:$false
     }
     if ("$((Get-Service -Name RemoteAccess).Status)" -ne 'Running') {
         Start-Service -Name RemoteAccess
     }
     [string] $dump = @(& netsh routing ip nat dump) -join "`n"
     if ($dump -notmatch '(?im)^\s*add interface') {
-        & netsh routing ip nat install | Out-Null
+        $null = & netsh routing ip nat install
     }
     foreach ($side in @($Adapter.Sides | Where-Object { $dump -notmatch $_.Line })) {
         [string] $act = if ($dump -match $side.Held) { 'set' } else { 'add' }
@@ -356,13 +356,13 @@ function Set-WindowsGateway {
     reads it; a machine without its two adapters is refused, since an
     adapter is the hypervisor's to give.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Address,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Prefix
     )
 
@@ -378,8 +378,7 @@ function Set-WindowsGateway {
     [object] $configuration = Get-CimInstance -ClassName Win32_NetworkAdapterConfiguration -Filter (
         "InterfaceIndex = $index")
     [hashtable] $off = @{ TcpipNetbiosOptions = [uint32] 2 }
-    Invoke-CimMethod -InputObject $configuration -MethodName SetTcpipNetbios -Arguments $off |
-        Out-Null
+    $null = Invoke-CimMethod -InputObject $configuration -MethodName SetTcpipNetbios -Arguments $off
     if ($null -ne (Get-NetConnectionProfile -InterfaceIndex $index -ErrorAction SilentlyContinue)) {
         Set-NetConnectionProfile -InterfaceIndex $index -NetworkCategory Public
     }
@@ -393,7 +392,7 @@ function Set-WindowsGateway {
             Direction = 'Inbound'; Action = 'Block'; Profile = 'Any'
             InterfaceAlias = $adapter.Uplink.Name; Enabled = 'True'
         }
-        New-NetFirewallRule @rule | Out-Null
+        $null = New-NetFirewallRule @rule
     }
     Set-WindowsGatewayDns -Adapter $adapter -Address $Address -Prefix $Prefix
     Set-WindowsGatewayNat -Adapter $adapter

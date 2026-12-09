@@ -25,7 +25,7 @@ function Get-EnvironmentSignedText {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Slice
     )
@@ -50,7 +50,7 @@ function Get-EnvironmentSliced {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -86,7 +86,7 @@ function Get-EnvironmentSliceFile {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -106,7 +106,7 @@ function Get-EnvironmentSlice {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -121,7 +121,8 @@ function Get-EnvironmentSlice {
 
     if ($placed) {
         [string] $have = Get-EnvironmentSignedText -Slice ([IO.File]::ReadAllText($slice))
-        [string] $fresh = Get-EnvironmentSignedText -Slice (Get-EnvironmentSliced -Instance $Instance)
+        [string] $fresh =
+            Get-EnvironmentSignedText -Slice (Get-EnvironmentSliced -Instance $Instance)
         [bool] $same = [IO.File]::ReadAllText($certificate) -ceq [IO.File]::ReadAllText($anchor)
         $state._exist = $same -and ($have -ceq $fresh)
     }
@@ -135,9 +136,9 @@ function Set-EnvironmentSlice {
     Write the node's signed slice and its authority's certificate into the
     instance's folder, for Xmip.Environment/Machine to ship.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -162,7 +163,7 @@ function Set-EnvironmentSlice {
     if ($kept) {
         return
     }
-    New-Item -ItemType Directory -Force -Path (Split-Path -Path $certificate) | Out-Null
+    $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $certificate)
     [IO.File]::WriteAllText($certificate, [IO.File]::ReadAllText($anchor))
     [IO.File]::WriteAllText($slice, $sliced)
 }

@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The estate page is what the owner reads the estate on, and it was a hand-
@@ -10,7 +9,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
 
     <#
@@ -37,8 +36,8 @@ BeforeAll {
     function New-FixtureFile {
         param([string] $Path, [string] $Text)
 
-        [string] $full = Join-Path $script:Fixture $Path
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null
+        [string] $full = Join-Path -Path $script:Fixture -ChildPath $Path
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full)
         Set-Content -LiteralPath $full -Value $Text -Encoding utf8
     }
 }
@@ -108,7 +107,8 @@ six = { workspace = true }
         [hashtable] $script:Owner = @{}
 
         foreach ($mount in $mounts.Keys) {
-            [string] $full = [IO.Path]::GetFullPath((Join-Path $script:Fixture $mount))
+            [string] $full =
+                [IO.Path]::GetFullPath((Join-Path -Path $script:Fixture -ChildPath $mount))
             $script:Owner[$full.TrimEnd([char] 92, [char] 47)] = $mounts[$mount]
         }
     }
@@ -140,14 +140,14 @@ six = { workspace = true }
 
 Describe 'The page is generated, and the template can receive it' {
     It 'has exactly one place for the data, so a page cannot be published empty' {
-        [string] $page = Join-Path $script:Root 'Xmip/estate-page.html'
+        [string] $page = Join-Path -Path $script:Root -ChildPath 'Xmip/estate-page.html'
         [string] $template = Get-Content -Raw -LiteralPath $page
 
         ([regex]::Matches($template, [regex]::Escape('/*ESTATE*/null'))).Count | Should -Be 1
     }
 
     It 'says it is generated and names the command that generates it' {
-        [string] $page = Join-Path $script:Root 'Xmip/estate-page.html'
+        [string] $page = Join-Path -Path $script:Root -ChildPath 'Xmip/estate-page.html'
         [string] $template = Get-Content -Raw -LiteralPath $page
 
         $template | Should -Match 'New-XmipEstateMap -Format Html'

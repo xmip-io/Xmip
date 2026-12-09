@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Initialize-XmipSystemTestAuthority {
     <#
         .SYNOPSIS
@@ -64,7 +60,6 @@ function Initialize-XmipSystemTestAuthority {
         [string] $HostName = '127.0.0.1'
     )
 
-    $ErrorActionPreference = 'Stop'
     [string] $full = [System.IO.Path]::GetFullPath($Folder)
 
     if ((Split-Path -Path $full -Leaf) -cne 'authority') {

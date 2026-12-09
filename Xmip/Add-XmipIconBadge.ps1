@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The mark with a purpose's badge: what each process Xmip starts shows
@@ -46,11 +43,11 @@ function ConvertTo-XmipBadgePart {
     [CmdletBinding()]
     [OutputType([double[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object[]] $Shape,
 
         # The thinnest a line is drawn, in the disc's radii.
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [double] $Thinnest
     )
 
@@ -81,12 +78,12 @@ function ConvertTo-XmipBadgeSegment {
     [CmdletBinding()]
     [OutputType([double[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object[]] $Point,
 
         [switch] $Closed,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [double] $Half
     )
 
@@ -108,16 +105,16 @@ function Get-XmipBadgeDistance {
     [CmdletBinding()]
     [OutputType([double[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [double[][]] $Part,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [double[]] $U,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [double[]] $V,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Count
     )
 
@@ -172,10 +169,10 @@ function Add-XmipIconBadge {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Image,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object[]] $Shape
     )
 

@@ -8,7 +8,7 @@
 # so such a file is refused wherever it is read, and a Windows one cannot be
 # read off Windows. One home for both technologies: Microsoft DSC's resources
 # and Ansible's role, through machine.ps1, dot-source it.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 # What every password the Data Protection API encrypted begins with: its blob's
@@ -25,7 +25,7 @@ function Read-MachineSecret {
     [CmdletBinding()]
     [OutputType([pscredential])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 

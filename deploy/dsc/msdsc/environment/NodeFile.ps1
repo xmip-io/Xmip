@@ -10,7 +10,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Get-NodeFileState {
     <#
@@ -21,7 +21,7 @@ function Get-NodeFileState {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -58,7 +58,7 @@ function Test-NodeFilePrivate {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -78,9 +78,9 @@ function Set-NodeFile {
     administrators, and xmip-service --install --account adds the node's
     account to that folder, so a file copied in later inherits the same.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -90,13 +90,13 @@ function Set-NodeFile {
 
     [string] $folder = Split-Path -Path $Instance.path
     [bool] $private = $Instance.Contains('private') -and [bool] $Instance.private
-    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $null = New-Item -ItemType Directory -Force -Path $folder
 
     if ($private -and $IsWindows -and -not (Get-Acl -LiteralPath $folder).AreAccessRulesProtected) {
-        Invoke-DscProgram -Program 'icacls.exe' -Argument @(
+        $null = Invoke-DscProgram -Program 'icacls.exe' -Argument @(
             $folder, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F',
             '*S-1-5-32-544:(OI)(CI)F'
-        ) | Out-Null
+        )
     }
 
     Copy-Item -LiteralPath $Instance.source -Destination $Instance.path -Force
@@ -109,16 +109,15 @@ function Set-NodeFile {
     # the node's: a file is made 0644, or 0600 where it is private.
     if (-not $private) {
         if ($Instance.Contains('private')) {
-            Invoke-DscProgram -Program 'chmod' -Argument @('0644', $Instance.path) | Out-Null
+            $null = Invoke-DscProgram -Program 'chmod' -Argument @('0644', $Instance.path)
         }
         return
     }
 
-    Invoke-DscProgram -Program 'chmod' -Argument @('0600', $Instance.path) | Out-Null
+    $null = Invoke-DscProgram -Program 'chmod' -Argument @('0600', $Instance.path)
 
     if ($Instance.Contains('owner') -and $Instance.owner) {
-        Invoke-DscProgram -Program 'chown' -Argument @($Instance.owner, $Instance.path) |
-            Out-Null
+        $null = Invoke-DscProgram -Program 'chown' -Argument @($Instance.owner, $Instance.path)
     }
 }
 
@@ -132,7 +131,7 @@ function Request-NodeFileRestart {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 

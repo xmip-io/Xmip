@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # The site a deployed node's package is built as (deploy/package/README.md).
 [string] $script:XmipDeploySite = 'personal-computer'
 
@@ -72,11 +68,11 @@ function Get-XmipAccountFolder {
     param()
 
     if ($IsWindows) {
-        return Join-Path $env:LOCALAPPDATA 'Xmip'
+        return Join-Path -Path $env:LOCALAPPDATA -ChildPath 'Xmip'
     }
     [string] $base = if ($env:XDG_STATE_HOME) { $env:XDG_STATE_HOME }
-    else { Join-Path $HOME '.local/state' }
-    return Join-Path $base 'xmip'
+    else { Join-Path -Path $HOME -ChildPath '.local/state' }
+    return Join-Path -Path $base -ChildPath 'xmip'
 }
 
 function Get-XmipDeployHost {
@@ -182,10 +178,10 @@ function Get-XmipDeployHost {
     [hashtable] $facts = @{
         Hashes = if ($Kept.Contains('Hashes')) { $Kept['Hashes'] } else { @{} }
         LinuxAccount = $script:XmipDeployLinuxAccount
-        Authority = Join-Path $State 'authority'
-        Identity = Join-Path $State 'identity'
-        Operator = Join-Path $State 'operator'
-        Secret = Join-Path $State 'secret.xml'
+        Authority = Join-Path -Path $State -ChildPath 'authority'
+        Identity = Join-Path -Path $State -ChildPath 'identity'
+        Operator = Join-Path -Path $State -ChildPath 'operator'
+        Secret = Join-Path -Path $State -ChildPath 'secret.xml'
         WindowsHost = [string] (& $fact 'WindowsHost')
         Given = @{}
     }
@@ -200,7 +196,7 @@ function Get-XmipDeployHost {
     if (-not $disks) {
         $disks = Get-XmipDeployDiskRoot -Hypervisor $Hypervisor
     }
-    $facts.Root = Join-Path $disks "Xmip-$Cluster"
+    $facts.Root = Join-Path -Path $disks -ChildPath "Xmip-$Cluster"
     $facts.Uplink = ''
     if (Get-TomlValue -Node $environment -Name 'gateway' -Default '') {
         $facts.Uplink = Get-XmipDeployUplink -Given ([string] (& $fact 'Uplink')) -Hypervisor (
@@ -214,7 +210,7 @@ function Get-XmipDeployHost {
     $facts.Operators = @("CN=$([Environment]::UserName)") + $more
     [string] $images = [string] (& $fact 'ImageFolder')
     if (-not $images) {
-        $images = Join-Path (Get-XmipAccountFolder) 'images'
+        $images = Join-Path -Path (Get-XmipAccountFolder) -ChildPath 'images'
     }
     $facts.ImageFolder = $images
     foreach ($key in 'ImageFolder', 'DiskFolder', 'Uplink', 'WindowsHost', 'Operator') {
@@ -245,7 +241,7 @@ function Read-XmipDeployHost {
         [string] $Folder
     )
 
-    [string] $path = Join-Path $Folder 'host.toml'
+    [string] $path = Join-Path -Path $Folder -ChildPath 'host.toml'
     [hashtable] $kept = @{ Hashes = @{} }
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
         return $kept
@@ -285,5 +281,5 @@ function Write-XmipDeployHost {
         $kept[$key] = $Facts.Given[$key]
     }
     $kept['Hashes'] = $Facts.Hashes
-    Write-XmipToml -Path (Join-Path $Folder 'host.toml') -Value $kept
+    Write-XmipToml -Path (Join-Path -Path $Folder -ChildPath 'host.toml') -Value $kept
 }

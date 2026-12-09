@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 function Test-XmipChangeTree {
@@ -116,8 +113,9 @@ function Test-XmipChangeTree {
             [bool] $projects = @(Find-XmipModuleProject -Path $path).Count -gt 0
             [bool] $consuming = $Consumer -contains $module
             [bool] $other = $projects -or
-                (Test-Path -LiteralPath (Join-Path $path 'extension/package.json')) -or
-                (Test-Path -LiteralPath (Join-Path $path $script:XmipEventBinding))
+                (Test-Path -LiteralPath (
+                    Join-Path -Path $path -ChildPath 'extension/package.json')) -or
+                (Test-Path -LiteralPath (Join-Path -Path $path -ChildPath $script:XmipEventBinding))
 
             # Cannot be verified here and did not fail are different answers:
             # skipped, or landed unverified under -All.
@@ -129,7 +127,7 @@ function Test-XmipChangeTree {
             }
 
             if ($why) {
-                Write-Host "SKIPPED. $why" -ForegroundColor DarkGray
+                Write-Host -Object "SKIPPED. $why" -ForegroundColor DarkGray
 
                 if ($All) {
                     $verified.Add($module)
@@ -170,7 +168,7 @@ function Test-XmipChangeTree {
 
             if ($env:XMIP_RUNTIME_LIBRARY) {
                 [string] $file = Split-Path -Leaf $env:XMIP_RUNTIME_LIBRARY
-                $reading.XMIP_RUNTIME_LIBRARY = Join-Path $copy "debug/$file"
+                $reading.XMIP_RUNTIME_LIBRARY = Join-Path -Path $copy -ChildPath "debug/$file"
             }
 
             [List[hashtable]] $parts = [List[hashtable]]::new()
@@ -231,7 +229,7 @@ function Test-XmipChangeTree {
             [string] $named = @($parts | ForEach-Object { $_.Name }) -join ', '
             [string] $then = if ($Alone) { '' } else { ', then the timing programs alone' }
             [string] $plan = "$named side by side$then; $left"
-            Write-Host $plan -ForegroundColor Cyan
+            Write-Host -Object $plan -ForegroundColor Cyan
 
             [object[]] $verdicts = @(
                 Invoke-XmipLandingPart -RepositoryRoot $RepositoryRoot -Part $parts -Whole:$Alone
@@ -288,7 +286,7 @@ function Test-XmipChangeTree {
             }
 
             [string] $counted = "FAILED. $failed and $($failure.Count) failure(s) in all."
-            Write-Host $counted -ForegroundColor Red
+            Write-Host -Object $counted -ForegroundColor Red
             [string[]] $failing = @($failure | ForEach-Object { $_.Module })
 
             return [pscustomobject]@{
@@ -298,9 +296,10 @@ function Test-XmipChangeTree {
         }
 
         if ($failed) {
-            Write-Host ''
-            Write-Host "FAILED. Stopping at $failed. Nothing landed this run." -ForegroundColor Red
-            Write-Host 'Fix it and run again.'
+            Write-Host -Object ''
+            Write-Host -ForegroundColor Red -Object (
+                "FAILED. Stopping at $failed. Nothing landed this run.")
+            Write-Host -Object 'Fix it and run again.'
             [string] $stopped =
                 "The landing stopped at $failed, which did not verify; nothing landed."
             [hashtable] $stoppedAt = @{
@@ -311,7 +310,7 @@ function Test-XmipChangeTree {
                 Property = @{ Module = $failed; Subject = $Message }
             }
             Write-XmipAudit @stoppedAt
-            Write-Error $stopped -ErrorAction Continue
+            Write-Error -Message $stopped -ErrorAction Continue
 
             return [pscustomobject]@{
                 Verified = @(); Skipped = $skipped.ToArray(); Failed = $failed; Failure = $failure

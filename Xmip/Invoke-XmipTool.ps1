@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Every cargo and dotnet the module runs, and the one place what they share
@@ -132,7 +129,7 @@ function Invoke-XmipTool {
             $said.Add($line)
 
             if ($Output -eq 'Show') {
-                Write-Host "$Prefix$line"
+                Write-Host -Object "$Prefix$line"
             }
 
             if ($Tool -eq 'cargo' -and -not $hung -and $line -match $script:XmipHungTest) {
@@ -158,7 +155,7 @@ function Invoke-XmipTool {
 
     if ($hung) {
         [string] $stopped = "   FAILED. $hung ran a minute and was stopped, with the run."
-        Write-Host $stopped -ForegroundColor Red
+        Write-Host -Object $stopped -ForegroundColor Red
         $passed = $false
     }
 

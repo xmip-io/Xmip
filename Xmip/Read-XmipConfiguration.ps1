@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The configuration Xmip runs — a cluster's cluster.xmip, a node's own
@@ -35,7 +32,7 @@ function Read-XmipConfiguration {
     [CmdletBinding()]
     [OutputType([System.Collections.IDictionary])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -71,7 +68,7 @@ function Get-XmipClusterName {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -112,13 +109,13 @@ function Write-XmipConfiguration {
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $Value,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string[]] $Comment = @()
     )
 

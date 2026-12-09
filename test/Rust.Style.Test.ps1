@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     doc/governance/rust-style.md states the rules. This file is what makes them
@@ -19,11 +18,11 @@
 
 # At file scope, not in BeforeAll: Pester discovers test names before BeforeAll
 # runs, and a name interpolating a variable set there reads as 'over  lines'.
-. (Join-Path $PSScriptRoot 'Initialize-XmipStyleLimit.ps1')
+. (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipStyleLimit.ps1')
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    . (Join-Path $PSScriptRoot 'Initialize-XmipStyleLimit.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipStyleLimit.ps1')
 
     # The counter used to live here, where nothing else could reach it, and
     # the estate map needed the same number. Two counters disagree within a
@@ -105,8 +104,8 @@ Describe 'Rust style, section 5: a file is named for what it defines' {
             Where-Object Count -gt 1
 
         foreach ($group in $repeated) {
-            Write-Host ("  {0}" -f $group.Name)
-            $group.Group | ForEach-Object { Write-Host "      $($_.Path)" }
+            Write-Host -Object ("  {0}" -f $group.Name)
+            $group.Group | ForEach-Object { Write-Host -Object "      $($_.Path)" }
         }
 
         $script:Named.Count | Should -BeGreaterThan 0 -Because 'the estate has Rust in it'
@@ -121,7 +120,8 @@ Describe 'Rust style, section 2: tests are measured separately' {
             Sort-Object Code -Descending |
             Select-Object -First 10 |
             ForEach-Object {
-                Write-Host ("  {0,-52} {1,5} code {2,5} tests" -f $_.Path, $_.Code, $_.Tests)
+                Write-Host -Object (
+                    ("  {0,-52} {1,5} code {2,5} tests" -f $_.Path, $_.Code, $_.Tests))
             }
 
         $script:Files.Count | Should -BeGreaterThan 0 -Because 'the estate has Rust in it'
@@ -181,7 +181,7 @@ Describe 'Rust style, section 5f: a test''s temporary folder is file::temporary:
     It 'calls temp_dir() nowhere but where it is allowed' {
         [object[]] $calls = @(
             foreach ($file in $script:Files) {
-                [string] $full = Join-Path $script:Root $file.Path
+                [string] $full = Join-Path -Path $script:Root -ChildPath $file.Path
                 [string[]] $line = @(Get-Content -LiteralPath $full)
 
                 for ([int] $index = 0; $index -lt $line.Count; $index++) {
@@ -224,7 +224,8 @@ Describe 'Rust style, section 5f: a test''s temporary folder is file::temporary:
 
 Describe 'The style document describes what is enforced' {
     BeforeAll {
-        $script:Document = Get-Content (Join-Path $script:Root 'doc/governance/rust-style.md') -Raw
+        $script:Document = Get-Content (
+            Join-Path -Path $script:Root -ChildPath 'doc/governance/rust-style.md') -Raw
     }
 
     It 'names this file as the thing that enforces it' {
@@ -238,7 +239,8 @@ Describe 'The style document describes what is enforced' {
 
 Describe 'ADR-0021: one edition, and the manifest knows which' {
     BeforeAll {
-        $manifest = Get-XmipManifest -Path (Join-Path $script:Root 'architecture.toml')
+        $manifest =
+            Get-XmipManifest -Path (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
 
         [string] $script:Declared = $manifest.crate.edition
 
@@ -311,7 +313,8 @@ Describe 'ADR-0021: one edition, and the manifest knows which' {
         }
 
         $stray.Count | Should -Be 0 -Because ($stray -join "`n")
-        Get-Content -LiteralPath (Join-Path $script:Root '.cargo/config.toml') -Raw |
+        Get-Content -LiteralPath (
+            Join-Path -Path $script:Root -ChildPath '.cargo/config.toml') -Raw |
             Should -Not -Match '(?m)^\[profile'
     }
 
@@ -320,7 +323,8 @@ Describe 'ADR-0021: one edition, and the manifest knows which' {
         # the owner's rule of 2026-11-01: the millisecond rule is measured on
         # the optimized build, `measured`; every other build compiles the
         # estate's own crates at 1 and every third party at 3.
-        [string] $root = Get-Content -LiteralPath (Join-Path $script:Root 'Cargo.toml') -Raw
+        [string] $root =
+            Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath 'Cargo.toml') -Raw
 
         $root | Should -Match (
             '(?m)^\[profile\.dev\]\s*\r?\nopt-level = 1\s*\r?\ndebug = "line-tables-only"')
@@ -330,7 +334,7 @@ Describe 'ADR-0021: one edition, and the manifest knows which' {
         $root | Should -Match '(?ms)^\[profile\.measured\][^\[]*^debug-assertions = true'
 
         [string] $runner = Get-Content -LiteralPath (
-            Join-Path $script:Root 'Xmip/Test-XmipMeasuredProgram.ps1') -Raw
+            Join-Path -Path $script:Root -ChildPath 'Xmip/Test-XmipMeasuredProgram.ps1') -Raw
         $runner | Should -Match "\`$script:XmipMeasuredProfile = 'measured'"
     }
 }
@@ -357,7 +361,8 @@ Describe 'ADR-0016: a crate takes what every crate shares from the root' {
         }
 
         [hashtable] $shared = @{
-            Path = Join-Path $script:Root 'Cargo.toml'; Table = '^workspace\.(package|lints)'
+            Path  = Join-Path -Path $script:Root -ChildPath 'Cargo.toml'
+            Table = '^workspace\.(package|lints)'
             Drop = 'workspace.'
         }
         [string[]] $script:Shared = @(Get-XmipTestTableLine @shared)
@@ -373,7 +378,7 @@ Describe 'ADR-0016: a crate takes what every crate shares from the root' {
         [string] $lints = ($script:Shared -like 'lints*' | Sort-Object) -join "`n"
         [string[]] $copied = @(
             foreach ($folder in $script:Member) {
-                [string] $path = Join-Path (Join-Path $script:Root $folder) 'Cargo.toml'
+                [string] $path = Join-Path -Path $script:Root -ChildPath $folder, 'Cargo.toml'
                 [string[]] $own = @(Get-XmipTestTableLine -Path $path -Table '^(package|lints)')
 
                 [string[]] $same = @(

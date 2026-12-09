@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipTestStatus {
     <#
         .SYNOPSIS
@@ -93,7 +89,6 @@ function Get-XmipTestStatus {
         [string] $ComputerName
     )
 
-    $ErrorActionPreference = 'Stop'
 
     # There, that computer's own Get-XmipTestStatus answers.
     if ($PSBoundParameters.ContainsKey('ComputerName')) {

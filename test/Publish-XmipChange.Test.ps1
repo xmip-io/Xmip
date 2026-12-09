@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The file that lands the estate had no tests, and it is the one that keeps
@@ -27,8 +26,8 @@ BeforeAll {
     $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
 
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:ModuleRoot = Join-Path $script:Root 'Xmip'
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    $script:ModuleRoot = Join-Path -Path $script:Root -ChildPath 'Xmip'
 
     <#
         .SYNOPSIS
@@ -40,7 +39,7 @@ BeforeAll {
                     ForEach-Object { Get-Content -Raw -LiteralPath $_.FullName }) -join "`n")
     }
 
-    $script:ManifestPath = Join-Path $script:ModuleRoot 'Xmip.psd1'
+    $script:ManifestPath = Join-Path -Path $script:ModuleRoot -ChildPath 'Xmip.psd1'
     $script:Manifest = Import-PowerShellDataFile -Path $script:ManifestPath
     $script:Module = Get-Module -Name Xmip
 }
@@ -124,7 +123,8 @@ Describe 'Test-XmipBuildOutput' {
         [string] $built = Join-Path -Path $TestDrive -ChildPath 'built'
         [string] $tagged = Join-Path -Path $built -ChildPath 'sdk/target'
         $null = New-Item -ItemType Directory -Path $tagged -Force
-        Set-Content -LiteralPath (Join-Path $tagged 'CACHEDIR.TAG') -Value 'Signature: cargo'
+        Set-Content -LiteralPath (
+            Join-Path -Path $tagged -ChildPath 'CACHEDIR.TAG') -Value 'Signature: cargo'
 
         InModuleScope Xmip -Parameters @{ At = $built } {
             param([string] $At)
@@ -189,8 +189,10 @@ Describe 'Test-XmipBuildOutput' {
         [string] $root = Join-Path -Path $TestDrive -ChildPath 'workspace'
         [string] $module = Join-Path -Path $root -ChildPath 'module/one'
         $null = New-Item -ItemType Directory -Path $module -Force
-        Set-Content -LiteralPath (Join-Path $root 'Cargo.toml') -Value '[workspace]', 'members = []'
-        Set-Content -LiteralPath (Join-Path $module 'Cargo.toml') -Value '[package]', 'name = "one"'
+        Set-Content -LiteralPath (
+            Join-Path -Path $root -ChildPath 'Cargo.toml') -Value '[workspace]', 'members = []'
+        Set-Content -LiteralPath (
+            Join-Path -Path $module -ChildPath 'Cargo.toml') -Value '[package]', 'name = "one"'
 
         InModuleScope Xmip -Parameters @{ Root = $root; Module = $module } {
             param([string] $Root, [string] $Module)
@@ -221,7 +223,7 @@ Describe 'A landing commits no build output, and refuses before anything lands' 
         #>
         function New-XmipLandingFixture {
             param(
-                [Parameter(Mandatory = $true)]
+                [Parameter(Mandatory)]
                 [string] $Name,
 
                 [Parameter()]
@@ -352,7 +354,7 @@ Describe 'Resolve-XmipCommitSubject' {
         #>
         function Get-XmipTestSubject {
             param(
-                [Parameter(Mandatory = $true)]
+                [Parameter(Mandatory)]
                 [string[]] $Path,
 
                 [Parameter()]
@@ -440,9 +442,9 @@ Describe 'A module''s timing program runs last, alone' {
     # inside a module's parallel suite (2026-11-01).
     BeforeAll {
         $script:Fixture = Join-Path -Path $TestDrive -ChildPath 'measured'
-        New-Item -Path $script:Fixture -ItemType Directory -Force | Out-Null
+        $null = New-Item -Path $script:Fixture -ItemType Directory -Force
 
-        $script:Declared = Join-Path $script:Fixture 'declared.toml'
+        $script:Declared = Join-Path -Path $script:Fixture -ChildPath 'declared.toml'
         Set-Content -LiteralPath $script:Declared -Value @'
 [package]
 name = "xmip-core-example"
@@ -460,7 +462,7 @@ required-features = ["test-support"]
 
 [dev-dependencies]
 '@
-        $script:Tested = Join-Path $script:Fixture 'tested.toml'
+        $script:Tested = Join-Path -Path $script:Fixture -ChildPath 'tested.toml'
         Set-Content -LiteralPath $script:Tested -Value @'
 [package]
 name = "xmip-core-example"
@@ -475,7 +477,7 @@ path = "tests/measured/main.rs"
         InModuleScope Xmip -Parameters @{ Declared = $script:Declared; Fixture = $script:Fixture } {
             Get-XmipMeasuredDeclaration -ManifestPath $Declared | Should -Match 'test = false'
 
-            $bare = Join-Path $Fixture 'bare.toml'
+            $bare = Join-Path -Path $Fixture -ChildPath 'bare.toml'
             Set-Content -LiteralPath $bare -Value "[package]`nname = `"x`"`n"
             Get-XmipMeasuredDeclaration -ManifestPath $bare | Should -BeNullOrEmpty
         }
@@ -506,9 +508,9 @@ path = "tests/measured/main.rs"
 
     It 'is run by the landing after every part has passed, and linted in the workspace' {
         [string] $tree = Get-Content -Raw -LiteralPath (
-            Join-Path $script:ModuleRoot 'Test-XmipChangeTree.ps1')
+            Join-Path -Path $script:ModuleRoot -ChildPath 'Test-XmipChangeTree.ps1')
         [string] $rust = Get-Content -Raw -LiteralPath (
-            Join-Path $script:ModuleRoot 'Test-XmipRustChange.ps1')
+            Join-Path -Path $script:ModuleRoot -ChildPath 'Test-XmipRustChange.ps1')
 
         [int] $parts = $tree.IndexOf('Invoke-XmipLandingPart -RepositoryRoot')
         [int] $measured = $tree.IndexOf('Test-XmipMeasuredProgram -ManifestPath')
@@ -524,14 +526,17 @@ Describe 'The landing''s Rust part verifies in the one workspace' {
     # at once against a change, each changed crate alone with its defaults.
     BeforeAll {
         $script:Both = Join-Path -Path $TestDrive -ChildPath 'both'
-        New-Item -ItemType Directory -Force -Path (Join-Path $script:Both 'm/dotnet/X') | Out-Null
+        $null = New-Item -ItemType Directory -Force -Path (
+            Join-Path -Path $script:Both -ChildPath 'm/dotnet/X')
         foreach ($crate in '.', 'm', 'r') {
-            New-Item -ItemType Directory -Force -Path (Join-Path $script:Both $crate) | Out-Null
-            [string] $manifest = Join-Path $script:Both "$crate/Cargo.toml"
+            $null = New-Item -ItemType Directory -Force -Path (
+                Join-Path -Path $script:Both -ChildPath $crate)
+            [string] $manifest = Join-Path -Path $script:Both -ChildPath "$crate/Cargo.toml"
             [string] $name = if ($crate -eq '.') { 'xmip' } else { "xmip-$crate" }
             Set-Content -LiteralPath $manifest -Value "[package]`nname = `"$name`"`n"
         }
-        Set-Content -LiteralPath (Join-Path $script:Both 'm/dotnet/X/X.csproj') -Value '<Project />'
+        Set-Content -LiteralPath (
+            Join-Path -Path $script:Both -ChildPath 'm/dotnet/X/X.csproj') -Value '<Project />'
     }
 
     It 'lints every member against a change with consumers, each crate alone with its defaults' {
@@ -596,7 +601,8 @@ Describe 'The landing''s Rust part verifies in the one workspace' {
             Test-XmipRustChange -RepositoryRoot $Root -Module @('m', 'r') |
                 Should -BeNullOrEmpty
 
-            [string] $own = '--manifest-path ' + (Join-Path (Join-Path $Root 'r') 'Cargo.toml')
+            [string] $own =
+                '--manifest-path ' + (Join-Path -Path $Root -ChildPath 'r', 'Cargo.toml')
             [string[]] $once = @(
                 'fmt --check -p xmip-m -p xmip'
                 'clippy --all-targets --all-features -p xmip-m -p xmip'
@@ -800,10 +806,10 @@ Describe 'Every cargo and dotnet the module runs takes twelve of the machine, se
         # server and VBCSCompiler running on pluto after its build (2026-12-06;
         # ADR-0053, amendment 2026-12-06, clause 13).
         [string] $root = $script:Root
-        [string[]] $folder = @(Join-Path $root 'test') + @(
+        [string[]] $folder = @(Join-Path -Path $root -ChildPath 'test') + @(
             InModuleScope Xmip -Parameters @{ Root = $root } {
                 Get-XmipSubmodule -Root $Root -Recurse |
-                    ForEach-Object { Join-Path $Root $_.Path 'tests' }
+                    ForEach-Object { Join-Path -Path $Root -ChildPath $_.Path, 'tests' }
             })
         [string[]] $calling = @($folder | Where-Object { Test-Path -LiteralPath $_ } |
             Get-ChildItem -Filter '*.ps1' -Recurse -File |
@@ -887,9 +893,10 @@ b = { workspace = true }
         }
 
         foreach ($module in $modules.Keys) {
-            $directory = Join-Path $script:Fixture $module
-            New-Item -Path $directory -ItemType Directory -Force | Out-Null
-            Set-Content -LiteralPath (Join-Path $directory 'Cargo.toml') -Value $modules[$module]
+            $directory = Join-Path -Path $script:Fixture -ChildPath $module
+            $null = New-Item -Path $directory -ItemType Directory -Force
+            Set-Content -LiteralPath (
+                Join-Path -Path $directory -ChildPath 'Cargo.toml') -Value $modules[$module]
         }
 
         $script:Given = @(
@@ -978,8 +985,8 @@ Describe 'Get-XmipDeclaredModule sees nested submodules' {
         }
 
         foreach ($relative in $files.Keys) {
-            $target = Join-Path $script:Nest $relative
-            New-Item -Path (Split-Path $target) -ItemType Directory -Force | Out-Null
+            $target = Join-Path -Path $script:Nest -ChildPath $relative
+            $null = New-Item -Path (Split-Path $target) -ItemType Directory -Force
             Set-Content -LiteralPath $target -Value $files[$relative]
         }
     }
@@ -1187,22 +1194,22 @@ Describe 'The dependency tree verifies whole before anything lands' {
         foreach ($leaf in 'a', 'b') {
             $crate = Join-Path -Path $script:Estate -ChildPath "module/foundation/$leaf"
             $null = New-Item -ItemType Directory -Path $crate -Force
-            Set-Content -LiteralPath (Join-Path $crate 'Cargo.toml') -Value @(
+            Set-Content -LiteralPath (Join-Path -Path $crate -ChildPath 'Cargo.toml') -Value @(
                 '[package]', "name = `"xmip-core-$leaf`"", 'version = "0.1.0"'
             )
         }
 
         $copy = Join-Path -Path $script:Estate -ChildPath 'module/foundation/a/target/package/x'
         $null = New-Item -ItemType Directory -Path $copy -Force
-        Set-Content -LiteralPath (Join-Path $copy 'Cargo.toml') -Value @(
+        Set-Content -LiteralPath (Join-Path -Path $copy -ChildPath 'Cargo.toml') -Value @(
             '[package]', 'name = "xmip-core-copy"', 'version = "0.1.0"'
         )
 
         # Build output is known by what cargo writes in it, never by its name
         # (Find-XmipFile, 2026-11-23).
-        Set-Content -LiteralPath (
-            Join-Path $script:Estate 'module/foundation/a/target/CACHEDIR.TAG') -Value @(
-            'Signature: 8a477f597d28d172789f06886806bc55')
+        [string] $tag =
+            Join-Path -Path $script:Estate -ChildPath 'module/foundation/a/target/CACHEDIR.TAG'
+        Set-Content -LiteralPath $tag -Value 'Signature: 8a477f597d28d172789f06886806bc55'
     }
 
     It 'makes every estate crate a member, taken by its folder, and nothing in build output' {
@@ -1210,14 +1217,14 @@ Describe 'The dependency tree verifies whole before anything lands' {
         # 2026-11-28: a crate named by its git URL is taken from the root's
         # [workspace.dependencies] at its folder, which holds no repository
         # of its own here; a commented line names nothing.
-        [string] $b = Join-Path $script:Estate 'module/foundation/b/Cargo.toml'
+        [string] $b = Join-Path -Path $script:Estate -ChildPath 'module/foundation/b/Cargo.toml'
         Set-Content -LiteralPath $b -Value @(
             '[package]', 'name = "xmip-core-b"', 'version = "0.1.0"', '[dependencies]',
             ('a = { package = "xmip-core-a", ' +
                 'git = "https://github.com/xmip-io/xmip-core-a", branch = "main" }'),
             '# x = { git = "https://github.com/xmip-io/xmip-core-copy" }'
         )
-        Set-Content -LiteralPath (Join-Path $script:Estate 'Cargo.toml') -Value @(
+        Set-Content -LiteralPath (Join-Path -Path $script:Estate -ChildPath 'Cargo.toml') -Value @(
             '[package]', 'name = "xmip"'
         )
 
@@ -1239,12 +1246,12 @@ Describe 'The dependency tree verifies whole before anything lands' {
         $clone = Join-Path -Path $TestDrive -ChildPath 'outer/.local-work/clone'
         $crate = Join-Path -Path $clone -ChildPath 'module/foundation/c'
         $null = New-Item -ItemType Directory -Path $crate -Force
-        Set-Content -LiteralPath (Join-Path $crate 'Cargo.toml') -Value @(
+        Set-Content -LiteralPath (Join-Path -Path $crate -ChildPath 'Cargo.toml') -Value @(
             '[package]', 'name = "xmip-core-c"', 'version = "0.1.0"'
         )
         $run = Join-Path -Path $clone -ChildPath '.local-work/run'
         $null = New-Item -ItemType Directory -Path $run -Force
-        Set-Content -LiteralPath (Join-Path $run 'Cargo.toml') -Value @(
+        Set-Content -LiteralPath (Join-Path -Path $run -ChildPath 'Cargo.toml') -Value @(
             '[package]', 'name = "xmip-core-run"', 'version = "0.1.0"'
         )
 
@@ -1263,16 +1270,17 @@ Describe 'The dependency tree verifies whole before anything lands' {
         $clone = Join-Path -Path $TestDrive -ChildPath 'walked/.local-work/clone'
         $crate = Join-Path -Path $clone -ChildPath 'module/foundation/d'
         $null = New-Item -ItemType Directory -Path $crate -Force
-        Set-Content -LiteralPath (Join-Path $crate 'Cargo.toml') -Value '[package]'
+        Set-Content -LiteralPath (Join-Path -Path $crate -ChildPath 'Cargo.toml') -Value '[package]'
         $run = Join-Path -Path $clone -ChildPath 'module/foundation/d/.local-work'
         $null = New-Item -ItemType Directory -Path $run -Force
-        Set-Content -LiteralPath (Join-Path $run 'Cargo.toml') -Value '[package]'
+        Set-Content -LiteralPath (Join-Path -Path $run -ChildPath 'Cargo.toml') -Value '[package]'
 
         InModuleScope Xmip -Parameters @{ Root = $clone } {
             param($Root)
 
             [string[]] $found = @(
-                Find-XmipFile -Path (Join-Path $Root 'module') -Filter 'Cargo.toml' |
+                Find-XmipFile -Path (
+                    Join-Path -Path $Root -ChildPath 'module') -Filter 'Cargo.toml' |
                     ForEach-Object { [System.IO.Path]::GetRelativePath($Root, $_.FullName) }
             )
             ($found -replace '\\', '/') | Should -Be @('module/foundation/d/Cargo.toml')
@@ -1284,11 +1292,14 @@ Describe 'The dependency tree verifies whole before anything lands' {
         # the estate has not published, and are what a developer's start as.
         $tree = Join-Path -Path $TestDrive -ChildPath 'templated/module/foundation/abi/dotnet'
         $content = Join-Path -Path $tree -ChildPath 'Xmip.Templates/content/xmip-module'
-        $null = New-Item -ItemType Directory -Path (Join-Path $content '.template.config') -Force
-        $null = New-Item -ItemType Directory -Path (Join-Path $content 'Unit') -Force
+        $null = New-Item -ItemType Directory -Path (
+            Join-Path -Path $content -ChildPath '.template.config') -Force
+        $null =
+            New-Item -ItemType Directory -Path (Join-Path -Path $content -ChildPath 'Unit') -Force
         [string] $package = Join-Path -Path $tree -ChildPath 'Xmip.Templates/Xmip.Templates.csproj'
         Set-Content -LiteralPath $package -Value '<Project />'
-        Set-Content -LiteralPath (Join-Path $content 'Unit/Unit.csproj') -Value '<Project />'
+        Set-Content -LiteralPath (
+            Join-Path -Path $content -ChildPath 'Unit/Unit.csproj') -Value '<Project />'
 
         InModuleScope Xmip -Parameters @{ Root = $tree } {
             param($Root)
@@ -1357,8 +1368,10 @@ Describe 'A change is checked against what consumes it, and nothing is pushed fi
             'module/foundation/d' = @('[package]', 'name = "xmip-core-d"')
         }
         foreach ($at in $manifests.Keys) {
-            $null = New-Item -ItemType Directory -Path (Join-Path $estate $at) -Force
-            Set-Content -LiteralPath (Join-Path $estate "$at/Cargo.toml") -Value $manifests[$at]
+            $null =
+                New-Item -ItemType Directory -Path (Join-Path -Path $estate -ChildPath $at) -Force
+            Set-Content -LiteralPath (
+                Join-Path -Path $estate -ChildPath "$at/Cargo.toml") -Value $manifests[$at]
         }
 
         [string[]] $every = @($manifests.Keys | Where-Object { $_ -ne '.' })
@@ -1381,8 +1394,8 @@ Describe 'A change is checked against what consumes it, and nothing is pushed fi
         $module = Join-Path -Path $estate -ChildPath 'module/foundation/a'
         $null = & git init --quiet --bare $remote
         $null = & git clone --quiet $remote $module 2>&1
-        $null = New-Item -ItemType Directory -Path (Join-Path $module 'src')
-        Set-Content -LiteralPath (Join-Path $module 'src/lib.rs') -Value @(
+        $null = New-Item -ItemType Directory -Path (Join-Path -Path $module -ChildPath 'src')
+        Set-Content -LiteralPath (Join-Path -Path $module -ChildPath 'src/lib.rs') -Value @(
             '// What it does.', 'pub fn one() -> u8 {', '    1', '}')
         $null = & git -C $module add -A
         $null = & git -C $module -c user.name=x -c user.email=x@example.com commit --quiet -m one
@@ -1392,11 +1405,11 @@ Describe 'A change is checked against what consumes it, and nothing is pushed fi
             param($Root, $Path)
 
             [hashtable] $at = @{ RepositoryRoot = $Root; Module = 'module/foundation/a' }
-            [string] $lib = Join-Path $Path 'src/lib.rs'
+            [string] $lib = Join-Path -Path $Path -ChildPath 'src/lib.rs'
 
             Set-Content -LiteralPath $lib -Value @(
                 '// What it does, said better.', 'pub fn one() -> u8 {', '    1', '}')
-            Set-Content -LiteralPath (Join-Path $Path 'README.md') -Value 'Prose.'
+            Set-Content -LiteralPath (Join-Path -Path $Path -ChildPath 'README.md') -Value 'Prose.'
             Test-XmipCodeChange @at | Should -BeFalse
 
             Set-Content -LiteralPath $lib -Value @(
@@ -1404,10 +1417,11 @@ Describe 'A change is checked against what consumes it, and nothing is pushed fi
             Test-XmipCodeChange @at | Should -BeTrue
 
             & git -C $Path checkout --quiet -- src/lib.rs
-            Set-Content -LiteralPath (Join-Path $Path 'src/two.rs') -Value '// New.'
+            Set-Content -LiteralPath (
+                Join-Path -Path $Path -ChildPath 'src/two.rs') -Value '// New.'
             Test-XmipCodeChange @at | Should -BeTrue
 
-            Remove-Item -LiteralPath (Join-Path $Path 'src/two.rs')
+            Remove-Item -LiteralPath (Join-Path -Path $Path -ChildPath 'src/two.rs')
             [string[]] $who = @('-c', 'user.name=x', '-c', 'user.email=x@example.com')
             $null = & git -C $Path add -A
             $null = & git -C $Path @who commit --quiet -m prose
@@ -1469,7 +1483,7 @@ Describe 'A landing says how long it has left' {
 
     It 'says before the parts how long they and the timing programs took last time' {
         [string] $tree = Get-Content -Raw -LiteralPath (
-            Join-Path $script:ModuleRoot 'Test-XmipChangeTree.ps1')
+            Join-Path -Path $script:ModuleRoot -ChildPath 'Test-XmipChangeTree.ps1')
 
         [int] $read = $tree.IndexOf('Get-XmipVerifyTime -RepositoryRoot $RepositoryRoot')
         [int] $parts = $tree.IndexOf('Invoke-XmipLandingPart -RepositoryRoot')
@@ -1483,12 +1497,12 @@ Describe 'A landing says how long it has left' {
 Describe 'A landing regenerates the generated documents before it verifies' {
     BeforeAll {
         [string] $script:Change = Get-Content -Raw -LiteralPath (
-            Join-Path $script:ModuleRoot 'Publish-XmipChange.ps1')
+            Join-Path -Path $script:ModuleRoot -ChildPath 'Publish-XmipChange.ps1')
     }
 
     It 'saves the estate map and the decision index' {
         [string] $update = Get-Content -Raw -LiteralPath (
-            Join-Path $script:ModuleRoot 'Update-XmipGeneratedDocument.ps1')
+            Join-Path -Path $script:ModuleRoot -ChildPath 'Update-XmipGeneratedDocument.ps1')
 
         $update | Should -Match 'New-XmipEstateMap -Root \$RepositoryRoot -Save'
         $update | Should -Match 'New-XmipDecisionIndex -DecisionRoot \$decision -Save'
@@ -1516,7 +1530,7 @@ Describe 'A landing regenerates the generated documents before it verifies' {
 
 Describe 'A landing lands on main, and says so only once origin''s main is its commit' {
     It 'refuses a repository on another branch, and takes main or a detached head' {
-        [string] $repository = Join-Path $TestDrive 'branched'
+        [string] $repository = Join-Path -Path $TestDrive -ChildPath 'branched'
         git init -q -b feature $repository
         [string[]] $commit = @(
             '-c', 'user.name=x', '-c', 'user.email=x@example.com',

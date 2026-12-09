@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What a run of the checks over a Reference Environment roll does in its
@@ -95,7 +92,6 @@ function Test-XmipReferenceCheck {
         [string] $Log
     )
 
-    $ErrorActionPreference = 'Stop'
     [datetime] $began = (Get-Process -Id $PID).StartTime
     $state = New-XmipReferenceCheckState @PSBoundParameters -Id $PID -Started $began
     [hashtable] $said = @{ Cluster = $Cluster; Check = $Check -join ', '; Tester = $Tester }
@@ -373,7 +369,7 @@ function Complete-XmipReferenceCheck {
         $tally += ", $skipped SKIPPED"
     }
 
-    Write-Host "$verdict. The checks over $($Run['cluster']): $tally."
+    Write-Host -Object "$verdict. The checks over $($Run['cluster']): $tally."
 
     [hashtable] $audited = @{
         Action   = 'Test-XmipReferenceCheck'

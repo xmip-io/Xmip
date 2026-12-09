@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Talking to GitHub for Sync-XmipEstate: the REST calls, the paging and what exists.
@@ -22,7 +19,7 @@ function Assert-XmipCommand {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -39,7 +36,7 @@ function Get-XmipGitHubHeader {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
@@ -68,20 +65,20 @@ function Invoke-XmipGitHubApi {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('GET', 'POST', 'PATCH', 'PUT', 'DELETE')]
         [string] $Method,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [object] $Body,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [ref] $StatusCode,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
@@ -126,13 +123,13 @@ function Test-XmipGitHubRepository {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Owner,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
@@ -179,10 +176,10 @@ function Get-XmipGitHubOwnerType {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Owner,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
@@ -207,17 +204,17 @@ function Get-XmipGitHubRepositoryPage {
     [CmdletBinding()]
     [OutputType([object[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Owner,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('User', 'Organization')]
         [string] $OwnerType,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Page,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
@@ -247,10 +244,10 @@ function Get-XmipGitHubRepository {
     [CmdletBinding()]
     [OutputType([object[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 

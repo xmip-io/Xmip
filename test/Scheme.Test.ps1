@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Every cloud technology's scheme is its name. A transport that is one
@@ -16,13 +15,13 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The vendors whose services the estate carries as transports, each a
     # token of the standard slot (ADR-0011, amendment 2026-11-17).
     [string[]] $script:Vendor = @('aws', 'azure', 'google')
     [string] $first = "^($($script:Vendor -join '|'))-"
-    [string] $transport = Join-Path $script:Root 'module/core/capability/transport'
+    [string] $transport = Join-Path -Path $script:Root -ChildPath 'module/core/capability/transport'
     $script:Cloud = @(
         Get-ChildItem -LiteralPath $transport -Directory | Where-Object Name -Match $first
     )
@@ -33,7 +32,7 @@ Describe 'A cloud technology''s scheme' {
         [string] $declared = 'const\s+SCHEMES\s*:[^=]*=\s*&\[(?<schemes>[^\]]*)\]'
         [string[]] $wrong = @(
             foreach ($folder in $script:Cloud) {
-                [string] $src = Join-Path $folder 'src'
+                [string] $src = Join-Path -Path $folder -ChildPath 'src'
                 [string] $source = (Get-ChildItem -LiteralPath $src -Filter '*.rs' -Recurse |
                     Get-Content -Raw) -join "`n"
                 [string[]] $schemes = @(

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
 .SYNOPSIS
     What a run of the estate's Pester suite writes when Pester returns: its verdict.

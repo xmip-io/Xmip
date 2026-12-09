@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What a landing lands on, and the one push that lands it: main, and a
@@ -202,8 +199,9 @@ function Switch-XmipMain {
         return
     }
 
-    Write-Host "   NOTE: detached HEAD, putting $script:XmipMainBranch here" -ForegroundColor Yellow
-    Invoke-XmipGit -At $At -Arguments @('checkout', '-B', 'main', '--quiet') | Out-Null
+    Write-Host -ForegroundColor Yellow -Object (
+        "   NOTE: detached HEAD, putting $script:XmipMainBranch here")
+    $null = Invoke-XmipGit -At $At -Arguments @('checkout', '-B', 'main', '--quiet')
 }
 
 
@@ -241,7 +239,7 @@ function Push-XmipMain {
     [string[]] $push = @(
         '-c', 'push.recurseSubmodules=check', 'push', 'origin', "HEAD:$ref", '--quiet'
     )
-    Invoke-XmipGit -At $At -Arguments $push | Out-Null
+    $null = Invoke-XmipGit -At $At -Arguments $push
 
     [string] $local = (@(Invoke-XmipGit -At $At -Arguments @('rev-parse', 'HEAD')) -join '').Trim()
     [string] $said = (@(Invoke-XmipGit -At $At -Arguments @('ls-remote', 'origin', $ref)) -join '')

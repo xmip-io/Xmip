@@ -6,7 +6,7 @@
 # hypervisor (hyperv, libvirt) and both technologies: Microsoft DSC's machine
 # resources dot-source it, and Ansible's xmip_machine role asks machine.ps1;
 # $Machine is the machine as a machine resource is given it.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 . (Join-Path -Path $PSScriptRoot -ChildPath 'MachineSecret.ps1')
 
@@ -26,10 +26,10 @@ function Get-MachineMacAddress {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Address,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidatePattern('^[0-9A-F]{6}$')]
         [string] $Prefix,
 
@@ -57,10 +57,10 @@ function ConvertTo-UnattendPassword {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [securestring] $Password,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Element
     )
 
@@ -83,13 +83,13 @@ function Get-MachineWindowsAnswer {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Machine,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $MacAddress,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [securestring] $AdministratorPassword
     )
 
@@ -123,7 +123,7 @@ function Get-MachineNetmask {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $PrefixLength
     )
 
@@ -148,18 +148,18 @@ function Get-MachineKickstart {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Machine,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $PublicKey,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $MacAddress,
 
         # The package of the hypervisor's guest services: hyperv-daemons on
         # Hyper-V, qemu-guest-agent on KVM.
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $GuestPackage,
 
         # The %post lines that give chrony the hypervisor's own clock, which
@@ -246,11 +246,11 @@ function Get-MachineValue {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         [object] $Of,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -274,7 +274,7 @@ function Get-MachineHostKeyLine {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $HostKey
     )
@@ -300,7 +300,7 @@ function Get-MachinePublicKey {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -326,13 +326,13 @@ function Get-MachineAnswerMedium {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Machine,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $MacAddress,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $GuestPackage,
 
         # The hypervisor's clock as chrony's source, Get-MachineKickstart's.
@@ -398,13 +398,13 @@ function New-MachineAnswerMedium {
     through the image mastering API where the host has it, as every Windows
     host does, otherwise through xorriso, which virt-install brings.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Medium
     )
 
@@ -412,7 +412,7 @@ function New-MachineAnswerMedium {
         return
     }
     [string] $stage = "$Path.files"
-    New-Item -Path $stage -ItemType Directory -Force | Out-Null
+    $null = New-Item -Path $stage -ItemType Directory -Force
     try {
         [System.Text.UTF8Encoding] $utf8 = [System.Text.UTF8Encoding]::new($false)
         foreach ($name in $Medium.File.Keys) {
@@ -448,10 +448,10 @@ function Save-MachineImageStream {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Result
     )
 
@@ -464,7 +464,7 @@ function Save-MachineImageStream {
     try {
         while ($left -gt 0) {
             [int] $count = [Math]::Min($left, $buffer.Length)
-            $read.Invoke($Result.ImageStream, @($buffer, $count, [IntPtr]::Zero)) | Out-Null
+            $null = $read.Invoke($Result.ImageStream, @($buffer, $count, [IntPtr]::Zero))
             $out.Write($buffer, 0, $count)
             $left -= $count
         }

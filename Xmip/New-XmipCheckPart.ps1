@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     One part of a run of the checks over a roll: made, said in words, tried and
@@ -106,7 +103,7 @@ function Confirm-XmipCheckPart {
 
     $Run['doing'] = $Name
     Write-XmipReferenceCheckRecord -Run $Run
-    Write-Host "== $Name"
+    Write-Host -Object "== $Name"
 
     $part = try {
         New-XmipCheckPart -Name $Name -State 'OK' -Reason ([string] (& $Check))
@@ -146,7 +143,7 @@ function Add-XmipCheckPart {
     [hashtable] $severity = @{ OK = 'Information'; SKIPPED = 'Warning'; FAILED = 'Error' }
     [string] $line = Format-XmipCheckPart -Part $Part
     $Run['parts'].Add($Part)
-    Write-Host $line
+    Write-Host -Object $line
 
     [hashtable] $audited = @{
         Action   = 'Test-XmipReferenceCheck'

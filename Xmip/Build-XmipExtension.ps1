@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The VS Code extension built without Node.js: its TypeScript shell
@@ -44,10 +41,10 @@ function Get-XmipExtensionPackage {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Lock,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Runtime
     )
 
@@ -112,11 +109,12 @@ function Restore-XmipExtensionPackage {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Extension
     )
 
-    [hashtable] $lock = Get-Content -LiteralPath (Join-Path $Extension 'package-lock.json') -Raw |
+    [hashtable] $lock = Get-Content -LiteralPath (
+        Join-Path -Path $Extension -ChildPath 'package-lock.json') -Raw |
         ConvertFrom-Json -AsHashtable
 
     foreach ($at in Get-XmipExtensionPackage -Lock $lock) {
@@ -150,7 +148,7 @@ function Restore-XmipExtensionPackage {
             }
 
             Remove-Item -LiteralPath $into -Recurse -Force -ErrorAction SilentlyContinue
-            New-Item -ItemType Directory -Path $into -Force | Out-Null
+            $null = New-Item -ItemType Directory -Path $into -Force
             & tar -xzf $tarball -C $into --strip-components=1
 
             if ($LASTEXITCODE -ne 0) {
@@ -179,10 +177,10 @@ function Invoke-XmipExtensionCompile {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Extension
     )
 
@@ -221,38 +219,46 @@ function New-XmipExtensionPackage {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Extension,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $License,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Into
     )
 
-    $package = Get-Content -LiteralPath (Join-Path $Extension 'package.json') -Raw |
+    $package = Get-Content -LiteralPath (
+        Join-Path -Path $Extension -ChildPath 'package.json') -Raw |
         ConvertFrom-Json
-    [hashtable] $lock = Get-Content -LiteralPath (Join-Path $Extension 'package-lock.json') -Raw |
+    [hashtable] $lock = Get-Content -LiteralPath (
+        Join-Path -Path $Extension -ChildPath 'package-lock.json') -Raw |
         ConvertFrom-Json -AsHashtable
     [string] $stage = (New-TemporaryDirectory).FullName
     [string] $content = Join-Path -Path $stage -ChildPath 'extension'
 
     try {
-        New-Item -ItemType Directory -Path $content -Force | Out-Null
-        Copy-Item -LiteralPath (Join-Path $Extension 'package.json') -Destination $content
-        Copy-Item -LiteralPath (Join-Path $Extension 'README.md') -Destination $content
-        Copy-Item -LiteralPath $License -Destination (Join-Path $content 'LICENSE.txt')
-        Copy-Item -LiteralPath (Join-Path $Extension 'media') -Destination $content -Recurse
-        Copy-Item -LiteralPath (Join-Path $Extension 'out') -Destination $content -Recurse
+        $null = New-Item -ItemType Directory -Path $content -Force
+        Copy-Item -LiteralPath (
+            Join-Path -Path $Extension -ChildPath 'package.json') -Destination $content
+        Copy-Item -LiteralPath (
+            Join-Path -Path $Extension -ChildPath 'README.md') -Destination $content
+        Copy-Item -LiteralPath $License -Destination (
+            Join-Path -Path $content -ChildPath 'LICENSE.txt')
+        Copy-Item -LiteralPath (
+            Join-Path -Path $Extension -ChildPath 'media') -Destination $content -Recurse
+        Copy-Item -LiteralPath (
+            Join-Path -Path $Extension -ChildPath 'out') -Destination $content -Recurse
         [string] $tests = Join-Path -Path $content -ChildPath 'out/test'
         Remove-Item -LiteralPath $tests -Recurse -Force -ErrorAction SilentlyContinue
         Get-ChildItem -LiteralPath $content -Recurse -File -Filter '*.map' | Remove-Item
 
         foreach ($at in Get-XmipExtensionPackage -Lock $lock -Runtime) {
             [string] $to = Join-Path -Path $content -ChildPath $at
-            New-Item -ItemType Directory -Path (Split-Path $to -Parent) -Force | Out-Null
-            Copy-Item -LiteralPath (Join-Path $Extension $at) -Destination $to -Recurse
+            $null = New-Item -ItemType Directory -Path (Split-Path $to -Parent) -Force
+            Copy-Item -LiteralPath (
+                Join-Path -Path $Extension -ChildPath $at) -Destination $to -Recurse
         }
 
         [string] $manifest = Get-XmipExtensionManifest -Package $package
@@ -268,7 +274,7 @@ function New-XmipExtensionPackage {
         [string] $typed = Join-Path -Path $stage -ChildPath '[Content_Types].xml'
         Set-Content -LiteralPath $typed -Value $types -Encoding utf8NoBOM
 
-        New-Item -ItemType Directory -Path $Into -Force | Out-Null
+        $null = New-Item -ItemType Directory -Path $Into -Force
         [string] $file = "$($package.name)-$($package.version).vsix"
         [string] $vsix = Join-Path -Path $Into -ChildPath $file
         Remove-Item -LiteralPath $vsix -Force -ErrorAction SilentlyContinue
@@ -294,7 +300,7 @@ function Get-XmipExtensionManifest {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Package
     )
 
@@ -360,10 +366,10 @@ function Get-XmipExtensionContentType {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Extension,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyCollection()]
         [string[]] $Part = @()
     )

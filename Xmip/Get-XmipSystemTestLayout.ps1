@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipSystemTestLayout {
     <#
         .SYNOPSIS
@@ -134,7 +130,7 @@ function Invoke-XmipSystemTestBuild {
         default { $layout.Node }
     }
 
-    Write-Verbose "cargo build --bin $Binary in $($layout.SystemTest)"
+    Write-Verbose -Message "cargo build --bin $Binary in $($layout.SystemTest)"
     [string[]] $bins = @('--bin', 'xmip-system-test-node')
 
     if ($Binary -in 'roll', 'cluster') {
@@ -163,7 +159,7 @@ function Invoke-XmipSystemTestBuild {
     finally {
         $env:CARGO_TARGET_DIR = $was
     }
-    $built.Said | ForEach-Object { Write-Verbose $_ }
+    $built.Said | ForEach-Object { Write-Verbose -Message $_ }
     [string] $first = @($built.Said | Where-Object { $_ -match '^error' } |
         Select-Object -First 1) -join ''
 

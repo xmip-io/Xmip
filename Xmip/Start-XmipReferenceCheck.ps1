@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Starting the checks over a Reference Environment roll: detached, in a
@@ -119,7 +116,7 @@ function Start-XmipReferenceCheck {
     }
 
     Remove-XmipRunFinished -Run $runs
-    New-Item -ItemType Directory -Path $area -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $area -Force
     [string] $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
     [hashtable] $run = @{
         Record  = Join-Path -Path $area -ChildPath "check-$stamp.toml"
@@ -134,7 +131,7 @@ function Start-XmipReferenceCheck {
     $process = Start-XmipDetachedShell -Script (New-XmipReferenceCheckCommand @run) -Log $run.Log
     Write-XmipReferenceCheckStart -Run $run -Process $process
 
-    Write-Host ("Started $what as pid $($process.Id), in its own pwsh, detached. Log: " +
+    Write-Host -Object ("Started $what as pid $($process.Id), in its own pwsh, detached. Log: " +
         "$($run.Log). Get-XmipTestStatus says which check it is on, Get-XmipTestResult " +
         "-Suite $script:XmipReferenceEnvironmentSuite what each said, and Stop-XmipTest " +
         "-Id $($process.Id) stops it and what it started.")
@@ -271,6 +268,7 @@ function Write-XmipReferenceCheckStart {
             throw
         }
 
-        Write-Verbose "the run wrote $($Run.Record) before its start was recorded; its own stands"
+        Write-Verbose -Message (
+            "the run wrote $($Run.Record) before its start was recorded; its own stands")
     }
 }

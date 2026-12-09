@@ -51,19 +51,20 @@
 #>
 [CmdletBinding(DefaultParameterSetName = 'Prepare')]
 param(
-    [Parameter(Mandatory = $true, ParameterSetName = 'Validate')]
+    [Parameter(Mandatory, ParameterSetName = 'Validate')]
     [switch] $Validate,
 
-    [Parameter(Mandatory = $true, ParameterSetName = 'Collect')]
+    [Parameter(Mandatory, ParameterSetName = 'Collect')]
     [switch] $CollectNarration
 )
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 [string] $script:Material = Split-Path -Parent $PSScriptRoot
-[string] $script:Root = (Resolve-Path -LiteralPath (Join-Path $script:Material '../../..')).Path
-[string] $script:Work = Join-Path $script:Root '.ai-interaction/presentation'
+[string] $script:Root =
+    (Resolve-Path -LiteralPath (Join-Path -Path $script:Material -ChildPath '../../..')).Path
+[string] $script:Work = Join-Path -Path $script:Root -ChildPath '.ai-interaction/presentation'
 [System.Text.Encoding] $script:Utf8 = [System.Text.UTF8Encoding]::new($false)
 [string] $script:Uncertain = '(?i)\b(not yet|(has|have|is|are) to be|(will|would|shall) be|yet to|planned|roadmap|' +
     'general availability|not GA|in development|under development|coming soon|eventually|in the future|toward GA)\b'
@@ -75,7 +76,8 @@ function Read-PresentationToml {
     $module = Get-Module -Name Xmip | Select-Object -First 1
 
     if ($null -eq $module) {
-        $module = Import-Module (Join-Path $script:Root 'Xmip/Xmip.psd1') -PassThru 3>$null
+        $module = Import-Module (
+            Join-Path -Path $script:Root -ChildPath 'Xmip/Xmip.psd1') -PassThru 3>$null
     }
 
     return (& $module { param($File) Read-XmipToml -Path $File } $Path)
@@ -84,8 +86,9 @@ function Read-PresentationToml {
 function Get-PresentationStory {
     # The story's sections and the timing's scenes, refused where they do not
     # pair or a cited source is not there.
-    $story = Read-PresentationToml -Path (Join-Path $script:Material 'story.toml')
-    $timing = Read-PresentationToml -Path (Join-Path $script:Material 'audio/timing.toml')
+    $story = Read-PresentationToml -Path (Join-Path -Path $script:Material -ChildPath 'story.toml')
+    $timing = Read-PresentationToml -Path (
+        Join-Path -Path $script:Material -ChildPath 'audio/timing.toml')
     [object[]] $sections = @($story['section'])
     [object[]] $scenes = @($timing['scene'])
 
@@ -95,7 +98,8 @@ function Get-PresentationStory {
 
     foreach ($section in $sections) {
         foreach ($source in @($section['sources'])) {
-            if (-not (Test-Path -LiteralPath (Join-Path $script:Root $source) -PathType Leaf)) {
+            if (-not (Test-Path -LiteralPath (
+                Join-Path -Path $script:Root -ChildPath $source) -PathType Leaf)) {
                 throw "REFUSED. Missing project source: $source"
             }
         }
@@ -131,20 +135,21 @@ function ConvertTo-PresentationJson {
 function Initialize-PresentationWork {
     param([object[]] $Sections, [object[]] $Scenes)
 
-    [string] $build = Join-Path $script:Work 'build'
-    [string] $hosts = Join-Path $script:Work 'output/brand-presenters'
-    New-Item -ItemType Directory -Force -Path $build, $hosts | Out-Null
-    [System.IO.File]::WriteAllText((Join-Path $build 'story.json'),
+    [string] $build = Join-Path -Path $script:Work -ChildPath 'build'
+    [string] $hosts = Join-Path -Path $script:Work -ChildPath 'output/brand-presenters'
+    $null = New-Item -ItemType Directory -Force -Path $build, $hosts
+    [System.IO.File]::WriteAllText((Join-Path -Path $build -ChildPath 'story.json'),
         (ConvertTo-PresentationJson -Value $Sections), $script:Utf8)
 
-    [string] $assets = Join-Path $script:Material 'assets'
+    [string] $assets = Join-Path -Path $script:Material -ChildPath 'assets'
 
     foreach ($image in Get-ChildItem -LiteralPath $assets -Filter *.png) {
-        Copy-Item -LiteralPath $image.FullName -Destination (Join-Path $hosts $image.Name) -Force
+        Copy-Item -LiteralPath $image.FullName -Destination (
+            Join-Path -Path $hosts -ChildPath $image.Name) -Force
     }
 
     for ([int] $index = 0; $index -lt $Sections.Count; $index++) {
-        [string] $prefix = Join-Path $build "overview-narration-$index"
+        [string] $prefix = Join-Path -Path $build -ChildPath "overview-narration-$index"
         [object[]] $caption = @($Scenes[$index]['caption'])
 
         if (-not (Test-PresentationNarration -Section $Sections[$index] -Caption $caption)) {
@@ -154,7 +159,8 @@ function Initialize-PresentationWork {
             continue
         }
 
-        [string] $track = Join-Path $script:Material "audio/$($Scenes[$index]['file'])"
+        [string] $track =
+            Join-Path -Path $script:Material -ChildPath "audio/$($Scenes[$index]['file'])"
         Copy-Item -LiteralPath $track -Destination "$prefix.wav" -Force
         [System.IO.File]::WriteAllText("$prefix.json",
             (ConvertTo-PresentationJson -Value $caption), $script:Utf8)
@@ -185,7 +191,7 @@ function Save-PresentationNarration {
     [System.Collections.Generic.List[object]] $pending = @()
 
     for ([int] $index = 0; $index -lt $Sections.Count; $index++) {
-        [string] $prefix = Join-Path $script:Work "build/overview-narration-$index"
+        [string] $prefix = Join-Path -Path $script:Work -ChildPath "build/overview-narration-$index"
         [string] $text = [System.IO.File]::ReadAllText("$prefix.json", $script:Utf8)
         [object[]] $caption = @($text | ConvertFrom-Json -AsHashtable)
 
@@ -208,11 +214,12 @@ function Save-PresentationNarration {
     }
 
     foreach ($track in $pending) {
-        [string] $into = Join-Path $script:Material $track.To
+        [string] $into = Join-Path -Path $script:Material -ChildPath $track.To
         Copy-Item -LiteralPath $track.From -Destination $into -Force
     }
 
-    [System.IO.File]::WriteAllText((Join-Path $script:Material 'audio/timing.toml'),
+    [System.IO.File]::WriteAllText((
+        Join-Path -Path $script:Material -ChildPath 'audio/timing.toml'),
         ($lines -join "`n"), $script:Utf8)
     'Collected matching narration and timing into the repository.'
 }
@@ -227,7 +234,8 @@ function Test-PresentationTrack {
             throw "REFUSED. Audio text differs from section $($index + 1)."
         }
 
-        [string] $track = Join-Path $script:Material "audio/$($Scenes[$index]['file'])"
+        [string] $track =
+            Join-Path -Path $script:Material -ChildPath "audio/$($Scenes[$index]['file'])"
 
         if (-not (Test-Path -LiteralPath $track -PathType Leaf)) {
             throw "REFUSED. Missing voice track for section $($index + 1)."

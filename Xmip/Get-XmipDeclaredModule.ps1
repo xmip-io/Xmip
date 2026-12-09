@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -254,10 +251,10 @@ function Get-XmipModuleConsumer {
     # A module is reached by its package (Cargo) and by its path (.NET).
     [HashSet[string]] $reached = [HashSet[string]]::new()
     foreach ($name in $Module) {
-        [void] $reached.Add("path:$name")
+        $null = $reached.Add("path:$name")
 
         if ($read.ContainsKey($name) -and $read[$name].Package) {
-            [void] $reached.Add($read[$name].Package)
+            $null = $reached.Add($read[$name].Package)
         }
     }
 
@@ -291,10 +288,10 @@ function Get-XmipModuleConsumer {
 
             if ($uses) {
                 $consumers.Add($name)
-                [void] $reached.Add("path:$name")
+                $null = $reached.Add("path:$name")
 
                 if ($entry.Package) {
-                    [void] $reached.Add($entry.Package)
+                    $null = $reached.Add($entry.Package)
                 }
 
                 $grew = $true
@@ -383,7 +380,7 @@ function Sort-XmipModuleDependency {
 
         foreach ($name in $ready) {
             $placed.Add($name)
-            [void] $waiting.Remove($name)
+            $null = $waiting.Remove($name)
         }
     }
 

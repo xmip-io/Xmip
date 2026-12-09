@@ -11,7 +11,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Get-NodeMachineState {
     <#
@@ -22,10 +22,10 @@ function Get-NodeMachineState {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Kind,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -89,7 +89,7 @@ function Test-NodeMachineState {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $State
     )
 
@@ -101,12 +101,12 @@ function Set-NodeMachineState {
     .SYNOPSIS
     Make one instance as it asks; one already as asked is left alone.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Kind,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -147,7 +147,7 @@ function Test-NodeAccount {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -161,17 +161,17 @@ function New-NodeAccount {
     The node's Linux account: a system account, no login and no home of
     its own; /opt/xmip, the layout, is where it works.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
     if ($PSCmdlet.ShouldProcess($Name, 'Make the node''s service account')) {
-        Invoke-DscProgram -Program 'useradd' -Argument @(
+        $null = Invoke-DscProgram -Program 'useradd' -Argument @(
             '--system', '--no-create-home', '--home-dir', '/opt/xmip',
             '--shell', '/sbin/nologin', $Name
-        ) | Out-Null
+        )
     }
 }
 
@@ -188,7 +188,7 @@ function Get-NodeSlicePlace {
     [CmdletBinding()]
     [OutputType([hashtable[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -215,7 +215,7 @@ function Test-NodeSlice {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -245,7 +245,7 @@ function Get-NodeActivation {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -278,9 +278,9 @@ function Set-NodeSlice {
     amendment 2026-11-24). Placed before the package, the slice is what
     xmip-service --install reads.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 

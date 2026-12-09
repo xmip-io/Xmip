@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     One record's line in the decision index, its concepts and its citations.
@@ -33,10 +30,10 @@ function New-XmipIndexEntry {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject] $Record,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $All
     )
 
@@ -79,7 +76,7 @@ function New-XmipIndexConcept {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Record
     )
 
@@ -130,7 +127,7 @@ function New-XmipIndexCitation {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Record
     )
 

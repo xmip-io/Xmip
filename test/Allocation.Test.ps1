@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     doc/planning/allocation.toml is the plan for moving every document and
@@ -28,8 +27,8 @@
 [int] $script:ExtraCeiling = 0
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:AllocationPath = Join-Path $script:Root 'doc/planning/allocation.toml'
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    $script:AllocationPath = Join-Path -Path $script:Root -ChildPath 'doc/planning/allocation.toml'
     [int] $script:ExtraCeiling = 0
 
     $script:Allocation = InModuleScope Xmip -Parameters @{ Path = $script:AllocationPath } {
@@ -59,7 +58,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([object])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Section
         )
 
@@ -83,7 +82,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyString()]
             [string] $Path
         )
@@ -96,7 +95,7 @@ BeforeAll {
             return $null
         }
 
-        return Join-Path $script:Root $Path
+        return Join-Path -Path $script:Root -ChildPath $Path
     }
 }
 
@@ -115,7 +114,7 @@ Describe 'Every executable entry names a file that exists' {
             if ($path.Contains('*')) {
                 # Wildcard keeps are deliberate — doc/decision/* keeps a
                 # directory's contents. Test-Path globs them.
-                if (-not (Test-Path -Path (Join-Path $script:Root $path))) {
+                if (-not (Test-Path -Path (Join-Path -Path $script:Root -ChildPath $path))) {
                     $missing += $path
                 }
 
@@ -220,7 +219,8 @@ Describe 'Every executable entry names a file that exists' {
 
 Describe 'Every destination is a real repository' {
     It 'moves only to repositories architecture.toml declares' {
-        $manifest = Get-XmipManifest -Path (Join-Path $script:Root 'architecture.toml')
+        $manifest =
+            Get-XmipManifest -Path (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
         [string[]] $declared = @($manifest.repositories | ForEach-Object { [string] $_.name })
 
         foreach ($entry in (Get-AllocationEntry -Section 'move')) {
@@ -279,7 +279,7 @@ Describe 'No file is claimed twice' {
 
 Describe 'ADR-0020: six architecture documents' {
     It "holds no more than $script:ExtraCeiling files beyond the six" {
-        [string] $architecture = Join-Path $script:Root 'doc/architecture'
+        [string] $architecture = Join-Path -Path $script:Root -ChildPath 'doc/architecture'
 
         [string[]] $allowed = @(
             'runtime-model.md'
@@ -304,7 +304,7 @@ Describe 'ADR-0020: six architecture documents' {
 
         [string[]] $extra = @($actual | Where-Object { $_ -notin $allowed })
 
-        Write-Host "  doc/architecture holds $($extra.Count) files beyond the six"
+        Write-Host -Object "  doc/architecture holds $($extra.Count) files beyond the six"
 
         [string] $detail = ($extra | Sort-Object) -join "`n"
         [string] $because = "waiting on allocation.toml section 3b:`n$detail"
@@ -319,7 +319,7 @@ Describe 'ADR-0020: six architecture documents' {
         # Five, not six. identity-by-technology.md is the sixth and it moves to
         # xmip-core-authenticate per allocation.toml section 3, so requiring it
         # here would fail the moment Distribute succeeds.
-        [string] $architecture = Join-Path $script:Root 'doc/architecture'
+        [string] $architecture = Join-Path -Path $script:Root -ChildPath 'doc/architecture'
 
         [string[]] $required = @(
             'runtime-model.md'
@@ -330,7 +330,7 @@ Describe 'ADR-0020: six architecture documents' {
         )
 
         foreach ($name in $required) {
-            [string] $path = Join-Path $architecture $name
+            [string] $path = Join-Path -Path $architecture -ChildPath $name
 
             Test-Path -LiteralPath $path |
                 Should -BeTrue -Because "ADR-0020 names $name as one of the six"

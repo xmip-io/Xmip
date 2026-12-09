@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The Xmip estate's tooling module.
@@ -16,7 +13,16 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+# Every function of the module runs under these, set once here: a preference
+# takes effect where a function is defined, and a script module's functions do
+# not see their caller's (about_Preference_Variables). Strict mode 3.0, since
+# Latest is not deterministic (Set-StrictMode); 'Stop', so an error ends the
+# command; and a native command's non-zero exit code an error under it
+# (powershell-style.md 5a), where a command whose exit code is an answer sets
+# the last back to $false in its own scope and reads $LASTEXITCODE.
+Set-StrictMode -Version 3.0
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
 
 # The manifest schema this module understands. Major is the compatibility
 # boundary: 2.x is the tree-is-the-name schema, and a 3.0 manifest will mean
@@ -70,7 +76,7 @@ function Get-XmipRepositoryRoot {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $StartAt = ((Get-Location).Path)
     )
 
@@ -110,14 +116,15 @@ function Find-XmipRepositoryRoot {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $StartAt
     )
 
     [System.IO.DirectoryInfo] $directory = [System.IO.DirectoryInfo]::new($StartAt)
 
     while ($null -ne $directory) {
-        [string] $candidate = Join-Path $directory.FullName $script:XmipManifestName
+        [string] $candidate =
+            Join-Path -Path $directory.FullName -ChildPath $script:XmipManifestName
 
         if (Test-Path -LiteralPath $candidate -PathType Leaf) {
             return $directory.FullName
@@ -134,11 +141,11 @@ function Write-XmipStep {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Message
     )
 
-    Write-Host "==> $Message" -ForegroundColor Cyan
+    Write-Host -Object "==> $Message" -ForegroundColor Cyan
 }
 
 
@@ -149,14 +156,14 @@ function Get-XmipPropertyValue {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         $Object,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         $Default = $null
     )
 
@@ -186,7 +193,7 @@ function ConvertTo-XmipArray {
     [CmdletBinding()]
     [OutputType([object[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         $Value
     )

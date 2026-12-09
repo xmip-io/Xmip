@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # The System Tests' tests by the names a person asks for them, and the scope
 # segment the roll drives and publishes each under
 # (test/core/system-test/src/bin/roll.rs). The owner's shape, 2026-09-12:

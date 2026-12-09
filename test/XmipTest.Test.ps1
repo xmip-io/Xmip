@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The System Tests are started by a person and by nothing else. On 2026-09-12
@@ -29,13 +28,13 @@ BeforeAll {
         of them, so it does not care which file a line moved to.
     #>
     function Get-XmipStartSource {
-        [string] $module = Join-Path (Get-XmipRepositoryRoot) 'Xmip'
+        [string] $module = Join-Path -Path (Get-XmipRepositoryRoot) -ChildPath 'Xmip'
 
         return ((Get-ChildItem -LiteralPath $module -Filter '*.ps1' |
                     ForEach-Object { Get-Content -Raw -LiteralPath $_.FullName }) -join "`n")
     }
 
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # Every cluster and node name below is the test cluster's (ADR-0056,
     # amendment 2026-10-03): its own name, and for each stage of the message
@@ -310,7 +309,7 @@ Describe 'Start, Get and Stop, and nothing else' {
         # 2026-09-12: from his home directory every cmdlet threw "No
         # architecture.toml found at or above". The module is a junction into
         # the repository; its own location answers when the directory does not.
-        $manifest = Get-Item (Join-Path $script:Root 'architecture.toml')
+        $manifest = Get-Item (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
         [string] $expected = $manifest.Directory.FullName
 
         Get-XmipRepositoryRoot -StartAt $TestDrive | Should -Be $expected
@@ -322,7 +321,7 @@ Describe 'Start, Get and Stop, and nothing else' {
         # .NET's own start counts as Start-Process does: the Extension check's
         # language server was started with it from a Test-* file (2026-11-10).
         [string[]] $files = @(
-            Get-ChildItem -Path (Join-Path $script:Root 'Xmip') -Filter '*.ps*1' |
+            Get-ChildItem -Path (Join-Path -Path $script:Root -ChildPath 'Xmip') -Filter '*.ps*1' |
                 Where-Object { $_.Name -notlike 'Start-Xmip*' } |
                 Select-Object -ExpandProperty FullName
         )
@@ -432,7 +431,8 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
     }
 
     It 'refuses -VirtualMachine before anything is built, in the order it is asked' {
-        [hashtable] $given = $script:Named + @{ Area = (Join-Path $TestDrive 'refused') }
+        [hashtable] $given =
+            $script:Named + @{ Area = (Join-Path -Path $TestDrive -ChildPath 'refused') }
 
         InModuleScope Xmip -Parameters $given {
             param($Cluster, $Stage, $Area)
@@ -478,7 +478,8 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
     }
 
     It 'hands the roll the deployed machines and operator, records it, and builds no service' {
-        [hashtable] $given = $script:Named + @{ Area = (Join-Path $TestDrive 'deployed') }
+        [hashtable] $given =
+            $script:Named + @{ Area = (Join-Path -Path $TestDrive -ChildPath 'deployed') }
 
         InModuleScope Xmip -Parameters $given {
             param($Cluster, $Stage, $Area)
@@ -488,7 +489,7 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             [string] $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
             $script:Deployed = @{
                 Sha256   = $hash.ToLowerInvariant()
-                Operator = Join-Path $Area 'operator'
+                Operator = Join-Path -Path $Area -ChildPath 'operator'
                 Nodes    = [ordered]@{ $node[0] = '192.0.2.1'; $node[1] = '192.0.2.2' }
                 FarEnds  = [ordered]@{ far = '192.0.2.3' }
             }
@@ -521,13 +522,14 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             [hashtable] $handing = @{
                 Cluster = $Cluster.Name; RunsAs = 'VirtualMachine'; Path = $Area
             }
-            [string] $handed = Join-Path $Area 'build-vm.clixml'
+            [string] $handed = Join-Path -Path $Area -ChildPath 'build-vm.clixml'
             Export-Clixml -LiteralPath $handed -InputObject $handing -Depth 5
             Mock Invoke-XmipSystemTestBuild { 'roll' }
             Mock Invoke-XmipSystemTestService { throw 'a service was built' }
             Mock Start-XmipSystemTestRollProcess { 7 }
 
-            Complete-XmipSystemTestBuild -Record (Join-Path $Area 'build-vm.toml') -Handed $handed
+            Complete-XmipSystemTestBuild -Record (
+                Join-Path -Path $Area -ChildPath 'build-vm.toml') -Handed $handed
 
             Should -Invoke Invoke-XmipSystemTestService -Times 0
             Should -Invoke Start-XmipSystemTestRollProcess -Times 1 -ParameterFilter {
@@ -537,7 +539,8 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
     }
 
     It 'makes the containers once built and hands the roll their addresses, ports and operator' {
-        [hashtable] $given = $script:Named + @{ Area = (Join-Path $TestDrive 'contained') }
+        [hashtable] $given =
+            $script:Named + @{ Area = (Join-Path -Path $TestDrive -ChildPath 'contained') }
 
         InModuleScope Xmip -Parameters $given {
             param($Cluster, $Stage, $Area)
@@ -564,7 +567,7 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             # The build builds the roll and this host's xmip-service, which
             # slices, makes the containers, and hands the roll no service.
             $script:Made = @{
-                Operator  = Join-Path $Area 'operator'
+                Operator  = Join-Path -Path $Area -ChildPath 'operator'
                 Nodes     = [ordered]@{ $node = '192.0.2.20' }
                 FarEnds   = [ordered]@{ far = '192.0.2.21' }
                 Published = [ordered]@{
@@ -575,7 +578,7 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
                 Cluster = $Cluster.Name; RunsAs = 'Container'; Path = $Area
                 Choice  = @{ Stress = 'Calm'; Area = $Area }
             }
-            [string] $handed = Join-Path $Area 'build-container.clixml'
+            [string] $handed = Join-Path -Path $Area -ChildPath 'build-container.clixml'
             Export-Clixml -LiteralPath $handed -InputObject $handing -Depth 5
             Mock Invoke-XmipSystemTestBuild { 'roll' }
             Mock Invoke-XmipSystemTestService { 'this host''s xmip-service' }
@@ -585,7 +588,7 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             }
             Mock Start-XmipSystemTestRollProcess { $script:Rolled = $Start; 7 }
 
-            [string] $record = Join-Path $Area 'build-container.toml'
+            [string] $record = Join-Path -Path $Area -ChildPath 'build-container.toml'
             Complete-XmipSystemTestBuild -Record $record -Handed $handed
 
             $script:Making.Cluster | Should -Be $Cluster.Name
@@ -661,7 +664,7 @@ Describe 'The environment a roll is started with' {
 
             [string] $r = $Stage.receive
             [string] $p = $Stage.process
-            [string] $area = Join-Path $TestDrive 'run'
+            [string] $area = Join-Path -Path $TestDrive -ChildPath 'run'
             $typed = @{
                 Nodes    = @($r, $p)
                 NodeRole = @{ $r = 'receiving' }
@@ -670,7 +673,7 @@ Describe 'The environment a roll is started with' {
             [string] $file = Write-XmipTestCluster @typed
             $read = Read-XmipTestCluster -Path $file
 
-            $file | Should -Be (Join-Path $area "$($Cluster.Name).xmip")
+            $file | Should -Be (Join-Path -Path $area -ChildPath "$($Cluster.Name).xmip")
             $read.Name | Should -Be $Cluster.Name
             [string[]] $ordinal = @($r, $p)
             [Array]::Sort($ordinal, [StringComparer]::Ordinal)
@@ -701,7 +704,7 @@ Describe 'The environment a roll is started with' {
             [hashtable] $typed = @{
                 Nodes    = @($Stage.receive)
                 NodeRole = @{ $Stage.receive = 'receiving' }
-                Path     = Join-Path $TestDrive 'reader'
+                Path     = Join-Path -Path $TestDrive -ChildPath 'reader'
             }
 
             [string] $file = Write-XmipTestCluster @typed
@@ -751,7 +754,8 @@ Describe 'The environment a roll is started with' {
         # The owner's names — HeavyLoad, LowLatency — over the roll's scenario
         # names. SCENARIOS in scenario.rs is the roll's list and the node's; the
         # map must cover it exactly, or a test is unreachable or names nothing.
-        [string] $scenarios = Join-Path $script:Root 'test/core/system-test/src/scenario.rs'
+        [string] $scenarios =
+            Join-Path -Path $script:Root -ChildPath 'test/core/system-test/src/scenario.rs'
         [string] $roll = Get-Content -Raw $scenarios
         [string] $pattern = '(?s)const SCENARIOS: \[&str; \d+\] = \[(.*?)\];'
         [string] $list = [regex]::Match($roll, $pattern).Groups[1].Value
@@ -792,7 +796,7 @@ Describe 'The environment a roll is started with' {
 
             Get-XmipClusterName -Path (Get-XmipSystemTestLayout).Configuration |
                 Should -Be $Cluster.Name
-            [string] $unnamed = Join-Path $TestDrive 'unnamed.xmip'
+            [string] $unnamed = Join-Path -Path $TestDrive -ChildPath 'unnamed.xmip'
             Set-Content -LiteralPath $unnamed -Value "[nodes.$($Stage.receive)]"
             { Get-XmipClusterName -Path $unnamed } |
                 Should -Throw -ExpectedMessage '*REFUSED*names no cluster*'
@@ -851,7 +855,7 @@ Describe 'The environment a roll is started with' {
                 'Xmip/Write-XmipTestCluster.ps1'
                 'module/core/operation/operate/dotnet/Xmip.Surface/ScopeTree.cs'
                 'module/core/operation/operate/dotnet/Xmip.Surface/NodeCapability.cs')) {
-            Get-Content -Raw -LiteralPath (Join-Path $root $copy) |
+            Get-Content -Raw -LiteralPath (Join-Path -Path $root -ChildPath $copy) |
                 Should -Not -Match $list -Because "$copy calls the node crate's words"
         }
 
@@ -867,7 +871,7 @@ Describe 'The environment a roll is started with' {
 
             foreach ($said in 'Sending + RECEIVING', 'receiving,relay+hold', 'receive') {
                 [string] $refusal = ''
-                [Xmip.Surface.NodeCapability]::Ordered($said, [ref] $refusal) | Out-Null
+                $null = [Xmip.Surface.NodeCapability]::Ordered($said, [ref] $refusal)
 
                 $refusal | Should -BeLike 'REFUSED: no role is called *'
                 { ConvertTo-XmipNodeRole -Role $said } |
@@ -897,7 +901,7 @@ Describe 'The environment a roll is started with' {
                 'module/core/operation/cli/src/command/measure.rs'
                 'module/core/operation/gui/src/Xmip.Gui/Pages/Cluster.razor'
                 'module/core/operation/gui/src/Xmip.Gui/Pages/Configuration.razor')) {
-            Get-Content -Raw -LiteralPath (Join-Path $root $copy) |
+            Get-Content -Raw -LiteralPath (Join-Path -Path $root -ChildPath $copy) |
                 Should -Not -Match $words -Because "$copy calls the runtime for them"
         }
     }
@@ -931,11 +935,11 @@ Describe 'The environment a roll is started with' {
         [string[]] $declared = @($script:Stage.receive, $script:Stage.process,
             $script:Stage.send)
         [hashtable] $door = @{ Nodes = $declared }
-        Start-XmipTest @door -WhatIf -WarningVariable quiet | Out-Null
+        $null = Start-XmipTest @door -WhatIf -WarningVariable quiet
         "$quiet" | Should -Not -BeLike '*declares a role*'
 
         $door.Nodes = @($declared | ForEach-Object { "$_-undeclared" })
-        Start-XmipTest @door -WhatIf -WarningVariable said | Out-Null
+        $null = Start-XmipTest @door -WhatIf -WarningVariable said
         "$said" | Should -BeLike '*declares a role*'
     }
 
@@ -1143,14 +1147,15 @@ Describe 'The environment a roll is started with' {
         [string] $roll = @(
             'test/core/system-test/src/bin/roll.rs'
             'test/core/system-test/src/environment.rs'
-        ) | ForEach-Object { Get-Content -Raw (Join-Path $script:Root $_) }
+        ) | ForEach-Object { Get-Content -Raw (Join-Path -Path $script:Root -ChildPath $_) }
         [string[]] $documented = @(
             [regex]::Matches($roll, 'XMIP_SYSTEM_TEST_[A-Z_]+') |
                 ForEach-Object { $_.Value } |
                 Sort-Object -Unique |
                 Where-Object { $_ -ne 'XMIP_SYSTEM_TEST_NODE' }
         )
-        [string] $file = Join-Path $script:Root 'Xmip/New-XmipSystemTestEnvironment.ps1'
+        [string] $file =
+            Join-Path -Path $script:Root -ChildPath 'Xmip/New-XmipSystemTestEnvironment.ps1'
         [string] $builder = Get-Content -Raw -LiteralPath $file
 
         foreach ($variable in $documented) {
@@ -1169,9 +1174,10 @@ Describe 'A suite carries its provider' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
             param($Area)
 
-            [string] $area = Join-Path $Area 'suite'
-            New-Item -ItemType Directory -Path $area | Out-Null
-            Set-Content -LiteralPath (Join-Path $area 'example.toml') -Encoding utf8 -Value @(
+            [string] $area = Join-Path -Path $Area -ChildPath 'suite'
+            $null = New-Item -ItemType Directory -Path $area
+            Set-Content -LiteralPath (
+                Join-Path -Path $area -ChildPath 'example.toml') -Encoding utf8 -Value @(
                 'provider = "Example"'
                 'purpose = "Research"'
                 'command = "Start-ExampleXmipTest"'
@@ -1195,9 +1201,9 @@ Describe 'A suite carries its provider' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
             param($Area)
 
-            [string] $area = Join-Path $Area 'signed'
-            New-Item -ItemType Directory -Path $area | Out-Null
-            [string] $file = Join-Path $area 'example.toml'
+            [string] $area = Join-Path -Path $Area -ChildPath 'signed'
+            $null = New-Item -ItemType Directory -Path $area
+            [string] $file = Join-Path -Path $area -ChildPath 'example.toml'
             Set-Content -LiteralPath $file -Encoding utf8 -Value @(
                 'provider = "Example"', 'purpose = "Research"', 'command = "Start-ExampleXmipTest"'
             )
@@ -1240,9 +1246,9 @@ Describe 'A suite carries its provider' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
             param($Area)
 
-            [string] $area = Join-Path $Area 'bad'
-            New-Item -ItemType Directory -Path $area | Out-Null
-            [string] $file = Join-Path $area 'half.toml'
+            [string] $area = Join-Path -Path $Area -ChildPath 'bad'
+            $null = New-Item -ItemType Directory -Path $area
+            [string] $file = Join-Path -Path $area -ChildPath 'half.toml'
             Mock Test-XmipTestSuiteSigned { '' }
 
             # Each declaration, and the words it is refused in: an
@@ -1487,7 +1493,8 @@ Describe 'What a run says' {
         [string] $scope = $script:Cluster.Scope
         [string] $claimed = $script:Stage.process
         [string] $receiver = $script:Stage.receive
-        $script:Snapshot = Join-Path $TestDrive "$($script:Cluster.Name)-snapshot.xmip"
+        $script:Snapshot =
+            Join-Path -Path $TestDrive -ChildPath "$($script:Cluster.Name)-snapshot.xmip"
         @"
 source = "System Tests"
 node = "$scope"
@@ -1556,9 +1563,9 @@ observed_unix_nanos = 1789208338038783900
         # Location on the node it is placed on.
         [string] $scope = $script:Cluster.Scope
         [string] $node = $script:Stage.receive
-        [string] $area = Join-Path $TestDrive 'served'
+        [string] $area = Join-Path -Path $TestDrive -ChildPath 'served'
         $null = New-Item -ItemType Directory -Force -Path $area
-        [string] $served = Join-Path $area "$($script:Cluster.Name)-snapshot.xmip"
+        [string] $served = Join-Path -Path $area -ChildPath "$($script:Cluster.Name)-snapshot.xmip"
         @"
 source = "System Tests"
 node = "$scope"
@@ -1612,9 +1619,9 @@ observed_unix_nanos = 1789208338038783900
         # ADR-0028, amendment 2026-11-11: an unnamed run asked for nothing,
         # and a run that reads its nodes runs Carried alone.
         [string] $node = $script:Stage.receive
-        [string] $area = Join-Path $TestDrive 'status'
+        [string] $area = Join-Path -Path $TestDrive -ChildPath 'status'
         $null = New-Item -ItemType Directory -Force -Path $area
-        [string] $served = Join-Path $area "$($script:Cluster.Name)-snapshot.xmip"
+        [string] $served = Join-Path -Path $area -ChildPath "$($script:Cluster.Name)-snapshot.xmip"
         @"
 source = "System Tests"
 node = "$($script:Cluster.Scope)"
@@ -1630,7 +1637,8 @@ real = ["$node"]
             $run = Get-XmipTestRun -Snapshot $Served
             @($run.Tests) | Should -Be @('Carried')
             @($run.RealNodes) | Should -Be @($Node)
-            Get-XmipTestRun -Snapshot (Join-Path $Served 'none') | Should -BeNullOrEmpty
+            Get-XmipTestRun -Snapshot (Join-Path -Path $Served -ChildPath 'none') |
+                Should -BeNullOrEmpty
         }
     }
 
@@ -1648,9 +1656,9 @@ real = ["$node"]
     It 'names the worst by mood before severity, as every surface does' {
         # It sorted by severity alone, so a stressed leaf at 95 outranked a
         # done one at 90 here and nowhere else (found 2026-09-24).
-        [string] $louder = Join-Path $TestDrive 'louder'
-        New-Item -ItemType Directory -Path $louder | Out-Null
-        [string] $copy = Join-Path $louder (Split-Path -Leaf $script:Snapshot)
+        [string] $louder = Join-Path -Path $TestDrive -ChildPath 'louder'
+        $null = New-Item -ItemType Directory -Path $louder
+        [string] $copy = Join-Path -Path $louder -ChildPath (Split-Path -Leaf $script:Snapshot)
         (Get-Content -LiteralPath $script:Snapshot -Raw) -replace 'severity = 40', 'severity = 95' |
             Set-Content -LiteralPath $copy -Encoding utf8
 
@@ -1662,7 +1670,7 @@ real = ["$node"]
         # SnapshotOperator's and the worst-first order the runtime's
         # (observe::Standing, called through ScopeTree.Worst); this module
         # parses no snapshot and ranks no mood of its own.
-        [string] $script = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot (
+        [string] $script = Get-Content -Raw -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath (
             '../Xmip/Get-XmipTestResult.ps1'))
 
         $script | Should -Not -Match 'ConvertFrom-Toml|\$moods|''holding'''
@@ -1694,13 +1702,13 @@ real = ["$node"]
     }
 
     It 'refuses to guess between two clusters in one directory' {
-        [string] $two = Join-Path $TestDrive 'two'
-        New-Item -ItemType Directory -Path $two | Out-Null
+        [string] $two = Join-Path -Path $TestDrive -ChildPath 'two'
+        $null = New-Item -ItemType Directory -Path $two
         [string[]] $files = @($script:Cluster.Name, "$($script:Cluster.Name)2") |
             ForEach-Object { "$_-snapshot.xmip" }
 
         foreach ($file in $files) {
-            Copy-Item -Path $script:Snapshot -Destination (Join-Path $two $file)
+            Copy-Item -Path $script:Snapshot -Destination (Join-Path -Path $two -ChildPath $file)
         }
 
         [string] $said = try {
@@ -1716,7 +1724,8 @@ real = ["$node"]
     }
 
     It 'says where a snapshot should be when there is none' {
-        { Get-XmipTestResult -Path (Join-Path $TestDrive 'nowhere') -ErrorAction Stop } |
+        { Get-XmipTestResult -Path (
+            Join-Path -Path $TestDrive -ChildPath 'nowhere') -ErrorAction Stop } |
             Should -Throw -ExpectedMessage '*No snapshot*'
     }
 }
@@ -1734,12 +1743,14 @@ Describe 'A cluster rolls once' {
             # the first, which begins the second.
             [string] $one = "$($Name[0])$Name"
             [string] $ten = "${one}0"
-            Set-Content -LiteralPath (Join-Path $Area 'roll-4242.toml') -Encoding utf8 -Value @(
+            Set-Content -LiteralPath (
+                Join-Path -Path $Area -ChildPath 'roll-4242.toml') -Encoding utf8 -Value @(
                 'suite = "ReferenceEnvironment"'
                 "cluster = `"$one`""
                 'pid = 4242'
             )
-            Set-Content -LiteralPath (Join-Path $Area 'roll-4343.toml') -Encoding utf8 -Value @(
+            Set-Content -LiteralPath (
+                Join-Path -Path $Area -ChildPath 'roll-4343.toml') -Encoding utf8 -Value @(
                 'suite = "Xmip.ReferenceEnvironment"'
                 "cluster = `"$ten`""
                 'pid = 4343'
@@ -1753,8 +1764,8 @@ Describe 'A cluster rolls once' {
 
             Mock -CommandName Test-XmipRollAlive -MockWith { $false }
             @(Get-XmipSystemTestRolling -Path $Area -Cluster $one).Count | Should -Be 0
-            Remove-Item -LiteralPath (Join-Path $Area 'roll-4242.toml'), (
-                Join-Path $Area 'roll-4343.toml')
+            Remove-Item -LiteralPath (Join-Path -Path $Area -ChildPath 'roll-4242.toml'), (
+                Join-Path -Path $Area -ChildPath 'roll-4343.toml')
         }
     }
 
@@ -1763,7 +1774,7 @@ Describe 'A cluster rolls once' {
         # twice and its nodes' local endpoints would collide (ADR-0028,
         # amendment 2026-11-28): found by the process names, never by a record.
         [hashtable] $given = @{
-            Area = (Join-Path $TestDrive 'once'); Cluster = $script:Cluster.Name
+            Area = (Join-Path -Path $TestDrive -ChildPath 'once'); Cluster = $script:Cluster.Name
         }
 
         InModuleScope Xmip -Parameters $given {
@@ -1803,11 +1814,11 @@ Describe 'A roll that ended is listed from its record' {
         InModuleScope Xmip -Parameters $given {
             param($Name, $Scope, $Node)
 
-            [string] $area = Join-Path $TestDrive 'ended'
+            [string] $area = Join-Path -Path $TestDrive -ChildPath 'ended'
             $null = New-Item -ItemType Directory -Force -Path $area
             [string] $ended = "${Name}E"
             [string] $other = "${Name}F"
-            [string] $published = Join-Path $area "$ended-snapshot.xmip"
+            [string] $published = Join-Path -Path $area -ChildPath "$ended-snapshot.xmip"
             [string] $snapshot = @"
 source = "System Tests"
 node = "$Scope"
@@ -1825,7 +1836,7 @@ evidence = "a document no Subscription takes was dropped this turn"
 observed_unix_nanos = 1789208338038783900
 "@
             Set-Content -LiteralPath $published -Encoding utf8 -Value $snapshot
-            [string] $copy = Join-Path $area "$other-snapshot.xmip"
+            [string] $copy = Join-Path -Path $area -ChildPath "$other-snapshot.xmip"
             Set-Content -LiteralPath $copy -Encoding utf8 -Value $snapshot
             [datetime] $began = (Get-Item -LiteralPath $published).LastWriteTime.AddMinutes(-5)
 
@@ -1835,14 +1846,16 @@ observed_unix_nanos = 1789208338038783900
             )
 
             foreach ($roll in $rolls) {
-                [string] $record = Join-Path $area "roll-$($roll.Id).toml"
+                [string] $record = Join-Path -Path $area -ChildPath "roll-$($roll.Id).toml"
+                [string] $snapshot =
+                    Join-Path -Path $area -ChildPath "$($roll.Cluster)-snapshot.xmip"
                 Set-Content -LiteralPath $record -Encoding utf8 -Value @(
                     'suite = "Xmip.ReferenceEnvironment"'
                     "cluster = `"$($roll.Cluster)`""
                     "pid = $($roll.Id)"
                     "started = `"$($began.AddSeconds($roll.Id - 4646).ToString('o'))`""
                     "nodes = [`"$Node`"]"
-                    "snapshot = '$(Join-Path $area "$($roll.Cluster)-snapshot.xmip")'"
+                    "snapshot = '$snapshot'"
                 )
             }
 
@@ -1867,7 +1880,7 @@ observed_unix_nanos = 1789208338038783900
 
             # Two clusters' snapshots in one area: the roll started last says which.
             Get-XmipLatestRollSnapshot -Path $area |
-                Should -Be (Join-Path $area "$other-snapshot.xmip")
+                Should -Be (Join-Path -Path $area -ChildPath "$other-snapshot.xmip")
             (Get-XmipTestResult -Path $area -Worst).State | Should -Be 'stressed'
             Mock -CommandName Get-XmipLatestRollSnapshot -MockWith { '' }
             { Get-XmipTestResult -Path $area -ErrorAction Stop } |
@@ -1884,8 +1897,10 @@ observed_unix_nanos = 1789208338038783900
 
             # Starting its cluster again clears its record, and no other's.
             Remove-XmipSystemTestStaleRecord -Path $area -Cluster $ended
-            Test-Path -LiteralPath (Join-Path $area 'roll-4646.toml') | Should -BeFalse
-            Test-Path -LiteralPath (Join-Path $area 'roll-4747.toml') | Should -BeTrue
+            Test-Path -LiteralPath (Join-Path -Path $area -ChildPath 'roll-4646.toml') |
+                Should -BeFalse
+            Test-Path -LiteralPath (Join-Path -Path $area -ChildPath 'roll-4747.toml') |
+                Should -BeTrue
         }
     }
 }
@@ -1960,7 +1975,7 @@ Describe 'What a web host reads' {
             "$said" | Should -Not -BeLike "*$Name, $Name*"
 
             # A snapshot that is there: ADR-0055 refuses one that is not.
-            [string] $real = Join-Path $Area 'warn.xmip'
+            [string] $real = Join-Path -Path $Area -ChildPath 'warn.xmip'
             Set-Content -LiteralPath $real -Value '' -NoNewline
 
             Start-XmipOperationWeb -Snapshot $real -WarningVariable quiet
@@ -1977,7 +1992,7 @@ Describe 'What a web host reads' {
 
             Mock -CommandName Start-XmipHiddenProcess -MockWith { [PSCustomObject]@{ Id = 1 } }
 
-            [string] $gone = Join-Path $Area 'no-such.xmip'
+            [string] $gone = Join-Path -Path $Area -ChildPath 'no-such.xmip'
 
             { Start-XmipOperationWeb -Snapshot $gone } |
                 Should -Throw -ExpectedMessage '*REFUSED*No snapshot*'
@@ -1996,7 +2011,7 @@ Describe 'What a web host reads' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive; Name = $script:Cluster.Name } {
             param($Area, $Name)
 
-            [string] $coming = Join-Path $Area "xmip-$Name-snapshot.xmip"
+            [string] $coming = Join-Path -Path $Area -ChildPath "xmip-$Name-snapshot.xmip"
             $rolling = [PSCustomObject]@{ Cluster = $Name; Snapshot = $coming }
 
             Mock -CommandName Get-XmipTestStatus -MockWith { $rolling }
@@ -2019,7 +2034,7 @@ Describe 'What a web host reads' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive; Name = $script:Cluster.Name } {
             param($Area, $Name)
 
-            [string] $never = Join-Path $Area "xmip-$Name-never-snapshot.xmip"
+            [string] $never = Join-Path -Path $Area -ChildPath "xmip-$Name-never-snapshot.xmip"
             $script:Rows = @(
                 [PSCustomObject]@{ Cluster = $Name; Snapshot = $never; Kind = 'roll' }
                 [PSCustomObject]@{ Cluster = $Name; Snapshot = $null; Kind = 'check' }
@@ -2046,7 +2061,7 @@ Describe 'What a web host reads' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive; Name = $script:Cluster.Name } {
             param($Area, $Name)
 
-            [string] $late = Join-Path $Area "xmip-$Name-late-snapshot.xmip"
+            [string] $late = Join-Path -Path $Area -ChildPath "xmip-$Name-late-snapshot.xmip"
             $script:Rows = @([PSCustomObject]@{ Cluster = $Name; Snapshot = $late })
 
             Mock -CommandName Start-Sleep -MockWith { }
@@ -2068,7 +2083,7 @@ Describe 'What a web host reads' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive; Name = $script:Cluster.Name } {
             param($Area, $Name)
 
-            [string] $left = Join-Path $Area "xmip-$Name-left-snapshot.xmip"
+            [string] $left = Join-Path -Path $Area -ChildPath "xmip-$Name-left-snapshot.xmip"
             Set-Content -LiteralPath $left -Value 'the earlier roll''s'
             (Get-Item -LiteralPath $left).LastWriteTime = (Get-Date).AddMinutes(-5)
             [datetime] $spawned = (Get-Date).AddMinutes(-1)
@@ -2286,7 +2301,7 @@ Describe 'A stopped roll leaves no node of its cluster running' {
 
     It 'asks the nodes of a roll to leave by what they declared, not by the tree alone' {
         [string] $source = Get-Content -Raw -LiteralPath (
-            Join-Path $script:Root 'Xmip/Stop-XmipTest.ps1')
+            Join-Path -Path $script:Root -ChildPath 'Xmip/Stop-XmipTest.ps1')
 
         $source | Should -Match 'Test-XmipTestNodeOfRoll -Node \$_ -Roll \$roll'
         $source | Should -Match 'Stop-XmipTestCluster -Parent \$number -Cluster'
@@ -2305,7 +2320,7 @@ Describe 'What a history file holds' {
         InModuleScope Xmip -Parameters $given {
             param($Area, $Scope)
 
-            [string] $path = Join-Path $Area 'history.toml'
+            [string] $path = Join-Path -Path $Area -ChildPath 'history.toml'
             Set-Content -LiteralPath $path -Encoding utf8 -Value @(
                 "node = `"$Scope`""
                 '[[points]]'
@@ -2333,7 +2348,7 @@ Describe 'What a history file holds' {
     It 'reads the file through the runtime''s reader, walking no TOML and naming no kind' {
         # The owner, 2026-09-24: code is placed once. The history's shape is
         # observe::Curve's, read through xmip_operate.h section 8.
-        [string] $script = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot (
+        [string] $script = Get-Content -Raw -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath (
             '../Xmip/Get-XmipHistory.ps1'))
 
         $script | Should -Not -Match 'ConvertFrom-Toml|Get-TomlValue|''(streams|bytes)'''
@@ -2346,7 +2361,7 @@ Describe 'What a history file holds' {
         InModuleScope Xmip -Parameters $given {
             param($Area, $Scope)
 
-            [string] $path = Join-Path $Area 'empty-history.toml'
+            [string] $path = Join-Path -Path $Area -ChildPath 'empty-history.toml'
             Set-Content -LiteralPath $path -Encoding utf8 -Value @(
                 "node = `"$Scope`""
                 'points = []'
@@ -2498,14 +2513,16 @@ Describe 'A run of a Pester suite is started, observed and stopped like a roll' 
         record without a process at all.
     #>
     BeforeAll {
-        $script:Tiny = Join-Path $TestDrive 'tiny'
-        $script:Area = Join-Path $TestDrive 'estate'
-        New-Item -ItemType Directory -Path $script:Tiny, $script:Area | Out-Null
+        $script:Tiny = Join-Path -Path $TestDrive -ChildPath 'tiny'
+        $script:Area = Join-Path -Path $TestDrive -ChildPath 'estate'
+        $null = New-Item -ItemType Directory -Path $script:Tiny, $script:Area
 
-        Set-Content -LiteralPath (Join-Path $script:Tiny 'Kept.Test.ps1') -Encoding utf8 -Value @(
+        Set-Content -LiteralPath (
+            Join-Path -Path $script:Tiny -ChildPath 'Kept.Test.ps1') -Encoding utf8 -Value @(
             "Describe 'kept' { It 'holds' { 1 | Should -Be 1 } }"
         )
-        Set-Content -LiteralPath (Join-Path $script:Tiny 'Broken.Test.ps1') -Encoding utf8 -Value @(
+        Set-Content -LiteralPath (
+            Join-Path -Path $script:Tiny -ChildPath 'Broken.Test.ps1') -Encoding utf8 -Value @(
             "Describe 'broken' { It 'breaks' { 1 | Should -Be 2 } }"
         )
     }
@@ -2565,11 +2582,12 @@ Describe 'A run of a Pester suite is started, observed and stopped like a roll' 
     }
 
     It 'reads a record, says a run that died without a verdict FAILED, and never OK' {
-        InModuleScope Xmip -Parameters @{ Area = (Join-Path $TestDrive 'died') } {
+        InModuleScope Xmip -Parameters @{ Area = (Join-Path -Path $TestDrive -ChildPath 'died') } {
             param($Area)
 
-            New-Item -ItemType Directory -Path $Area | Out-Null
-            Set-Content -LiteralPath (Join-Path $Area 'estate-20260925-120000-000.toml') -Value @(
+            $null = New-Item -ItemType Directory -Path $Area
+            Set-Content -LiteralPath (
+                Join-Path -Path $Area -ChildPath 'estate-20260925-120000-000.toml') -Value @(
                 'suite = "Xmip.Core"'
                 'pid = 2000000000'
                 'started = "2026-09-25T10:00:00.0000000Z"'
@@ -2589,22 +2607,23 @@ Describe 'A run of a Pester suite is started, observed and stopped like a roll' 
     }
 
     It 'stops a running one, its pwsh and its record, and refuses one that ended' {
-        InModuleScope Xmip -Parameters @{ Area = (Join-Path $TestDrive 'stop') } {
+        InModuleScope Xmip -Parameters @{ Area = (Join-Path -Path $TestDrive -ChildPath 'stop') } {
             param($Area)
 
-            New-Item -ItemType Directory -Path $Area | Out-Null
+            $null = New-Item -ItemType Directory -Path $Area
             [hashtable] $sleeping = @{
-                FilePath     = Join-Path $PSHOME "pwsh$((Get-XmipSystemTestLayout).Suffix)"
+                FilePath     =
+                    Join-Path -Path $PSHOME -ChildPath "pwsh$((Get-XmipSystemTestLayout).Suffix)"
                 ArgumentList = @('-NoProfile', '-Command', 'Start-Sleep -Seconds 120')
                 PassThru     = $true
             }
 
             $process = Start-XmipHiddenProcess -Launch $sleeping
             [hashtable] $start = @{
-                Record  = Join-Path $Area 'estate-20260925-120000-001.toml'
+                Record  = Join-Path -Path $Area -ChildPath 'estate-20260925-120000-001.toml'
                 Suite   = 'Xmip.Core'
                 Path    = $Area
-                Log     = Join-Path $Area 'estate-20260925-120000-001.log'
+                Log     = Join-Path -Path $Area -ChildPath 'estate-20260925-120000-001.log'
                 Id      = $process.Id
                 Started = $process.StartTime
             }

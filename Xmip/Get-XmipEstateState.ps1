@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -185,7 +182,7 @@ function Get-XmipStagedChange {
         }
 
         $env:GIT_INDEX_FILE = $index
-        Invoke-XmipGit -At $At -Arguments @('add', '-A') | Out-Null
+        $null = Invoke-XmipGit -At $At -Arguments @('add', '-A')
 
         return Select-XmipFileChange -Line @(Invoke-XmipGit -At $At -Arguments $asked)
     }

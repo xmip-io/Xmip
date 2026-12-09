@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Stopping what a run of the checks over a roll started: the one
@@ -146,5 +143,5 @@ function Stop-XmipCheckRun {
     }
 
     $part = Stop-XmipCheckLaunched -Launched $launched
-    Write-Host "$($Run.Suite) run $($Run.Id): $(Format-XmipCheckPart -Part $part)"
+    Write-Host -Object "$($Run.Suite) run $($Run.Id): $(Format-XmipCheckPart -Part $part)"
 }

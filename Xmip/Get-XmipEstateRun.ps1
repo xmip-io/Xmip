@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
 .SYNOPSIS
     A run of the estate's Pester suite, as its run record says it, and what failed in it.
@@ -291,12 +287,13 @@ function Get-XmipEstateResult {
     ) | Select-Object -Last 1
 
     if ($null -eq $run) {
-        Write-Error "No run of $Suite is recorded. Start-XmipTest -Suite $Suite starts one."
+        Write-Error -Message (
+            "No run of $Suite is recorded. Start-XmipTest -Suite $Suite starts one.")
         return
     }
 
     if ($run.State -eq 'running') {
-        Write-Warning ("The $($run.Suite) run $($run.Id) is still running and has no " +
+        Write-Warning -Message ("The $($run.Suite) run $($run.Id) is still running and has no " +
             'verdict yet. Get-XmipTestStatus says when it has.')
         return
     }
@@ -323,7 +320,7 @@ function Get-XmipEstateResult {
 
     if ($results.Count -eq 0) {
         [string] $among = if ($null -ne $Test) { " among $($Test -join ', ')" } else { '' }
-        Write-Host ("$($run.State). The $($run.Suite) run $($run.Id): $($run.Tally); " +
+        Write-Host -Object ("$($run.State). The $($run.Suite) run $($run.Id): $($run.Tally); " +
             "nothing failed$among.")
         return
     }

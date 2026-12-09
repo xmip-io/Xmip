@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What the manifest declares against what GitHub has, for Sync-XmipEstate.
@@ -18,10 +15,10 @@ function New-XmipTransactionReport {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Actual
     )

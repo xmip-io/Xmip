@@ -1,5 +1,3 @@
-#Requires -Version 7.7.0
-
 # Wording, not length. The estate's names are settled (doc/terminology.md);
 # this test keeps a settled-but-overloaded word from drifting back into
 # ambiguity. ADR-0035.
@@ -16,8 +14,8 @@
 # do), not a concept left ambiguous, so it does not count.
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:DocsRoot = Join-Path $script:Root 'doc'
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    $script:DocsRoot = Join-Path -Path $script:Root -ChildPath 'doc'
 
     # Built in pieces so each rule is legible and no line runs long.
     $mtn = '(?<!["`*-])'                          # not a mention or a cmdlet's noun, before
@@ -67,7 +65,8 @@ BeforeAll {
         )
         [string[]] $searched = @($named | Where-Object { $_ -notin $KeptFile })
         [string[]] $uses = foreach ($file in $searched) {
-            [string] $text = Get-Content -Raw -LiteralPath (Join-Path $script:Root $file)
+            [string] $text =
+                Get-Content -Raw -LiteralPath (Join-Path -Path $script:Root -ChildPath $file)
 
             foreach ($record in $Kept) {
                 $text = [regex]::Replace($text, $record, '')
@@ -82,7 +81,7 @@ BeforeAll {
 
 Describe 'Terminology: the glossary carries the disambiguation' {
     It 'keeps terminology.md defining the senses of Process' {
-        $file = Join-Path $script:DocsRoot 'terminology.md'
+        $file = Join-Path -Path $script:DocsRoot -ChildPath 'terminology.md'
         $terminology = Get-Content -Raw -LiteralPath $file
 
         $terminology | Should -Match 'Process terminology'
@@ -140,7 +139,7 @@ Describe 'Terminology: the Reference Environment' {
         # that date and the terminology row are the only places either old
         # word stands.
         [string] $terminology = Get-Content -Raw -LiteralPath (
-            Join-Path $script:DocsRoot 'terminology.md')
+            Join-Path -Path $script:DocsRoot -ChildPath 'terminology.md')
         [string[]] $kept = @(
             ('(?s)## Amendment, 2026-11-26: the Reference Environment, Xmip''s one ' +
                 'definition of an environment.*?(?=\n## |\z)')
@@ -186,7 +185,7 @@ Describe 'Terminology: Forgiving Floating Predictive Design' {
         # retires it, and the terminology's retired row says what replaces it;
         # nothing else the estate or a submodule of it tracks may use either.
         [string] $terminology = Get-Content -Raw -LiteralPath (
-            Join-Path $script:DocsRoot 'terminology.md')
+            Join-Path -Path $script:DocsRoot -ChildPath 'terminology.md')
         [string[]] $kept = @(
             ('(?s)## Amendment, 2026-12-05: the designers are Floating Predictable ' +
                 'Designers.*?(?=\n## |\z)')

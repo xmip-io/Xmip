@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Regenerating the estate's generated documents at the start of a landing,
@@ -64,19 +61,19 @@ function Update-XmipGeneratedDocument {
     )
 
     try {
-        New-XmipEstateMap -Root $RepositoryRoot -Save | Out-Null
+        $null = New-XmipEstateMap -Root $RepositoryRoot -Save
     }
     catch {
-        Write-Warning "The estate map was not regenerated: $($_.Exception.Message)"
+        Write-Warning -Message "The estate map was not regenerated: $($_.Exception.Message)"
     }
 
     [string] $decision = Join-Path -Path $RepositoryRoot -ChildPath 'doc/decision'
 
     try {
-        New-XmipDecisionIndex -DecisionRoot $decision -Save | Out-Null
+        $null = New-XmipDecisionIndex -DecisionRoot $decision -Save
     }
     catch {
-        Write-Warning "The decision index was not regenerated: $($_.Exception.Message)"
+        Write-Warning -Message "The decision index was not regenerated: $($_.Exception.Message)"
     }
 
     [string] $manifest = Join-Path -Path $RepositoryRoot -ChildPath 'Cargo.toml'
@@ -85,7 +82,8 @@ function Update-XmipGeneratedDocument {
         return
     }
 
-    Write-Host 'Moving the workspace''s Cargo.lock to the latest releases...' -ForegroundColor Cyan
+    Write-Host -ForegroundColor Cyan -Object (
+        'Moving the workspace''s Cargo.lock to the latest releases...')
     [hashtable] $update = @{
         Tool     = 'cargo'
         Argument = @('update', '--manifest-path', $manifest)
@@ -93,7 +91,8 @@ function Update-XmipGeneratedDocument {
     }
 
     if (-not (Invoke-XmipTool @update).Passed) {
-        Write-Warning ('The workspace''s Cargo.lock was not updated; the landing verifies ' +
+        Write-Warning -Message (
+            'The workspace''s Cargo.lock was not updated; the landing verifies ' +
             'and commits it as it is.')
     }
 }

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The Desktop operations app started over the clusters an operator names:
@@ -116,7 +113,7 @@ function Start-XmipOperationDesktop {
         Local    = $Local -join ', '
         Snapshot = $Snapshot -join ', '
     }
-    Write-Verbose "the Desktop operations app starting as pid $($process.Id), $over"
+    Write-Verbose -Message "the Desktop operations app starting as pid $($process.Id), $over"
 
     if (-not $PassThru) {
         return
@@ -179,7 +176,7 @@ function Build-XmipOperationDesktop {
     [string] $current = Get-XmipCurrentBuild @asked
 
     if (-not [string]::IsNullOrEmpty($current)) {
-        Write-Verbose "the Desktop operations app is current, not built: $current"
+        Write-Verbose -Message "the Desktop operations app is current, not built: $current"
         return $current
     }
 

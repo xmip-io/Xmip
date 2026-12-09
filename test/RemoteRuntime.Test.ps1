@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The runtime's remote build (ADR-0014, amendment 2026-10-14), built once in
@@ -23,7 +22,7 @@ BeforeAll {
     $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
 
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     [string[]] $script:Variable = @('ANDROID_NDK_HOME', 'ANDROID_HOME')
     [hashtable] $script:Before = @{}
@@ -74,31 +73,33 @@ Describe 'The Android NDK is found where the prerequisite puts it' {
     }
 
     It 'takes ANDROID_NDK_HOME first' {
-        [string] $bin = New-XmipTestNdk -Path (Join-Path $TestDrive 'home-ndk')
-        $env:ANDROID_NDK_HOME = Join-Path $TestDrive 'home-ndk'
-        $env:ANDROID_HOME = Join-Path $TestDrive 'empty-sdk'
+        [string] $bin = New-XmipTestNdk -Path (Join-Path -Path $TestDrive -ChildPath 'home-ndk')
+        $env:ANDROID_NDK_HOME = Join-Path -Path $TestDrive -ChildPath 'home-ndk'
+        $env:ANDROID_HOME = Join-Path -Path $TestDrive -ChildPath 'empty-sdk'
 
         InModuleScope Xmip { Find-XmipAndroidNdk } | Should -Be $bin
     }
 
     It 'takes the newest version under the SDK, by version and not by text' {
-        [string] $sdk = Join-Path $TestDrive 'sdk'
-        $null = New-XmipTestNdk -Path (Join-Path $sdk 'ndk/9.1.0')
-        [string] $newest = New-XmipTestNdk -Path (Join-Path $sdk 'ndk/30.0.16248370')
-        $null = New-Item -ItemType Directory -Path (Join-Path $sdk 'ndk/not-a-version') -Force
+        [string] $sdk = Join-Path -Path $TestDrive -ChildPath 'sdk'
+        $null = New-XmipTestNdk -Path (Join-Path -Path $sdk -ChildPath 'ndk/9.1.0')
+        [string] $newest =
+            New-XmipTestNdk -Path (Join-Path -Path $sdk -ChildPath 'ndk/30.0.16248370')
+        $null = New-Item -ItemType Directory -Path (
+            Join-Path -Path $sdk -ChildPath 'ndk/not-a-version') -Force
         $env:ANDROID_HOME = $sdk
 
         InModuleScope Xmip { Find-XmipAndroidNdk } | Should -Be $newest
     }
 
     It 'says nothing where there is no NDK' {
-        $env:ANDROID_HOME = Join-Path $TestDrive 'no-sdk'
+        $env:ANDROID_HOME = Join-Path -Path $TestDrive -ChildPath 'no-sdk'
 
         InModuleScope Xmip { Find-XmipAndroidNdk } | Should -BeNullOrEmpty
     }
 
     It 'refuses an Android build in words where there is no NDK' {
-        $env:ANDROID_HOME = Join-Path $TestDrive 'no-sdk'
+        $env:ANDROID_HOME = Join-Path -Path $TestDrive -ChildPath 'no-sdk'
 
         {
             InModuleScope Xmip -Parameters @{ Root = $script:Root } {
@@ -111,7 +112,7 @@ Describe 'The Android NDK is found where the prerequisite puts it' {
 
 Describe 'Each remote build is one cargo command' {
     It 'builds Android for a device and the emulator, release, API level 26' {
-        [string] $ndk = Join-Path $TestDrive 'ndk-bin'
+        [string] $ndk = Join-Path -Path $TestDrive -ChildPath 'ndk-bin'
         [object[]] $build = Get-XmipTestBuild -Platform Android -Ndk $ndk
         [string] $script = if ($IsWindows) { '.cmd' } else { '' }
 
@@ -120,28 +121,30 @@ Describe 'Each remote build is one cargo command' {
         foreach ($one in $build) {
             [string] $triple = $one.Triple
             [string] $under = $triple -replace '-', '_'
-            [string] $clang = Join-Path $ndk "${triple}26-clang$script"
+            [string] $clang = Join-Path -Path $ndk -ChildPath "${triple}26-clang$script"
 
             ($one.CargoArgument -join ' ') | Should -Be (
                 "--release --target $triple --no-default-features --features remote")
             $one.Environment["CARGO_TARGET_$($under.ToUpperInvariant())_LINKER"] |
                 Should -Be $clang
             $one.Environment["CC_$under"] | Should -Be $clang
-            $one.Environment["AR_$under"] | Should -BeLike (Join-Path $ndk 'llvm-ar*')
-            $one.Library | Should -Be (Join-Path $script:Root (
+            $one.Environment["AR_$under"] |
+                Should -BeLike (Join-Path -Path $ndk -ChildPath 'llvm-ar*')
+            $one.Library | Should -Be (Join-Path -Path $script:Root -ChildPath (
                     ".ai-interaction/target-android/$triple/release/libxmip_core_operate.so"))
         }
     }
 
     It 'builds Desktop where Xmip.Operate''s tests load it, debug' {
         [object[]] $build = Get-XmipTestBuild -Platform Desktop
-        [string] $into = Join-Path $script:Root '.ai-interaction/target-remote'
+        [string] $into = Join-Path -Path $script:Root -ChildPath '.ai-interaction/target-remote'
 
         $build.Count | Should -Be 1
         [string] $command = $build[0].CargoArgument -join ' '
         $command | Should -Be '--no-default-features --features remote'
         $build[0].TargetDirectory | Should -Be $into
-        $build[0].Library | Should -BeLike (Join-Path $into 'debug/*xmip_core_operate.*')
+        $build[0].Library |
+            Should -BeLike (Join-Path -Path $into -ChildPath 'debug/*xmip_core_operate.*')
     }
 
 }
@@ -167,7 +170,7 @@ Describe 'iOS is built on macOS, and refused in words elsewhere' {
 
         It 'builds a static library for a device and the simulator, release, iOS 15' {
             [object[]] $build = Get-XmipTestBuild -Platform iOS
-            [string] $ios = Join-Path $script:Root '.ai-interaction/target-ios'
+            [string] $ios = Join-Path -Path $script:Root -ChildPath '.ai-interaction/target-ios'
 
             $build.Triple | Should -Be @('aarch64-apple-ios', 'aarch64-apple-ios-sim')
 
@@ -179,7 +182,7 @@ Describe 'iOS is built on macOS, and refused in words elsewhere' {
                     "--release --target $triple --no-default-features --features remote")
                 $one.TargetDirectory | Should -Be $ios
                 $one.Environment['IPHONEOS_DEPLOYMENT_TARGET'] | Should -Be '15.0'
-                $one.Library | Should -Be (Join-Path $ios (
+                $one.Library | Should -Be (Join-Path -Path $ios -ChildPath (
                         "$triple/release/libxmip_core_operate.a"))
             }
         }
@@ -189,10 +192,11 @@ Describe 'iOS is built on macOS, and refused in words elsewhere' {
                 param($Root)
                 @(Get-XmipRemoteRuntimeCommand -Root $Root -Platform iOS)
             }
-            [string] $ios = Join-Path $script:Root '.ai-interaction/target-ios'
-            [string] $device = Join-Path $ios 'aarch64-apple-ios/release/libxmip_core_operate.a'
-            [string] $sim = Join-Path $ios 'aarch64-apple-ios-sim/release/libxmip_core_operate.a'
-            [string] $output = Join-Path $ios 'xmip_core_operate.xcframework'
+            [string] $ios = Join-Path -Path $script:Root -ChildPath '.ai-interaction/target-ios'
+            [string] $library = 'libxmip_core_operate.a'
+            [string] $device = Join-Path -Path $ios -ChildPath "aarch64-apple-ios/release/$library"
+            [string] $sim = Join-Path -Path $ios -ChildPath "aarch64-apple-ios-sim/release/$library"
+            [string] $output = Join-Path -Path $ios -ChildPath 'xmip_core_operate.xcframework'
 
             $command.Count | Should -Be 3
             $command[0] | Should -Be ('cargo rustc --lib --crate-type staticlib --release ' +
@@ -224,7 +228,7 @@ Describe 'iOS is built on macOS, and refused in words elsewhere' {
 
 Describe 'The phone host reads what the build writes' {
     BeforeAll {
-        [string] $props = Join-Path $script:Root (
+        [string] $props = Join-Path -Path $script:Root -ChildPath (
             'module/core/operation/operate/dotnet/build/Xmip.Operate.Native.props')
         $script:Props = Get-Content -Raw -LiteralPath $props
     }
@@ -358,9 +362,12 @@ Describe 'The root of a test computer''s copy reads what the modules it holds re
         [string[]] $reader = @('module/core/operation/gui', 'module/core/operation/operate')
 
         foreach ($module in $reader) {
-            $null = New-Item -ItemType Directory -Path (Join-Path $script:Copy $module) -Force
-            $null = New-Item -ItemType Directory -Path (Join-Path $script:Clone $module) -Force
-            Set-Content -LiteralPath (Join-Path $script:Clone "$module/.git") -Value 'gitdir: x'
+            $null = New-Item -ItemType Directory -Path (
+                Join-Path -Path $script:Copy -ChildPath $module) -Force
+            $null = New-Item -ItemType Directory -Path (
+                Join-Path -Path $script:Clone -ChildPath $module) -Force
+            Set-Content -LiteralPath (
+                Join-Path -Path $script:Clone -ChildPath "$module/.git") -Value 'gitdir: x'
         }
 
         [string] $phone = Join-Path -Path $script:Copy -ChildPath (

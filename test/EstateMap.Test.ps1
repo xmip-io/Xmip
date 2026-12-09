@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     doc/architecture/estate-map.md is every repository the estate declares and
@@ -19,8 +18,8 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:MapPath = Join-Path $script:Root 'doc/architecture/estate-map.md'
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    $script:MapPath = Join-Path -Path $script:Root -ChildPath 'doc/architecture/estate-map.md'
 
 
     $script:Map = Get-Content -LiteralPath $script:MapPath -Raw
@@ -43,7 +42,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([PSCustomObject])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Label
         )
 
@@ -76,7 +75,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([int])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Block
         )
 
@@ -307,7 +306,8 @@ Describe 'The section 7 tree points at the map' {
         # The two are a pair: the tree is where things mount, the map is the
         # whole estate. A reader who finds one must be told about the other,
         # or the tree goes on looking complete.
-        [string] $path = Join-Path $script:Root 'doc/architecture/repository-model.md'
+        [string] $path =
+            Join-Path -Path $script:Root -ChildPath 'doc/architecture/repository-model.md'
         [string] $model = Get-Content -LiteralPath $path -Raw
 
         $model | Should -Match 'estate-map\.md'

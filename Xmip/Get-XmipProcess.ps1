@@ -1,5 +1,3 @@
-#Requires -Version 7.7.0
-
 # Every System Process Xmip owns, with what it says of itself (ADR-0053).
 
 function Get-XmipProcess {
@@ -88,8 +86,6 @@ function Get-XmipProcess {
         [string] $Path
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     [hashtable] $declared = Read-XmipProcessDeclaration -Path $Path
 
@@ -198,7 +194,7 @@ function Read-XmipProcessDeclaration {
 
         if ($null -eq $alive -or -not (Test-XmipProcessName -Name $alive.ProcessName)) {
             # One the runtime could not remove is dropped by the next listing.
-            [void] [Xmip.Surface.ProcessDeclaration]::Undeclare($standing.File)
+            $null = [Xmip.Surface.ProcessDeclaration]::Undeclare($standing.File)
             continue
         }
 

@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The estate's files and its working area's folders are named in one place,
@@ -7,8 +6,8 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:ModuleFolder = Join-Path $script:Root 'Xmip'
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    $script:ModuleFolder = Join-Path -Path $script:Root -ChildPath 'Xmip'
 }
 
 Describe 'The estate layout' {
@@ -25,12 +24,14 @@ Describe 'The estate layout' {
     }
 
     It 'answers cargo''s build directory by cargo''s rule' {
-        InModuleScope Xmip -Parameters @{ Estate = (Join-Path $TestDrive 'estate') } {
+        InModuleScope Xmip -Parameters @{ Estate = (
+            Join-Path -Path $TestDrive -ChildPath 'estate') } {
             param([string] $Estate)
-            [string] $elsewhere = Join-Path $TestDrive 'built'
+            [string] $elsewhere = Join-Path -Path $TestDrive -ChildPath 'built'
 
             try {
-                (Get-XmipEstateLayout -Root $Estate).Build | Should -Be (Join-Path $Estate 'target')
+                (Get-XmipEstateLayout -Root $Estate).Build |
+                    Should -Be (Join-Path -Path $Estate -ChildPath 'target')
                 $env:CARGO_TARGET_DIR = $elsewhere
                 (Get-XmipEstateLayout -Root $Estate).Build | Should -Be $elsewhere
             }
@@ -41,7 +42,8 @@ Describe 'The estate layout' {
     }
 
     It 'answers every path under the root it is given' {
-        InModuleScope Xmip -Parameters @{ Estate = (Join-Path $TestDrive 'estate') } {
+        InModuleScope Xmip -Parameters @{ Estate = (
+            Join-Path -Path $TestDrive -ChildPath 'estate') } {
             param([string] $Estate)
 
             [pscustomobject] $layout = Get-XmipEstateLayout -Root $Estate
@@ -50,7 +52,8 @@ Describe 'The estate layout' {
                 $property.Value | Should -BeLike "$Estate*"
             }
 
-            $layout.Manifest | Should -Be (Join-Path $Estate $script:XmipManifestName)
+            $layout.Manifest |
+                Should -Be (Join-Path -Path $Estate -ChildPath $script:XmipManifestName)
             $layout.SystemTest | Should -BeLike "$($layout.Work)*"
         }
     }

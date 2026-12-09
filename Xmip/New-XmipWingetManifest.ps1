@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The winget manifest of a Xmip MSI, generated from the MSI itself and
@@ -30,23 +27,23 @@ function New-XmipWingetManifest {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Msi,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Version,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('x64', 'arm64')]
         [string] $Architecture,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Destination
     )
 
     [string] $identifier = 'Xmip.Xmip'
     [string] $schema = '1.28.0'
-    [string] $folder = Join-Path $Destination $Version
+    [string] $folder = Join-Path -Path $Destination -ChildPath $Version
     $null = New-Item -ItemType Directory -Path $folder -Force
 
     [string] $sha = (Get-FileHash -LiteralPath $Msi -Algorithm SHA256).Hash
@@ -82,7 +79,7 @@ function New-XmipWingetManifest {
     }
 
     $files.GetEnumerator() | ForEach-Object {
-        [string] $path = Join-Path $folder $_.Key
+        [string] $path = Join-Path -Path $folder -ChildPath $_.Key
         Set-Content -LiteralPath $path -Value $_.Value -NoNewline -Encoding utf8NoBOM
     }
 
@@ -99,10 +96,10 @@ function Get-XmipMsiProperty {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Msi,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 

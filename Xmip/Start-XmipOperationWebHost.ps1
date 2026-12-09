@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The web host started over the clusters an operator names: what
@@ -168,7 +165,7 @@ function Start-XmipOperationWebHost {
     $launch.RedirectStandardError = Join-Path -Path $area -ChildPath "web-$stamp.err"
 
     $process = Start-XmipHiddenProcess -Launch $launch
-    Write-Verbose "web monitor starting at $Url as pid $($process.Id)"
+    Write-Verbose -Message "web monitor starting at $Url as pid $($process.Id)"
     Write-XmipAudit -Action 'Start-XmipOperationWeb' -Phase Begin -Property @{
         Id       = $process.Id
         Url      = $Url

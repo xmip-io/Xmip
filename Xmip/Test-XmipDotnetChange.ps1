@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The landing's .NET part: every .NET project a landing changed or
@@ -43,13 +40,13 @@ function Test-XmipDotnetChange {
     foreach ($name in $Module) {
         [string] $path = Join-Path -Path $RepositoryRoot -ChildPath $name
         [string] $shell = Join-Path -Path $path -ChildPath 'extension'
-        Write-Host "== $name (.NET and other languages)" -ForegroundColor Cyan
+        Write-Host -Object "== $name (.NET and other languages)" -ForegroundColor Cyan
 
         # The first check that fails names the module; the next are not run.
         [object[]] $failed = @(
             # The one Rust repository that also ships a TypeScript shell
             # (ADR-0014, amendment 2026-09-10).
-            if ((Test-Path -LiteralPath (Join-Path $shell 'package.json')) -and
+            if ((Test-Path -LiteralPath (Join-Path -Path $shell -ChildPath 'package.json')) -and
                 -not (Test-XmipExtensionShell -Path $shell -Name $name)) {
                 New-XmipPartFailure -Module $name -Test 'its extension shell' -Message (
                     'did not compile')
@@ -64,7 +61,8 @@ function Test-XmipDotnetChange {
 
         # The Event bindings in the languages besides Rust (ADR-0065).
         if ($failed.Count -eq 0 -and
-            (Test-Path -LiteralPath (Join-Path $path $script:XmipEventBinding)) -and
+            (Test-Path -LiteralPath (
+                Join-Path -Path $path -ChildPath $script:XmipEventBinding)) -and
             -not (Test-XmipEventBinding -Path $path -Name $name)) {
             $failed = @(New-XmipPartFailure -Module $name -Test 'its Event bindings' -Message (
                     'an Event binding failed'))

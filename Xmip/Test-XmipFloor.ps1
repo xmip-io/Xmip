@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What this machine is, what it has, whether a version is new enough or
@@ -59,7 +56,7 @@ function Get-XmipReportedVersion {
     [CmdletBinding()]
     [OutputType([version])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [AllowNull()]
         [string] $Text
@@ -97,15 +94,15 @@ function Test-XmipFloor {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [AllowNull()]
         [string] $Found,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Minimum
     )
@@ -117,7 +114,7 @@ function Test-XmipFloor {
     [version] $actual = Get-XmipReportedVersion -Text $Found
 
     if ($null -eq $actual) {
-        Write-Warning ("UNVERIFIABLE: $Name reports '$Found', " +
+        Write-Warning -Message ("UNVERIFIABLE: $Name reports '$Found', " +
             "which carries no version to compare against $Minimum.")
         return $true
     }
@@ -146,7 +143,7 @@ function Test-XmipFloor {
     [version] $required = $null
 
     if (-not [version]::TryParse($floor, [ref] $required)) {
-        Write-Warning "UNREADABLE FLOOR: $Name declares '$Minimum', which is no version."
+        Write-Warning -Message "UNREADABLE FLOOR: $Name declares '$Minimum', which is no version."
         return $true
     }
 
@@ -175,22 +172,22 @@ function Test-XmipPreviewFloor {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [AllowNull()]
         [string] $Found,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Floor
     )
 
     [semver] $required = $null
 
     if (-not [semver]::TryParse($Floor, [ref] $required)) {
-        Write-Warning "UNREADABLE FLOOR: $Name declares '$Floor', which is no version."
+        Write-Warning -Message "UNREADABLE FLOOR: $Name declares '$Floor', which is no version."
         return $true
     }
 
@@ -199,7 +196,7 @@ function Test-XmipPreviewFloor {
     [semver] $actual = $null
 
     if (-not $match.Success -or -not [semver]::TryParse($match.Value, [ref] $actual)) {
-        Write-Warning ("UNVERIFIABLE: $Name reports '$Found', " +
+        Write-Warning -Message ("UNVERIFIABLE: $Name reports '$Found', " +
             "which carries no version to compare against $Floor.")
         return $true
     }
@@ -215,11 +212,11 @@ function Resolve-XmipRole {
     [CmdletBinding()]
     [OutputType([System.Collections.Generic.List[string]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         $RoleTable,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -260,7 +257,7 @@ function Get-XmipGalleryModule {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Id
     )
 
@@ -273,7 +270,7 @@ function Get-XmipGalleryModule {
         $latest = [string](Find-Module -Name $Id -ErrorAction Stop).Version
     }
     catch {
-        Write-Host "    the gallery did not answer; $Id is judged by its declared floor"
+        Write-Host -Object "    the gallery did not answer; $Id is judged by its declared floor"
     }
 
     [pscustomobject]@{
@@ -298,11 +295,11 @@ function Read-XmipRustCheck {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Said,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Toolchain
     )
 
@@ -342,7 +339,7 @@ function Get-XmipRustChannel {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Channel
     )
 

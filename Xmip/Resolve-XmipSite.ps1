@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The one place a site becomes a build: the features its target, roles and
@@ -45,16 +42,16 @@ function Resolve-XmipSite {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Site,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyCollection()]
         [string[]] $CargoArgument = @()
     )
@@ -142,10 +139,10 @@ function Find-XmipSiteFile {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Site
     )
 
@@ -153,8 +150,8 @@ function Find-XmipSiteFile {
         return (Resolve-Path -LiteralPath $Site).ProviderPath
     }
 
-    [string] $directory = Join-Path $Root $script:XmipSiteDirectory
-    [string] $named = Join-Path $directory "$Site.xmip"
+    [string] $directory = Join-Path -Path $Root -ChildPath $script:XmipSiteDirectory
+    [string] $named = Join-Path -Path $directory -ChildPath "$Site.xmip"
 
     if (Test-Path -LiteralPath $named -PathType Leaf) {
         return $named
@@ -175,16 +172,16 @@ function Assert-XmipTargetBuildsService {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Site,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Target,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Read
     )
 
@@ -217,16 +214,16 @@ function Assert-XmipTargetVeto {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Site,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Target,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Read,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Needed
     )

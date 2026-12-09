@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Each module repository's workflow, `.github/workflows/verify.yml`,
@@ -68,7 +65,8 @@ function Get-XmipWorkflowPlan {
 
         [string] $template = "template/$language/$script:XmipWorkflowPath"
         [string] $path = "$($mounted.Path)/$script:XmipWorkflowPath"
-        [bool] $held = Test-Path -LiteralPath (Join-Path $RepositoryRoot $path) -PathType Leaf
+        [bool] $held =
+            Test-Path -LiteralPath (Join-Path -Path $RepositoryRoot -ChildPath $path) -PathType Leaf
 
         [bool] $own = $mounted.Repository -in $script:XmipWorkflowOwn
 

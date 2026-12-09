@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
     A test run's cluster, as configuration: the cluster.xmip whose [nodes] are the
     nodes a roll spawns (ADR-0056, amendment 2026-10-03: names are parameters
@@ -302,7 +298,7 @@ function Write-XmipTestCluster {
     [string] $file = Join-Path -Path $Path -ChildPath "$cluster.xmip"
 
     if ($PSCmdlet.ShouldProcess($file, 'Write the run''s cluster file')) {
-        New-Item -ItemType Directory -Path $Path -Force | Out-Null
+        $null = New-Item -ItemType Directory -Path $Path -Force
         Write-XmipConfiguration -Path $file -Value $document
     }
 

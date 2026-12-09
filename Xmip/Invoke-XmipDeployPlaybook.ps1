@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Invoke-XmipDeployPlaybook {
     <#
         .SYNOPSIS
@@ -48,7 +44,7 @@ function Invoke-XmipDeployPlaybook {
             '[prerequisite.ansible] installs ansible-core into a folder of its own, ' +
             'whose bin goes on PATH.')
     }
-    [string] $playbook = Join-Path $Estate 'deploy/dsc/ansible/environment.yml'
+    [string] $playbook = Join-Path -Path $Estate -ChildPath 'deploy/dsc/ansible/environment.yml'
     [string[]] $arguments = @('--inventory', $Inventory, $playbook)
     if ($Check) {
         $arguments += @('--check', '--diff')
@@ -56,7 +52,7 @@ function Invoke-XmipDeployPlaybook {
     if ($AskPass) {
         $arguments += '--ask-pass'
     }
-    [string] $trace = Join-Path $Log 'run.log'
+    [string] $trace = Join-Path -Path $Log -ChildPath 'run.log'
     [datetime] $started = [datetime]::UtcNow
     "== $($started.ToString('o')) ansible-playbook $($arguments -join ' ')" |
         Add-Content -LiteralPath $trace

@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     What a cluster file's [environment] makes, and what this host gives it
@@ -31,7 +30,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     [string] $script:Cluster = (Get-XmipTestCluster).Name
 
@@ -56,10 +55,10 @@ BeforeAll {
     function New-Estate {
         param([string] $Folder, [switch] $Built)
 
-        New-Item -Path $Folder -ItemType Directory -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $Folder 'Cargo.toml') -Value (
+        $null = New-Item -Path $Folder -ItemType Directory -Force
+        Set-Content -LiteralPath (Join-Path -Path $Folder -ChildPath 'Cargo.toml') -Value (
             "[package]`nname = `"xmip`"`nversion = `"9.9.9`"")
-        [string] $package = Join-Path $Folder '.local-work/package/9.9.9'
+        [string] $package = Join-Path -Path $Folder -ChildPath '.local-work/package/9.9.9'
         if ($Built) {
             foreach ($file in 'xmip-9.9.9-personal-computer-windows-x64.zip',
                 'xmip-9.9.9-personal-computer-linux-x64.rpm',
@@ -68,25 +67,26 @@ BeforeAll {
                 'far-end/linux/xmip-system-test-external',
                 'personal-computer-windows-x64/xmip/bin/xmip-service.exe',
                 'personal-computer-linux-x64/xmip/bin/xmip-service') {
-                [string] $path = Join-Path $package $file
-                New-Item -Path (Split-Path $path) -ItemType Directory -Force | Out-Null
+                [string] $path = Join-Path -Path $package -ChildPath $file
+                $null = New-Item -Path (Split-Path $path) -ItemType Directory -Force
                 Set-Content -LiteralPath $path -Value $file
             }
         }
-        [string] $images = Join-Path $Folder 'images'
-        New-Item -Path $images -ItemType Directory -Force | Out-Null
+        [string] $images = Join-Path -Path $Folder -ChildPath 'images'
+        $null = New-Item -Path $images -ItemType Directory -Force
         [string[]] $lines = @()
         foreach ($tool in 'powershell', 'dsc') {
             $lines += "[prerequisite.$tool.archive]"
             foreach ($family in 'linux', 'windows') {
                 [string] $name = "$tool-$family.archive"
-                [string] $path = Join-Path $images $name
+                [string] $path = Join-Path -Path $images -ChildPath $name
                 Set-Content -LiteralPath $path -Value $name -NoNewline
                 [string] $sha = (Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant()
                 $lines += "$family = { file = `"$name`", sha256 = `"$sha`" }"
             }
         }
-        Set-Content -LiteralPath (Join-Path $Folder 'prerequisite.toml') -Value $lines
+        Set-Content -LiteralPath (
+            Join-Path -Path $Folder -ChildPath 'prerequisite.toml') -Value $lines
         return $images
     }
 }
@@ -199,7 +199,7 @@ Describe 'What this host gives' {
     }
 
     It 'takes a fact given over one kept, one kept over its own, and keeps what it took' {
-        [string] $images = New-Estate -Folder (Join-Path $TestDrive 'kept') -Built
+        [string] $images = New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'kept') -Built
         [string] $estate = Split-Path $images
         $content = Read-Cluster
         [hashtable] $made = @{ Content = $content; Estate = $estate; Images = $images }
@@ -212,7 +212,7 @@ Describe 'What this host gives' {
             [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
             [hashtable] $asked = @{ Cluster = 'X'; Content = $Content; Machines = $machines
                 Hypervisor = 'hyperv'; Technology = 'msdsc'; Estate = $Estate
-                State = (Join-Path $Estate 'state') }
+                State = (Join-Path -Path $Estate -ChildPath 'state') }
             [hashtable] $first = Get-XmipDeployHost @asked -Given @{
                 Uplink = 'two'; ImageFolder = $Images; Operator = @('CN=another') }
             Write-XmipDeployHost -Folder $Estate -Facts $first
@@ -223,18 +223,19 @@ Describe 'What this host gives' {
         }
         $taken.First.Network | Should -Be '10.77.1.0/24'
         $taken.First.Uplink | Should -Be 'two'
-        $taken.First.Root | Should -Be (Join-Path 'disks' 'Xmip-X')
+        $taken.First.Root | Should -Be (Join-Path -Path 'disks' -ChildPath 'Xmip-X')
         $taken.First.Operators | Should -Be @("CN=$([Environment]::UserName)", 'CN=another')
         # Kept, and taken by the next run that gives none; given over kept.
         $taken.Second.Network | Should -Be '10.77.1.0/24'
         $taken.Second.Uplink | Should -Be 'two'
         $taken.Second.ImageFolder | Should -Be $images
         $taken.Second.Operators | Should -Contain 'CN=another'
-        $taken.Second.Root | Should -Be (Join-Path 'elsewhere' 'Xmip-X')
+        $taken.Second.Root | Should -Be (Join-Path -Path 'elsewhere' -ChildPath 'Xmip-X')
     }
 
     It 'refuses an uplink where the host has several and none is given or kept' {
-        [string] $estate = Split-Path (New-Estate -Folder (Join-Path $TestDrive 'uplink') -Built)
+        [string] $estate =
+            Split-Path (New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'uplink') -Built)
         { InModuleScope Xmip -Parameters @{ Content = (Read-Cluster); Estate = $estate } {
                 param($Content, $Estate)
                 Mock Get-XmipDeployHostPrefix { @() }
@@ -247,11 +248,11 @@ Describe 'What this host gives' {
     }
 
     It 'finds an image and a tool by its SHA-256, reading each file once' {
-        [string] $images = New-Estate -Folder (Join-Path $TestDrive 'found') -Built
+        [string] $images = New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'found') -Built
         [string] $estate = Split-Path $images
         $content = Read-Cluster
-        [string] $iso = Join-Path $images 'nested/any-name.iso'
-        New-Item -Path (Split-Path $iso) -ItemType Directory -Force | Out-Null
+        [string] $iso = Join-Path -Path $images -ChildPath 'nested/any-name.iso'
+        $null = New-Item -Path (Split-Path $iso) -ItemType Directory -Force
         Set-Content -LiteralPath $iso -Value 'an image' -NoNewline
         [string] $sha = (Get-FileHash -LiteralPath $iso).Hash.ToLowerInvariant()
         foreach ($os in @($content['environment']['images'].Keys)) {
@@ -270,13 +271,16 @@ Describe 'What this host gives' {
             $facts
         }
         @($found.Images.Values | Sort-Object -Unique) | Should -Be @($iso)
-        $found.Tools.Linux.pwsh.path | Should -Be (Join-Path $images 'powershell-linux.archive')
-        $found.Tools.Windows.dsc.path | Should -Be (Join-Path $images 'dsc-windows.archive')
+        $found.Tools.Linux.pwsh.path |
+            Should -Be (Join-Path -Path $images -ChildPath 'powershell-linux.archive')
+        $found.Tools.Windows.dsc.path |
+            Should -Be (Join-Path -Path $images -ChildPath 'dsc-windows.archive')
         $found.Hashes[$iso].sha256 | Should -Be $sha
     }
 
     It 'refuses an image no file under the folder has the SHA-256 of' {
-        [string] $images = New-Estate -Folder (Join-Path $TestDrive 'missing') -Built
+        [string] $images =
+            New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'missing') -Built
         { InModuleScope Xmip -Parameters @{ Content = (Read-Cluster); Images = $images } {
                 param($Content, $Images)
                 [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
@@ -287,14 +291,16 @@ Describe 'What this host gives' {
     }
 
     It 'names the build that makes what a machine is given where it is not there' {
-        [string] $estate = Split-Path (New-Estate -Folder (Join-Path $TestDrive 'unbuilt'))
+        [string] $estate =
+            Split-Path (New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'unbuilt'))
         { InModuleScope Xmip -Parameters @{ Content = (Read-Cluster); Estate = $estate } {
                 param($Content, $Estate)
                 [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
                 Add-XmipDeployBuild -Facts @{} -Content $Content -Machines $machines -Estate (
                     $Estate)
             } } | Should -Throw '*which is not there: Build-XmipService -Site personal-computer*'
-        [string] $built = Split-Path (New-Estate -Folder (Join-Path $TestDrive 'built') -Built)
+        [string] $built =
+            Split-Path (New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'built') -Built)
         [hashtable] $facts = InModuleScope Xmip -Parameters @{ Content = (Read-Cluster)
             Estate = $built } {
             param($Content, $Estate)
@@ -313,7 +319,7 @@ Describe 'What this host gives' {
     It 'answers nothing where no environment of the cluster is deployed here' {
         InModuleScope Xmip -Parameters @{ Cluster = $script:Cluster } {
             param($Cluster)
-            Mock Get-XmipDeployStateFolder { Join-Path $TestDrive 'none' }
+            Mock Get-XmipDeployStateFolder { Join-Path -Path $TestDrive -ChildPath 'none' }
             Read-XmipDeployedEnvironment -Cluster $Cluster | Should -BeNullOrEmpty
         }
     }

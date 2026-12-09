@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
 .SYNOPSIS
@@ -46,7 +45,7 @@ function Read-XmipTestYaml {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -61,10 +60,10 @@ function Write-XmipTestYaml {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $Value
     )
 
@@ -115,12 +114,13 @@ function Get-XmipTestFloor {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
     $prerequisite = & (Get-Module -Name Xmip) {
-        Read-XmipToml -Path (Join-Path (Get-XmipRepositoryRoot) 'prerequisite.toml')
+        Read-XmipToml -Path (
+            Join-Path -Path (Get-XmipRepositoryRoot) -ChildPath 'prerequisite.toml')
     }
     [string] $floor = [string] $prerequisite.prerequisite.$Name.minimum
 
@@ -151,7 +151,7 @@ function New-XmipTestEnvironment {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Folder,
 
         [Parameter()]
@@ -164,7 +164,7 @@ function New-XmipTestEnvironment {
         [switch] $Linux
     )
 
-    New-Item -Path $Folder -ItemType Directory -Force | Out-Null
+    $null = New-Item -Path $Folder -ItemType Directory -Force
     [string] $source = (& (Get-Module -Name Xmip) { Get-XmipSystemTestLayout }).Configuration
     $content = & (Get-Module -Name Xmip) { param($Path) Read-XmipToml -Path $Path } $source
     if ($Linux) {
@@ -183,49 +183,49 @@ function New-XmipTestEnvironment {
     foreach ($each in 'xmip-service', 'xmip.rpm', 'xmip.zip', 'pwsh.tar.gz', 'dsc.tar.gz',
         'pwsh.zip', 'dsc.zip', 'image.iso', 'xmip-system-test-external',
         'xmip-system-test-external.exe') {
-        Set-Content -LiteralPath (Join-Path $Folder $each) -Value $each
+        Set-Content -LiteralPath (Join-Path -Path $Folder -ChildPath $each) -Value $each
     }
     # The file as changed, so a command reading it reads what the test reads.
-    [string] $file = Join-Path $Folder 'cluster.xmip'
+    [string] $file = Join-Path -Path $Folder -ChildPath 'cluster.xmip'
     & (Get-Module -Name Xmip) { param($Path, $Value) Write-XmipToml -Path $Path -Value $Value } (
         $file) $content
     [hashtable] $images = @{}
     foreach ($os in @($content['environment']['images'].Keys)) {
-        $images[$os] = Join-Path $Folder 'image.iso'
+        $images[$os] = Join-Path -Path $Folder -ChildPath 'image.iso'
     }
     [hashtable] $facts = @{
         Network = '10.77.0.0/24'
-        Root = Join-Path $Folder 'disks'
+        Root = Join-Path -Path $Folder -ChildPath 'disks'
         Uplink = 'Uplink'
         WindowsHost = '127.0.0.1'
         Operators = @('CN=tester')
         LinuxAccount = 'account'
-        Authority = Join-Path $Folder 'state/authority'
-        Identity = Join-Path $Folder 'state/identity'
-        Operator = Join-Path $Folder 'state/operator'
-        Secret = Join-Path $Folder 'state/secret.xml'
+        Authority = Join-Path -Path $Folder -ChildPath 'state/authority'
+        Identity = Join-Path -Path $Folder -ChildPath 'state/identity'
+        Operator = Join-Path -Path $Folder -ChildPath 'state/operator'
+        Secret = Join-Path -Path $Folder -ChildPath 'state/secret.xml'
         Images = $images
         Tools = @{
             Linux = @{
-                pwsh = @{ path = Join-Path $Folder 'pwsh.tar.gz'; sha256 = 'ab' }
-                dsc = @{ path = Join-Path $Folder 'dsc.tar.gz'; sha256 = 'cd' }
+                pwsh = @{ path = Join-Path -Path $Folder -ChildPath 'pwsh.tar.gz'; sha256 = 'ab' }
+                dsc = @{ path = Join-Path -Path $Folder -ChildPath 'dsc.tar.gz'; sha256 = 'cd' }
             }
             Windows = @{
-                pwsh = @{ path = Join-Path $Folder 'pwsh.zip'; sha256 = 'ef' }
-                dsc = @{ path = Join-Path $Folder 'dsc.zip'; sha256 = '01' }
+                pwsh = @{ path = Join-Path -Path $Folder -ChildPath 'pwsh.zip'; sha256 = 'ef' }
+                dsc = @{ path = Join-Path -Path $Folder -ChildPath 'dsc.zip'; sha256 = '01' }
             }
         }
         Packages = @{
-            Linux = @{ path = Join-Path $Folder 'xmip.rpm' }
-            Windows = @{ path = Join-Path $Folder 'xmip.zip' }
+            Linux = @{ path = Join-Path -Path $Folder -ChildPath 'xmip.rpm' }
+            Windows = @{ path = Join-Path -Path $Folder -ChildPath 'xmip.zip' }
         }
         Programs = @{
-            Linux = @{ path = Join-Path $Folder 'xmip-system-test-external'
+            Linux = @{ path = Join-Path -Path $Folder -ChildPath 'xmip-system-test-external'
                 file = 'xmip-system-test-external' }
-            Windows = @{ path = Join-Path $Folder 'xmip-system-test-external.exe'
+            Windows = @{ path = Join-Path -Path $Folder -ChildPath 'xmip-system-test-external.exe'
                 file = 'xmip-system-test-external.exe' }
         }
-        Slicer = Join-Path $Folder 'xmip-service'
+        Slicer = Join-Path -Path $Folder -ChildPath 'xmip-service'
         Hashes = @{}
         Given = @{}
     }
@@ -242,10 +242,10 @@ function Read-XmipTestEnvironment {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Environment,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Run
     )
 
@@ -270,10 +270,10 @@ function Get-XmipTestDeployStep {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Environment,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Run
     )
 
@@ -296,10 +296,10 @@ function Write-XmipTestInventory {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Environment,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Run
     )
 

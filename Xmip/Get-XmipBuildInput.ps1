@@ -1,5 +1,3 @@
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What a .NET project's build is built from: the inputs a start holds the
@@ -19,7 +17,6 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
 
 # The files MSBuild and dotnet read from a project's folder and every folder
 # above it, which change a build without changing a project's own files.

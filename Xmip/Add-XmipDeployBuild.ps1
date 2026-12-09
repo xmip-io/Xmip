@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Add-XmipDeployBuild {
     <#
         .SYNOPSIS
@@ -123,20 +119,22 @@ function Get-XmipBuiltProgram {
         [string] $Family
     )
 
-    $cargo = Read-XmipToml -Path (Join-Path $Estate 'Cargo.toml')
+    $cargo = Read-XmipToml -Path (Join-Path -Path $Estate -ChildPath 'Cargo.toml')
     [string] $version = Get-TomlValue -Node (Get-TomlValue -Node $cargo -Name 'package') -Name (
         'version')
-    [string] $built = Join-Path (Get-XmipEstateLayout -Root $Estate).Package $version
+    [string] $built =
+        Join-Path -Path (Get-XmipEstateLayout -Root $Estate).Package -ChildPath $version
     [string] $site = $script:XmipDeploySite
     [string] $system = $Family.ToLowerInvariant()
     [string] $suffix = if ($Family -eq 'Windows') { '.exe' } else { '' }
     [string] $kind = if ($Family -eq 'Windows') { 'zip' } else { 'rpm' }
     [string] $made = if ($Family -eq 'Windows') { 'archive' } else { 'rpm, on Linux' }
     return @{
-        Package = Join-Path $built "xmip-$version-$site-$system-x64.$kind"
-        Service = Join-Path $built "$site-$system-x64/xmip/bin/xmip-service$suffix"
-        FarEnd  = Join-Path $built "far-end/$system/xmip-system-test-external$suffix"
-        Modules = Join-Path $built "modules/$system"
+        Package = Join-Path -Path $built -ChildPath "xmip-$version-$site-$system-x64.$kind"
+        Service = Join-Path -Path $built -ChildPath "$site-$system-x64/xmip/bin/xmip-service$suffix"
+        FarEnd  =
+            Join-Path -Path $built -ChildPath "far-end/$system/xmip-system-test-external$suffix"
+        Modules = Join-Path -Path $built -ChildPath "modules/$system"
         Build   = "Build-XmipService -Site $site -CargoArgument '--release' -Package $made"
     }
 }

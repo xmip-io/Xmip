@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     One line of what Install-XmipPrerequisite found.
@@ -18,13 +15,13 @@ function New-XmipPrerequisiteResult {
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Status,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyString()]
         [string] $Detail = ''
     )

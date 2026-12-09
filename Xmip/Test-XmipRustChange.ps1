@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -116,7 +113,7 @@ function Test-XmipRustChange {
     }
 
     foreach ($step in $steps) {
-        Write-Host "   $($step.Name)..." -ForegroundColor DarkGray
+        Write-Host -Object "   $($step.Name)..." -ForegroundColor DarkGray
         Push-Location -LiteralPath $step.At
 
         try {

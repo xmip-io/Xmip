@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Where the nodes and surfaces the tooling starts keep their local
@@ -13,7 +12,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     $script:Before = @{
         XMIP_RUNTIME_DIRECTORY = $env:XMIP_RUNTIME_DIRECTORY
@@ -101,7 +100,7 @@ Describe 'The folder of local endpoints for a run the tooling starts' {
                 Should -Be $audit -Because "$($file.Name) starts what may reach a node"
         }
 
-        Get-Content -LiteralPath (Join-Path $module 'Invoke-XmipTool.ps1') -Raw |
+        Get-Content -LiteralPath (Join-Path -Path $module -ChildPath 'Invoke-XmipTool.ps1') -Raw |
             Should -Match $placed
     }
 }

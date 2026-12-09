@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     ADR-0075: the packages a developer installs, Xmip.Module and
@@ -10,7 +9,7 @@
 
 Describe 'ADR-0075: the developer packages share one version' {
     BeforeAll {
-        . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+        . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
         $script:Dotnet = Join-Path -Path $script:Root -ChildPath 'module/foundation/abi/dotnet'
 
@@ -22,11 +21,11 @@ Describe 'ADR-0075: the developer packages share one version' {
             [CmdletBinding()]
             [OutputType([string])]
             param(
-                [Parameter(Mandatory = $true)]
+                [Parameter(Mandatory)]
                 [string] $Relative
             )
 
-            Get-Content -LiteralPath (Join-Path $script:Dotnet $Relative) -Raw
+            Get-Content -LiteralPath (Join-Path -Path $script:Dotnet -ChildPath $Relative) -Raw
         }
     }
 

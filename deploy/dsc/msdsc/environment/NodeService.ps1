@@ -18,7 +18,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Test-NodeServiceActive {
     <#
@@ -29,7 +29,7 @@ function Test-NodeServiceActive {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -53,7 +53,7 @@ function Get-NodePending {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Configuration
     )
 
@@ -73,12 +73,12 @@ function Set-NodePending {
     again. Only a node that runs is left either: one that does not is
     started by the package or the Service step, by what is placed.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Configuration,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('restart', 'ready')]
         [string] $Pending
     )
@@ -101,9 +101,9 @@ function Set-NodeService {
     for nothing, its environment's nodes started together after
     (Xmip.Environment/Started).
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -139,7 +139,7 @@ function Restart-NodeService {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -147,7 +147,7 @@ function Restart-NodeService {
         Restart-Service -Name $Name
         return
     }
-    Invoke-DscProgram -Program 'systemctl' -Argument @('restart', $Name) | Out-Null
+    $null = Invoke-DscProgram -Program 'systemctl' -Argument @('restart', $Name)
 }
 
 function Wait-NodeReadiness {
@@ -166,7 +166,7 @@ function Wait-NodeReadiness {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -174,7 +174,7 @@ function Wait-NodeReadiness {
     [string] $within = [string] [int] $Instance['ready']
     [string[]] $argument = @('--configuration', $placed, '--readiness', '--within', $within)
     try {
-        Invoke-DscProgram -Program $Instance.program -Argument $argument | Out-Null
+        $null = Invoke-DscProgram -Program $Instance.program -Argument $argument
     }
     catch {
         throw ("REFUSED: node $($Instance.node) is not ready within $within s, so no next " +
@@ -191,7 +191,7 @@ function Test-NodeServiceRunning {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -213,9 +213,9 @@ function Start-NodeService {
     refuses to accept work, so the environment's nodes are started together
     after (Xmip.Environment/Started), and test says whether this one runs.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -229,8 +229,8 @@ function Start-NodeService {
         return
     }
 
-    Invoke-DscProgram -Program 'systemctl' -Argument @('enable', $Name) | Out-Null
-    Invoke-DscProgram -Program 'systemctl' -Argument @('start', '--no-block', $Name) | Out-Null
+    $null = Invoke-DscProgram -Program 'systemctl' -Argument @('enable', $Name)
+    $null = Invoke-DscProgram -Program 'systemctl' -Argument @('start', '--no-block', $Name)
 }
 
 function Stop-NodeService {
@@ -240,9 +240,9 @@ function Stop-NodeService {
     module libraries, can be replaced; nothing where it is not registered
     or not running. The install that follows starts it again.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -259,6 +259,6 @@ function Stop-NodeService {
     }
 
     if (Test-NodeServiceActive -Name $Name) {
-        Invoke-DscProgram -Program 'systemctl' -Argument @('stop', $Name) | Out-Null
+        $null = Invoke-DscProgram -Program 'systemctl' -Argument @('stop', $Name)
     }
 }

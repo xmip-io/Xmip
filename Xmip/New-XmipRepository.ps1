@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Creating the repositories the manifest declares and configuring the ones that exist.
@@ -18,20 +15,20 @@
 
 function New-XmipGitHubRepository {
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Owner,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('User', 'Organization')]
         [string] $OwnerType,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [hashtable] $Template = @{},
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
@@ -75,7 +72,7 @@ function New-XmipGitHubRepository {
         [string] $warning = "$name is language '$language', which crate.template does not " +
             'cover. Creating it empty; it needs its own scaffolding.'
 
-        Write-Warning $warning
+        Write-Warning -Message $warning
     }
 
     # A repository generated from the template starts with the license, the
@@ -138,16 +135,16 @@ function Set-XmipRepository {
         setting existed.
     #>
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $Report,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string[]] $Only = @()
     )
 
@@ -243,19 +240,19 @@ function Set-XmipRepository {
 
 function New-XmipRepository {
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $Report,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $IncludeReserved,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string[]] $Only = @()
     )
 
@@ -281,7 +278,7 @@ function New-XmipRepository {
         [string] $warning = 'No crate.template in the manifest. Repositories will be created ' +
             'blank, with no license, workflow or layout.'
 
-        Write-Warning $warning
+        Write-Warning -Message $warning
     }
 
     # Every declared template, checked before anything is created. One that
@@ -336,7 +333,7 @@ function New-XmipRepository {
             Get-XmipPropertyValue -Object $repository -Name 'maturity' -Default 'reserved'
         )
         if ($maturity -eq 'reserved' -and -not $IncludeReserved) {
-            Write-Warning "SKIPPED RESERVED: $name"
+            Write-Warning -Message "SKIPPED RESERVED: $name"
             $Report.operations.skipped++
             continue
         }

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # What a machine is given where neither [environment.machine] nor its own
 # table says: the built-in defaults of every hardware assumption (the owner,
 # 2026-10-03: configurable per cluster and node, kept in the Cluster TOML).

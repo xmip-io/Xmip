@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     A roll builds detached. The owner, 2026-10-13, of Start-XmipTest holding his
@@ -15,7 +14,7 @@ BeforeAll {
     $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
 
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     $script:Cluster = Get-XmipTestCluster
     [string] $first = $script:Cluster.Nodes[0]
@@ -29,7 +28,7 @@ BeforeAll {
         param([string] $Name)
 
         [string] $area = Join-Path -Path $TestDrive -ChildPath $Name
-        New-Item -ItemType Directory -Path $area -Force | Out-Null
+        $null = New-Item -ItemType Directory -Path $area -Force
 
         return $area
     }
@@ -99,14 +98,14 @@ Describe 'Start-XmipTest returns before the build' {
     }
 
     It 'builds only in the detached half, which the console starts encoded' {
-        [string] $module = Join-Path $script:Root 'Xmip'
+        [string] $module = Join-Path -Path $script:Root -ChildPath 'Xmip'
         [string] $console = Get-Content -Raw -LiteralPath (
-            Join-Path $module 'Start-XmipSystemTestRoll.ps1')
+            Join-Path -Path $module -ChildPath 'Start-XmipSystemTestRoll.ps1')
         [string] $detached = Get-Content -Raw -LiteralPath (
-            Join-Path $module 'Start-XmipSystemTestBuild.ps1')
+            Join-Path -Path $module -ChildPath 'Start-XmipSystemTestBuild.ps1')
 
         [string] $shell = Get-Content -Raw -LiteralPath (
-            Join-Path $module 'Start-XmipDetachedShell.ps1')
+            Join-Path -Path $module -ChildPath 'Start-XmipDetachedShell.ps1')
 
         $console | Should -Not -Match 'Invoke-XmipSystemTestBuild'
         $detached | Should -Match 'Invoke-XmipSystemTestBuild -Binary roll'
@@ -118,7 +117,7 @@ Describe 'Start-XmipTest returns before the build' {
 Describe 'A build says how it stands' {
     It 'counts the crates cargo compiled, and says when it starts the roll' {
         [string] $area = New-XmipBuildArea -Name 'progress'
-        [string] $log = Join-Path $area 'build-1.log'
+        [string] $log = Join-Path -Path $area -ChildPath 'build-1.log'
 
         InModuleScope Xmip -Parameters @{ Log = $log } {
             param($Log)
@@ -148,10 +147,10 @@ Describe 'A build says how it stands' {
                 Suite = 'Xmip.ReferenceEnvironment'; Cluster = $Cluster; Stress = 'Calm'
                 Test = @(); Rounds = 1; Nodes = @($Node); Capability = @{}
                 Snapshot = ''; Path = $Area
-                Log = Join-Path $Area 'build-1.log'
+                Log = Join-Path -Path $Area -ChildPath 'build-1.log'
             }
-            [string] $handed = Join-Path $Area 'build-1.clixml'
-            [string] $record = Join-Path $Area 'build-1.toml'
+            [string] $handed = Join-Path -Path $Area -ChildPath 'build-1.clixml'
+            [string] $record = Join-Path -Path $Area -ChildPath 'build-1.toml'
             Export-Clixml -LiteralPath $handed -InputObject $start -Depth 5
 
             Mock Invoke-XmipSystemTestBuild {
@@ -180,8 +179,8 @@ Describe 'A build says how it stands' {
             param($Cluster, $Node, $Area)
 
             [hashtable] $start = @{ Cluster = $Cluster; Nodes = @($Node); Path = $Area }
-            [string] $handed = Join-Path $Area 'build-2.clixml'
-            [string] $record = Join-Path $Area 'build-2.toml'
+            [string] $handed = Join-Path -Path $Area -ChildPath 'build-2.clixml'
+            [string] $record = Join-Path -Path $Area -ChildPath 'build-2.toml'
             Export-Clixml -LiteralPath $handed -InputObject $start -Depth 5
             Set-Content -LiteralPath $record -Value 'pid = 1'
 
@@ -208,7 +207,8 @@ Describe 'A build says how it stands' {
                 [hashtable] $start = @{ Cluster = $pair[1]; Log = "$Area/build-$($pair[0]).log" }
                 $written = New-XmipSystemTestBuildRecord -Start $start -Id 2000000000 -Started (
                     [datetime] '2026-10-13T10:00:00Z')
-                Write-XmipToml -Path (Join-Path $Area "build-$($pair[0]).toml") -Value $written
+                Write-XmipToml -Path (
+                    Join-Path -Path $Area -ChildPath "build-$($pair[0]).toml") -Value $written
             }
 
             [object[]] $builds = @(Get-XmipSystemTestBuild -Path $Area)
@@ -231,19 +231,20 @@ Describe 'Stop-XmipTest stops a build' {
             param($Cluster, $Node, $Area)
 
             [hashtable] $sleeping = @{
-                FilePath     = Join-Path $PSHOME "pwsh$((Get-XmipSystemTestLayout).Suffix)"
+                FilePath     =
+                    Join-Path -Path $PSHOME -ChildPath "pwsh$((Get-XmipSystemTestLayout).Suffix)"
                 ArgumentList = @('-NoProfile', '-Command', 'Start-Sleep -Seconds 120')
                 PassThru     = $true
             }
 
             $process = Start-XmipHiddenProcess -Launch $sleeping
-            [string] $log = Join-Path $Area 'build-5.log'
+            [string] $log = Join-Path -Path $Area -ChildPath 'build-5.log'
             Set-Content -LiteralPath $log -Value '   Compiling only-crate v0.1.0'
             [hashtable] $start = @{
                 Suite = 'Xmip.ReferenceEnvironment'; Cluster = $Cluster; Log = $log
             }
             [hashtable] $began = @{ Start = $start; Id = $process.Id; Started = $process.StartTime }
-            [string] $record = Join-Path $Area 'build-5.toml'
+            [string] $record = Join-Path -Path $Area -ChildPath 'build-5.toml'
             Write-XmipToml -Path $record -Value (New-XmipSystemTestBuildRecord @began)
 
             $build = Get-XmipSystemTestBuild -Path $Area

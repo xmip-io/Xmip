@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Every declared repository, with where it sits and whether it is composed.
@@ -50,7 +47,7 @@ function Get-XmipEstateRepository {
     [CmdletBinding()]
     [OutputType('Xmip.EstateRepository')]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Root
     )
 
@@ -66,7 +63,7 @@ function Get-XmipEstateRepository {
     [hashtable] $owner = @{}
 
     foreach ($name in $composed.Keys) {
-        [string] $full = [IO.Path]::GetFullPath((Join-Path $Root $composed[$name]))
+        [string] $full = [IO.Path]::GetFullPath((Join-Path -Path $Root -ChildPath $composed[$name]))
         $owner[$full.TrimEnd([char] 92, [char] 47)] = $name
     }
 

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 # Dot-sourced by Xmip.psm1, which supplies the shared manifest reader.
 # Import-Module ./Xmip.psm1 rather than running this file directly.
 
@@ -89,10 +86,10 @@ function Get-XmipMountPath {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Declared
     )
@@ -165,7 +162,7 @@ function Get-XmipMountPath {
 
 
 function Sync-XmipEstate {
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
         [switch] $Create,
         [switch] $Configure,
@@ -202,16 +199,17 @@ function Sync-XmipEstate {
         # spelling.
         [string[]] $Only = @(),
         [string] $ManifestPath = (Get-XmipEstateLayout).Manifest,
-        [string] $WorkingDirectory = (Join-Path (Get-XmipRepositoryRoot) '.ai-work'),
+        [string] $WorkingDirectory = (
+            Join-Path -Path (Get-XmipRepositoryRoot) -ChildPath '.ai-work'),
         [string] $ReportPath,
         [string] $GitHubToken = $env:GITHUB_TOKEN,
         [string] $GitHubApiBaseUri = 'https://api.github.com',
         [switch] $PassThru
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
-    if (-not $ReportPath) { $ReportPath = Join-Path $WorkingDirectory 'architecture-report.json' }
+    if (-not $ReportPath) {
+        $ReportPath = Join-Path -Path $WorkingDirectory -ChildPath 'architecture-report.json'
+    }
 
     if ($Brand) {
         [string] $sheet = ''
@@ -250,11 +248,11 @@ function Sync-XmipEstate {
     Write-XmipStep -Message "Drift: $drifted"
 
     foreach ($entry in @($split.actionable)) {
-        Write-Warning "MISSING: $($entry.Name)  ($($entry.Maturity))"
+        Write-Warning -Message "MISSING: $($entry.Name)  ($($entry.Maturity))"
     }
 
     foreach ($name in $drift.unexpected) {
-        Write-Warning "UNEXPECTED: $name"
+        Write-Warning -Message "UNEXPECTED: $name"
     }
 
     if (0 -lt $split.expected.Count) {
@@ -284,9 +282,9 @@ function Sync-XmipEstate {
 
     if ($Report) {
         $directory = Split-Path -Parent $ReportPath
-        if ($directory) { New-Item -ItemType Directory -Force -Path $directory | Out-Null }
+        if ($directory) { $null = New-Item -ItemType Directory -Force -Path $directory }
         $drift | ConvertTo-Json -Depth 50 | Set-Content -LiteralPath $ReportPath -Encoding utf8NoBOM
-        Write-Host "Report written: $ReportPath"
+        Write-Host -Object "Report written: $ReportPath"
     }
 
     [string] $reported = if (-not $operating) { ' (report only)' } else { '' }

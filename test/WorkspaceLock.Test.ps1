@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The estate is one Cargo workspace with one lock, the root's (ADR-0016,
@@ -13,7 +12,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # A cargo command and its subcommand, wherever a workflow's line runs one.
     [string] $script:Cargo = '(?<![\w-])cargo\s+(?<command>[a-z][\w-]*)'

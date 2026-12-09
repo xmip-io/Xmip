@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Build once, start many (Test-XmipBuildCurrent). The web operations tool
@@ -16,7 +15,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     <#
         .SYNOPSIS
@@ -68,11 +67,16 @@ BeforeAll {
         [string] $csproj = "<Project><ItemGroup>$reference</ItemGroup></Project>"
 
         [string] $empty = '<Project />'
-        Set-XmipTestFile -Path (Join-Path $app 'App.csproj') -Value $csproj -At $before
-        Set-XmipTestFile -Path (Join-Path $app 'Program.cs') -Value 'class P {}' -At $before
-        Set-XmipTestFile -Path (Join-Path $library 'Library.csproj') -Value $empty -At $before
-        Set-XmipTestFile -Path (Join-Path $library 'Part.cs') -Value 'class Q {}' -At $before
-        Set-XmipTestFile -Path (Join-Path $root 'Directory.Build.props') -Value $empty -At $before
+        Set-XmipTestFile -Path (
+            Join-Path -Path $app -ChildPath 'App.csproj') -Value $csproj -At $before
+        Set-XmipTestFile -Path (
+            Join-Path -Path $app -ChildPath 'Program.cs') -Value 'class P {}' -At $before
+        Set-XmipTestFile -Path (
+            Join-Path -Path $library -ChildPath 'Library.csproj') -Value $empty -At $before
+        Set-XmipTestFile -Path (
+            Join-Path -Path $library -ChildPath 'Part.cs') -Value 'class Q {}' -At $before
+        Set-XmipTestFile -Path (
+            Join-Path -Path $root -ChildPath 'Directory.Build.props') -Value $empty -At $before
 
         [string] $native = Join-Path -Path $root -ChildPath 'target/debug/xmip_core_operate.dll'
         Set-XmipTestFile -Path $native -Value 'old' -At $before
@@ -121,11 +125,12 @@ Describe 'A build is current while nothing it is built from changed since its st
             param($Root, $App, $Library, $Program, $Stamp, $Native)
 
             [System.IO.File]::SetLastWriteTimeUtc($Stamp, [datetime]::UtcNow.AddMinutes(-5))
-            Set-Content -LiteralPath (Join-Path $Library 'Part.cs') -Value 'class Q { int x; }'
+            Set-Content -LiteralPath (
+                Join-Path -Path $Library -ChildPath 'Part.cs') -Value 'class Q { int x; }'
 
             Test-XmipBuildCurrent -Project $App -Output $Stamp -Root $Root -Shipped $Native |
                 Should -BeFalse
-            Get-XmipProjectClosure -Project (Join-Path $App 'App.csproj') |
+            Get-XmipProjectClosure -Project (Join-Path -Path $App -ChildPath 'App.csproj') |
                 Should -Contain ([System.IO.Path]::GetFullPath($Library))
         }
     }
@@ -135,7 +140,8 @@ Describe 'A build is current while nothing it is built from changed since its st
             param($Root, $App, $Library, $Program, $Stamp, $Native)
 
             [System.IO.File]::SetLastWriteTimeUtc($Stamp, [datetime]::UtcNow.AddMinutes(-5))
-            Set-Content -LiteralPath (Join-Path $Root 'Directory.Build.props') -Value '<Project/>'
+            Set-Content -LiteralPath (
+                Join-Path -Path $Root -ChildPath 'Directory.Build.props') -Value '<Project/>'
 
             Test-XmipBuildCurrent -Project $App -Output $Stamp -Root $Root -Shipped $Native |
                 Should -BeFalse
@@ -160,7 +166,7 @@ Describe 'A build is current while nothing it is built from changed since its st
         InModuleScope Xmip -Parameters (New-XmipTestProjectPair -Name 'removed') {
             param($Root, $App, $Library, $Program, $Stamp, $Native)
 
-            Remove-Item -LiteralPath (Join-Path $Library 'Part.cs')
+            Remove-Item -LiteralPath (Join-Path -Path $Library -ChildPath 'Part.cs')
 
             [hashtable] $asked = @{ Project = $App; Output = $Stamp; Root = $Root }
             $said = Test-XmipBuildCurrent @asked -Shipped $Native -Verbose 4>&1
@@ -187,10 +193,14 @@ Describe 'A build is current while nothing it is built from changed since its st
             param($Root, $App, $Library, $Program, $Stamp, $Native)
 
             [System.IO.File]::SetLastWriteTimeUtc($Stamp, [datetime]::UtcNow.AddMinutes(-5))
-            $null = New-Item -ItemType Directory -Path (Join-Path $Library 'bin') -Force
-            $null = New-Item -ItemType Directory -Path (Join-Path $App 'obj/Debug') -Force
-            Set-Content -LiteralPath (Join-Path $Library 'bin/Library.dll') -Value ''
-            Set-Content -LiteralPath (Join-Path $App 'obj/Debug/App.assets.cache') -Value ''
+            $null = New-Item -ItemType Directory -Path (
+                Join-Path -Path $Library -ChildPath 'bin') -Force
+            $null = New-Item -ItemType Directory -Path (
+                Join-Path -Path $App -ChildPath 'obj/Debug') -Force
+            Set-Content -LiteralPath (
+                Join-Path -Path $Library -ChildPath 'bin/Library.dll') -Value ''
+            Set-Content -LiteralPath (
+                Join-Path -Path $App -ChildPath 'obj/Debug/App.assets.cache') -Value ''
 
             Test-XmipBuildCurrent -Project $App -Output $Stamp -Root $Root -Shipped $Native |
                 Should -BeTrue
@@ -277,8 +287,8 @@ Describe 'A start builds only when something changed' {
             # The Rust alone changed: cargo built the library again, and the
             # host is built so that its bin copies it.
             Set-Content -LiteralPath $Native -Value 'new'
-            [System.IO.File]::SetLastWriteTimeUtc(
-                (Join-Path $Project 'obj/xmip.program'), [datetime]::UtcNow.AddMinutes(-5))
+            [string] $stamp = Join-Path -Path $Project -ChildPath 'obj/xmip.program'
+            [System.IO.File]::SetLastWriteTimeUtc($stamp, [datetime]::UtcNow.AddMinutes(-5))
             Build-XmipOperationWeb -Root $Estate -Program $Program
             Should -Invoke Invoke-XmipTool -Times 1 -Exactly
             Get-XmipCurrentBuild -Project $Project -Root $Estate -Shipped $Native |

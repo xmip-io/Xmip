@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A test computer's side of -ComputerName: what its pwsh does when this
@@ -74,7 +71,7 @@ function Invoke-XmipTestComputerRemote {
         [string] $Encoded
     )
 
-    Set-StrictMode -Version Latest
+    Set-StrictMode -Version 3.0
     $ErrorActionPreference = 'Stop'
     [hashtable] $asked = [Management.Automation.PSSerializer]::Deserialize(
         [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Encoded)))

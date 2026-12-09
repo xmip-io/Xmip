@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     ADR-0075 and ADR-0061, amendment 2026-11-24: everything a developer's
@@ -14,7 +13,7 @@
 
 Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0-or-later' {
     BeforeAll {
-        . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+        . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
         # What a module links or compiles into itself.
         $script:Boundary = @('module/foundation/abi')
@@ -39,7 +38,7 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
             [CmdletBinding()]
             [OutputType([string[]])]
             param(
-                [Parameter(Mandatory = $true)]
+                [Parameter(Mandatory)]
                 [string] $Folder
             )
 
@@ -47,7 +46,8 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
 
             @(git -C $at ls-files) |
                 ForEach-Object { "$Folder/$_" } |
-                Where-Object { Test-Path -LiteralPath (Join-Path $script:Root $_) -PathType Leaf }
+                Where-Object { Test-Path -LiteralPath (
+                    Join-Path -Path $script:Root -ChildPath $_) -PathType Leaf }
         }
     }
 
@@ -56,10 +56,11 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
 
         foreach ($folder in ($script:Boundary + $script:Example)) {
             [string] $path = Join-Path -Path $script:Root -ChildPath $folder
-            [string] $license = Get-Content -LiteralPath (Join-Path $path 'LICENSE') -Raw
+            [string] $license =
+                Get-Content -LiteralPath (Join-Path -Path $path -ChildPath 'LICENSE') -Raw
 
             $license | Should -Match 'Apache License\s+Version 2\.0, January 2004' -Because $folder
-            Join-Path $path 'NOTICE' | Should -Exist -Because $folder
+            Join-Path -Path $path -ChildPath 'NOTICE' | Should -Exist -Because $folder
         }
     }
 
@@ -70,7 +71,8 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
         )
 
         foreach ($file in $held) {
-            [string] $text = Get-Content -LiteralPath (Join-Path $script:Root $file) -Raw
+            [string] $text =
+                Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $file) -Raw
 
             if ($text -match 'SPDX-License-Identifier:\s*(?!Apache-2\.0\b)\S+') {
                 $wrong += "$file names $($Matches[0])"
@@ -115,7 +117,8 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
         )
 
         foreach ($file in $projects) {
-            [string] $text = Get-Content -LiteralPath (Join-Path $script:Root $file) -Raw
+            [string] $text =
+                Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $file) -Raw
 
             $text | Should -Not -Match 'ProjectReference Include="(\.\.\\){3,}' -Because $file
         }
@@ -123,13 +126,14 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
 
     It 'keeps the .NET repository template AGPL-3.0-or-later, as what it generates' {
         [string] $template = Join-Path -Path $script:Root -ChildPath 'template/dotnet'
-        [string] $license = Get-Content -LiteralPath (Join-Path $template 'LICENSE') -Raw
-        [string] $propsPath = Join-Path $template 'Directory.Build.props'
+        [string] $license =
+            Get-Content -LiteralPath (Join-Path -Path $template -ChildPath 'LICENSE') -Raw
+        [string] $propsPath = Join-Path -Path $template -ChildPath 'Directory.Build.props'
         [string] $props = Get-Content -LiteralPath $propsPath -Raw
 
         $license | Should -Match 'GNU AFFERO GENERAL PUBLIC LICENSE'
         $props | Should -Match '<PackageLicenseExpression>AGPL-3\.0-or-later<'
-        Join-Path $template 'NOTICE' | Should -Not -Exist
+        Join-Path -Path $template -ChildPath 'NOTICE' | Should -Not -Exist
     }
 
     It 'keeps every other crate of the estate AGPL-3.0-or-later' {

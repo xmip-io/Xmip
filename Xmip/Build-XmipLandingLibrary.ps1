@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What the landing's parts load, built once from the working tree before
@@ -96,7 +93,7 @@ function Build-XmipLandingLibrary {
                 $null = Build-XmipRemoteRuntime -Root $RepositoryRoot -Platform $platform
             }
             catch {
-                Write-Host $_.Exception.Message -ForegroundColor Red
+                Write-Host -Object $_.Exception.Message -ForegroundColor Red
                 return $reader
             }
         }
@@ -235,7 +232,7 @@ function Get-XmipProjectFramework {
         }
 
         [string] $said = "   SKIPPED. $($Project.BaseName) for $($cannot -join ' and '): $why"
-        Write-Host $said -ForegroundColor DarkGray
+        Write-Host -Object $said -ForegroundColor DarkGray
 
         return @($all | Where-Object { $_ -notin $cannot })
     }
@@ -259,7 +256,7 @@ function Build-XmipTestLibrary {
         [string] $Module
     )
 
-    Write-Host "== $Module's library, for the tests that load it" -ForegroundColor Cyan
+    Write-Host -Object "== $Module's library, for the tests that load it" -ForegroundColor Cyan
     Push-Location -LiteralPath (Join-Path -Path $RepositoryRoot -ChildPath $Module)
 
     try {

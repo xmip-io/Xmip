@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -116,7 +113,7 @@ function Invoke-XmipLandingPart {
         [string] $leaf = "part-$($one.Name.ToLowerInvariant()).log"
         [string] $log = Join-Path -Path $folder -ChildPath $leaf
         Set-Content -LiteralPath $log -Value $null
-        Write-Host "   $($one.Name): started, $($share[$one.Name]) threads; its lines: $log"
+        Write-Host -Object "   $($one.Name): started, $($share[$one.Name]) threads; its lines: $log"
         [hashtable] $environment = @{}
 
         if ($one.ContainsKey('Environment')) {
@@ -137,7 +134,7 @@ function Invoke-XmipLandingPart {
 
         if (-not $done) {
             [int] $minutes = ((Get-Date) - $started).TotalMinutes
-            Write-Host "   still running after $minutes min: $(@($running.Name) -join ', ')"
+            Write-Host -Object "   still running after $minutes min: $(@($running.Name) -join ', ')"
             continue
         }
 
@@ -148,7 +145,7 @@ function Invoke-XmipLandingPart {
             @($said | Where-Object { $_ -is [bool] -and -not $_ }).Count -eq 0
         Remove-Job -Job $done -Force
         Remove-Item -LiteralPath "$($entry.Log).pid" -ErrorAction SilentlyContinue
-        $running.Remove($entry) | Out-Null
+        $null = $running.Remove($entry)
 
         [timespan] $took = (Get-Date) - $started
         [string[]] $telling = @(
@@ -172,14 +169,16 @@ function Invoke-XmipLandingPart {
 
         if ($passed) {
             [string] $ok = 'OK       {0}, {1:N1} min' -f $entry.Name, $took.TotalMinutes
-            Write-Host $ok -ForegroundColor Green
+            Write-Host -Object $ok -ForegroundColor Green
             continue
         }
 
         [string] $headline = 'FAILED   {0}, {1:N1} min' -f $entry.Name, $took.TotalMinutes
-        Write-Host $headline -ForegroundColor Red
-        $failure | ForEach-Object { Write-Host "         $($_.Module) $($_.Test): $($_.Message)" }
-        $telling | ForEach-Object { Write-Host "         $_" }
+        Write-Host -Object $headline -ForegroundColor Red
+        foreach ($one in $failure) {
+            Write-Host -Object "         $($one.Module) $($one.Test): $($one.Message)"
+        }
+        $telling | ForEach-Object { Write-Host -Object "         $_" }
 
         if ($Whole) {
             continue
@@ -196,7 +195,7 @@ function Invoke-XmipLandingPart {
                     Failure = @()
                 })
             [string] $stopped = "STOPPED  $($other.Name), after $($entry.Name) failed"
-            Write-Host $stopped -ForegroundColor Yellow
+            Write-Host -Object $stopped -ForegroundColor Yellow
         }
 
         $running.Clear()

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Generates doc/decision/README.md from the decision records.
@@ -71,7 +68,7 @@ function ConvertTo-XmipNumberWord {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Number
     )
 
@@ -120,7 +117,7 @@ function New-XmipIndexPreamble {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Count
     )
 
@@ -177,7 +174,7 @@ function New-XmipIndexClosing {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Record
     )
 
@@ -233,21 +230,19 @@ function New-XmipDecisionIndex {
         .EXAMPLE
             New-XmipDecisionIndex -Save
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $DecisionRoot,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Save
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     if ([string]::IsNullOrWhiteSpace($DecisionRoot)) {
-        $DecisionRoot = Join-Path (Get-XmipRepositoryRoot) 'doc/decision'
+        $DecisionRoot = Join-Path -Path (Get-XmipRepositoryRoot) -ChildPath 'doc/decision'
     }
 
     [PSCustomObject[]] $record = @(Get-XmipDecisionRecord -DecisionRoot $DecisionRoot)
@@ -277,11 +272,11 @@ function New-XmipDecisionIndex {
         return $text
     }
 
-    [string] $path = Join-Path $DecisionRoot 'README.md'
+    [string] $path = Join-Path -Path $DecisionRoot -ChildPath 'README.md'
 
     if ($PSCmdlet.ShouldProcess($path, 'Write the generated decision index')) {
         Set-Content -LiteralPath $path -Value $text -NoNewline -Encoding utf8
-        Write-Host "OK       wrote $path, $($record.Count) records"
+        Write-Host -Object "OK       wrote $path, $($record.Count) records"
     }
 
     return $text

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipDeployEnvironment {
     <#
         .SYNOPSIS
@@ -83,10 +79,10 @@ function Get-XmipDeployEnvironment {
         [string] $Run
     )
 
-    [string] $template = if ($Technology -eq 'msdsc') {
-        Join-Path $Estate "deploy/dsc/msdsc/$Hypervisor/machine.dsc.yaml"
-    }
-    else { Join-Path $Estate "deploy/dsc/ansible/roles/xmip_machine/tasks/$Hypervisor.yml" }
+    [string] $relative = ($Technology -eq 'msdsc') ?
+        "deploy/dsc/msdsc/$Hypervisor/machine.dsc.yaml" :
+        "deploy/dsc/ansible/roles/xmip_machine/tasks/$Hypervisor.yml"
+    [string] $template = Join-Path -Path $Estate -ChildPath $relative
     if (-not (Test-Path -LiteralPath $template -PathType Leaf)) {
         throw "REFUSED: $Technology has no template for the hypervisor '$Hypervisor': $template"
     }
@@ -234,7 +230,7 @@ function Get-XmipDeployNodeValue {
         # Who operates the nodes, each listed among every slice's [operate]
         # operators (xmip-service --slice --operators).
         operators = @($Facts.Operators | Where-Object { $_ }) -join ','
-        slices = Join-Path $Run 'slice'
+        slices = Join-Path -Path $Run -ChildPath 'slice'
     }
     [hashtable] $packages = @{ Linux = @{}; Windows = @{} }
     foreach ($family in @($Facts.Packages.Keys)) {

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Start-XmipTestNode {
     <#
         .SYNOPSIS
@@ -95,7 +91,6 @@ function Start-XmipTestNode {
         [switch] $PassThru
     )
 
-    $ErrorActionPreference = 'Stop'
     $layout = Get-XmipSystemTestLayout
 
     if ([string]::IsNullOrWhiteSpace($Path)) {
@@ -113,7 +108,7 @@ function Start-XmipTestNode {
     [string[]] $taken = @($Nodes | Where-Object { $_ -in $running })
 
     if ($taken.Count -gt 0) {
-        Write-Error "Already running: $($taken -join ', '). Get-XmipTestNode shows them."
+        Write-Error -Message "Already running: $($taken -join ', '). Get-XmipTestNode shows them."
         return
     }
 
@@ -128,7 +123,7 @@ function Start-XmipTestNode {
     }
 
     [string] $binary = Invoke-XmipSystemTestBuild -Binary node
-    New-Item -ItemType Directory -Path $Path, $Shared -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $Path, $Shared -Force
     Remove-Item -LiteralPath (Join-Path -Path $Shared -ChildPath 'stop') -Force -ErrorAction Ignore
 
     foreach ($nodeName in $Nodes) {
@@ -162,7 +157,7 @@ function Start-XmipTestNode {
         Initialize-XmipAudit
         Initialize-XmipRuntimeDirectory
         $process = Start-XmipHiddenProcess -Launch $launch
-        Write-Verbose "started node $nodeName as pid $($process.Id)"
+        Write-Verbose -Message "started node $nodeName as pid $($process.Id)"
 
         if ($PassThru) {
             ConvertTo-XmipTestNode -Process $process

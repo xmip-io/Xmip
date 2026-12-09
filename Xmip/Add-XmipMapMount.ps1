@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Builds the estate map's tree from the mounts, and weighs each one.
@@ -45,11 +42,11 @@ function Get-XmipMapWeight {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Mount,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [PSCustomObject[]] $Source
     )
@@ -103,7 +100,7 @@ function New-XmipMapNode {
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Name
     )
@@ -141,13 +138,13 @@ function Add-XmipMapMount {
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Mount,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowNull()]
         [hashtable] $Code
     )

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # The operator module this session loaded for the estate's own use, once.
 [System.Management.Automation.PSModuleInfo] $script:XmipOperatorModule = $null
 
@@ -40,7 +36,7 @@ function Get-XmipOperatorModuleKey {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root
     )
 
@@ -76,7 +72,7 @@ function Get-XmipOperatorModuleInput {
     [CmdletBinding()]
     [OutputType([System.IO.FileInfo])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root
     )
 
@@ -134,7 +130,7 @@ function Test-XmipOperatorModuleBuild {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Directory
     )
 
@@ -224,10 +220,10 @@ function Set-XmipOperatorModuleRoot {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Directory,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root
     )
 
@@ -263,10 +259,10 @@ function Build-XmipOperatorModule {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Output
     )
 
@@ -321,7 +317,7 @@ function Test-XmipOperatorModuleHeld {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Directory
     )
 
@@ -361,7 +357,7 @@ function Remove-XmipOperatorModuleBuild {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Keep
     )
 

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
     Dot-sourced by Xmip.psm1. Style: doc/governance/powershell-style.md
 #>
@@ -60,20 +57,18 @@ function Install-XmipModule {
     .EXAMPLE
         Install-XmipModule -WhatIf
     #>
-    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
     [OutputType([void])]
     param(
         # Replace an existing link or directory of the same name.
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Force
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     [string] $source = $PSScriptRoot
     [string] $modulePath = Get-XmipUserModulePath
-    [string] $target = Join-Path $modulePath 'Xmip'
+    [string] $target = Join-Path -Path $modulePath -ChildPath 'Xmip'
 
     Write-XmipStep -Message "Linking $target to $source"
 
@@ -94,7 +89,7 @@ function Install-XmipModule {
 
     if (-not (Test-Path -LiteralPath $modulePath)) {
         if ($PSCmdlet.ShouldProcess($modulePath, 'Create the per-user module directory')) {
-            New-Item -ItemType Directory -Path $modulePath -Force | Out-Null
+            $null = New-Item -ItemType Directory -Path $modulePath -Force
         }
     }
 
@@ -116,7 +111,7 @@ function Install-XmipModule {
         Value    = $source
     }
 
-    New-Item @link | Out-Null
+    $null = New-Item @link
 
     Write-XmipStep -Message 'Linked. Import-Module Xmip now works from any location.'
 }

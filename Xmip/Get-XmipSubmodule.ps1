@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What a working tree mounts: the estate's one reader of .gitmodules.
@@ -43,13 +40,13 @@ function Get-XmipSubmodule {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Recurse,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Prefix = ''
     )
 
@@ -115,10 +112,10 @@ function Get-XmipMountedPath {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Recurse
     )
 

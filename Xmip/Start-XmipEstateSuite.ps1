@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Starting a run of the estate's Pester suite: detached, in a pwsh of its own, recorded.
@@ -86,7 +83,7 @@ function Start-XmipEstateSuite {
     }
 
     [string] $area = $layout.Estate
-    New-Item -ItemType Directory -Path $area -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $area -Force
     Remove-XmipRunFinished -Run @(
         Get-XmipEstateRun -Path $area | Where-Object Suite -EQ $script:XmipCoreSuite
     )
@@ -106,7 +103,7 @@ function Start-XmipEstateSuite {
     Write-XmipEstateStart @run -Id $process.Id -Started $process.StartTime
 
     [string] $what = if ($named.Count -gt 0) { $named -join ', ' } else { 'every file' }
-    Write-Host ("Started $($run.Suite) ($what of $($run.Path)) as pid $($process.Id), " +
+    Write-Host -Object ("Started $($run.Suite) ($what of $($run.Path)) as pid $($process.Id), " +
         "in its own pwsh, detached. Log: $($run.Log). Get-XmipTestStatus says how it " +
         "stands, Get-XmipTestResult -Suite $($run.Suite) what failed, and Stop-XmipTest " +
         "-Id $($process.Id) stops it.")
@@ -285,7 +282,8 @@ function Write-XmipEstateStart {
             throw
         }
 
-        Write-Verbose "the run wrote $Record before its start was recorded; its verdict stands"
+        Write-Verbose -Message (
+            "the run wrote $Record before its start was recorded; its verdict stands")
     }
 }
 

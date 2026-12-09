@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Start-XmipOperationWeb {
     <#
         .SYNOPSIS
@@ -244,7 +240,6 @@ function Start-XmipOperationWeb {
     # found 5087 held (the owner's console, 2026-09-20). So the pipeline is
     # gathered here and the host is started once, in end.
     begin {
-        $ErrorActionPreference = 'Stop'
         $following = [System.Collections.Generic.List[string]]::new()
         $reaching = [System.Collections.Generic.List[string]]::new()
     }
@@ -272,7 +267,6 @@ function Start-XmipOperationWeb {
     }
 
     end {
-        $ErrorActionPreference = 'Stop'
 
         # Every start is audited, and so is every refusal and failure
         # (ADR-0062): a Write-Error ends the call here under 'Stop', is
@@ -296,7 +290,8 @@ function Start-XmipOperationWeb {
         # is running. An empty host would answer and show nothing (the owner's
         # console, 2026-09-19).
         if ($reads.Count -eq 0 -and $PSCmdlet.MyInvocation.ExpectingInput) {
-            Write-Error ('REFUSED. The pipeline named no run to follow: nothing is rolling. ' +
+            Write-Error -Message (
+                'REFUSED. The pipeline named no run to follow: nothing is rolling. ' +
                 'Start-XmipTest first.')
             return
         }
@@ -317,7 +312,7 @@ function Start-XmipOperationWeb {
             }
 
             if ($rolling) {
-                Write-Warning ("No -Snapshot: this host reads its own gui.toml and will " +
+                Write-Warning -Message ("No -Snapshot: this host reads its own gui.toml and will " +
                     "not show the roll $rolling. To follow it: $follow")
             }
         }

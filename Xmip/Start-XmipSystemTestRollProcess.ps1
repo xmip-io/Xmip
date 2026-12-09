@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Spawning a built System Tests roll and writing its run record.
@@ -101,7 +98,8 @@ function Start-XmipSystemTestRollProcess {
     Write-XmipToml -Path $recordPath -Value $record
     [string] $declared = Get-XmipNodeRoleText -Nodes $nodes -NodeRole $Start.NodeRole
     [string] $roster = if ($declared -ne '') { "; roster $declared" } else { '' }
-    Write-Verbose "started $($Start.What)$roster as pid $($process.Id); record at $recordPath"
+    Write-Verbose -Message (
+        "started $($Start.What)$roster as pid $($process.Id); record at $recordPath")
 
     return $process.Id
 }

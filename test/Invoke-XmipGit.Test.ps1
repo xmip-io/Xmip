@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The module ran git five ways until 2026-09-23, and the written-out calls
@@ -10,15 +9,15 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    [string] $script:Repository = Join-Path $TestDrive 'repository'
-    New-Item -ItemType Directory -Path $script:Repository | Out-Null
+    [string] $script:Repository = Join-Path -Path $TestDrive -ChildPath 'repository'
+    $null = New-Item -ItemType Directory -Path $script:Repository
 
     & (Get-Module Xmip) {
         param($At)
 
-        Invoke-XmipGit -At $At -Arguments @('init', '--quiet') | Out-Null
+        $null = Invoke-XmipGit -At $At -Arguments @('init', '--quiet')
     } $script:Repository
 }
 
@@ -57,7 +56,8 @@ Describe 'Invoke-XmipGit' {
     It 'hands git its standard input, and takes an exit code that is an answer' {
         # check-ignore says 1 where nothing given is ignored (2026-11-24, the
         # send to a test computer, Get-XmipEstateSent).
-        Set-Content -LiteralPath (Join-Path $script:Repository '.gitignore') -Value '*.log'
+        Set-Content -LiteralPath (
+            Join-Path -Path $script:Repository -ChildPath '.gitignore') -Value '*.log'
 
         $said = & (Get-Module Xmip) {
             param($At)
@@ -73,7 +73,7 @@ Describe 'Invoke-XmipGit' {
     }
 
     It 'is the only place the module runs git' {
-        [string] $module = Join-Path $script:Root 'Xmip'
+        [string] $module = Join-Path -Path $script:Root -ChildPath 'Xmip'
         [string[]] $callers = @(
             Get-ChildItem -Path $module -Recurse -Include '*.ps1', '*.psm1' |
                 Where-Object Name -ne 'Invoke-XmipGit.ps1' |
@@ -100,15 +100,14 @@ Describe 'What git says of a repository, read once' {
     BeforeAll {
         # An origin of its own, bare, in this run's drive: nothing here ever
         # reaches a real remote.
-        [string] $script:Origin = Join-Path $TestDrive 'origin.git'
-        [string] $script:Clone = Join-Path $TestDrive 'clone'
+        [string] $script:Origin = Join-Path -Path $TestDrive -ChildPath 'origin.git'
+        [string] $script:Clone = Join-Path -Path $TestDrive -ChildPath 'clone'
 
         & (Get-Module Xmip) {
             param($Origin, $Clone)
 
-            Invoke-XmipGit -Arguments @('init', '--bare', '--quiet', '-b', 'main', $Origin) |
-                Out-Null
-            Invoke-XmipGit -Arguments @('clone', '--quiet', $Origin, $Clone) 2>$null | Out-Null
+            $null = Invoke-XmipGit -Arguments @('init', '--bare', '--quiet', '-b', 'main', $Origin)
+            $null = Invoke-XmipGit -Arguments @('clone', '--quiet', $Origin, $Clone) 2>$null
 
             foreach ($setting in @(
                     @('config', 'user.name', 'Xmip test'),
@@ -116,13 +115,14 @@ Describe 'What git says of a repository, read once' {
                     @('checkout', '--quiet', '-b', 'main'),
                     @('config', 'branch.main.remote', 'origin'),
                     @('config', 'branch.main.merge', 'refs/heads/main'))) {
-                Invoke-XmipGit -At $Clone -Arguments $setting | Out-Null
+                $null = Invoke-XmipGit -At $Clone -Arguments $setting
             }
         } $script:Origin $script:Clone
     }
 
     It 'commits and pushes what is staged, and does nothing when nothing is' {
-        Set-Content -LiteralPath (Join-Path $script:Clone 'first.txt') -Value 'first'
+        Set-Content -LiteralPath (
+            Join-Path -Path $script:Clone -ChildPath 'first.txt') -Value 'first'
 
         $landed = & (Get-Module Xmip) {
             param($At)
@@ -143,14 +143,16 @@ Describe 'What git says of a repository, read once' {
     }
 
     It 'reads the branch, its upstream, how far ahead and every changed path' {
-        Set-Content -LiteralPath (Join-Path $script:Clone 'first.txt') -Value 'changed'
-        Set-Content -LiteralPath (Join-Path $script:Clone 'new file.txt') -Value 'new'
+        Set-Content -LiteralPath (
+            Join-Path -Path $script:Clone -ChildPath 'first.txt') -Value 'changed'
+        Set-Content -LiteralPath (
+            Join-Path -Path $script:Clone -ChildPath 'new file.txt') -Value 'new'
 
         $status = & (Get-Module Xmip) {
             param($At)
 
-            Invoke-XmipGit -At $At -Arguments @('commit', '--quiet', '-am', 'Ahead') | Out-Null
-            Set-Content -LiteralPath (Join-Path $At 'first.txt') -Value 'again'
+            $null = Invoke-XmipGit -At $At -Arguments @('commit', '--quiet', '-am', 'Ahead')
+            Set-Content -LiteralPath (Join-Path -Path $At -ChildPath 'first.txt') -Value 'again'
             Get-XmipRepositoryStatus -At $At
         } $script:Clone
 
@@ -172,11 +174,11 @@ Describe 'What git says of a repository, read once' {
         $status = & (Get-Module Xmip) {
             param($At)
 
-            Invoke-XmipGit -At $At -Arguments @('checkout', '--quiet', '-f', 'main') | Out-Null
-            Invoke-XmipGit -At $At -Arguments @('push', '--quiet', 'origin', 'main') | Out-Null
-            Invoke-XmipGit -At $At -Arguments @('checkout', '--quiet', '--detach') | Out-Null
-            Set-Content -LiteralPath (Join-Path $At 'first.txt') -Value 'pinned'
-            Invoke-XmipGit -At $At -Arguments @('commit', '--quiet', '-am', 'Pinned') | Out-Null
+            $null = Invoke-XmipGit -At $At -Arguments @('checkout', '--quiet', '-f', 'main')
+            $null = Invoke-XmipGit -At $At -Arguments @('push', '--quiet', 'origin', 'main')
+            $null = Invoke-XmipGit -At $At -Arguments @('checkout', '--quiet', '--detach')
+            Set-Content -LiteralPath (Join-Path -Path $At -ChildPath 'first.txt') -Value 'pinned'
+            $null = Invoke-XmipGit -At $At -Arguments @('commit', '--quiet', '-am', 'Pinned')
             Get-XmipRepositoryStatus -At $At
         } $script:Clone
 
@@ -189,16 +191,17 @@ Describe 'What git says of a repository, read once' {
 
 Describe 'What a working tree mounts, read once' {
     It 'reads .gitmodules through git, nested submodules joined to their parent' {
-        [string] $tree = Join-Path $TestDrive 'mounts'
-        New-Item -ItemType Directory -Path (Join-Path $tree 'module/core/transport') -Force |
-            Out-Null
+        [string] $tree = Join-Path -Path $TestDrive -ChildPath 'mounts'
+        $null = New-Item -ItemType Directory -Path (
+            Join-Path -Path $tree -ChildPath 'module/core/transport') -Force
 
-        Set-Content -LiteralPath (Join-Path $tree '.gitmodules') -Value @(
+        Set-Content -LiteralPath (Join-Path -Path $tree -ChildPath '.gitmodules') -Value @(
             '[submodule "modules/transport"]'
             '    path = module/core/transport'
             '    url = https://github.com/example/xmip-core-transport.git'
         )
-        Set-Content -LiteralPath (Join-Path $tree 'module/core/transport/.gitmodules') -Value @(
+        Set-Content -LiteralPath (
+            Join-Path -Path $tree -ChildPath 'module/core/transport/.gitmodules') -Value @(
             '[submodule "file"]'
             '    path = file'
             '    url = https://github.com/example/xmip-core-transport-file'

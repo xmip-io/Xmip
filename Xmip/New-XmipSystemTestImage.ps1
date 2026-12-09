@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # A process name is the image file's name, and a running process cannot be
 # renamed. So a name that says which cluster and which node — the owner,
 # 2026-09-20: Cluster, Node and test suite shall be incorporated in the process
@@ -139,7 +135,7 @@ function New-XmipSystemTestImage {
     }
 
     Remove-XmipSystemTestImage -Cluster $Cluster -Confirm:$false
-    New-Item -ItemType Directory -Path $area -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $area -Force
 
     [string] $name = Get-XmipSystemTestImageName -Cluster $Cluster -What 'roll'
     [string] $roll = Join-Path -Path $area -ChildPath "$name$($layout.Suffix)"
@@ -160,7 +156,7 @@ function New-XmipSystemTestImage {
     # `src/served/given.rs`). None is named here: what the cluster's file
     # names, the run takes.
     [string] $units = Join-Path -Path $area -ChildPath 'examples'
-    New-Item -ItemType Directory -Path $units -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $units -Force
     [hashtable] $examples = @{
         LiteralPath = $layout.Examples; File = $true; ErrorAction = 'SilentlyContinue'
     }
@@ -203,12 +199,12 @@ function Copy-XmipSystemTestImage {
     }
 
     try {
-        New-Item -ItemType HardLink -Path $Image -Target $Source -ErrorAction Stop | Out-Null
-        Write-Verbose "linked $Image to $Source"
+        $null = New-Item -ItemType HardLink -Path $Image -Target $Source -ErrorAction Stop
+        Write-Verbose -Message "linked $Image to $Source"
     }
     catch {
         Copy-Item -LiteralPath $Source -Destination $Image -Force
-        Write-Verbose "copied $Source to ${Image}: $($_.Exception.Message)"
+        Write-Verbose -Message "copied $Source to ${Image}: $($_.Exception.Message)"
     }
 }
 

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipDeployRunFolder {
     <#
         .SYNOPSIS
@@ -16,7 +12,7 @@ function Get-XmipDeployRunFolder {
         [string] $Cluster
     )
 
-    return Join-Path (Get-XmipEstateLayout).Deploy $Cluster
+    return Join-Path -Path (Get-XmipEstateLayout).Deploy -ChildPath $Cluster
 }
 
 function Read-XmipDeployedEnvironment {
@@ -47,7 +43,7 @@ function Read-XmipDeployedEnvironment {
 
     [string] $folder = Get-XmipDeployStateFolder -Name $Cluster -Run (
         Get-XmipDeployRunFolder -Cluster $Cluster)
-    [string] $path = Join-Path $folder 'deployed.toml'
+    [string] $path = Join-Path -Path $folder -ChildPath 'deployed.toml'
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
         return $null
     }
@@ -110,5 +106,5 @@ function Write-XmipDeployedEnvironment {
         nodes      = $nodes
         far_ends   = $farEnds
     }
-    Write-XmipToml -Path (Join-Path $State.Folder 'deployed.toml') -Value $deployed
+    Write-XmipToml -Path (Join-Path -Path $State.Folder -ChildPath 'deployed.toml') -Value $deployed
 }

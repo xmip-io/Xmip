@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A module's timing program, `measured`: run in the optimized build after
@@ -61,11 +58,12 @@ function Test-XmipMeasuredProgram {
 
     # Tested by default, cargo would run it among the module's other tests.
     if ($declared -notmatch '(?m)^test\s*=\s*false\s*$') {
-        Write-Host "   FAILED. $program is declared without test = false." -ForegroundColor Red
+        Write-Host -ForegroundColor Red -Object (
+            "   FAILED. $program is declared without test = false.")
         return $false
     }
 
-    Write-Host "   timing, $program alone, one test at a time..." -ForegroundColor DarkGray
+    Write-Host -Object "   timing, $program alone, one test at a time..." -ForegroundColor DarkGray
     [string[]] $alone = @('test', '--profile', $script:XmipMeasuredProfile, '--all-features',
         '--test', $program, '--', '--test-threads=1')
 

@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     A wait with no bound turns a failure into a hang, and a hang has no
@@ -29,7 +28,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
 
     [hashtable] $script:Unbounded = @{
@@ -51,7 +50,7 @@ BeforeAll {
                 continue
             }
 
-            [string] $full = Join-Path $script:Root $file.Path
+            [string] $full = Join-Path -Path $script:Root -ChildPath $file.Path
             [string[]] $line = @(Get-Content -LiteralPath $full -TotalCount $file.Code)
 
             for ([int] $index = 0; $index -lt $line.Count; $index++) {

@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     `Get-XmipSourceFile` is what the estate map weighs its tree with and what
@@ -19,13 +18,13 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    . (Join-Path $PSScriptRoot 'Initialize-XmipStyleLimit.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipStyleLimit.ps1')
 
 
     # `Get-XmipMapWeight` is the map generator's, not the module's: it is not
     # exported, so it is reached the only way an unexported function can be.
-    . (Join-Path $script:Root 'Xmip/Add-XmipMapMount.ps1')
+    . (Join-Path -Path $script:Root -ChildPath 'Xmip/Add-XmipMapMount.ps1')
 
     <#
         .SYNOPSIS
@@ -41,18 +40,18 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([void])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Path,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyCollection()]
             [AllowEmptyString()]
             [string[]] $Text
         )
 
-        [string] $full = Join-Path $script:Fixture $Path
+        [string] $full = Join-Path -Path $script:Fixture -ChildPath $Path
 
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full)
         Set-Content -LiteralPath $full -Value $Text -Encoding utf8
     }
 }

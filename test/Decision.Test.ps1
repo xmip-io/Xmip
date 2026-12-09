@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     doc/decision/README.md reads every decision record as one
@@ -18,9 +17,9 @@
 
 BeforeAll {
     [int] $script:ProvenanceFloor = 1
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:DecisionRoot = Join-Path $script:Root 'doc/decision'
-    $script:IndexPath = Join-Path $script:DecisionRoot 'README.md'
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    $script:DecisionRoot = Join-Path -Path $script:Root -ChildPath 'doc/decision'
+    $script:IndexPath = Join-Path -Path $script:DecisionRoot -ChildPath 'README.md'
     $script:Index = Get-Content -LiteralPath $script:IndexPath -Raw
 
     [System.IO.FileInfo[]] $script:Records = @(
@@ -41,7 +40,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.IO.FileInfo] $Record
         )
 
@@ -76,10 +75,10 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([bool])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Concept,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyString()]
             [string] $Corpus
         )
@@ -111,7 +110,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Number
         )
 
@@ -168,7 +167,7 @@ Describe 'The index links nowhere that does not exist' {
         $links.Count | Should -BeGreaterThan 20
 
         foreach ($link in $links) {
-            [string] $path = Join-Path $script:DecisionRoot $link
+            [string] $path = Join-Path -Path $script:DecisionRoot -ChildPath $link
 
             Test-Path -LiteralPath $path |
                 Should -BeTrue -Because "the index links to $link"
@@ -219,7 +218,7 @@ Describe 'The concept index still matches the records' {
             [string] $corpus = ''
 
             foreach ($file in $files) {
-                [string] $path = Join-Path $script:DecisionRoot $file
+                [string] $path = Join-Path -Path $script:DecisionRoot -ChildPath $file
 
                 if (Test-Path -LiteralPath $path) {
                     $corpus += Get-Content -LiteralPath $path -Raw
@@ -268,7 +267,8 @@ Describe 'Decisions say where they came from' {
             }
         }
 
-        Write-Host "  $($with.Count) of $($script:Records.Count) records state their provenance"
+        Write-Host -Object (
+            "  $($with.Count) of $($script:Records.Count) records state their provenance")
 
         $with.Count | Should -BeGreaterOrEqual $script:ProvenanceFloor
     }

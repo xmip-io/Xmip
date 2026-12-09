@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The RocksDB library every build under the estate root links, compiled
@@ -33,7 +30,7 @@ function Get-XmipNativeLibrary {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root
     )
 
@@ -95,20 +92,20 @@ function Install-XmipNativeLibrary {
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $ManifestPath,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Role,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Install,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Management.Automation.PSCmdlet] $Caller
     )
 
@@ -121,15 +118,15 @@ function Install-XmipNativeLibrary {
     [string] $name = "rocksdb library ($($native.Version))"
 
     if ($native.Present) {
-        Write-Host "PRESENT: $name  ($($native.Library))"
+        Write-Host -Object "PRESENT: $name  ($($native.Library))"
         return New-XmipPrerequisiteResult -Name $name -Status 'present' -Detail $native.Library
     }
 
     [string] $line = 'Install-XmipPrerequisite -Install compiles it once, twenty minutes or more'
 
     if (-not $Install) {
-        Write-Warning "MISSING: $name at $($native.Kept)"
-        Write-Host "    $line"
+        Write-Warning -Message "MISSING: $name at $($native.Kept)"
+        Write-Host -Object "    $line"
         return New-XmipPrerequisiteResult -Name $name -Status 'missing' -Detail $line
     }
 
@@ -137,7 +134,7 @@ function Install-XmipNativeLibrary {
         return New-XmipPrerequisiteResult -Name $name -Status 'would-install' -Detail $line
     }
 
-    Write-Host "INSTALL: $name, compiling RocksDB's C++ once"
+    Write-Host -Object "INSTALL: $name, compiling RocksDB's C++ once"
 
     # Where cargo builds, the estate's one rule (Get-XmipEstateLayout, Build),
     # never a folder of its own: the compiler's object paths are long, and
@@ -175,7 +172,7 @@ function Install-XmipNativeLibrary {
         throw "RocksDB compiled, and no $($native.File) is under $build."
     }
 
-    New-Item -ItemType Directory -Path $native.Directory -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $native.Directory -Force
     Copy-Item -LiteralPath $compiled.FullName -Destination $native.Library -Force
     if ($IsWindows) {
         Set-Content -LiteralPath $native.Marked -Value 'compiled with crt-static'

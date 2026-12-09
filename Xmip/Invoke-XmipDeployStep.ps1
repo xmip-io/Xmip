@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Invoke-XmipDeployStep {
     <#
         One document applied or tested by dsc, with the values of the
@@ -31,14 +27,14 @@ function Invoke-XmipDeployStep {
             $value[$name] = $Step.Value[$name]
         }
     }
-    [string] $parameters = Join-Path $Log "$($Step.Name).parameters.yaml"
+    [string] $parameters = Join-Path -Path $Log -ChildPath "$($Step.Name).parameters.yaml"
     Write-XmipYaml -Path $parameters -Value @{ parameters = $value }
     # A node's step sends its family's module libraries as one zip, written
     # here, once the run holds its lock.
     if ($Step.Value.ContainsKey('packages')) {
         New-XmipDeployModuleArchive -Packages $Step.Value['packages']
     }
-    [string] $trace = Join-Path $Log 'run.log'
+    [string] $trace = Join-Path -Path $Log -ChildPath 'run.log'
     [datetime] $begun = [datetime]::UtcNow
     "== $($begun.ToString('o')) $Operation $($Step.Name)" | Add-Content -LiteralPath $trace
     # The template's own resources are found on PATH, beside its documents.

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Starting one roll of the Reference Environment: its choices, what already
@@ -142,58 +139,56 @@ function Start-XmipSystemTestRoll {
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Management.Automation.PSCmdlet] $Caller,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $Bound,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Suite,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Stress,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string[]] $Test,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [int] $Rounds,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [timespan] $Duration,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [double] $TimeFactor,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string[]] $Nodes,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [hashtable] $NodeRole,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [hashtable] $NodeCapability,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Cluster,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Path,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $PassThru,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [ValidateSet('Process', 'VirtualMachine', 'Container')]
         [string] $RunsAs = 'Process',
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [System.Collections.IDictionary] $Deployed
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     $layout = Get-XmipSystemTestLayout
 
@@ -224,7 +219,7 @@ function Start-XmipSystemTestRoll {
         return
     }
 
-    New-Item -ItemType Directory -Path $Path -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $Path -Force
     Remove-XmipSystemTestBuildEnded -Path $Path -Cluster $Cluster
 
     # Two rolls of one cluster publish to one file, each overwriting the other
@@ -234,7 +229,8 @@ function Start-XmipSystemTestRoll {
     [int[]] $rolling = @(Get-XmipClusterTaken -Path $Path -Cluster $Cluster)
 
     if ($rolling.Count -gt 0) {
-        Write-Error ("REFUSED: cluster $Cluster already rolls or builds on this computer as " +
+        Write-Error -Message (
+            "REFUSED: cluster $Cluster already rolls or builds on this computer as " +
             "pid $($rolling -join ', '), and a second roll's local endpoints, " +
             "xmip-$Cluster-<node>, would collide with its nodes'. Stop-XmipTest -Id " +
             "$($rolling -join ', ') stops it where it was started; a second cluster at once " +
@@ -285,14 +281,14 @@ function Start-XmipSystemTestRoll {
         [string] $refused = Get-XmipNodeRoleRefusal @asked
 
         if ($refused -ne '') {
-            Write-Error "$clusterFile`: $refused"
+            Write-Error -Message "$clusterFile`: $refused"
             return
         }
 
         [string] $said = Get-XmipNodeRoleWarning @asked
 
         if ($said -ne '') {
-            Write-Warning "$clusterFile`: $said"
+            Write-Warning -Message "$clusterFile`: $said"
         }
     }
 
@@ -333,7 +329,7 @@ function Start-XmipSystemTestRoll {
             $snapshot = (Get-XmipSystemTestPublication @where).Snapshot
         }
         catch {
-            Write-Verbose "the roll built before could not say where it publishes: $_"
+            Write-Verbose -Message "the roll built before could not say where it publishes: $_"
         }
     }
 
@@ -361,7 +357,7 @@ function Start-XmipSystemTestRoll {
         $prompt::Follow($snapshot, $beside)
     }
 
-    Write-Host ("Started cluster $Cluster as pid $id, detached: it builds, then rolls. " +
+    Write-Host -Object ("Started cluster $Cluster as pid $id, detached: it builds, then rolls. " +
         "Get-XmipTestStatus says building until its nodes start, and the reason if " +
         "the build FAILED; Stop-XmipTest -Id $id stops it.")
 

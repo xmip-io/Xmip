@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 function Build-XmipService {
     <#
         .SYNOPSIS
@@ -160,37 +157,35 @@ function Build-XmipService {
             that make the xcframework Xmip.Operations links for an iPhone
             and its simulator, building nothing.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true, DefaultParameterSetName = 'Site')]
+    [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Site')]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true, ParameterSetName = 'Site')]
+        [Parameter(Mandatory, ParameterSetName = 'Site')]
         [ValidateNotNullOrEmpty()]
         [string] $Site,
 
-        [Parameter(Mandatory = $false, ParameterSetName = 'Site')]
+        [Parameter(ParameterSetName = 'Site')]
         [AllowEmptyCollection()]
         [string[]] $CargoArgument = @(),
 
-        [Parameter(Mandatory = $false, ParameterSetName = 'Site')]
-        [Parameter(Mandatory = $false, ParameterSetName = 'Remote')]
+        [Parameter(ParameterSetName = 'Site')]
+        [Parameter(ParameterSetName = 'Remote')]
         [ValidateSet('msi', 'deb', 'rpm', 'pkg', 'archive', 'apk')]
         [string[]] $Package = @(),
 
-        [Parameter(Mandatory = $true, ParameterSetName = 'Remote')]
+        [Parameter(Mandatory, ParameterSetName = 'Remote')]
         [ValidateSet('Desktop', 'Android', 'iOS')]
         [string[]] $Remote,
 
-        [Parameter(Mandatory = $false, ParameterSetName = 'Remote')]
+        [Parameter(ParameterSetName = 'Remote')]
         [ValidatePattern('^(\[[0-9A-Fa-f:.]+\]|[^\s:\[\]]+):\d{1,5}$')]
         [string] $Address = '',
 
-        [Parameter(Mandatory = $true, ParameterSetName = 'Extension')]
+        [Parameter(Mandatory, ParameterSetName = 'Extension')]
         [ValidateSet('VsCode')]
         [string] $Extension
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     trap {
         Write-XmipAudit -Action 'Build-XmipService' -ErrorRecord $_
@@ -261,7 +256,7 @@ function Build-XmipService {
     $plan | Add-Member -NotePropertyName Package -NotePropertyValue @()
 
     if ($plan.Unlinked.Count -gt 0) {
-        Write-Verbose "Not linked by xmip-service yet: $($plan.Unlinked -join ', ')"
+        Write-Verbose -Message "Not linked by xmip-service yet: $($plan.Unlinked -join ', ')"
     }
 
     if ($PSCmdlet.ShouldProcess("site $($plan.Site)", $plan.Command)) {
@@ -305,13 +300,13 @@ function Build-XmipServiceRemote {
             Build-XmipService -Remote: each platform's remote build of the
             runtime, audited, one after another; -WhatIf says the commands.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Remote
     )
 

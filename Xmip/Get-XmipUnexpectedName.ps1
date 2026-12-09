@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What GitHub holds that the manifest does not declare, and the reverse.
@@ -31,7 +28,7 @@ function Get-XmipTemplate {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest
     )
 
@@ -70,15 +67,15 @@ function Get-XmipUnexpectedName {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Actual,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Declared,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyCollection()]
         [string[]] $Template = @()
     )
@@ -94,7 +91,7 @@ function Get-XmipUnexpectedName {
     # Plural since 2026-08-27: one per language, and the estate has two.
     foreach ($name in $Template) {
         if (-not [string]::IsNullOrWhiteSpace($name)) {
-            [void] $declaredSet.Add(($name -split '/')[-1])
+            $null = $declaredSet.Add(($name -split '/')[-1])
         }
     }
 
@@ -119,7 +116,7 @@ function Get-XmipNameSet {
     [CmdletBinding()]
     [OutputType([System.Collections.Generic.HashSet[string]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Entries
     )
@@ -127,7 +124,7 @@ function Get-XmipNameSet {
     $names = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 
     foreach ($entry in @(ConvertTo-XmipArray -Value $Entries)) {
-        [void] $names.Add([string](Get-XmipPropertyValue -Object $entry -Name 'name'))
+        $null = $names.Add([string](Get-XmipPropertyValue -Object $entry -Name 'name'))
     }
 
     return $names
@@ -147,10 +144,10 @@ function Split-XmipDrift {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Missing
     )

@@ -1,9 +1,8 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:ModuleRoot = Join-Path $script:Root 'Xmip'
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    $script:ModuleRoot = Join-Path -Path $script:Root -ChildPath 'Xmip'
 
     # Every file that can be dot-sourced or invoked directly, and so must carry
     # its own #requires. Named once because three tests walk the same list.
@@ -17,7 +16,8 @@ BeforeAll {
     )
 
     # Read once: every test below asks the same manifest.
-    $script:Manifest = Get-XmipManifest -Path (Join-Path $script:Root 'architecture.toml')
+    $script:Manifest =
+        Get-XmipManifest -Path (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
     # Where every repository of the estate lives on GitHub, said once.
     [string] $script:Owner = [string] $script:Manifest.owner
     [string] $script:OwnerUrl = 'https://github\.com/' + [regex]::Escape($script:Owner) + '/'
@@ -63,7 +63,7 @@ Describe 'The manifest' {
         # built work as un-started. The reader refuses a silent one now, so
         # reading the manifest above is the check. ADR-0060, amendment
         # 2026-09-19.
-        [string] $path = Join-Path $TestDrive 'silent.toml'
+        [string] $path = Join-Path -Path $TestDrive -ChildPath 'silent.toml'
         Set-Content -LiteralPath $path -Encoding utf8 -Value @(
             'schemaVersion = "2.0.0"'
             '[xmip.core]'
@@ -78,14 +78,16 @@ Describe 'The manifest' {
 
 Describe 'Sync-XmipEstate' {
     It 'has no -Apply: an operation switch means do it, -WhatIf means do not' {
-        $script = Get-Content (Join-Path $script:ModuleRoot 'Sync-XmipEstate.ps1') -Raw
+        $script =
+            Get-Content (Join-Path -Path $script:ModuleRoot -ChildPath 'Sync-XmipEstate.ps1') -Raw
         $script | Should -Not -Match '\$Apply'
         $script | Should -Match '\[switch\] \$Create'
         $script | Should -Match '\[switch\] \$Configure'
     }
 
     It 'supports ShouldProcess, which is what -WhatIf rides on' {
-        $script = Get-Content (Join-Path $script:ModuleRoot 'Sync-XmipEstate.ps1') -Raw
+        $script =
+            Get-Content (Join-Path -Path $script:ModuleRoot -ChildPath 'Sync-XmipEstate.ps1') -Raw
         $script | Should -Match 'SupportsShouldProcess'
     }
 
@@ -99,7 +101,8 @@ Describe 'Sync-XmipEstate' {
     }
 
     It 'never issues a DELETE, however the estate drifts' {
-        $script = Get-Content (Join-Path $script:ModuleRoot 'Sync-XmipEstate.ps1') -Raw
+        $script =
+            Get-Content (Join-Path -Path $script:ModuleRoot -ChildPath 'Sync-XmipEstate.ps1') -Raw
         # The call site, not the ValidateSet. Invoke-XmipGitHubApi declares DELETE as
         # a legal verb so the helper stays general; what must never appear is
         # anything actually invoking it. Matching the declaration was the first
@@ -118,7 +121,7 @@ Describe 'Sync-XmipEstate' {
         [string] $because = 'ADR-0016: parents pin commits, they do not track a branch'
 
         foreach ($file in 'Sync-XmipEstate.ps1', 'Sync-XmipRepository.ps1') {
-            $script = Get-Content (Join-Path $script:ModuleRoot $file) -Raw
+            $script = Get-Content (Join-Path -Path $script:ModuleRoot -ChildPath $file) -Raw
 
             $script | Should -Not -Match "'--remote'" -Because $because
             $script | Should -Not -Match '"--remote"' -Because $because
@@ -144,7 +147,8 @@ Describe 'The module is the entry point' {
 
     It 'declares Core and the floor on every entry point' {
         foreach ($file in $script:EntryPoints) {
-            $head = (Get-Content (Join-Path $script:ModuleRoot $file) -TotalCount 3) -join "`n"
+            $head = (Get-Content (
+                Join-Path -Path $script:ModuleRoot -ChildPath $file) -TotalCount 3) -join "`n"
             $head | Should -Match '#requires -PSEdition Core'
             $head | Should -Match '#requires -Version \d+\.\d+\.\d+'
         }
@@ -154,7 +158,8 @@ Describe 'The module is the entry point' {
 Describe 'ADR-0021: current platforms only, enforced' {
     BeforeAll {
         $script:Prereq = InModuleScope Xmip {
-            Read-XmipToml -Path (Join-Path (Get-XmipRepositoryRoot) 'prerequisite.toml')
+            Read-XmipToml -Path (
+                Join-Path -Path (Get-XmipRepositoryRoot) -ChildPath 'prerequisite.toml')
         }
     }
 
@@ -195,10 +200,12 @@ Describe 'ADR-0021: current platforms only, enforced' {
         $declared = [string]$script:Prereq.prerequisite.powershell.minimum
 
         foreach ($file in $script:EntryPoints) {
-            $head = (Get-Content (Join-Path $script:ModuleRoot $file) -TotalCount 3) -join "`n"
+            $head = (Get-Content (
+                Join-Path -Path $script:ModuleRoot -ChildPath $file) -TotalCount 3) -join "`n"
             [string] $because = "$file must state the same floor as prerequisite.toml"
 
-            $head | Should -Match ([regex]::Escape("#requires -Version $declared")) -Because $because
+            $head |
+                Should -Match ([regex]::Escape("#requires -Version $declared")) -Because $because
         }
     }
 
@@ -231,7 +238,7 @@ Describe 'ADR-0021: current platforms only, enforced' {
         # 2026-11-27 a module builds only inside the estate and carries none
         # (ADR-0016, amendment 2026-11-27), so the nearest is the root's.
         [string[]] $folders = @('module', 'template', 'test', 'sdk') |
-            ForEach-Object { Join-Path $script:Root $_ }
+            ForEach-Object { Join-Path -Path $script:Root -ChildPath $_ }
         [string[]] $other = @(
             InModuleScope Xmip -Parameters @{ Folders = $folders } {
                 param($Folders)
@@ -253,7 +260,8 @@ Describe 'ADR-0021: current platforms only, enforced' {
         # — this edition — rather than a statement about any other product.
         # ADR-0021 covers what it consequently rules out.
         foreach ($file in $script:EntryPoints) {
-            $head = (Get-Content (Join-Path $script:ModuleRoot $file) -TotalCount 3) -join "`n"
+            $head = (Get-Content (
+                Join-Path -Path $script:ModuleRoot -ChildPath $file) -TotalCount 3) -join "`n"
             $head | Should -Match '#requires -PSEdition Core'
         }
     }
@@ -326,9 +334,12 @@ Describe 'ADR-0021: current platforms only, enforced' {
     }
 
     It 'fails rather than reports when a floor is not met' {
-        $script = Get-Content (Join-Path $script:ModuleRoot 'Install-XmipPrerequisite.ps1') -Raw
-        $script | Should -Match 'Write-Error' -Because 'an unmet floor must be an error, not a warning'
-        $script | Should -Match "'outdated'" -Because 'a version below the floor needs its own status'
+        $script = Get-Content (
+            Join-Path -Path $script:ModuleRoot -ChildPath 'Install-XmipPrerequisite.ps1') -Raw
+        $script |
+            Should -Match 'Write-Error' -Because 'an unmet floor must be an error, not a warning'
+        $script |
+            Should -Match "'outdated'" -Because 'a version below the floor needs its own status'
     }
 }
 
@@ -529,7 +540,8 @@ Describe 'The estate is more than its modules' {
         )
 
         foreach ($name in $script:Mounted) {
-            $declared | Should -Contain $name -Because "$name is checked out and nothing declares it"
+            $declared |
+                Should -Contain $name -Because "$name is checked out and nothing declares it"
         }
     }
 }
@@ -651,7 +663,7 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
             param($Root)
             Get-XmipWorkspacePlan -RepositoryRoot $Root
         }
-        [string] $script:Manifest = Join-Path $script:Root 'Cargo.toml'
+        [string] $script:Manifest = Join-Path -Path $script:Root -ChildPath 'Cargo.toml'
         [string] $text = Get-Content -LiteralPath $script:Manifest -Raw
         [string] $members = [regex]::Match($text, '(?ms)^members = \[\s*$(.*?)^\]').Groups[1].Value
         $script:Members = @([regex]::Matches($members, '"([^"]+)"') | ForEach-Object {
@@ -680,7 +692,7 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
         [string] $source = 'git\s*=\s*"' + $script:OwnerUrl
         [string[]] $named = @(
             foreach ($folder in @('.') + @($script:Plan.Member)) {
-                [string] $path = Join-Path (Join-Path $script:Root $folder) 'Cargo.toml'
+                [string] $path = Join-Path -Path $script:Root -ChildPath $folder, 'Cargo.toml'
                 Select-String -LiteralPath $path -Pattern $source |
                     Where-Object { -not $_.Line.TrimStart().StartsWith('#') } |
                     ForEach-Object { "${folder}/Cargo.toml:$($_.LineNumber)" }
@@ -701,7 +713,7 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
         [string] $owned = '^' + $script:OwnerUrl
         [string[]] $elsewhere = @(
             foreach ($folder in @('.') + @($script:Plan.Member)) {
-                [string] $path = Join-Path (Join-Path $script:Root $folder) 'Cargo.toml'
+                [string] $path = Join-Path -Path $script:Root -ChildPath $folder, 'Cargo.toml'
                 Select-String -LiteralPath $path -Pattern $said |
                     Where-Object { $_.Matches[0].Groups['url'].Value -notmatch $owned } |
                     ForEach-Object { "${folder}/Cargo.toml:$($_.LineNumber)" }
@@ -739,7 +751,7 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
     It 'gives each estate entry the path its package is mounted at, and one package a key' {
         [string[]] $wrong = @(
             foreach ($key in $script:Plan.Dependency) {
-                [string] $manifest = Join-Path (Join-Path $script:Root $key.Path) 'Cargo.toml'
+                [string] $manifest = Join-Path -Path $script:Root -ChildPath $key.Path, 'Cargo.toml'
                 [string] $name = [regex]::Match(
                     (Get-Content -LiteralPath $manifest -Raw),
                     '(?ms)^\[package\][^\[]*?^name\s*=\s*"([^"]+)"').Groups[1].Value
@@ -768,7 +780,7 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
     # and a member's default features turned off, deletes the [patch], and a
     # second run writes nothing.
     BeforeAll {
-        [string] $script:Estate = Join-Path $TestDrive 'converted'
+        [string] $script:Estate = Join-Path -Path $TestDrive -ChildPath 'converted'
         [string] $source = 'git = "https://github.com/xmip-io/xmip-core-'
         [hashtable] $files = @{
             'Cargo.toml'                     = @(
@@ -797,7 +809,7 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
         }
 
         foreach ($file in $files.Keys) {
-            [string] $path = Join-Path $script:Estate $file
+            [string] $path = Join-Path -Path $script:Estate -ChildPath $file
             $null = New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force
             Set-Content -LiteralPath $path -Value $files[$file]
         }
@@ -811,7 +823,7 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
 
         [scriptblock] $script:Read = {
             param([string] $Path)
-            Get-Content -LiteralPath (Join-Path $script:Estate $Path)
+            Get-Content -LiteralPath (Join-Path -Path $script:Estate -ChildPath $Path)
         }
     }
 
@@ -854,18 +866,19 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
     }
 
     It 'refuses a key that names two packages, naming where' {
-        [string] $clash = Join-Path $TestDrive 'clash'
+        [string] $clash = Join-Path -Path $TestDrive -ChildPath 'clash'
         foreach ($leaf in 'a', 'b', 'c') {
-            [string] $at = Join-Path $clash "module/foundation/$leaf"
+            [string] $at = Join-Path -Path $clash -ChildPath "module/foundation/$leaf"
             $null = New-Item -ItemType Directory -Path $at -Force
             [string[]] $text = @('[package]', "name = `"xmip-core-$leaf`"", '[dependencies]')
             if ($leaf -ne 'a') {
                 [string] $other = if ($leaf -eq 'b') { 'a' } else { 'b' }
                 $text += "shape = { package = `"xmip-core-$other`", git = `"x`" }"
             }
-            Set-Content -LiteralPath (Join-Path $at 'Cargo.toml') -Value $text
+            Set-Content -LiteralPath (Join-Path -Path $at -ChildPath 'Cargo.toml') -Value $text
         }
-        Set-Content -LiteralPath (Join-Path $clash 'Cargo.toml') -Value '[package]', 'name = "xmip"'
+        Set-Content -LiteralPath (
+            Join-Path -Path $clash -ChildPath 'Cargo.toml') -Value '[package]', 'name = "xmip"'
 
         InModuleScope Xmip -Parameters @{ Root = $clash } {
             param($Root)

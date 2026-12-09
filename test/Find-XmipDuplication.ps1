@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
 .SYNOPSIS
@@ -43,7 +42,7 @@ function New-XmipDuplicationPattern {
     [CmdletBinding()]
     [OutputType([regex])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Pattern
     )
 
@@ -210,7 +209,7 @@ function Get-XmipDuplicationSource {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root
     )
 
@@ -243,11 +242,11 @@ function Read-XmipDuplicationParagraph {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Content,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Language
     )
 
@@ -291,11 +290,11 @@ function Read-XmipDuplicationString {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Content,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [regex] $Token
     )
 
@@ -332,7 +331,7 @@ function Read-XmipDuplicationSentence {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Tagged
     )
@@ -389,7 +388,7 @@ function ConvertTo-XmipDuplicationLine {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Content
     )
@@ -407,7 +406,7 @@ function Read-XmipDuplicationSetting {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string[]] $Line
     )
@@ -445,13 +444,13 @@ function Read-XmipDuplicationFile {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $File
     )
 
@@ -505,21 +504,21 @@ function Add-XmipDuplicationUnit {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Found,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $File,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Key,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [int[]] $Start,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [int[]] $End,
 
@@ -561,11 +560,11 @@ function Get-XmipDuplicationKeptLine {
     [CmdletBinding()]
     [OutputType([int[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string[]] $Code,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Kept
     )
 
@@ -591,16 +590,16 @@ function Add-XmipDuplicationWindow {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Found,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Read,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int[]] $First,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Count
     )
 
@@ -642,10 +641,10 @@ function Add-XmipDuplicationCode {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Found,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [hashtable[]] $Read
     )
@@ -712,10 +711,10 @@ function Merge-XmipDuplicationPlace {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Place,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Path
     )
 
@@ -776,13 +775,13 @@ function Group-XmipDuplication {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Found,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Kind,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Path
     )
 
@@ -837,7 +836,7 @@ function Find-XmipDuplication {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root
     )
 

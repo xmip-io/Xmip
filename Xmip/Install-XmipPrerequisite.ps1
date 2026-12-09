@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 # Dot-sourced by Xmip.psm1; the module supplies Read-XmipToml, Get-TomlValue, Get-TomlKey and
 # Write-XmipStep. Import-Module ./Xmip.psm1 rather than running this file directly.
 
@@ -38,7 +35,7 @@
     Install-XmipPrerequisite -Role developer -Install -WhatIf
 #>
 function Install-XmipPrerequisite {
-    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
     param(
         [ValidateSet('operator', 'developer', 'build')]
         [string] $Role = 'developer',
@@ -53,8 +50,6 @@ function Install-XmipPrerequisite {
         [switch] $PassThru
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     # --- bootstrap ---------------------------------------------------------
     #
@@ -65,16 +60,16 @@ function Install-XmipPrerequisite {
 
     if (-not (Get-Module -ListAvailable -Name PSToml)) {
         if (-not $Install) {
-            Write-Warning ('MISSING: PSToml, which is needed to read ' +
+            Write-Warning -Message ('MISSING: PSToml, which is needed to read ' +
                 "$script:XmipPrerequisiteName. Re-run with -Install.")
             return
         }
         if ($PSCmdlet.ShouldProcess('PSToml', 'Install from the PowerShell Gallery')) {
-            Write-Host 'INSTALL: PSToml (required to read the manifest)'
+            Write-Host -Object 'INSTALL: PSToml (required to read the manifest)'
             Install-Module -Name PSToml -Scope CurrentUser -Force -AcceptLicense
         }
         else {
-            Write-Warning 'PSToml is missing. Nothing further can be read without it.'
+            Write-Warning -Message 'PSToml is missing. Nothing further can be read without it.'
             return
         }
     }
@@ -93,20 +88,20 @@ function Install-XmipPrerequisite {
     [string] $managerName = if ($manager) { $manager } else { 'no package manager found' }
     Write-XmipStep -Message "$os, $managerName, roles: $($roles -join ', ')"
     if (-not $Install) { Write-XmipStep -Message 'Reporting only. Add -Install to act.' }
-    Write-Host ''
+    Write-Host -Object ''
 
     $results = [Collections.Generic.List[object]]::new()
     function Add-XmipPrerequisiteResult {
         [CmdletBinding()]
         [OutputType([void])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Name,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Status,
 
-            [Parameter(Mandatory = $false)]
+            [Parameter()]
             [AllowEmptyString()]
             [string] $Detail = ''
         )
@@ -153,20 +148,20 @@ function Install-XmipPrerequisite {
         [bool] $outdated = $false
         if ($found) {
             if (Test-XmipFloor -Name $name -Found $found -Minimum $minimum) {
-                Write-Host "PRESENT: $name  ($found)"
+                Write-Host -Object "PRESENT: $name  ($found)"
                 Add-XmipPrerequisiteResult -Name $name -Status 'present' -Detail $found
             }
             elseif ($optional -and -not $IncludeOptional) {
                 # Told, never blocking: every language but Rust is optional
                 # (the owner, 2026-10-20), so an old Python on a machine that
                 # only wants the Rust side must not refuse it.
-                Write-Warning ("OUTDATED OPTIONAL: $name is $found; " +
+                Write-Warning -Message ("OUTDATED OPTIONAL: $name is $found; " +
                     "Xmip requires $minimum or later where it is used. ADR-0021.")
                 [string] $below = "$found < $minimum"
                 Add-XmipPrerequisiteResult -Name $name -Status 'outdated-optional' -Detail $below
             }
             else {
-                Write-Warning ("OUTDATED: $name is $found; " +
+                Write-Warning -Message ("OUTDATED: $name is $found; " +
                     "Xmip requires $minimum or later. ADR-0021.")
                 [string] $below = "$found < $minimum"
                 Add-XmipPrerequisiteResult -Name $name -Status 'outdated' -Detail $below
@@ -176,7 +171,7 @@ function Install-XmipPrerequisite {
         }
 
         if ($optional -and -not $IncludeOptional) {
-            Write-Host "SKIPPED OPTIONAL: $name (absent)"
+            Write-Host -Object "SKIPPED OPTIONAL: $name (absent)"
             continue
         }
 
@@ -190,11 +185,12 @@ function Install-XmipPrerequisite {
             $good = $newest -and (-not $minimum -or [version]$newest -ge [version]$minimum)
 
             if ($good) {
-                Write-Host "PRESENT: $name  ($newest)"
+                Write-Host -Object "PRESENT: $name  ($newest)"
                 Add-XmipPrerequisiteResult -Name $name -Status 'present' -Detail 'psgallery'
             }
             elseif ($outdated -and -not $Install) {
-                Write-Host "    Install-XmipPrerequisite -Install installs $id from the gallery"
+                Write-Host -Object (
+                    "    Install-XmipPrerequisite -Install installs $id from the gallery")
             }
             elseif (-not $Install) {
                 [string] $why = 'MISSING: {0}' -f $name
@@ -203,12 +199,12 @@ function Install-XmipPrerequisite {
                     $why = 'OUTDATED: {0} is {1}' -f $name, $newest
                 }
 
-                Write-Warning "$why; Xmip requires $minimum or later. ADR-0021."
+                Write-Warning -Message "$why; Xmip requires $minimum or later. ADR-0021."
                 [string] $status = if ($newest) { 'outdated' } else { 'missing' }
                 Add-XmipPrerequisiteResult -Name $name -Status $status -Detail 'psgallery'
             }
             elseif ($PSCmdlet.ShouldProcess($id, 'Install from the PowerShell Gallery')) {
-                Write-Host "INSTALL: $name"
+                Write-Host -Object "INSTALL: $name"
 
                 # SkipPublisherCheck because Windows ships a Microsoft-signed
                 # Pester 3 whose publisher differs from the gallery's, and the
@@ -232,14 +228,14 @@ function Install-XmipPrerequisite {
 
         $spec = Get-TomlValue -Node $item -Name $os -Default $null
         if ($null -eq $spec) {
-            Write-Host "NOT APPLICABLE: $name on $os"
+            Write-Host -Object "NOT APPLICABLE: $name on $os"
             Add-XmipPrerequisiteResult -Name $name -Status 'not-applicable' -Detail $os
             continue
         }
 
         $command = [string](Get-TomlValue -Node $spec -Name 'command' -Default '')
         if ($command) {
-            Write-Warning "MANUAL: $name -> $command"
+            Write-Warning -Message "MANUAL: $name -> $command"
             Add-XmipPrerequisiteResult -Name $name -Status 'manual' -Detail $command
             continue
         }
@@ -253,11 +249,12 @@ function Install-XmipPrerequisite {
         if (-not $package) {
             $fallback = [string](Get-TomlValue -Node $spec -Name 'fallback' -Default '')
             if ($fallback) {
-                Write-Warning "MANUAL: $name is not packaged for $manager on $os. See $fallback"
+                Write-Warning -Message (
+                    "MANUAL: $name is not packaged for $manager on $os. See $fallback")
                 Add-XmipPrerequisiteResult -Name $name -Status 'manual' -Detail $fallback
             }
             else {
-                Write-Warning "UNAVAILABLE: $name has no entry for $manager on $os"
+                Write-Warning -Message "UNAVAILABLE: $name has no entry for $manager on $os"
                 [string] $unpackaged = [string] $manager
                 Add-XmipPrerequisiteResult -Name $name -Status 'unavailable' -Detail $unpackaged
             }
@@ -288,21 +285,21 @@ function Install-XmipPrerequisite {
             ($os -eq 'linux' -and $manager -ne 'brew')
 
         if ($needsElevation) {
-            Write-Warning "NEEDS ELEVATION: $name"
-            Write-Host "    $line"
+            Write-Warning -Message "NEEDS ELEVATION: $name"
+            Write-Host -Object "    $line"
             Add-XmipPrerequisiteResult -Name $name -Status 'needs-elevation' -Detail $line
             continue
         }
         if (-not $Install) {
             if (-not $outdated) {
-                Write-Warning "MISSING: $name"
+                Write-Warning -Message "MISSING: $name"
                 Add-XmipPrerequisiteResult -Name $name -Status 'missing' -Detail $line
             }
-            Write-Host "    $line"
+            Write-Host -Object "    $line"
             continue
         }
         if ($PSCmdlet.ShouldProcess($name, $line)) {
-            Write-Host "INSTALL: $name"
+            Write-Host -Object "INSTALL: $name"
             & $manager @arguments
             Add-XmipPrerequisiteResult -Name $name -Status 'installed' -Detail $line
         }
@@ -325,33 +322,33 @@ function Install-XmipPrerequisite {
             $state = Get-XmipRustChannel -Channel $channel
 
             if ($state.Unverifiable) {
-                Write-Warning ("UNVERIFIABLE: rustup could not say whether " +
+                Write-Warning -Message ("UNVERIFIABLE: rustup could not say whether " +
                     "$($state.Toolchain) is current.")
             }
             elseif ($state.Latest) {
-                Write-Warning ("OUTDATED: $($state.Toolchain) is $($state.Current); " +
+                Write-Warning -Message ("OUTDATED: $($state.Toolchain) is $($state.Current); " +
                     "$channel is $($state.Latest). ADR-0021.")
                 [string] $behind = "$($state.Current) < $($state.Latest)"
                 [string] $rust = "rust ($channel)"
                 Add-XmipPrerequisiteResult -Name $rust -Status 'outdated' -Detail $behind
 
                 if ($Install -and $PSCmdlet.ShouldProcess($state.Toolchain, 'rustup update')) {
-                    Write-Host "INSTALL: $($state.Toolchain) $($state.Latest)"
+                    Write-Host -Object "INSTALL: $($state.Toolchain) $($state.Latest)"
                     rustup update $channel | Out-Host
                 }
             }
             else {
-                Write-Host "PRESENT: rust ($channel)  ($($state.Current))"
+                Write-Host -Object "PRESENT: rust ($channel)  ($($state.Current))"
             }
         }
 
         foreach ($component in @(Get-TomlValue -Node $rust -Name 'component' -Default @())) {
             if (-not $Install) {
-                Write-Host "COMPONENT: $component (rustup component add $component)"
+                Write-Host -Object "COMPONENT: $component (rustup component add $component)"
                 continue
             }
             if ($PSCmdlet.ShouldProcess("rustup component $component", 'rustup component add')) {
-                Write-Host "COMPONENT: $component"
+                Write-Host -Object "COMPONENT: $component"
                 rustup component add $component | Out-Host
             }
         }
@@ -373,7 +370,7 @@ function Install-XmipPrerequisite {
         $results.Add($said)
     }
 
-    Write-Host ''
+    Write-Host -Object ''
     $summary = $results | Group-Object status | ForEach-Object { "$($_.Name)=$($_.Count)" }
     Write-XmipStep -Message "Prerequisites: $($summary -join '  ')"
 
@@ -389,6 +386,6 @@ function Install-XmipPrerequisite {
         [string] $refusal = "Xmip prerequisites are not satisfied: $detail. " +
             'ADR-0021: current platforms only.'
 
-        Write-Error $refusal -ErrorAction Stop
+        Write-Error -Message $refusal -ErrorAction Stop
     }
 }

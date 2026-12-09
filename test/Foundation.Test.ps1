@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     A Foundation crate opens no file. ADR-0058 clause 1: a Foundation
@@ -18,7 +17,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # How Rust reaches the file system: the standard library's module, and
     # what it is reached through.
@@ -46,7 +45,7 @@ BeforeAll {
             }
 
             $script:Read.Add($path)
-            [string] $full = Join-Path $script:Root $file.Path
+            [string] $full = Join-Path -Path $script:Root -ChildPath $file.Path
             [string[]] $line = @(Get-Content -LiteralPath $full -TotalCount $file.Code)
 
             for ([int] $index = 0; $index -lt $line.Count; $index++) {

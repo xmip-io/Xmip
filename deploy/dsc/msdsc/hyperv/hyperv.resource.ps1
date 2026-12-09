@@ -23,17 +23,17 @@
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('Network', 'Machine')]
     [string] $Kind,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('get', 'set', 'test')]
     [string] $Operation
 )
 
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 . (Join-Path -Path $PSScriptRoot -ChildPath 'HyperVResource.ps1')
 

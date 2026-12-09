@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The one constructor of Xmip.TestStatus, the row Get-XmipTestStatus lists.
@@ -59,21 +56,21 @@ function New-XmipTestStatus {
     [CmdletBinding()]
     [OutputType('Xmip.TestStatus')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Suite,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('roll', 'pester', 'internal', 'build', 'check')]
         [string] $Kind,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $State,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Id,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [hashtable] $Property = @{}
     )
 
@@ -118,10 +115,10 @@ function ConvertFrom-XmipTestComputerStatus {
     [CmdletBinding()]
     [OutputType('Xmip.TestStatus')]
     param(
-        [Parameter(Mandatory = $true, ValueFromPipeline = $true)]
+        [Parameter(Mandatory, ValueFromPipeline)]
         [PSObject] $InputObject,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $ComputerName
     )
 

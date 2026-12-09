@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # How long a fresh roll is given to publish its first round before the wait
 # below gives up and says so. A System Tests round is minutes, not hours.
 [timespan] $script:SnapshotWait = [timespan]::FromMinutes(10)
@@ -42,7 +38,7 @@ function Wait-XmipSnapshot {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
         [Parameter()]
@@ -64,7 +60,8 @@ function Wait-XmipSnapshot {
     }
 
     [string] $cluster = [string] $rolling.Cluster
-    Write-Host "   waiting for $cluster to publish its first round..." -ForegroundColor DarkGray
+    Write-Host -ForegroundColor DarkGray -Object (
+        "   waiting for $cluster to publish its first round...")
 
     [datetime] $until = $Since.Add($script:SnapshotWait)
     [string] $area = (Get-XmipSystemTestLayout).Area

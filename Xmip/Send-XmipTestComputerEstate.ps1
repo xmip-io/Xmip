@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -48,7 +45,8 @@ function Send-XmipTestComputerEstate {
 
     # One send to a computer at a time: the mirror there and the list here
     # change together. The system lets go of the lock when its holder ends.
-    [System.IO.FileStream] $held = Lock-XmipFile -Path (Join-Path $Computer.State 'send.lock')
+    [System.IO.FileStream] $held =
+        Lock-XmipFile -Path (Join-Path -Path $Computer.State -ChildPath 'send.lock')
 
     if ($null -eq $held) {
         throw ("REFUSED. Another console is sending the estate to $($Computer.Name) now; " +
@@ -138,7 +136,7 @@ function Send-XmipTestComputerDifference {
     Write-XmipLineFeedFile -Path $listed -Line $now
 
     [string] $what = if ($whole) { 'the whole estate, once' } else { 'the difference' }
-    Write-Host ("Sent $what to $($Computer.Name): $($difference.Changed.Count) changed, " +
+    Write-Host -Object ("Sent $what to $($Computer.Name): $($difference.Changed.Count) changed, " +
         "$($difference.Gone.Count) gone.")
 }
 
@@ -173,7 +171,7 @@ function Compare-XmipEstateSent {
 
     [string[]] $changed = @(
         foreach ($line in $Now) {
-            [void] $here.Add($line.Split("`t")[0])
+            $null = $here.Add($line.Split("`t")[0])
 
             if (-not $before.Contains($line)) {
                 $line.Split("`t")[0]

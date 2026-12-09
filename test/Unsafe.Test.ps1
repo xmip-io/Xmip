@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Where unsafe code may live (ADR-0050, amendment 2026-09-25): a crate that
@@ -19,7 +18,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # A crate whose C boundary is too long for one file keeps it in one folder
     # (ADR-0050, refined 2026-09-25 and amended 2026-10-21 and 2026-11-16):
@@ -89,9 +88,10 @@ BeforeAll {
     # The crate a file belongs to: the nearest directory above it with a
     # Cargo.toml.
     function Get-UnsafeCrate([string] $Path) {
-        [string] $at = Split-Path -Parent (Join-Path $script:Root $Path)
+        [string] $at = Split-Path -Parent (Join-Path -Path $script:Root -ChildPath $Path)
 
-        while ($at -and -not (Test-Path -LiteralPath (Join-Path $at 'Cargo.toml'))) {
+        while ($at -and -not (
+            Test-Path -LiteralPath (Join-Path -Path $at -ChildPath 'Cargo.toml'))) {
             $at = Split-Path -Parent $at
         }
 
@@ -114,7 +114,8 @@ Describe 'Unsafe code lives only in the files the estate lists' {
     It 'finds no file allowing unsafe code that is not on the list' {
         [string[]] $found = @(
             $script:Rust | Where-Object {
-                (Get-Content -LiteralPath (Join-Path $script:Root $_.Path) -Raw) -match
+                (Get-Content -LiteralPath (
+                    Join-Path -Path $script:Root -ChildPath $_.Path) -Raw) -match
                     $script:Lowering
             } | ForEach-Object { $_.Path -replace '\\', '/' }
         )
@@ -138,7 +139,7 @@ Describe 'Unsafe code lives only in the files the estate lists' {
     It 'lists no file that is gone or no longer allows it' {
         [string[]] $stale = @(
             $script:Allowed.Keys | Where-Object {
-                $path = Join-Path $script:Root $_
+                $path = Join-Path -Path $script:Root -ChildPath $_
                 -not (Test-Path -LiteralPath $path) -or
                     (Get-Content -LiteralPath $path -Raw) -notmatch $script:Lowering
             }
@@ -154,7 +155,8 @@ Describe 'Unsafe code lives only in the files the estate lists' {
         )
         [string[]] $bare = @(
             foreach ($file in $held) {
-                [string[]] $lines = @(Get-Content -LiteralPath (Join-Path $script:Root $file))
+                [string[]] $lines =
+                    @(Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $file))
 
                 for ($at = 0; $at -lt $lines.Count; $at++) {
                     if ($lines[$at] -notmatch '\bunsafe\s*\{') {
@@ -183,7 +185,8 @@ Describe 'Unsafe code lives only in the files the estate lists' {
         [string[]] $lowered = @(
             $script:Rust | ForEach-Object { Get-UnsafeCrate $_.Path } | Sort-Object -Unique |
                 Where-Object {
-                    (Get-Content -LiteralPath (Join-Path $_ 'Cargo.toml') -Raw) -match
+                    (Get-Content -LiteralPath (
+                        Join-Path -Path $_ -ChildPath 'Cargo.toml') -Raw) -match
                         'unsafe_code\s*=\s*"(deny|warn|allow)"'
                 } | Where-Object { $_ -notin $crates }
         )

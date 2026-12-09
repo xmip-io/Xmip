@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Mounting the estate's repositories where the manifest says, and the
@@ -21,10 +18,10 @@ function Invoke-XmipCompose {
     # performs it. ShouldProcess is why it cannot move out with the rest.
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Actual
     )
@@ -44,8 +41,8 @@ function Invoke-XmipCompose {
         [string] $url = "https://github.com/$owner/$($item.Name).git"
         [string[]] $arguments = @('submodule', 'add', '--', $url, $item.Mount)
 
-        Invoke-XmipGit -At $root -Arguments $arguments | Out-Null
-        Write-Host "COMPOSED: $($item.Mount)"
+        $null = Invoke-XmipGit -At $root -Arguments $arguments
+        Write-Host -Object "COMPOSED: $($item.Mount)"
         $added++
     }
 
@@ -65,7 +62,7 @@ function Invoke-XmipCompose {
             Move-XmipSubmodule -Root $root -From $item.From -To $item.Mount
         }
         catch {
-            Write-Host "REFUSED: $what — $($_.Exception.Message)"
+            Write-Host -Object "REFUSED: $what — $($_.Exception.Message)"
             $refused++
             continue
         }
@@ -73,9 +70,9 @@ function Invoke-XmipCompose {
         # git mv rewrites .gitmodules and leaves it unstaged, and the next
         # git mv refuses to run while it is. So one move at a time is all a
         # run used to manage (found moving 25 modules, 2026-09-23).
-        Invoke-XmipGit -At $root -Arguments @('add', '.gitmodules') | Out-Null
+        $null = Invoke-XmipGit -At $root -Arguments @('add', '.gitmodules')
 
-        Write-Host "MOVED: $what"
+        Write-Host -Object "MOVED: $what"
         $moved++
     }
 

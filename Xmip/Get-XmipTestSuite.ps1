@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # A test suite carries a provider, exactly as a module does (ADR-0011), and
 # the qualified form is the canonical one, what every surface prints, records
 # and documents (ADR-0059, amendments 2026-09-20 and 2026-12-08). Xmip's own
@@ -89,7 +85,7 @@ function Get-XmipTestSuite {
             Read-XmipTestSuiteDeclaration -Path $file.FullName
         }
         catch {
-            Write-Warning ([string]$_.Exception.Message)
+            Write-Warning -Message ([string]$_.Exception.Message)
         }
     }
 }

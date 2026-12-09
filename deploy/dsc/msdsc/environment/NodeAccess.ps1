@@ -12,7 +12,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Get-NodeAccountSid {
     <#
@@ -25,7 +25,7 @@ function Get-NodeAccountSid {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Account
     )
 
@@ -56,7 +56,7 @@ function Get-NodeSliceWanted {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Account
     )
 
@@ -78,7 +78,7 @@ function Get-NodeSliceAccess {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -116,12 +116,12 @@ function Set-NodeSliceAccess {
     Modify, every other rule gone; on Linux the account's, group root, mode
     0640.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Account
     )
 
@@ -130,8 +130,8 @@ function Set-NodeSliceAccess {
     }
 
     if (-not $IsWindows) {
-        Invoke-DscProgram -Program 'chown' -Argument @("$($Account):root", $Path) | Out-Null
-        Invoke-DscProgram -Program 'chmod' -Argument @('0640', $Path) | Out-Null
+        $null = Invoke-DscProgram -Program 'chown' -Argument @("$($Account):root", $Path)
+        $null = Invoke-DscProgram -Program 'chmod' -Argument @('0640', $Path)
         return
     }
 

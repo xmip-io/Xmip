@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -61,8 +58,8 @@ function Get-XmipWorkspacePlan {
     [string[]] $folders = @($crates | ForEach-Object { $_.Folder })
     [hashtable] $current = Get-XmipWorkspaceEntry -Root $root -Mount $mount
 
-    [string[]] $manifests = @(Join-Path $root 'Cargo.toml') +
-        @($folders | ForEach-Object { Join-Path (Join-Path $root $_) 'Cargo.toml' })
+    [string[]] $manifests = @(Join-Path -Path $root -ChildPath 'Cargo.toml') +
+        @($folders | ForEach-Object { Join-Path -Path $root -ChildPath $_, 'Cargo.toml' })
     [hashtable] $read = @{ Mount = $mount; Current = $current }
     [pscustomobject[]] $edges = @(
         foreach ($manifest in $manifests) {

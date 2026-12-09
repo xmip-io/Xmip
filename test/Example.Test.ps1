@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     A test instead of a promise: what a document shows a reader to copy is
@@ -29,20 +28,21 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     [string[]] $script:Document = @(
         git -C $script:Root ls-files --recurse-submodules -- '*.md' |
             Where-Object { $_ -notmatch '^doc/decision/' } |
-            Where-Object { Test-Path -LiteralPath (Join-Path $script:Root $_) }
+            Where-Object { Test-Path -LiteralPath (Join-Path -Path $script:Root -ChildPath $_) }
     )
 
     # The usage text's four parts, each a raw string in its own file, in the
     # order `usage::text` joins them: the lists of objects and their --act
     # have their own since 2026-12-09.
-    [string] $usage = Join-Path $script:Root 'module/core/operation/cli/src/usage'
+    [string] $usage = Join-Path -Path $script:Root -ChildPath 'module/core/operation/cli/src/usage'
     [string[]] $parts = foreach ($part in 'commands', 'nouns', 'surfaces', 'reports') {
-        [string] $source = Get-Content -LiteralPath (Join-Path $usage "$part.rs") -Raw
+        [string] $source =
+            Get-Content -LiteralPath (Join-Path -Path $usage -ChildPath "$part.rs") -Raw
         [int] $opening = $source.IndexOf('"') + 1
         [int] $closing = $source.LastIndexOf('"')
         $source.Substring($opening, $closing - $opening)
@@ -56,7 +56,8 @@ Describe 'A complete configuration a document shows is one the runtime would sta
             [System.Collections.Generic.List[PSCustomObject]]::new()
 
         foreach ($document in $script:Document) {
-            [string[]] $lines = @(Get-Content -LiteralPath (Join-Path $script:Root $document))
+            [string[]] $lines =
+                @(Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $document))
             [bool] $inside = $false
             [int] $start = 0
             [System.Collections.Generic.List[string]] $block =
@@ -180,7 +181,8 @@ Describe 'A xmip line a document shows is one the command line takes' {
             [System.Collections.Generic.List[PSCustomObject]]::new()
 
         foreach ($document in $script:Document) {
-            [string[]] $lines = @(Get-Content -LiteralPath (Join-Path $script:Root $document))
+            [string[]] $lines =
+                @(Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $document))
             [bool] $fenced = $false
 
             for ([int] $at = 0; $at -lt $lines.Count; $at++) {

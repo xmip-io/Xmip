@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
     The Desktop operations app's Configure over a System Tests roll: the
     cluster file it edits, the node it configures and where it writes each

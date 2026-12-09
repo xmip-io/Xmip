@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Running the platform repository's own tests during a landing.
@@ -32,7 +29,7 @@ function Test-XmipPlatform {
         [string] $RepositoryRoot
     )
 
-    Write-Host '== the platform repository (test/)' -ForegroundColor Cyan
+    Write-Host -Object '== the platform repository (test/)' -ForegroundColor Cyan
 
     [string] $tests = Join-Path -Path $RepositoryRoot -ChildPath 'test'
     [string] $manifest = Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1'
@@ -52,7 +49,7 @@ function Test-XmipPlatform {
     }
 
     & pwsh -NoProfile -Command $run -args $manifest, $tests 2>&1 |
-        ForEach-Object { Write-Host $_ }
+        ForEach-Object { Write-Host -Object $_ }
 
     $LASTEXITCODE -eq 0
 }

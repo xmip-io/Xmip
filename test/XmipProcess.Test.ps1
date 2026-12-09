@@ -1,5 +1,3 @@
-#Requires -Version 7.7.0
-
 # Every System Process Xmip owns is named xmip or xmip-<what> and declares its name,
 # its location and its purpose (ADR-0053). Get-XmipProcess lists them with what
 # they said; this holds the rules the listing rests on: where the
@@ -7,7 +5,7 @@
 # and that every program Xmip starts says what it is (amendment 2026-12-06).
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The cluster and node names are the test cluster's (ADR-0056, amendment
     # 2026-10-03).
@@ -27,7 +25,7 @@ Describe 'Where a System Process declares itself' {
             Import-XmipOperatorModule
             [string] $named = [Environment]::GetEnvironmentVariable('XMIP_PROCESS_DIRECTORY')
             [string] $expected = if ([string]::IsNullOrEmpty($named)) {
-                Join-Path ([System.IO.Path]::GetTempPath()) 'xmip' 'process'
+                Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath 'xmip', 'process'
             }
             else {
                 $named
@@ -36,14 +34,15 @@ Describe 'Where a System Process declares itself' {
             # The same directory, however each side spells the temporary one.
             [string] $read = [Xmip.Surface.ProcessDeclaration]::Standing($null).Directory
             [string] $marker = "marker-$([System.Guid]::NewGuid().ToString('n'))"
-            New-Item -ItemType Directory -Path $expected -Force | Out-Null
-            New-Item -ItemType File -Path (Join-Path $expected $marker) | Out-Null
+            $null = New-Item -ItemType Directory -Path $expected -Force
+            $null = New-Item -ItemType File -Path (Join-Path -Path $expected -ChildPath $marker)
 
             try {
-                Test-Path -LiteralPath (Join-Path $read $marker) | Should -BeTrue -Because $read
+                Test-Path -LiteralPath (Join-Path -Path $read -ChildPath $marker) |
+                    Should -BeTrue -Because $read
             }
             finally {
-                Remove-Item -LiteralPath (Join-Path $expected $marker) -Force
+                Remove-Item -LiteralPath (Join-Path -Path $expected -ChildPath $marker) -Force
             }
         }
     }
@@ -60,7 +59,8 @@ Describe 'What a killed process left behind' {
 
             # No process has this id: the highest a pid can be on Windows is
             # far below it, and Linux stops at four million by default.
-            [string] $stale = Join-Path $Area 'xmip-system-test-node-2000000000.toml'
+            [string] $stale =
+                Join-Path -Path $Area -ChildPath 'xmip-system-test-node-2000000000.toml'
             Set-Content -LiteralPath $stale -Encoding utf8 -Value @(
                 'name = "xmip-system-test-node"'
                 "location = `"$Location`""
@@ -81,7 +81,7 @@ Describe 'What a killed process left behind' {
 
             # This shell is alive and is not named xmip or xmip-*: a recycled pid
             # must not lend a dead declaration to a stranger.
-            [string] $borrowed = Join-Path $Area "xmip-$PID.toml"
+            [string] $borrowed = Join-Path -Path $Area -ChildPath "xmip-$PID.toml"
             Set-Content -LiteralPath $borrowed -Encoding utf8 -Value @(
                 'name = "xmip"'
                 'location = "xmip:///"'
@@ -98,7 +98,7 @@ Describe 'What a killed process left behind' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
             param($Area)
 
-            [string] $nowhere = Join-Path $Area 'none'
+            [string] $nowhere = Join-Path -Path $Area -ChildPath 'none'
             (Read-XmipProcessDeclaration -Path $nowhere).Count | Should -Be 0
         }
     }
@@ -206,13 +206,15 @@ Describe 'What a System Tests process is called' {
             param($Name, $Node)
 
             [string] $area = (Get-XmipSystemTestLayout).Image
-            [string] $image = Join-Path $area $Name "xmip-system-test-$Name-node-$Node.exe"
+            [string] $image =
+                Join-Path -Path $area -ChildPath $Name, "xmip-system-test-$Name-node-$Node.exe"
 
             Test-XmipSystemTestOwnImage -Path $image | Should -BeTrue
             Test-XmipSystemTestOwnImage -Path '' | Should -BeFalse
             Test-XmipSystemTestOwnImage -Path 'C:/Windows/notepad.exe' | Should -BeFalse
             Test-XmipSystemTestOwnImage -Path (
-                Join-Path (Get-XmipSystemTestLayout).SystemTest 'target/debug/x.exe') |
+                Join-Path -Path (
+                    Get-XmipSystemTestLayout).SystemTest -ChildPath 'target/debug/x.exe') |
                 Should -BeFalse
         }
     }
@@ -225,7 +227,7 @@ Describe 'What a System Tests process is called' {
 
             $layout.Image | Should -BeLike '*.local-work*'
             Get-XmipSystemTestImageArea -Cluster $Name |
-                Should -Be (Join-Path $layout.Image $Name)
+                Should -Be (Join-Path -Path $layout.Image -ChildPath $Name)
         }
     }
 
@@ -241,25 +243,26 @@ Describe 'What a System Tests process is called' {
             [string] $examples = Join-Path -Path $built -ChildPath 'examples'
             $null = New-Item -ItemType Directory -Path $examples -Force
             foreach ($file in 'roll', 'cluster', 'node', 'external') {
-                Set-Content -LiteralPath (Join-Path $built $file) -Value $file
+                Set-Content -LiteralPath (Join-Path -Path $built -ChildPath $file) -Value $file
             }
             foreach ($file in 'unit.dll', 'libunit.so', 'libunit.dylib', 'unit.pdb', 'unit.d') {
-                Set-Content -LiteralPath (Join-Path $examples $file) -Value $file
+                Set-Content -LiteralPath (Join-Path -Path $examples -ChildPath $file) -Value $file
             }
             Mock Get-XmipSystemTestLayout {
                 [pscustomobject] @{
-                    Roll     = Join-Path $built 'roll'
-                    Cluster  = Join-Path $built 'cluster'
-                    Node     = Join-Path $built 'node'
-                    External = Join-Path $built 'external'
+                    Roll     = Join-Path -Path $built -ChildPath 'roll'
+                    Cluster  = Join-Path -Path $built -ChildPath 'cluster'
+                    Node     = Join-Path -Path $built -ChildPath 'node'
+                    External = Join-Path -Path $built -ChildPath 'external'
                     Examples = $examples
-                    Image    = Join-Path $Tree 'image'
+                    Image    = Join-Path -Path $Tree -ChildPath 'image'
                     Suffix   = ''
                 }
             }
 
             $null = New-XmipSystemTestImage -Cluster $Name -Confirm:$false
-            [string] $units = Join-Path (Get-XmipSystemTestImageArea -Cluster $Name) 'examples'
+            [string] $units =
+                Join-Path -Path (Get-XmipSystemTestImageArea -Cluster $Name) -ChildPath 'examples'
             @(Get-ChildItem -LiteralPath $units -File).Name | Sort-Object |
                 Should -Be @('libunit.dylib', 'libunit.so', 'unit.dll')
         }
@@ -329,7 +332,7 @@ Describe 'Which processes are Xmip''s' {
 
 Describe 'The module stops a process in one place' {
     It 'calls Stop-Process only in Stop-XmipProcess' {
-        [string] $folder = Join-Path $script:Root 'Xmip'
+        [string] $folder = Join-Path -Path $script:Root -ChildPath 'Xmip'
         [string[]] $calling = @(Get-ChildItem -LiteralPath $folder -Filter '*.ps1' |
             Where-Object { $_.Name -ne 'Stop-XmipProcess.ps1' } |
             ForEach-Object {
@@ -361,7 +364,7 @@ Describe 'The module stops a process in one place' {
 Describe 'What a System Process says it is' {
     BeforeAll {
         [string] $table = Get-Content -Raw -LiteralPath (
-            Join-Path $script:Root 'module/foundation/node/src/executable.rs')
+            Join-Path -Path $script:Root -ChildPath 'module/foundation/node/src/executable.rs')
         [string] $shape = 'name: "(?<name>[^"]+)",\s*package: [^,]+,\s*' +
             'description: "(?<description>[^"]+)",\s*icon: "(?<icon>[^"]+)"'
         $script:Stated = @{}
@@ -399,7 +402,8 @@ Describe 'What a System Process says it is' {
         [int] $programs = 0
 
         foreach ($project in $projects) {
-            [string] $text = Get-Content -Raw -LiteralPath (Join-Path $script:Root $project)
+            [string] $text =
+                Get-Content -Raw -LiteralPath (Join-Path -Path $script:Root -ChildPath $project)
             [string] $program = '<OutputType>(Win)?Exe</OutputType>|Sdk="Microsoft\.NET\.Sdk\.Web"'
             if ($text -notmatch $program) {
                 continue
@@ -416,9 +420,9 @@ Describe 'What a System Process says it is' {
         # From 2026-10-22 until 2026-12-06 the nodes a run started of the
         # assembled service ran as xmip-service itself: served.rs never asked
         # for an image, and only the simulated nodes' names were tested.
-        [string] $source = Join-Path $script:Root 'test/core/system-test/src'
+        [string] $source = Join-Path -Path $script:Root -ChildPath 'test/core/system-test/src'
         foreach ($spawning in 'served.rs', 'cluster.rs') {
-            Get-Content -Raw -LiteralPath (Join-Path $source $spawning) |
+            Get-Content -Raw -LiteralPath (Join-Path -Path $source -ChildPath $spawning) |
                 Should -Match 'image::of_node\(' -Because "$spawning starts a node from its image"
         }
     }

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Start-XmipTest {
     <#
         .SYNOPSIS
@@ -359,7 +355,6 @@ function Start-XmipTest {
     )
 
     # The first failure ends the call (a cascade of twenty errors, 2026-09-12).
-    $ErrorActionPreference = 'Stop'
 
     # Every start, refusal and failure is audited (ADR-0062): under 'Stop' a
     # Write-Error ends the call in the trap, is recorded and goes on unchanged.

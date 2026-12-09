@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Every source file the estate holds, with production and test lines
@@ -82,15 +79,15 @@ function Measure-XmipSourceCode {
     [CmdletBinding()]
     [OutputType([int])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
         [string[]] $Line,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Language,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -137,10 +134,10 @@ function Find-XmipFile {
     [CmdletBinding()]
     [OutputType([System.IO.FileInfo])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Filter
     )
 
@@ -162,10 +159,10 @@ function Find-XmipFileBelow {
     [CmdletBinding()]
     [OutputType([System.IO.FileInfo])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.IO.DirectoryInfo] $Directory,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Filter
     )
 
@@ -187,7 +184,8 @@ function Find-XmipFileBelow {
             } |
             Where-Object { -not $_.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) } |
             Where-Object {
-                -not [System.IO.File]::Exists((Join-Path $_.FullName $script:XmipCacheTag))
+                -not [System.IO.File]::Exists((
+                    Join-Path -Path $_.FullName -ChildPath $script:XmipCacheTag))
             } |
             Sort-Object -Property Name
     )
@@ -233,16 +231,14 @@ function Get-XmipSourceFile {
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Root,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [ValidateSet('Rust', 'C#', 'PowerShell')]
         [string[]] $Language
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     if ([string]::IsNullOrWhiteSpace($Root)) {
         $Root = Get-XmipRepositoryRoot
@@ -256,7 +252,7 @@ function Get-XmipSourceFile {
 
     [string[]] $tree = @(
         $script:XmipSourceRoot |
-            ForEach-Object { Join-Path $Root $_ } |
+            ForEach-Object { Join-Path -Path $Root -ChildPath $_ } |
             Where-Object { Test-Path -LiteralPath $_ }
     )
 

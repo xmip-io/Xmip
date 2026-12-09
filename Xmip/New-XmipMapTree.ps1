@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The estate map's tree: every repository where it mounts, and what it weighs.
@@ -45,10 +42,10 @@ function New-XmipMapBranch {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject] $Node,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Indent
     )
@@ -115,14 +112,14 @@ function Format-XmipTreeName {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowNull()]
         [object] $Code,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowNull()]
         [hashtable] $Language
     )
@@ -164,7 +161,7 @@ function Format-XmipTreeLanguage {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowNull()]
         [hashtable] $Language
     )
@@ -206,11 +203,11 @@ function New-XmipMapAbsent {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Absent,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Indent
     )
@@ -255,10 +252,10 @@ function New-XmipMapTree {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [PSCustomObject[]] $Source
     )
@@ -325,10 +322,10 @@ function New-XmipMapTreeWords {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Sum
     )
 

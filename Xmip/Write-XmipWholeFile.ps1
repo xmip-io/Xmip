@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A file written whole: the module's one way to put text where a reader
@@ -40,14 +37,14 @@ function Write-XmipWholeFile {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Text,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $NoClobber
     )
 

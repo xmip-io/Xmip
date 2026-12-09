@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The one way the module runs git.
@@ -58,7 +55,7 @@ function Invoke-XmipGit {
         [Parameter()]
         [string] $At = '',
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Arguments,
 
         [Parameter()]

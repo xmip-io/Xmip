@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     deploy/dsc/machine without a hypervisor: what a machine is, and on
@@ -27,10 +26,10 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    [string] $script:Machine = Join-Path $script:Root 'deploy/dsc/machine'
-    . (Join-Path $script:Machine 'LibvirtInstallation.ps1')
+    [string] $script:Machine = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/machine'
+    . (Join-Path -Path $script:Machine -ChildPath 'LibvirtInstallation.ps1')
 
     function New-Machine {
         param([string] $Technology = 'msdsc')
@@ -70,7 +69,7 @@ Describe 'What a machine is' {
         [hashtable] $network = @{ name = 'xmip'; bridge = 'virbr-xmip'; gateway = '10.77.0.1'
             prefixLength = 24; machines = @(@{ name = 'XMIP-IN01'; address = '10.77.0.61' })
             names = @(@{ name = 'n'; addresses = @('10.77.0.61') }) }
-        [string] $entry = Join-Path $script:Machine 'machine.ps1'
+        [string] $entry = Join-Path -Path $script:Machine -ChildPath 'machine.ps1'
         [string] $asked = ($network | ConvertTo-Json -Depth 5 |
             & pwsh -NoProfile -File $entry -Hypervisor libvirt -Kind Network) -join "`n"
         $asked | Should -Be (Get-LibvirtNetworkDefinition -Instance $network)
@@ -133,7 +132,7 @@ Describe 'A volume' {
                 return "Capacity:       10 bytes`nAllocation:     $script:Allocated bytes"
             }
         }
-        [string] $iso = Join-Path $TestDrive 'image.iso'
+        [string] $iso = Join-Path -Path $TestDrive -ChildPath 'image.iso'
         Set-Content -LiteralPath $iso -Value '0123456789' -NoNewline
         Add-LibvirtVolume -Pool 'xmip' -Name 'image-90244ac532f67c97.iso' -Path $iso
         @($script:Asked | Select-Object -Skip 1) | Should -Be @(
@@ -212,7 +211,7 @@ Describe 'The record' {
 Describe 'The Windows machines'' secret' {
     It 'refuses a file whose password Export-Clixml kept as plain text, as it does off Windows' {
         # PowerShell 7 on Linux writes the password's UTF-16 bytes as hex: "pw".
-        [string] $path = Join-Path $TestDrive 'plain.xml'
+        [string] $path = Join-Path -Path $TestDrive -ChildPath 'plain.xml'
         Set-Content -LiteralPath $path -Value @(
             '<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04">'
             '  <Obj RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCredential</T>'
@@ -224,7 +223,7 @@ Describe 'The Windows machines'' secret' {
     }
 
     It 'reads one Windows encrypted, on Windows alone' {
-        [string] $path = Join-Path $TestDrive 'secret.xml'
+        [string] $path = Join-Path -Path $TestDrive -ChildPath 'secret.xml'
         [securestring] $password = ConvertTo-SecureString -String 'Pa55word' -AsPlainText -Force
         [pscredential]::new('Administrator', $password) | Export-Clixml -LiteralPath $path
         if ($IsWindows) {

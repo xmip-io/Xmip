@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Generates doc/architecture/estate-map.md from architecture.toml.
@@ -60,11 +57,11 @@ function Format-XmipMapLine {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Text,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Indent
     )
@@ -120,17 +117,17 @@ function New-XmipMapText {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Extra,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [PSCustomObject[]] $Source
     )
@@ -189,26 +186,24 @@ function New-XmipEstateMap {
         .EXAMPLE
             New-XmipEstateMap -Save
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Root,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Save,
 
         # The same map as a page, for publishing where the owner reads it.
         # Html is returned, or with -Save written to .local-work, never to
         # doc/: a page is a view of the document, not a second document
         # (ADR-0060, amendment 2026-09-21).
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [ValidateSet('Markdown', 'Html')]
         [string] $Format = 'Markdown'
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     if ([string]::IsNullOrWhiteSpace($Root)) {
         $Root = Get-XmipRepositoryRoot
@@ -244,9 +239,9 @@ function New-XmipEstateMap {
 
         if ($Save) {
             [string] $where = (Get-XmipEstateLayout -Root $Root).EstateMap
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $where) | Out-Null
+            $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $where)
             Set-Content -LiteralPath $where -Value $html -NoNewline -Encoding utf8
-            Write-Host "OK       wrote $where"
+            Write-Host -Object "OK       wrote $where"
         }
 
         return $html
@@ -256,14 +251,14 @@ function New-XmipEstateMap {
         return $text
     }
 
-    [string] $path = Join-Path $Root 'doc/architecture/estate-map.md'
+    [string] $path = Join-Path -Path $Root -ChildPath 'doc/architecture/estate-map.md'
 
     if ($PSCmdlet.ShouldProcess($path, 'Write the generated estate map')) {
         Set-Content -LiteralPath $path -Value $text -NoNewline -Encoding utf8
 
         [int] $mounted = @($repository | Where-Object { $_.Mounted }).Count
 
-        Write-Host "OK       wrote $path, $($repository.Count) declared, $mounted mounted"
+        Write-Host -Object "OK       wrote $path, $($repository.Count) declared, $mounted mounted"
     }
 
     return $text

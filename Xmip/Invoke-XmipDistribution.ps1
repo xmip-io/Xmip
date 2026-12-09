@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Git, run once per repository: what each is, where it stands, and handing
@@ -26,10 +23,10 @@ function Get-XmipRepositoryName {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $ModulesOnly
     )
 
@@ -59,13 +56,13 @@ function Invoke-XmipDistribution {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Allocation,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Source,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Destination
     )
 
@@ -108,7 +105,8 @@ function Invoke-XmipDistribution {
     [string[]] $directories = @(
         $planned |
             Where-Object {
-                Test-Path -LiteralPath (Join-Path $Source $_.From) -PathType Container
+                Test-Path -LiteralPath (
+                    Join-Path -Path $Source -ChildPath $_.From) -PathType Container
             } |
             ForEach-Object { $_.From }
     )
@@ -130,17 +128,17 @@ function Invoke-XmipDistribution {
 
     foreach ($item in $planned) {
         $outcome = 'moved'
-        $from = Join-Path $Source $item.From
+        $from = Join-Path -Path $Source -ChildPath $item.From
         [string] $mount = [string] $mountOf[$item.To]
 
         $repository = if ([string]::IsNullOrEmpty($mount)) {
-            Join-Path $Destination $item.To
+            Join-Path -Path $Destination -ChildPath $item.To
         }
         else {
-            Join-Path $Source $mount
+            Join-Path -Path $Source -ChildPath $mount
         }
         [string] $within = $item.Path ? $item.Path : (Split-Path -Leaf $item.From)
-        $target = Join-Path $repository $within
+        $target = Join-Path -Path $repository -ChildPath $within
 
         if (-not (Test-Path -LiteralPath $from)) { $outcome = 'source-missing' }
         elseif (-not (Test-Path -LiteralPath $repository -PathType Container)) {
@@ -159,7 +157,7 @@ function Invoke-XmipDistribution {
 
         if ($outcome -eq 'moved' -and $PSCmdlet.ShouldProcess($move, 'Distribute')) {
             $directory = Split-Path -Parent $target
-            if ($directory) { New-Item -ItemType Directory -Force -Path $directory | Out-Null }
+            if ($directory) { $null = New-Item -ItemType Directory -Force -Path $directory }
 
             # A cross-repository move cannot keep history: git mv is
             # in-repository only, and rewriting 51 files through
@@ -167,16 +165,16 @@ function Invoke-XmipDistribution {
             # history still holds every one of them. Copy, add, and remove
             # from the source. The past stays findable where it happened.
             Copy-Item -LiteralPath $from -Destination $target -Force
-            Invoke-XmipGit -At $repository -Arguments @('add', '--', $within) | Out-Null
+            $null = Invoke-XmipGit -At $repository -Arguments @('add', '--', $within)
             # --force because git rm refuses a locally modified file, and
             # the copy into the target is already made by this point.
             [string[]] $remove = @('rm', '--quiet', '--force', '--', $item.From)
-            Invoke-XmipGit -At $Source -Arguments $remove | Out-Null
+            $null = Invoke-XmipGit -At $Source -Arguments $remove
             # The repository the file was added in, committed there: until
             # 2026-12-06 the name was kept and the commit made in
             # <Destination>/<name>, never the mount the add used (the estate
             # code review).
-            [void] $touched.Add($repository)
+            $null = $touched.Add($repository)
         }
 
         $results.Add([pscustomobject]@{
@@ -187,19 +185,19 @@ function Invoke-XmipDistribution {
 
     foreach ($at in $touched) {
         if ($PSCmdlet.ShouldProcess($at, 'Commit adopted files')) {
-            Invoke-XmipGit -At $at -Arguments @('commit', '--quiet', '-m',
-                'Adopt the files this repository owns, per Xmip allocation.toml') | Out-Null
+            $null = Invoke-XmipGit -At $at -Arguments @('commit', '--quiet', '-m',
+                'Adopt the files this repository owns, per Xmip allocation.toml')
         }
     }
 
     $byOutcome = $results | Group-Object outcome | ForEach-Object { "$($_.Name): $($_.Count)" }
     [string] $summary = $byOutcome -join '; '
 
-    Write-Host "Distribute completed. Planned: $($results.Count); $summary"
-    Write-Host "Repositories committed: $($touched.Count)."
-    Write-Host ('Nothing was pushed. Review each repository, ' +
+    Write-Host -Object "Distribute completed. Planned: $($results.Count); $summary"
+    Write-Host -Object "Repositories committed: $($touched.Count)."
+    Write-Host -Object ('Nothing was pushed. Review each repository, ' +
         'then Sync-XmipRepository -Push <branch>.')
-    Write-Host 'Xmip itself is left with the removals staged and uncommitted, on purpose:'
-    Write-Host 'the source repository is the one worth reading before it changes.'
+    Write-Host -Object 'Xmip itself is left with the removals staged and uncommitted, on purpose:'
+    Write-Host -Object 'the source repository is the one worth reading before it changes.'
     return $results
 }

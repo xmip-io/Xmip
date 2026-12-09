@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What Start-XmipTest refuses and warns of for a System Tests roll, before
@@ -218,7 +215,7 @@ function Resolve-XmipSystemTestChoice {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Choice
     )
 
@@ -227,7 +224,7 @@ function Resolve-XmipSystemTestChoice {
     [string] $foreign = Get-XmipSuiteSwitchRefusal @switches
 
     if ($foreign -ne '') {
-        Write-Error $foreign
+        Write-Error -Message $foreign
         return $null
     }
 
@@ -259,7 +256,7 @@ function Resolve-XmipSystemTestChoice {
     [string] $refused = Get-XmipNodeSelectionRefusal @selection
 
     if ($refused -ne '') {
-        Write-Error $refused
+        Write-Error -Message $refused
         return $null
     }
 
@@ -300,7 +297,7 @@ function Resolve-XmipSystemTestChoice {
     [string] $said = Get-XmipNodeRoleWarning @asked
 
     if ($said -ne '') {
-        Write-Warning $said
+        Write-Warning -Message $said
     }
 
     # A parameter nobody gave is not handed on. An unbound [timespan] is

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipOperationWeb {
     <#
         .SYNOPSIS
@@ -22,7 +18,6 @@ function Get-XmipOperationWeb {
     [OutputType('Xmip.Web')]
     param()
 
-    $ErrorActionPreference = 'Stop'
     $layout = Get-XmipSystemTestLayout
 
     [System.Diagnostics.Process[]] $hosts = @(

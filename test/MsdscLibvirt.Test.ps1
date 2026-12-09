@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The Microsoft DSC v3 template for libvirt (deploy/dsc/msdsc/libvirt)
@@ -39,12 +38,12 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    [string] $script:Template = Join-Path $script:Root 'deploy/dsc/msdsc/libvirt'
+    [string] $script:Template = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/msdsc/libvirt'
     foreach ($part in '../../machine/LibvirtInstallation.ps1', 'LibvirtNetwork.ps1',
         'LibvirtMachine.ps1') {
-        . (Join-Path $script:Template $part)
+        . (Join-Path -Path $script:Template -ChildPath $part)
     }
 
     # The names are configuration (ADR-0056): the test cluster's own first
@@ -124,7 +123,7 @@ Describe 'The network' {
         $returned.network.AppendChild($returned.CreateElement('uuid')).InnerText = 'u'
         [Xml.XmlElement] $mac = $returned.CreateElement('mac')
         $mac.SetAttribute('address', '52:54:00:00:00:01')
-        $returned.network.AppendChild($mac) | Out-Null
+        $null = $returned.network.AppendChild($mac)
         Get-LibvirtNetworkSummary -Xml $returned | Should -Be (
             Get-LibvirtNetworkSummary -Xml ([xml] $given))
     }
@@ -231,7 +230,8 @@ Describe 'The answer' {
 Describe 'The documents and the resources' {
     It 'requires DSC''s floor or newer in <_>, never elevated' -ForEach @(
         'network.dsc.yaml', 'machine.dsc.yaml') {
-        [hashtable] $document = Read-XmipTestYaml -Path (Join-Path $script:Template $_)
+        [hashtable] $document =
+            Read-XmipTestYaml -Path (Join-Path -Path $script:Template -ChildPath $_)
 
         $document.directives.version | Should -Be "^$(Get-XmipTestFloor -Name 'dsc')"
         $document.directives.Contains('securityContext') | Should -BeFalse
@@ -240,7 +240,7 @@ Describe 'The documents and the resources' {
     It 'elevates no method of <_>: it runs as the account in the libvirt group' -ForEach @(
         'xmip-libvirt-machine', 'xmip-libvirt-network', 'xmip-libvirt-pool') {
         [string] $text = Get-Content -LiteralPath (
-            Join-Path $script:Template "$_.dsc.resource.yaml") -Raw
+            Join-Path -Path $script:Template -ChildPath "$_.dsc.resource.yaml") -Raw
 
         $text | Should -Not -Match 'requireSecurityContext: elevated'
     }
@@ -250,7 +250,8 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
     BeforeAll {
         # Every machine AlmaLinux; the developer's desktop, a Linux image too,
         # kept.
-        $script:Made = New-XmipTestEnvironment -Folder (Join-Path $TestDrive 'environment') -Linux
+        $script:Made = New-XmipTestEnvironment -Folder (
+            Join-Path -Path $TestDrive -ChildPath 'environment') -Linux
         $script:Made.Content['environment']['machines']['DEV02']['os'] = 'AlmaLinux10Desktop'
         $script:Read = Read-XmipTestEnvironment -Environment $script:Made -Run ([string] $TestDrive)
         [hashtable[]] $script:Steps = @(Get-XmipTestDeployStep -Environment $script:Made -Run (
@@ -323,7 +324,8 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
 
 Describe 'A Windows machine on a Linux host' {
     It 'is refused, naming it, since a Linux host makes none yet' {
-        [hashtable] $made = New-XmipTestEnvironment -Folder (Join-Path $TestDrive 'windows') -Linux
+        [hashtable] $made =
+            New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'windows') -Linux
         $made.Content['environment']['machines']['DC01']['os'] = 'WindowsServer2025'
         { Read-XmipTestEnvironment -Environment $made -Run ([string] $TestDrive) } |
             Should -Throw -ExpectedMessage ('REFUSED: a Linux host makes no Windows machine ' +
@@ -382,7 +384,7 @@ Describe 'The machine, virsh a stub' {
         function Invoke-VirshDefinition { param($Command, $Definition) }
         function Start-LibvirtMachine { param($Instance) }
         [hashtable] $machine = New-Machine -Family 'Linux'
-        $machine['image']['path'] = Join-Path $TestDrive 'image.iso'
+        $machine['image']['path'] = Join-Path -Path $TestDrive -ChildPath 'image.iso'
         { Start-LibvirtMachineInstallation -Instance $machine } | Should -Throw 'the ISO was read'
         $script:Held = @('image-90244ac532f67c97.iso', 'XMIP-IN01.qcow2', 'XMIP-IN01-answer.iso')
         { Start-LibvirtMachineInstallation -Instance $machine } | Should -Not -Throw

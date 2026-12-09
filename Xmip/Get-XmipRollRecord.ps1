@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A System Tests roll's run record: where it is and what it says.
@@ -26,10 +23,10 @@ function Get-XmipRollRecordPath {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Id
     )
 
@@ -57,10 +54,10 @@ function Get-XmipRollRecord {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [int] $Id = 0
     )
 
@@ -92,7 +89,7 @@ function Get-XmipLatestRollSnapshot {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -136,15 +133,15 @@ function Get-XmipRollClusterFile {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Snapshot,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyCollection()]
         [string[]] $Local = @(),
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Path = (Get-XmipSystemTestLayout).Area
     )
 
@@ -197,7 +194,7 @@ function Get-XmipRollNode {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Path = (Get-XmipSystemTestLayout).Area
     )
 
@@ -245,10 +242,10 @@ function Get-XmipRollMonitoringNode {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Snapshot,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Path = (Get-XmipSystemTestLayout).Area
     )
 

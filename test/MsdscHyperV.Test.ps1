@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The Microsoft DSC v3 template for Hyper-V (deploy/dsc/msdsc/hyperv)
@@ -46,19 +45,21 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    [string] $script:Template = Join-Path $script:Root 'deploy/dsc/msdsc/hyperv'
-    . (Join-Path $script:Template 'HyperVResource.ps1')
+    [string] $script:Template = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/msdsc/hyperv'
+    . (Join-Path -Path $script:Template -ChildPath 'HyperVResource.ps1')
     [bool] $script:HasDsc = $null -ne (Get-Command -Name dsc -ErrorAction SilentlyContinue)
     [string] $script:NoDsc = 'dsc (Microsoft DSC v3) is not on PATH; README.md installs it'
     [string[]] $script:Document = @('network.dsc.yaml', 'machine.dsc.yaml')
 
     $script:Parsed = @{}
     foreach ($name in $script:Document) {
-        $script:Parsed[$name] = Read-XmipTestYaml -Path (Join-Path $script:Template $name)
+        $script:Parsed[$name] =
+            Read-XmipTestYaml -Path (Join-Path -Path $script:Template -ChildPath $name)
     }
-    $script:Made = New-XmipTestEnvironment -Folder (Join-Path $TestDrive 'environment')
+    $script:Made =
+        New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'environment')
     $script:Read = Read-XmipTestEnvironment -Environment $script:Made -Run ([string] $TestDrive)
     # The file's steps of this template as Deploy-XmipEnvironment applies them.
     [hashtable[]] $script:Steps = @(Get-XmipTestDeployStep -Environment $script:Made -Run (
@@ -71,23 +72,25 @@ BeforeAll {
     # A resource manifest of the folder, read by the module's YAML reader.
     function Read-Manifest {
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Type
         )
 
         [string] $file = ($Type -replace '^Xmip\.', 'xmip-' -replace '/', '-').ToLowerInvariant()
-        return Read-XmipTestYaml -Path (Join-Path $script:Template "$file.dsc.resource.yaml")
+        return Read-XmipTestYaml -Path (
+            Join-Path -Path $script:Template -ChildPath "$file.dsc.resource.yaml")
     }
 
     # A copy of a document, in YAML, whose every instance is an Echo of its
     # properties, so evaluating it changes nothing.
     function Write-EchoDocument {
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Name
         )
 
-        [hashtable] $document = Read-XmipTestYaml -Path (Join-Path $script:Template $Name)
+        [hashtable] $document =
+            Read-XmipTestYaml -Path (Join-Path -Path $script:Template -ChildPath $Name)
         # The network's elevated security context is the real run's; an Echo needs none.
         $document.Remove('directives')
         $document.resources = @(foreach ($instance in $document.resources) {
@@ -95,7 +98,7 @@ BeforeAll {
             @{ name = $instance.name; type = 'Microsoft.DSC.Debug/Echo'
                 properties = @{ output = $output } }
         })
-        Write-XmipTestYaml -Path (Join-Path $TestDrive $Name) -Value $document
+        Write-XmipTestYaml -Path (Join-Path -Path $TestDrive -ChildPath $Name) -Value $document
     }
 
     # Each step of the cluster file evaluated by DSC as Echoes, with the
@@ -106,13 +109,14 @@ BeforeAll {
         }
         [hashtable] $result = @{}
         foreach ($step in $script:Steps) {
-            [string] $document = Join-Path $TestDrive (Split-Path -Path $step.Document -Leaf)
+            [string] $document =
+                Join-Path -Path $TestDrive -ChildPath (Split-Path -Path $step.Document -Leaf)
             [Collections.IDictionary] $declared = (Read-XmipTestYaml -Path $document).parameters
             [hashtable] $value = @{}
             foreach ($name in $declared.Keys) {
                 $value[$name] = $step.Value[$name]
             }
-            [string] $file = Join-Path $TestDrive "$($step.Name).parameters.yaml"
+            [string] $file = Join-Path -Path $TestDrive -ChildPath "$($step.Name).parameters.yaml"
             Write-XmipTestYaml -Path $file -Value @{ parameters = $value }
             [string] $json = dsc config --parameters-file $file get --file $document
             if ($LASTEXITCODE -ne 0) {
@@ -173,9 +177,9 @@ BeforeAll {
     # its image a file of the test's own.
     function New-FakeInstance {
         param([string] $Family)
-        [string] $iso = Join-Path $TestDrive 'image.iso'
+        [string] $iso = Join-Path -Path $TestDrive -ChildPath 'image.iso'
         Set-Content -LiteralPath $iso -Value 'an installation image' -NoNewline
-        [string] $key = Join-Path $TestDrive 'xmip.pub'
+        [string] $key = Join-Path -Path $TestDrive -ChildPath 'xmip.pub'
         Set-Content -LiteralPath $key -Value (
             'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDummyKeyForTheTestOnly test')
         [hashtable] $image = @{ path = $iso; family = $Family; tpm = $false
@@ -193,7 +197,7 @@ BeforeAll {
             $instance['name'] = 'XMIP-DEV01'
             $instance['address'] = '10.77.0.30'
             $instance['description'] = "Developer machine DEV01 $([char] 0x00B7) Windows 11 Pro"
-            [string] $secret = Join-Path $TestDrive 'secret.xml'
+            [string] $secret = Join-Path -Path $TestDrive -ChildPath 'secret.xml'
             [securestring] $password = ConvertTo-SecureString -String 'Pa55word' -AsPlainText -Force
             [pscredential]::new('Administrator', $password) |
                 Export-Clixml -LiteralPath $secret
@@ -209,7 +213,7 @@ BeforeAll {
     function Add-FakeMachine {
         param([hashtable] $Instance, [string] $State)
         [string] $disk = Get-HyperVMachineDisk -Instance $Instance
-        New-Item -Path (Split-Path -Path $disk -Parent) -ItemType Directory -Force | Out-Null
+        $null = New-Item -Path (Split-Path -Path $disk -Parent) -ItemType Directory -Force
         [string] $mac = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
             $script:HyperVMacPrefix)
         [Collections.IDictionary] $dynamic = Get-MachineDynamicMemory -Instance $Instance
@@ -260,8 +264,8 @@ BeforeAll {
     }
 
     function Remove-NetIPAddress {
-        [CmdletBinding(SupportsShouldProcess = $true)]
-        param([Parameter(ValueFromPipeline = $true)] [object] $InputObject)
+        [CmdletBinding(SupportsShouldProcess)]
+        param([Parameter(ValueFromPipeline)] [object] $InputObject)
         process {
             [string] $text = "$($InputObject.IPAddress)/$($InputObject.PrefixLength)"
             $script:Called.Add("Remove-NetIPAddress $text")
@@ -282,7 +286,7 @@ BeforeAll {
     }
 
     function Remove-NetNat {
-        [CmdletBinding(SupportsShouldProcess = $true)]
+        [CmdletBinding(SupportsShouldProcess)]
         param([string] $Name)
         $script:Called.Add("Remove-NetNat $Name")
         $script:Fake.Nat = @($script:Fake.Nat | Where-Object { $_.Name -ne $Name })
@@ -295,7 +299,7 @@ BeforeAll {
     function New-VHD {
         param([string] $Path, [long] $SizeBytes, [switch] $Dynamic)
         $script:Called.Add('New-VHD')
-        New-Item -Path $Path -ItemType File | Out-Null
+        $null = New-Item -Path $Path -ItemType File
     }
 
     function New-VM {
@@ -436,7 +440,8 @@ Describe 'The documents and the resources' {
 
     It 'declares in <_> every parameter it uses, and uses every one' -ForEach @(
         'network.dsc.yaml', 'machine.dsc.yaml') {
-        [string] $text = Get-Content -LiteralPath (Join-Path $script:Template $_) -Raw
+        [string] $text =
+            Get-Content -LiteralPath (Join-Path -Path $script:Template -ChildPath $_) -Raw
         [string[]] $used = @([regex]::Matches($text, "parameters\('(\w+)'\)") |
             ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
         [string[]] $declared = @($script:Parsed[$_].parameters.Keys | Sort-Object)
@@ -605,7 +610,8 @@ Describe 'The System Tests'' cluster file' {
     }
 
     It 'is the environment README.md names, in its order, with its memory, processors and disk' {
-        [string] $readme = Get-Content -LiteralPath (Join-Path $script:Template 'README.md') -Raw
+        [string] $readme =
+            Get-Content -LiteralPath (Join-Path -Path $script:Template -ChildPath 'README.md') -Raw
         # | Machine | Operating system | Role | Memory | CPUs | Disk |
         [string] $row = '(?m)^\| (XMIP-\S+) \|[^|]*\|[^|]*\| ([\d.]+), ([\d.]+)-([\d.]+) GiB \| ' +
             '(\d+) \| (\d+) GiB \|\r?$'
@@ -735,7 +741,7 @@ Describe 'The install answers' {
         if (-not $IsWindows) {
             Set-ItResult -Skipped -Because 'the image mastering API is Windows''s'
         }
-        [string] $path = Join-Path $TestDrive "$Label.iso"
+        [string] $path = Join-Path -Path $TestDrive -ChildPath "$Label.iso"
         [hashtable] $medium = @{ Label = $Label; File = [ordered] @{ $File = "answer`n" } }
         New-MachineAnswerMedium -Path $path -Medium $medium -Confirm:$false
         [byte[]] $bytes = [IO.File]::ReadAllBytes($path)
@@ -782,7 +788,7 @@ Describe 'The network, every Hyper-V and network command a stub' {
         $script:Called | Should -Be @('New-VMSwitch Xmip Internal',
             'New-NetIPAddress vEthernet (Xmip) 10.77.0.1/24', 'New-NetNat Xmip-HyperV 10.77.0.0/24')
         $script:Called.Clear()
-        Invoke-HyperVResource -Kind Network -Operation set -Instance $script:Network | Out-Null
+        $null = Invoke-HyperVResource -Kind Network -Operation set -Instance $script:Network
         $script:Called | Should -BeNullOrEmpty
     }
 
@@ -839,7 +845,7 @@ Describe 'The machine, every Hyper-V command a stub' {
         # The answer medium is written by MachineAnswer.ps1, held above; an
         # AlmaLinux guest answers SSH only where an It says so.
         function New-MachineAnswerMedium {
-            [CmdletBinding(SupportsShouldProcess = $true)]
+            [CmdletBinding(SupportsShouldProcess)]
             param([string] $Path, [hashtable] $Medium)
             $script:Called.Add("New-MachineAnswerMedium $($Medium.Label)")
             Set-Content -LiteralPath $Path -Value $Medium.Label
@@ -890,7 +896,7 @@ Describe 'The machine, every Hyper-V command a stub' {
 
     It 'gives a machine dynamic memory between its least and its most, then finds it as it is' {
         $script:Linux['dynamicMemory'] = @{ minimumMB = 512; maximumMB = 3072 }
-        Invoke-HyperVResource -Kind Machine -Operation set -Instance $script:Linux | Out-Null
+        $null = Invoke-HyperVResource -Kind Machine -Operation set -Instance $script:Linux
         $script:Called | Should -Contain 'Set-VM dynamic 512-3072'
         [object] $vm = $script:Fake.Vm[0]
         $vm.DynamicMemoryEnabled | Should -BeTrue
@@ -998,13 +1004,13 @@ Describe 'The machine, every Hyper-V command a stub' {
     }
 
     It 'removes an installed guest''s media and is then in its desired state' {
-        Invoke-HyperVResource -Kind Machine -Operation set -Instance $script:Linux | Out-Null
+        $null = Invoke-HyperVResource -Kind Machine -Operation set -Instance $script:Linux
         function Test-Connection { $true }
         [hashtable] $set = Invoke-HyperVResource -Kind Machine -Operation set -Instance (
             $script:Linux)
         @($script:Fake.Vm[0].DVDDrives | Where-Object { $_.Path }) | Should -BeNullOrEmpty
-        Join-Path $TestDrive 'XMIP-IN01/answer.iso' | Should -Not -Exist
-        Join-Path $TestDrive 'XMIP-IN01/installed' | Should -Exist
+        Join-Path -Path $TestDrive -ChildPath 'XMIP-IN01/answer.iso' | Should -Not -Exist
+        Join-Path -Path $TestDrive -ChildPath 'XMIP-IN01/installed' | Should -Exist
         $set.installation | Should -Be 'Done'
         $set._inDesiredState | Should -BeTrue
     }
@@ -1039,8 +1045,8 @@ Describe 'The machine, every Hyper-V command a stub' {
         $vm.State = 'Running'
         Get-HyperVInstallationState -Instance $script:Linux -Vm $vm | Should -Be 'Installing'
         $vm.State = 'Off'
-        New-Item -Path (Join-Path $TestDrive 'XMIP-IN01/installed') -ItemType File -Force |
-            Out-Null
+        $null = New-Item -Path (
+            Join-Path -Path $TestDrive -ChildPath 'XMIP-IN01/installed') -ItemType File -Force
         Get-HyperVInstallationState -Instance $script:Linux -Vm $vm | Should -Be 'Done'
         (Invoke-HyperVResource -Kind Machine -Operation test -Instance $script:Linux).
             _inDesiredState | Should -BeFalse

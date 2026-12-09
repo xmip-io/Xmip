@@ -30,11 +30,11 @@
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('libvirt', 'hyperv')]
     [string] $Hypervisor,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('Network', 'Pool', 'Machine', 'Answer', 'State', 'Install', 'Complete')]
     [string] $Kind,
 
@@ -43,7 +43,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 foreach ($part in 'LibvirtInstallation.ps1', 'HyperVDefinition.ps1') {
     . (Join-Path -Path $PSScriptRoot -ChildPath $part)

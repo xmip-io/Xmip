@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Stop-XmipTest {
     <#
         .SYNOPSIS
@@ -158,7 +154,6 @@ function Stop-XmipTest {
     )
 
     begin {
-        $ErrorActionPreference = 'Stop'
         [System.Collections.Generic.List[int]] $targets = @()
         [hashtable] $far = @{} # The ids of piped runs on a test computer, by computer.
     }
@@ -223,7 +218,7 @@ function Stop-XmipTest {
             $roll = $listed | Where-Object { $_.Id -eq $number } | Select-Object -First 1
 
             if ($null -eq $roll) {
-                Write-Error "No test run has pid $number. Get-XmipTestStatus lists them."
+                Write-Error -Message "No test run has pid $number. Get-XmipTestStatus lists them."
                 continue
             }
 
@@ -244,7 +239,7 @@ function Stop-XmipTest {
 
             if ((($detached -and -not $left) -or $roll.Kind -eq 'roll') -and $ended) {
                 [string] $verdict = if ($roll.State -ne 'ended') { " ($($roll.State))" }
-                Write-Error ("REFUSED: the $($roll.Suite) run $number has ended" +
+                Write-Error -Message ("REFUSED: the $($roll.Suite) run $number has ended" +
                     "$verdict; there is nothing to stop.")
                 continue
             }
@@ -295,7 +290,8 @@ function Stop-XmipTest {
             }
             catch {
                 [string] $why = $_.Exception.Message
-                Write-Error "REFUSED: roll $number could not be stopped from this session: $why"
+                Write-Error -Message (
+                    "REFUSED: roll $number could not be stopped from this session: $why")
                 continue
             }
 
@@ -320,7 +316,7 @@ function Stop-XmipTest {
                 Suite   = $roll.Suite
                 Cluster = $roll.Cluster
             }
-            Write-Verbose "stopped roll $number"
+            Write-Verbose -Message "stopped roll $number"
         }
 
         # The prompt followed one of the rolls and was told how many others

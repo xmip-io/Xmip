@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The Extension check of Xmip.ReferenceEnvironment: the VS Code extension's VSIX,

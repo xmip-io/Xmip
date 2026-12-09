@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Stop-XmipTestNode {
     <#
         .SYNOPSIS
@@ -47,7 +43,6 @@ function Stop-XmipTestNode {
     )
 
     begin {
-        $ErrorActionPreference = 'Stop'
         [System.Collections.Generic.List[PSObject]] $targets = @()
     }
 
@@ -88,7 +83,7 @@ function Stop-XmipTestNode {
         )
 
         foreach ($stop in $stops) {
-            New-Item -ItemType File -Path $stop -Force | Out-Null
+            $null = New-Item -ItemType File -Path $stop -Force
         }
 
         [int[]] $ids = @($chosen | ForEach-Object { $_.Id })
@@ -98,6 +93,6 @@ function Stop-XmipTestNode {
             Remove-Item -LiteralPath $stop -Force -ErrorAction Ignore
         }
 
-        Write-Verbose "stopped $($chosen.Count) node(s)"
+        Write-Verbose -Message "stopped $($chosen.Count) node(s)"
     }
 }

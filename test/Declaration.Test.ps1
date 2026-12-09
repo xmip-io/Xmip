@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 using namespace System.Collections.Generic
 
@@ -28,11 +27,11 @@ using namespace System.Collections.Generic
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The crate the surfaces' library links every declaration through.
     [string] $script:Gathering = 'xmip-core-declaration'
-    [string] $manifest = Join-Path $script:Root 'Cargo.toml'
+    [string] $manifest = Join-Path -Path $script:Root -ChildPath 'Cargo.toml'
 
     <#
         .SYNOPSIS
@@ -51,10 +50,10 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([hashtable])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string[]] $Package,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyCollection()]
             [string[]] $Argument
         )
@@ -86,7 +85,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([hashtable])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyCollection()]
             [AllowEmptyString()]
             [string[]] $Line
@@ -141,10 +140,10 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([HashSet[string]])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $From,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [hashtable] $Under
         )
 
@@ -233,7 +232,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([HashSet[string]])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Package
         )
 

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Starting a run of Xmip.Internal, the internal tests of the modules -Test
@@ -64,7 +61,7 @@ function Start-XmipInternalSuite {
     [string] $refused = Get-XmipSuiteSwitchRefusal -Kind internal -Bound $Bound
 
     if ($refused -ne '') {
-        Write-Error $refused
+        Write-Error -Message $refused
         return
     }
 
@@ -78,7 +75,7 @@ function Start-XmipInternalSuite {
     }
 
     [string] $area = $layout.Estate
-    New-Item -ItemType Directory -Path $area -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $area -Force
     Remove-XmipRunFinished -Run @(Get-XmipEstateRun -Path $area | Where-Object Suite -EQ $suite)
 
     [string] $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
@@ -93,7 +90,7 @@ function Start-XmipInternalSuite {
     $process = Start-XmipDetachedShell -Script (New-XmipInternalCommand @run) -Log $run.Log
     Write-XmipEstateStart @run -Kind internal -Id $process.Id -Started $process.StartTime
 
-    Write-Host ("Started $suite ($($named -join ', ')) as pid $($process.Id), in its own " +
+    Write-Host -Object ("Started $suite ($($named -join ', ')) as pid $($process.Id), in its own " +
         "pwsh, detached. Log: $($run.Log). Get-XmipTestStatus says how it stands, " +
         "Get-XmipTestResult -Suite $suite what failed, and Stop-XmipTest -Id " +
         "$($process.Id) stops it.")
@@ -127,7 +124,7 @@ function Get-XmipInternalTest {
     [string[]] $dotnet = @(
         Get-XmipSubmodule -Root $RepositoryRoot | ForEach-Object { $_.Path } | Where-Object {
             [string] $folder = Join-Path -Path $RepositoryRoot -ChildPath $_
-            -not (Test-Path -LiteralPath (Join-Path $folder 'Cargo.toml')) -and
+            -not (Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath 'Cargo.toml')) -and
                 $null -ne (Find-XmipModuleProject -Path $folder | Select-Object -First 1)
         }
     )
@@ -172,7 +169,8 @@ function New-XmipInternalCommand {
         [string] $Log
     )
 
-    [string] $manifest = ConvertTo-XmipLiteral -Text (Join-Path $PSScriptRoot 'Xmip.psd1')
+    [string] $manifest =
+        ConvertTo-XmipLiteral -Text (Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1')
     [string] $modules = '@(' + (@($Test | ForEach-Object {
                 ConvertTo-XmipLiteral -Text $_ }) -join ', ') + ')'
 

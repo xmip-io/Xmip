@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Every surface shows the Xmip mark, and shows the one asset/brand holds.
@@ -18,8 +17,8 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:Brand = Join-Path $script:Root 'asset/brand'
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    $script:Brand = Join-Path -Path $script:Root -ChildPath 'asset/brand'
     $script:Surface = @(InModuleScope Xmip { Get-XmipBrandSurface })
 
     function Test-XmipSameByte([string] $Path, [byte[]] $Content) {
@@ -40,7 +39,8 @@ Describe 'The brand' {
         }
         $made.Count | Should -BeGreaterThan 1
         foreach ($name in $made.Keys) {
-            Test-XmipSameByte -Path (Join-Path $script:Brand $name) -Content $made[$name] |
+            Test-XmipSameByte -Path (
+                Join-Path -Path $script:Brand -ChildPath $name) -Content $made[$name] |
                 Should -BeTrue -Because "Sync-XmipEstate -Brand writes $name"
         }
     }
@@ -62,17 +62,20 @@ Describe 'The brand' {
 
     It 'holds every copy byte for byte as asset/brand holds its source' {
         foreach ($surface in @($script:Surface | Where-Object Copy)) {
-            [string] $from = Join-Path $script:Brand $surface.From
+            [string] $from = Join-Path -Path $script:Brand -ChildPath $surface.From
             [byte[]] $source = [System.IO.File]::ReadAllBytes($from)
             [string] $because = "$($surface.Name) keeps $($surface.Copy); Sync-XmipEstate -Brand"
-            Test-XmipSameByte -Path (Join-Path $script:Root $surface.Copy) -Content $source |
+            Test-XmipSameByte -Path (
+                Join-Path -Path $script:Root -ChildPath $surface.Copy) -Content $source |
                 Should -BeTrue -Because $because
         }
     }
 
     It 'carries the extension icon into the VSIX VS Code reads' {
-        [string] $extension = Join-Path $script:Root 'module/core/operation/gui/vscode/extension'
-        $package = Get-Content -Raw -LiteralPath (Join-Path $extension 'package.json') |
+        [string] $extension =
+            Join-Path -Path $script:Root -ChildPath 'module/core/operation/gui/vscode/extension'
+        $package = Get-Content -Raw -LiteralPath (
+            Join-Path -Path $extension -ChildPath 'package.json') |
             ConvertFrom-Json
         [string] $manifest = InModuleScope Xmip -Parameters @{ Package = $package } {
             param($Package) Get-XmipExtensionManifest -Package $Package
@@ -83,8 +86,9 @@ Describe 'The brand' {
 
     It 'has each surface name what it shows' {
         foreach ($surface in $script:Surface) {
-            Join-Path $script:Brand $surface.From | Should -Exist
-            [string] $text = Get-Content -Raw -LiteralPath (Join-Path $script:Root $surface.In)
+            Join-Path -Path $script:Brand -ChildPath $surface.From | Should -Exist
+            [string] $text =
+                Get-Content -Raw -LiteralPath (Join-Path -Path $script:Root -ChildPath $surface.In)
             $text.Contains($surface.Names) |
                 Should -BeTrue -Because "$($surface.Name): $($surface.In) names $($surface.Names)"
         }

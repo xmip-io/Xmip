@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     One sheet of every icon Write-XmipBrand makes, at 16, 32 and 256, each
@@ -38,16 +35,16 @@ function Get-XmipIconPreview {
     [CmdletBinding()]
     [OutputType([byte[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Brand,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object[]] $Badge
     )
 
     [int[]] $sizes = @(256, 32, 16)
     $mark = @($sizes | ForEach-Object {
-            [string] $file = Join-Path $Brand "icon/xmip-x-$_.png"
+            [string] $file = Join-Path -Path $Brand -ChildPath "icon/xmip-x-$_.png"
             ConvertFrom-XmipPng -Content ([System.IO.File]::ReadAllBytes($file))
         })
     $drawn = [System.Collections.Generic.List[object]]::new()
@@ -79,19 +76,19 @@ function Add-XmipPreviewCell {
     # One icon's cell: 256 above, 32 and 16 beneath, its name under them.
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Sheet,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Drawn,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Left,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Top,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Ground
     )
 
@@ -107,16 +104,16 @@ function Set-XmipPreviewGround {
     # color, a row made once and copied.
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Sheet,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Top,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Height,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [byte[]] $Color
     )
 
@@ -137,16 +134,16 @@ function Add-XmipPreviewImage {
     # An image laid over the opaque sheet at its true size, by its alpha.
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Sheet,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Image,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Left,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Top
     )
 
@@ -171,19 +168,19 @@ function Add-XmipPreviewText {
     # Words in the preview's font, each dot two pixels square.
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Sheet,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Text,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Left,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Top,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [byte[]] $Color
     )
 

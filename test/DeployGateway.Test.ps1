@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The domain controller as the network's gateway (ADR-0015, amendment
@@ -38,12 +37,13 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    [string] $script:Machine = Join-Path $script:Root 'deploy/dsc/machine'
-    [string] $script:Environment = Join-Path $script:Root 'deploy/dsc/msdsc/environment'
-    . (Join-Path $script:Machine 'WindowsGateway.ps1')
-    . (Join-Path $script:Environment 'EnvironmentGateway.ps1')
+    [string] $script:Machine = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/machine'
+    [string] $script:Environment =
+        Join-Path -Path $script:Root -ChildPath 'deploy/dsc/msdsc/environment'
+    . (Join-Path -Path $script:Machine -ChildPath 'WindowsGateway.ps1')
+    . (Join-Path -Path $script:Environment -ChildPath 'EnvironmentGateway.ps1')
 
     # The Reference Environment, each key of its [environment] -Change
     # names set as given, or removed where given $null; with -Offline no
@@ -56,7 +56,8 @@ BeforeAll {
         )
 
         [hashtable] $made = New-XmipTestEnvironment -Folder (
-            Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))) -Technology $Technology
+            Join-Path -Path $TestDrive -ChildPath (
+                [guid]::NewGuid().ToString('n'))) -Technology $Technology
         $table = $made.Content['environment']
         foreach ($key in $Change.Keys) {
             if ($null -eq $Change[$key]) {
@@ -205,7 +206,7 @@ BeforeAll {
     }
 
     function Remove-NetFirewallRule {
-        param([Parameter(ValueFromPipeline = $true)] [object] $InputObject)
+        param([Parameter(ValueFromPipeline)] [object] $InputObject)
         process {
             $script:Done.Add("Remove-NetFirewallRule $($InputObject.Name)")
             $script:Gw.Rule = $null
@@ -257,7 +258,7 @@ BeforeAll {
         param([string] $ZoneName, [object] $InputObject, [switch] $Force)
         $script:Done.Add("Remove-DnsServerResourceRecord $ZoneName $($InputObject.HostName) " +
             $InputObject.RecordData.IPv4Address)
-        $script:Gw.Records.Remove($InputObject) | Out-Null
+        $null = $script:Gw.Records.Remove($InputObject)
     }
 
     function Get-WindowsFeature {
@@ -417,10 +418,11 @@ Describe 'Where each technology makes the gateway' {
     }
 
     It 'gives Xmip.Environment/Gateway every property its manifest requires' {
-        [Collections.IDictionary] $resource = @((Read-XmipTestYaml -Path (
-                    Join-Path $script:Environment 'gateway.dsc.yaml')).resources)[0]
-        [Collections.IDictionary] $schema = (Read-XmipTestYaml -Path (Join-Path (
-                    $script:Environment) 'xmip-environment-gateway.dsc.resource.yaml')).schema
+        [string] $document = Join-Path -Path $script:Environment -ChildPath 'gateway.dsc.yaml'
+        [string] $leaf = 'xmip-environment-gateway.dsc.resource.yaml'
+        [string] $manifest = Join-Path -Path $script:Environment -ChildPath $leaf
+        [Collections.IDictionary] $resource = @((Read-XmipTestYaml -Path $document).resources)[0]
+        [Collections.IDictionary] $schema = (Read-XmipTestYaml -Path $manifest).schema
         [string[]] $given = @($resource.properties.Keys)
         $schema.required | Where-Object { $_ -notin $given } | Should -BeNullOrEmpty
         $given | Where-Object { -not $schema.properties.Contains($_) } | Should -BeNullOrEmpty
@@ -441,7 +443,7 @@ Describe 'Where each technology makes the gateway' {
         $children.windows.hosts.Contains($gateway) | Should -BeTrue
         $children.xmip_gateway.vars.xmip_network_prefix | Should -Be '10.77.0.0/24'
         $children.xmip_gateway.vars.xmip_gateway_script | Should -BeLike '*WindowsGateway.ps1'
-        [string[]] $plays = @((Read-XmipTestYaml -Path (Join-Path $script:Root (
+        [string[]] $plays = @((Read-XmipTestYaml -Path (Join-Path -Path $script:Root -ChildPath (
                         'deploy/dsc/ansible/environment.yml'))) | ForEach-Object { $_.hosts })
         [array]::IndexOf($plays, 'xmip_gateway') |
             Should -Be ([array]::IndexOf($plays, 'xmip_hypervisor_host') + 1)
@@ -456,10 +458,10 @@ Describe 'Where each technology makes the gateway' {
             Rule = 'function Get-HyperVUplinkFinding\b' }
     ) {
         [string] $tasks = Get-Content -Raw -LiteralPath (
-            Join-Path $script:Root "deploy/dsc/ansible/roles/$Task")
+            Join-Path -Path $script:Root -ChildPath "deploy/dsc/ansible/roles/$Task")
         $tasks | Should -Match ([regex]::Escape("lookup('ansible.builtin.file', xmip_"))
         $tasks | Should -Match ([regex]::Escape($Script) + '|xmip_gateway_script')
-        [string] $deploy = Join-Path $script:Root 'deploy/dsc'
+        [string] $deploy = Join-Path -Path $script:Root -ChildPath 'deploy/dsc'
         [string[]] $holding = @(Get-ChildItem -Path $deploy -File -Recurse -Include '*.ps1',
             '*.yml', '*.yaml' | Where-Object {
                 (Get-Content -Raw -LiteralPath $_.FullName) -match $Rule } |

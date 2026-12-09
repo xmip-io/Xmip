@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # Which live processes are the System Tests'. The file on disk is not the
 # answer: on 2026-09-19 the owner's roll, its cluster and its nodes were
 # alive while Get-XmipTestStatus and Get-XmipTestNode said nothing, because
@@ -92,7 +88,7 @@ function Get-XmipSystemTestProcess {
             continue
         }
 
-        Write-Warning (
+        Write-Warning -Message (
             "Process $id declared itself as $said; this machine now calls it " +
             "$($process.ProcessName), so its binary changed under it. It is listed, " +
             'so it can be stopped (ADR-0053).'
@@ -237,7 +233,7 @@ function Test-XmipSystemTestImage {
     }
 
     if (-not [string]::IsNullOrWhiteSpace($Image)) {
-        Write-Warning (
+        Write-Warning -Message (
             "$Name $Id runs $Image rather than ${Expected}: its binary was rebuilt, " +
             'renamed or moved after it started. It is kept, because a process Xmip ' +
             'cannot find is a process Xmip cannot stop.'

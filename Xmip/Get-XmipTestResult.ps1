@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipTestResult {
     <#
         .SYNOPSIS
@@ -124,7 +120,6 @@ function Get-XmipTestResult {
         [string] $ComputerName
     )
 
-    $ErrorActionPreference = 'Stop'
 
     # There, that computer's own Get-XmipTestResult answers, as Xmip.TestResult.
     if ($PSBoundParameters.ContainsKey('ComputerName')) {
@@ -151,14 +146,14 @@ function Get-XmipTestResult {
     [string] $refused = Get-XmipTestSuiteRefusal -Name $Suite -Known $known
 
     if ($refused -ne '') {
-        Write-Error $refused
+        Write-Error -Message $refused
         return
     }
 
     [object[]] $matched = @(Get-XmipNamedTestSuite -Name $Suite -Known $known)
 
     foreach ($one in @($matched | Where-Object { $_.Kind -eq 'command' })) {
-        Write-Error ("REFUSED. $($one.Name) reports through its provider's own command, " +
+        Write-Error -Message ("REFUSED. $($one.Name) reports through its provider's own command, " +
             "$($one.Command); Xmip keeps no record of it.")
     }
 
@@ -213,7 +208,7 @@ function Get-XmipTestResult {
     # A run of the Extension check alone rolls nothing and publishes none.
     if (-not (Test-Path -LiteralPath $Path)) {
         if ($checked.Count -eq 0) {
-            Write-Error "No snapshot at $Path. A roll publishes one after its first round."
+            Write-Error -Message "No snapshot at $Path. A roll publishes one after its first round."
         }
 
         return

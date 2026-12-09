@@ -16,7 +16,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Get-EnvironmentNodeReach {
     <#
@@ -27,10 +27,10 @@ function Get-EnvironmentNodeReach {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $Node
     )
 
@@ -55,10 +55,10 @@ function Get-EnvironmentNodeService {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Reach,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node
     )
 
@@ -98,12 +98,12 @@ function Start-EnvironmentNodeService {
     Start a node's service once more, waiting for nothing: its failure
     forgotten first, so systemd starts it again.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Reach,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node
     )
 
@@ -124,8 +124,8 @@ function Start-EnvironmentNodeService {
         return
     }
     [string] $unit = ConvertTo-EnvironmentShellWord -Value "xmip-$Node"
-    Invoke-EnvironmentSsh -Instance $Reach -Command (
-        "sudo systemctl reset-failed $unit; sudo systemctl start --no-block $unit") | Out-Null
+    $null = Invoke-EnvironmentSsh -Instance $Reach -Command (
+        "sudo systemctl reset-failed $unit; sudo systemctl start --no-block $unit")
 }
 
 function Get-EnvironmentStarted {
@@ -137,7 +137,7 @@ function Get-EnvironmentStarted {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -159,10 +159,10 @@ function Set-EnvironmentStarted {
     seconds each one that stopped, until every one runs or the instance's
     window, in seconds, is spent; then answer the state.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 

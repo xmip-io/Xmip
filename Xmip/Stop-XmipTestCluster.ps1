@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Stop-XmipTestCluster {
     <#
         .SYNOPSIS
@@ -57,7 +53,7 @@ function Stop-XmipTestCluster {
 
     foreach ($process in $clusters) {
         Stop-XmipProcess -Id $process.Id -ErrorAction SilentlyContinue
-        Write-Verbose "stopped cluster $($process.Id) of roll $Parent"
+        Write-Verbose -Message "stopped cluster $($process.Id) of roll $Parent"
     }
 
     if ([string]::IsNullOrWhiteSpace($Cluster)) {
@@ -79,7 +75,7 @@ function Stop-XmipTestCluster {
         }
 
         Stop-XmipProcess -Id ([int] $id) -ErrorAction SilentlyContinue
-        Write-Verbose "stopped $($said['name']) $id, declared in cluster $Cluster"
+        Write-Verbose -Message "stopped $($said['name']) $id, declared in cluster $Cluster"
     }
 }
 

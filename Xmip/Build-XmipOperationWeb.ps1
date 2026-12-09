@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Build-XmipOperationWeb {
     <#
         .SYNOPSIS
@@ -51,7 +47,7 @@ function Build-XmipOperationWeb {
     [string] $current = Get-XmipCurrentBuild @asked
 
     if (Test-XmipSamePath -Left $current -Right $Program) {
-        Write-Verbose "the web host is current, not built: $Program"
+        Write-Verbose -Message "the web host is current, not built: $Program"
         return
     }
 

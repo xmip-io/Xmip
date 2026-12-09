@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -307,14 +304,14 @@ function Assert-XmipCommitSet {
     [HashSet[string]] $commit = [HashSet[string]]::new([string[]] @('.'))
 
     foreach ($name in @($Changed) + @($Unpushed)) {
-        [void] $commit.Add($name)
+        $null = $commit.Add($name)
     }
 
     [string[]] $moved = @($Move | ForEach-Object -Process { $_.Module })
 
     foreach ($name in @($Changed) + @($Unpushed) + $moved) {
         Get-XmipModuleHolder -Module $name -Declared $declared | ForEach-Object {
-            [void] $commit.Add($_)
+            $null = $commit.Add($_)
         }
     }
 

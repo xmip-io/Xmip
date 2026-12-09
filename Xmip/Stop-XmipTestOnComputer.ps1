@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Stopping runs on a test computer, for Stop-XmipTest -ComputerName and

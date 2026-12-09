@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     No cluster or node is named in the estate's code, tests or fixtures.
@@ -86,7 +85,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     [string] $quote = '[''"`]'
     # The owner's designations, each one-letter one with the two letters that
@@ -206,7 +205,8 @@ BeforeAll {
         left out.
     #>
     function Get-NodeNameFile {
-        [string[]] $at = @($script:Tree | ForEach-Object { Join-Path $script:Root $_ })
+        [string[]] $at =
+            @($script:Tree | ForEach-Object { Join-Path -Path $script:Root -ChildPath $_ })
 
         [System.IO.FileInfo[]] $file = @(
             InModuleScope Xmip -Parameters @{ At = $at } {
@@ -239,7 +239,8 @@ BeforeAll {
         'README.md'
 
         [System.IO.FileInfo[]] $file = @(
-            InModuleScope Xmip -Parameters @{ At = (Join-Path $script:Root 'deploy') } {
+            InModuleScope Xmip -Parameters @{ At = (
+                Join-Path -Path $script:Root -ChildPath 'deploy') } {
                 param($At)
                 Find-XmipFile -Path $At -Filter '*'
             }
@@ -334,7 +335,7 @@ BeforeAll {
         $help = [Collections.Generic.HashSet[int]]::new()
 
         foreach ($at in @(Get-NodeNameHelpLine -Path $Path -Line $Line)) {
-            [void] $help.Add([int] $at)
+            $null = $help.Add([int] $at)
         }
 
         for ([int] $at = 0; $at -lt $Line.Count; $at++) {
@@ -389,7 +390,8 @@ Describe 'No cluster or node is named in code or tests' {
                 # One pass over the file's text decides whether its lines
                 # need reading at all: most hold no name, and a line-by-line
                 # match over the estate took over an hour.
-                [string] $text = [IO.File]::ReadAllText((Join-Path $script:Root $path))
+                [string] $text =
+                    [IO.File]::ReadAllText((Join-Path -Path $script:Root -ChildPath $path))
 
                 if (-not $script:Candidate.IsMatch($text)) {
                     continue
@@ -411,12 +413,13 @@ Describe 'No cluster or node is named in code or tests' {
         # Environment's [environment], and read where its nodes are.
         [string] $system = $script:Reference
         $searched | Should -Contain $system
-        [IO.File]::ReadAllText((Join-Path $script:Root $system)) |
+        [IO.File]::ReadAllText((Join-Path -Path $script:Root -ChildPath $system)) |
             Should -Match '(?m)^\[environment\.far_ends\]\r?$'
 
         [string[]] $found = @(
             foreach ($path in $searched + @(Get-ShownNameFile)) {
-                [string] $text = [IO.File]::ReadAllText((Join-Path $script:Root $path))
+                [string] $text =
+                    [IO.File]::ReadAllText((Join-Path -Path $script:Root -ChildPath $path))
 
                 if ($path -ne $script:Self -and $script:Struck.IsMatch($text)) {
                     Find-StruckName -Path $path -Line ($text -split '\r?\n')
@@ -430,7 +433,7 @@ Describe 'No cluster or node is named in code or tests' {
     }
 
     It 'writes the short name the Reference Environment declares in that file alone' {
-        [string] $path = Join-Path $script:Root $script:Reference
+        [string] $path = Join-Path -Path $script:Root -ChildPath $script:Reference
         $content = & (Get-Module -Name Xmip) { param($Path) Read-XmipToml -Path $Path } $path
         [string] $short = [string] $content['service']['short_name']
         $short | Should -Not -BeNullOrEmpty -Because (
@@ -444,7 +447,8 @@ Describe 'No cluster or node is named in code or tests' {
                     continue
                 }
 
-                [string] $text = [IO.File]::ReadAllText((Join-Path $script:Root $file))
+                [string] $text =
+                    [IO.File]::ReadAllText((Join-Path -Path $script:Root -ChildPath $file))
 
                 if ($word.IsMatch($text)) {
                     [string[]] $lines = $text -split '\r?\n'
@@ -465,11 +469,13 @@ Describe 'No cluster or node is named in code or tests' {
 
     It 'holds each shipped configuration to the snapshot its roll publishes' {
         [scriptblock] $read = { param($Path) Read-XmipToml -Path $Path }
-        $content = & (Get-Module -Name Xmip) $read (Join-Path $script:Root $script:Reference)
+        $content = & (
+            Get-Module -Name Xmip) $read (Join-Path -Path $script:Root -ChildPath $script:Reference)
         [string] $published = "$([string] $content['service']['short_name'])-snapshot.xmip"
 
         foreach ($file in $script:Follows) {
-            $shipped = & (Get-Module -Name Xmip) $read (Join-Path $script:Root $file)
+            $shipped =
+                & (Get-Module -Name Xmip) $read (Join-Path -Path $script:Root -ChildPath $file)
             [string] $followed = Split-Path -Leaf ([string] $shipped['Xmip']['Snapshot'])
             $followed | Should -Be $published -Because (
                 "$file follows the roll of the cluster the Reference Environment names")
@@ -597,7 +603,7 @@ Describe 'No cluster or node is named in code or tests' {
     It 'lists only value files that exist and still hold such a token' {
         [string[]] $stale = @(
             $script:Value.Keys | Where-Object {
-                [string] $path = Join-Path $script:Root $_
+                [string] $path = Join-Path -Path $script:Root -ChildPath $_
                 -not (Test-Path -LiteralPath $path) -or
                     -not (Find-NodeName -Path $_ -Line (Get-Content -LiteralPath $path))
             }
@@ -610,9 +616,9 @@ Describe 'No cluster or node is named in code or tests' {
         foreach ($fixture in $script:Held.Keys) {
             $held = $script:Held[$fixture]
             [string] $leaf = Split-Path -Leaf $fixture
-            [string] $test = Join-Path $script:Root $held.Test
+            [string] $test = Join-Path -Path $script:Root -ChildPath $held.Test
 
-            Test-Path -LiteralPath (Join-Path $script:Root $fixture) |
+            Test-Path -LiteralPath (Join-Path -Path $script:Root -ChildPath $fixture) |
                 Should -BeTrue -Because "$fixture is listed"
             Test-Path -LiteralPath $test | Should -BeTrue -Because "$($held.Test) holds it"
             [string] $text = [IO.File]::ReadAllText($test)

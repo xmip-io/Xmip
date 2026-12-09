@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The brand carried to every surface: the Windows icons made from the
@@ -38,7 +35,7 @@ function ConvertTo-XmipIcon {
     [CmdletBinding()]
     [OutputType([byte[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [byte[][]] $Image
     )
 
@@ -72,12 +69,13 @@ function Get-XmipIconImage {
     [CmdletBinding()]
     [OutputType([byte[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Brand
     )
 
     foreach ($size in $script:XmipIconSize) {
-        , [System.IO.File]::ReadAllBytes((Join-Path $Brand "icon/xmip-x-$size.png"))
+        , [System.IO.File]::ReadAllBytes((
+            Join-Path -Path $Brand -ChildPath "icon/xmip-x-$size.png"))
     }
 }
 
@@ -91,7 +89,7 @@ function Get-XmipBrandBadge {
         [string] $Root = (Get-XmipRepositoryRoot)
     )
 
-    $brand = Read-XmipToml -Path (Join-Path $Root 'asset/brand/brand.toml')
+    $brand = Read-XmipToml -Path (Join-Path -Path $Root -ChildPath 'asset/brand/brand.toml')
     foreach ($badge in @(Get-TomlValue -Node $brand -Name 'badge' -Default @())) {
         [pscustomobject] @{
             Purpose = [string] (Get-TomlValue -Node $badge -Name 'purpose')
@@ -111,7 +109,7 @@ function Get-XmipBrandMade {
         [string] $Root = (Get-XmipRepositoryRoot)
     )
 
-    [byte[][]] $plain = @(Get-XmipIconImage -Brand (Join-Path $Root 'asset/brand'))
+    [byte[][]] $plain = @(Get-XmipIconImage -Brand (Join-Path -Path $Root -ChildPath 'asset/brand'))
     $mark = @($plain | ForEach-Object { ConvertFrom-XmipPng -Content $_ })
     $made = [ordered] @{ 'xmip-x.ico' = ConvertTo-XmipIcon -Image $plain }
 
@@ -135,7 +133,7 @@ function Get-XmipBrandSurface {
         [string] $Root = (Get-XmipRepositoryRoot)
     )
 
-    $brand = Read-XmipToml -Path (Join-Path $Root 'asset/brand/brand.toml')
+    $brand = Read-XmipToml -Path (Join-Path -Path $Root -ChildPath 'asset/brand/brand.toml')
 
     foreach ($surface in @($brand['surface'])) {
         [pscustomobject] @{
@@ -152,7 +150,7 @@ function Write-XmipBrand {
     # What is made from the mark written beside it, then each surface's copy,
     # where it differs: safe to run twice. With -Preview, only the sheet of
     # every icon, to that path.
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
         [string] $Root = (Get-XmipRepositoryRoot),
 
@@ -161,7 +159,7 @@ function Write-XmipBrand {
         [string] $Preview = ''
     )
 
-    [string] $brand = Join-Path $Root 'asset/brand'
+    [string] $brand = Join-Path -Path $Root -ChildPath 'asset/brand'
     if ($Preview) {
         [byte[]] $sheet = Get-XmipIconPreview -Brand $brand -Badge @(Get-XmipBrandBadge -Root $Root)
         Write-XmipChangedFile -Path $Preview -Content $sheet -What 'Icon preview'
@@ -170,11 +168,14 @@ function Write-XmipBrand {
 
     $made = Get-XmipBrandMade -Root $Root
     foreach ($name in $made.Keys) {
-        Write-XmipChangedFile -Path (Join-Path $brand $name) -Content $made[$name] -What 'Brand'
+        Write-XmipChangedFile -Path (
+            Join-Path -Path $brand -ChildPath $name) -Content $made[$name] -What 'Brand'
     }
 
     foreach ($surface in @(Get-XmipBrandSurface -Root $Root | Where-Object Copy)) {
-        [byte[]] $content = [System.IO.File]::ReadAllBytes((Join-Path $brand $surface.From))
-        Write-XmipChangedFile -Path (Join-Path $Root $surface.Copy) -Content $content -What 'Brand'
+        [byte[]] $content =
+            [System.IO.File]::ReadAllBytes((Join-Path -Path $brand -ChildPath $surface.From))
+        Write-XmipChangedFile -Path (
+            Join-Path -Path $Root -ChildPath $surface.Copy) -Content $content -What 'Brand'
     }
 }

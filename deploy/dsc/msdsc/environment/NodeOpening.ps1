@@ -9,7 +9,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Get-NodeListening {
     <#
@@ -21,7 +21,7 @@ function Get-NodeListening {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -41,7 +41,7 @@ function Get-NodeOpened {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node
     )
 
@@ -70,9 +70,9 @@ function Set-NodeOpened {
     Open exactly the ports the configuration listens on, and close every
     other opening the node had.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -97,7 +97,7 @@ function Set-NodeOpened {
                 Protocol    = $protocol.ToUpperInvariant()
                 LocalPort   = $number
             }
-            New-NetFirewallRule @rule | Out-Null
+            $null = New-NetFirewallRule @rule
         }
 
         return
@@ -109,22 +109,22 @@ function Set-NodeOpened {
             '--permanent', '--get-services'))
 
     if (("$services" -split '\s+') -notcontains $service) {
-        Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', "--new-service=$service") | Out-Null
+        $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+            '--permanent', "--new-service=$service")
     }
 
     foreach ($port in @(Get-NodeOpened -Node $node)) {
-        Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', "--service=$service", "--remove-port=$port") | Out-Null
+        $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+            '--permanent', "--service=$service", "--remove-port=$port")
     }
 
     foreach ($port in $wanted) {
-        Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', "--service=$service", "--add-port=$port") | Out-Null
+        $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+            '--permanent', "--service=$service", "--add-port=$port")
     }
 
-    Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-        '--permanent', "--add-service=$service") | Out-Null
-    Invoke-DscProgram -Program 'firewall-cmd' -Argument @('--reload') | Out-Null
+    $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+        '--permanent', "--add-service=$service")
+    $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @('--reload')
 }
 

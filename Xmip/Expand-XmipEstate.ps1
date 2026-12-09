@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Turning the manifest's tree into repositories: where each is, what it is, what it depends on.
@@ -22,7 +19,7 @@ function Test-XmipTable {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         $Value
     )
@@ -52,17 +49,17 @@ function New-XmipCrateDescriptor {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Language,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Crate,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Default
     )
 
@@ -95,10 +92,10 @@ function New-XmipGitHubDescriptor {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Default,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Topics
     )
@@ -133,47 +130,47 @@ function New-XmipRepositoryEntry {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Description,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Domain,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Role,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Maturity,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Dependencies,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Default,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Crate,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Language,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Topics,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyString()]
         [string] $Mount = '',
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [bool] $Optional = $false,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyString()]
         [string] $Standard = ''
     )
@@ -212,10 +209,10 @@ function Resolve-XmipNodeFacts {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Node,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Path
     )
 
@@ -299,10 +296,10 @@ function Assert-XmipNoMetadataCollision {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Node,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Path
     )
@@ -332,20 +329,20 @@ function Expand-XmipEstate {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Node,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyCollection()]
         [string[]] $Path = @(),
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Default,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Crate,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [Collections.Generic.List[object]] $Into
     )

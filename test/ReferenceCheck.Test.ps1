@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Xmip.ReferenceEnvironment's checks over its roll (ADR-0028, amendments
@@ -26,7 +25,7 @@ BeforeAll {
     $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
 
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The cluster the Reference Environment names, which the roll rolls
     # (ADR-0028, amendment 2026-11-28), and the file that names it.
@@ -46,7 +45,7 @@ BeforeAll {
         param([string] $Name)
 
         [string] $area = Join-Path -Path $TestDrive -ChildPath $Name
-        New-Item -ItemType Directory -Path $area -Force | Out-Null
+        $null = New-Item -ItemType Directory -Path $area -Force
 
         return $area
     }
@@ -297,11 +296,11 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
             param($Cluster, $Reference, $Area)
 
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'check-20261110-120000-000.toml'
+                Record  = Join-Path -Path $Area -ChildPath 'check-20261110-120000-000.toml'
                 Cluster = $Cluster
                 Check   = @('Extension')
                 Since   = Get-Date
-                Log     = Join-Path $Area 'check-20261110-120000-000.log'
+                Log     = Join-Path -Path $Area -ChildPath 'check-20261110-120000-000.log'
                 Id      = $PID
                 Started = (Get-Process -Id $PID).StartTime
             }
@@ -339,11 +338,11 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
             param($Cluster, $Reference, $Area)
 
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'check-20261110-120000-000.toml'
+                Record  = Join-Path -Path $Area -ChildPath 'check-20261110-120000-000.toml'
                 Cluster = $Cluster
                 Check   = @('Web')
                 Since   = [datetime] '2026-11-10T09:59:00Z'
-                Log     = Join-Path $Area 'check-20261110-120000-000.log'
+                Log     = Join-Path -Path $Area -ChildPath 'check-20261110-120000-000.log'
                 Id      = 2000000000
                 Started = [datetime] '2026-11-10T10:00:00Z'
             }
@@ -381,7 +380,7 @@ Describe 'A run of the checks says each part in words, and stops what it started
         $script:Given = @{
             Cluster = $script:Cluster
             Area    = $area
-            Record  = Join-Path $area 'check-1.toml'
+            Record  = Join-Path -Path $area -ChildPath 'check-1.toml'
         }
     }
 
@@ -404,7 +403,7 @@ Describe 'A run of the checks says each part in words, and stops what it started
                 Cluster = $Cluster
                 Check   = @('Coverage', 'Web', 'Desktop', 'Extension')
                 Since   = Get-Date
-                Log     = Join-Path $Area 'check-1.log'
+                Log     = Join-Path -Path $Area -ChildPath 'check-1.log'
             }
 
             Test-XmipReferenceCheck @asked
@@ -446,7 +445,7 @@ Describe 'A run of the checks says each part in words, and stops what it started
                 Cluster = $Cluster
                 Check   = @('Coverage', 'Web', 'Desktop', 'Extension')
                 Since   = Get-Date
-                Log     = Join-Path $Area 'check-1.log'
+                Log     = Join-Path -Path $Area -ChildPath 'check-1.log'
             }
 
             Test-XmipReferenceCheck @asked
@@ -474,7 +473,7 @@ Describe 'A run of the checks says each part in words, and stops what it started
                 Cluster = $Cluster
                 Check   = @('Extension')
                 Since   = Get-Date
-                Log     = Join-Path $Area 'check-1.log'
+                Log     = Join-Path -Path $Area -ChildPath 'check-1.log'
             }
 
             Test-XmipReferenceCheck @asked
@@ -505,7 +504,7 @@ Describe 'A run of the checks says each part in words, and stops what it started
                 Cluster = $Cluster
                 Check   = @('Coverage', 'Web', 'Desktop', 'Extension')
                 Since   = Get-Date
-                Log     = Join-Path $Area 'check-1.log'
+                Log     = Join-Path -Path $Area -ChildPath 'check-1.log'
             }
 
             Test-XmipReferenceCheck @asked
@@ -552,7 +551,7 @@ Describe 'A run of the checks says each part in words, and stops what it started
                 Cluster = $Cluster
                 Check   = @('Coverage', 'Web')
                 Since   = Get-Date
-                Log     = Join-Path $Area 'x.log'
+                Log     = Join-Path -Path $Area -ChildPath 'x.log'
             }
 
             { Test-XmipReferenceCheck @asked } | Should -Throw -ExpectedMessage 'the run broke'
@@ -568,7 +567,8 @@ Describe 'A run of the checks says each part in words, and stops what it started
 
     It 'says a run that ended without a verdict FAILED, never running and never OK' {
         [string] $area = New-XmipCheckArea -Name 'died'
-        Set-Content -LiteralPath (Join-Path $area 'check-20261110-120000-000.toml') -Value @(
+        Set-Content -LiteralPath (
+            Join-Path -Path $area -ChildPath 'check-20261110-120000-000.toml') -Value @(
             'suite = "Xmip.ReferenceEnvironment"'
             'pid = 2000000000'
             'started = "2026-11-10T10:00:00.0000000Z"'
@@ -628,9 +628,9 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
         InModuleScope Xmip -Parameters $given {
             param($Cluster, $Area, $Pair, $Declared)
 
-            [string] $recorded = Join-Path $Area 'roll-31.toml'
+            [string] $recorded = Join-Path -Path $Area -ChildPath 'roll-31.toml'
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($Pair[0])`", `"$($Pair[1])`"]"
-            [string] $snapshot = Join-Path $Area "$Cluster-snapshot.xmip"
+            [string] $snapshot = Join-Path -Path $Area -ChildPath "$Cluster-snapshot.xmip"
             Set-Content -LiteralPath $snapshot -Value ''
 
             # Spawned a minute and a half before the check first saw it.
@@ -659,11 +659,11 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
 
             # Start-XmipTest started the roll before it spawned.
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'check-1.toml'
+                Record  = Join-Path -Path $Area -ChildPath 'check-1.toml'
                 Cluster = $Cluster
                 Check   = @('Coverage')
                 Since   = (Get-Date).AddMinutes(-5)
-                Log     = Join-Path $Area 'check-1.log'
+                Log     = Join-Path -Path $Area -ChildPath 'check-1.log'
                 Id      = 1
                 Started = (Get-Date).AddMinutes(-4)
             }
@@ -692,7 +692,7 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
         InModuleScope Xmip -Parameters $given {
             param($Cluster, $Area, $Pair, $Declared)
 
-            [string] $recorded = Join-Path $Area 'roll-31.toml'
+            [string] $recorded = Join-Path -Path $Area -ChildPath 'roll-31.toml'
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($Pair[0])`", `"$($Pair[1])`"]"
             # No node runs here: the roll reached each on its machine, [run] real.
             [hashtable] $row = @{
@@ -706,7 +706,7 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
                     StartTime = Get-Date
                     Nodes     = @()
                     RealNodes = $Pair
-                    Snapshot  = Join-Path $Area "$Cluster-snapshot.xmip"
+                    Snapshot  = Join-Path -Path $Area -ChildPath "$Cluster-snapshot.xmip"
                     Record    = $recorded
                 }
             }
@@ -720,11 +720,11 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
             Mock Wait-XmipCoverageCarried { 1 }
 
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'check-1.toml'
+                Record  = Join-Path -Path $Area -ChildPath 'check-1.toml'
                 Cluster = $Cluster
                 Check   = @('Coverage')
                 Since   = (Get-Date).AddMinutes(-1)
-                Log     = Join-Path $Area 'check-1.log'
+                Log     = Join-Path -Path $Area -ChildPath 'check-1.log'
                 Id      = 1
                 Started = (Get-Date).AddMinutes(-1)
             }
@@ -745,9 +745,9 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
         InModuleScope Xmip -Parameters $given {
             param($Cluster, $Area, $Pair, $Declared)
 
-            [string] $recorded = Join-Path $Area 'roll-31.toml'
+            [string] $recorded = Join-Path -Path $Area -ChildPath 'roll-31.toml'
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($Pair[0])`", `"$($Pair[1])`"]"
-            [string] $snapshot = Join-Path $Area "$Cluster-snapshot.xmip"
+            [string] $snapshot = Join-Path -Path $Area -ChildPath "$Cluster-snapshot.xmip"
 
             # Listed first, as on 2026-12-06: the roll of the day before, ended.
             [hashtable] $earlier = @{
@@ -760,7 +760,7 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
                     StartTime = (Get-Date).AddDays(-1)
                     Nodes     = @()
                     Snapshot  = $snapshot
-                    Record    = Join-Path $Area 'roll-60700.toml'
+                    Record    = Join-Path -Path $Area -ChildPath 'roll-60700.toml'
                 }
             }
             [hashtable] $own = @{
@@ -787,11 +787,11 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
             Mock Wait-XmipCoverageCarried { 1 }
 
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'check-1.toml'
+                Record  = Join-Path -Path $Area -ChildPath 'check-1.toml'
                 Cluster = $Cluster
                 Check   = @('Coverage')
                 Since   = (Get-Date).AddMinutes(-1)
-                Log     = Join-Path $Area 'check-1.log'
+                Log     = Join-Path -Path $Area -ChildPath 'check-1.log'
                 Id      = 1
                 Started = (Get-Date).AddMinutes(-1)
             }
@@ -814,7 +814,7 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
         InModuleScope Xmip -Parameters $given {
             param($Cluster, $Area, $Pair)
 
-            [string] $recorded = Join-Path $Area 'roll-31.toml'
+            [string] $recorded = Join-Path -Path $Area -ChildPath 'roll-31.toml'
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($Pair[0])`", `"$($Pair[1])`"]"
             [hashtable] $row = @{
                 Suite    = 'Xmip.ReferenceEnvironment'
@@ -825,7 +825,7 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
                     Cluster   = $Cluster
                     StartTime = Get-Date
                     Nodes     = @($Pair[0])
-                    Snapshot  = Join-Path $Area "$Cluster-snapshot.xmip"
+                    Snapshot  = Join-Path -Path $Area -ChildPath "$Cluster-snapshot.xmip"
                     Record    = $recorded
                 }
             }
@@ -983,7 +983,7 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
             # A run narrowed by -Nodes runs some of them: the roll's record
             # names those, and every one of them runs.
             [string[]] $ran = @($Node | Select-Object -First 2)
-            [string] $recorded = Join-Path $Area 'roll-31.toml'
+            [string] $recorded = Join-Path -Path $Area -ChildPath 'roll-31.toml'
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($ran -join '", "')`"]"
             [hashtable] $row = @{
                 Suite    = 'Xmip.ReferenceEnvironment'
@@ -994,7 +994,7 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
                     Cluster   = $Cluster
                     StartTime = Get-Date
                     Nodes     = $ran
-                    Snapshot  = Join-Path $Area "$Cluster-snapshot.xmip"
+                    Snapshot  = Join-Path -Path $Area -ChildPath "$Cluster-snapshot.xmip"
                     Record    = $recorded
                 }
             }
@@ -1007,11 +1007,11 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
             Mock Wait-XmipCoverageCarried { throw 'not reached' }
 
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'check-1.toml'
+                Record  = Join-Path -Path $Area -ChildPath 'check-1.toml'
                 Cluster = $Cluster
                 Check   = @('Coverage')
                 Since   = (Get-Date).AddMinutes(-1)
-                Log     = Join-Path $Area 'check-1.log'
+                Log     = Join-Path -Path $Area -ChildPath 'check-1.log'
                 Id      = 1
                 Started = (Get-Date).AddMinutes(-1)
             }
@@ -1037,8 +1037,8 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
 Describe 'Stop-XmipCheckLaunched ends what a run launched, and only that' {
     BeforeEach {
         [string] $area = New-XmipCheckArea -Name ([guid]::NewGuid().ToString('n'))
-        [string] $source = Join-Path $area 'source.toml'
-        [string] $deployed = Join-Path $area 'deployed.toml'
+        [string] $source = Join-Path -Path $area -ChildPath 'source.toml'
+        [string] $deployed = Join-Path -Path $area -ChildPath 'deployed.toml'
         Set-Content -LiteralPath $source -Value "[Xmip]`nSurface = `"local`""
         Set-Content -LiteralPath $deployed -Value "[Xmip]`nSurface = `"snapshot`""
 
@@ -1141,7 +1141,8 @@ Describe 'Stop-XmipCheckLaunched ends what a run launched, and only that' {
             param($Area, $Cluster)
 
             [hashtable] $sleeping = @{
-                FilePath     = Join-Path $PSHOME "pwsh$((Get-XmipSystemTestLayout).Suffix)"
+                FilePath     =
+                    Join-Path -Path $PSHOME -ChildPath "pwsh$((Get-XmipSystemTestLayout).Suffix)"
                 ArgumentList = @('-NoProfile', '-Command', 'Start-Sleep -Seconds 120')
                 PassThru     = $true
             }
@@ -1151,11 +1152,11 @@ Describe 'Stop-XmipCheckLaunched ends what a run launched, and only that' {
             # Ended whatever fails below: a test never leaves a process behind.
             try {
                 [hashtable] $began = @{
-                    Record  = Join-Path $Area 'check-7.toml'
+                    Record  = Join-Path -Path $Area -ChildPath 'check-7.toml'
                     Cluster = $Cluster
                     Check   = @('Web')
                     Since   = $process.StartTime
-                    Log     = Join-Path $Area 'check-7.log'
+                    Log     = Join-Path -Path $Area -ChildPath 'check-7.log'
                     Id      = $process.Id
                     Started = $process.StartTime
                 }
@@ -1197,11 +1198,11 @@ Describe 'Stop-XmipCheckLaunched ends what a run launched, and only that' {
             param($Area, $Cluster)
 
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'check-8.toml'
+                Record  = Join-Path -Path $Area -ChildPath 'check-8.toml'
                 Cluster = $Cluster
                 Check   = @('Web')
                 Since   = [datetime] '2026-11-10T09:59:00Z'
-                Log     = Join-Path $Area 'check-8.log'
+                Log     = Join-Path -Path $Area -ChildPath 'check-8.log'
                 Id      = 2000000000
                 Started = [datetime] '2026-11-10T10:00:00Z'
             }
@@ -1253,7 +1254,7 @@ Describe 'Stop-XmipCheckLaunched ends what a run launched, and only that' {
 Describe 'The desktop app reads its deployed gui.toml, never the source' {
     BeforeEach {
         [string] $area = New-XmipCheckArea -Name ([guid]::NewGuid().ToString('n'))
-        [string] $source = Join-Path $area 'gui.toml'
+        [string] $source = Join-Path -Path $area -ChildPath 'gui.toml'
         Set-Content -LiteralPath $source -Value @(
             '# a comment the source keeps'
             '[Xmip]'
@@ -1263,10 +1264,10 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
         )
         $script:Given = @{
             S = $source
-            D = Join-Path $area 'bin/gui.toml'
-            N = Join-Path $area "$script:Cluster-snapshot.xmip"
+            D = Join-Path -Path $area -ChildPath 'bin/gui.toml'
+            N = Join-Path -Path $area -ChildPath "$script:Cluster-snapshot.xmip"
         }
-        New-Item -ItemType Directory -Path (Split-Path $script:Given.D) | Out-Null
+        $null = New-Item -ItemType Directory -Path (Split-Path $script:Given.D)
     }
 
     It 'names the clusters as the web host is told them, the tester directory over a roll' {
@@ -1318,7 +1319,7 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
             [string] $operator = Get-XmipOperatorNode -File $declared
             [string] $other = (Read-XmipTestCluster -Path $declared).Nodes |
                 Where-Object { $_ -cne $operator } | Select-Object -First 1
-            [string] $file = Join-Path (Split-Path $S) "$Cluster.xmip"
+            [string] $file = Join-Path -Path (Split-Path $S) -ChildPath "$Cluster.xmip"
             Set-Content -LiteralPath $file -Value @(
                 '[service]', "short_name = `"$Cluster`"", ''
                 "[nodes.$operator]", 'roles = "operational, monitoring"', ''
@@ -1335,7 +1336,7 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
             Get-TomlValue -Node $xmip -Name 'Node' | Should -Be $operator
             [string] $slices = Get-TomlValue -Node $xmip -Name 'SliceDirectory'
             $slices | Should -Be ([System.IO.Path]::GetFullPath(
-                    (Join-Path (Get-XmipSystemTestLayout).Area "slice/$Cluster")))
+                    (Join-Path -Path (Get-XmipSystemTestLayout).Area -ChildPath "slice/$Cluster")))
             $slices | Should -BeLike "*$([System.IO.Path]::DirectorySeparatorChar).local-work*"
 
             # A roll without the operator's node configures none.
@@ -1356,8 +1357,8 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
             param($S, $D, $N)
 
             [string] $area = Split-Path $S
-            [string] $file = Join-Path $area 'rolled.xmip'
-            Set-Content -LiteralPath (Join-Path $area 'roll-4242.toml') -Value @(
+            [string] $file = Join-Path -Path $area -ChildPath 'rolled.xmip'
+            Set-Content -LiteralPath (Join-Path -Path $area -ChildPath 'roll-4242.toml') -Value @(
                 "snapshot = '$N'", "cluster_file = '$file'"
             )
 
@@ -1374,18 +1375,18 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
         InModuleScope Xmip -Parameters ($script:Given + @{ Cluster = $script:Cluster }) {
             param($S, $D, $N, $Cluster)
 
-            [string] $area = Join-Path (Split-Path $S) 'monitored'
+            [string] $area = Join-Path -Path (Split-Path $S) -ChildPath 'monitored'
             $null = New-Item -ItemType Directory -Path $area -Force
             # The test cluster's names, the monitoring role on the second.
             [string[]] $pair = @((Read-XmipTestCluster -Path (Get-XmipTestClusterPath)).Nodes |
                     Select-Object -First 2)
-            [string] $file = Join-Path $area "$Cluster.xmip"
+            [string] $file = Join-Path -Path $area -ChildPath "$Cluster.xmip"
             Set-Content -LiteralPath $file -Value @(
                 '[service]', "short_name = `"$Cluster`"", ''
                 "[nodes.$($pair[0])]", 'roles = "receiving"', ''
                 "[nodes.$($pair[1])]", 'roles = "operational, monitoring"'
             )
-            Set-Content -LiteralPath (Join-Path $area 'roll-4243.toml') -Value @(
+            Set-Content -LiteralPath (Join-Path -Path $area -ChildPath 'roll-4243.toml') -Value @(
                 "snapshot = '$N'", "cluster_file = '$file'"
             )
 
@@ -1478,9 +1479,9 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
 Describe 'The desktop app is started as an operator starts it, and is said only to have stayed up' {
     BeforeEach {
         [string] $area = New-XmipCheckArea -Name ([guid]::NewGuid().ToString('n'))
-        [string] $dll = Join-Path $area 'Xmip.Operations.dll'
-        [string] $exe = Join-Path $area 'Xmip.Operations.exe'
-        [string] $document = Join-Path $area 'gui.toml'
+        [string] $dll = Join-Path -Path $area -ChildPath 'Xmip.Operations.dll'
+        [string] $exe = Join-Path -Path $area -ChildPath 'Xmip.Operations.exe'
+        [string] $document = Join-Path -Path $area -ChildPath 'gui.toml'
         Set-Content -LiteralPath $dll -Value ''
         Set-Content -LiteralPath $exe -Value ''
         Set-Content -LiteralPath $document -Value "[Xmip]`nDirectory = `"tester`""
@@ -1521,7 +1522,7 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
                 Id        = $PID
                 Program   = $Exe
                 Document  = $Document
-                Source    = Join-Path $Area 'source.toml'
+                Source    = Join-Path -Path $Area -ChildPath 'source.toml'
                 Directory = 'tester'
                 StartTime = (Get-Process -Id $PID).StartTime
                 Process   = Get-Process -Id $PID
@@ -1573,7 +1574,7 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
             $run['launched']['desktop_program'] | Should -Be $Exe
             $run['launched']['desktop_started'] | Should -Not -BeNullOrEmpty
             $run['launched']['document'] | Should -Be $Document
-            $run['launched']['source'] | Should -Be (Join-Path $Area 'source.toml')
+            $run['launched']['source'] | Should -Be (Join-Path -Path $Area -ChildPath 'source.toml')
         }
     }
 
@@ -1587,7 +1588,7 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
                 Id        = $PID
                 Program   = $Exe
                 Document  = $Document
-                Source    = Join-Path $Area 'source.toml'
+                Source    = Join-Path -Path $Area -ChildPath 'source.toml'
                 Directory = ''
                 StartTime = (Get-Process -Id $PID).StartTime
                 Process   = Get-Process -Id $PID
@@ -1632,7 +1633,7 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
                 Id        = $ended.Id
                 Program   = $Exe
                 Document  = $Document
-                Source    = Join-Path $Area 'source.toml'
+                Source    = Join-Path -Path $Area -ChildPath 'source.toml'
                 Directory = 'tester'
                 StartTime = Get-Date
                 Process   = $ended
@@ -1745,7 +1746,7 @@ Describe 'The language server is asked as an editor asks' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive; Reference = $script:Reference } {
             param($Area, $Reference)
 
-            [string] $library = Join-Path $Area 'xmip_core_operate.dll'
+            [string] $library = Join-Path -Path $Area -ChildPath 'xmip_core_operate.dll'
             [string] $file = [System.IO.Path]::GetFileName($Reference)
             [scriptblock] $heard = {
                 param([hashtable] $Answer)
@@ -1777,7 +1778,7 @@ Describe 'The language server is asked as an editor asks' {
             Test-XmipLanguageServerRuntime @asking -Heard (& $heard $answer) |
                 Should -BeLike '*: 2 problem(s), the first: line 3: one'
 
-            $result.runtime = Join-Path $Area 'other.dll'
+            $result.runtime = Join-Path -Path $Area -ChildPath 'other.dll'
             [string] $other = "*with the runtime library '*other.dll', not $library"
             { Test-XmipLanguageServerRuntime @asking -Heard (& $heard $answer) } |
                 Should -Throw -ExpectedMessage $other
@@ -1796,8 +1797,8 @@ Describe 'The language server is asked as an editor asks' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
             param($Area)
 
-            $script:Vsix = Join-Path $Area 'xmip.vsix'
-            $script:Library = Join-Path $Area 'xmip_core_operate.dll'
+            $script:Vsix = Join-Path -Path $Area -ChildPath 'xmip.vsix'
+            $script:Library = Join-Path -Path $Area -ChildPath 'xmip_core_operate.dll'
             Set-Content -LiteralPath $script:Vsix -Value ''
             Set-Content -LiteralPath $script:Library -Value ''
             $script:CheckLayout = Get-XmipSystemTestLayout
@@ -1924,7 +1925,8 @@ Describe 'The web host is asked over https under the System Tests'' authority' {
         }
 
         $script:Authority = New-XmipCheckCertificate -Name 'anchor' -Authority
-        $script:AnchorFile = Join-Path (New-XmipCheckArea -Name 'tls') 'authority.pem'
+        $script:AnchorFile =
+            Join-Path -Path (New-XmipCheckArea -Name 'tls') -ChildPath 'authority.pem'
         Set-Content -LiteralPath $script:AnchorFile -Value $script:Authority.ExportCertificatePem()
     }
 
@@ -1967,7 +1969,8 @@ Describe 'The web host is asked over https under the System Tests'' authority' {
     }
 
     It 'says nothing answered, within its wait, where nothing listens' {
-        [string] $anchor = Join-Path (New-XmipCheckArea -Name 'anchor') 'authority.pem'
+        [string] $anchor =
+            Join-Path -Path (New-XmipCheckArea -Name 'anchor') -ChildPath 'authority.pem'
         $key = [System.Security.Cryptography.ECDsa]::Create()
         $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
             'CN=anchor', $key, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
@@ -1998,19 +2001,21 @@ Describe 'The web host is asked over https under the System Tests'' authority' {
             param($Area)
 
             [string] $authority = (Get-XmipSystemTestLayout).Authority
-            $script:Line = "xmip-gui-web --Xmip:TrustAnchor=$(Join-Path $authority 'a.pem')"
+            $script:Line =
+                "xmip-gui-web --Xmip:TrustAnchor=$(Join-Path -Path $authority -ChildPath 'a.pem')"
             Mock Get-Process { [pscustomobject]@{ CommandLine = $script:Line } }
 
-            Get-XmipWebPartAnchor -Id 5 | Should -Be (Join-Path $authority 'a.pem')
+            Get-XmipWebPartAnchor -Id 5 | Should -Be (Join-Path -Path $authority -ChildPath 'a.pem')
 
-            [string] $elsewhere = Join-Path $Area 'ca.pem'
+            [string] $elsewhere = Join-Path -Path $Area -ChildPath 'ca.pem'
             $script:Line = "xmip-gui-web --Xmip:TrustAnchor=$elsewhere"
             { Get-XmipWebPartAnchor -Id 5 } |
                 Should -Throw -ExpectedMessage "*not the System Tests' authority*"
 
             # A folder beside it whose name begins with the authority's.
             [string] $beside = [System.IO.Path]::TrimEndingDirectorySeparator($authority) + '-old'
-            $script:Line = "xmip-gui-web --Xmip:TrustAnchor=$(Join-Path $beside 'ca.pem')"
+            $script:Line =
+                "xmip-gui-web --Xmip:TrustAnchor=$(Join-Path -Path $beside -ChildPath 'ca.pem')"
             { Get-XmipWebPartAnchor -Id 5 } |
                 Should -Throw -ExpectedMessage "*not the System Tests' authority*"
         }

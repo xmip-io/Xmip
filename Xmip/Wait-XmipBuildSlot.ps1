@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A test computer's build slots, ~/slot<n>.lock, each held by one build at

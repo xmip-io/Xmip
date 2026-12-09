@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Committing and pushing one verified module, under the landing's message.
@@ -65,7 +62,8 @@ function Publish-XmipUnpushed {
     foreach ($name in $deepestFirst) {
         [string] $path = Join-Path -Path $RepositoryRoot -ChildPath $name
 
-        Write-Host "   pushing $name, committed and not on origin..." -ForegroundColor DarkGray
+        Write-Host -ForegroundColor DarkGray -Object (
+            "   pushing $name, committed and not on origin...")
 
         if (-not $PSCmdlet.ShouldProcess($name, 'push')) {
             continue
@@ -75,7 +73,7 @@ function Publish-XmipUnpushed {
         Switch-XmipMain -At $path
         Push-XmipMain -At $path
 
-        Write-Output $name
+        Write-Output -InputObject $name
     }
 }
 
@@ -126,13 +124,13 @@ function Submit-XmipModule {
         # applies to its tooling: every gate says it is being asked. If this
         # prints and 'staging' does not, the stall is ShouldProcess, and the
         # operator's console has the prompt the log cannot show.
-        Write-Host "   landing $name..." -ForegroundColor DarkGray
+        Write-Host -Object "   landing $name..." -ForegroundColor DarkGray
 
         if (-not $PSCmdlet.ShouldProcess($name, 'commit and push')) {
             continue
         }
 
-        Write-Host "   staging $name..." -ForegroundColor DarkGray
+        Write-Host -Object "   staging $name..." -ForegroundColor DarkGray
         [hashtable] $commit = @{
             At       = $path
             Message  = $Message
@@ -149,11 +147,11 @@ function Submit-XmipModule {
         # names of modules landed, while the refusal itself was never read.
         if ($staged.Count -eq 0) {
             [string] $note = '   nothing of its own to commit; its nested modules land next'
-            Write-Host $note -ForegroundColor DarkGray
+            Write-Host -Object $note -ForegroundColor DarkGray
             continue
         }
 
-        Write-Host "   OK, landed" -ForegroundColor Green
+        Write-Host -Object "   OK, landed" -ForegroundColor Green
         $name
     }
 }
@@ -224,28 +222,28 @@ function Submit-XmipRepositoryChange {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $At,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyString()]
         [string] $Message = '',
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Saying = '',
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [ValidateSet('All', 'Files', 'Gitlink')]
         [string] $Stage = 'All',
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyCollection()]
         [string[]] $Path = @(),
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [hashtable] $Verified = $null,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyCollection()]
         [string[]] $Rewind = @()
     )
@@ -276,25 +274,25 @@ function Submit-XmipRepositoryChange {
     [string] $subject = Resolve-XmipCommitSubject -Staged $staged -Message $Message
 
     if ($Saying -ne '') {
-        Write-Host $Saying -ForegroundColor DarkGray
+        Write-Host -Object $Saying -ForegroundColor DarkGray
     }
 
     Switch-XmipMain -At $At
 
-    Write-Host '   committing...' -ForegroundColor DarkGray
+    Write-Host -Object '   committing...' -ForegroundColor DarkGray
     [string[]] $commit = @('commit', '-m', $subject, '--quiet')
 
     if ($only.Count -gt 0) {
         $commit += @('--only', '--') + $only
     }
 
-    Invoke-XmipGit -At $At -Arguments $commit | Out-Null
+    $null = Invoke-XmipGit -At $At -Arguments $commit
 
     if ($null -ne $Verified) {
         Set-XmipVerifiedCommit -At $At -Verified $Verified
     }
 
-    Write-Host '   pushing to origin...' -ForegroundColor DarkGray
+    Write-Host -Object '   pushing to origin...' -ForegroundColor DarkGray
     Push-XmipMain -At $At
 
     return $staged
@@ -320,20 +318,20 @@ function Add-XmipStagedChange {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $At,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Stage,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Path
     )
 
     if ($Stage -eq 'Gitlink') {
         if ($Path.Count -gt 0) {
-            Invoke-XmipGit -At $At -Arguments (@('add', '--') + $Path) | Out-Null
+            $null = Invoke-XmipGit -At $At -Arguments (@('add', '--') + $Path)
         }
 
         return [string[]] $Path
@@ -348,7 +346,7 @@ function Add-XmipStagedChange {
         )
     }
 
-    Invoke-XmipGit -At $At -Arguments $asked | Out-Null
+    $null = Invoke-XmipGit -At $At -Arguments $asked
 
     return [string[]] @()
 }

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Write-XmipDeployInventory {
     <#
         .SYNOPSIS
@@ -103,7 +99,8 @@ function Write-XmipDeployInventory {
                         @{ name = $_['name']; address = $_['address'] } })
                 xmip_names = $Read.Names
                 xmip_machines = $machines
-                xmip_machine_definition = Join-Path $Estate 'deploy/dsc/machine/machine.ps1'
+                xmip_machine_definition =
+                    Join-Path -Path $Estate -ChildPath 'deploy/dsc/machine/machine.ps1'
                 xmip_state = $State.Folder
             }
         }
@@ -135,7 +132,7 @@ function Write-XmipDeployInventory {
     foreach ($node in $Read.Nodes) {
         $nodes[$node.machine.name] = @{
             xmip_node_name = $node.node
-            xmip_identity = Join-Path $Read.Node.identity $node.node
+            xmip_identity = Join-Path -Path $Read.Node.identity -ChildPath $node.node
             xmip_package = $Read.Node.packages[$node.machine.family].path
         }
         $package = $Read.Node.packages[$node.machine.family]
@@ -162,7 +159,8 @@ function Write-XmipDeployInventory {
         hosts = if ($null -ne $Read.Gateway) { @{ $Read.Gateway.machine.name = @{} } } else { @{} }
         vars = [ordered] @{
             xmip_network_prefix = $Read.Common.network.prefix
-            xmip_gateway_script = Join-Path $Estate 'deploy/dsc/machine/WindowsGateway.ps1'
+            xmip_gateway_script =
+                Join-Path -Path $Estate -ChildPath 'deploy/dsc/machine/WindowsGateway.ps1'
         }
     }
     [hashtable] $inventory = @{
@@ -175,7 +173,7 @@ function Write-XmipDeployInventory {
             children = $children
         }
     }
-    [string] $path = Join-Path $Run 'inventory.yml'
+    [string] $path = Join-Path -Path $Run -ChildPath 'inventory.yml'
     Write-XmipYaml -Path $path -Value $inventory
     return $path
 }

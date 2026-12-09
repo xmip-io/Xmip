@@ -12,7 +12,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Get-EnvironmentStaging {
     <#
@@ -23,7 +23,7 @@ function Get-EnvironmentStaging {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('Windows', 'Linux')]
         [string] $Family
     )
@@ -46,10 +46,10 @@ function Write-EnvironmentParameter {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Staging
     )
 
@@ -75,7 +75,7 @@ function New-EnvironmentSession {
     [CmdletBinding()]
     [OutputType([System.Management.Automation.Runspaces.PSSession])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -114,10 +114,10 @@ function Invoke-EnvironmentCommand {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Management.Automation.Runspaces.PSSession] $Session,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [scriptblock] $ScriptBlock,
 
         [Parameter()]
@@ -162,12 +162,13 @@ function Assert-EnvironmentToolDigest {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $Tool
     )
 
     [string] $sha256 = ([string] $Tool.sha256).ToLowerInvariant()
-    [string] $have = (Get-FileHash -LiteralPath $Tool.path -Algorithm SHA256).Hash.ToLowerInvariant()
+    [string] $have =
+        (Get-FileHash -LiteralPath $Tool.path -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($have -ne $sha256) {
         throw "REFUSED: $($Tool.path) has SHA-256 $have, not $sha256."
     }
@@ -186,13 +187,13 @@ function Install-EnvironmentWindowsTool {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Management.Automation.Runspaces.PSSession] $Session,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Staging
     )
 
@@ -216,7 +217,7 @@ function Install-EnvironmentWindowsTool {
             Invoke-EnvironmentCommand -Session $Session -ArgumentList $into -ScriptBlock {
                 param($Into)
                 Remove-Item -LiteralPath $Into -Recurse -Force -ErrorAction SilentlyContinue
-                New-Item -ItemType Directory -Force -Path $Into | Out-Null
+                $null = New-Item -ItemType Directory -Force -Path $Into
             }
             Copy-Item -Path $path -Destination $zip -ToSession $Session -Force
             [object[]] $unpacked = @($zip, $into, $mark, $sha256)
@@ -243,17 +244,17 @@ function Invoke-EnvironmentWinRmDocument {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('test', 'set')]
         [string] $Operation,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Staging,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Parameters
     )
 
@@ -264,7 +265,7 @@ function Invoke-EnvironmentWinRmDocument {
         Invoke-EnvironmentCommand -Session $session -ArgumentList $template, $files -ScriptBlock {
             param($Template, $Files)
             Remove-Item -LiteralPath $Template -Recurse -Force -ErrorAction SilentlyContinue
-            New-Item -ItemType Directory -Force -Path $Template, $Files | Out-Null
+            $null = New-Item -ItemType Directory -Force -Path $Template, $Files
         }
         [hashtable] $folder = @{
             Path        = Join-Path -Path $PSScriptRoot -ChildPath '*'
@@ -309,10 +310,10 @@ function Invoke-EnvironmentDocument {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('test', 'set')]
         [string] $Operation
     )
@@ -357,7 +358,7 @@ function Get-EnvironmentMachine {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -382,15 +383,15 @@ function Set-EnvironmentMachine {
     .SYNOPSIS
     Apply the document on the machine, then answer its state as tested.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     if ($PSCmdlet.ShouldProcess($Instance.name, "Apply $($Instance.document)")) {
-        Invoke-EnvironmentDocument -Instance $Instance -Operation set | Out-Null
+        $null = Invoke-EnvironmentDocument -Instance $Instance -Operation set
     }
 
     return Get-EnvironmentMachine -Instance $Instance

@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The estate's two length rules, held for C# as Rust.Style.Test.ps1 holds
@@ -28,12 +27,12 @@
     and removed it its own way (ADR-0021, amendment 2026-11-20).
 #>
 
-. (Join-Path $PSScriptRoot 'Initialize-XmipStyleLimit.ps1')
+. (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipStyleLimit.ps1')
 [int] $script:MaximumColumns = 100
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    . (Join-Path $PSScriptRoot 'Initialize-XmipStyleLimit.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipStyleLimit.ps1')
     [int] $script:MaximumColumns = 100
     $script:Files = @(Get-XmipSourceFile -Root $script:Root -Language 'C#')
 }

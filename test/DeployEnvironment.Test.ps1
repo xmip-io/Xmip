@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Deploy-XmipEnvironment (Xmip/Deploy-XmipEnvironment.ps1) without a
@@ -54,7 +53,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     [string] $script:Cluster = (Get-XmipTestCluster).Name
 
@@ -66,7 +65,7 @@ BeforeAll {
             [switch] $Linux
         )
 
-        [string] $folder = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
+        [string] $folder = Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('n'))
         return New-XmipTestEnvironment -Folder $folder -Technology $Technology -Linux:$Linux
     }
 
@@ -120,7 +119,7 @@ BeforeAll {
                     $script:Rounds[$Step.Name] = 1 + [int] $script:Rounds[$Step.Name]
                     & $script:Answer $Step $Operation $script:Rounds[$Step.Name] $script:Value
                 }
-                Deploy-XmipEnvironment -Path $Environment.File -WhatIf:$WhatIf | Out-Null
+                $null = Deploy-XmipEnvironment -Path $Environment.File -WhatIf:$WhatIf
                 $script:Called
             })
     }
@@ -170,7 +169,8 @@ Describe 'The cluster file''s environment' {
     }
 
     It 'refuses the Windows machines on a Linux host, naming why' {
-        $made = New-XmipTestEnvironment -Folder (Join-Path $TestDrive 'linux') -Hypervisor 'libvirt'
+        $made = New-XmipTestEnvironment -Folder (
+            Join-Path -Path $TestDrive -ChildPath 'linux') -Hypervisor 'libvirt'
         { Read-XmipTestEnvironment -Environment $made -Run ([string] $TestDrive) } |
             Should -Throw '*no Windows machine yet, XMIP-DC01*third amendment of 2026-11-22*'
     }
@@ -227,7 +227,7 @@ Describe 'The cluster file''s environment' {
                     $first.Dispose()
                 }
                 # Released, the next run runs, and releases it in its turn.
-                Deploy-XmipEnvironment -Path $Made.File -WhatIf | Out-Null
+                $null = Deploy-XmipEnvironment -Path $Made.File -WhatIf
                 Lock-XmipDeployState -Folder $TestDrive | ForEach-Object { $_.Dispose() }
                 $script:Called
             })
@@ -278,11 +278,11 @@ Describe 'msdsc' {
 
     It 'records what a run that applied made, and nothing for a run that only tests' {
         $made = New-Environment -Linux
-        [string] $record = Join-Path $TestDrive 'deployed.toml'
+        [string] $record = Join-Path -Path $TestDrive -ChildPath 'deployed.toml'
         Remove-Item -LiteralPath $record -ErrorAction SilentlyContinue
-        Invoke-Deploy -Environment $made -WhatIf | Out-Null
+        $null = Invoke-Deploy -Environment $made -WhatIf
         Test-Path -LiteralPath $record | Should -BeFalse
-        Invoke-Deploy -Environment $made | Out-Null
+        $null = Invoke-Deploy -Environment $made
         [hashtable] $read = Read-XmipTestEnvironment -Environment $made -Run ([string] $TestDrive)
         $deployed = InModuleScope Xmip -Parameters @{ Cluster = $script:Cluster } {
             param($Cluster)
@@ -336,7 +336,8 @@ Describe 'msdsc' {
         # its host key among them, and every login to it is then refused.
         [string[]] $answered = @('name', 'address', 'domainName', 'network', 'image',
             'linuxAccount', 'sshPublicKeyPath', 'hostKeyPath', 'secretPath', 'description')
-        [hashtable] $made = New-XmipTestEnvironment -Folder (Join-Path $TestDrive $_) -Hypervisor (
+        [hashtable] $made = New-XmipTestEnvironment -Folder (
+            Join-Path -Path $TestDrive -ChildPath $_) -Hypervisor (
             $_) -Linux:($_ -eq 'libvirt')
         [hashtable[]] $machines = @(Get-XmipTestDeployStep -Environment $made -Run (
                 [string] $TestDrive) | Where-Object { $_.Value.ContainsKey('image') })
@@ -354,7 +355,7 @@ Describe 'msdsc' {
     }
 
     It 'promotes the domain''s controller before the names, then joins each other Windows machine' {
-        $made = New-XmipTestEnvironment -Folder (Join-Path $TestDrive 'domain')
+        $made = New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'domain')
         [hashtable[]] $steps = @(Get-XmipTestDeployStep -Environment $made -Run (
                 [string] $TestDrive))
         [string[]] $names = @($steps | ForEach-Object { $_.Name })
@@ -382,7 +383,7 @@ Describe 'msdsc' {
         [string[]] $without = @(Get-XmipTestDeployStep -Environment (New-Environment -Linux) -Run (
                 [string] $TestDrive) | ForEach-Object { $_.Name })
         $without | Should -Not -Contain 'names'
-        $made = New-XmipTestEnvironment -Folder (Join-Path $TestDrive 'names')
+        $made = New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'names')
         [hashtable] $read = Read-XmipTestEnvironment -Environment $made -Run ([string] $TestDrive)
         [hashtable] $names = @(Get-XmipTestDeployStep -Environment $made -Run (
                 [string] $TestDrive) | Where-Object { $_.Name -eq 'names' })[0]
@@ -417,7 +418,8 @@ Describe 'Ansible' {
     }
 
     It 'reaches a Hyper-V host over WinRM, and the domain controller is the name server' {
-        $made = New-XmipTestEnvironment -Folder (Join-Path $TestDrive 'hyperv') -Technology (
+        $made = New-XmipTestEnvironment -Folder (
+            Join-Path -Path $TestDrive -ChildPath 'hyperv') -Technology (
             'ansible')
         [string] $path = Write-XmipTestInventory -Environment $made -Run $made.Folder
         $inventory = (Read-XmipTestYaml -Path $path).all.children
@@ -432,8 +434,8 @@ Describe 'Ansible' {
         # is how a machine is reached and Ansible's own.
         [string] $own = '^ansible_(facts|host|port|user|connection|password|' +
             '(pwsh|python)_interpreter|winrm_\w+|ssh_\w+|become\w*|check_mode)$'
-        [string[]] $found = @(Get-ChildItem -LiteralPath (
-                Join-Path $script:Root 'deploy/dsc/ansible') -Recurse -File -Filter '*.yml' |
+        [string] $ansible = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/ansible'
+        [string[]] $found = @(Get-ChildItem -LiteralPath $ansible -Recurse -File -Filter '*.yml' |
             Select-String -Pattern '\bansible_\w+' -AllMatches | ForEach-Object {
                 foreach ($match in $_.Matches) {
                     if ($match.Value -notmatch $own) {
@@ -505,7 +507,7 @@ Describe 'Ansible' {
         # The command module runs nothing under --check: a read is told to
         # run (check_mode: false), and a change names in removes or creates
         # the file it needs, which is how the module says it would run.
-        [string] $roles = Join-Path $script:Root 'deploy/dsc/ansible/roles'
+        [string] $roles = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/ansible/roles'
         [IO.FileInfo[]] $files = @(Get-ChildItem -LiteralPath $roles -Recurse -File -Filter (
                 '*.yml') | Where-Object { $_.Directory.Name -eq 'tasks' })
         [string[]] $found = @(foreach ($file in $files) {
@@ -529,7 +531,7 @@ Describe 'Ansible' {
     }
 
     It 'makes the node''s firewalld service permanent alone, then asks the running one, reloads' {
-        [object[]] $tasks = @(Get-AnsibleTask -Path (Join-Path $script:Root (
+        [object[]] $tasks = @(Get-AnsibleTask -Path (Join-Path -Path $script:Root -ChildPath (
                     'deploy/dsc/ansible/roles/xmip_node/tasks/linux.yml')))
         [string[]] $names = @($tasks | ForEach-Object { $_['name'] })
         # firewalld refuses a service made permanent and enabled at once.
@@ -557,7 +559,7 @@ Describe 'Ansible' {
     It 'starts the network and the pool with the host in a task of its own, as libvirt says' {
         # virt_net and virt_pool answer a task naming a state before they look
         # at autostart (community.libvirt 2.4.0): one naming both never sets it.
-        [object[]] $tasks = @(Get-AnsibleTask -Path (Join-Path $script:Root (
+        [object[]] $tasks = @(Get-AnsibleTask -Path (Join-Path -Path $script:Root -ChildPath (
                     'deploy/dsc/ansible/roles/xmip_machine/tasks/libvirt.yml')))
         [string[]] $both = @(foreach ($task in $tasks) {
                 foreach ($module in 'community.libvirt.virt_net', 'community.libvirt.virt_pool') {
@@ -575,8 +577,9 @@ Describe 'Ansible' {
     }
 
     It 'stages in a folder of its own, never the one Microsoft DSC''s template stages in' {
-        . (Join-Path $script:Root 'deploy/dsc/msdsc/environment/EnvironmentMachine.ps1')
-        [string] $staging = (Read-XmipTestYaml -Path (Join-Path $script:Root (
+        [string] $definition = 'deploy/dsc/msdsc/environment/EnvironmentMachine.ps1'
+        . (Join-Path -Path $script:Root -ChildPath $definition)
+        [string] $staging = (Read-XmipTestYaml -Path (Join-Path -Path $script:Root -ChildPath (
                     'deploy/dsc/ansible/roles/xmip_node/defaults/main.yml'))).xmip_staging
         foreach ($family in 'Windows', 'Linux') {
             $staging.Contains((Get-EnvironmentStaging -Family $family)) |
@@ -585,7 +588,7 @@ Describe 'Ansible' {
     }
 
     It 'never trusts a libvirt machine''s record without its technology: one place answers it' {
-        [string] $machine = Get-Content -Raw -LiteralPath (Join-Path $script:Root (
+        [string] $machine = Get-Content -Raw -LiteralPath (Join-Path -Path $script:Root -ChildPath (
                 'deploy/dsc/ansible/roles/xmip_machine/tasks/libvirt-machine.yml'))
         $machine | Should -Match "xmip_definition \+ \['State'\]"
         $machine | Should -Not -Match 'virsh'
@@ -597,17 +600,19 @@ Describe 'Ansible' {
     It 'presses a Windows ISO''s boot key through the one script both technologies run' {
         # 2026-11-24: the Hyper-V press was written twice, so changing Space to
         # Enter the day before took two edits (ADR-0015, amendment 2026-11-24).
-        [string] $machine = Join-Path $script:Root 'deploy/dsc/machine/HyperVBootKey.ps1'
-        [string] $tasks = Get-Content -Raw -LiteralPath (Join-Path $script:Root (
+        [string] $machine =
+            Join-Path -Path $script:Root -ChildPath 'deploy/dsc/machine/HyperVBootKey.ps1'
+        [string] $tasks = Get-Content -Raw -LiteralPath (Join-Path -Path $script:Root -ChildPath (
                 'deploy/dsc/ansible/roles/xmip_machine/tasks/hyperv-machine.yml'))
 
         $tasks | Should -Match "xmip_boot_key: .+/HyperVBootKey\.ps1"
         $tasks | Should -Match 'Send-HyperVBootKey -Name \$Name'
-        Get-Content -Raw -LiteralPath (Join-Path $script:Root (
+        Get-Content -Raw -LiteralPath (Join-Path -Path $script:Root -ChildPath (
                 'deploy/dsc/msdsc/hyperv/HyperVResource.ps1')) |
             Should -Match 'machine/HyperVBootKey\.ps1'
         [string[]] $pressing = @(
-            Get-ChildItem -LiteralPath (Join-Path $script:Root 'deploy/dsc') -Recurse -File |
+            Get-ChildItem -LiteralPath (
+                Join-Path -Path $script:Root -ChildPath 'deploy/dsc') -Recurse -File |
                 Where-Object { $_.Extension -in '.ps1', '.yml', '.yaml' } |
                 Select-String -Pattern 'Msvm_Keyboard' -List |
                 ForEach-Object { [System.IO.Path]::GetFileName($_.Path) }
@@ -618,8 +623,8 @@ Describe 'Ansible' {
     }
 
     It 'writes no network, pool, domain or kickstart in any task: the machine folder does' {
-        [string[]] $found = @(Get-ChildItem -LiteralPath (
-                Join-Path $script:Root 'deploy/dsc/ansible') -Recurse -File -Filter '*.yml' |
+        [string] $ansible = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/ansible'
+        [string[]] $found = @(Get-ChildItem -LiteralPath $ansible -Recurse -File -Filter '*.yml' |
             Select-String -Pattern '<domain|<network|<pool|%post|%packages' |
             ForEach-Object { "$($_.Path):$($_.LineNumber)" })
         $found | Should -BeNullOrEmpty
@@ -635,7 +640,7 @@ Describe 'The private state' {
 
     It 'makes a host key per AlmaLinux machine and known_hosts of exactly those' {
         $made = New-Environment -Linux
-        [string] $folder = Join-Path $made.Folder 'state'
+        [string] $folder = Join-Path -Path $made.Folder -ChildPath 'state'
         [hashtable[]] $twice = @(foreach ($round in 1, 2) {
                 Initialize-State -Environment $made -Folder $folder
             })
@@ -663,11 +668,11 @@ Describe 'The private state' {
 
     It 'makes the Windows machines'' Administrator secret once, encrypted for this account' -Skip:(
         -not $IsWindows) {
-        $made = New-XmipTestEnvironment -Folder (Join-Path $TestDrive 'secret')
-        [string] $folder = Join-Path $made.Folder 'state'
-        Initialize-State -Environment $made -Folder $folder | Out-Null
+        $made = New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'secret')
+        [string] $folder = Join-Path -Path $made.Folder -ChildPath 'state'
+        $null = Initialize-State -Environment $made -Folder $folder
         [byte[]] $first = [IO.File]::ReadAllBytes($made.Facts.Secret)
-        Initialize-State -Environment $made -Folder $folder | Out-Null
+        $null = Initialize-State -Environment $made -Folder $folder
         [IO.File]::ReadAllBytes($made.Facts.Secret) | Should -Be $first -Because 'it is made once'
         [pscredential] $secret = Import-Clixml -LiteralPath $made.Facts.Secret
         $secret.UserName | Should -Be 'Administrator'
@@ -677,7 +682,7 @@ Describe 'The private state' {
             $password | Should -Match $kind
         }
         # What every template reads it by: encrypted, so refused nowhere on Windows.
-        . (Join-Path $script:Root 'deploy/dsc/machine/MachineSecret.ps1')
+        . (Join-Path -Path $script:Root -ChildPath 'deploy/dsc/machine/MachineSecret.ps1')
         (Read-MachineSecret -Path $made.Facts.Secret).UserName | Should -Be 'Administrator'
     }
 
@@ -687,7 +692,7 @@ Describe 'The private state' {
             Get-XmipDeployStateFolder -Name $Cluster -Run 'run'
         } $script:Cluster
         if ($IsWindows) {
-            $folder | Should -Be (Join-Path 'run' 'state')
+            $folder | Should -Be (Join-Path -Path 'run' -ChildPath 'state')
         }
         else {
             $folder | Should -BeLike "*/xmip/deploy/$script:Cluster"
@@ -697,13 +702,13 @@ Describe 'The private state' {
 
     It 'refuses the other technology over an environment one made, and a test records none' {
         $made = New-Environment -Linux
-        [string] $folder = Join-Path $made.Folder 'state'
+        [string] $folder = Join-Path -Path $made.Folder -ChildPath 'state'
         # Tested only, by ansible: nothing recorded, so msdsc may still make it.
-        Initialize-State -Environment $made -Folder $folder -Technology 'ansible' |
-            Out-Null
-        Test-Path -LiteralPath (Join-Path $folder 'technology') | Should -BeFalse
-        Initialize-State -Environment $made -Folder $folder -Record | Out-Null
-        Get-Content -LiteralPath (Join-Path $folder 'technology') | Should -Be 'msdsc'
+        $null = Initialize-State -Environment $made -Folder $folder -Technology 'ansible'
+        Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath 'technology') | Should -BeFalse
+        $null = Initialize-State -Environment $made -Folder $folder -Record
+        Get-Content -LiteralPath (Join-Path -Path $folder -ChildPath 'technology') |
+            Should -Be 'msdsc'
         { Initialize-State -Environment $made -Folder $folder -Technology 'ansible' } |
             Should -Throw 'REFUSED: * was made by msdsc, not ansible*never a mix*'
         Initialize-State -Environment $made -Folder $folder -Record |
@@ -712,7 +717,7 @@ Describe 'The private state' {
 
     It 'refuses a second run before it writes the state: known_hosts keeps its bytes' {
         $made = New-Environment -Linux
-        [string] $folder = Join-Path $made.Folder 'state'
+        [string] $folder = Join-Path -Path $made.Folder -ChildPath 'state'
         [string] $known = (Initialize-State -Environment $made -Folder (
                 $folder)).KnownHosts
         [byte[]] $before = [IO.File]::ReadAllBytes($known)

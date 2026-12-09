@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     ADR-0016, amendment 2026-11-27: a module builds only inside the estate
@@ -15,7 +14,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     $script:Plan = @(
         InModuleScope Xmip -Parameters @{ Root = $script:Root } {
@@ -30,21 +29,24 @@ Describe 'A module''s workflow is its template''s' {
         [string[]] $differing = @(
             $script:Plan |
                 Where-Object {
-                    [byte[]] $held = [IO.File]::ReadAllBytes((Join-Path $script:Root $_.Path))
-                    [byte[]] $made = [IO.File]::ReadAllBytes((Join-Path $script:Root $_.Template))
+                    [byte[]] $held =
+                        [IO.File]::ReadAllBytes((Join-Path -Path $script:Root -ChildPath $_.Path))
+                    [byte[]] $made = [IO.File]::ReadAllBytes((
+                        Join-Path -Path $script:Root -ChildPath $_.Template))
                     -not [System.Linq.Enumerable]::SequenceEqual($held, $made)
                 } |
                 ForEach-Object { $_.Path }
         )
 
-        Write-Host "  $($script:Plan.Count) module workflows, each its template's."
+        Write-Host -Object "  $($script:Plan.Count) module workflows, each its template's."
         $script:Plan.Count | Should -BeGreaterThan 200
         $differing | Should -BeNullOrEmpty -Because (
             'Sync-XmipEstate -Workflow writes each from its template; run it')
     }
 
     It 'verifies the crate of a workflow of its own through the template''s shared workflow' {
-        [string] $template = Join-Path $script:Root 'template/rust/.github/workflows/verify.yml'
+        [string] $template =
+            Join-Path -Path $script:Root -ChildPath 'template/rust/.github/workflows/verify.yml'
         [string] $shared = @(Get-Content -LiteralPath $template | Where-Object {
                 $_ -match '^\s*uses:'
             })[0].Trim()
@@ -61,7 +63,7 @@ Describe 'A module''s workflow is its template''s' {
         $own.Count | Should -Be 2
         foreach ($path in $own) {
             $script:Plan.Path | Should -Not -Contain $path
-            Get-Content -LiteralPath (Join-Path $script:Root $path) -Raw |
+            Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $path) -Raw |
                 Should -Match ([regex]::Escape($shared)) -Because $path
         }
     }
@@ -69,12 +71,15 @@ Describe 'A module''s workflow is its template''s' {
     It 'calls the shared workflows of the .github repository architecture.toml''s owner keeps' {
         # ADR-0016, amendment 2026-12-04: a workflow's uses: cannot read the
         # manifest, so each template's names the owner and this holds it.
-        [string] $manifest = Join-Path $script:Root 'architecture.toml'
+        [string] $manifest = Join-Path -Path $script:Root -ChildPath 'architecture.toml'
         [string] $owner = [string] (Get-XmipManifest -Path $manifest).owner
         [string] $shared = '(?m)^\s*uses:\s*' + [regex]::Escape($owner) + '/\.github/'
         [string[]] $template = @(
-            Get-ChildItem -LiteralPath (Join-Path $script:Root 'template') -Directory |
-                ForEach-Object { Join-Path $_.FullName '.github/workflows/verify.yml' } |
+            Get-ChildItem -LiteralPath (
+                Join-Path -Path $script:Root -ChildPath 'template') -Directory |
+                ForEach-Object {
+                    Join-Path -Path $_.FullName -ChildPath '.github/workflows/verify.yml'
+                } |
                 Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }
         )
 
@@ -105,20 +110,21 @@ Describe 'A module''s workflow is its template''s' {
         $bare.Count | Should -BeGreaterThan 0 -Because 'the examples are mounted'
         foreach ($path in $bare) {
             $script:Plan.Path | Should -Not -Contain $path
-            Join-Path $script:Root $path | Should -Not -Exist -Because (
+            Join-Path -Path $script:Root -ChildPath $path | Should -Not -Exist -Because (
                 "$path would run a template made for another language")
         }
     }
 
     It 'writes a workflow that differs from its template, and leaves an equal one' {
         # A template and two modules: a's changed by hand, b's its template's.
-        [string] $estate = Join-Path $TestDrive 'estate'
-        [string] $from = Join-Path $estate 'template/rust/.github/workflows/verify.yml'
-        [string] $a = Join-Path $estate 'module/a/.github/workflows/verify.yml'
-        [string] $b = Join-Path $estate 'module/b/.github/workflows/verify.yml'
+        [string] $estate = Join-Path -Path $TestDrive -ChildPath 'estate'
+        [string] $from =
+            Join-Path -Path $estate -ChildPath 'template/rust/.github/workflows/verify.yml'
+        [string] $a = Join-Path -Path $estate -ChildPath 'module/a/.github/workflows/verify.yml'
+        [string] $b = Join-Path -Path $estate -ChildPath 'module/b/.github/workflows/verify.yml'
 
         foreach ($path in $from, $a, $b) {
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+            $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path)
         }
 
         Set-Content -LiteralPath $from -Value 'name: Verify' -NoNewline

@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     README.md is the front door. It was stale for weeks — pointing at a deleted
@@ -11,11 +10,12 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:ModuleRoot = Join-Path $script:Root 'Xmip'
-    $script:Readme = Get-Content (Join-Path $script:Root 'README.md') -Raw
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    $script:ModuleRoot = Join-Path -Path $script:Root -ChildPath 'Xmip'
+    $script:Readme = Get-Content (Join-Path -Path $script:Root -ChildPath 'README.md') -Raw
     # The first run's one home: README.md links it (2026-10-20).
-    $script:Guide = Get-Content (Join-Path $script:Root 'doc/getting-started.md') -Raw
+    $script:Guide =
+        Get-Content (Join-Path -Path $script:Root -ChildPath 'doc/getting-started.md') -Raw
 
 }
 
@@ -32,7 +32,8 @@ Describe 'README names only commands that exist' {
         $mentioned.Count | Should -BeGreaterThan 5 -Because 'the README should show the commands'
 
         foreach ($name in $mentioned) {
-            $exported | Should -Contain $name -Because "README shows $name, so the module must export it"
+            $exported |
+                Should -Contain $name -Because "README shows $name, so the module must export it"
         }
     }
 
@@ -40,7 +41,8 @@ Describe 'README names only commands that exist' {
         # The failure this catches by name: -Apply, -CreateRepositories,
         # -ConfigureRepositories and -SynchronizeSubmodules survived in the
         # README for weeks after they were removed from the code.
-        [regex] $pattern = [regex]::new('\b((?:Install|Sync|Get|Test|Expand)-Xmip\w*)((?:\s+-\w+)+)')
+        [regex] $pattern =
+            [regex]::new('\b((?:Install|Sync|Get|Test|Expand)-Xmip\w*)((?:\s+-\w+)+)')
 
         foreach ($match in $pattern.Matches($script:Readme)) {
             [string] $command = $match.Groups[1].Value
@@ -108,7 +110,7 @@ Describe 'README links resolve' {
         $links.Count | Should -BeGreaterThan 5
 
         foreach ($link in $links) {
-            [string] $path = Join-Path $script:Root $link
+            [string] $path = Join-Path -Path $script:Root -ChildPath $link
             Test-Path -LiteralPath $path |
                 Should -BeTrue -Because "README links to $link"
         }
@@ -139,7 +141,7 @@ Describe 'Every estate path a document names exists' {
 
         [string[]] $missing = @(
             foreach ($document in $documents) {
-                [string] $file = Join-Path $script:Root $document
+                [string] $file = Join-Path -Path $script:Root -ChildPath $document
                 # Listed by git and deleted in the working tree: nothing to read.
                 if (-not (Test-Path -LiteralPath $file)) { continue }
                 [string] $text = Get-Content -LiteralPath $file -Raw
@@ -149,7 +151,8 @@ Describe 'Every estate path a document names exists' {
                     if ($named -match '[<>*{}$]') { continue }
                     [string] $line = '(\.rs|\.md|\.xmip|\.toml|\.ps1|\.cs):\d+$'
                     [string] $path = $named -replace $line, '$1'
-                    if (-not (Test-Path -LiteralPath (Join-Path $script:Root $path))) {
+                    if (-not (
+                        Test-Path -LiteralPath (Join-Path -Path $script:Root -ChildPath $path))) {
                         "$document names $named"
                     }
                 }
@@ -165,7 +168,7 @@ Describe 'README lists every document that exists' {
         # every link resolves catches a deleted file; it says nothing about a
         # file nobody linked. doc/architecture/ reached 31 documents against
         # ADR-0020's six that way, and the README looked correct throughout.
-        [string] $directory = Join-Path $script:Root 'doc/architecture'
+        [string] $directory = Join-Path -Path $script:Root -ChildPath 'doc/architecture'
         [string[]] $present = @(
             Get-ChildItem -Path $directory -Filter '*.md' -File |
                 ForEach-Object { $_.Name } |
@@ -201,9 +204,9 @@ Describe 'Every argument is named' {
         # bound by position tells that reader nothing. The style document says
         # the same of code (powershell-style.md, section 3).
         [string[]] $files = @(
-            (Join-Path $script:Root 'README.md')
-            (Join-Path $script:Root 'test/core/system-test/README.md')
-            (Get-ChildItem -Path (Join-Path $script:Root 'Xmip') -Filter '*.ps1' |
+            (Join-Path -Path $script:Root -ChildPath 'README.md')
+            (Join-Path -Path $script:Root -ChildPath 'test/core/system-test/README.md')
+            (Get-ChildItem -Path (Join-Path -Path $script:Root -ChildPath 'Xmip') -Filter '*.ps1' |
                 ForEach-Object { $_.FullName })
         )
         [string[]] $positional = @(
@@ -265,7 +268,8 @@ Describe 'The setup procedure is present' {
 
     It 'states the PowerShell floor that prerequisite.toml declares' {
         $prerequisite = InModuleScope Xmip {
-            Read-XmipToml -Path (Join-Path (Get-XmipRepositoryRoot) 'prerequisite.toml')
+            Read-XmipToml -Path (
+                Join-Path -Path (Get-XmipRepositoryRoot) -ChildPath 'prerequisite.toml')
         }
         [string] $floor = [string] $prerequisite.prerequisite.powershell.minimum
 
@@ -308,7 +312,7 @@ Describe 'A document cites what is built in the manifest''s words' {
 
         [PSCustomObject[]] $script:Cited = @(
             foreach ($document in $documents) {
-                [string] $file = Join-Path $script:Root $document
+                [string] $file = Join-Path -Path $script:Root -ChildPath $document
 
                 if (-not (Test-Path -LiteralPath $file)) {
                     continue
@@ -347,8 +351,9 @@ Describe 'A document cites what is built in the manifest''s words' {
 
         [string[]] $wrong = @(
             foreach ($one in $script:Cited) {
-                [string] $folder = Split-Path -Parent (Join-Path $script:Root $one.Document)
-                [string] $target = Join-Path $folder $one.Link
+                [string] $folder =
+                    Split-Path -Parent (Join-Path -Path $script:Root -ChildPath $one.Document)
+                [string] $target = Join-Path -Path $folder -ChildPath $one.Link
 
                 if (-not (Test-Path -LiteralPath $target)) {
                     "$($one.Document): $($one.Link) does not resolve"

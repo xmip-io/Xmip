@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -75,7 +72,8 @@ function Update-XmipWorkspace {
     Write-XmipManifestText -Path $root -Text $own
 
     [int] $git = @($plan.Edge | Where-Object { $_.Git }).Count
-    Write-Host ("  WORKSPACE: $($plan.Member.Count) members, $($plan.Dependency.Count) estate " +
+    Write-Host -Object (
+        "  WORKSPACE: $($plan.Member.Count) members, $($plan.Dependency.Count) estate " +
         "keys, $git dependencies by git URL and $($plan.Edge.Count - $git) others rewritten " +
         "in $($changed.Count) manifests, $($section.Removed) [patch] tables removed")
 }

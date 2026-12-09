@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Deploy-XmipEnvironment {
     <#
         .SYNOPSIS
@@ -124,7 +120,6 @@ function Deploy-XmipEnvironment {
         [string[]] $Operator
     )
 
-    $ErrorActionPreference = 'Stop'
     [string] $kind = Get-XmipDeployHypervisor -Hypervisor $Hypervisor -Technology $Technology
     [string] $file = (Resolve-Path -LiteralPath $Path).Path
     if ($Technology -eq 'ansible' -and $IsWindows) {
@@ -139,7 +134,7 @@ function Deploy-XmipEnvironment {
     [string] $estate = Split-Path -Path $PSScriptRoot -Parent
     $content = Read-XmipToml -Path $file
     [string] $log = Get-XmipDeployRunFolder -Cluster $Cluster
-    New-Item -Path $log -ItemType Directory -Force -WhatIf:$false | Out-Null
+    $null = New-Item -Path $log -ItemType Directory -Force -WhatIf:$false
     [string] $act = "Make its virtual machines and nodes with $Technology"
     [bool] $apply = $PSCmdlet.ShouldProcess("Xmip-$Cluster", $act)
     # -WhatIf means test and change nothing; the log, state and YAML are still written.
@@ -270,7 +265,8 @@ function Get-XmipDeployWslRefusal {
     )
 
     [string] $wsl = ConvertTo-XmipWslPath -Path $Path
-    [string] $module = ConvertTo-XmipWslPath -Path (Join-Path $PSScriptRoot 'Xmip.psd1')
+    [string] $module =
+        ConvertTo-XmipWslPath -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1')
     [string] $reached = if ($Bound.Keys -contains 'WindowsHost') { $Bound['WindowsHost'] }
     else { Get-XmipDeployWslHost }
     if (-not $reached) {

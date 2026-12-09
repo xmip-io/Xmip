@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Running a group of suites, and a third party's declared suite.
@@ -111,7 +108,7 @@ function Resolve-XmipTestSuite {
     [string] $refused = Get-XmipTestSuiteRefusal -Name $Name -Known $known
 
     if ($refused -ne '') {
-        Write-Error $refused
+        Write-Error -Message $refused
         return
     }
 
@@ -167,7 +164,7 @@ function Start-XmipPesterSuite {
     [string] $refused = Get-XmipSuiteSwitchRefusal -Kind pester -Bound $Bound -Chosen $Suite
 
     if ($refused -ne '') {
-        Write-Error $refused
+        Write-Error -Message $refused
         return
     }
 
@@ -220,7 +217,7 @@ function Start-XmipTestSuiteGroup {
     )
 
     [string[]] $names = @($Suite | ForEach-Object { $_.Name })
-    Write-Host "Running $($names.Count) suites in order: $($names -join ', ')."
+    Write-Host -Object "Running $($names.Count) suites in order: $($names -join ', ')."
 
     [System.Collections.Generic.List[string]] $refused = @()
 
@@ -249,19 +246,19 @@ function Start-XmipTestSuiteGroup {
         }
         catch {
             $refused.Add($one.Name)
-            Write-Host "FAILED $($one.Name) did not start: $($_.Exception.Message)"
+            Write-Host -Object "FAILED $($one.Name) did not start: $($_.Exception.Message)"
         }
     }
 
     [string] $ran = $names -join ', '
 
     if ($refused.Count -eq 0) {
-        Write-Host "OK $($names.Count) suites started: $ran."
+        Write-Host -Object "OK $($names.Count) suites started: $ran."
         return
     }
 
     [string] $missing = $refused -join ', '
-    Write-Host "FAILED $($refused.Count) of $($names.Count) did not start: $missing."
+    Write-Host -Object "FAILED $($refused.Count) of $($names.Count) did not start: $missing."
 }
 
 
@@ -303,7 +300,7 @@ function Start-XmipProviderSuite {
     $command = Get-Command -Name $Suite.Command -ErrorAction SilentlyContinue
 
     if ($null -eq $command) {
-        Write-Error ("REFUSED. $($Suite.Name) starts with $($Suite.Command), which this " +
+        Write-Error -Message ("REFUSED. $($Suite.Name) starts with $($Suite.Command), which this " +
             "session does not have. $($Suite.Source) declares it; import the module " +
             'that provides it, or correct the declaration.')
         return

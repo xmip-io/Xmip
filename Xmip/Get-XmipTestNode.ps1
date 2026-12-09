@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipTestNode {
     <#
         .SYNOPSIS
@@ -52,7 +48,6 @@ function Get-XmipTestNode {
         [string] $Name = '*'
     )
 
-    $ErrorActionPreference = 'Stop'
     $layout = Get-XmipSystemTestLayout
 
     [System.Diagnostics.Process[]] $processes = @(

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The event source the operating system's log is written under when audit
@@ -44,20 +41,20 @@ function Install-XmipEventSource {
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $ManifestPath,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Role,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Install,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Management.Automation.PSCmdlet] $Caller
     )
 
@@ -96,21 +93,21 @@ function Install-XmipEventSource {
             [Security.Principal.WindowsBuiltInRole]::Administrator)
 
         if ($registered) {
-            Write-Host "PRESENT: $label  ($sourceLog)"
+            Write-Host -Object "PRESENT: $label  ($sourceLog)"
             New-XmipPrerequisiteResult -Name $label -Status 'present' -Detail $sourceLog
         }
         elseif (-not $elevated) {
-            Write-Warning "NEEDS ELEVATION: $label"
-            Write-Host "    $line"
+            Write-Warning -Message "NEEDS ELEVATION: $label"
+            Write-Host -Object "    $line"
             New-XmipPrerequisiteResult -Name $label -Status 'needs-elevation' -Detail $line
         }
         elseif (-not $Install) {
-            Write-Warning "MISSING: $label"
-            Write-Host "    $line"
+            Write-Warning -Message "MISSING: $label"
+            Write-Host -Object "    $line"
             New-XmipPrerequisiteResult -Name $label -Status 'missing' -Detail $line
         }
         elseif ($Caller.ShouldProcess($label, $line)) {
-            Write-Host "INSTALL: $label"
+            Write-Host -Object "INSTALL: $label"
             [System.Diagnostics.EventLog]::CreateEventSource($sourceName, $sourceLog)
             New-XmipPrerequisiteResult -Name $label -Status 'installed' -Detail $line
         }

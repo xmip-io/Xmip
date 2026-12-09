@@ -29,7 +29,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Open-EnvironmentDomainSession {
     <#
@@ -40,7 +40,7 @@ function Open-EnvironmentDomainSession {
     [CmdletBinding()]
     [OutputType([System.Management.Automation.Runspaces.PSSession])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -62,7 +62,7 @@ function Get-EnvironmentDomain {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -110,9 +110,9 @@ function Set-EnvironmentDomain {
     restart it; nothing where the machine does not answer, or is already
     as asked.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -141,8 +141,7 @@ function Set-EnvironmentDomain {
             # A controller already promoted, its zone not loaded yet, is left
             # to finish starting: only a change is followed by a restart.
             if ($Controller -and $system.DomainRole -lt 4) {
-                Install-WindowsFeature -Name AD-Domain-Services, DNS -IncludeManagementTools |
-                    Out-Null
+                $null = Install-WindowsFeature -Name AD-Domain-Services, DNS -IncludeManagementTools
                 [hashtable] $forest = @{
                     DomainName = $Domain
                     InstallDns = $true
@@ -150,7 +149,7 @@ function Set-EnvironmentDomain {
                     NoRebootOnCompletion = $true
                     Force = $true
                 }
-                Install-ADDSForest @forest | Out-Null
+                $null = Install-ADDSForest @forest
             }
             elseif (-not $Controller -and -not ($system.PartOfDomain -and $system.Domain -eq $Domain)) {
                 [pscredential] $joining = [pscredential]::new(
@@ -162,7 +161,7 @@ function Set-EnvironmentDomain {
             }
             # Restarted a moment after the session returns, which a restart
             # inside it would break.
-            & shutdown.exe /r /t 5 /d p:4:1 /c 'Xmip: the environment''s domain' | Out-Null
+            $null = & shutdown.exe /r /t 5 /d p:4:1 /c 'Xmip: the environment''s domain'
         }
     }
     finally {

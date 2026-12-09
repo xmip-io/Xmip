@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -171,7 +168,7 @@ function Get-XmipCargoFailure {
             '^error: test failed, to rerun pass `-p (\S+)(.*)`$' {
                 [string] $package = $Matches[1]
                 [string] $target = $Matches[2].Trim()
-                [void] $named.Add($package)
+                $null = $named.Add($package)
                 [string[]] $tests = @($target)
 
                 if ($failing.Count -gt 0) {

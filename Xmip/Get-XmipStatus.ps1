@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What git status says, across every repository of the estate at once.
@@ -61,8 +58,6 @@ function Get-XmipStatus {
         [string] $RepositoryRoot = (Get-XmipRepositoryRoot)
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     # The platform repository first. It is a repository like the others, and it
     # holds the PowerShell module, the decision records and the assembly — the
@@ -86,7 +81,7 @@ function Get-XmipStatus {
             else { Join-Path -Path $RepositoryRoot -ChildPath $module }
 
         if (-not (Test-Path -LiteralPath $path)) {
-            Write-Warning "$module is declared and not present. Run Sync-XmipEstate."
+            Write-Warning -Message "$module is declared and not present. Run Sync-XmipEstate."
             continue
         }
 
@@ -94,7 +89,7 @@ function Get-XmipStatus {
 
         if (-not $isNew -and
             -not (Test-Path -LiteralPath (Join-Path -Path $path -ChildPath '.git'))) {
-            Write-Warning "$module is not a git repository."
+            Write-Warning -Message "$module is not a git repository."
             continue
         }
 
@@ -170,17 +165,17 @@ function Get-XmipModuleStatus {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $At,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Module,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $New,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [bool] $IsNew
     )
 
@@ -258,7 +253,7 @@ function Get-XmipRepositoryStatus {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $At,
 
         [Parameter()]
@@ -346,7 +341,7 @@ function ConvertFrom-XmipStatusLine {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Line
     )

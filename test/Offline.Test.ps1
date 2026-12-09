@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 using namespace System.Collections.Generic
 
@@ -20,9 +19,10 @@ using namespace System.Collections.Generic
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    [string] $manifest = Join-Path $script:Root 'module/core/capability/unit/Cargo.toml'
+    [string] $manifest =
+        Join-Path -Path $script:Root -ChildPath 'module/core/capability/unit/Cargo.toml'
     [string[]] $arguments = @(
         'metadata', '--offline', '--format-version', '1', '--manifest-path', $manifest
     )
@@ -86,8 +86,10 @@ Describe 'The standard units reach no network' {
         [string[]] $found = @(
             foreach ($package in $script:Packages) {
                 [string] $folder = Split-Path -Parent $package.manifest_path
-                [string] $sources = Join-Path $folder 'src'
-                if (-not (Test-Path -LiteralPath $sources)) { $sources = Join-Path $folder '.src' }
+                [string] $sources = Join-Path -Path $folder -ChildPath 'src'
+                if (-not (Test-Path -LiteralPath $sources)) {
+                    $sources = Join-Path -Path $folder -ChildPath '.src'
+                }
                 if (-not (Test-Path -LiteralPath $sources)) { continue }
                 Get-ChildItem -LiteralPath $sources -Recurse -Filter *.rs |
                     Select-String -Pattern $script:Reaching |

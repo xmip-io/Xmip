@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Every dependency between the estate's repositories points down its
@@ -46,7 +45,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     [PSCustomObject[]] $script:Repository = @(Get-XmipEstateRepository -Root $script:Root)
     [hashtable] $script:Named = @{}
@@ -88,7 +87,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Name
         )
 
@@ -148,10 +147,10 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $From,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $To
         )
 
@@ -204,10 +203,10 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([bool])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [PSCustomObject] $Contract,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [PSCustomObject] $Shape
         )
 

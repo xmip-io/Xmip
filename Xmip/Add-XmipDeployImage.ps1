@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Add-XmipDeployImage {
     <#
         .SYNOPSIS
@@ -85,7 +81,8 @@ function Add-XmipDeployImage {
     [string[]] $families = @($Machines | Where-Object {
             $_.kind -ne 'machine' -or $_.name -in $applied } | ForEach-Object { $_.family } |
         Sort-Object -Unique)
-    $prerequisite = Read-XmipToml -Path (Join-Path $Estate $script:XmipPrerequisiteName)
+    $prerequisite =
+        Read-XmipToml -Path (Join-Path -Path $Estate -ChildPath $script:XmipPrerequisiteName)
     $listed = Get-TomlValue -Node $prerequisite -Name 'prerequisite'
     foreach ($family in $families) {
         foreach ($tool in @(@('pwsh', 'powershell'), @('dsc', 'dsc'))) {

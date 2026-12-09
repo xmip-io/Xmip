@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     A timing test runs alone, in its module's timing program
@@ -57,7 +56,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The condition of an assertion: its text up to its message.
     [string] $script:Bound = '\s<=?\s'
@@ -393,7 +392,7 @@ BeforeAll {
                     $held | Where-Object { $let.Value -match "\b$_\b" }
                 ).Count -gt 0
                 if ($known -lt $let.Name.Count -and ($let.Value -match $source -or $references)) {
-                    $let.Name | ForEach-Object { [void] $held.Add($_) }
+                    $let.Name | ForEach-Object { $null = $held.Add($_) }
                 }
             }
         } while ($held.Count -gt $before)
@@ -485,7 +484,8 @@ BeforeAll {
     # the file that declares it.
     [hashtable] $script:Estate = @{}
     [hashtable] $said = @{}
-    [string[]] $files = @($script:Paths | ForEach-Object { Join-Path $script:Root $_ })
+    [string[]] $files =
+        @($script:Paths | ForEach-Object { Join-Path -Path $script:Root -ChildPath $_ })
     [object[]] $hits = @(Select-String -LiteralPath $files -Pattern $script:Declared -CaseSensitive)
     foreach ($hit in $hits) {
         [System.Text.RegularExpressions.Match] $match = [regex]::Match($hit.Line, $script:Declared)
@@ -511,7 +511,8 @@ Describe 'A timing test runs alone, in its module''s measured program' {
                     continue
                 }
 
-                [string[]] $line = @(Get-Content -LiteralPath (Join-Path $script:Root $path))
+                [string[]] $line =
+                    @(Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $path))
                 Find-TimingAssertion -Path $path -Line $line
             }
         )
@@ -528,7 +529,8 @@ Describe 'A timing test runs alone, in its module''s measured program' {
                     continue
                 }
 
-                [string[]] $line = @(Get-Content -LiteralPath (Join-Path $script:Root $path))
+                [string[]] $line =
+                    @(Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $path))
                 Find-UnheldAssertion -Path $path -Line $line
             }
         )
@@ -545,7 +547,8 @@ Describe 'A timing test runs alone, in its module''s measured program' {
                     continue
                 }
 
-                [string[]] $line = @(Get-Content -LiteralPath (Join-Path $script:Root $path))
+                [string[]] $line =
+                    @(Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $path))
                 Find-ReleaseOnly -Path $path -Line $line
             }
         )
@@ -689,7 +692,7 @@ Describe 'A timing test runs alone, in its module''s measured program' {
         $manifests.Count | Should -BeGreaterThan 0
         foreach ($manifest in $manifests) {
             [string] $declared = InModuleScope Xmip -Parameters @{
-                Path = (Join-Path $script:Root $manifest)
+                Path = (Join-Path -Path $script:Root -ChildPath $manifest)
             } {
                 Get-XmipMeasuredDeclaration -ManifestPath $Path
             }

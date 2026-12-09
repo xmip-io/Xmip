@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Which of Start-XmipTest's switches each of Xmip's own suites takes, and

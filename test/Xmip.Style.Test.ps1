@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     doc/governance/powershell-style.md states the rules. This file is what
@@ -24,13 +23,13 @@
 # reads as 'at or under  characters' in the output.
 [int] $script:MaximumLineLength = 100
 [int] $script:MaximumFunctionLines = 35
-. (Join-Path $PSScriptRoot 'Initialize-XmipStyleLimit.ps1')
+. (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipStyleLimit.ps1')
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
     [int] $script:MaximumLineLength = 100
     [int] $script:MaximumFunctionLines = 35
-. (Join-Path $PSScriptRoot 'Initialize-XmipStyleLimit.ps1')
+. (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipStyleLimit.ps1')
 
     # Named once: both the file walk and the nesting calculation ask the same
     # question of the AST, and a predicate defined twice drifts.
@@ -52,7 +51,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $false)]
+            [Parameter()]
             [string] $At = $script:Root
         )
 
@@ -74,12 +73,12 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([System.IO.FileInfo])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $At
         )
 
-        [string] $module = Join-Path $At 'Xmip'
-        [string] $tests = Join-Path $At 'test'
+        [string] $module = Join-Path -Path $At -ChildPath 'Xmip'
+        [string] $tests = Join-Path -Path $At -ChildPath 'test'
 
         return @(
             Get-ChildItem -Path $module -File -Include '*.ps1', '*.psm1' -Recurse
@@ -95,7 +94,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.IO.FileInfo] $File
         )
 
@@ -124,23 +123,23 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Rule,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.IO.FileInfo] $File,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [int] $Line,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [int] $Value,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyString()]
             [string] $Detail,
 
-            [Parameter(Mandatory = $false)]
+            [Parameter()]
             [int] $Branches = 0
         )
 
@@ -162,10 +161,10 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.IO.FileInfo] $File,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.Management.Automation.Language.ParseError[]] $Errors
         )
 
@@ -188,10 +187,10 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([System.Management.Automation.Language.ScriptBlockAst])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.IO.FileInfo] $File,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [ref] $Errors
         )
 
@@ -216,7 +215,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.IO.FileInfo] $File
         )
 
@@ -256,7 +255,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([System.Management.Automation.Language.FunctionDefinitionAst])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.Management.Automation.Language.Ast] $Node
         )
 
@@ -290,7 +289,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([int])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.Management.Automation.Language.FunctionDefinitionAst] $Function
         )
 
@@ -326,7 +325,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([int])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.Management.Automation.Language.Ast] $Node
         )
 
@@ -361,7 +360,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([int])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.Management.Automation.Language.Ast] $Ast
         )
 
@@ -381,7 +380,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([int])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.Management.Automation.Language.FunctionDefinitionAst] $Function
         )
 
@@ -430,8 +429,7 @@ Describe 'PowerShell style, section 1: layout' {
         #>
         $script:LineRatchet = @{
             'Decision.Test.ps1'           = 1
-            'Documentation.Test.ps1'      = 4
-            'Sync-XmipEstate.Test.ps1'    = 4
+            'Documentation.Test.ps1'      = 2
         }
     }
 
@@ -482,7 +480,7 @@ Describe 'PowerShell style, section 1: a file has one subject' {
             file is not production, as a Rust file's tests are not.
         #>
 
-        [string] $module = Join-Path $script:Root 'Xmip'
+        [string] $module = Join-Path -Path $script:Root -ChildPath 'Xmip'
         $script:ProductionFiles = @(
             Get-ChildItem -Path $module -File -Include '*.ps1', '*.psm1' -Recurse
         )
@@ -715,7 +713,7 @@ Describe 'PowerShell style, section 2: functions' {
         )
 
         foreach ($finding in $long) {
-            Write-Host ('  {0,-30} {1,4} lines {2,4} branches' -f
+            Write-Host -Object ('  {0,-30} {1,4} lines {2,4} branches' -f
                 $finding.Detail, $finding.Value, $finding.Branches)
         }
 
@@ -796,7 +794,8 @@ Describe 'PowerShell style, section 5: a temporary folder is the platform''s' {
 
 Describe 'The style document describes what is enforced' {
     It 'names this file as the thing that enforces it' {
-        [string] $path = Join-Path $script:Root 'doc/governance/powershell-style.md'
+        [string] $path =
+            Join-Path -Path $script:Root -ChildPath 'doc/governance/powershell-style.md'
         [string] $style = Get-Content -LiteralPath $path -Raw
 
         # The failure that prompted this test: section 6 named a file that did
@@ -805,7 +804,8 @@ Describe 'The style document describes what is enforced' {
     }
 
     It 'states the same line length this file enforces' {
-        [string] $path = Join-Path $script:Root 'doc/governance/powershell-style.md'
+        [string] $path =
+            Join-Path -Path $script:Root -ChildPath 'doc/governance/powershell-style.md'
         [string] $style = Get-Content -LiteralPath $path -Raw
 
         $style | Should -Match ([string] $script:MaximumLineLength)
@@ -829,7 +829,7 @@ Describe 'The style document describes what is enforced' {
         [int] $gates = ([regex]::Matches($source, 'Should\s+-Be\s+0\s')).Count
 
         [string] $style = Get-Content -Raw -LiteralPath (
-            Join-Path $script:Root 'doc/governance/powershell-style.md'
+            Join-Path -Path $script:Root -ChildPath 'doc/governance/powershell-style.md'
         )
 
         # Rows of the enforcement table whose last column is a bare "yes".

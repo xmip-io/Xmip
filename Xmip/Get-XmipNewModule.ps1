@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -46,10 +43,10 @@ function Get-XmipNewModule {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $RepositoryRoot,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Submodule
     )
@@ -88,7 +85,7 @@ function Get-XmipNewModule {
         }
 
         if ($full -eq $folder.Path) {
-            Write-Output $folder.Path
+            Write-Output -InputObject $folder.Path
         }
     }
 }
@@ -109,10 +106,10 @@ function Find-XmipNewModuleCandidate {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $RepositoryRoot,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Submodule
     )
@@ -125,7 +122,7 @@ function Find-XmipNewModuleCandidate {
     [List[string[]]] $parent = [List[string[]]]::new()
 
     foreach ($entry in $Submodule) {
-        [void] $taken.Add($entry.Path)
+        $null = $taken.Add($entry.Path)
         $parent.Add(@($entry.Path, "$($entry.Repository)-"))
     }
 
@@ -197,10 +194,10 @@ function Get-XmipChildFolder {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 

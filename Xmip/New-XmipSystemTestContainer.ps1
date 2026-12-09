@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
 .SYNOPSIS
     One container of a run of the System Tests: its configuration's folder,
@@ -140,13 +136,15 @@ function New-XmipContainerFolder {
         [string] $Modules = ''
     )
 
-    [string] $config = Join-Path $State "$Name/config"
+    [string] $config = Join-Path -Path $State -ChildPath "$Name/config"
     [string] $own = Split-Path -Path $config -Parent
     Remove-Item -LiteralPath $own -Recurse -Force -ErrorAction Ignore
-    [string] $tls = Join-Path $config $Into
-    $null = New-Item -ItemType Directory -Path $tls, (Join-Path $config 'audit') -Force
+    [string] $tls = Join-Path -Path $config -ChildPath $Into
+    $null =
+        New-Item -ItemType Directory -Path $tls, (Join-Path -Path $config -ChildPath 'audit') -Force
     foreach ($leaf in 'node.pem', 'node.key', 'anchors.pem') {
-        Copy-Item -LiteralPath (Join-Path $Identity "$Name/$leaf") -Destination $tls
+        Copy-Item -LiteralPath (
+            Join-Path -Path $Identity -ChildPath "$Name/$leaf") -Destination $tls
     }
     if ($Modules -and (Test-Path -LiteralPath $Modules -PathType Container)) {
         Get-ChildItem -LiteralPath $Modules -File | Copy-Item -Destination $config

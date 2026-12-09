@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Stop-XmipOperationWeb {
     <#
         .SYNOPSIS
@@ -36,7 +32,6 @@ function Stop-XmipOperationWeb {
     )
 
     begin {
-        $ErrorActionPreference = 'Stop'
         [System.Collections.Generic.List[int]] $targets = @()
     }
 
@@ -69,7 +64,8 @@ function Stop-XmipOperationWeb {
             $found = $running | Where-Object { $_.Id -eq $number } | Select-Object -First 1
 
             if ($null -eq $found) {
-                Write-Error "No Xmip web monitor has pid $number. Get-XmipOperationWeb lists them."
+                Write-Error -Message (
+                    "No Xmip web monitor has pid $number. Get-XmipOperationWeb lists them.")
                 continue
             }
 
@@ -79,7 +75,7 @@ function Stop-XmipOperationWeb {
                     Id  = $number
                     Url = $found.Url
                 }
-                Write-Verbose "stopped web monitor $number"
+                Write-Verbose -Message "stopped web monitor $number"
             }
         }
     }

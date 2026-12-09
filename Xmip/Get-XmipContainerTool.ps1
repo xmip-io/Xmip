@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
 .SYNOPSIS
     The container tool this host runs the System Tests' containers with, the
@@ -136,7 +132,7 @@ function Test-XmipContainerThere {
         [string[]] $said = @(Invoke-XmipContainerTool -Tool $Tool -Argument $Argument)
     }
     catch {
-        Write-Verbose "$($Argument -join ' '): $($_.Exception.Message)"
+        Write-Verbose -Message "$($Argument -join ' '): $($_.Exception.Message)"
         return $false
     }
 
@@ -152,7 +148,7 @@ function Test-XmipContainerThere {
         $found = ConvertFrom-Json -InputObject $array -NoEnumerate
     }
     catch {
-        Write-Verbose "$($Argument -join ' '): $($_.Exception.Message)"
+        Write-Verbose -Message "$($Argument -join ' '): $($_.Exception.Message)"
         return $false
     }
     return @($found).Count -gt 0

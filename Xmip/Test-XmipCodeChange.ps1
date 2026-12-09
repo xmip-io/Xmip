@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 function Test-XmipCodeChange {
     <#
         .SYNOPSIS

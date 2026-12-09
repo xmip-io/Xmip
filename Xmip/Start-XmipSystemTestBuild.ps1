@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Building and spawning a System Tests roll detached, in a pwsh of its own.
@@ -64,7 +61,8 @@ function Start-XmipSystemTestBuild {
         Write-XmipToml -Path $record -Value $written -NoClobber
     }
     catch {
-        Write-Verbose "the build wrote $record before its start was recorded; its own stands"
+        Write-Verbose -Message (
+            "the build wrote $record before its start was recorded; its own stands")
     }
 
     return $process.Id
@@ -191,7 +189,7 @@ function Complete-XmipSystemTestBuild {
     Remove-Item -LiteralPath $Handed -Force
 
     try {
-        Invoke-XmipSystemTestBuild -Binary roll | Out-Null
+        $null = Invoke-XmipSystemTestBuild -Binary roll
         [string] $runsAs = [string] $start['RunsAs']
 
         # The xmip-service every node of the run not real is started as; on
@@ -216,7 +214,7 @@ function Complete-XmipSystemTestBuild {
 
         [int] $roll = Start-XmipSystemTestRollProcess -Start $start
         Remove-Item -LiteralPath $Record -Force -ErrorAction SilentlyContinue
-        Write-Verbose "built; cluster $($start.Cluster) rolls as pid $roll"
+        Write-Verbose -Message "built; cluster $($start.Cluster) rolls as pid $roll"
     }
     catch {
         [string] $fault = $_.Exception.Message
@@ -239,6 +237,6 @@ function Complete-XmipSystemTestBuild {
         $written.fault = $fault
         $written.finished = [datetime]::UtcNow.ToString('o')
         Write-XmipToml -Path $Record -Value $written
-        Write-Verbose "FAILED: $($_.Exception.Message)"
+        Write-Verbose -Message "FAILED: $($_.Exception.Message)"
     }
 }

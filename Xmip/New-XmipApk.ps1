@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The phone host's package (ADR-0014, amendment 2026-10-22): the APK a
@@ -20,14 +17,14 @@ function Assert-XmipPhonePackage {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Remote,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Package,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Address = ''
     )
 
@@ -110,19 +107,21 @@ function New-XmipApk {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Address = ''
     )
 
-    $cargo = Read-XmipToml -Path (Join-Path $Root 'Cargo.toml')
+    $cargo = Read-XmipToml -Path (Join-Path -Path $Root -ChildPath 'Cargo.toml')
     $crate = Get-TomlValue -Node $cargo -Name 'package'
     [string] $version = Get-TomlValue -Node $crate -Name 'version'
-    [string] $output = Join-Path (Get-XmipEstateLayout -Root $Root).Package $version
-    [string] $stage = Join-Path $output 'android'
-    [string] $project = Join-Path $Root 'module/core/operation/gui/src/Xmip.Operations'
+    [string] $output =
+        Join-Path -Path (Get-XmipEstateLayout -Root $Root).Package -ChildPath $version
+    [string] $stage = Join-Path -Path $output -ChildPath 'android'
+    [string] $project =
+        Join-Path -Path $Root -ChildPath 'module/core/operation/gui/src/Xmip.Operations'
 
     if (Test-Path -LiteralPath $stage) {
         Remove-Item -LiteralPath $stage -Recurse -Force
@@ -141,8 +140,8 @@ function New-XmipApk {
     )
 
     if ($Address) {
-        [string] $shipped = Join-Path $project 'Resources/Raw/gui.toml'
-        [string] $document = Join-Path $output 'android-gui.toml'
+        [string] $shipped = Join-Path -Path $project -ChildPath 'Resources/Raw/gui.toml'
+        [string] $document = Join-Path -Path $output -ChildPath 'android-gui.toml'
         $null = New-Item -ItemType Directory -Path $output -Force
         [string] $text = Get-Content -LiteralPath $shipped -Raw
         [string] $line = "Address = `"$Address`""
@@ -165,7 +164,7 @@ function New-XmipApk {
         throw "FAILED: dotnet publish of $project left $($signed.Count) signed APKs in $stage."
     }
 
-    [string] $apk = Join-Path $output "xmip-operations-$version-android.apk"
+    [string] $apk = Join-Path -Path $output -ChildPath "xmip-operations-$version-android.apk"
     Copy-Item -LiteralPath $signed[0].FullName -Destination $apk -Force
     Write-XmipStep -Message "OK: apk $apk"
 

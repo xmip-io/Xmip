@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The runtime library the estate's tooling reads its rules through, found
@@ -58,7 +55,7 @@ function Build-XmipRuntimeLibrary {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
         [Parameter()]

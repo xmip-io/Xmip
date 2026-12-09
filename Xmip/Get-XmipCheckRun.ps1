@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A run of the checks over a Reference Environment roll, as its record
@@ -151,12 +148,12 @@ function Get-XmipCheckResult {
         Select-Object -Last 1
 
     if ($null -eq $latest) {
-        Write-Verbose 'No run of the checks over a roll is recorded.'
+        Write-Verbose -Message 'No run of the checks over a roll is recorded.'
         return
     }
 
     if ($latest.State -eq 'running') {
-        Write-Host "The $($latest.Suite) run $($latest.Id) is $($latest.Tally)."
+        Write-Host -Object "The $($latest.Suite) run $($latest.Id) is $($latest.Tally)."
     }
 
     $record = Read-XmipToml -Path $latest.Record

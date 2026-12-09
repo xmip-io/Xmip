@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Reading architecture.toml, checking its version, and validating what it declares.
@@ -25,7 +22,7 @@ function Expand-XmipManifestFromTree {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Source
     )
 
@@ -92,10 +89,10 @@ function Assert-XmipManifestVersion {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Source,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -175,13 +172,13 @@ function Assert-XmipRepositoryEntry {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [Collections.Generic.HashSet[string]] $KnownNames,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [bool] $CrateMustMatchRepository
     )
 
@@ -246,7 +243,7 @@ function Test-XmipManifest {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest
     )
 

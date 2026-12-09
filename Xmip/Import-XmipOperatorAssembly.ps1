@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The operator module's assemblies, loaded with it, so a type this module
@@ -31,7 +28,7 @@ function Import-XmipOperatorAssembly {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Management.Automation.PSModuleInfo] $Module
     )
 

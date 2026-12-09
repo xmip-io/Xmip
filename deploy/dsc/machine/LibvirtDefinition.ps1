@@ -8,7 +8,7 @@
 # (deploy/dsc/ansible, through machine.ps1) ask it, and neither writes a
 # definition of its own. Every rule about a network, a pool or a domain is
 # libvirt's; this only writes what it is handed.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 foreach ($part in 'MachineAnswer.ps1', 'MachineGuest.ps1') {
@@ -50,7 +50,7 @@ function ConvertTo-LibvirtText {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Value
     )
@@ -67,7 +67,7 @@ function Get-LibvirtMacAddress {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Address,
 
         [Parameter()]
@@ -88,7 +88,7 @@ function Get-LibvirtVolumeName {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -103,7 +103,7 @@ function Test-LibvirtWindows {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -124,7 +124,7 @@ function Get-LibvirtNetworkDefinition {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -175,7 +175,7 @@ function Get-LibvirtPoolDefinition {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -204,7 +204,7 @@ function Get-LibvirtMachineDefinition {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -288,7 +288,7 @@ function Get-LibvirtMemoryLine {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -313,7 +313,7 @@ function Get-LibvirtGuestDevice {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -341,13 +341,13 @@ function New-LibvirtAnswerMedium {
     its static MAC by KVM's prefix, the guest agent in its packages and
     KVM's clock as chrony's source.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -375,7 +375,7 @@ function Get-LibvirtMachinePlan {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 

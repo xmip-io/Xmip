@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -103,14 +100,14 @@ function Get-XmipRemoteRuntimeBuild {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('Desktop', 'Android', 'iOS')]
         [string] $Platform,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyString()]
         [string] $Ndk = ''
     )
@@ -209,10 +206,10 @@ function Get-XmipRemoteRuntimeBundle {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Build
     )
@@ -245,14 +242,14 @@ function Get-XmipRemoteRuntimeCommand {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('Desktop', 'Android', 'iOS')]
         [string] $Platform,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyString()]
         [string] $Ndk = ''
     )
@@ -283,10 +280,10 @@ function Build-XmipRemoteRuntime {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('Desktop', 'Android', 'iOS')]
         [string] $Platform
     )
@@ -308,7 +305,7 @@ function Build-XmipRemoteRuntime {
 
     foreach ($build in $builds) {
         [string] $named = if ($build.Triple) { $build.Triple } else { $Platform }
-        Write-Host "== the runtime's remote build, $named" -ForegroundColor Cyan
+        Write-Host -Object "== the runtime's remote build, $named" -ForegroundColor Cyan
         Invoke-XmipRemoteRuntimeBuild -Root $Root -Build $build
 
         [pscustomobject] @{
@@ -320,11 +317,11 @@ function Build-XmipRemoteRuntime {
     }
 
     foreach ($bundle in @(Get-XmipRemoteRuntimeBundle -Root $Root -Build $builds)) {
-        Write-Host "== the runtime's remote build, $Platform, joined" -ForegroundColor Cyan
+        Write-Host -Object "== the runtime's remote build, $Platform, joined" -ForegroundColor Cyan
         Remove-Item -LiteralPath $bundle.Output -Recurse -Force -ErrorAction SilentlyContinue
         [string] $tool = $bundle.Command
         [string[]] $argument = $bundle.Argument
-        & $tool @argument 2>&1 | ForEach-Object { Write-Host "     $tool| $_" }
+        & $tool @argument 2>&1 | ForEach-Object { Write-Host -Object "     $tool| $_" }
 
         if ($LASTEXITCODE -ne 0) {
             throw "FAILED: $tool $($argument -join ' ') exited $LASTEXITCODE."
@@ -351,10 +348,10 @@ function Invoke-XmipRemoteRuntimeBuild {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Build
     )
 

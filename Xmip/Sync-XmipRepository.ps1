@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 # Resolved per call rather than at load: the repository is found by looking
 # for architecture.toml, and the module may be loaded from outside it.
 
@@ -21,7 +18,7 @@ function Test-XmipTemplateStub {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -35,7 +32,7 @@ function Test-XmipTemplateStub {
 }
 
 function Sync-XmipRepository {
-    [CmdletBinding(SupportsShouldProcess = $true, DefaultParameterSetName = 'Clone')]
+    [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Clone')]
     param(
         [Parameter(ParameterSetName = 'Clone')]
         [switch] $Clone,
@@ -67,7 +64,7 @@ function Sync-XmipRepository {
 
         [Parameter(ParameterSetName = 'Distribute')]
         [string] $AllocationPath = (
-            Join-Path (Get-XmipRepositoryRoot) 'doc/planning/allocation.toml'
+            Join-Path -Path (Get-XmipRepositoryRoot) -ChildPath 'doc/planning/allocation.toml'
         ),
 
         [Parameter(ParameterSetName = 'Distribute')]
@@ -78,7 +75,8 @@ function Sync-XmipRepository {
         # this from is the repository that holds it, and cloning thirty siblings
         # into your own working tree is not what anyone means by -Clone.
         [string] $DestinationPath = (
-            Join-Path (Split-Path -Parent (Get-XmipRepositoryRoot)) 'xmip-repositories'
+            Join-Path -Path (
+                Split-Path -Parent (Get-XmipRepositoryRoot)) -ChildPath 'xmip-repositories'
         ),
 
         [ValidateSet('Https', 'Ssh')]
@@ -89,8 +87,6 @@ function Sync-XmipRepository {
         [switch] $PassThru
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     # Get-XmipPropertyValue is the module's, from Xmip.psm1 — this script is dot-sourced
     # into that scope, so the local copy that used to shadow it was pure redundancy
@@ -135,7 +131,7 @@ function Sync-XmipRepository {
     $resolvedDestination = [IO.Path]::GetFullPath($DestinationPath)
     if ($operation -eq 'Clone' -and -not (Test-Path -LiteralPath $resolvedDestination)) {
         if ($PSCmdlet.ShouldProcess($resolvedDestination, 'Create destination directory')) {
-            New-Item -ItemType Directory -Path $resolvedDestination -Force | Out-Null
+            $null = New-Item -ItemType Directory -Path $resolvedDestination -Force
         }
     }
     elseif ($operation -ne 'Clone' -and
@@ -146,8 +142,8 @@ function Sync-XmipRepository {
     $results = [Collections.Generic.List[object]]::new()
 
     foreach ($repositoryName in $repositoryNames) {
-        $repositoryPath = Join-Path $resolvedDestination $repositoryName
-        [string] $gitDirectory = Join-Path $repositoryPath '.git'
+        $repositoryPath = Join-Path -Path $resolvedDestination -ChildPath $repositoryName
+        [string] $gitDirectory = Join-Path -Path $repositoryPath -ChildPath '.git'
         [string] $cloneUrl = "https://github.com/$owner/$repositoryName.git"
 
         if ($Transport -eq 'Ssh') {
@@ -161,19 +157,19 @@ function Sync-XmipRepository {
 
         if ($operation -eq 'Clone') {
             if (Test-Path -LiteralPath $repositoryPath) {
-                [string] $gitDirectory = Join-Path $repositoryPath '.git'
+                [string] $gitDirectory = Join-Path -Path $repositoryPath -ChildPath '.git'
 
                 if (-not (Test-Path -LiteralPath $gitDirectory -PathType Container)) {
                     throw "Destination path exists but is not a Git repository: $repositoryPath"
                 }
 
-                Write-Host "EXISTS: $repositoryName"
+                Write-Host -Object "EXISTS: $repositoryName"
                 $statusValue = 'existing'
             }
             elseif ($PSCmdlet.ShouldProcess($repositoryPath, "Clone $cloneUrl")) {
                 try {
                     Invoke-XmipGit -Arguments @('clone', $cloneUrl, $repositoryPath) | Out-Host
-                    Write-Host "CLONED: $repositoryName"
+                    Write-Host -Object "CLONED: $repositoryName"
                     $statusValue = 'cloned'
                 }
                 catch {
@@ -191,14 +187,14 @@ function Sync-XmipRepository {
 
                         Remove-Item @partial
                     }
-                    Write-Warning "ABSENT: $repositoryName"
+                    Write-Warning -Message "ABSENT: $repositoryName"
                     $statusValue = 'absent'
                 }
             }
             else { $statusValue = 'skipped' }
         }
         elseif (-not (Test-Path -LiteralPath $repositoryPath)) {
-            Write-Warning "MISSING: $repositoryName"
+            Write-Warning -Message "MISSING: $repositoryName"
             $statusValue = 'missing'
         }
         elseif (-not (Test-Path -LiteralPath $gitDirectory -PathType Container)) {
@@ -230,7 +226,7 @@ function Sync-XmipRepository {
             [string] $counts = 'changed {0}; untracked {1}' -f
                 $repositoryStatus.Changed, $repositoryStatus.Untracked
 
-            Write-Host "STATUS: $repositoryName [$head] $statusValue; $position; $counts"
+            Write-Host -Object "STATUS: $repositoryName [$head] $statusValue; $position; $counts"
         }
         elseif ($operation -eq 'Pull') {
             if ($PSCmdlet.ShouldProcess($repositoryPath, 'Fetch, prune and fast-forward')) {
@@ -238,13 +234,13 @@ function Sync-XmipRepository {
                 Invoke-XmipGit -At $repositoryPath -Arguments $fetch | Out-Host
                 try {
                     Invoke-XmipGit -At $repositoryPath -Arguments @('pull', '--ff-only') | Out-Host
-                    Write-Host "PULLED: $repositoryName"
+                    Write-Host -Object "PULLED: $repositoryName"
                     $statusValue = 'pulled'
                 }
                 catch {
                     # A fast-forward that will not fast-forward is a fact about
                     # one repository, not a reason to stop visiting the rest.
-                    Write-Warning "PULL FAILED: $repositoryName"
+                    Write-Warning -Message "PULL FAILED: $repositoryName"
                     $statusValue = 'failed'
                 }
             }
@@ -253,8 +249,8 @@ function Sync-XmipRepository {
         elseif ($operation -eq 'Branch') {
             [string[]] $listBranches = @('branch', '--all', '--no-color')
             $branches = @(Invoke-XmipGit -At $repositoryPath -Arguments $listBranches)
-            Write-Host "BRANCHES: $repositoryName"
-            $branches | ForEach-Object { Write-Host "  $_" }
+            Write-Host -Object "BRANCHES: $repositoryName"
+            $branches | ForEach-Object { Write-Host -Object "  $_" }
             $statusValue = 'listed'
         }
         elseif ($operation -eq 'BranchCreate') {
@@ -262,13 +258,13 @@ function Sync-XmipRepository {
             [string[]] $verifyCreate = @('show-ref', '--verify', '--quiet', "refs/heads/$Create")
 
             if (Invoke-XmipGit -At $repositoryPath -Arguments $verifyCreate -Test) {
-                Write-Host "BRANCH EXISTS: $repositoryName/$Create"
+                Write-Host -Object "BRANCH EXISTS: $repositoryName/$Create"
                 $statusValue = 'branch-existing'
             }
             elseif ($PSCmdlet.ShouldProcess($repositoryPath,
                     "Create local branch '$Create' at HEAD")) {
                 Invoke-XmipGit -At $repositoryPath -Arguments @('branch', $Create) | Out-Host
-                Write-Host "BRANCH CREATED: $repositoryName/$Create"
+                Write-Host -Object "BRANCH CREATED: $repositoryName/$Create"
                 $statusValue = 'branch-created'
             }
             else { $statusValue = 'skipped' }
@@ -278,12 +274,12 @@ function Sync-XmipRepository {
             [string[]] $verifyPush = @('show-ref', '--verify', '--quiet', "refs/heads/$Push")
 
             if (-not (Invoke-XmipGit -At $repositoryPath -Arguments $verifyPush -Test)) {
-                Write-Warning "BRANCH MISSING: $repositoryName/$Push"
+                Write-Warning -Message "BRANCH MISSING: $repositoryName/$Push"
                 $statusValue = 'branch-missing'
             }
             elseif ($PSCmdlet.ShouldProcess($repositoryPath, "Push branch '$Push' to origin")) {
                 Invoke-XmipGit -At $repositoryPath -Arguments @('push', 'origin', $Push) | Out-Host
-                Write-Host "PUSHED: $repositoryName/$Push"
+                Write-Host -Object "PUSHED: $repositoryName/$Push"
                 $statusValue = 'pushed'
             }
             else { $statusValue = 'skipped' }
@@ -354,7 +350,7 @@ function Sync-XmipRepository {
             "Missing: $($summary.missing)"
         )
         
-        Write-Host "Status completed. $($parts -join '; ')"
+        Write-Host -Object "Status completed. $($parts -join '; ')"
     }
     else {
         [string[]] $parts = @(
@@ -371,7 +367,7 @@ function Sync-XmipRepository {
             "Skipped: $($summary.skipped)"
         )
         
-        Write-Host "$operation completed. $($parts -join '; ')"
+        Write-Host -Object "$operation completed. $($parts -join '; ')"
     }
 
     if ($PassThru) { $summary }

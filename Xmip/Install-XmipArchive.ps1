@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A tool shipped as a release archive, fetched, verified and unpacked for
@@ -38,10 +35,10 @@ function Get-XmipArchiveTool {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -111,23 +108,23 @@ function Install-XmipArchive {
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $ManifestPath,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Role,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Install,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $IncludeOptional,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Management.Automation.PSCmdlet] $Caller
     )
 
@@ -143,27 +140,27 @@ function Install-XmipArchive {
         }
 
         if ($tool.Present) {
-            Write-Host "PRESENT: $name  ($($tool.Executable))"
+            Write-Host -Object "PRESENT: $name  ($($tool.Executable))"
             New-XmipPrerequisiteResult -Name $name -Status 'present' -Detail $tool.Executable
             continue
         }
 
         if ($tool.Url -eq '') {
-            Write-Host "NOT APPLICABLE: $name on $($tool.Platform)"
+            Write-Host -Object "NOT APPLICABLE: $name on $($tool.Platform)"
             New-XmipPrerequisiteResult -Name $name -Status 'not-applicable' -Detail $tool.Platform
             continue
         }
 
         if ($tool.Optional -and -not $IncludeOptional) {
-            Write-Host "SKIPPED OPTIONAL: $name (absent)"
+            Write-Host -Object "SKIPPED OPTIONAL: $name (absent)"
             continue
         }
 
         [string] $line = "Install-XmipPrerequisite -Install -IncludeOptional fetches $($tool.Url)"
 
         if (-not $Install) {
-            Write-Warning "MISSING: $name"
-            Write-Host "    $line"
+            Write-Warning -Message "MISSING: $name"
+            Write-Host -Object "    $line"
             New-XmipPrerequisiteResult -Name $name -Status 'missing' -Detail $line
             continue
         }
@@ -173,7 +170,7 @@ function Install-XmipArchive {
             continue
         }
 
-        Write-Host "INSTALL: $name"
+        Write-Host -Object "INSTALL: $name"
         Expand-XmipArchiveTool -Tool $tool
         New-XmipPrerequisiteResult -Name $name -Status 'installed' -Detail $tool.Executable
     }
@@ -192,11 +189,11 @@ function Expand-XmipArchiveTool {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Tool
     )
 
-    New-Item -ItemType Directory -Path $Tool.Directory -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $Tool.Directory -Force
     [string] $archive = Join-Path -Path $Tool.Directory -ChildPath 'archive.tgz'
 
     try {

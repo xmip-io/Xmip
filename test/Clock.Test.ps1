@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     One clock (ADR-0068, amendment 2026-11-14): every wall-clock reading in
@@ -28,7 +27,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The one production Clock.
     [string] $script:Clock = 'module/foundation/core/src/clock.rs'
@@ -117,15 +116,15 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string[]])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Path,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyCollection()]
             [AllowEmptyString()]
             [string[]] $Line,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Pattern
         )
 
@@ -152,7 +151,7 @@ BeforeAll {
             continue
         }
 
-        [string] $full = Join-Path $script:Root $file.Path
+        [string] $full = Join-Path -Path $script:Root -ChildPath $file.Path
         [string[]] $line = @(Get-Content -LiteralPath $full -TotalCount $file.Code)
         $script:Found.AddRange([string[]] @(
                 Find-XmipClockReading -Path $file.Path -Line $line -Pattern $script:Reading
@@ -180,7 +179,7 @@ Describe 'The estate reads the wall clock in one place' {
     }
 
     It 'holds the one reading in the one production Clock' {
-        [string] $full = Join-Path $script:Root $script:Clock
+        [string] $full = Join-Path -Path $script:Root -ChildPath $script:Clock
         [string[]] $line = @(Get-Content -LiteralPath $full)
 
         @(Find-XmipClockReading -Path $script:Clock -Line $line -Pattern $script:Reading).Count |
@@ -222,7 +221,7 @@ Describe 'A decision reads the Clock it was handed, not the monotonic clock' {
     }
 
     It 'reads Instant::now no more often than the ratchet allows' {
-        Write-Host "  production code reads Instant::now $($script:Counted.Count) times"
+        Write-Host -Object "  production code reads Instant::now $($script:Counted.Count) times"
 
         $script:Counted.Count | Should -BeLessOrEqual $script:MonotonicCeiling -Because (
             'a new decision reads the Clock handed in, and a wait or a reported span ' +
@@ -231,7 +230,7 @@ Describe 'A decision reads the Clock it was handed, not the monotonic clock' {
     }
 
     It 'holds the one monotonic reading of the one production Clock, its origin' {
-        [string] $full = Join-Path $script:Root $script:Clock
+        [string] $full = Join-Path -Path $script:Root -ChildPath $script:Clock
         [string[]] $line = @(Get-Content -LiteralPath $full)
 
         @(Find-XmipClockReading -Path $script:Clock -Line $line -Pattern $script:Monotonic).Count |

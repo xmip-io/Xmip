@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Reading the decision records: status, brief, and what supersedes what.
@@ -32,7 +29,7 @@ function Get-XmipDecisionStatus {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Text
     )
@@ -67,7 +64,7 @@ function Get-XmipDecisionBrief {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Text
     )
@@ -118,12 +115,12 @@ function Get-XmipDecisionRecord {
     [CmdletBinding()]
     [OutputType('Xmip.DecisionRecord')]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $DecisionRoot
     )
 
     if ([string]::IsNullOrWhiteSpace($DecisionRoot)) {
-        $DecisionRoot = Join-Path (Get-XmipRepositoryRoot) 'doc/decision'
+        $DecisionRoot = Join-Path -Path (Get-XmipRepositoryRoot) -ChildPath 'doc/decision'
     }
 
     [System.IO.FileInfo[]] $file = @(
@@ -183,10 +180,10 @@ function Get-XmipSupersedingRecord {
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject] $Record,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $All
     )
 

@@ -4,7 +4,7 @@
 # answers every template shares, the network, the machine, its hardware and
 # its installation. Dot-sourcing this file brings them all, for the
 # resources' entry and for test/MsdscHyperV.Test.ps1 alike.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path -Path $PSScriptRoot -ChildPath '../../machine/HyperVDefinition.ps1')
@@ -27,15 +27,15 @@ function Invoke-HyperVResource {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('Network', 'Machine')]
         [string] $Kind,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('get', 'set', 'test')]
         [string] $Operation,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 

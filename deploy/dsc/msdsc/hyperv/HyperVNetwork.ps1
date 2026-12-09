@@ -12,7 +12,7 @@
 # What is not there yet is found absent, never refused: each question lists
 # what the host has and looks for the instance in it, so only the host's own
 # refusal, Hyper-V's permission for one, is an error.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Get-HyperVSwitch {
@@ -23,7 +23,7 @@ function Get-HyperVSwitch {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -39,7 +39,7 @@ function Get-HyperVSwitchFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -64,7 +64,7 @@ function Get-HyperVHostAddress {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Switch
     )
 
@@ -85,7 +85,7 @@ function Get-HyperVNatFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -117,7 +117,7 @@ function Get-HyperVNetworkFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -144,7 +144,7 @@ function Get-HyperVNetworkState {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -164,10 +164,10 @@ function Set-HyperVNetwork {
     so is an uplink that is not one external switch, which takes a host
     adapter and is the owner's to make.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -185,7 +185,7 @@ function Set-HyperVNetwork {
         return
     }
     if ($absent) {
-        New-VMSwitch -Name $name -SwitchType Internal | Out-Null
+        $null = New-VMSwitch -Name $name -SwitchType Internal
     }
     Set-HyperVHostAddress -Instance $Instance
     Set-HyperVNat -Instance $Instance
@@ -197,10 +197,10 @@ function Set-HyperVHostAddress {
     Leaves the gateway, with its prefix length, the one manual IPv4 address
     of the host's adapter on the switch.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -219,7 +219,7 @@ function Set-HyperVHostAddress {
             IPAddress = $Instance['gateway']
             PrefixLength = $Instance['prefixLength']
         }
-        New-NetIPAddress @address | Out-Null
+        $null = New-NetIPAddress @address
     }
 }
 
@@ -229,10 +229,10 @@ function Set-HyperVNat {
     Gives the network's prefix NAT, named for the environment, where the
     environment turns it on, and removes it where it turns it off.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -245,6 +245,6 @@ function Set-HyperVNat {
         Remove-NetNat -Name $name -Confirm:$false
     }
     if ($Instance['nat']) {
-        New-NetNat -Name $name -InternalIPInterfaceAddressPrefix $Instance['prefix'] | Out-Null
+        $null = New-NetNat -Name $name -InternalIPInterfaceAddressPrefix $Instance['prefix']
     }
 }

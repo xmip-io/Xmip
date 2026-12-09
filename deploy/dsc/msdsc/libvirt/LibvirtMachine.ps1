@@ -11,7 +11,7 @@
 # never installed again. What each step does is deploy/dsc/machine's
 # (LibvirtInstallation.ps1), which Ansible's template asks too; this kind
 # says where the machine is and moves it on.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Test-LibvirtGuestInstalled {
@@ -24,7 +24,7 @@ function Test-LibvirtGuestInstalled {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -43,7 +43,7 @@ function Get-LibvirtMachineState {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -77,10 +77,10 @@ function Set-LibvirtMachine {
     its state says so: DSC reads what the resource writes as its answer, so
     nothing else is written.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 

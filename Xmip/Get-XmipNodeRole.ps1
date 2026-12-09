@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipNodeRoleWord {
     <#
         .SYNOPSIS
@@ -195,7 +191,7 @@ function Assert-XmipNodeRole {
     }
 
     foreach ($key in @($NodeRole.Keys)) {
-        ConvertTo-XmipNodeRole -Role $NodeRole[$key] | Out-Null
+        $null = ConvertTo-XmipNodeRole -Role $NodeRole[$key]
     }
 }
 

@@ -21,17 +21,17 @@
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('Network', 'Pool', 'Machine')]
     [string] $Kind,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('get', 'set', 'test')]
     [string] $Operation
 )
 
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 # virsh, the definitions and each installing step are deploy/dsc/machine's.
 foreach ($part in '../../machine/LibvirtInstallation.ps1', 'LibvirtNetwork.ps1',

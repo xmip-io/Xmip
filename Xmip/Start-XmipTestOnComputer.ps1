@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Starting a suite of the internal tests on a test computer: the estate sent
@@ -58,7 +55,7 @@ function Start-XmipTestOnComputer {
     [string] $refused = Get-XmipComputerSuiteRefusal -Chosen $Chosen -Bound $Bound
 
     if ($refused -ne '') {
-        Write-Error $refused
+        Write-Error -Message $refused
         return
     }
 
@@ -84,7 +81,8 @@ function Start-XmipTestOnComputer {
     )
 
     foreach ($run in $started) {
-        Write-Host ("Started on ${name}: Get-XmipTestStatus -ComputerName $name says how it " +
+        Write-Host -Object (
+            "Started on ${name}: Get-XmipTestStatus -ComputerName $name says how it " +
             "stands, Get-XmipTestResult -Suite $($run.Suite) -ComputerName $name what " +
             "failed, and Stop-XmipTest -ComputerName $name -Id $($run.Id) stops it.")
     }

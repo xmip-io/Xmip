@@ -13,7 +13,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Test-NodeRegistered {
     <#
@@ -24,7 +24,7 @@ function Test-NodeRegistered {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node
     )
 
@@ -66,7 +66,7 @@ function Test-NodePackage {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -101,7 +101,7 @@ function Test-NodeArchiveInstalled {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -133,7 +133,7 @@ function Get-NodeEntryHash {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.IO.Compression.ZipArchiveEntry] $Entry
     )
 
@@ -156,7 +156,7 @@ function Get-NodeModulesPath {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -182,7 +182,7 @@ function Test-NodeModules {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -239,7 +239,7 @@ function Get-NodeNamesWanted {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -273,7 +273,7 @@ function Set-NodeNamesBlock {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -305,7 +305,7 @@ function Install-NodeModules {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -327,7 +327,7 @@ function Install-NodeModules {
     try {
         foreach ($entry in $zip.Entries) {
             [string] $placed = Join-Path -Path $Instance['configuration'] -ChildPath $entry.Name
-            Invoke-DscProgram -Program 'icacls.exe' -Argument @($placed, '/reset') | Out-Null
+            $null = Invoke-DscProgram -Program 'icacls.exe' -Argument @($placed, '/reset')
         }
     }
     finally {
@@ -345,10 +345,10 @@ function Expand-NodeZip {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Destination
     )
 
@@ -370,9 +370,9 @@ function Install-NodePackage {
     install restarted it after every file before it was placed, so it is not
     restarted again (ADR-0056, amendment 2026-11-24).
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -407,7 +407,7 @@ function Install-NodeBuild {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -419,8 +419,9 @@ function Install-NodeBuild {
         [string] $root = Join-Path -Path $env:ProgramFiles -ChildPath 'Xmip'
         Expand-NodeZip -Path $Instance.path -Destination $env:TEMP
         [string] $unpacked = Join-Path -Path $env:TEMP -ChildPath 'xmip\bin'
-        $null = New-Item -ItemType Directory -Path (Join-Path $root 'bin') -Force
-        Copy-Item -Path (Join-Path $unpacked '*') -Destination (Join-Path $root 'bin') -Force
+        $null = New-Item -ItemType Directory -Path (Join-Path -Path $root -ChildPath 'bin') -Force
+        Copy-Item -Path (Join-Path -Path $unpacked -ChildPath '*') -Destination (
+            Join-Path -Path $root -ChildPath 'bin') -Force
         [string] $configuration = Join-Path -Path $env:ProgramData -ChildPath (
             'Xmip\config\cluster.xmip')
         [string[]] $argument = @(
@@ -428,7 +429,7 @@ function Install-NodeBuild {
             '--cluster', $Instance.cluster, '--account', $Instance.account, '--install'
         )
         [string] $service = Join-Path -Path $root -ChildPath 'bin\xmip-service.exe'
-        Invoke-DscProgram -Program $service -Argument $argument | Out-Null
+        $null = Invoke-DscProgram -Program $service -Argument $argument
 
         return
     }
@@ -440,7 +441,7 @@ function Install-NodeBuild {
     # postinstall.sh, which installs the node again and restarts it.
     if (Get-NodePackageDigest) {
         [string[]] $upgrade = @('--upgrade', '--replacepkgs', '--replacefiles', $Instance.path)
-        Invoke-DscProgram -Program 'rpm' -Argument $upgrade | Out-Null
+        $null = Invoke-DscProgram -Program 'rpm' -Argument $upgrade
         return
     }
     # Every repository off: the package needs systemd alone, which every
@@ -448,5 +449,5 @@ function Install-NodeBuild {
     # reaches the mirrors, installs it as one that has (2026-11-21, the
     # Hyper-V environment's AlmaLinux machines).
     [string[]] $install = @('install', '--assumeyes', '--disablerepo=*', $Instance.path)
-    Invoke-DscProgram -Program 'dnf' -Argument $install | Out-Null
+    $null = Invoke-DscProgram -Program 'dnf' -Argument $install
 }

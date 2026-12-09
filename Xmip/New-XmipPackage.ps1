@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The packages a site's xmip-service goes out in (ADR-0015, amendment
@@ -30,7 +27,7 @@ function Assert-XmipPackageBuildable {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Package
     )
 
@@ -77,16 +74,16 @@ function New-XmipPackage {
     [CmdletBinding()]
     [OutputType([pscustomobject[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Site,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Package,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $CargoArgument
     )
@@ -107,13 +104,14 @@ function New-XmipPackage {
         Invoke-XmipCrateBuild @building
     }
 
-    $cargo = Read-XmipToml -Path (Join-Path $Root 'Cargo.toml')
+    $cargo = Read-XmipToml -Path (Join-Path -Path $Root -ChildPath 'Cargo.toml')
     $crate = Get-TomlValue -Node $cargo -Name 'package'
     [string] $version = Get-TomlValue -Node $crate -Name 'version'
-    [string] $output = Join-Path (Get-XmipEstateLayout -Root $Root).Package $version
+    [string] $output =
+        Join-Path -Path (Get-XmipEstateLayout -Root $Root).Package -ChildPath $version
     [string] $system = if ($IsWindows) { 'windows' } else { 'linux' }
-    [string] $stage = Join-Path $output "$Site-$system-$($built.Architecture)"
-    [string] $bin = Join-Path $stage 'xmip/bin'
+    [string] $stage = Join-Path -Path $output -ChildPath "$Site-$system-$($built.Architecture)"
+    [string] $bin = Join-Path -Path $stage -ChildPath 'xmip/bin'
 
     if (Test-Path -LiteralPath $stage) {
         Remove-Item -LiteralPath $stage -Recurse -Force
@@ -122,10 +120,10 @@ function New-XmipPackage {
 
     # The programs alone: the command line's build copies the developer's
     # cli.toml beside it, and a package ships none.
-    [string] $from = Join-Path $built.Target $built.Folder
+    [string] $from = Join-Path -Path $built.Target -ChildPath $built.Folder
 
     foreach ($one in $program) {
-        Copy-Item -LiteralPath (Join-Path $from $one.File) -Destination $bin
+        Copy-Item -LiteralPath (Join-Path -Path $from -ChildPath $one.File) -Destination $bin
     }
 
     [hashtable] $made = @{
@@ -171,7 +169,7 @@ function Get-XmipPackageProgram {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [ValidateSet('windows', 'linux', 'macos')]
         [string] $System = $(
             if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'macos' } else { 'linux' })
@@ -224,13 +222,14 @@ function New-XmipMsi {
         [string] $Output
     )
 
-    [string] $project = Join-Path $Root 'deploy/package/windows/Xmip.wixproj'
+    [string] $project = Join-Path -Path $Root -ChildPath 'deploy/package/windows/Xmip.wixproj'
     [string] $platform = if ($Architecture -eq 'arm64') { 'ARM64' } else { 'x64' }
-    [string] $intermediate = (Join-Path $Stage 'obj') + [IO.Path]::DirectorySeparatorChar
+    [string] $intermediate =
+        (Join-Path -Path $Stage -ChildPath 'obj') + [IO.Path]::DirectorySeparatorChar
     [string[]] $argument = @(
         'build', $project, '--configuration', 'Release', '--output', $Output
         "-p:Platform=$platform"
-        "-p:XmipBinaryDirectory=$(Join-Path $Stage 'xmip/bin')"
+        "-p:XmipBinaryDirectory=$(Join-Path -Path $Stage -ChildPath 'xmip/bin')"
         "-p:XmipVersion=$Version"
         "-p:XmipSite=$Site"
         "-p:BaseIntermediateOutputPath=$intermediate"
@@ -238,7 +237,7 @@ function New-XmipMsi {
 
     [pscustomobject] $built = Invoke-XmipTool -Tool dotnet -Argument $argument -Output Keep
     [string[]] $said = $built.Said
-    $said | ForEach-Object { Write-Host "    dotnet| $_" }
+    $said | ForEach-Object { Write-Host -Object "    dotnet| $_" }
 
     if ($said -match 'WIX7015') {
         throw ('REFUSED: WiX Toolset 7 builds only once its Open Source Maintenance Fee ' +
@@ -251,7 +250,7 @@ function New-XmipMsi {
         throw "FAILED: dotnet build of $project."
     }
 
-    [string] $msi = Join-Path $Output "xmip-$Version-$Site-$platform.msi"
+    [string] $msi = Join-Path -Path $Output -ChildPath "xmip-$Version-$Site-$platform.msi"
 
     if (-not (Test-Path -LiteralPath $msi)) {
         throw "FAILED: dotnet build of $project made no $msi."
@@ -261,7 +260,7 @@ function New-XmipMsi {
         Msi          = $msi
         Version      = $Version
         Architecture = $Architecture
-        Destination  = Join-Path $Output 'winget'
+        Destination  = Join-Path -Path $Output -ChildPath 'winget'
     }
     $null = New-XmipWingetManifest @manifest
 
@@ -286,11 +285,12 @@ function New-XmipArchive {
         [string] $Output
     )
 
-    [string] $readme = Join-Path $Root 'deploy/package/archive/README.md'
-    Copy-Item -LiteralPath $readme -Destination (Join-Path $Stage 'xmip/README.md')
+    [string] $readme = Join-Path -Path $Root -ChildPath 'deploy/package/archive/README.md'
+    Copy-Item -LiteralPath $readme -Destination (Join-Path -Path $Stage -ChildPath 'xmip/README.md')
 
-    [string] $zip = Join-Path $Output "xmip-$Version-$Site-windows-$Architecture.zip"
-    Compress-Archive -Path (Join-Path $Stage 'xmip') -DestinationPath $zip -Force
+    [string] $zip =
+        Join-Path -Path $Output -ChildPath "xmip-$Version-$Site-windows-$Architecture.zip"
+    Compress-Archive -Path (Join-Path -Path $Stage -ChildPath 'xmip') -DestinationPath $zip -Force
 
     return $zip
 }
@@ -314,15 +314,16 @@ function New-XmipLinuxPackage {
         [string] $Stage,
         [string] $Output,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('deb', 'rpm')]
         [string] $Kind
     )
 
     [string] $arch = if ($Architecture -eq 'arm64') { 'arm64' } else { 'amd64' }
-    [string] $package = Join-Path $Output "xmip-$Version-$Site-linux-$Architecture.$Kind"
+    [string] $package =
+        Join-Path -Path $Output -ChildPath "xmip-$Version-$Site-linux-$Architecture.$Kind"
     [hashtable] $given = @{
-        XMIP_BINARY_DIRECTORY = Join-Path $Stage 'xmip/bin'
+        XMIP_BINARY_DIRECTORY = Join-Path -Path $Stage -ChildPath 'xmip/bin'
         XMIP_VERSION          = $Version
         XMIP_ARCH             = $arch
     }
@@ -331,12 +332,12 @@ function New-XmipLinuxPackage {
         $was[$name] = [Environment]::GetEnvironmentVariable($name)
         [Environment]::SetEnvironmentVariable($name, $given[$name])
     }
-    Push-Location -LiteralPath (Join-Path $Root 'deploy/package/linux')
+    Push-Location -LiteralPath (Join-Path -Path $Root -ChildPath 'deploy/package/linux')
     try {
         [string[]] $nfpm = @('package', '--config', 'nfpm.yaml', '--packager', $Kind, '--target',
             $package)
         [string[]] $said = @(& nfpm @nfpm 2>&1)
-        $said | ForEach-Object { Write-Host "      nfpm| $_" }
+        $said | ForEach-Object { Write-Host -Object "      nfpm| $_" }
         if ($LASTEXITCODE -ne 0) {
             throw "FAILED: nfpm package --packager $Kind exited $LASTEXITCODE."
         }

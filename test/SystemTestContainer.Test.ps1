@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The Reference Environment rolled and checked in containers,
@@ -14,7 +13,7 @@ BeforeAll {
     # drive (ADR-0062), and the session's own is given back after.
     $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
     $script:ClusterName = (Get-XmipTestCluster).Name
 }
 
@@ -53,9 +52,9 @@ Describe 'The container tool and what a container is made from' {
             param($Drive)
 
             $script:Built = @{
-                Service = Join-Path $Drive 'xmip-service'
-                FarEnd  = Join-Path $Drive 'xmip-system-test-external'
-                Modules = Join-Path $Drive 'modules'
+                Service = Join-Path -Path $Drive -ChildPath 'xmip-service'
+                FarEnd  = Join-Path -Path $Drive -ChildPath 'xmip-system-test-external'
+                Modules = Join-Path -Path $Drive -ChildPath 'modules'
                 Build   = 'Build-XmipService -Site of-the-test'
             }
             Mock Get-XmipBuiltProgram { $script:Built } -ParameterFilter { $Family -eq 'Linux' }
@@ -80,7 +79,7 @@ Describe 'The container tool and what a container is made from' {
 Describe 'The containers a run makes and takes away' {
     It 'makes one for each node and far end, every port published, each node waited for' {
         [hashtable] $given = @{
-            Area = (Join-Path $TestDrive 'made'); Cluster = $script:ClusterName
+            Area = (Join-Path -Path $TestDrive -ChildPath 'made'); Cluster = $script:ClusterName
         }
 
         InModuleScope Xmip -Parameters $given {
@@ -98,7 +97,8 @@ Describe 'The containers a run makes and takes away' {
 
             # The slice's own writer is the deployment's, dot-sourced where it
             # is called; here it is named so it can be held.
-            . (Join-Path $layout.Root 'deploy/dsc/msdsc/environment/EnvironmentSlice.ps1')
+            [string] $definition = 'deploy/dsc/msdsc/environment/EnvironmentSlice.ps1'
+            . (Join-Path -Path $layout.Root -ChildPath $definition)
             $script:Sliced = [Collections.Generic.List[hashtable]]::new()
             $script:Told = [Collections.Generic.List[string]]::new()
             $script:Network = $network
@@ -110,7 +110,7 @@ Describe 'The containers a run makes and takes away' {
             Mock Initialize-XmipSystemTestAuthority { }
             Mock Initialize-XmipDeployIdentity { }
             Mock Copy-XmipSystemTestImage { }
-            Mock New-XmipContainerFolder { Join-Path $State "$Name/config" }
+            Mock New-XmipContainerFolder { Join-Path -Path $State -ChildPath "$Name/config" }
             Mock Set-EnvironmentSlice { $script:Sliced.Add($Instance) }
             Mock Get-XmipListeningPort {
                 if ($Program -eq 'listener') {
@@ -172,7 +172,8 @@ Describe 'The containers a run makes and takes away' {
             @($made.Published.Values | Sort-Object -Unique).Count | Should -Be $made.Published.Count
             $made.Published["$($nodes[0]):7401"] | Should -Match '^127\.0\.0\.1:\d+$'
 
-            $record = Read-XmipToml -Path (Join-Path $Area "container/$Cluster/containers.toml")
+            $record = Read-XmipToml -Path (
+                Join-Path -Path $Area -ChildPath "container/$Cluster/containers.toml")
             @(Get-TomlValue -Node $record -Name 'containers').Count | Should -Be $created.Count
         }
     }
@@ -183,7 +184,7 @@ Describe 'The containers a run makes and takes away' {
 
             # The program as it says its listeners, in the order its
             # configuration says them, a TCP and a UDP listener on one port.
-            [string] $program = Join-Path $Drive 'listening.ps1'
+            [string] $program = Join-Path -Path $Drive -ChildPath 'listening.ps1'
             Set-Content -LiteralPath $program -Value @(
                 "'7443/tcp storage'"
                 "'5140/udp receive location readings'"
@@ -199,7 +200,7 @@ Describe 'The containers a run makes and takes away' {
 
     It 'takes away what a run recorded and is there, and nothing where none is recorded' {
         [hashtable] $given = @{
-            Area = (Join-Path $TestDrive 'taken'); Cluster = $script:ClusterName
+            Area = (Join-Path -Path $TestDrive -ChildPath 'taken'); Cluster = $script:ClusterName
         }
 
         InModuleScope Xmip -Parameters $given {
@@ -212,7 +213,7 @@ Describe 'The containers a run makes and takes away' {
             Remove-XmipSystemTestContainer -Cluster $Cluster -Area $Area
             $script:Told.Count | Should -Be 0
 
-            [string] $path = Join-Path $Area "container/$Cluster/containers.toml"
+            [string] $path = Join-Path -Path $Area -ChildPath "container/$Cluster/containers.toml"
             $null = New-Item -ItemType Directory -Path (Split-Path -Path $path) -Force
             Write-XmipToml -Path $path -Value ([ordered]@{
                     tool = 'tool'; network = "Xmip-$Cluster"; containers = @('one', 'gone', 'two')
@@ -243,15 +244,15 @@ Describe 'The containers a run makes and takes away' {
 
     It 'takes them away where a build fails once it made them, the fault kept' {
         [hashtable] $given = @{
-            Area = (Join-Path $TestDrive 'failed'); Cluster = $script:ClusterName
+            Area = (Join-Path -Path $TestDrive -ChildPath 'failed'); Cluster = $script:ClusterName
         }
 
         InModuleScope Xmip -Parameters $given {
             param($Area, $Cluster)
 
             $null = New-Item -ItemType Directory -Path $Area -Force
-            [string] $handed = Join-Path $Area 'build.clixml'
-            [string] $record = Join-Path $Area 'build.toml'
+            [string] $handed = Join-Path -Path $Area -ChildPath 'build.clixml'
+            [string] $record = Join-Path -Path $Area -ChildPath 'build.toml'
             [hashtable] $start = @{
                 Cluster = $Cluster; RunsAs = 'Container'; Path = $Area; Choice = @{}
             }
@@ -283,7 +284,7 @@ Describe 'The containers a run makes and takes away' {
 
     It 'goes with a roll or a build Stop-XmipTest stops, and with no run of another kind' {
         [hashtable] $given = @{
-            Area = (Join-Path $TestDrive 'stopped'); Cluster = $script:ClusterName
+            Area = (Join-Path -Path $TestDrive -ChildPath 'stopped'); Cluster = $script:ClusterName
         }
 
         InModuleScope Xmip -Parameters $given {

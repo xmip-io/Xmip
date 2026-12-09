@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Verifying what is not a Cargo crate: .NET projects, Pester suites, the
@@ -57,19 +54,20 @@ function Test-XmipExtensionShell {
         [string] $note = "   SKIPPED: $Name/extension not compiled: TypeScript's native " +
             'compiler is absent. Install-XmipPrerequisite -Install -IncludeOptional'
 
-        Write-Host $note -ForegroundColor Yellow
+        Write-Host -Object $note -ForegroundColor Yellow
 
         return $true
     }
 
-    Write-Host "   compiling $Name/extension with tsc $($tsc.Version)..." -ForegroundColor DarkGray
+    Write-Host -ForegroundColor DarkGray -Object (
+        "   compiling $Name/extension with tsc $($tsc.Version)...")
 
     try {
         Restore-XmipExtensionPackage -Extension $Path
         Invoke-XmipExtensionCompile -Root $root -Extension $Path
     }
     catch {
-        Write-Host "   FAILED: $($_.Exception.Message)" -ForegroundColor Red
+        Write-Host -Object "   FAILED: $($_.Exception.Message)" -ForegroundColor Red
 
         return $false
     }
@@ -77,7 +75,7 @@ function Test-XmipExtensionShell {
     [string] $skipped = "   SKIPPED: the shell's tests run in its CI alone, where " +
         'Node.js lives in a throwaway runner (ADR-0014, amendment 2026-10-22)'
 
-    Write-Host $skipped -ForegroundColor Yellow
+    Write-Host -Object $skipped -ForegroundColor Yellow
 
     return $true
 }
@@ -123,7 +121,7 @@ function Test-XmipEventBinding {
         [string] $Name
     )
 
-    Write-Host '   verifying the Event bindings...' -ForegroundColor DarkGray
+    Write-Host -Object '   verifying the Event bindings...' -ForegroundColor DarkGray
 
     [string] $verify = Join-Path -Path $Path -ChildPath $script:XmipEventBinding
     [string[]] $arguments = @('-NoProfile', '-NonInteractive', '-File', $verify)
@@ -132,10 +130,10 @@ function Test-XmipEventBinding {
         $arguments += @('-Library', $env:XMIP_RUNTIME_LIBRARY)
     }
 
-    & pwsh @arguments 2>&1 | ForEach-Object { Write-Host "   $_" }
+    & pwsh @arguments 2>&1 | ForEach-Object { Write-Host -Object "   $_" }
 
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "   FAILED: an Event binding of $Name" -ForegroundColor Red
+        Write-Host -Object "   FAILED: an Event binding of $Name" -ForegroundColor Red
 
         return $false
     }
@@ -218,7 +216,8 @@ function Test-XmipDotnetModule {
             foreach ($framework in @(Get-XmipProjectFramework @asked)) {
                 [string[]] $only = @(if ($framework) { '--framework', $framework })
                 [string] $into = [System.IO.Path]::Join($output, $csproj.BaseName, $framework)
-                Write-Host "   building $(@($csproj.Name) + $only)..." -ForegroundColor DarkGray
+                Write-Host -ForegroundColor DarkGray -Object (
+                    "   building $(@($csproj.Name) + $only)...")
                 [string[]] $building = @(
                     'build', $csproj.FullName, '--output', $into, '--verbosity', 'quiet', '--nologo'
                 ) + $only
@@ -241,7 +240,7 @@ function Test-XmipDotnetModule {
     )
 
     foreach ($csproj in $suite) {
-        Write-Host "   dotnet test $($csproj.Name)..." -ForegroundColor DarkGray
+        Write-Host -Object "   dotnet test $($csproj.Name)..." -ForegroundColor DarkGray
 
         # Minimal: quiet named a failed test and not why (2026-12-03).
         [string[]] $testing = @('test', $csproj.FullName, '--verbosity', 'minimal', '--nologo')
@@ -309,12 +308,12 @@ function Test-XmipPesterSuite {
             $said = 'builds; no tests to run'
         }
 
-        Write-Host "   $said" -ForegroundColor DarkGray
+        Write-Host -Object "   $said" -ForegroundColor DarkGray
 
         return $Built
     }
 
-    Write-Host "   running $($suite.Count) Pester file(s)..." -ForegroundColor DarkGray
+    Write-Host -Object "   running $($suite.Count) Pester file(s)..." -ForegroundColor DarkGray
 
     # In a fresh pwsh, at its top level: called from here, Pester would run
     # inside this module's scope, and a test that imports a module imports it
@@ -349,8 +348,8 @@ $result = Invoke-Pester -Configuration $configuration
     [string] $last = $said | Where-Object { $_ -like '{*' } | Select-Object -Last 1
 
     if (-not $last) {
-        $said | ForEach-Object { Write-Host "   $_" -ForegroundColor Red }
-        Write-Host '   FAILED. The Pester run gave no verdict.' -ForegroundColor Red
+        $said | ForEach-Object { Write-Host -Object "   $_" -ForegroundColor Red }
+        Write-Host -Object '   FAILED. The Pester run gave no verdict.' -ForegroundColor Red
 
         return $false
     }
@@ -359,10 +358,10 @@ $result = Invoke-Pester -Configuration $configuration
 
     [string] $tally = "   $($result.Passed) passed, $($result.Failed) failed"
 
-    Write-Host $tally -ForegroundColor DarkGray
+    Write-Host -Object $tally -ForegroundColor DarkGray
 
     foreach ($failure in $result.Names) {
-        Write-Host "   FAILED $failure" -ForegroundColor Red
+        Write-Host -Object "   FAILED $failure" -ForegroundColor Red
     }
 
     return ($result.Failed -eq 0)

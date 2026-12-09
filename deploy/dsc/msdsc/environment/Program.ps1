@@ -18,7 +18,7 @@ function Invoke-DscProgram {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Program,
 
         [Parameter()]

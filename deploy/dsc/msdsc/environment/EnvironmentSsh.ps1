@@ -15,7 +15,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function ConvertTo-EnvironmentShellWord {
     <#
@@ -25,7 +25,7 @@ function ConvertTo-EnvironmentShellWord {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Value
     )
@@ -42,7 +42,7 @@ function Get-EnvironmentSshOption {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -65,10 +65,10 @@ function Invoke-EnvironmentSsh {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Command,
 
         [Parameter()]
@@ -103,13 +103,13 @@ function Send-EnvironmentFile {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $File,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Folder
     )
 
@@ -153,10 +153,10 @@ function Install-EnvironmentTool {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Staging
     )
 
@@ -175,8 +175,7 @@ function Install-EnvironmentTool {
             "echo '$sha256' > $mark; fi"
     }
     Send-EnvironmentFile -Instance $Instance -File $tarball -Folder "$Staging/tools"
-    Invoke-EnvironmentSsh -Instance $Instance -Command ('set -e; ' + ($unpack -join '; ')) |
-        Out-Null
+    $null = Invoke-EnvironmentSsh -Instance $Instance -Command ('set -e; ' + ($unpack -join '; '))
     return @($tool.Keys | Sort-Object | ForEach-Object { "$Staging/tools/$_" })
 }
 
@@ -192,28 +191,27 @@ function Invoke-EnvironmentSshDocument {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('test', 'set')]
         [string] $Operation,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Staging,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Parameters
     )
 
     [string] $quoted = ConvertTo-EnvironmentShellWord -Value $Staging
     # The staging folder is this login's alone, 0700, the files folder too:
     # one another account made or owns is refused, never written into.
-    Invoke-EnvironmentSsh -Instance $Instance -Command (
+    $null = Invoke-EnvironmentSsh -Instance $Instance -Command (
         "mkdir -p -m 0700 $quoted && { [ -O $quoted ] || { echo 'REFUSED: $Staging is not " +
         "owned by this login' >&2; exit 3; }; } && chmod 0700 $quoted && " +
-        "mkdir -p $quoted/template $quoted/files $quoted/tools && chmod 0700 $quoted/files") |
-        Out-Null
+        "mkdir -p $quoted/template $quoted/files $quoted/tools && chmod 0700 $quoted/files")
     [Collections.Specialized.OrderedDictionary] $template = [ordered] @{}
     foreach ($file in @(Get-ChildItem -LiteralPath $PSScriptRoot -File)) {
         $template[$file.Name] = $file.FullName

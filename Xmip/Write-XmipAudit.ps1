@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Initialize-XmipAudit {
     <#
         .SYNOPSIS
@@ -104,7 +100,7 @@ function Write-XmipAudit {
         Import-XmipOperatorModule
     }
     catch {
-        Write-Warning ("Xmip audit could not be reached, so '$Action' is not recorded: " +
+        Write-Warning -Message ("Xmip audit could not be reached, so '$Action' is not recorded: " +
             $_.Exception.Message)
         return
     }

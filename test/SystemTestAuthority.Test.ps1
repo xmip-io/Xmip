@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The System Tests tester acts in the web GUI with an operator certificate:
@@ -15,7 +14,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
@@ -97,7 +96,8 @@ Describe "The System Tests' authority" {
             [string] $refused = ''
             $hosting.Issue($Folder, 'a retired name', '127.0.0.1', $Folder, [ref] $issued,
                 [ref] $refused) | Should -BeTrue -Because $refused
-            [string] $key = Get-Content -Raw -LiteralPath (Join-Path $Folder 'authority.key')
+            [string] $key =
+                Get-Content -Raw -LiteralPath (Join-Path -Path $Folder -ChildPath 'authority.key')
 
             $kept = Initialize-XmipSystemTestAuthority -Folder $Folder -Confirm:$false
 
@@ -105,7 +105,8 @@ Describe "The System Tests' authority" {
             $anchor = $loader::LoadCertificateFromFile($kept.TrustAnchor)
             $anchor.Subject | Should -Be 'CN=Xmip System Tests authority'
             $anchor.Dispose()
-            Get-Content -Raw -LiteralPath (Join-Path $Folder 'authority.key') | Should -Be $key
+            Get-Content -Raw -LiteralPath (Join-Path -Path $Folder -ChildPath 'authority.key') |
+                Should -Be $key
         }
     }
 
@@ -136,7 +137,8 @@ Describe 'A web host over a roll' {
         InModuleScope Xmip {
             [string] $area = (Get-XmipSystemTestLayout).Area
             $null = New-Item -ItemType Directory -Path $area -Force
-            $script:Snapshot = Join-Path $area "xmip-pester-$([guid]::NewGuid().ToString('n')).xmip"
+            [string] $leaf = "xmip-pester-$([guid]::NewGuid().ToString('n')).xmip"
+            $script:Snapshot = Join-Path -Path $area -ChildPath $leaf
             Set-Content -LiteralPath $script:Snapshot -Value '' -NoNewline
             $script:Launched = $null
 
@@ -216,7 +218,8 @@ Describe 'The Desktop operations app over a roll' {
         InModuleScope Xmip {
             [string] $area = (Get-XmipSystemTestLayout).Area
             $null = New-Item -ItemType Directory -Path $area -Force
-            $script:Snapshot = Join-Path $area "xmip-pester-$([guid]::NewGuid().ToString('n')).xmip"
+            [string] $leaf = "xmip-pester-$([guid]::NewGuid().ToString('n')).xmip"
+            $script:Snapshot = Join-Path -Path $area -ChildPath $leaf
             Set-Content -LiteralPath $script:Snapshot -Value '' -NoNewline
             $script:Opened = $null
 
@@ -270,7 +273,7 @@ Describe 'The Desktop operations app over a roll' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
             param($Area)
 
-            [string] $elsewhere = Join-Path $Area 'node-snapshot.xmip'
+            [string] $elsewhere = Join-Path -Path $Area -ChildPath 'node-snapshot.xmip'
             Set-Content -LiteralPath $elsewhere -Value '' -NoNewline
 
             Start-XmipOperationWeb -Desktop -Snapshot $elsewhere
@@ -308,7 +311,7 @@ Describe 'The Desktop operations app is the Windows build alone, for now' {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
             param($Area)
 
-            $script:Program = Join-Path $Area 'bin/xmip-operations.exe'
+            $script:Program = Join-Path -Path $Area -ChildPath 'bin/xmip-operations.exe'
             $null = New-Item -ItemType Directory -Path (Split-Path $script:Program) -Force
             Set-Content -LiteralPath $script:Program -Value ''
             Mock -CommandName Build-XmipOperationDesktop -MockWith { $script:Program }
@@ -324,7 +327,8 @@ Describe 'The Desktop operations app is the Windows build alone, for now' {
 
             $app.Id | Should -Be 7
             $app.Directory | Should -Be 'tester'
-            $app.Document | Should -Be (Join-Path (Split-Path $script:Program) 'gui.toml')
+            $app.Document |
+                Should -Be (Join-Path -Path (Split-Path $script:Program) -ChildPath 'gui.toml')
             Should -Invoke -CommandName Set-XmipOperationDesktopDocument -ParameterFilter {
                 $Roll -and $Snapshot -contains 'a.xmip' -and $Deployed -like '*gui.toml'
             }
