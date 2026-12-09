@@ -263,10 +263,10 @@ note = "`xmip-core-report` holds the Quest seam and the Regulation Quest, its re
 record = ["ADR-0072"]
 
 [implementation.reports-read]
-name = "Reports the runtime reads: Parties, and Expiring certificates and secrets"
+name = "Reports the runtime reads: Parties, Expiring certificates and secrets, Throughput and latency, and Capacity"
 state = "built"
-note = "`xmip-core-report` holds the Reports of data that already exists and no view presents, which section 25 reads itself (`Data::Read`), each answering the one shape every opened Report answers (`Sheet`; ADR-0072, amendment 2026-12-09): the Parties Report (`parties.rs`), each Party a node's configuration declares, how the node reaches it — a Receive Location taking it, a Send Location presenting its send identities, as `configure::presenting::presents` reads it — and its identities, a secret by its name and never its value; and the Expiring certificates and secrets Report (`expiring.rs`), each certificate the node presents, read by the runtime where its configuration names it, with the standing `provision::renewal::Standing` says, and each secret the configuration names, for which Xmip records no end. The runtime's library opens them through `xmip_report_v1`, auditing each as `report.read`, and every surface lists and opens them: `xmip report`, `Get-XmipReport` and the GUI's Reports view on the desktop and on a web host whose `gui.toml` names a cluster's file."
-record = ["ADR-0072 (amendment 2026-12-09)", "ADR-0034", "ADR-0019"]
+note = "Each Report of data that already exists and no view presents, which section 25 reads itself (`Data::Read`), is a module of its own beneath `xmip-core-report`, answering through its opening the one shape every opened Report answers (`Sheet`; ADR-0072, amendment 2026-12-09), and listed with Xmip's own by `xmip-core-operate` (`reports`), which carries them into the runtime's list, a platform service depending on no technology: the Parties Report (`xmip-core-report-parties`), each Party a node's configuration declares, how the node reaches it — a Receive Location taking it, a Send Location presenting its send identities, as `configure::presenting::presents` reads it — and its identities, a secret by its name and never its value; and the Expiring certificates and secrets Report (`xmip-core-report-expiring`), each certificate the node presents, read by the runtime where its configuration names it, with the standing `provision::renewal::Standing` says, and each secret the configuration names, for which Xmip records no end. The runtime's library opens them through `xmip_report_v1`, auditing each as `report.read`, and every surface lists and opens them: `xmip report`, `Get-XmipReport` and the GUI's Reports view on the desktop and on a web host whose `gui.toml` names a cluster's file. Two read what the node running on this computer publishes now, asked once at the local endpoint its configuration names and read into rows once by the capability (`report::published`): the Throughput and latency Report (`xmip-core-report-throughput`), what moved through each Receive Location, Subscription and Send Port and the median from a document's drop to its arrival, which the runtime measures once as each send ends and publishes as `latency_us` at the Send Port; and the Capacity Report (`xmip-core-report-capacity`), the bytes Xmip Storage keeps and how fast they grow (`stored_bytes`, `growth_bytes_per_hour`, published beside `room_bytes`) and what waits in each queue."
+record = ["ADR-0072 (amendment 2026-12-09)", "ADR-0034", "ADR-0019", "ADR-0027", "ADR-0076"]
 
 [implementation.embedded-storage]
 name = "A node as its own embedded Storage node"
@@ -1426,25 +1426,49 @@ dependency = ["xmip-core-library-codec"]
     specification = "Prometheus text-based exposition format 0.0.4"
 
   [xmip.core.report]
-  description = "Reportable Xmip data and report production functionality, and the Quests that probe for it: every Report in one list, each quick or taking longer by what it holds (ADR-0072, amendment 2026-11-10), each opened answering one shape, the Reports the runtime reads itself — Parties, Expiring certificates and secrets (amendment 2026-12-09) — the Quest seam and the Regulation Quest, which takes GDPR, PDL, the CLOUD Act, e-Evidence, the Data Act or the AI Act (ADR-0072, amendment 2026-12-08)."
+  description = "Reportable Xmip data and report production functionality, and the Quests that probe for it: the opening every Report answers through — the list's seam, each Report quick or taking longer by what it holds (ADR-0072, amendment 2026-11-10), each opened answering one shape, the Installation a Report reads and the one reading of what a running node publishes — the Quest seam and the Regulation Quest, which takes GDPR, PDL, the CLOUD Act, e-Evidence, the Data Act or the AI Act (ADR-0072, amendment 2026-12-08). Each Report section 25 reads itself is a module of its own beneath it, and it depends on none (amendment 2026-12-09)."
   architecturalDomain = "Operation"
   repositoryRole = "operational-capability"
   maturity = "scaffolded"
   # xmip-core-abi: a quick Report's reader named by its xmip_operate.h
-  # entrypoint, and each kind by its number in section 25.
-  dependency = ["xmip-core", "xmip-core-abi", "xmip-core-configure"]
+  # entrypoint, and each kind by its number in section 25. provision,
+  # observe and node: what the Installation seam hands a Report — a
+  # certificate's standing, what a running node publishes, the stages its
+  # scopes sit beneath (amendment 2026-12-09).
+  dependency = ["xmip-core", "xmip-core-abi", "xmip-core-configure", "xmip-core-node", "xmip-core-observe", "xmip-core-provision"]
+    # Each Report section 25 reads itself, a module of its own (the owner,
+    # 2026-12-09: modules and repositories rather than a Report baked into
+    # a module where it does not belong; ADR-0072, amendment 2026-12-09),
+    # listed with Xmip's own by xmip-core-operate, above them, since the
+    # runtime depends on no technology.
+    [xmip.core.report.capacity]
+    maturity = "scaffolded"
+    dependency = ["xmip-core-node", "xmip-core-observe"]
+    description = "The Capacity Report: what the node running here keeps in Xmip Storage and how fast it grows, the room left beside it, and what waits in each queue, as the node published it. A Report of xmip-core-report."
     [xmip.core.report.csv]
     maturity = "reserved"
+    [xmip.core.report.expiring]
+    maturity = "scaffolded"
+    dependency = ["xmip-core", "xmip-core-configure", "xmip-core-library-codec", "xmip-core-provision"]
+    description = "The Expiring certificates and secrets Report: each certificate a node presents with its standing, and each secret its configuration names, for which Xmip records no end. A Report of xmip-core-report."
     [xmip.core.report.html]
     maturity = "reserved"
     [xmip.core.report.json]
     maturity = "reserved"
+    [xmip.core.report.parties]
+    maturity = "scaffolded"
+    dependency = ["xmip-core", "xmip-core-configure"]
+    description = "The Parties Report: the Parties a node recognizes, each with the identities it is recognized by and presented with, and the Locations of the node that take it or present it, read from its configuration. A Report of xmip-core-report."
     [xmip.core.report.pdf]
     maturity = "reserved"
     [xmip.core.report.prometheus]
     maturity = "reserved"
     [xmip.core.report.sql]
     maturity = "reserved"
+    [xmip.core.report.throughput]
+    maturity = "scaffolded"
+    dependency = ["xmip-core-node", "xmip-core-observe"]
+    description = "The Throughput and latency Report: what moved through each Receive Location, Subscription and Send Port of the node running here since it started, and the median from a document's drop to its arrival, as the node published it. A Report of xmip-core-report."
 
   # Diagnosis's one home in the estate (ADR-0058, amendment 2026-09-22:
   # "diagnosis code shall be moved to it if there are any"), mounted again
@@ -1648,7 +1672,7 @@ dependency = ["xmip-core-library-codec"]
   # What each Cargo feature carries (ADR-0014, amendment 2026-10-14: the
   # phone follows nodes remotely and runs none).
   features = [
-      "node (default): the running node — start, message path, Ledger, Xmip Storage, the service and its registration, persist, secret, the transports a program links, the node's side of the operate plane (listener and board), a person's request signed and every Report listed and a Quest probing a node's configuration (xmip-core-report), which xmip-core-operate exports; includes remote",
+      "node (default): the running node — start, message path, Ledger, Xmip Storage, the service and its registration, persist, secret, the transports a program links, the node's side of the operate plane (listener and board), a person's request signed and every Report carried into it listed and a Quest probing a node's configuration (xmip-core-report), which xmip-core-operate exports, carrying Xmip's own in first; includes remote",
       "remote: a surface following nodes over their operate listener and running none, the phone's build (--no-default-features --features remote) — plane::remote with the operate plane's call, local endpoint and role, which xmip-core-operate's remote build exports",
       "loader: the host opening a module's library (xmip_module.h) and the one probe of what a library declares, judged as a node judges it, which xmip-core-operate exports as xmip_module_probe_v1",
       "dynamic-loading: a node opening the modules its configuration starts, a contract module and a Work Process unit (section 13); includes node and loader",
@@ -1696,8 +1720,9 @@ dependency = ["xmip-core-library-codec"]
       # 2026-10-15): the capability, never a technology of it.
       "xmip-core-provision",
       "xmip-core-receive",
-      # Every Report in one list, and a Quest probing a node's configuration
-      # the runtime composes (ADR-0072, amendment 2026-11-10).
+      # The list of the Reports carried into the runtime, and a Quest probing
+      # a node's configuration the runtime composes (ADR-0072, amendments
+      # 2026-11-10 and 2026-12-09).
       "xmip-core-report",
       # The guards a Send Port's tries are judged by; the retry guard
       # itself is handed in by the program (ADR-0048, amendment 2026-11-14).
@@ -1814,6 +1839,15 @@ dependency = ["xmip-core-library-codec"]
       "xmip-core-observe",
       "xmip-core-persist",
       "xmip-core-provision",
+      # Xmip's own Reports, composed above them and carried into the
+      # runtime's list: the runtime depends on no technology, so the
+      # surfaces' library links each Report's module (ADR-0072, amendment
+      # 2026-12-09).
+      "xmip-core-report",
+      "xmip-core-report-capacity",
+      "xmip-core-report-expiring",
+      "xmip-core-report-parties",
+      "xmip-core-report-throughput",
       "xmip-core-route",
       # The node and the surface the exports answer for; the runtime never
       # depends on this repository (ADR-0058, amendment 2026-11-16).

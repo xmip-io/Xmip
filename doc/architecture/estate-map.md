@@ -1,6 +1,6 @@
 # The Xmip estate
 
-341 repositories are declared and 297 of them are
+345 repositories are declared and 297 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -36,14 +36,14 @@ the estate tree, and are counted nowhere below.
 | Operation | 11 | 10 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 287 | 245 | 42 |
-| **Total** | 341 | 297 | 44 |
+| Technology | 291 | 245 | 46 |
+| **Total** | 345 | 297 | 48 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 297 | 297 | 0 |
+| scaffolded | 301 | 297 | 4 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -419,22 +419,36 @@ its wire yet, so every Location is a gap. Records: ADR-0072.
 
 #### `reports-read`
 
-**Reports the runtime reads: Parties, and Expiring certificates and secrets.**
-`xmip-core-report` holds the Reports of data that already exists and no view
-presents, which section 25 reads itself (`Data::Read`), each answering the one
-shape every opened Report answers (`Sheet`; ADR-0072, amendment 2026-12-09):
-the Parties Report (`parties.rs`), each Party a node's configuration declares,
-how the node reaches it — a Receive Location taking it, a Send Location
-presenting its send identities, as `configure::presenting::presents` reads it
-— and its identities, a secret by its name and never its value; and the
-Expiring certificates and secrets Report (`expiring.rs`), each certificate the
-node presents, read by the runtime where its configuration names it, with the
-standing `provision::renewal::Standing` says, and each secret the
-configuration names, for which Xmip records no end. The runtime's library
-opens them through `xmip_report_v1`, auditing each as `report.read`, and every
-surface lists and opens them: `xmip report`, `Get-XmipReport` and the GUI's
-Reports view on the desktop and on a web host whose `gui.toml` names a
-cluster's file. Records: ADR-0072 (amendment 2026-12-09), ADR-0034, ADR-0019.
+**Reports the runtime reads: Parties, Expiring certificates and secrets,
+Throughput and latency, and Capacity.** Each Report of data that already
+exists and no view presents, which section 25 reads itself (`Data::Read`), is
+a module of its own beneath `xmip-core-report`, answering through its opening
+the one shape every opened Report answers (`Sheet`; ADR-0072, amendment
+2026-12-09), and listed with Xmip's own by `xmip-core-operate` (`reports`),
+which carries them into the runtime's list, a platform service depending on no
+technology: the Parties Report (`xmip-core-report-parties`), each Party a
+node's configuration declares, how the node reaches it — a Receive Location
+taking it, a Send Location presenting its send identities, as
+`configure::presenting::presents` reads it — and its identities, a secret by
+its name and never its value; and the Expiring certificates and secrets Report
+(`xmip-core-report-expiring`), each certificate the node presents, read by the
+runtime where its configuration names it, with the standing
+`provision::renewal::Standing` says, and each secret the configuration names,
+for which Xmip records no end. The runtime's library opens them through
+`xmip_report_v1`, auditing each as `report.read`, and every surface lists and
+opens them: `xmip report`, `Get-XmipReport` and the GUI's Reports view on the
+desktop and on a web host whose `gui.toml` names a cluster's file. Two read
+what the node running on this computer publishes now, asked once at the local
+endpoint its configuration names and read into rows once by the capability
+(`report::published`): the Throughput and latency Report
+(`xmip-core-report-throughput`), what moved through each Receive Location,
+Subscription and Send Port and the median from a document's drop to its
+arrival, which the runtime measures once as each send ends and publishes as
+`latency_us` at the Send Port; and the Capacity Report
+(`xmip-core-report-capacity`), the bytes Xmip Storage keeps and how fast they
+grow (`stored_bytes`, `growth_bytes_per_hour`, published beside `room_bytes`)
+and what waits in each queue. Records: ADR-0072 (amendment 2026-12-09),
+ADR-0034, ADR-0019, ADR-0027, ADR-0076.
 
 #### `resilience-guards`
 
@@ -585,7 +599,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 462040 lines of production
+Where each repository mounts and what it holds: 463415 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -602,7 +616,7 @@ is Rust and the exception is what a reader needs told. One total hid that the
 largest repository in the estate is almost all C# (the owner, 2026-09-21).
 
 A name under `declared, not built` is declared by the manifest and mounted
-nowhere — work not begun, not work unmounted. There are 44 of them and they
+nowhere — work not begun, not work unmounted. There are 48 of them and they
 hold no source to count.
 
 ```text
@@ -863,16 +877,17 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54212  C# 33618 · Rust 20594
-│   │       ├── cli                            12848
+│   │       ├── operate                        54454  C# 33621 · Rust 20833
+│   │       ├── cli                            12850
 │   │       ├── gui                            10128
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9369
+│   │       ├── observe                         9480
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── report                          5018
-│   │       │       declared, not built 6
-│   │       │       csv  html  json  pdf  prometheus  sql
+│   │       ├── report                          5783
+│   │       │       declared, not built 10
+│   │       │       capacity  csv  expiring  html  json  parties  pdf
+│   │       │       prometheus  sql  throughput
 │   │       ├── powershell                      4022  C# 4022 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
@@ -895,7 +910,7 @@ hold no source to count.
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                 8523  C# 4732 · Rust 3411 · PowerShell 380
+│   │   ├── abi                                 8540  C# 4744 · Rust 3416 · PowerShell 380
 │   │   ├── core                                4741
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
@@ -920,7 +935,7 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            58088
+│       ├── runtime                            58326
 │       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
@@ -1151,7 +1166,7 @@ Running and governing Xmip.
 | `xmip-core-observe` | scaffolded | `module/core/operation/observe` | 2 |
 | `xmip-core-operate` | scaffolded | `module/core/operation/operate` | — |
 | `xmip-core-powershell` | scaffolded | `module/core/operation/powershell` | — |
-| `xmip-core-report` | scaffolded | `module/core/operation/report` | 6 |
+| `xmip-core-report` | scaffolded | `module/core/operation/report` | 10 |
 | `xmip-core-test` | reserved | not mounted | 2 |
 
 ### `xmip-core-archive`, 10 technologies
@@ -1182,12 +1197,13 @@ All 2 composed in `module/core/operation/observe`.
 
 - **scaffolded**, 2 — otlp, prometheus
 
-### `xmip-core-report`, 6 technologies
+### `xmip-core-report`, 10 technologies
 
 Declared, and none composed: `module/core/operation/report` has no
 `.gitmodules`.
 
 - **reserved**, 6 — csv, html, json, pdf, prometheus, sql
+- **scaffolded**, 4 — capacity, expiring, parties, throughput
 
 ### `xmip-core-test`, 2 technologies
 

@@ -254,8 +254,8 @@ and quicker*; and, the list below put to him, *Agreed, go ahead.*
 | --- | --- | --- |
 | Audit | Report | Yes: `xmip_audit_read_v1` |
 | Dead Message Queue (DMQ) | Report | Yes: `xmip_dead_messages_v1` |
-| Throughput and latency | Report | Not yet: the nodes measure it |
-| Capacity | Report | Not yet |
+| Throughput and latency | Report | Yes: read by section 25 itself from the running node (amendment 2026-12-09) |
+| Capacity | Report | Yes: read by section 25 itself from the running node (amendment 2026-12-09) |
 | Expiring certificates and secrets | Report | Yes: read by section 25 itself (amendment 2026-12-09) |
 | Parties | Report | Yes: read by section 25 itself (amendment 2026-12-09) |
 | Regulation | Probing report | Yes: this record's Quest |
@@ -802,7 +802,7 @@ names none lists every Report and says where one opens.
 
 ### The Parties Report
 
-Read by section 25 itself (`parties.rs`): a row per Party the node's
+Read by section 25 itself (`xmip-core-report-parties`): a row per Party the node's
 configuration declares, in the order `[[parties]]` gives them, its detail
 its identities — each mechanism, what it is for and its value, a secret by
 its name and never its value — and its state how the node reaches it:
@@ -818,7 +818,7 @@ starting by it is refused in.
 
 ### The Expiring certificates and secrets Report
 
-Read by section 25 itself (`expiring.rs`; ADR-0034): a row per certificate
+Read by section 25 itself (`xmip-core-report-expiring`; ADR-0034): a row per certificate
 the node presents — `[operate]`'s, `[provision.receive]`'s, `[storage]`'s,
 named by the one reading its health takes
 (`running::certificate_standing::named`) — read by the runtime as it opens
@@ -841,9 +841,97 @@ names, the account the surface runs as. It says of a certificate its
 subject, serial, dates and path, and of a secret its name, never a key or
 a secret's value, so it shows no one what the files do not already.
 
+### The Throughput and latency Report
+
+Read by section 25 itself (`xmip-core-report-throughput`, through `report::published`) from
+what the node publishes now, asked once of the node running on this
+computer at the local endpoint its configuration names
+(`registration::local_endpoint`; `Installation::publication` is the seam)
+— so it says what every other surface of the node says, and a node not
+running here is refused in why. A row per Receive Location, Subscription
+and Send Port the node counted at: the Streams taken, the Journeys
+routed, the Messages sent and failed since the node started, and the
+median from a document's drop to its arrival; its state the mood the node
+says of it, *done* first; in full what the node says beside it, each
+send's steps among it, and each figure behind it — a new kind of what a
+row rests on, `Behind::Figure`, by its scope, its word and its value.
+
+**The drop-to-arrival measurement**, added once in the runtime's
+publication: as a send ends, the sending node reads how long after its
+document's drop it arrives — from its transport's handover on its own
+clock where the Publication handed it on in memory, else from when its
+arrival was concluded on the receiving node, against its own clock
+(`send_step::Departure::arrived_after`) — keeps the latest hundred per
+Send Port beside its steps, and publishes their median at the Port as
+`latency_us` (`observe::Counted::Latency`, `XMIP_COUNTED_LATENCY_US`),
+which the Topology draws on the link a node delivers to a Party over. A
+clock reading and a place among a hundred is what it costs a send; the
+median is told once a publication, within the millisecond rule.
+
+### The Capacity Report
+
+Read by section 25 itself (`xmip-core-report-capacity`) from the same publication. A row
+for its Storage: the bytes Xmip Storage's files take where the node keeps
+them, `stored_bytes`, how fast they grew since the node started,
+`growth_bytes_per_hour`, both new figures published at `<node>/storage`
+beside `room_bytes` (`runtime::pressure::stored` walks the folder once a
+publication; `pressure::growth`); then a row per Send Port's queue, what
+waits in it as Xmip Storage counts it, for a retry and failed for an
+operator; then a row per Work Process whose queue holds Messages that
+failed. Its covers sentence says how fast the Storage grows, and a
+queue's depth as it is now.
+
 Who decided what. The owner's: the aim, above. The assistant's, for the
 owner to change: `Data::Read` and the word *read*; the shape and its words
 *detail* and *full*; each outside action's words; the web host's key; each
 Report's states, rows and words; reading a cluster's file's certificates
 in the node's folder beside it; who may open the Expiring certificates and
-secrets Report.
+secrets Report; reading a running node's publication at its local endpoint
+only, never across the network; the latency in microseconds, as the median
+of a Port's latest hundred sends; the Storage's growth as an average since
+the node started; and the Capacity covers sentence, which no longer
+promises how fast each queue grows.
+
+## Amendment, 2026-12-09: each Report a module of its own
+
+The owner, 2026-12-09: modules and repositories, instead of baking things
+into a module where they do not belong; and of moving the Reports out,
+*Sort it*. Each Report section 25 reads itself is a module of its own
+beneath `xmip-core-report`, a technology of it in `architecture.toml`,
+with its tests and its words: `xmip-core-report-parties`,
+`xmip-core-report-expiring`, `xmip-core-report-throughput` and
+`xmip-core-report-capacity`, at `module/core/operation/report/<leaf>`.
+Each says its name and its covers sentence, and implements the
+capability's seam, `report::Report`, reading through
+`report::quest::Installation`.
+
+`xmip-core-report` keeps only what every Report shares: the answer, the
+list and its seam (`catalog.rs`: `Report`, `Reports`, and `Listed`, an
+entry a list declares by its name alone), the finding, the sheet, the
+Quest's seam and what it reads of a configuration (`quest.rs`, with the
+certificate a composer reads for a Report, `HeldCertificate`), and what a
+running node publishes as a Report reads it (`published.rs`, read once for
+Throughput and Capacity). It depends on no Report, and holds no list of
+its own: `Reports::default()` holds none.
+
+**Whatever lists the Reports sits above them.** The runtime, a platform
+service, depends on no technology, so it lists exactly the Reports carried
+into it (`runtime::report::carry`). Xmip's own list is
+`xmip-core-operate`'s `reports` module: the Audit and the Dead Message
+Queue (DMQ), which a reader of their own presents, then Throughput and
+latency, Capacity, Expiring certificates and secrets and Parties, the
+Regulation Report, and the Quests. The library every surface loads and the
+command line carry it into the runtime once in the process, before an
+export or `xmip report` reads the list (`operate::reports::carried`), as
+the catalogue's declarations are carried (ADR-0064). A module of a third
+party's adds a Report of its own the same way, after those carried before;
+a second of one name is refused.
+
+Who decided what. The owner's: each Report a module of its own, and the
+list above them. The assistant's, for the owner to change: the list in
+`xmip-core-operate` rather than a module of its own, as the library every
+surface loads is the one place above every Report; `published.rs` and the
+certificate a composer reads kept in `xmip-core-report`, as two Reports and
+every composer share them; and the test fixture made public
+(`report::fixture`), so each Report's module tests against the same
+composed installation.
