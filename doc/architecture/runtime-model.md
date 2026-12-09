@@ -3143,7 +3143,16 @@ Work Process it runs and the Messages that failed in its queue, and every surfac
 lists them, running, waiting for a Message of its key until its deadline,
 failed with its code and why, dismissed or completed (`xmip_operate.h`
 section 29). So a design loops back to its wait, an order delivered in parts
-counted against what was ordered until every line is accepted.
+counted against what was ordered until every line is accepted. Since
+2026-12-08 every surface heads an Instance by its kind, its Definition's name
+and then its identifier — `Work Process Order in parts · 0198…` — with a
+tooltip saying each part, the runtime's words (ADR-0066, amendment
+2026-12-08; the owner: *They have to have more than a guid as header*). An
+Instance keeps when it started and, once completed, failed or dismissed, when
+it stopped, and every surface lists the Instances newest started first, a
+click on the name, state, started or duration heading sorting them, the
+identifier only breaking a tie (ADR-0066, amendment 2026-12-08; the owner:
+*The instances, sorted by id does not help*).
 
 **Decided, not built:** the `settings` a Work Process gives its unit; unit
 calls through the standard units' registry (a node calls none yet, and a call

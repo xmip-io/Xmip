@@ -395,34 +395,6 @@ is kept, imported — its node saying in its health when the next request is
 due. Open problem 27. Records: ADR-0034 (amendments 2026-10-15 and
 2026-10-22), ADR-0033 (amendment 2026-10-13).
 
-#### `firewall-quest`
-
-**The Firewall Quest: every crossing open or closed, and what Xmip
-attempted.** `xmip-core-configure`'s `firewall` reads an environment's
-firewall, a file of its own beside the cluster's file, named in `[environment]
-firewall`, each opening a Node capability with its direction, ends, protocol
-and path or port, and refuses a cluster file and a firewall that disagree.
-`xmip-core-report` holds the Firewall Quest, listed as the Firewall Report: a
-row per crossing every node of the cluster makes, its operate and Storage
-listeners and each Location placed on it, open, closed or not declared as the
-firewall says, with what the nodes attempted across it, and each row refused,
-undeclared, unused, used, closed, not declared or not counted, at two levels,
-every answer naming its columns. The runtime counts each send as its transport
-is tried, refused where `transport::refusal` met a refusal on its way, and
-each Stream as it arrives (`runtime::crossed`), carries the counts in Xmip
-Storage's `crossing` table with the commits a node makes anyway, and publishes
-them (`observe::Crossing`); the runtime's library composes the crossings from
-a cluster's `cluster.xmip` and the firewall beside it and the publication a
-surface hands in, through `xmip_operate.h` section 25, and every surface opens
-it: `xmip report`, `Get-XmipReport` and the Reports view. The System Tests'
-far ends enforce the Reference Environment's firewall as local processes and
-try every refused pair in a run's first round, and the fault every fifty
-seconds makes one Send Port's folder unwritable for ten, so refused rows
-appear on processes; `xmip-service --openings` gives Deploy-XmipEnvironment
-the same openings as the machines' firewall rules. An inbound attempt a
-machine's firewall drops is counted nowhere yet (open problem 454). Records:
-ADR-0028 (amendment 2026-12-08), ADR-0072 (amendment 2026-12-08).
-
 #### `regulation-quest`
 
 **The Regulation Quest: a regulation's evidence and gaps.** `xmip-core-report`
@@ -593,7 +565,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 464121 lines of production
+Where each repository mounts and what it holds: 460278 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -623,7 +595,7 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      12288
+│   │   │   ├── transport                      12202
 │   │   │   │   ├── kafka                       3833
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2936
@@ -742,7 +714,7 @@ hold no source to count.
 │   │   │   │   ├── self-signed                   81
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── process                         2876
+│   │   │   ├── process                         2886
 │   │   │   │   └── bpmn                        3498
 │   │   │   ├── prepare                         2422
 │   │   │   │   ├── rpgp                         255
@@ -871,17 +843,17 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54058  C# 33663 · Rust 20395
-│   │       ├── cli                            12845
-│   │       ├── gui                             9989
+│   │       ├── operate                        54182  C# 33588 · Rust 20594
+│   │       ├── cli                            12783
+│   │       ├── gui                            10025
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9435
+│   │       ├── observe                         9369
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── report                          4490
+│   │       ├── powershell                      4020  C# 4020 · PowerShell 0
+│   │       ├── report                          3659
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
-│   │       ├── powershell                      3982  C# 3982 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
 │   │       │   ├── windows-event-log            173
@@ -903,7 +875,7 @@ hold no source to count.
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                 8509  C# 4722 · Rust 3407 · PowerShell 380
+│   │   ├── abi                                 8523  C# 4732 · Rust 3411 · PowerShell 380
 │   │   ├── core                                4741
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
@@ -928,17 +900,17 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            58608
-│       ├── persist                            27504
+│       ├── runtime                            57885
+│       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           7184
+│       ├── configure                           6556
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        20687
+        ├── system-test                        19760
         └── module                                83
 ```
 

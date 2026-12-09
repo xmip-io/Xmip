@@ -163,11 +163,11 @@ headline = "Reports present, Quests probe"
 screen = "Reports present what Xmip holds. A Quest finds evidence and gaps; it never says compliant."
 voice = "male"
 power = false
-narration = "Reports present the information Xmip already holds. The Audit Report shows what every Xmip program recorded, and the Dead Messages Report shows the messages no Subscription matched. Quests inspect an installation and produce reports from their findings. The Regulation Quest takes the regulation as a parameter. Given GDPR, the General Data Protection Regulation, it shows the evidence, the gaps, and the actions needed for each requirement. It does not certify compliance. That assessment remains with your organization. Every Report is in one list, on every operator surface."
+narration = "Reports present the information Xmip already holds. The Audit Report shows what every Xmip program recorded, and the Dead Message Queue (DMQ) Report shows the messages no Subscription matched. Quests inspect an installation and produce reports from their findings. The Regulation Quest takes the regulation as a parameter. Given GDPR, the General Data Protection Regulation, it shows the evidence, the gaps, and the actions needed for each requirement. It does not certify compliance. That assessment remains with your organization. Every Report is in one list, on every operator surface."
 sources = ["module/core/operation/report/doc/reports.md", "doc/decision/ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md", "doc/terminology.md"]
 note = ""
 layout = ["scene", "reports"]
-alt = "The Reports list, each with its kind and what it shows. Audit, a Report: what every Xmip program recorded, by severity. Dead Messages, a Report: the Messages no Subscription matched. Regulation with GDPR, a probing report: the evidence or the gap for each requirement. A document icon marks a Report; a magnifier marks a probing report, one a Quest probes first. Below: one list, on every surface."
+alt = "The Reports list, each with its kind and what it shows. Audit, a Report: what every Xmip program recorded, by severity. Dead Message Queue (DMQ), a Report: the Messages no Subscription matched. Regulation with GDPR, a probing report: the evidence or the gap for each requirement. A document icon marks a Report; a magnifier marks a probing report, one a Quest probes first. Below: one list, on every surface."
 
 [[section]]
 title = "Extending Xmip"
