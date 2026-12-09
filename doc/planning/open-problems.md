@@ -7944,19 +7944,21 @@ Size: small, a day.
 ## 398. A pause admitted at a scope is audited as Execute though declined
 
 **At GA:** after GA. The audit says an operator paused a scope that was
-never paused; nothing runs differently, and the record misleads only once
-a surface pauses scopes, which none does today.
+never paused; nothing runs differently, and the record misleads only where
+a surface declines the pause: a snapshot, or a scope above every node.
 
 Found 2026-12-06 by the estate code review: the surfaces' gate audits a
 pause or a resume of a scope it admits at Execute, before the act
 (`module/core/operation/operate/dotnet/Xmip.Surface/GatedOperator.cs`,
-`Control`, lines 273 to 281, and `Admits`, lines 293 to 321), and every
-surface behind it declines the act: a snapshot cannot be paused
-(`module/core/operation/operate/src/surface/snapshot.rs`, line 206), and a
-node's operate listener takes no pause of a scope (`listener.rs`, line
-381). The decline comes back as the act's answer and is audited nowhere.
-Needed: the act audited for what came of it, a decline as a Failure with
-its reason, as the gate audits a refusal.
+`Control`, lines 273 to 281, and `Admits`, lines 293 to 321), and a
+snapshot behind it declines the act: a snapshot cannot be paused
+(`module/core/operation/operate/src/surface/snapshot.rs`, line 206). The
+decline comes back as the act's answer and is audited nowhere. Since
+2026-12-09 a node's operate listener takes a scope's pause at its door and
+the owning node audits what came of it, a refusal among them (ADR-0014,
+amendment 2026-12-09); a scope above every node is still declined before
+any door, audited nowhere. Needed: the act audited for what came of it, a
+decline as a Failure with its reason, as the gate audits a refusal.
 
 Size: small, half a day.
 

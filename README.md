@@ -1238,11 +1238,15 @@ checks' record and log under `.local-work/check` (ADR-0028, amendment
 earlier one: `Coverage` finds every node the file declares running and
 every Receive Location and Send Port it declares carrying documents, as
 the roll's snapshot publishes them; `Web` starts the web operations tool
-over the snapshot with `-Tester` and checks the address answers https
-under the System Tests' authority; `Desktop` starts the Desktop operations
-app over the same snapshot as an operator starts it, `Start-XmipOperationWeb
--Desktop`, told the System Tests' tester directory so it acts as the web
-tool does, and checks it stays up for a minute and declares that snapshot;
+over the roll's node that declares the monitoring role, at its local
+endpoint, with `-Tester`, and checks the address answers https under the
+System Tests' authority; `Desktop` starts the Desktop operations app over
+the same node as an operator starts it, `Start-XmipOperationWeb -Desktop`,
+told the System Tests' tester directory so it acts as the web tool does,
+and checks it stays up for a minute and declares that node; each then
+resumes that node over its endpoint and fails unless the node answers
+Taken or Asked, since a snapshot is never acted on (ADR-0028, amendment
+2026-12-09);
 `Extension` builds the VS Code extension, `xmip-lsp` and the runtime
 library the server loads, and asks the server to initialize and to
 validate the Reference Environment through that library. The Desktop and

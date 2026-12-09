@@ -1368,6 +1368,53 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
         }
     }
 
+    It 'finds the roll''s monitoring node by the role it declares, at its local endpoint' {
+        # ADR-0028, amendment 2026-12-09: the demo's Desktop and Web follow
+        # the roll's monitoring node, since a snapshot is never acted on.
+        InModuleScope Xmip -Parameters ($script:Given + @{ Cluster = $script:Cluster }) {
+            param($S, $D, $N, $Cluster)
+
+            [string] $area = Join-Path (Split-Path $S) 'monitored'
+            $null = New-Item -ItemType Directory -Path $area -Force
+            [string] $file = Join-Path $area "$Cluster.xmip"
+            Set-Content -LiteralPath $file -Value @(
+                '[service]', "short_name = `"$Cluster`"", ''
+                '[nodes.alpha]', 'roles = "receiving"', ''
+                '[nodes.beta]', 'roles = "operational, monitoring"'
+            )
+            Set-Content -LiteralPath (Join-Path $area 'roll-4243.toml') -Value @(
+                "snapshot = '$N'", "cluster_file = '$file'"
+            )
+
+            [object[]] $nodes = @(Get-XmipRollNode -Path $area)
+            $nodes.Node | Should -Be @('alpha', 'beta')
+            $nodes[1].Endpoint |
+                Should -Be (Get-XmipSystemTestEndpoint -Cluster $Cluster -Node 'beta')
+            $nodes[1].Scope | Should -Be "xmip:///$Cluster/node/beta"
+
+            $monitoring = Get-XmipRollMonitoringNode -Snapshot $N -Path $area
+            $monitoring.Node | Should -Be 'beta'
+            { Get-XmipRollMonitoringNode -Snapshot 'elsewhere.xmip' -Path $area } |
+                Should -Throw '*declares 0 nodes with the monitoring role*'
+            Get-XmipRollClusterFile -Snapshot @() -Local @($monitoring.Endpoint) -Path $area |
+                Should -Be $file
+            Get-XmipRollClusterFile -Snapshot @() -Local @('xmip-elsewhere') -Path $area |
+                Should -Be ''
+        }
+    }
+
+    It 'takes a host over a roll''s node at its local endpoint for a roll''s' {
+        InModuleScope Xmip {
+            Mock Get-XmipRollNode { [pscustomobject]@{ Endpoint = 'xmip-rolled-beta' } }
+
+            Test-XmipOperationRoll -Local @('xmip-rolled-beta') | Should -BeTrue
+            Test-XmipOperationRoll -Local @('xmip-elsewhere') | Should -BeFalse
+            Test-XmipOperationRoll | Should -BeFalse
+            Get-XmipSystemTestEndpoint -Cluster 'rolled' -Node 'beta' |
+                Should -Be 'xmip-rolled-beta'
+        }
+    }
+
     It 'names no directory over a snapshot that is no roll''s, and is the source''s over nothing' {
         InModuleScope Xmip -Parameters $script:Given {
             param($S, $D, $N)
@@ -1473,8 +1520,13 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
                 StartTime = (Get-Process -Id $PID).StartTime
                 Process   = Get-Process -Id $PID
             }
-            $script:Reads = "$Cluster-snapshot.xmip"
+            $script:Monitoring = [pscustomobject]@{
+                Node = 'beta'; Endpoint = "xmip-$Cluster-beta"; Scope = "xmip:///$Cluster/node/beta"
+            }
+            Mock Get-XmipRollMonitoringNode { $script:Monitoring }
+            $script:Reads = $script:Monitoring.Endpoint
             Mock Start-XmipOperationWeb { $script:Opened }
+            Mock Test-XmipRollAct { 'a resume came back Taken: it was not paused' }
             Mock Write-XmipReferenceCheckRecord { }
             Mock Get-XmipProcess {
                 [pscustomobject]@{ Id = $PID; Location = $script:Reads }
@@ -1493,17 +1545,20 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
                 [string] $said = Test-XmipDesktopPart -Run $run
                 $script:Reads = 'elsewhere.xmip'
                 { Test-XmipDesktopPart -Run $run } |
-                    Should -Throw "*declares it reads 'elsewhere.xmip', not the roll's snapshot*"
+                    Should -Throw ("*declares it reads 'elsewhere.xmip', not the roll's " +
+                        'monitoring node*')
             }
             finally {
                 $script:XmipDesktopPartUp = $before
             }
 
             $said | Should -BeLike '*Start-XmipOperationWeb -Desktop*tester directory*every role*'
-            $said | Should -BeLike '*stayed up for*declares it reads that snapshot'
+            $said | Should -BeLike '*stayed up for*declares it reads that node; a resume*Taken*'
             Should -Invoke Start-XmipOperationWeb -ParameterFilter {
-                $Desktop -and $PassThru -and "$Snapshot" -like '*-snapshot.xmip'
+                $Desktop -and $PassThru -and "$Local" -eq $script:Monitoring.Endpoint -and
+                -not $Snapshot
             }
+            Should -Invoke Test-XmipRollAct -Times 1 -Exactly
             $run['launched']['desktop'] | Should -Be $PID
             $run['launched']['desktop_program'] | Should -Be $Exe
             $run['launched']['desktop_started'] | Should -Not -BeNullOrEmpty
@@ -1529,6 +1584,8 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
             }
             Mock Start-XmipOperationWeb { $script:Opened }
             Mock Write-XmipReferenceCheckRecord { }
+            Mock Get-XmipRollMonitoringNode { [pscustomobject]@{ Endpoint = 'xmip-rolled-beta' } }
+            Mock Test-XmipRollAct { throw 'not asked' }
             Mock Wait-XmipDesktopPartUp { throw 'waited' }
 
             [hashtable] $began = @{
@@ -1572,6 +1629,8 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
             }
             Mock Start-XmipOperationWeb { $script:Opened }
             Mock Write-XmipReferenceCheckRecord { }
+            Mock Get-XmipRollMonitoringNode { [pscustomobject]@{ Endpoint = 'xmip-rolled-beta' } }
+            Mock Test-XmipRollAct { throw 'not asked' }
 
             [hashtable] $began = @{
                 Record = 'r'; Cluster = $Cluster; Check = 'Desktop'; Since = Get-Date

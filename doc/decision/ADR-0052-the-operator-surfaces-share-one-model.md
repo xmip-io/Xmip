@@ -1744,7 +1744,8 @@ problem 33).*
   act concerns honors it from there, so a node that is replaced or restarts
   finds what was decided. `deployment-model.md` section 7 already has it:
   *operator state: what is paused, by whom and when — every node honors a
-  pause*.
+  pause*. A scope's pause is built so on 2026-12-09 (ADR-0014, that day's
+  amendment).
 - **Reading stays live**: a surface reads and follows a node over gRPC
   (note of 2026-10-12; ADR-0014, amendment 2026-10-13).
 - **No order file**: `xmip_order_v1`, `.src/service/orders.rs` and the

@@ -68,6 +68,34 @@ function Get-XmipSystemTestImageName {
     return "xmip-system-test-$Cluster-$What"
 }
 
+function Get-XmipSystemTestEndpoint {
+    <#
+        .SYNOPSIS
+            The local endpoint a run of the System Tests gives a node of a
+            cluster: xmip-<cluster>-<node>, so two clusters' runs on one
+            computer never meet on xmip-<node>. The run writes it in the
+            node's [operate] local (test/core/system-test, served::endpoint);
+            this names it again for what reaches a roll's node. Pure.
+
+        .PARAMETER Cluster
+            The cluster, by the name its file declares.
+
+        .PARAMETER Node
+            The node, by the name the cluster file gives it.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Cluster,
+
+        [Parameter(Mandatory)]
+        [string] $Node
+    )
+
+    return "xmip-$Cluster-$Node"
+}
+
 function New-XmipSystemTestImage {
     <#
         .SYNOPSIS

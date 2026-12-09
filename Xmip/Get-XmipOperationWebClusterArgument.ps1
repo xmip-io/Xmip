@@ -90,26 +90,43 @@ function Get-XmipOperationCluster {
 function Test-XmipOperationRoll {
     <#
         .SYNOPSIS
-            Whether an operator host over these snapshots follows a System
-            Tests roll: one of them is under the System Tests' area. Such a
-            host is a test's and is told the System Tests' fake directory,
-            the web host and the Desktop operations app alike (ADR-0009,
-            amendments 2026-09-14 and 2026-10-06; ADR-0028, amendment
-            2026-12-05).
+            Whether an operator host over these snapshots and local endpoints
+            follows a System Tests roll: a snapshot is under the System
+            Tests' area, or an endpoint is a node's of a roll whose record is
+            there (Get-XmipRollNode), as the demo follows the roll's
+            monitoring node. Such a host is a test's and is told the System
+            Tests' fake directory, the web host and the Desktop operations
+            app alike (ADR-0009, amendments 2026-09-14 and 2026-10-06;
+            ADR-0028, amendments 2026-12-05 and 2026-12-09).
 
         .PARAMETER Snapshot
             The full path of each snapshot the host reads.
+
+        .PARAMETER Local
+            The local endpoint of each node the host follows.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
     param(
         [Parameter()]
         [AllowEmptyCollection()]
-        [string[]] $Snapshot = @()
+        [string[]] $Snapshot = @(),
+
+        [Parameter()]
+        [AllowEmptyCollection()]
+        [string[]] $Local = @()
     )
 
     [string] $area = [System.IO.Path]::GetFullPath((Get-XmipSystemTestLayout).Area)
     $under = [System.StringComparison]::OrdinalIgnoreCase
 
-    return @($Snapshot | Where-Object { $_.StartsWith($area, $under) }).Count -gt 0
+    if (@($Snapshot | Where-Object { $_.StartsWith($area, $under) }).Count -gt 0) {
+        return $true
+    }
+
+    if ($Local.Count -eq 0) {
+        return $false
+    }
+
+    return @(Get-XmipRollNode -Path $area | Where-Object { $_.Endpoint -in $Local }).Count -gt 0
 }
