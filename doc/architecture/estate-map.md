@@ -646,7 +646,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 472531 lines of production
+Where each repository mounts and what it holds: 472563 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -677,7 +677,7 @@ hold no source to count.
 │   ├── core/
 │   │   ├── capability/
 │   │   │   ├── transport                      12202
-│   │   │   │   ├── kafka                       3829
+│   │   │   │   ├── kafka                       3824
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2936
 │   │   │   │   ├── http                        2681
@@ -797,7 +797,7 @@ hold no source to count.
 │   │   │   │       platform
 │   │   │   ├── process                         2886
 │   │   │   │   └── bpmn                        3498
-│   │   │   ├── prepare                         2422
+│   │   │   ├── prepare                         2420
 │   │   │   │   ├── rpgp                         255
 │   │   │   │       declared, not built 9
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
@@ -888,7 +888,7 @@ hold no source to count.
 │   │   │   │   ├── rbac                         163
 │   │   │   │   ├── acl                          147
 │   │   │   │   └── party                        130
-│   │   │   ├── unit                             485
+│   │   │   ├── unit                             479
 │   │   │   ├── schedule                         264
 │   │   │   ├── receive                          178
 │   │   │   ├── demote                           175
@@ -962,7 +962,7 @@ hold no source to count.
 │   │       └── diagnose                           9
 │   ├── foundation/
 │   │   ├── abi                                 8645  C# 4820 · Rust 3445 · PowerShell 380
-│   │   ├── core                                4764
+│   │   ├── core                                4813
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
 │   │   │   ├── json                             257
@@ -986,7 +986,7 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            59945
+│       ├── runtime                            59941
 │       ├── persist                            27218
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
