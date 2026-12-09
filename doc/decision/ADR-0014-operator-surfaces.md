@@ -8,9 +8,10 @@ The versioning question the 2026-08-26 amendment left open — one header, two
 audiences, different stability expectations — is answered by ADR-0027: a second
 header, `xmip_operate.h`, versioned apart from the module boundary.
 
-The identity consequence the same amendment recorded is **not** answered. A
-surface holding runtime state in-process is a host process with an identity
-context, and ADR-0022 clause 3 governs what may sit beside it. Open problem 20.
+The identity consequence the same amendment recorded is answered by the
+amendment of 2026-10-13: every surface operates a node through the node's
+operate listener and holds no runtime state, so no operator session sits beside
+a node's identity contexts (open problem 20, option C).
 
 ## In brief
 
@@ -25,9 +26,9 @@ Across a language boundary everything goes through the C ABI; Rust to Rust,
 through traits (amendment 2026-10-12). The command line, `xmip`, is Rust
 on the runtime's traits, so it runs where .NET does not; the PowerShell module
 and the GUIs, a MAUI desktop and a Blazor web, are .NET 11 through the C ABI
-(`Xmip.Abi`). The four stay, each for its purpose; the desktop runs on Windows
-and macOS, and on Linux only through Microsoft's experimental GTK4 backend
-(amendment 2026-10-13).
+(`Xmip.Abi`). The four stay, each for its purpose (amendment 2026-10-13); the
+desktop runs on Windows, macOS and Linux, Linux through Avalonia's backend for
+.NET MAUI (amendment 2026-10-19).
 
 **No surface goes through another surface to reach Xmip.** `xmip-core-abi` is the interface *into* Xmip —
 configuration, runtime, observing, eventing, auditing — and not only the
@@ -73,57 +74,6 @@ BizTalk is the warning. Its Administration Console was simultaneously the live m
 
 The same console reached into the MessageBox directly. That is why parts of it were never scriptable, and why what the console could do and what the PowerShell provider could do drifted apart.
 
-## Amendment, 2026-08-26: every user-interfacing module is .NET 11
-
-**Supersedes clauses 7 and 8 where they say the CLI is Rust.**
-
-Clause 2 already said *"the operator surfaces are written in .NET 11, both the
-executable and the web solution"*. Clauses 7 and 8 said the executable is Rust.
-Both were accepted, in one record, contradicting each other.
-
-The rule:
-
-```text
-xmip-core-cli          .NET 11      the xmip executable
-xmip-core-powershell   PowerShell   which runs on .NET
-xmip-core-gui          .NET 11      MAUI desktop and Blazor web
-xmip-core-abi          Rust         the exception
-```
-
-**`xmip-core-abi` is the exception because it is not a surface.** It is the
-binding over the normative C header, and it sits on the runtime's side of the
-boundary. Everything a person touches is .NET 11; the thing they touch it
-through is Rust.
-
-**Why it settles the right way.** Clause 2's reasoning was always the stronger
-one: *"the operator surfaces are .NET because that is where the operators are.
-The people replacing BizTalk are .NET people, running Windows, already holding
-PowerShell."* A Rust binary would have been the odd surface out, and clause 7
-justified it by the CLI being what everything else went through — which the ABI
-amendment below has since retired.
-
-**Consequences.**
-
-`xmip-core-cli` is not a Rust crate. It carries `primaryLanguage = "dotnet"`,
-and the crate policy does not apply to it — ADR-0014 clause 14 already covers
-that shape for `powershell` and `gui`.
-
-**All three surfaces P/Invoke the same C ABI, and all three are .NET.**
-PowerShell Core runs on .NET, so one binding assembly serves all of them.
-Writing those declarations three times would mean three things that must agree
-about struct layout, calling convention and lifetimes — which is the drift an
-ABI exists to prevent. ADR-0012 clause 2 already frames bindings as
-conveniences over the normative header, so the .NET binding belongs beside the
-Rust one in `xmip-core-abi`.
-
-`crates/xmip-cli/src/main.rs` was distributed to `module/operation/cli` on
-this date on the assumption it was a Rust crate. It is Rust in a .NET
-repository and does not belong there.
-
-**.NET 11 reaches GA on 10 November 2026**, so all three need a preview SDK
-until then. ADR-0021 permits tracking a preview provided the date it becomes
-stable is recorded, and `prerequisite.toml` records it.
-
 ## Amendment, 2026-08-26: the ABI is the interface into Xmip
 
 **Supersedes clauses 3, 9 and 13.**
@@ -132,25 +82,22 @@ stable is recorded, and `prerequisite.toml` records it.
 observing, eventing, auditing and the rest. It is not only the boundary that
 loadable Modules plug into.
 
-**Its clients are every operator surface:**
+**Its clients are the operator surfaces in every language but Rust:**
 
 ```text
-xmip-core-cli          the xmip executable
 xmip-core-powershell   the PowerShell module
 xmip-core-gui          .NET 11 MAUI, the desktop GUI
 xmip-core-gui          .NET 11 Blazor, the web GUI
 ```
 
-All four go to the ABI. None of them goes through another surface to get there.
+All three go to the ABI; the command line, Rust, calls the same code Rust to
+Rust through the runtime's traits (amendment 2026-10-12). None of them goes
+through another surface to get there.
 
 ### What this replaces
 
-Clause 3 said *"Nothing outside the runtime calls the ABI: not the PowerShell
-module, not the GUI, not a .NET surface."* Clause 9 said the PowerShell module
-*"does not call the ABI"*. Clause 13 put the operations in `xmip-core-cli` so
-that clause 3 held by construction.
-
-That arrangement made the CLI a chokepoint: every capability any surface needed
+Clauses 3, 9 and 13 made every surface a client of the `xmip` executable, and
+so made the CLI a chokepoint: every capability any surface needed
 had to be expressible as a command first, and every other surface was a client
 of a *program* rather than of a contract. The PowerShell module's job became
 scraping JSON out of a subprocess.
@@ -169,8 +116,8 @@ privileged route, no private endpoint, no direct store access — is unchanged.
 What changed is where the single route runs: through the ABI rather than through
 the `xmip` binary.
 
-**The CLI stops being special.** It is now one client among four, and a
-capability no longer has to be a command before it can be a screen.
+**The CLI stops being special.** It is one surface among four, and a
+capability does not have to be a command before it can be a screen.
 
 ### Consequences, recorded rather than discovered
 
@@ -179,27 +126,29 @@ capability no longer has to be a command before it can be a screen.
 architecture — Windows, Linux, macOS, x64 and arm64. ADR-0015 packages the node
 and does not yet cover a PowerShell module shipping native binaries.
 
-**The runtime loads in-process.** A PowerShell session calling the ABI is a
-host process holding runtime state. ADR-0022 clause 3 says different identity
-contexts must not share a host process, and an operator session now has one.
-That needs settling before anything ships.
+**The runtime loads in-process** for what has no node behind it. ADR-0022
+clause 3 says different identity contexts must not share a Host Service; a
+surface operates a node through the node's operate listener and holds no
+runtime state (amendment 2026-10-13), so no operator session sits beside a
+node's identity contexts (open problem 20, option C).
 
 **The ABI serves two audiences.** Module authors plug *in*; operator surfaces
 drive *from outside*. One header, two consumers, different stability
 expectations — a versioning question ADR-0012 did not have to answer when the
 boundary faced one way.
 
-**Remoting is unaffected in principle.** PowerShell Remoting still carries the
-session over WinRM or SSH, so Xmip still designs no authentication for its own
-control plane. What crosses is now an ABI call on the remote machine rather than
-a command run there.
+**Remoting is unaffected in principle.** PowerShell Remoting still carries a
+session over WinRM or SSH for a command run on another machine; a surface that
+reads, follows or acts on another node reaches the node's operate listener over
+gRPC inside Xmip's mutual TLS (amendment 2026-10-12).
 
-## Amendment, 2026-08-26: xmip-core-webapi is deprecated
+## Amendment, 2026-08-26: xmip-core-webapi is retired
 
 `xmip-core-webapi` was declared in `architecture.toml` as *"HTTP Web API for
 addressing Xmip Streams, Messages and Journeys"*, created on GitHub, and mounted
 as a submodule — with no architecture document describing it and no decision
-record authorizing it. It is now `maturity = "deprecated"`.
+record authorizing it. It is retired, and its repository deleted (amendment
+2026-09-22).
 
 **It contradicted clauses 3 and 6 of this record.** An HTTP API for addressing
 Xmip's own Streams, Messages and Journeys is a private endpoint and a second
@@ -217,10 +166,8 @@ Management is the one this record rules out.
 **The case that could have justified it does not exist.** A Blazor WebAssembly
 GUI cannot invoke an executable and would need an HTTP endpoint. But
 `xmip-core-gui` declares *"two hosts: Hybrid in the desktop application and
-server-side on the web"* — neither is WebAssembly, both run where they can call
-the `xmip` executable, and both already declare `dependency =
-["xmip-core-cli"]`. The manifest had answered the question before anyone asked
-it.
+server-side on the web"* — neither is WebAssembly, and both reach a node
+through its operate listener (amendment 2026-10-13).
 
 **How it survived.** It was `xmip-core-api`, renamed to `webapi` to stop it
 colliding with `xmip-core-abi`. The rename made it look deliberate — an
@@ -243,18 +190,18 @@ building.
 ## Decision
 
 1. Rust is the language of the runtime. Everything in the message path is Rust.
-2. The operator surfaces are written in .NET 11, both the executable and the web solution.
-3. The operator surfaces are clients of the xmip executable. Nothing outside the runtime calls the ABI: not the PowerShell module, not the GUI, not a .NET surface. A surface gets no privileged path, no direct store access and no private endpoint. Anything a surface can do is a thing the command line can already do.
+2. The PowerShell module and the GUIs, desktop and web, are written in .NET 11; the command line is Rust (clause 7; amendment 2026-10-12).
+3. A surface gets no privileged path, no direct store access and no private endpoint. Across a language boundary every surface reaches Xmip through the C ABI, and Rust to Rust through the runtime's traits; none goes through another surface (amendments 2026-08-26 and 2026-10-12).
 4. Observation never sits in the message path. observe consumes events. It is not a step that must succeed for a Message to proceed.
 5. Observation is lossy by design and says so. report and audit are the durable records. observe is a sample of what is happening now.
-6. Remote operation is carried by existing shell remoting: PowerShell Remoting over WinRM or SSH, and the CLI over SSH. Xmip defines no bespoke remote control protocol.
+6. A command is run on another machine through existing shell remoting: PowerShell Remoting over WinRM or SSH, and the CLI over SSH; Xmip adds no remote command protocol. A surface that reads, follows or acts on another node does so over gRPC to the node's operate listener, inside Xmip's mutual TLS (amendment 2026-10-12).
 7. The runtime is Rust. abi is Rust, as the binding crate over the C header that ADR-0012 made normative. cli is Rust: one cross-platform executable that bash and PowerShell both drive, which is why there is no bash module and no bash repository. powershell is PowerShell Core, cross-platform, and Windows PowerShell is not supported. The GUI is .NET 11 Blazor.
 8. There is one command-line executable. It is written in Rust, produced by xmip-core-cli, and it is called xmip.
-9. Every operator surface goes through that executable. The PowerShell module invokes it. It does not call the ABI. There is exactly one path from an operator to the runtime.
-10. The executable emits JSON. A follow mode emits JSON Lines, one object per line, so it streams down a pipe, over SSH and through a remoting session without becoming a different mechanism. The PowerShell module shapes that JSON into objects.
-11. The GUI never reaches the runtime directly. It invokes the executable, locally or through remoting, like any other operator.
+9. No operator surface goes through another surface: the PowerShell module and the GUIs call the C ABI and a node's operate listener, the command line the runtime's traits (amendments 2026-08-26, 2026-10-12 and 2026-10-13).
+10. The executable emits text for a person and, with `--json`, JSON for a program (ADR-0052 clause 5). A follow mode emits JSON Lines, one object per line, so it streams down a pipe, over SSH and through a remoting session without becoming a different mechanism.
+11. A GUI operates a node over gRPC at the node's operate listener — at its local endpoint on the node's own machine, inside Xmip's mutual TLS from another — and calls the C ABI only for what has no node behind it (amendment 2026-10-13).
 12. The GUI is one component library with two hosts: Blazor Hybrid for the desktop application and server-side Blazor for the web solution. Both live in xmip-core-gui. The desktop host is .NET MAUI, so every operator surface runs on Windows, macOS and Linux; WPF and WinForms are excluded because they are Windows only. WebAssembly is excluded because a browser sandbox cannot satisfy clause 6. gui is a surface module alongside abi, cli and powershell.
-13. The operations live in xmip-core-cli. Every operator action is implemented once, in a library, and the xmip binary is argument parsing and JSON formatting over it. Clause 3 then holds by construction rather than by discipline: a surface cannot do what the command line cannot, because there is nothing else for it to call.
+13. What every surface shares is implemented once, in Rust: `operate::surface` in `xmip-core-operate`, which the command line calls Rust to Rust and the .NET surfaces through `xmip_operate.h` (amendment 2026-11-17).
 14. A module that is not a Rust crate carries a language key in the manifest. powershell and gui are not crates, and the crate policy assumes Rust. ADR-0011 governs module and repository names; it governs neither the name of a command a person types nor the names of .NET projects.
 
 ## Why the split
@@ -263,71 +210,31 @@ Rust holds the runtime because that is where correctness under concurrency is de
 
 The operator surfaces are .NET because that is where the operators are. The people replacing BizTalk are .NET people, running Windows, already holding PowerShell. A surface they can read, extend and script in a language they know is worth more than one written in the same language as the runtime.
 
-The two never share a process, so the split costs nothing at runtime. Clause 3 is what keeps it honest.
-
 ## Reach
 
-Clause 6. abi is in-process and cli and powershell are local processes, so on their own they reach one node. A web solution serving many operators across many nodes cannot call into a machine it is not running on.
+Clause 6. A web solution serving many operators across many nodes cannot call into a machine it is not running on. A command run on another machine rides the shells: PowerShell Remoting carries a session over WinRM or over SSH, and the CLI runs over SSH like any other command. A surface that reads, follows or acts on another node reaches the node's operate listener over gRPC (amendment 2026-10-12).
 
-The answer is that both shells already solve this. PowerShell Remoting carries a session over WinRM or over SSH, and the CLI runs over SSH like any other command. A remote invocation is the same invocation, so clause 3 holds unchanged: the web solution still does only what the command line does, on a machine it is not sitting on.
-
-This is worth more than the convenience. Remoting brings its own authentication with it, Kerberos and Active Directory on one path and SSH keys on the other, both already understood and already permitted inside the organizations Xmip is aimed at. Xmip does not have to design authentication for its own control plane, and a control plane with hand-rolled authentication is exactly the kind of thing that fails an enterprise security review.
+For a command this is worth more than the convenience. Remoting brings its own authentication with it, Kerberos and Active Directory on one path and SSH keys on the other, both already understood and already permitted inside the organizations Xmip is aimed at. The operate listener admits a caller by the identity its client certificate proves inside Xmip's mutual TLS, or by the account the operating system proves at the local endpoint (amendments 2026-10-12 and 2026-10-21).
 
 Streaming survives the crossing. A remoting session returns objects as they are produced rather than at the end, and SSH streams standard output, so a follow mode works remotely without becoming a different mechanism.
 
 ## The .NET version
 
-Version 11 reaches general availability on 10 November 2026 and is a Standard Term Support release, supported until 9 November 2028. Version 10 is the current Long Term Support release and is supported until November 2028, so the LTS window ends later than the STS one.
+Version 11 is generally available since 10 November 2026 (amendment 2026-11-12) and is a Standard Term Support release, supported until 9 November 2028. Version 10 is the current Long Term Support release and is supported until November 2028, so the LTS window ends later than the STS one.
 
-That tradeoff was put and 11 was chosen. The consequence is recorded rather than argued: neither operator surface can ship on a released runtime before November 2026, and both will need to move to the next LTS sooner than an equivalent version 10 codebase would.
+That tradeoff was put and 11 was chosen. The consequence is recorded rather than argued: the .NET surfaces will need to move to the next LTS sooner than an equivalent version 10 codebase would.
 
 The Xmip runtime is unaffected. It is Rust and does not wait for a .NET release.
-
-## Amendment, 2026-09-12: one scope surface, including the PowerShell provider
-
-**Withdrawn 2026-09-14, two days after it landed.** It was merged with the
-code it describes and without the review the record asks for. The owner
-reviewed it against ADR-0027 and ADR-0032 and kept the shared shapes, the
-two acts and the two outcome counts, and declined the provider, start, stop
-and restart, and the word Activity for a count. ADR-0052's amendment of
-2026-09-14 is the ruling; the text below stays as what was proposed.
-The CLI, PowerShell module and GUI share `IOperatorSurface`, `ScopeTree`,
-`ScopeItem` and `ActivitySummary` from `xmip-core-abi`. They may render them
-differently; they may not redefine what a scope, counter or action means.
-
-PowerShell exposes the canonical scope tree as the `Xmip:` provider. It is an
-operational provider, not a read-only catalogue: `Set-Item` and the named
-lifecycle cmdlets can pause, resume, start, stop or restart a node, host
-service, process or location through the same scope operations the CLI uses.
-Every mutating cmdlet supports `-WhatIf`.
-
-The CLI exposes the corresponding `list`, `show`, `activity`, `pause`,
-`resume`, `start`, `stop` and `restart` commands. `activity --follow` consumes
-the shared change signal; neither shell polls the runtime to decorate its
-prompt.
-
-An operation the current runtime cannot perform returns Unsupported. A surface
-must not simulate lifecycle by changing health text: host-service start, stop
-and restart become effective only when ADR-0018's host-service phases exist.
-Pause and resume are effective now through the accepted operator table.
 
 ## Consequences
 
 ExecutionHostKind::DotNet already exists in contracts.rs. .NET was already a declared execution host, so nothing in the module model changes to accommodate this.
 
-cli becomes the specification of what an operator can do. Every capability the executable or the web solution needs must be expressible as a command first. That is a real constraint on the CLI and a deliberate one. It is what stops the two surfaces drifting apart the way the BizTalk console and its PowerShell provider did.
-
-It also means a capability is testable before any user interface exists.
-
 A web solution that can remote into every node holds credentials that reach the whole cluster. That makes the web host a high-value target and it must be treated as one: its own identity rather than a shared operator account, least privilege on each node, and every remote invocation audited through xmip-core-audit like any other operator action. Inheriting mature authentication does not mean inheriting a safe deployment. ADR-0062 (2026-09-25) widens the audit clause from remote invocations to every Xmip program and every act and failure in it, and sends to the operating system's log what audit cannot persist.
 
 ## The command
 
-Clauses 8 and 9. Bash cannot call a C ABI. It can execute a binary and read what comes back, and that is the whole of it. PowerShell can P/Invoke into a native library, so it could reach xmip-core-abi directly, and that is precisely why it must not. A PowerShell surface with a path bash does not have would be able to express things bash cannot, and the two would drift. That is the BizTalk Administration Console and its PowerShell provider again, for the same reason.
-
-So one binary, and both shells drive it.
-
-The cost is that PowerShell operators are handed text where they expect objects. Clause 10 pays it: the text is JSON, and the module turns it into objects on arrival. This is how az, gh and kubectl settle the same argument, and it keeps one code path rather than two.
+Clause 8. Bash cannot call a C ABI. It can execute a binary and read what comes back, and that is the whole of it, so the command line is one binary. PowerShell can P/Invoke into a native library and reaches the same code through the C ABI (amendment 2026-10-12); what every surface shares is implemented once (clause 13), so the two cannot drift the way the BizTalk Administration Console and its PowerShell provider did.
 
 The binary is called xmip. The repository and the crate are xmip-core-cli under ADR-0011, but ADR-0011 governs module names, not the name of a command a person types at a prompt. A command is one word.
 
@@ -337,26 +244,9 @@ Clause 12. Blazor is what turns two requirements into one. A Razor class library
 
 MAUI hosts the desktop application because every other decision in Xmip is cross-platform and this one should not be the exception: PowerShell Core runs everywhere, ADR-0015 packages for Windows, Linux and macOS, and the command is a Rust binary. WPF with a BlazorWebView is the better-trodden path and it is Windows only, which would make the desktop application the one surface an operator on Linux cannot run.
 
-The render mode is not a preference. A web solution has to reach many nodes; reaching them means PowerShell Remoting or SSH; and a browser sandbox can do neither. WebAssembly cannot satisfy clause 6, so the web solution runs server-side. That is a constraint falling out of an earlier decision rather than a fresh choice.
+The render mode is not a preference. A web solution has to reach many nodes; reaching them means PowerShell Remoting or SSH for a command, and gRPC to each node's operate listener for the rest (amendment 2026-10-12); and a browser sandbox can do neither. WebAssembly cannot satisfy clause 6, so the web solution runs server-side. That is a constraint falling out of an earlier decision rather than a fresh choice.
 
 gui joins abi, cli and powershell in surfaceModules. A provider may ship xmip-<provider>-gui, on the same terms as the other three: their license, their support, no approval.
-
-## Amendment, 2026-08-30: the SDK and the target framework are two rulings
-
-Stated by the owner when a net11.0 build of the PowerShell module met the shell
-it exists for: **PowerShell 7.6.5 hosts .NET 10, and that is fine. C# is
-compiled with the .NET 11 preview SDK.**
-
-The 2026-08-26 amendment said ".NET 11" and meant one thing; it is two. The
-*toolchain* is the .NET 11 preview SDK, estate-wide, pinned in every
-`global.json`. The *target framework* is owned by whoever loads the assembly:
-an executable owns its runtime and targets net11.0 — the cli — while a binary
-PowerShell module loads into pwsh and targets what the platform pwsh
-(ADR-0021's floor) hosts, which is net10.0 today and follows pwsh upward.
-
-Found the honest way: the module was built net11.0 to the letter of the earlier
-amendment, and `Import-Module` refused it. A rule that produces an assembly its
-own platform cannot load was a rule stated with one word too few.
 
 ## Open
 
@@ -373,13 +263,9 @@ disk, loads the native runtime library, and asks it to validate or start a node
 browser: no local file it did not receive over the wire, no native library, no
 process control.
 
-So the split in clause form: the **web GUI monitors** — it reads snapshots and
-nothing else, which a sandbox can do safely. The **desktop GUI monitors and
-configures** — configuration is on the desktop precisely because configuring a
-node means touching the disk and the runtime, which only an unsandboxed process
-can. This is not a preference about where a screen lives; it is what each host is
-physically able to do. The owner's point, 2026-09-05: *the GUI shall be able to
-execute commands that a browser can't.*
+The owner's point, 2026-09-05: *the GUI shall be able to execute commands that a
+browser can't.* What a page cannot do, the web GUI's server does on the page's
+behalf (amendment 2026-09-14).
 
 ## Amendment, 2026-09-09: the .NET binding is one project in xmip-core-abi
 
@@ -398,11 +284,10 @@ ADR-0044 says shared code goes up to what both already depend on. So
 boundary (`XmipStr`, `XmipStatus`, the descriptor, host and module structs, the
 probe) and the operator boundary (`Operator` over `xmip_operate.h`, with the
 health, measurement and lifecycle calls, and the record types the GUI's
-`IOperatorSurface` returns). It targets .NET 10 because pwsh hosts .NET 10
-(amendment 2026-08-30) and a .NET 11 surface can reference a .NET 10 library;
-the reverse would not hold.
+`IOperatorSurface` returns). It targets net11.0 like every other project
+(amendment 2026-11-02).
 
-**The three surfaces reference it by path inside the composed estate**
+**The .NET surfaces reference it by path inside the composed estate**
 (ADR-0016): `../../../../foundation/abi/dotnet/Xmip.Abi/Xmip.Abi.csproj`
 from each surface project. .NET has no `git = ..., branch = "main"`; a NuGet
 feed would be the equivalent and is not worth standing up for four consumers
@@ -411,11 +296,12 @@ is where `xgit` builds it. This is the one place the estate's "each repository
 builds on its own" does not hold, and it is recorded here rather than
 discovered.
 
-**What it makes possible.** With the operator boundary bound once, the CLI and
-the PowerShell module gain what only the desktop GUI had: `xmip health` and
-`xmip validate`, `Get-XmipHealth` and `Test-XmipNodeConfiguration`, driving a
-node through `xmip_operate.h` rather than describing the binding (ADR-0027's
-complaint about `abi`, `status` and `probe`). A capability no longer has to be
+**What it makes possible.** With the operator boundary bound once, the
+PowerShell module gains what only the desktop GUI had: `Get-XmipHealth` and
+`Test-XmipNodeConfiguration`, driving a node through `xmip_operate.h` rather
+than describing the binding (ADR-0027's complaint about `abi`, `status` and
+`probe`); the command line's `xmip health` and `xmip validate` call the same
+code Rust to Rust (amendment 2026-11-17). A capability no longer has to be
 a screen before it can be a command, which is the 2026-08-26 amendment's
 promise the other way round.
 
@@ -442,16 +328,17 @@ directly, because the boundary is the C ABI and the estate has one route
 through it.
 
 **Repository.** `xmip-core-gui-vscode`, a technology of `xmip-core-gui`,
-mounted at `module/operation/gui/vscode`, Rust as its primary language because
+mounted at `module/core/operation/gui/vscode`, Rust as its primary language because
 the server is the substance and the shell is thin. It ships what a developer
 wants from an editor: diagnostics on save from the runtime's own validation
 report, and a command to validate a document on demand. Anything the MAUI
 face does with the runtime beyond validation — start a node, pause a scope —
 stays on the desktop, where an operator is.
 
-**TypeScript and JavaScript live in the extension and nowhere else.** The
-owner, 2026-09-10: *keep TypeScript and JavaScript only to the VS Code
-extension; I do not want it anywhere else.* The estate had already refused
+**TypeScript lives in the extension and nowhere else, and no JavaScript is
+written by hand** (amendment 2026-10-22). The owner, 2026-09-10: *keep
+TypeScript and JavaScript only to the VS Code extension; I do not want it
+anywhere else.* The estate had already refused
 the language twice — it is not a module technology (`module-model.md`,
 section 1) and not a contract language (ADR-0042) — and this closes the third
 door: no surface, tool, test or build step in any other repository is written
@@ -466,9 +353,9 @@ The amendment of 2026-09-05 made the web GUI monitor-only, on the ground that
 a page in a browser cannot read a file on disk, load the native library or
 control a process. The owner ruled on 2026-09-14 that the limit is the
 browser's and was wrongly made the web GUI's: the web GUI is server-side
-Blazor, and its server invokes the executable, locally or over remoting, as
-clause 11 says every GUI does. A node's configuration is on the node and is
-reached the same way. So the web offers what the desktop offers, by role:
+Blazor, and its server reaches a node over the node's operate listener, as
+clause 11 says every GUI does (amendment 2026-10-13). So the web offers what
+the desktop offers, by role:
 an Observer watches, an Operator also pauses, resumes and configures, a
 Developer also opens the specific point's configuration from its scope. The
 rulings and their reasons are ADR-0052, amendment 2026-09-14, which also
@@ -489,22 +376,14 @@ and pauses and resumes a Subscription (ADR-0013, amendment 2026-09-30).
 ## Amendment, 2026-09-15: as few cmdlets as possible
 
 The owner, 2026-09-15: *create as few cmdlets as possible; use parameters,
-like the CLI uses commands and arguments.* Clause 10 already makes the
-PowerShell module the shape of the executable's JSON as objects; this says
-how small that shape is. `xmip` is one executable with eleven commands and
+like the CLI uses commands and arguments.* This says how small the PowerShell
+module is. `xmip` is one executable with eleven commands and
 their arguments. The PowerShell module is one cmdlet per noun, and what it
 does to the noun is a parameter or a parameter set — a new act on a known
 noun is a parameter, and only a new noun earns a cmdlet. Every parameter is
 named in every documented command. Every cmdlet that exists today stays as
 named; the rule governs what is added, and a consolidation is the owner's
 call. The estate module (`Xmip`) is held to the same rule.
-
-## Amendment, 2026-09-18: the executable is `xmip-cli`
-
-ADR-0053: every System Process Xmip owns is named `xmip-<what>`, the
-executable included, so that one line finds and stops them all. Where this
-record says the `xmip` executable, read `xmip-cli`; an operator types
-`xmip-cli health <scope>`. Nothing else about it changes.
 
 ## Amendment, 2026-09-19: a change reaches every surface, or says which it did not
 
@@ -556,8 +435,7 @@ of those objects could not be given a view at all, because they carried no
 built, and every such type has a table view that fits a 120-column console.**
 A type name is not decoration — it is the only handle formatting, parameter
 validation (`[PSTypeName('Xmip.TestStatus')]`) and a future `Xmip.Surface`
-have on the shape. This is clause 10's "the shape of the executable's JSON as
-objects" carried one step further: the shape is also *named*.
+have on the shape: the shape is also *named*.
 
 Typed and given a view on this day, all in the estate module:
 
@@ -606,7 +484,7 @@ are given.
 
 ## Amendment, 2026-09-22: xmip-core-webapi is deleted
 
-The GitHub repository this record deprecated on 2026-08-26 is deleted, on the
+The GitHub repository this record retired on 2026-08-26 is deleted, on the
 owner's word: *xmip-core-webapi can be deleted.* Nothing is released, and
 `xmip-core-logic-http-api` over `xmip-core-transport-http` is the web API. The
 reason it went is kept here.
@@ -614,15 +492,15 @@ reason it went is kept here.
 ## Amendment, 2026-10-12: MCP comes in through the command line
 
 The Model Context Protocol server is a mode of the command line,
-`xmip-cli mcp`, not a fifth surface of its own: the fifth way into the
-operator boundary, through `Xmip.Surface` as the four are, read only, its
+`xmip mcp`, not a fifth surface of its own: the fifth way into the
+operator boundary, through what every surface shares (clause 13), read only, its
 tools the command line's read commands and its resources the scopes, and
 remote over SSH as clause 6 says (ADR-0071).
 
 ## Amendment, 2026-10-12: the command line is Rust; across languages the ABI, Rust to Rust the traits
 
-**Supersedes the amendment of 2026-08-26 where it makes the executable
-.NET.** The owner, 2026-10-12: *I'm questioning my decisions, regarding the
+**Amends clause 2 where it makes the executable .NET.** The owner,
+2026-10-12: *I'm questioning my decisions, regarding the
 CLI, the CLI has to be usable without .NET. If you are on an MCU or any kind
 of edge device, .NET might not be the way to go. So ABI is fine, CLI should
 be Rust relying on ABI, PowerShell should also rely on ABI* — asked whether
@@ -634,7 +512,7 @@ Rust2Rust, then it is Traits.*
 
 ```text
 xmip-core-abi          Rust         the C ABI: the door for every other language
-xmip-core-cli          Rust         xmip-cli, on the runtime's traits
+xmip-core-cli          Rust         xmip, on the runtime's traits
 xmip-core-powershell   PowerShell   on .NET, through the C ABI (Xmip.Abi)
 xmip-core-gui          .NET 11      desktop and web, through the C ABI (Xmip.Abi)
 ```
@@ -652,10 +530,10 @@ xmip-core-gui          .NET 11      desktop and web, through the C ABI (Xmip.Abi
   calls it as a trait, the .NET surfaces through its export, as ADR-0052's
   amendment of 2026-09-24 began (*the surfaces call the runtime's exports*).
   `Xmip.Surface` keeps only what is .NET's own.
-- **`xmip-cli mcp` moves with it** (ADR-0071): MCP is a mode of the Rust
+- **`xmip mcp` moves with it** (ADR-0071): MCP is a mode of the Rust
   command line.
-- **Built as it lands**: until the Rust executable replaces it, the .NET
-  one is what ships; the replacement deletes it with every use.
+- **Built** on 2026-11-17 (amendment of that date): the .NET executable is
+  deleted with every use.
 
 ## Amendment, 2026-10-12: a surface reaches another node over gRPC, SignalR only to a GUI
 
@@ -668,7 +546,7 @@ between machines using gRPC over TCP*, and *SignalR is between a server and
 a client using a GUI.* That later ruling is the one built here.
 
 - **Running a command on another machine stays shell remoting**: `ssh
-  <host> xmip-cli …` and PowerShell Remoting over WinRM or SSH, as clause 6
+  <host> xmip …` and PowerShell Remoting over WinRM or SSH, as clause 6
   says. Xmip adds no remote command protocol.
 - **A surface that reads or follows another node does so over gRPC on TCP
   to the node's operate listener** (ADR-0067), inside Xmip's mutual TLS
@@ -707,22 +585,13 @@ owner to overrule.
 
 ## Amendment, 2026-10-13: the four surfaces stay, each for its purpose
 
-**Corrects clause 12 where it says MAUI runs on Linux.** .NET MAUI supports
-Windows and macOS; on Linux it runs only through Microsoft's experimental
-GTK4 backend, maui-labs
-(<https://learn.microsoft.com/en-us/dotnet/maui/developer-tools/platform-backends/linux-gtk4>),
-which Microsoft does not support. Clause 12 chose MAUI so that *every
-operator surface runs on Windows, macOS and Linux*; for the desktop that
-holds on Windows and macOS, and on Linux only experimentally. Told so, and
-asked whether the desktop should go and the web GUI be the one GUI, the
+Asked whether the desktop should go and the web GUI be the one GUI, the
 owner, 2026-10-13: *We are keeping CLI, PowerShell, Desktop via MAUI, Web
 via Blazor. All (G)UI Tools has there purpose.*
 
-- **The four surfaces stay**: `xmip-cli`, the PowerShell module, the MAUI
-  desktop and the Blazor web, each for its purpose. An operator on Linux
-  has the command line, the PowerShell module and the web GUI, which run
-  there as on the other two; the desktop is Windows and macOS, and Linux as
-  far as the experimental backend carries it.
+- **The four surfaces stay**: `xmip`, the PowerShell module, the MAUI
+  desktop and the Blazor web, each for its purpose, on Windows, macOS and
+  Linux alike (amendment 2026-10-19).
 - **The desktop's configuration logic is placed beneath it.** The cluster's
   file opened, compared, locked and written whole, its slices delivered to
   each node, and Validate, Save and Plan with their audit
@@ -766,8 +635,8 @@ disagree more often, just tell me first.*
   and so operated only the nodes that process ran, is deleted with every
   use, and `Surface = "native"` with it: a host's document says
   `Surface = "local"` and `Local = <endpoint>`, a line `--local` or `-Local`.
-  `--runtime` and `-Library` name the library a surface calls the runtime
-  through and choose no surface; a line and a document naming no node say
+  `-Library` names the library a surface calls the runtime through and
+  chooses no surface; a line and a document naming no node say
   so (`LocalOperator.Unnamed`).
 - **The C ABI stays only for what has no node behind it**: validating,
   editing and slicing configuration, the language server's design exports,
@@ -782,8 +651,10 @@ disagree more often, just tell me first.*
   ADR-0063 clause 1 allows, said where it is made: an `operate.local` record
   in the node's audit. The operating system is the gate: on Windows the
   pipe's security descriptor admits its owner — the node's account —
-  `SYSTEM` and the machine's administrators, and no caller from another
-  machine; on Unix the socket file is `0600`. Who acts is the user the
+  `SYSTEM`, the machine's administrators and each account or group
+  `[operate] admit` names, and no caller from another machine; on Unix the
+  socket file is `0600`, or `0660` of `[operate] group` where `admit` names
+  someone (amendment 2026-10-21). Who acts is the user the
   operating system says the connecting process runs as — `DOMAIN\user` on
   Windows, the user name elsewhere — never a name the caller gives, and its
   role is the one `[operate] observers`, `operators` or `developers` lists
@@ -800,12 +671,9 @@ disagree more often, just tell me first.*
   over loopback TCP with mutual TLS into .NET about 0.55 to 0.6 ms, from the
   1.7 ms the amendment of 2026-10-12 recorded.
 
-What stays the owner's: the local endpoint admits the node's account and
-the machine's administrators and no one else, and the owner kept it so
-(amendment *the owner's answers* below). Whether every node serves a local
-endpoint, and by what name, and what becomes of the order file the
-snapshot surface leaves for a running node (`xmip_order_v1`) are decided
-there.
+The owner's questions this left — whether every node serves a local
+endpoint, by what name, and whom it admits — are answered in the amendment
+*the owner's answers* below and the amendment of 2026-10-21.
 
 Provenance: the owner's agreement, quoted; the endpoint's shape — a named
 pipe with its security descriptor, a `0600` socket, the caller the operating
@@ -826,20 +694,16 @@ owner, 2026-10-13, question by question.
   `anchors`, `role`, `local`)*. Built: `Running::operate`,
   `Running::local_endpoint`; the starter configuration `xmip-service
   --install` writes names no endpoint.
-- **Where it is.** *Socket place: Linux `/run/xmip/xmip-<node>.sock`, macOS
-  `/var/run/xmip/xmip-<node>.sock`, created by systemd / launchd for the
-  node's account; a name may change, the folder may not.* On Windows the
-  folder is the pipe namespace, `\.\pipe\`. Built: `plane::local::place`
-  is the one rule the node binds by and every surface connects by, and it
-  refuses a name that would leave the folder; the systemd unit's
-  `RuntimeDirectory=xmip` makes `/run/xmip` for the node's account and keeps
-  it when a unit stops; on macOS, which empties `/var/run` as it starts, a
-  launchd daemon of its own, `xmip-<node>.run`, makes `/var/run/xmip` at
-  every boot (`registration::launchd_run_directory`). The Linux and macOS
-  parts are written and not built: builds are Windows only, the owner's
-  choice of the moment.
+- **Where it is.** On Windows the folder is the pipe namespace,
+  `\.\pipe\`; on Linux and macOS each node's socket is in a folder of its
+  own beneath `/run/xmip` and `/var/run/xmip`, `<folder>/<name>/<name>.sock`,
+  made by systemd and launchd for the node's account (amendment
+  2026-11-15). `plane::local::place` is the one rule the node binds by and
+  every surface connects by, and it refuses a name that would leave the
+  folder.
 - **Who may open it.** *The local pipe stays the service account's and
-  Administrators'.* No operators group is admitted.
+  Administrators'*, and each account or group `[operate] admit` names
+  beside them (amendment 2026-10-21).
 - **A local call waits at most a set time.** *A local call waits at most a
   set time — `[tuning]`, default 2 s — then says the node did not answer and
   shows it so; the tool recovers on its own.* Built: `[tuning]
@@ -867,12 +731,8 @@ owner, 2026-10-13, question by question.
   Built once Storage is assembled in the service (open problem 33).* The
   failed Journeys and a scope's pause go the same way, and the per-node act
   exports go with the order files (the owner's questions 5 and 6, folded
-  into this one). Until open problem 33 is closed an act still reaches one
-  node — over its operate listener, or as an order file it takes at its
-  next look — and the snapshot surface leaves one
-  ([`operator-acts-through-storage`](../architecture/estate-map.md#operator-acts-through-storage),
-  decided, not built). ADR-0052's note of this date says it for the
-  surfaces' shared model.
+  into this one). Built 2026-11-13 (amendment of that date). ADR-0052's
+  note of this date says it for the surfaces' shared model.
 
 Provenance: the owner's decisions, quoted from his answers of 2026-10-13;
 the key names `local_timeout` and `start`, the declared wait and the
@@ -966,25 +826,6 @@ WebAssembly on .NET 11, the estate's .NET (Preview 1, 2026-03-16,
 
 Provenance: the owner's decision, quoted; the wording is the assistant's.
 
-## Amendment, 2026-10-19: the toolchain moves to the latest
-
-The owner, 2026-10-19: *Let's be real, we are designing for the future,
-update all references.* ADR-0021's rule, applied to this record's toolchain
-sentences (the 2026-08-26 and 2026-08-30 amendments):
-
-- **The SDK is .NET 11 release candidate 2**, 11.0.100-rc.2.26504.105 of
-  2026-10-13, with a go-live license; every `global.json` names it, and the
-  MAUI workloads are 11.0.0-rc.2.26505.5. Still the preview channel until
-  GA on 10 November 2026.
-- **PowerShell 7.6.7 still hosts .NET 10** (10.0.13), so the PowerShell
-  module and the ABI's binding stay net10.0; every other project is
-  net11.0, as before.
-- The packages tied to the SDK follow it: the ASP.NET Core and logging
-  packages float on 11.0.0-rc.2, and the lock files are restored again.
-
-Provenance: the owner's instruction, quoted; the versions were read from
-Microsoft's download page and NuGet on 2026-10-19.
-
 ## Amendment, 2026-10-21: local callers are proven by the operating system
 
 **Amends the amendment of 2026-10-13, *every .NET surface operates a node
@@ -994,7 +835,7 @@ callers are proven by the operating system*, through a named pipe on
 Windows or a Unix socket's peer account elsewhere, and *tcp loopback is no
 longer trusted by itself* (ADR-0009, amendment 2026-10-21).
 
-- **Every local surface reaches a node at its local endpoint**: xmip-cli
+- **Every local surface reaches a node at its local endpoint**: `xmip`
   (`--local`), the PowerShell module (`-Local`) and both GUIs (`Surface =
   "local"`), each through the runtime's one connecting end
   (`plane::local::connect`, `xmip_remote_open_local_v1`). The VS Code
@@ -1161,7 +1002,7 @@ owner to overrule.
 ## Amendment, 2026-10-22: the command is `xmip`
 
 The owner, 2026-10-22: *Xmip CLI should be named just xmip, no need for the
-'-cli' part of the name.* The amendment of 2026-09-18 named it `xmip-cli`,
+'-cli' part of the name.* ADR-0053 named it `xmip-cli` on 2026-09-18,
 by his word that day — *xmip-cli, not xmip: every System Process Xmip owns
 matches xmip-\** — and he approved widening that rule rather than keeping
 the name: every System Process Xmip owns is `xmip` or `xmip-<what>`
@@ -1171,14 +1012,10 @@ the name: every System Process Xmip owns is `xmip` or `xmip-<what>`
 
 ## Amendment, 2026-10-22: the extension's shell is TypeScript, built without Node.js, and nothing it needs is fetched at run time
 
-**But not JavaScript.** The owner, 2026-10-22, of the amendment of
-2026-09-10's *TypeScript and JavaScript live in the extension*: *But not
+**But not JavaScript.** The owner, 2026-10-22, of his words of 2026-09-10,
+*keep TypeScript and JavaScript only to the VS Code extension*: *But not
 JavaScript.* The extension's shell is TypeScript, and the estate holds no
-hand-written JavaScript: the last file, the shell's `eslint.config.mjs`,
-is `eslint.config.ts`, which ESLint 10 reads through Node's own type
-stripping when its flag `unstable_native_nodejs_ts_config` is set
-(<https://eslint.org/docs/latest/use/configure/configuration-files>), so no
-third party's loader is added. What runs as JavaScript is the compiler's
+hand-written JavaScript. What runs as JavaScript is the compiler's
 output in `out/`, never tracked. `test/JavaScript.Test.ps1` fails on any
 tracked `.js`, `.mjs` or `.cjs` file in the root or any submodule.
 
@@ -1215,13 +1052,11 @@ it is named. Everything it runs is in the extension's package.
   one JavaScript the package carries that is not the compiler's output: the
   extension host speaks the language server protocol through it.
 - **Tests.** Every rule is the Rust server's and tested in Rust. The
-  shell's lint and its tests run in its CI alone, where Node.js lives in a
-  throwaway runner, and are reported there; the landing compiles the shell
-  with the native compiler and says the rest SKIPPED, naming why. The tests
-  are stubbed node tests, not `@vscode/test-electron`'s: moving them is the
+  shell's tests run in its CI alone, where Node.js lives in a throwaway
+  runner, and are reported there; the landing compiles the shell with the
+  native compiler and says the rest SKIPPED, naming why. The tests are
+  stubbed node tests, not `@vscode/test-electron`'s: moving them is the
   owner's to ask for, since they would download VS Code itself in the CI.
-  The CI compiles with TypeScript 6, which the latest typescript-eslint
-  still needs.
 - **The shell is at its least**: it starts the server, registers what VS
   Code asks it to — the commands, the custom editor — asks the developer
   what the server sends it to ask, and carries the webview's messages; the
@@ -1232,11 +1067,8 @@ it is named. Everything it runs is in the extension's package.
 (<https://code.visualstudio.com/updates>, updated 2026-10-19); the owner
 runs 1.141.2, and `engines` stays `^1.140.0`, the newest `@types/vscode`
 (1.140.0). `vscode-languageclient` 10.1.2 is the latest and asks VS Code
-`^1.91.0`. TypeScript 7.0.2 is released, and the shell stays on 6.0: the
-latest `typescript-eslint`, 8.72.0, accepts TypeScript below 6.1 alone
-(<https://registry.npmjs.org/typescript-eslint/latest>), so the CI's lint
-keeps TypeScript 6 and the build compiles with 7. ESLint is 10.13.0, the
-latest.
+`^1.91.0`. TypeScript 7.0.2 is released, and the shell and its webview
+compile with it (amendment 2026-11-03).
 
 ## Amendment, 2026-10-22: the phone app is one act of the build
 
@@ -1280,24 +1112,6 @@ made the file a person puts on a phone.
 Provenance: the owner's words above. `-Package apk`, the debug key and the
 file's name are the assistant's drafting, for the owner to overrule.
 
-## Amendment, 2026-10-27: the SDK is release candidate 3
-
-The owner, 2026-10-27, goes with .NET SDK 11.0.100-rc.3.26522.148, released
-2026-10-25 with a go-live license, and it is the only SDK installed.
-ADR-0021's rule, applied to the 2026-10-19 amendment's toolchain:
-
-- **Every `global.json` names 11.0.100-rc.3.26522.148**, still the preview
-  channel until GA on 10 November 2026.
-- **The packages tied to the SDK follow it:** the ASP.NET Core and logging
-  packages float on 11.0.0-rc.3, and the lock files are restored again.
-- **The MAUI workloads are installed again.** Installing rc.3 removed every
-  workload, which is what refused the gui module's build (NETSDK1147,
-  maui-tizen). The rc.3 band's workload set, 11.0.100-rc.3.26524.4, still
-  carries MAUI 11.0.0-rc.2.26505.5 and Android 37.2.0-rc.2.84.
-
-Provenance: the owner's decision; the versions were read from Microsoft's
-download page and `dotnet workload search version` on 2026-10-27.
-
 ## Amendment, 2026-10-29: a secret is set from the surfaces, and never read back
 
 A Location's secret (ADR-0019, amendment 2026-10-29) is set through a node
@@ -1312,9 +1126,8 @@ noun, `Set-XmipSecret`, `-Value` a secure string or `-Path` a file, and
 command for the noun, `xmip secret`, `--set` its act, `--kind` the kind and
 the value from `--file` or standard input, never the line itself. No
 surface offers a secret's value back. Built in pieces, by the owner's order
-of 2026-10-29: the core and PowerShell first, then the command line — the
-.NET `xmip` that ships until the Rust executable replaces it (the amendment
-of 2026-10-12) — then the GUI's Secrets page and the VS Code extension's
+of 2026-10-29: the core and PowerShell first, then the command line, then
+the GUI's Secrets page and the VS Code extension's
 completion of `secret`, each landing on its own.
 
 ## Amendment, 2026-10-30: the GUI's Secrets page
@@ -1362,10 +1175,10 @@ names from a node's listing, and none is built for it.
 ## Amendment, 2026-11-02: what pwsh loads is net11.0 too
 
 PowerShell's floor is 7.7.0 (ADR-0021, amendment 2026-11-02), and pwsh 7.7
-hosts .NET 11, so the exception of 2026-08-30 is gone: the PowerShell module
-and the binding it loads, `Xmip.Abi` and `Xmip.Surface`, target net11.0 like
-every other project, and `architecture.toml` no longer names a hosted target.
-The module compiles against `Microsoft.PowerShell.SDK` 7.7.0-rc.1, PowerShell
+hosts .NET 11, so the PowerShell module and the binding it loads, `Xmip.Abi`
+and `Xmip.Surface`, target net11.0 like every other project, and
+`architecture.toml` names no hosted target. The module compiles against
+`Microsoft.PowerShell.SDK` 7.7.0 (amendment 2026-11-12), PowerShell
 7's own surface, in place of `PowerShellStandard.Library`, Windows PowerShell
 5.1's, and takes only its compile assets: pwsh provides the rest. The
 binding's configuration and Event Log packages follow .NET 11, the copies
@@ -1415,57 +1228,52 @@ The owner, 2026-10-12, on the choices the move of the command line to Rust
 needed: *I'm not that tech savvy, you decide, I'll change later if needed.*
 Decided then as recommended, and not recorded until now:
 
-1. **Finding the runtime library** before it loads is one rule, written in
-   Rust and exported from the ABI's own small library, so .NET calls it too.
+1. **Finding the runtime library:** none; the command line links the
+   runtime, so nothing is found before it loads (amendment 2026-11-17).
 2. **The command line's own configuration** is read before the runtime loads
    through `xmip-core-configure`, the one module that reads configuration
    (ADR-0031, amendment of this date).
-3. **The rules it moves** go to observe, the scope model and the words, and
-   to the runtime, the surface choice and remote.
+3. **The rules it moves** go to `operate::surface`, what every operator
+   surface calls, which calls observe's and the runtime's rules (amendment
+   2026-11-17; ADR-0058, amendment 2026-11-16).
 4. **Header facts**, such as status names and ABI versions, it takes from the
    `xmip-core-abi` crate directly: the contract, not the runtime.
 5. **A probe's sentence:** the one operators see today, the C# command
    line's, wins, written once in Rust.
 6. **Audit when no runtime loads:** the audit capability's operating-system
    log fallback, as the language server and the service have.
-7. **Following a snapshot file:** the `notify` crate.
-8. **Remote:** the C# command line stays until the Rust one reaches it,
-   `--remote` included, and is deleted then.
+7. **Following a snapshot file:** the runtime's own directory watch, no third
+   party's crate (amendment 2026-11-17).
+8. **Remote:** the Rust command line, `--remote` included; the C# one is
+   deleted (amendment 2026-11-17).
 9. **Devices without a dynamic loader:** a static-link build over the same C
-   symbols.
-10. **Both in one repository during the move:** `xgit` tests both sides while
-    both exist.
+   symbols. Open.
+10. **Both in one repository during the move:** not needed; the port landed
+    whole (amendment 2026-11-17).
 
-Not built: the Rust command line. The C# one is still the only one.
-
-## Amendment, 2026-11-12: the packages are .NET 11.0.0, the SDK waits
+## Amendment, 2026-11-12: the packages are .NET 11.0.0
 
 GitHub advisory GHSA-m28h-pj36-4364 (CVE-2026-118749, ASP.NET Core denial of
 service, published 2026-11-10) covers `Microsoft.Extensions.Validation`
 11.0.0-rc.1 through rc.3; 11.0.0 is the first patched version. The restore
 treats the advisory as an error (NU1902), so the gui module stopped the
-landing of 2026-11-12. ADR-0021's rule, applied to the 2026-10-27 amendment:
+landing of 2026-11-12. ADR-0021's rule:
 
 - **The packages the projects name are 11.0.0:**
   `Microsoft.AspNetCore.Components.Web`, `Microsoft.Extensions.Logging.Debug`,
   `Microsoft.Extensions.Configuration` and `System.Diagnostics.EventLog`,
   published 2026-11-10, more than 24 hours before. bUnit is 2.15.2, whose `net11.0` target references the final .NET 11
   packages; 2.13.3 still brought the rc.2 packages into the desktop's tests.
-  Every lock file is restored again.
-- **Not yet:** the SDK. Every `global.json` still names
-  11.0.100-rc.3.26522.148, the only SDK installed, so the packages the SDK
-  brings (ILCompiler, ILLink, the ASP.NET Core assets) and MAUI from its
-  workload set (11.0.0-rc.2.26505.5) stay until the 11.0.100 SDK and its
-  workloads are installed, which needs an elevated install by the owner. The
-  runtime the Web GUI runs on is rc.3 until then.
+  Every lock file is restored again. The SDK and what it brings follow in
+  the next amendment.
 
 Provenance: the advisory and the versions were read from GitHub's advisory
 database and nuget.org on 2026-11-12; ADR-0021's rule; the gate's refusal.
 
 ## Amendment, 2026-11-12: the SDK is 11.0.100, generally available
 
-The owner installed .NET SDK 11.0.100 and its workloads on 2026-11-12, so
-what the amendment before this one left waiting is done. ADR-0021's rule,
+The owner installed .NET SDK 11.0.100 and its workloads on 2026-11-12.
+ADR-0021's rule,
 applied to it:
 
 - **Every `global.json` names 11.0.100, `allowPrerelease` false and

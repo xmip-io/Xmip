@@ -58,24 +58,22 @@ An `Arrival` and a `Request` are the same four things — target, method,
 headers, body — so a Logic technology never sees a socket. The transport
 delivers one and carries the other.
 
-### 3. Three technologies, each its own repository
+### 3. Four technologies, each its own repository
 
-`soap`, `http-api` and `grpc`, mounted directly under `xmip-core-logic`
-(ADR-0016 as amended). Each names the operation in its own terms — the Body's
-first child, a method and path or an `operationId`, `/package.Service/Method`
+`soap`, `http-api`, `grpc` and `matter`, mounted directly under `xmip-core-logic`
+(ADR-0016 as amended; `matter` by the amendment of 2026-09-10). Each names the
+operation in its own terms — the Body's first child, a method and path or an
+`operationId`, `/package.Service/Method`, an endpoint, a cluster and a command
 — and each names the contract that types the arguments: `xml-schema`,
-`json-schema`, `protobuf`. The `wsdl`, `openapi` and `protobuf` contracts, when
-they land, replace those defaults with the service's own description.
+`json-schema`, `protobuf`, the cluster's own data model in TLV. The `wsdl`,
+`openapi` and `protobuf` contracts, when they land, replace those defaults with
+the service's own description.
 
 ## Consequences
 
 - `xmip-core-logic` holds the trait and its shapes; `xmip-core-logic-soap`,
-  `-http-api` and `-grpc` implement it, each with its own tests.
+  `-http-api`, `-grpc` and `-matter` implement it, each with its own tests.
 - Open problem 6 is resolved by option B, keep and define the trait.
-- gRPC rides HTTP/2 and the `http` transport speaks HTTP/1.1 today. The gRPC
-  technology frames and names, which is the same on both; the connection is
-  the transport's to grow.
-- `matter` stays declared and unbuilt under Logic.
 
 ## Provenance
 

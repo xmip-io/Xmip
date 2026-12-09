@@ -165,16 +165,14 @@ actual data will be deleted when retention occurs.*
   `gdpr.rs`, tested for every state. `xmip-core-report` depends on
   `xmip-core-configure`, and `StoreConfiguration::key_store` there is the
   one place the key store a node names, or the platform's, is read.
-- Not in this record's build, and following it: the surfaces, in their
-  order — the C ABI, the command line, PowerShell and the GUI (ADR-0014) —
-  and the composer that implements `Installation` from a running node
-  (built by the amendment of 2026-11-10, from a configuration file; a
-  running node follows); the
-  other regulations — the patient data law, the Cyber Resilience Act,
-  NIS2, the AI Act — each a `Regulation` of its own. PDL and the AI Act
-  built by the amendment of 2026-12-08, with the CLOUD Act, e-Evidence and
-  the Data Act; the Cyber Resilience Act, which binds Xmip as a product
-  rather than an installation, is problem 453's; NIS2 follows.
+- Built by the amendment of 2026-11-10: the surfaces, in their order — the
+  C ABI, the command line, PowerShell and the GUI (ADR-0014) — and the
+  composer that implements `Installation` from a configuration file. Built
+  by the amendment of 2026-12-08: the patient data law, PDL, and the AI
+  Act, with the CLOUD Act, e-Evidence and the Data Act, each a `Regulation`
+  of its own. Not built, and following: the composer from a running node;
+  NIS2; and the Cyber Resilience Act, which binds Xmip as a product rather
+  than an installation, problem 453's.
 - `estate-map.md`, `regulation-quest`, says what is built.
 
 ## Provenance
@@ -310,9 +308,8 @@ Drafted and decided by the assistant while designing, the owner's to
 change: the kind following from what an entry holds, never declared;
 *not yet available* as an entry holding none; the last probe's time,
 recorded and read back through the audit, as the time to expect; a quick
-entry opened at its existing reader, named by its entrypoint;
-Configuration split into Locations, Subscriptions and Parties, each with
-its own reader; the parameter and the row named by the Quest, so a surface
+entry opened at its existing reader, named by its entrypoint; the
+parameter and the row named by the Quest, so a surface
 takes `-Parameter` and `-Row` and no `-Regulation`; probing a read every
 role may make; a node's build only; what a probe reads; the composer in
 the runtime, over `storage::keeping`. The words
@@ -321,9 +318,10 @@ entry's covers sentence, the icons and `quest.probe` are the assistant's
 too. `AtRest::Server` keeps its `&'static str`: the word reaches it through
 `persist`'s own name for the server, never from the file as written. The
 assistant's as well, settled while the build was reviewed the same day:
-the Identity and isolation Report kept in the list as ADR-0022 clause 5
-requires, a Quest's and not yet available; the runtime finding the one
-Report a surface names (`list` takes `report`), so no surface finds or
+the Report ADR-0022 clause 5 requires kept in the list, a Quest's and not
+yet available (the Security Report, amendment 2026-11-12); the runtime
+finding the one Report a surface names (`list` takes `report`), so no
+surface finds or
 refuses a name of its own; the tally answered as each state's words and
 count, and what a row is called answered with every probe, so no surface
 types a state or a row's name; a Quest's answer shown only where it holds
@@ -341,9 +339,9 @@ surface's own map from the reader's entrypoint (`Presented by: xmip audit`
 on the command line, `PresentedBy` in PowerShell); a probe is audited under the surface's own program,
 where its records go, which is where its list reads the last probe back;
 the command line's `--node` is `certificate`'s option too, and its `--json`
-the runtime's document whole. In the GUI, the assistant's as well: the bolt
-and the hourglass are drawn in the text's own color, never the brand or a
-mood; each level is in the address (`/reports?report=<name>`, then
+the runtime's document whole. In the GUI, the assistant's as well: the
+kinds' icons are drawn in the text's own color, never the brand or a mood
+(amendment 2026-11-12); each level is in the address (`/reports?report=<name>`, then
 `&parameter=<choice>`, then `&row=<requirement>`); the desktop's Quests
 probe the `cluster.xmip` it edits, on the node `gui.toml` configures there
 or the one the address names, each node of the file offered as a link; a

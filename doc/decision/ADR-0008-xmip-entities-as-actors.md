@@ -19,7 +19,7 @@ and reports to its parent Receive Port.
 ## Context
 ADR-0007 introduced Actors and Communication Domains as the recursive communication model for Xmip.
 
-This does not replace the previously defined Xmip entities. Receive Ports, Receive Locations, Processes, Send Ports, Send Locations, Handlers, Nodes, Host Processes, Clusters and related artifacts remain part of the Xmip architecture.
+This does not replace the previously defined Xmip entities. Receive Ports, Receive Locations, Work Processes, Send Ports, Send Locations, Handlers, Nodes, Host Services, Clusters and related artifacts remain part of the Xmip architecture.
 
 ## Decision
 Previously defined Xmip entities are Actors when they communicate, publish, subscribe, own work, report status, or transfer responsibility.

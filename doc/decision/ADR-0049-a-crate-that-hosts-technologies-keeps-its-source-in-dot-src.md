@@ -15,15 +15,11 @@
 - Concepts: Host crate; `.src`; directory of many usages
 
 **A directory that holds more than one kind of thing does not put its own
-source in `src`. `module/capability/transport` is eighty-four transport
+source in `src`. `module/core/capability/transport` is the transport
 repositories and, beside them, the crate that defines what a transport is.
 The crate's source steps aside as `.src`, so the listing reads as the
 technologies it mounts and the one directory that is not a technology says
 so by its name. A crate that hosts nothing keeps `src`.**
-
-*The transport directory is `module/core/capability/transport` since
-ADR-0016's mount rule of 2026-09-23, and it holds more transports than it
-did; the rule is unchanged.*
 
 ## Context
 
@@ -43,24 +39,32 @@ be called `.src` if it needs to be there.*
 
 ### 1. The rule
 
-A crate whose directory also mounts Technology repositories — one with a
-`.gitmodules` of its own — is a host crate. A host crate keeps its source in
-`.src`, declared in `Cargo.toml` as `[lib] path = ".src/lib.rs"`. A crate
-that mounts nothing keeps `src`, the Cargo default, and says nothing.
+A crate whose directory holds, beside its own source, anything that is not
+the crate's manifest, license, readme, toolchain file, build output or
+Cargo's own `tests`, `benches` and `examples` is a host crate: one that mounts
+Technology repositories with a `.gitmodules` of its own, and any other
+directory of many usages (the amendment of 2026-09-11). A host crate keeps its
+source in `.src`, declared in `Cargo.toml` as `[lib] path = ".src/lib.rs"`, or
+`[[bin]] path` for a binary. A crate whose directory is its source and Cargo's
+conventions and nothing else keeps `src`, the Cargo default, and says nothing.
 
 ### 2. Who this is today
 
-Twelve crates host technologies: `authenticate`, `authorize`, `contract`,
-`identify`, `logic`, `path`, `route`, `transport` under capability;
-`message` under foundation; `archive` and `gui` under operation;
-`resilience` under platform. Each moves `src` to `.src` in one commit that
-changes nothing else. A crate that begins hosting later moves when its first
-Technology is mounted.
+Seventeen crates host technologies: `authenticate`, `authorize`, `contract`,
+`identify`, `logic`, `path`, `prepare`, `process`, `provision`, `resilience`,
+`route`, `secret`, `transform` and `transport` under `module/core/capability`,
+`resilience` there since ADR-0058; `message` under `module/foundation`;
+`archive` and `observe` under `module/core/operation` (ADR-0016, amendment
+2026-09-23). Each keeps its source in `.src`. A crate that begins hosting
+later moves when its first Technology is mounted, in one commit that changes
+nothing else.
 
 ### 3. What does not change
 
-The style gates read a file's crate from its path, `module/<domain>/<crate>/`,
-and are indifferent to the name of the directory below. The line and file
+The style gates read a file's crate from its path,
+`module/<provider>/<domain>/<crate>/`, or `module/<domain>/<crate>/` for what
+starts a node (ADR-0016, amendment 2026-09-23), and are indifferent to the name
+of the directory below. The line and file
 limits, the one-subject-per-file rule and the naming rule apply to `.src`
 exactly as they did to `src`. Technology repositories keep `src`: each is a
 directory of one usage.
@@ -85,7 +89,7 @@ there* and of the owner's *after that*.
 
 ## Amendment, 2026-09-11: any directory of many usages, not only a host
 
-The scope in clause 1 was too narrow. The owner's rule in Context names *a
+The owner's rule in Context names *a
 directory containing multiple usages*, and a `.gitmodules` is one way a
 directory comes to hold many things, not the only way. The rule applies to
 every crate whose directory holds, beside its own source, anything that is

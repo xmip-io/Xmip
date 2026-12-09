@@ -41,7 +41,7 @@ its own texts, not to own a word globally.
 
 ### 1. Qualify, always — never the bare word for a concept
 
-Write "Xmip Process", "Host Process", "System Process"; write "Process" alone
+Write "Work Process", "Host Subprocess", "System Process"; write "Process" alone
 only where the surrounding text makes the sense unmistakable, and prefer
 "Process Definition" / "Process Instance" (the Definition/Instance axis) when it
 does not. The generic operating-system sense stays lowercase, "process". The
@@ -69,12 +69,11 @@ not count. The test also guards that the glossary keeps carrying the senses.
 
 ### 4. In code, the qualified form is the type name
 
-`XmipProcess` (the `process` capability's trait) is **correct as it stands**: it
-is the settled qualified term "Xmip Process", the disambiguator terminology
-mandates — not a redundant `xmip` prefix. Renaming it to a bare `Process` would
-break the rule this record sets, so it stays. This is the case ADR-0030's
-"drop the internal prefix" does **not** reach: qualification wins over
-prefix-dropping wherever the bare word is ambiguous.
+`WorkProcess` (the `process` capability's trait) is the settled qualified term
+"Work Process" (the amendment of 2026-10-06), the disambiguator terminology
+mandates. A bare `Process` would break the rule this record sets. This is the
+case ADR-0030's "drop the internal prefix" does **not** reach: qualification
+wins over prefix-dropping wherever the bare word is ambiguous.
 
 `XmipModule` (the `abi` crate's Rust trait) is the opposite case. "Module" is not
 overloaded — terminology names one sense — so ADR-0030 applies and the internal
@@ -89,8 +88,9 @@ prefix the header supplies); the trait was the one place it had not been applied
   is the estate's memory; ambiguity of a settled word is now a remembered defect.
 - The ceiling falls, never rises. Editing an old record to qualify its "Process"
   uses lowers it; the test then requires the lower number.
-- The `abi` trait `XmipModule` becomes `Module`; `XmipProcess` is confirmed
-  correct and stays. No other renames follow from this record.
+- The `abi` trait `XmipModule` becomes `Module`; the `process` capability's
+  trait keeps its qualified name, `WorkProcess`. No other renames follow from
+  this record.
 - The three moves are reusable: the next overloaded word gets an entry in
   terminology.md and a row in the watchword list, nothing more.
 

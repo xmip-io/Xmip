@@ -64,10 +64,9 @@ metadata changes   the same Message, carrying more
 content changes    a new Stream, a new Message generation
 ```
 
-The new generation keeps lineage to the one before it. *"Through the
-interchange"* below is retired vocabulary — ADR-0013 replaced Interchange with
-Journey, and `runtime-model.md` section 23 conflict 5 records that the
-generation link, not a shared interchange identifier, is what carries lineage.
+The new generation keeps lineage to the one before it: the generation link, not
+a shared interchange identifier, carries lineage (`runtime-model.md` section 23
+conflict 5).
 
 `runtime-model.md` section 3 holds the full statement.
 
@@ -77,13 +76,13 @@ The interchange starts when a stream enters Xmip.
 
 The interchange remains until every related message and stream has left Xmip or reached a configured terminal state.
 
-The interchange carries lineage, history, audit references, and promoted properties according to configuration.
+The interchange carries history, audit references, and promoted properties according to configuration.
 
 ## Promotion
 
 Promoted properties may be created from received streams, transformed messages, assigned messages, or send-side preparation.
 
-Promoted properties may travel from old messages to new messages through the interchange.
+Promoted properties may travel from old messages to new messages through the generation link.
 
 Promoted properties support subscription, orchestration, routing, audit, tracking, and operational search.
 
@@ -93,7 +92,8 @@ A subscription looks for patterns in the message flow and creates an action.
 
 The action may start a process or a send port.
 
-A process may create child interchanges and new messages.
+A process may create new messages; the Journeys that follow name the Journey
+they came from (ADR-0013 clause 4b).
 
 ## Send flow
 

@@ -1,4 +1,4 @@
-# ADR-0033: Certificates on Receive and Send, Let's Encrypt prioritized
+# ADR-0033: Certificates on Receive and Send
 
 - Status: Accepted
 - Date: 2026-09-05
@@ -17,8 +17,8 @@
 
 **Certificate identity is the first authentication mechanism Xmip implements,
 on both directions: a Receive Location verifies the certificate a caller
-presents, and a Send Location presents one. And provisioning those certificates
-prioritizes ACME — Let's Encrypt — among the identity protocols.** Twenty-eight
+presents, and a Send Location presents one. Those certificates are provisioned
+by ACME, Let's Encrypt one option a node chooses and never the default.** Twenty-eight
 mechanisms are declared and none is built (the survey, 2026-09-05); this picks
 the order, starting with certificates.
 
@@ -79,13 +79,14 @@ a caller that is authenticated but not authorized is refused with the reason. Th
 three never collapse into one check, and this holds for every mechanism, not just
 certificates.
 
-### 2. Provisioning prioritizes ACME (Let's Encrypt)
+### 2. Provisioning is by ACME, Let's Encrypt one option
 
-The Receive side needs server certificates. Among the ways to obtain them, **ACME
-(RFC 8555 — Let's Encrypt) is prioritized**: an Xmip node can obtain and renew
-its own certificate rather than an operator installing one by hand. It is a
-capability of its own (`xmip-core-authenticate-acme`, or the certificate
-module's provisioning half), not a transport.
+The Receive side needs server certificates. An Xmip node obtains and renews its
+own by **ACME (RFC 8555)** rather than an operator installing one by hand, from
+the directory its configuration names: Let's Encrypt is one option a node
+chooses, never required and never a default (the amendment of 2026-10-13).
+Provisioning is a capability of its own, `xmip-core-provision` (ADR-0034), not a
+transport.
 
 ### 3. Let's Encrypt is one source, not the story
 
@@ -94,7 +95,7 @@ with Let's Encrypt issues **public, domain-validated** certificates over HTTP. I
 does not cover mutual-TLS against a private Party, an internal certificate
 authority, client certificates, or any non-public endpoint. Those remain, and
 for high-assurance Party integration the **internal CA + mutual-TLS** path is
-the default; Let's Encrypt is prioritized for the public edge, not made
+the default; Let's Encrypt is an option for the public edge, not made
 universal.
 
 ### 4. The build order
@@ -103,23 +104,23 @@ universal.
 2. Client-certificate verification on the server side — `mutual-tls` on Receive.
 3. Client-certificate presentation on the send side — `mutual-tls` on Send.
 4. The `mutual-tls` and `certificate` `Authenticator`s surfacing the proof.
-5. ACME provisioning of the server certificate — Let's Encrypt.
+5. ACME provisioning of the server certificate.
 
 Each is security-critical and lands on its own, tested, rather than as one drop.
 
 ## Consequences
 
-- The transport crate's `tls` feature grows a server path; it stops being
-  client-only. Its crypto still comes from rustls, the one place the estate
-  admits a crypto dependency, kept behind the feature.
-- `xmip-core-authenticate-certificate` (already declared in `architecture.toml`)
-  gains the two authenticators; an ACME capability is added for provisioning.
+- TLS, client and server, is `xmip-core-library-tls`: rustls over the aws-lc-rs
+  provider (the amendment of 2026-09-23).
+- The two authenticators are `xmip-core-authenticate-certificate` and
+  `xmip-core-authenticate-mutual-tls`, each its own repository (the amendment of
+  2026-09-18); provisioning, ACME among its sources, is `xmip-core-provision`
+  (the amendment of 2026-10-13).
 - The System Tests' authentication faults (ADR-0028) become exercisable against a
   real mechanism rather than only simulated.
 - `open-problems.md` gains this as a prioritized item.
 
-*Step 5 is built, and Let's Encrypt is an option rather than the
-priority: see the amendment of 2026-10-13.*
+*Step 5 is built: see the amendment of 2026-10-13.*
 
 ## Amendment, 2026-09-18: the two authenticators are built, and where X.509 lives
 
@@ -154,11 +155,10 @@ day, tested, each in its own repository as the manifest already had them:
   certificate verification or not.
 - **Revocation is by CRL and offline** (ADR-0045). Held lists are checked
   down the whole chain and a certificate no held list covers is refused,
-  not passed. OCSP asks a responder and waits for the `online` switch.
-- **Steps 2 and 3 stay open.** The transport's server TLS still says
-  `with_no_client_auth()`, and nothing promotes `tls.peer.*` yet: the
-  vocabulary the two gates read is fixed here so the transport can grow
-  into it. Step 5, ACME, is untouched.
+  not passed. No OCSP is built (ADR-0034, amendment 2026-10-22).
+- **The vocabulary the two gates read is fixed here**, `tls.peer.*`, and a
+  terminating transport writes it: step 2 is the amendment of 2026-10-19,
+  step 3 that of 2026-12-03, step 5 that of 2026-10-13.
 
 ## Amendment, 2026-09-18: hybrid certificates, classical and post-quantum in one
 
@@ -332,8 +332,8 @@ behind a firewall, and is the only way to a wildcard name.
    challenge nobody answers is refused with the authority's reason. This is
    open problem 27's `identity-local`, without step-ca.
 
-**Not yet.** `xmip-service` reads no `[provision]` table and starts no
-provisioner or authority; `identity-online` against Let's Encrypt waits on
+**Not yet.** `xmip-service` starts no provisioner for its own certificates
+(ADR-0034, amendment 2026-10-22); `identity-online` against Let's Encrypt waits on
 what the owner gives it (open problem 27); a provisioned key is a PEM file in
 the node's data directory, not sealed under the key home (ADR-0063 clause 4).
 
@@ -380,7 +380,8 @@ gates.
   is written by no transport yet; `certificate` over a terminated handshake
   waits for it.
 
-Step 3, a Send Location presenting a client certificate, is not built.
+Step 3, a Send Location presenting a client certificate, is the amendment of
+2026-12-03.
 
 Provenance: clause 1 and the build order are the record's; the guard's
 shape, the `tls` setting, reading the anchors from `[provision.receive]`

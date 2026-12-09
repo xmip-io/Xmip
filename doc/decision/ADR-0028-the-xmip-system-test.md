@@ -6,11 +6,10 @@
   archive technology the way pingpong drives every transport
 - Amended: 2026-09-09, decisions 2 and 3a — difficulty: a stress level every
   scenario runs at, an eighth scenario, storm, and nodes that are processes
-- Amended: 2026-09-30 — a test run can be hidden, by what it declares
 - Amended: 2026-10-13 — the Parties built, and flows named as an ERP's
 - Amended: 2026-10-19 — `accept.party` built in the node
 - Amended: 2026-10-21 — one file for one computer and for machines of their
-  own; a real node is used where its name resolves, built
+  own
 - Amended: 2026-10-22 — every node at level 1 a process of the assembled
   service, driven; a real node driven through the Parties' far end
 - Amended: 2026-11-10 — Core.Demo, the demo readiness check, a third suite
@@ -34,8 +33,8 @@
 - Amended: 2026-11-25 — the hidden run is deleted
 - Amended: 2026-11-25 — three switches, `-Process`, `-VirtualMachine` and
   `-Container`, say where the System Tests, the Systems Tests and the demo
-  run, containers not built yet; the System Tests test the internals, the
-  Systems Tests how nodes interact
+  run; the System Tests test the internals, the Systems Tests how nodes
+  interact
 - Amended: 2026-11-25 — `-Container` runs them in containers the run makes,
   one Linux container for every node and far end
 - Amended: 2026-11-26 — the Reference Environment, Xmip's one definition of
@@ -55,9 +54,9 @@
   Xmip.Internal run the internal tests; the suites before are refused
 - Related: ADR-0018 (the Service and the Host Services), ADR-0027 (the operator
   boundary), ADR-0010 (contract and transport boundaries), ADR-0025 (when a
-  Module loads), ADR-0052 (the views' "show test clusters" box, its
-  amendment 2026-09-30, deleted 2026-11-25), ADR-0053 and ADR-0062 (a hidden
-  run's declarations and audit records said so from 2026-09-30 to 2026-11-25)
+  Module loads), ADR-0052 (the operator surfaces share one model), ADR-0053
+  (every System Process Xmip owns says whose it is) and ADR-0062 (every Xmip
+  tool audits)
 
 ## In brief
 
@@ -67,13 +66,14 @@
 - Order: 5
 - Concepts: System Tests, Systems Tests, internal tests, exercise, verdict; Development node; simulated node, real node, test level; Parties' far end, placing Locations on nodes; Xmip.ReferenceEnvironment, the checks over a roll, Coverage; Xmip.Core, Xmip.Internal, test computer; Cluster's name, declared by its file, the test cluster
 
-**`xmip-test-system-test` exercises Xmip continuously.** It spawns Development
-nodes as System Processes on one machine — no virtualization — and drives every
-transport and every content contract through them: a Receive Location for each
-transport fed with generated Streams for each contract, a Send Location watched
-for what arrives, and a **verdict per (transport, contract) pair** — arrived,
-routed, delivered, contract held — published as health on its own scope. The
-pair that breaks turns red on the same page as everything else, and is named.
+**`xmip-core-test-system-test` exercises Xmip continuously.** It runs
+Development nodes as System Processes on one computer, or on virtual machines or
+in containers where a switch says so, and drives every transport and every
+content contract through them: a Receive Location for each transport fed with
+generated Streams for each contract, a Send Location watched for what arrives,
+and a **verdict per (transport, contract) pair** — arrived, routed, delivered,
+contract held — published as health on its own scope. The pair that breaks is
+Done on the same page as everything else, and is named.
 
 It is a **node role, not a test suite**. `NodeRole::Development` already exists
 beside Operational, Monitoring and the stage roles; a System Tests node is a Development
@@ -83,8 +83,8 @@ It is also **the source of real measurement**: Streams in, Journeys through,
 Messages out, per stage and per pair, into the snapshot the operator boundary
 reads. Until it runs, a throughput card shows a dash.
 
-*Amended since: the repository is `xmip-core-test-system-test`, mounted at
-`test/core/system-test` (amendments 2026-09-23 and 2026-11-23). One suite,
+*Amended since: the repository is mounted at `test/core/system-test`
+(amendments 2026-09-23 and 2026-11-23). One suite,
 `Xmip.ReferenceEnvironment`, runs the Reference Environment in full, every
 node, Location, Send Port and transport, with checks of its coverage and of
 every surface over the roll; `-Process`, `-VirtualMachine` and `-Container`
@@ -112,25 +112,26 @@ and nothing to count. The System Tests are what counts.
 
 ## Decision
 
-### 1. One repository, `xmip-test-system-test`
+### 1. One repository, `xmip-core-test-system-test`
 
 Operations domain, an operational capability. The name is the owner's and the
 proper noun is **Xmip System Tests**, in terminology.md.
 
-**The provider segment is `test`, not `core`** — the owner's call, 2026-09-05,
-renamed the same day it was created. `core` is what Xmip is; `test` is what
-exercises it, and it is a namespace another provider may join with System Tests
-of their own, `xmip-<theirs>-system-test`, under the estate's rules unchanged.
-The `xmip.test` root is reserved: there is no `xmip-test` crate, only what sits
-beneath it.
+**`test` is the kind of work, not the provider.** The repository is
+`xmip-core-test-system-test`, declared at `xmip.core.test.system-test`, mounted
+at `test/core/system-test`; a second provider's is
+`xmip-<theirs>-test-system-test` at `test/<theirs>/system-test`, under the
+estate's rules unchanged (amendments 2026-09-23 and 2026-09-24).
 
 ### 2. It spawns processes
 
 Nodes, generators and watchers run as System Processes on the machine the
-System Tests run on. Nothing is virtualized and nothing is containerized —
-process isolation is what the operating system provides, and it is what
-Development nodes get. A process that hangs is killed and restarted like any
-other Host Service.
+System Tests run on, `-Process`, where no switch says otherwise — process
+isolation is what the operating system provides, and it is what Development
+nodes get. A process that hangs is killed and restarted like any other Host
+Service. `-VirtualMachine` runs the same cluster file on the virtual machines
+of an environment deployed beforehand, and `-Container` in a Linux container
+the run makes for every node and far end (the amendments of 2026-11-25).
 
 ### 3. One test, over everything, over time
 
@@ -151,14 +152,14 @@ text (UTF-8), json (well-formed, via a real parser), xml (well-formed) and html
 (markup), each a `Contract` in the estate's own trait so that when the
 `xmip-core-message-*` and `xmip-core-contract-*` modules land, the probe
 validates against those instead — a move, not a rewrite. A malformed Stream is a
-violation, red with the parser's own reason, not a pass.
+violation, Done with the parser's own reason, not a pass.
 
 Named by the owner, 2026-09-05: *the pingpong test, an integration test over
-time, for all protocols and contracts.* The scenario drives a small `RoundTrip`
-adapter — send a payload, get back what returned or why it could not — and each
-transport implements that adapter however its own shape demands, so the scenario
-is one thing over all of them and a new transport is a new adapter, not a new
-test. File was first — self-contained, no port to coordinate; **tcp, http, smtp,
+time, for all protocols and contracts.* The scenario drives each transport's own
+`Loopback` (ADR-0051) — send a payload, get back what returned or why it could
+not — which each transport implements however its own shape demands, so the
+scenario is one thing over all of them and a new transport joins by implementing
+it, not by a new test. File was first — self-contained, no port to coordinate; **tcp, http, smtp,
 udp and websocket joined 2026-09-05**, each round-tripping over a real loopback
 connection (bind, send from a second thread, receive, compare) and each carrying
 both the bytes and text contracts whole. Two needed a transport change first,
@@ -166,8 +167,8 @@ both landed the same day: udp gained the bind/receive split so the sender could
 learn the bound address, and websocket was built from nothing — a hand-rolled
 RFC 6455 handshake (SHA-1 and base64 by hand, to keep `xmip-core-transport`
 standard-library only) and framing. **Every transport the estate implements is
-now in the matrix.** The transports declared but not yet built join by adding an
-adapter, no change to the scenario. Clause 5 governs them all.
+now in the matrix.** The transports declared but not yet built join by
+implementing `Loopback`, no change to the scenario. Clause 5 governs them all.
 
 ### 3a. More than one scenario, and two time limits
 
@@ -179,7 +180,7 @@ RoundTrip is the first test, not the only one; each asks a different
 question of the same estate over the same adapters, and every roll honors
 a wall-clock maximum and a factor on simulated time. What the scenarios are
 and how the limits work is the System Tests' own manual,
-`test/system-test/README.md`, since 2026-09-12 (ADR-0020 clause 6: a record
+`test/core/system-test/README.md`, since 2026-09-12 (ADR-0020 clause 6: a record
 decides, a document describes).
 
 ### 4. A verdict is health, per stage
@@ -188,9 +189,9 @@ Each round is expanded across the message path — **Receive, Process, Send** �
 the verdict is per `(stage, transport, contract)`, scope
 `xmip:///<node>/<stage>/<transport>/<contract>`. The stage is the first segment
 under the node, so the landing page's Receive/Process/Send cards light up and an
-operator drills stage → transport → contract to the failing leaf. Green when the
-stage delivered; red when it failed, with the failure as evidence; yellow when
-it has failed before and passes now. Receive counts a Stream in, Process a
+operator drills stage → transport → contract to the failing leaf. Fine when the
+stage delivered; Done when it failed, with the failure as evidence; Stressed
+when it has failed before and passes now (ADR-0041). Receive counts a Stream in, Process a
 Journey through, Send a Message out — the three the stage cards count.
 
 ### 4a. The world does not run green: injected faults
@@ -202,8 +203,8 @@ transport-and-content kinds an operator triages by: **transport** (reset,
 timeout, port in use, lost datagram), **addressing** (unresolved host, no route,
 rejected recipient) and **contract** (content that fails its schema). Firing is
 deterministic per (stage, pair, round), so a run reproduces and a test can assert
-it; rates are low, so the board is mostly green with faults surfacing over time.
-`file`'s transport path carries no fault, one transport that stays green.
+it; rates are low, so the board is mostly Fine with faults surfacing over time.
+`file`'s transport path carries no fault, one transport that stays Fine.
 Identity faults are their own axis — clause 4b.
 
 ### 4b. Receive runs the identity pipeline; Send presents identity
@@ -227,7 +228,8 @@ throughput: a Stream is received once, not once per identity step.
 ### 5. The far end is Xmip
 
 Wherever a transport has both a server and a client in `xmip-core-transport`,
-the System Tests use them as the counterparty. A transport that has only one
+the System Tests use them as the counterparty: the far end the transport brings
+itself (ADR-0051). A transport that has only one
 side is exercised as far as that side allows and the verdict says so. No
 external broker, server or service is a prerequisite for the System Tests to run.
 
@@ -240,9 +242,9 @@ rather than felt as a complaint.
 
 ## Consequences
 
-- `xmip-test-system-test` is declared in `architecture.toml` and created through
-  `Sync-XmipEstate`, from the Rust template, mounted at
-  `test/system-test`.
+- `xmip-core-test-system-test` is declared in `architecture.toml` and created
+  through `Sync-XmipEstate`, from the Rust template, mounted at
+  `test/core/system-test`.
 - **Xmip System Tests** is a term in terminology.md.
 - Phases four to nine of startup (ADR-0018) — actually starting processes,
   loading Modules, accepting work — are what the System Tests need first and
@@ -252,10 +254,6 @@ rather than felt as a complaint.
   they gain code. The matrix is the definition of done for a transport.
 
 ## Alternatives considered
-
-**Containers or virtual machines per node.** Rejected by the owner: the
-System Tests spin processes, and the operating system already isolates them.
-Virtualization would add a dependency to the one tool whose job is to have none.
 
 **A test suite run at release.** What section 7 of the roadmap of 2026-09
 described, before the System Tests replaced it. Not rejected
@@ -283,7 +281,7 @@ The owner: *incorporate higher difficulty, stress on all tests; we need about
 The stress level, the ceiling every transport declares, the tests at every
 level, the half-of-what-is-free budget of 2026-09-11, the far end's move into
 the transport under ADR-0051 and the cluster's node processes are decided
-here and described in `test/system-test/README.md`, where they moved on
+here and described in `test/core/system-test/README.md`, where they moved on
 2026-09-12.
 
 The decisions, in one line each: **the level** is one axis, `calm`,
@@ -293,7 +291,8 @@ comes from, never set to make a test pass; **the suite** stays minutes, the
 brutal runs are what a roll is for; **the budget** is half of what is free of
 other work, measured again before every round; **the far end** is the
 transport's own; **a node is a process**, and a cluster's nodes are spawned,
-merged and restarted by the roll.
+merged and restarted by the cluster process the roll spawns (the amendment of
+2026-09-19).
 
 2026-09-19, the owner: what the System Tests spawn is a cluster and its nodes;
 the word fleet is retired **here**.
@@ -341,45 +340,7 @@ stops its own nodes before it goes, however it is ended; `Stop-XmipTest` ends
 the tree from the leaves up. Nothing is orphaned: `Get-Process xmip-*` is
 empty afterwards.
 
-The details are `test/system-test/README.md`, as 3a says.
-
-## Amendment, 2026-09-19: a real node is used, a simulated one is the fallback
-
-The owner, the same day: *if there are actual DNS names for clusters and
-nodes, the test shall use them instead of spawning test processes.*
-
-Spawning is not the point of the System Tests; having something to test against
-is. A simulated node exists because there is no real one, and where a real one
-exists the rig has no business inventing a second.
-
-- **What is resolved, and only that.** The names the operator already named,
-  `-Cluster` and `-Nodes`, through the machine's own resolver. Nothing else,
-  and never a name the operator did not type. ADR-0045 clause 1 governs a
-  node's own path and forbids resolving a **public** name at runtime; a test
-  asking its resolver whether `alpha` is a machine on this network is neither
-  the runtime path nor a public name.
-- **Resolving is not trusting.** A name that resolves gives an address, and
-  the rig still has to find Xmip there: the node must answer and declare
-  itself (ADR-0053) and say what it can do (ADR-0056). A name that resolves
-  to something that is not an Xmip node is REFUSED by name, not quietly
-  replaced with a spawned process — the operator meant that machine.
-- **The fallback is today's behavior exactly.** A name that does not resolve
-  is a node the rig spawns, as it does now. An estate with no DNS, or a
-  machine with no route, behaves as it does today and says so. Offline stays
-  the default (ADR-0045).
-- **The run says which is which.** `[run]` and the board name, per node,
-  whether it is real or simulated, because a green board means two different
-  things in the two cases and an operator must never have to guess which.
-- **What a real node is not asked to do.** The rig does not spawn, configure
-  or stop it; in a real environment an orchestrator owns a node's life, never
-  Xmip (ruling 8 of ADR-0052). The rig sends it work and reads what it
-  publishes.
-
-Agreed 2026-09-19 and built 2026-10-21 (the amendment of that date). Nothing
-resolved on the owner's machine the day it was agreed — `C1`, `R1` and their
-kin were checked and there is no search suffix — so the rig's behavior is
-unchanged until an estate has names; the environment templates give them
-(ADR-0015, amendment 2026-10-21).
+The details are `test/core/system-test/README.md`, as 3a says.
 
 ## Amendment, 2026-09-19: a run is found by what it declared, not by the file
 
@@ -451,10 +412,6 @@ is test scaffolding, and the path `test/system-test` had no room at all.
   `xmip-<theirs>-test-system-test` at `test/<theirs>/system-test`, declared the
   same way under their own provider, and every rule here applies to it
   unchanged.
-- **Core's own paths do not move.** A path without a provider in it means
-  core, so `module/capability/transport` stays as it is; a provider other
-  than core mounts under a subtree of its own. The rule is written down now
-  rather than invented when the first third-party module arrives.
 - **The rename kept its history.** GitHub redirects the old name, the
   submodule moved with `git mv`, and the crate is `xmip-core-test-system-test`.
   Clause 1 above still holds: one repository, optional, ADR-0036.
@@ -467,63 +424,10 @@ provider ships under `module/`. The owner, 2026-09-24, asked where it belongs,
 and answered: `test/core/system-test`, as placed above. A second provider's is
 `test/<theirs>/system-test`.
 
-The second bullet above no longer holds, for a different reason. Core's modules
-did move: the owner's rule of 2026-09-23 is that what starts a node mounts with
-no provider — `module/foundation/…`, `module/platform/…` — and everything else
+Core's own modules mount by the owner's rule of 2026-09-23: what starts a node
+mounts with no provider — `module/foundation/…`, `module/platform/…` — and everything else
 with its provider first, `module/core/capability/transport`. ADR-0016,
 amendment 2026-09-23, corrected 2026-09-24.
-
-## Amendment, 2026-09-30: a test run can be hidden, by what it declares
-
-The owner, 2026-09-29: *If you need a cluster for test purposes that is fine,
-call it CT. When tests are run it's got to be hidable. Like when tests are run
-include a checkbox if CT cluster should be shown or not in the operation
-tools.*
-
-The name is the owner's advice to whoever tests beside him; what hides the
-cluster is not. Nothing at runtime reads meaning from a name (ADR-0053; the
-owner's rule, capability not name), so a cluster called CT is shown like any
-other, and a run is hidden because it said so when it was started.
-
-- **The declaration.** `Start-XmipTest -Hidden` declares the run hidden. It
-  belongs to the System Tests alone, as `-Cluster` does. The run record says
-  `hidden = true`; `XMIP_SYSTEM_TEST_HIDDEN` tells the roll, whose cluster and
-  nodes inherit it; the roll's `[run]` table says `hidden = true`
-  (`observe::Run::hidden`, crossing section 8's head as `hidden`); the roll,
-  its cluster and every node add `hidden = "true"` to their process
-  declarations (ADR-0053 clause 3) and say it on every audit record they
-  make (`ProgramAudit::hide`, beside `locate`; ADR-0062 clause 5). A run
-  started without it declares nothing and is shown.
-- **The rule, once.** Whether something a run made is shown is
-  `observe::run::shown`: always where the run declared nothing, and where it
-  declared itself hidden only when the reader asks to include what is
-  hidden. The audit capability's query applies it to records (`hidden`,
-  `include` or `exclude`); the runtime forwards it as `xmip_run_shown_v1`
-  (`xmip_operate.h` section 7), `RuntimeRules.Shown` binds it, and
-  `Xmip.Surface`'s `ClusterSurfaces`, `Get-XmipTestStatus` and
-  `Stop-XmipTest` call that.
-- **Hidden by default, everywhere.** `Get-XmipTestStatus` lists a hidden run
-  only with `-IncludeHidden`, so `Get-XmipTestStatus | Start-XmipOperationWeb`
-  never follows one unasked, the prompt never follows one, and a plain
-  `Stop-XmipTest` leaves it running; `Stop-XmipTest -Cluster CT
-  -IncludeHidden` or `-Id` stops it. `Get-XmipAudit -IncludeHidden` and
-  `xmip-cli audit --include-hidden` read its records. The views are ADR-0052's
-  amendment of the same date.
-- **How the assistant's test cluster is started, always:**
-  `Start-XmipTest -Suite Core.System -Cluster CT -Test RoundTrip
-  -Nodes R1, P1, S1 -NodeCapability @{ R1 = 'receive'; P1 = 'process'; S1 =
-  'send' } -Hidden`, and stopped with `Stop-XmipTest -Cluster CT
-  -IncludeHidden`.
-
-`test/HiddenRun.Test.ps1` holds the tooling's side: the declaration reaches
-the roll, a hidden run is listed only when asked, and a run called CT that
-declared nothing is listed like any other.
-
-Provenance: the requirement, CT and the checkbox are the owner's, quoted
-above. Hiding by declaration rather than by name is the lead's ruling under
-the owner's standing rule; the word `-Hidden`, `-IncludeHidden`, the fields
-and the default of hidden everywhere are the assistant's drafting, for the
-owner to overrule.
 
 ## Amendment, 2026-10-06: Parties, good and bad days, and a fault every 50 seconds
 
@@ -596,15 +500,15 @@ The amendment of 2026-10-06 is built:
   link counts what its stage counted over the Party's transports and its
   mood is the worst of the Party's endpoints. The System Tests' ledger counts
   per stage and transport, `<node>/<stage>/<transport>`, which a stage's
-  figure sums. A running node still draws `any-party` over every endpoint:
-  no Location says which Party it serves until `accept.party` is read. The
-  roll's first lines and its `start` record name the Parties.
+  figure sums. The roll's first lines and its `start` record name the
+  Parties.
 - **Flows named as an ERP's.** Two Xmip Applications, *Order to cash* and
   *Procure to pay*: sales orders, purchase order responses, goods receipts,
   inventory reports and remittance advices received from Parties; order
-  responses, despatch advices, invoices — a second Send Location for
+  responses, dispatch advices, invoices — a second Send Location for
   failover — purchase orders, item master and payments sent to them. Their
-  Subscriptions together pick up every content contract once. A name says
+  Subscriptions route the documents the second amendment of 2026-11-11
+  names, each by its message type and recipient. A name says
   the document and the Party, never the transport: that is each Location's
   configuration, and the operation tools show it — the Topology draws an
   endpoint per transport beneath each stage. The bindings are written from
@@ -624,16 +528,18 @@ The amendment of 2026-10-06 is built:
   send: every round over file, every fifth over the servers, whose every
   FTP transfer and listing is a data connection and a local port of its
   own. Every node that declared receive reads every Party's directories
-  through the same transports' receive — FTP and FTPS every second round —
+  through the same transports' receive, each directory on a thread of its
+  own as a node reads its Locations (the second amendment of 2026-12-06),
   whose claim is the file family's turn and rename (ADR-0024, amendments
   2026-09-26 and 2026-10-13), so whichever node's rename succeeds has the
   file. The winner accepts and signs it; each node counts what it took at
   `<node>/drop-box/<protocol>/<party>`, so the board shows the split
   between the receiving nodes Location by Location; and the roll judges
-  every file ten seconds after it was dropped, saying per protocol at
-  `<root>/drop-box/<protocol>` and in its `stop` record either *every file
-  taken by exactly one receiving node*, with the split, or each file taken
-  twice and by whom and each never taken.
+  every file once its grace of ten seconds has passed, saying per protocol
+  at `<root>/drop-box/<protocol>` and in its `stop` record either *every
+  file taken by exactly one receiving node*, with the split and the slowest
+  take, or each file taken late, taken twice and by whom, and each never
+  taken (the second amendment of 2026-12-06).
 
 This supersedes ADR-0052's amendment of 2026-09-29 where it says a
 System Tests cluster has one Party, `party-x`.
@@ -643,8 +549,7 @@ Proved by `configure`'s `party.rs`, `section.rs` and `views.rs`, `observe`'s
 `identity.rs`, `subscribing.rs`, `topology.rs`, `run.rs`, `drop_box.rs` and
 `drop_box/judged.rs`.
 
-Not built: the Receive Location's `accept.party`, so a Location named for a
-Party is not yet held to it, and the `[run]` table carries no Parties.
+The `[run]` table carries no Parties.
 
 Provenance: the owner's words above. The spread by place, the turn of ten
 seconds in fifty, the alternation of sides and kinds, the ERP flows'
@@ -693,12 +598,11 @@ assistant's drafting, for the owner to overrule.
 
 ## Amendment, 2026-10-19: `accept.party` is built
 
-What the amendment of 2026-10-13 left unbuilt, a Receive Location held to
-the Parties it names, is built in the node (ADR-0019, amendment
-2026-10-19). The System Tests' gates count a Party's identifier and resolve
-a claim as a node does, through `configure::party::id` and
-`configure::party::place_holding`, rather than each its own copy. The
-`[run]` table carries no Parties still.
+A Receive Location held to the Parties it names is built in the node
+(ADR-0019, amendment 2026-10-19). The System Tests' gates know a Party by
+the id it is written with (`Parties::id`, the amendment of 2026-10-20) and
+resolve a claim as a node does, through `configure::party::place_holding`,
+rather than each its own copy. The `[run]` table carries no Parties.
 
 ## Amendment, 2026-10-20: the Parties carry their ids and their identities' mechanism and purpose
 
@@ -723,21 +627,16 @@ test level says where the nodes run; it is never the identity mechanism
 `circumstance` (ADR-0050), which says how a file's arrival is identified.
 
 **What the file says, and what it leaves to the environment.** It says
-what the cluster is: its nodes and their roles — the test cluster's nine,
-R1, R2, P1, S1, S2, L1, O1, D1 and D2, the owner's names — where each that
-declares no Storage role reaches Xmip Storage, by name
-(`[nodes.<name>.storage] nodes = ["D1:7443", "D2:7443"]`), where every node
-is operated from (`[operate]`: the wildcard address on the operate plane's
-port, its certificate, key and anchors by paths relative to the node's
+what the cluster is: its name (the second amendment of 2026-11-28), its
+nodes and their roles — the node plan of the first amendment of 2026-11-22 —
+where each that declares no Storage role reaches Xmip Storage, by name
+(`[storage] nodes = ["DS1:7443", "DS2:7443"]`), where every node is operated
+from (`[operate]`: the wildcard address on the operate plane's port, its
+certificate, key and anchors by paths relative to the node's
 configuration), its Parties and its Xmip Applications. It says nothing of
 where it runs. What assumed one computer was moved out of it, or never
 written into it:
 
-- **The cluster's name.** The run names it, `-Cluster`; on machines the
-  environment does, `xmip-service --install --cluster` and `--slice
-  --cluster`. The file names none, and the one slicing gives the
-  environment's name where the file says none and refuses a file naming
-  another (`configure::slice_named`, `configure::cluster::cluster_name`).
 - **The bindings and their addresses.** The run's own directories at level
   1, written by the node that declared process as it starts
   (`src/subscribing/configured.rs`, which slices through `slice_named`
@@ -745,7 +644,7 @@ written into it:
 - **Paths.** Relative to the node's configuration file, so `tls/node.pem`
   is wherever the environment put that node's certificate.
 - **How a node finds another.** By its name and the cluster's own
-  declarations — `D1:7443` is the node D1, resolved as every name is —
+  declarations — `DS1:7443` is the node DS1, resolved as every name is —
   never by "it is on this machine".
 
 What still assumes one computer is the simulation's own, and a real node is
@@ -755,32 +654,15 @@ beneath it.
 
 **The run's nodes are the file's.** `Start-XmipTest` without `-Nodes`
 spawns every node the System Tests' file declares, with the roles it
-declares, where the test cluster's `test/cluster.xmip` was taken before; with
-`-Nodes`, a node `-NodeRole` says nothing of takes the roles the file
-declares for it. The run's cluster file is still written from what was
-typed (`Write-XmipTestCluster`, `Read-XmipSystemTestCluster`,
-`Join-XmipNodeRole`). `test/cluster.xmip` stays the estate's tests' cluster.
+declares; with `-Nodes`, a node `-NodeRole` says nothing of takes the roles
+the file declares for it. The run's cluster file is still written from what
+was typed (`Write-XmipTestCluster`, `Read-XmipSystemTestCluster`,
+`Join-XmipNodeRole`). The Reference Environment is every test's cluster (the
+second amendment of 2026-11-28).
 
-**A real node is used when its name resolves** — the amendment of
-2026-09-19, built (`src/real.rs`).
+**A real node** — every node on a virtual machine or in a container — is
+read, never spawned (`src/real.rs`; the amendments of 2026-11-25).
 
-- **Only the names typed.** `-Cluster`, and the nodes `-Nodes` named, which
-  `Start-XmipTest` hands the roll as `XMIP_SYSTEM_TEST_NAMED`; an omitted
-  `-Nodes` takes the file's nodes, names nobody typed, and resolves none.
-  Each is resolved by this machine's resolver at the port the file says
-  that node is operated on.
-- **One that does not resolve is spawned**, exactly as before.
-- **One that resolves must answer and declare itself**: over its operate
-  listener, inside Xmip's mutual TLS, asked with the tester's operator
-  certificate — `Start-XmipTest -Certificate <folder>`,
-  `XMIP_SYSTEM_TEST_CERTIFICATE`, holding `operator.pem`, `operator.key` and
-  `anchors.pem` from the cluster's own authority — its publication's scope
-  must be `xmip:///<cluster>/node/<name>` and it must say what it can do,
-  its `<node>/capability` record, whose roles it then runs by in the run.
-  Anything else — no certificate to ask with, no answer, another node,
-  nothing said of what it can do — is REFUSED, naming the name, the address
-  and what was wrong, and nothing is spawned. A resolving cluster name must
-  answer as a node of that cluster.
 - **The run says which is which.** `[run]` names the real nodes in `real`
   (`observe::Run::real`, a fifth list crossing section 8's head as
   `XMIP_RUN_REAL`, read by `RunHeader.RealNodes`, whose line adds *real
@@ -796,19 +678,16 @@ typed (`Write-XmipTestCluster`, `Read-XmipSystemTestCluster`,
   cluster process is given only the simulated nodes, and `Stop-XmipTest`
   reaches nothing on another machine.
 
-**Sending a real node work** is the amendment of 2026-10-22: Xmip Storage is
-reached over the wire in the assembled service, every node of the file
-starts on a machine of its own, and the rig drives the nodes through their
-Receive Locations.
+**Sending the nodes work** is the first amendment of 2026-10-22 on one
+computer, and on machines the far ends the environment deploys (the first
+amendment of 2026-11-25).
 
 The environment templates that put the file's nodes on machines are
 ADR-0015's amendment of the same date.
 
-Provenance: the owner's words above. Declaring the nine nodes in the file,
-the five the example puts on machines, `-Certificate` and its files,
-`XMIP_SYSTEM_TEST_NAMED`, `<node>/reached`, and observing rather than driving
-a real node until Storage is assembled are the assistant's drafting, for the
-owner to overrule.
+Provenance: the owner's words above. Declaring the nodes in the file, the
+five the example puts on machines and `<node>/reached` are the assistant's
+drafting, for the owner to overrule.
 
 ## Amendment, 2026-10-22: at level 1 every node is a process of the assembled service, and the rig drives them
 
@@ -824,21 +703,18 @@ nodes declares the Storage role, which the rest reach — every node of the
 file, where `-Nodes` is left out — and simulated where not
 (`src/served.rs`). `Start-XmipTest` builds it as the
 `personal-computer` site builds it — every stage, Xmip Storage and the file
-transport — in a build directory of its own,
-`.local-work/system-test/service/target`, since one shared with the
-System Tests' build left rustc finding two builds of one estate crate, and
-keeps it at `.local-work/system-test/service/<cluster>`, so a later build
-never changes what a running roll's nodes run; the System Tests
-itself and the service are built against the estate as it is on disk, every
-estate crate patched to its working tree as a landing verifies
-(`New-XmipLocalPatch`). The run is the nodes' environment and gives each
+transport — in the estate's one workspace, in `measured` (the amendment of
+2026-11-20), and keeps a copy at `.local-work/system-test/service/<cluster>`,
+so a later build never changes what a running roll's nodes run. The run is
+the nodes' environment and gives each
 what an environment gives a machine's node, the file unchanged:
 
 - its slice of the System Tests' cluster file under the run's cluster name,
   in a folder of its own beneath the run's directory, its data beside it;
-- its certificate, key and anchors from an authority of the run's own
-  (`provision::node`, for its name, `127.0.0.1` and `localhost`), which it
-  presents on its operate listener and to the Storage nodes;
+- its certificate, key and anchors from the System Tests' one authority
+  (`provision::node`, for its name, `127.0.0.1` and `localhost`; the
+  amendment of 2026-10-27), which it presents on its operate listener and to
+  the Storage nodes;
 - each plane an address on loopback where a machine's node has the
   machine's: its operate listener on a port of its own, its local endpoint
   `xmip-<cluster>-<node>`, and a Storage node's Storage listener on a port
@@ -861,34 +737,12 @@ input — the stop a node a test started takes (ADR-0018, amendment of this
 date) — those keeping no Storage first, each waited for to drain, one that
 does not killed. A roll killed ends their input with it.
 
-**The rig drives them: Carried** (`src/carried.rs`). Each round it drops a
-file into each bound drop folder, written beside it and renamed in, the
-next of the System Tests' twenty content contracts each time, named
-`<contract>-<number>` (`Contract::file_name`). The cluster file's
-Subscriptions route by that name — `file.name like '<contract>-%'`, what a
-file Receive Location gives every Message it takes — where they read
-`MessageType`, which nothing in the assembled service promotes; the
-simulated process stage promotes `file.name` the same way. The file arrives
-in its Send Port's folder under its name, from a sending node that took its
-Journey from Xmip Storage. `<cluster>/carried` is Fine while every file
-dropped arrived or is younger than five seconds, Stressed while one is
-overdue, Done once one is lost — a minute — or could not be dropped, and
-says how long a file took from its drop to its arrival, the fastest and the
-median; the Send Ports' folders are watched, never looked in on a timer. As
-the run ends it waits, for at most that minute, for every file dropped to
-arrive, and its stop record says how many were carried.
-
-**What a run of real nodes leaves out**: the scenarios a simulated node
-carries — the relayed round trip, the drop box, the exclusive claim, the
-daily backlog — have no node to run on, and the roll runs the round trip in
-its own process, as when no node serves a stage. A node on a machine of its
-own is driven through the Receive Locations its environment binds on the
-Parties' far end (the amendment below).
+**The rig drives them: Carried**, with real documents, and a run that reads
+every node runs nothing else: the second amendment of 2026-11-11.
 
 Provenance: the task's words above. Starting every node as the service by
-default, the `personal-computer` build, routing by the file's name, ending
-the input to stop a node, the folders, the bounds and `<cluster>/carried`
-are the assistant's drafting, for the owner to overrule.
+default, the `personal-computer` build, ending the input to stop a node and
+the folders are the assistant's drafting, for the owner to overrule.
 
 ## Amendment, 2026-10-22: a real node is driven through the Parties' far end
 
@@ -897,17 +751,8 @@ monitoring, how it works. Deploying to VMs, checking it out on a phone.* The
 environment templates put the file's nodes on machines and bound none of
 their Locations, so the rig read real nodes and could not drive them.
 
-**The far end is Xmip** (clause 5), on machines too. A Receive Location on
-a machine of its own that read a folder there could be reached from the
-host only through a server of the machine's — a file share, an SSH server —
-which clause 5 rules out as a prerequisite. So the rig is the Parties'
-server, as a trading Party's own SFTP server is: it serves SFTP on the host,
-port 7422 on every address (`configure::placed::FAR_END_PORT`), with Xmip's
-own server, one directory to a user (`transport_sftp::serving_each`), and
-each real node fetches from it and puts on it with Xmip's own client
-(`xmip-core-transport-sftp`, which the `personal-computer` site now links).
-The machines open no port for it; the host lets them in on 7422, an
-elevated step of the owner's (`deploy/dsc/msdsc/environment/README.md`).
+**The far end is Xmip** (clause 5), on machines too: the far ends deployed on
+machines of their own (the first amendment of 2026-11-25).
 
 **One placement, placed once** (`configure::placed`): each Application's
 Receive Locations go round robin, in the file's order, over the nodes
@@ -928,23 +773,13 @@ simulated process stage and the environment all place by it.
   `xmip_nodes` group). `xmip-service --listening` says no port for a
   Location whose technology goes to look (`LinkedTransport::waits`, from
   the technology's own `transport::Waiting`), so a machine's firewall
-  opens nothing for the far end.
-- **The rig drives** (`src/far_end.rs`): where a typed name is real, it
-  places the file's Locations over the real nodes by the same rule, serves
-  each one's user directory, drops each round's file into the Receive
-  Locations' and is told by the far end of each file a Send Location
-  finished writing — never looking on a timer — and `<cluster>/carried`
-  judges as at level 1. A run with real nodes starts no node as
-  `xmip-service` beside them; the rest are simulated. The real nodes typed
-  must be the environment's, or the two place differently.
+  opens nothing for the far end. No run reaches a far end bound so since the
+  first amendment of 2026-11-25, which records what still binds to it as an
+  open problem.
 - **A file keeps its name both ways over SFTP**: an SFTP arrival carries
   `file.name`, and an SFTP send names its file as the file family does,
   the naming placed once in the transport capability
   (`transport::file_name`), where the file transport kept its own.
-
-Which Receive Location takes which file is the race among the Locations,
-as each drops into its own directory in turn; the Subscriptions route by
-`file.name` whichever took it.
 
 What is not proven here: nothing is applied to a machine. The templates are
 validated by DSC and Ansible without applying them, and the far end and the
@@ -953,10 +788,9 @@ bound slices by the tests (`test/MsdscEnvironment.Test.ps1`, the root's
 decides how the Windows machines get the package — WiX 7's license, or the
 portable archive — and while no `.rpm` is built, no node reaches a machine.
 
-Provenance: the owner's words above. Serving the far end from the rig,
-SFTP, the port, one user to a Location, `--bind` and `--nodes`, and
-placing in configure are the assistant's drafting, for the owner to
-overrule.
+Provenance: the owner's words above. One user to a Location, `--bind` and
+`--nodes`, and placing in configure are the assistant's drafting, for the
+owner to overrule.
 
 ## Amendment, 2026-10-27: the nodes a run starts are issued under the System Tests' one authority
 
@@ -1183,14 +1017,11 @@ stuck in the 'More game', that is Subscriptions functionality in the real
 world. Do your [System Tests] test, promotion thing.* And of the demo, the same
 day: ERP names for Receive, Work Process and Send, never test or protocol
 names. A run of `xmip-service` nodes showed test and transport names
-because the roll ran the round trip in its own process beside them (the
-amendment of 2026-10-22, *What a run of real nodes leaves out*), and the
+because the roll ran the round trip in its own process beside them, and the
 nodes routed by the name a file arrived under, which said nothing of the
 document.
 
-So, superseding the paragraphs **The rig drives them: Carried** and **What a
-run of real nodes leaves out** of the amendment of 2026-10-22, and the
-contract families the amendment of 2026-10-13 routed by:
+So:
 
 - **The flows carry real documents.** `documents/<Location>/` holds each
   Receive Location's own UN/EDIFACT interchanges of the latest published
@@ -1230,12 +1061,8 @@ contract families the amendment of 2026-10-13 routed by:
   the run's age: an arrival is let go of once judged and its file taken off
   the Send Port's folder, as the Party it was delivered to takes it, and a
   document no Subscription takes is let go of once older than a minute.
-- **What a delivery's time says.** A Location whose Send Port another node
-  sends shows a median of about half a second in its verdict, against tens
-  of milliseconds where one node does both: the sending node finds the
-  Journey on its send scan, once a second. That is open problem 46, a defect
-  under the millisecond rule, known and scheduled ahead of the demo (a wait
-  on the queue the Storage node answers); it is no part of this amendment.
+- **What a delivery's time says** across nodes is measured in the amendments
+  of 2026-11-12.
 - **The fault every fifty seconds strikes the real path.** At Realistic
   stress, during the first ten seconds of each turn of fifty, one placed
   Receive Location round them, by the turn alone, also receives a real
@@ -1301,8 +1128,7 @@ overrule.
 
 ## Amendment, 2026-11-12: a delivery across nodes no longer waits for the sending node's scan
 
-Superseding the bullet **What a delivery's time says** of the second
-amendment of 2026-11-11: the sending node now waits on its Send Ports'
+The sending node waits on its Send Ports'
 queues in Xmip Storage and reads one the moment another node's Publication
 puts a Journey in it (open problem 46; ADR-0018, amendment 2026-11-12).
 Measured with `Start-XmipTest -Suite Core.System -Cluster C1 -Stress
@@ -1630,23 +1456,23 @@ owner to strike:
   RX1 to RX3 receiving, EX1 processing, EX2 executing, TX1 to TX3 sending,
   OP1 operational and monitoring, DS1 and DS2 storage. PX1 is gone: EX1
   processes. One file still serves every way (amendment 2026-10-21); which
-  node runs on which machine is the environment's. Placement places as it
-  did, and the Locations are listed so that every node takes work:
+  node runs on which machine is the environment's. Every node takes work,
+  placed by the Node capabilities the file declares (the first amendment of
+  2026-11-24):
   - EX2 takes the remittance advices from Party-E and the inventory reports
     from Party-D and sends both on itself, each received and sent in one
     node.
   - The sales orders are received on RX1 and RX2, pass *Order approval*,
-    and go out through TX1. Order approval runs on EX1 and, while a
-    Work Process runs on every node serving its stage, on EX2 too (ADR-0056,
-    amendment of this date).
+    and go out through TX1. Order approval runs on EX1 alone.
   - Every other document goes from a receiving node to a sending one, and
     the ERP's invoices to Party-A go out through EX2.
 
   `served::given` holds the plan over the shipped files, every node found by
   what it declares.
 - **Its far ends are three senders and three receivers.** They are named in
-  `configuration/external.xmip` beside the cluster's file: the System Tests'
-  own, outside the cluster, never Xmip's. On one computer each is a process
+  the cluster file's `[environment.far_ends]`, `senders` and `receivers`
+  (the first amendment of 2026-11-25): the System Tests' own, outside the
+  cluster, never Xmip's. On one computer each is a process
   of its own (clause 2): the program `xmip-system-test-external`, run from an
   image named `xmip-system-test-<cluster>-external-<name>`. The roll starts
   them beside the nodes it runs as `xmip-service` and uses each once it
@@ -1677,8 +1503,8 @@ owner to strike:
   - **The tooling knows the program**: `Get-XmipSystemTestLayout`, the
     System Tests' build, its images, and `Get-XmipSystemTestProcess -Kind
     External`.
-- **Nodes on machines of their own are driven as before**, through the
-  Parties' far end the rig serves on the host (amendment 2026-10-22). The
+- **Nodes on machines of their own are driven through the far ends deployed
+  on machines of their own** (the first amendment of 2026-11-25). The
   plan's six far-end machines are the Hyper-V way's.
 - **The environments follow the names.** The Hyper-V example and the
   msdsc README map EX1 and EX2 where they mapped PX1 and EX1. Each mapped
@@ -1776,12 +1602,12 @@ this one) no transport need carry a name. Built by the assistant the same
 day, for the owner to strike:
 
 - **Named apart from the nodes.** The far ends are EXTTX1 to EXTTX3 and
-  EXTRX1 to EXTRX3 in `configuration/external.xmip`, as their machines,
-  XMIP-EXTTX01 to XMIP-EXTRX03: the plan's external TX1 to TX3 and RX1 to
-  RX3. A far end is found by its own name, as a node is.
-- **Where every far end's name resolves, the run uses them there**
-  (`src/external/remote.rs`); where none does, the Parties' far end is
-  served on this computer as before; some and not others is refused.
+  EXTRX1 to EXTRX3 in the cluster file's `[environment.far_ends]`, as their
+  machines, XMIP-EXTTX01 to XMIP-EXTRX03: the plan's external TX1 to TX3 and
+  RX1 to RX3.
+- **On virtual machines every far end is a deployed one**, reached at the
+  address the deployed state gives it, never by its name
+  (`src/external/remote.rs`; the first amendment of 2026-11-25).
 - **On its machine a far end is a service**, `xmip-<name>`, the program
   `xmip-system-test-external --serve`, registered by its own `--install`
   through the runtime's one registration of a service and run under the
@@ -1807,7 +1633,8 @@ day, for the owner to strike:
 ## Amendment, 2026-11-23: the System Tests and the demo run one fixed solution, the plan as processes on one computer; every node of the plan is optional
 
 **Provenance.** The owner, 2026-11-23, of the six ways to run the node plan
-(four ways since 2026-11-24: ADR-0015, amendment of that date):
+(local processes and the environments DSC creates since 2026-12-05:
+ADR-0015, amendment of that date):
 *for basic tests and demo, the local process solution is the way to go*,
 and, how a site runs a node being the end user's, *For estate tests and
 demo, there has to be a fixed solution. [System Tests] and demo*; and of
@@ -1850,36 +1677,22 @@ estate, and the second runs two ways from one rig:
 - **The internal tests** are the code's own: cargo's, Pester's and .NET's,
   which every landing runs. They prove a crate, a cmdlet or a project and
   never run a cluster.
-- **The System Tests** are local: the cluster file's node plan, every node a
-  process on one computer, every run the same, `Start-XmipTest -Suite
-  Core.System`. No name is resolved; a node's name is the file's, never a
-  machine's. The demo rolls them (`Core.Demo`).
-- **The Systems Tests** test systems together, on machines:
-  `Start-XmipTest -Suite Core.Systems` runs the same cluster file, the same
-  scenarios and the same far ends against an environment's machines. Every
-  node of the run — the nodes `-Nodes` names, or the file's where none is
-  named — must answer over its operate listener as that node of the
-  cluster, asked with the operator certificate `-Certificate` names; one
-  whose name does not resolve, or that does not answer, is REFUSED by name
-  before anything starts, and none is spawned in its place. Setting up the
-  environment is the prerequisite: `Deploy-XmipEnvironment` and its
-  templates, under Hyper-V, KVM, VMware, in containers or on physical
-  machines (ADR-0015, amendments 2026-10-21 and 2026-11-23).
-  `-Certificate` belongs to Core.Systems alone and is required there, and
-  Core.Systems is started by its name alone (`ByName`), never by a pattern,
-  since it needs an environment.
+- **The System Tests** test the internals: the cluster file's node plan,
+  every run the same, `Start-XmipTest -Suite Core.System`. No name is
+  resolved; a node's name is the file's, never a machine's. The demo rolls
+  them (`Core.Demo`).
+- **The Systems Tests** test how nodes interact: `Start-XmipTest -Suite
+  Core.Systems` runs the same cluster file, the same scenarios and the same
+  far ends. On virtual machines, setting up the environment is the
+  prerequisite: `Deploy-XmipEnvironment` and its templates (ADR-0015,
+  amendments 2026-10-21 and 2026-11-23); a run in containers sets up its own
+  (the second amendment of 2026-11-25). Core.Systems is started by its name
+  alone (`ByName`), never by a pattern.
 
-**Which one runs is the suite's, never a name's** (ADR-0053; the owner's
-rule, capability not name). The suite declares it, `Machines` on
-Core.Systems, and `Start-XmipTest` hands the roll
-`XMIP_SYSTEM_TEST_MACHINES` (`environment::machines`, `real::sorted`).
-Until this day the rig resolved every name typed, used a machine where one
-answered and spawned a process where none did; that is gone, with
-`XMIP_SYSTEM_TEST_NAMED`. This supersedes the amendment of 2026-09-19, *a
-real node is used, a simulated one is the fallback*, and the bullets of
-*a real node is used when its name resolves* in the amendment of
-2026-10-21: a name is resolved by Core.Systems alone, and nothing falls
-back.
+**Where a run's nodes run is the switch's, never a suite's or a name's**
+(ADR-0053; the owner's rule, capability not name; the first amendment of
+2026-11-25). The rig spawns nothing in place of a machine that does not
+answer: no run resolves a name, and nothing falls back.
 
 **The names, everywhere, with no alias kept.** One rig serves both suites,
 so the code's names are singular: the repository
@@ -2017,10 +1830,9 @@ worker's drafting, for the owner to strike.
   their build slot. A second start, or a send while a run works there, is
   refused at once, where a walk of every process's working folder once
   missed a start still copying.
-- **The test computer is Linux**, and says so: its shell takes bash, GNU's
-  `find` and `xargs`, util-linux's `flock` and `setsid`, `rsync`, `git` and
-  `pwsh`, and its first probe refuses a computer lacking one, naming it.
-  The computer file's `user` and `host` are refused unless an account's
+- **A test computer is Linux or macOS** (the amendment of 2026-11-27), and
+  says so: its first probe refuses a computer lacking `pwsh`, `rsync`, `tar`
+  or `git`, naming each. The computer file's `user` and `host` are refused unless an account's
   name and a host's name, an alias of ssh's configuration or an IPv4
   address, and ssh and scp take nothing after `--` as an option. Every line
   the computer writes is shown, and kept, with its control characters taken
@@ -2056,14 +1868,6 @@ worker's drafting, for the owner to strike.
   them, through `git grep --recurse-submodules`, where `test/Terminology.Test.ps1`
   read the root's `doc/` alone; the fixtures say `SYSTEM-TEST` and
   `"system-test"` as the rig's own do.
-- **The Systems Tests refuse every node that does not resolve at once**
-  (open problem 149), naming each and the `-Nodes` that run the ones that
-  resolve, before any node is asked (`real::mapped`). The example
-  environments keep the cluster file's OP1 without a machine: the owner's
-  node plan gives the operator's machine no node (the Reference Environment
-  deck, slide 3), and mapping one would change his plan, not the tooling; the
-  amendment of 2026-11-23's *REFUSED by name before anything starts* is
-  kept, and said of every such node in one sentence.
 
 Proved by `test/TestComputer.Test.ps1` (what Git would hold sent, a failed
 receive followed by a whole send, a path that turns from a file into a
@@ -2080,14 +1884,12 @@ The owner, 2026-11-25, asking *Why do you need to roll your own cluster now
 when we have established an estate for tests*, and then deciding: *So remove
 your test cluster and the checkbox to show it or not.*
 
-The amendment of 2026-09-30 let an assistant roll a cluster of its own on
-the owner's computer, beside his, hidden from his operation views by what
-the run declared. No assistant rolls one there any more: the Reference
-Environment (the amendment of 2026-11-26) covers what it was for — the
-System Tests on this computer and the Systems Tests on an environment's
-machines — and so does the Linux test computer `-ComputerName` names.
-Until the first release nothing is deprecated, so the hidden run is deleted
-with every use of it, and nothing reads or writes `hidden`:
+No assistant rolls a cluster of its own on the owner's computer, hidden
+from his operation views: the Reference Environment (the amendment of
+2026-11-26) serves the tests such a cluster would, and so does the test
+computer `-ComputerName` names. Until the first release nothing is
+deprecated, so the hidden run is deleted with every use of it, and nothing
+reads or writes `hidden`:
 
 - **No declaration.** `Start-XmipTest` takes no `-Hidden`, for a roll or for
   Core.Demo, and `XMIP_SYSTEM_TEST_HIDDEN` is gone. A run record, a build
@@ -2117,7 +1919,7 @@ Provenance: the decision is the owner's, quoted. Taking out with it the
 audit's `hidden` word, the storage column and the phrase is the worker's
 reading of *delete, never deprecate*, for the owner to strike.
 
-## Amendment, 2026-11-25: three switches, `-Process`, `-VirtualMachine` and `-Container`, say where the System Tests, the Systems Tests and the demo run; containers are not built yet
+## Amendment, 2026-11-25: three switches, `-Process`, `-VirtualMachine` and `-Container`, say where the System Tests, the Systems Tests and the demo run
 
 **Provenance.** The owner, 2026-11-25: *running the tests, demo, regardless
 which platform the user is on, there has to be a switch to run the tests,
@@ -2149,33 +1951,28 @@ Written; not yet run on a machine.
   and is what runs where no switch is given. `-VirtualMachine`, alias
   `-VM`, runs them on the virtual machines of an environment deployed
   beforehand, test level 2 (the amendment of 2026-10-21). `-Container`,
-  alias `-C`, is to run them in containers. The aliases are PowerShell's
+  alias `-C`, runs them in containers the run makes (the amendment below).
+  The aliases are PowerShell's
   own parameter aliases, and the three are one set: one is given at most.
   They apply to Core.System, Core.Systems and Core.Demo alike. Every record
   and surface says which, `Process`, `VirtualMachine` or `Container`: the
   run record's and the snapshot's `[run]` `runs_as`, and
   `Get-XmipTestStatus`'s `RunsAs`, shown as `As`.
-- **`-Container` is not built.** It is refused before anything is built,
-  naming the open problem *The tests and the demo run in containers: WSL
-  containers or containerd on Windows, Podman on Linux, one container per
-  node and far end, made from the same cluster file*, the containers being
-  one of ADR-0015's four ways to run the node plan (amendment 2026-11-24).
 - **`-VirtualMachine`** runs the file on the environment `Deploy-XmipEnvironment
-  -Path <cluster file> -Cluster <name>` deployed from its `[environment]`
+  -Path <cluster file>` deployed from its `[environment]`
   table (ADR-0015, amendment of this date). It never makes or starts a
   virtual machine. The roll is handed every node's and far end's address
   and the operator certificate from the deployed state, the one the deploy
   issued for this account's person, whom every node lists among its
   `[operate] operators`, so it resolves no name and spawns nothing, and
   every node of the run is a real node: the Systems Tests' node list and
-  operator certificate are the deployed environment's, where `-Nodes` and
-  `-Certificate` gave them. `-Certificate` is deleted. Refused before
+  operator certificate are the deployed environment's. Refused before
   anything starts:
   - on macOS;
   - with `-Nodes`, `-NodeRole` or `-NodeCapability`: the run is the plan
     deployed;
-  - where no environment is deployed for `-Cluster` on this host, naming
-    `Deploy-XmipEnvironment -Path <cluster file> -Cluster <name>`, run in an
+  - where no environment is deployed on this host for the cluster its file
+    names, naming `Deploy-XmipEnvironment -Path <cluster file>`, run in an
     elevated Xmip PowerShell Console on Windows;
   - where the cluster file changed since it was deployed.
 - **`-Process`** runs the cluster's nodes on this computer, for the Systems
@@ -2198,30 +1995,10 @@ Written; not yet run on a machine.
   so every node of the file has a machine of its own, and a run on virtual
   machines is the file's every node.
 
-This supersedes, without editing them:
-
-- the first amendment of 2026-11-23, *the System Tests and the demo run
-  one fixed solution, the plan as processes on one computer*, where
-  Hyper-V, KVM, VMware, containers and physical machines prove the machines
-  and never the System Tests or the demo;
-- of the second amendment of 2026-11-23, *the System Tests, local, and the
-  Systems Tests, on machines*, the split by where each runs, the System
-  Tests on one computer alone and the Systems Tests on machines alone,
-  *Which one runs is the suite's*, its `Machines`, and `-Certificate`,
-  Core.Systems' own and required there: where a suite runs is the switch's,
-  and what it tests is its purpose. Its names and its two kinds of test
-  stand;
-- of the second amendment of 2026-11-24, *the test tooling sends what Git
-  holds, names what failed, and runs cargo once for each mode*, the bullet
-  of open problem 149, where the example environments keep OP1 without a
-  machine, and its *The Systems Tests refuse every node that does not
-  resolve at once*: no run resolves a name;
-- the statements of the amendment of 2026-10-21 and of both amendments of
-  2026-10-22 that a node on a machine of its own is driven through the
-  Parties' far end the rig serves on the host, and of the third amendment of
-  2026-11-22 that a far end is used where its name resolves and the far end
-  on this computer is served where none does: on virtual machines every far
-  end is a deployed one.
+This supersedes the first amendment of 2026-11-23, *the System Tests and
+the demo run one fixed solution, the plan as processes on one computer*,
+where Hyper-V, KVM, VMware, containers and physical machines prove the
+machines and never the System Tests or the demo.
 
 ## Amendment, 2026-11-25: `-Container` runs the System Tests, the Systems Tests and the demo in containers the run makes
 
@@ -2286,11 +2063,6 @@ strike; ADR-0015's amendment of this date says what a container runs.
   and no Linux build of this tree under `.local-work/package/<version>`,
   naming what builds it (`Resolve-XmipContainerRun`).
 
-This supersedes, without editing it, the bullet *`-Container` is not built*
-of the amendment above, and, for containers, the second amendment of
-2026-11-23's *Setting up the environment is the prerequisite*: a run in
-containers sets up its own.
-
 Proved by `test/SystemTestContainer.Test.ps1` (the tool each host has, the
 image, the build's refusals, the containers made with their names,
 aliases, published ports and readiness in order, and taken away: what the
@@ -2332,10 +2104,6 @@ Environment*.
   it, or in containers the run makes. An end user's own environment, test
   level 3, is measured against it. Every node in it stays optional (the
   first amendment of 2026-11-23).
-- **It names no cluster.** The file names none, as before: a run's
-  `-Cluster` does, since a test never invents a cluster's name, and `CL1`
-  or `CL2` is what a tester types for one run, never the environment's
-  name.
 - **Not the estate.** The estate is the repositories — what
   `Get-XmipStatus`, `Sync-XmipEstate` and `Core.Estate` work on — so no
   record calls the Reference Environment the *test estate* or an *Estate
@@ -2426,15 +2194,16 @@ the worker's drafting, for the owner to strike.
   nodes it declares (`configure::document_kind`, `test/NodeName.Test.ps1`), and the
   VS Code designer is offered on any `.xmip` file.
 - **The short name is declared in the file**, `[service] short_name`, in
-  the table that describes the cluster, as CRE. It is no cluster name: the
-  file still names none, and a run's `-Cluster` still does. It is one to
+  the table that describes the cluster, as CRE. It names the cluster where
+  the file declares no `cluster_name` (the amendment below). It is one to
   twelve letters, digits or hyphens, the first a letter
   (`configure::ShortName`), and the reader refuses any other in words, as
   `[service]` now refuses a key it does not read. The slice gives it to
   every node, so a node's signed slice carries it.
 - **Every surface shows it** where it shows the cluster's name, with a
-  tooltip carrying the file's name, the short name, the name the run gives
-  the cluster and the file, one rule for all, `operate::surface::cluster_named`,
+  tooltip carrying the file's name, the cluster and the file, and the short
+  name only where it is not the cluster's name (the amendment below), one
+  rule for all, `operate::surface::cluster_named`,
   asked Rust to Rust and through `xmip_cluster_said_v1`. A publication says
   how its cluster is named under `[cluster]` (`observe::Naming`), which
   `xmip_operate.h` section 8's head carries as `short_name` and
@@ -2484,18 +2253,15 @@ strike.
   same way, every process `xmip-system-test-<cluster>-…`, every node's
   local endpoint `xmip-<cluster>-<node>`, the image and service folders,
   and on virtual machines `.local-work/deploy/<cluster>` and the network
-  `Xmip-<cluster>`. This replaces the amendment above where it says the
-  short name *is no cluster name* and a run's `-Cluster` still names the
-  cluster.
+  `Xmip-<cluster>`.
 - **The run names no cluster.** `-Cluster` is deleted, with every use,
   from `Start-XmipTest` (Core.System, Core.Systems, Core.Demo and a group
   started by `-Suite *`), `Stop-XmipTest`, `Get-XmipTestStatus` and
   `Deploy-XmipEnvironment`, and `Write-XmipTestCluster` writes the run's
   file under the Reference Environment's own `[service]`. Every clause of
-  this record that has the run or `-Cluster` name the cluster — the
-  amendments of 2026-09-30, 2026-10-21, 2026-11-10 and 2026-11-25 among
-  them — reads as this one says, and so do ADR-0015's, ADR-0052's,
-  ADR-0056's and ADR-0059's (each amended the same day). A run is picked
+  this record that has the run or `-Cluster` name the cluster reads as this
+  one says, and so do ADR-0015's, ADR-0052's, ADR-0056's and ADR-0059's
+  (each amended the same day). A run is picked
   by its suite, its tests or its pid; where a command would choose among
   clusters it chooses by the cluster file's path, never by a typed name.
 - **A cluster rolls once on a computer.** A second roll, or demo readiness
@@ -2531,10 +2297,8 @@ strike.
   `<cluster>-snapshot.xmip` of the Reference Environment's roll, the only
   places outside that file the short name stands, each held to the file by
   `test/NodeName.Test.ps1`, as the snapshot fixtures are.
-- **The CT convention is struck.** The amendment of 2026-09-30's last
-  bullet, how the assistant's test cluster is started (`-Cluster CT …
-  -Hidden`), no longer holds; `-Hidden` had already gone. Nothing names CT,
-  and `test/NodeName.Test.ps1` treats it as a struck name.
+- **The CT convention is struck.** Nothing names CT, and
+  `test/NodeName.Test.ps1` treats it as a struck name.
 
 Proved by `configure`'s `cluster`, `service` and `fixture` tests,
 `operate`'s views and `cluster_named` tests, the System Tests'
@@ -2689,8 +2453,7 @@ assistant while fixing, to be told to the owner.
   receive that took something, a second after one that found nothing, five
   after one that failed. None waits on the node's round or on another
   directory, and each stops as a node's stop stops its Locations
-  (`runtime::stopping`). This supersedes the text above where it says FTP
-  and FTPS are read every second round.
+  (`runtime::stopping`).
 - **Late is told from never.** A file is judged once its grace, ten
   seconds, has passed and a node has signed it, by when the first
   signature was written: in time, or late and how late. One no node has

@@ -50,7 +50,7 @@ fromOrphanCrate = [
 ]
 
 # Surfaces named in surface with no module, so nothing would have created a
-# repository for them. ADR-0014 clauses 7, 12, 13 and 14.
+# repository for them. ADR-0014 clauses 7, 12 and 14.
 fromSurface = [
     "xmip-core-cli",        # the xmip executable and the operations library
     "xmip-core-powershell", # PowerShell Core module, cross-platform
@@ -199,7 +199,8 @@ renew and release; an in-memory store keyed by ExclusivenessBoundary; and
 expire_and_promote, which drops an expired holder, promotes the next queued
 request, and skips any whose acquire_timeout has passed.
 
-That is ADR-0017 clause 13 fairness and clause 14 acquisition timeout, already
+That is the exclusiveness record's fairness and acquisition timeout, which
+ADR-0024 retired with it, already
 implemented, while the same clauses were being argued about as open questions
 on the morning it was deleted. AcquireOutcome::Queued { position } and TimedOut
 are both there.
@@ -309,17 +310,9 @@ reason = """
 xmip-core-cli is an empty stub holding src/lib.rs, so main.rs lands beside it
 without collision.
 
-ADR-0014 clause 13 is the shape to build toward: every operator action lives in
-a library and the binary is argument parsing and JSON over it. And per the
-2026-08-26 amendment, that library calls the ABI — the CLI is one client of
-four, not the path the others go through.
-
-**Wrong destination, discovered the same day.** ADR-0014 was amended to say
-every user-interfacing module is .NET 11, with xmip-core-abi the only
-exception. So this is Rust sitting in a .NET repository.
-
-Read it before deleting it. The command surface it implements is the
-specification of what an operator can do, whatever language reimplements it.
+The command line is Rust (ADR-0014, amendment 2026-11-17): the binary is
+argument parsing and JSON over what every surface shares, implemented once in
+`operate::surface` in xmip-core-operate (ADR-0014 clause 13).
 """
 
 [[keep]]
@@ -498,13 +491,13 @@ why = "Section 10. Its failover-then-retry-all ordering is conflict C2, ruled th
 
 [[superseded]]
 path = "doc/Xmip-Exclusiveness-Architecture.md"
-replacedBy = "doc/decision/ADR-0017-exclusiveness.md and doc/architecture/runtime-model.md"
+replacedBy = "doc/decision/ADR-0024-resource-claim-replaces-exclusiveness.md and doc/architecture/runtime-model.md"
 why = """
-Marked 'Frozen architectural baseline'. ADR-0017 was written past it without
-citation, which is how a frozen principle gets replaced by accident rather than
-by decision.
+Marked 'Frozen architectural baseline'. The exclusiveness record ADR-0024
+replaced was written past it without citation, which is how a frozen principle
+gets replaced by accident rather than by decision.
 
-Absorbed 2026-08-26 into ADR-0017 clauses 10 to 15, in its own words rather
+Absorbed 2026-08-26 into that record's clauses 10 to 15, in its own words rather
 than paraphrased: the responsibility list, the boundary statement that
 xmip-exclusiveness never executes the work it coordinates, the nine task states,
 the fairness rule, and the acquisition timeout from the frozen principle.
@@ -792,8 +785,6 @@ path = "Xmip/Install-XmipPrerequisite.ps1"
 [[keep]]
 path = ".github/workflows/rust.yml"
 [[keep]]
-path = ".github/ci-trigger.md"
-[[keep]]
 path = "asset/brand/xmip-logo.png"
 [[keep]]
 path = "test/Sync-XmipEstate.Test.ps1"
@@ -857,7 +848,8 @@ as provenance is a folder nobody greps.
 #   'Routing creates no new Messages; Assignment and Transformation do'
 #       runtime-model.md line 50 states it already.
 #   Lease-based claim, checkpointed recovery
-#       ADR-0017 already has ExclusiveLease, ResourceClaim and RecoveryLease.
+#       The exclusiveness record ADR-0024 replaced had ExclusiveLease,
+#       ResourceClaim and RecoveryLease.
 #       Only the delivery-semantics half was missing.
 #
 # REJECTED, and why:
@@ -917,7 +909,7 @@ being distinct contexts that must not co-reside.
 ADR-0019 settled which identity wins. This settles which identities may run
 beside each other, which is a different question and is unanswered today.
 """
-candidate = "ADR-0019 and ADR-0017. Isolation that blocks startup is exclusiveness."
+candidate = "ADR-0019 and ADR-0024. Isolation that blocks startup is exclusiveness."
 
 [[unmined]]
 subject = "Security profiles"
@@ -980,10 +972,11 @@ at-least-once where the external system limits it. Sequential sources use a
 durable claim model, lease-based locking and checkpointed recovery.
 
 'It is not a lock, it is runtime exclusiveness' was the correction that
-produced ADR-0017. Lease-based locking with checkpointed recovery is the
-mechanism that phrasing implies and ADR-0017 does not yet specify.
+produced the exclusiveness record ADR-0024 replaced. Lease-based locking with
+checkpointed recovery is the mechanism that phrasing implies and that record
+did not specify.
 """
-candidate = "ADR-0017, and xmip-core-resilience."
+candidate = "ADR-0024, and xmip-core-resilience."
 
 [[unmined]]
 subject = "Offline-first build governance"
@@ -1097,8 +1090,9 @@ of it.
 
 ADR-0016 creates a repository when a thing earns one, and 249 implementations
 are declared while none exist. Creating the first level-two repository for a
-demo file handler sets the precedent on the weakest possible case. ADR-0017
-already settled the shape of the answer for exclusiveness: several modules
+demo file handler sets the precedent on the weakest possible case. The
+exclusiveness record ADR-0024 replaced already settled the shape of the answer
+for exclusiveness: several modules
 within one repository. Promote it to xmip-core-transport-file when there is a
 second consumer or a separate release cadence, which is how Camel treats
 camel-file inside camel-components rather than as its own artifact.
@@ -1137,12 +1131,11 @@ drop = ["doc/content-handlers.md", "doc/handler-implementation-plan.md"]
 [[decision]]
 question = 4
 path = "doc/decision/ADR-0004-handler-universe.md"
-decision = "Keep, with a Superseded-by header naming ADR-0010."
+decision = "Deleted 2026-12-08; ADR-0010 replaced it, and git history holds it."
 reason = """
-An ADR is a record, never a deletion. But a superseded record that does not
-say so is worse than no record: the next reader finds it, believes it, and
-implements a retired design. Standard Nygard practice, and what MADR and the
-Arc42 templates both do.
+The owner, 2026-12-08: *You have to delete or archive bad ADR that has been
+dismissed. I'm not perfect.* Git history is the archive. A superseded record
+left in place is found, believed and implemented as a retired design.
 """
 
 [[decision]]

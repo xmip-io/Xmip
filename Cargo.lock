@@ -8141,7 +8141,6 @@ dependencies = [
 name = "xmip-core-transport-azure-event-hubs"
 version = "0.1.0"
 dependencies = [
- "serde_json",
  "xmip-core",
  "xmip-core-library-net",
  "xmip-core-transport",
