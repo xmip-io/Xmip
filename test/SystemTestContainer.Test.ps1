@@ -312,6 +312,7 @@ Describe 'The containers a run makes and takes away' {
             Mock Stop-XmipProcess { }
             Mock Remove-XmipSystemTestImage { }
             Mock Remove-XmipSystemTestContainer { }
+            Mock Restore-XmipSystemTestFolder { }
             Mock Write-XmipAudit { }
             Mock Update-XmipPromptFollowing { }
 
@@ -320,6 +321,11 @@ Describe 'The containers a run makes and takes away' {
                 $Cluster -eq $script:Expected.Cluster -and $Area -eq $script:Expected.Path
             }
             Should -Invoke Remove-XmipSystemTestContainer -Times 2 -Exactly
+            # The Send Port's folder a strike left unwritable is given back for
+            # the roll of local processes alone (ADR-0028, amendment 2026-12-08).
+            Should -Invoke Restore-XmipSystemTestFolder -Times 1 -Exactly -ParameterFilter {
+                $Cluster -eq $script:Expected.Cluster
+            }
         }
     }
 }

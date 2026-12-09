@@ -123,10 +123,16 @@ network's own, so it is no Xmip configuration (the owner, 2026-12-08: *Keep
 it in a TOML file*; ADR-0028, amendment 2026-12-08). A **crossing** is one
 reach across a node's edge — a far end into a Receive Location, a Send Port
 out to a far end, an operator to an operate listener, a node to a Storage
-node — which the Firewall Quest tries: *open* where it is let into the
-node, *reachable* where the node is let out to its peer, by an opening or
-inside the cluster with no firewall between, *refused* where no opening
-lets it through, *not tried* where no firewall is declared.
+node — which the Firewall Quest holds to the firewall: *open* where an
+opening lets it through, or it stays inside the cluster with no firewall
+between, *closed* where no opening does, *not declared* where no firewall
+is. An **attempt** is one send a node's transport tried across a crossing,
+or one Stream that arrived across it, counted where it is made, *refused*
+where the operating system or a firewall refused it on its way; the
+Firewall Report sets the attempts beside the crossings, each row
+*refused*, *undeclared* (attempted with no opening naming it), *unused*
+(open, never attempted), *used*, *closed* (shut, never attempted), *not
+declared* or *not counted* (ADR-0072, amendment 2026-12-08).
 
 A **requirement** is what a piece of work needs of the node that takes it,
 in the same terms: the stage it needs served — a Receive Location the

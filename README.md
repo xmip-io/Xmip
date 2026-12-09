@@ -642,7 +642,9 @@ the package, its slice bound to the far ends, each far end on a virtual
 machine of its own, the firewall openings its configuration listens on, and
 its service (ADR-0015, amendment 2026-10-21; ADR-0028, amendments
 2026-11-22 and 2026-11-25). Every rule about the node is `xmip-service`'s
-own — slicing, `--listening`, `--install`, `--activation` and
+own — slicing, `--listening` and `--openings` beside it, the node's
+openings of the firewall the cluster's file names (ADR-0028, amendment
+2026-12-08), `--install`, `--activation` and
 `--readiness`, by which the deploy restarts the next node only once the
 last is ready (ADR-0031, amendment 2026-11-12; ADR-0056, amendments 2026-11-23 and
 2026-11-24) — and the templates only call it

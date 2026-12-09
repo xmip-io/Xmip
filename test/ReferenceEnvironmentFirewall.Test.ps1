@@ -42,13 +42,19 @@ BeforeAll {
             [string] $Firewall
         )
 
-        return InModuleScope Xmip -Parameters @{ Cluster = $Cluster; Firewall = $Firewall } {
+        [hashtable] $files = @{ Cluster = $Cluster; Firewall = $Firewall }
+        return InModuleScope Xmip -Parameters $files {
             param($Cluster, $Firewall)
 
+            # A table's value, or Default where it has none.
+            $value = {
+                param($Node, [string] $Name, $Default)
+                Get-TomlValue -Node $Node -Name $Name -Default $Default
+            }
             $file = Read-XmipToml -Path $Cluster
-            $nodes = Get-TomlValue -Node $file -Name 'nodes' -Default @{}
+            $nodes = & $value $file 'nodes' @{}
             [string[]] $names = @(Get-TomlKey -Node $nodes)
-            $openings = @(Get-TomlValue -Node (Read-XmipToml -Path $Firewall) -Name 'openings' -Default @())
+            $openings = @(& $value (Read-XmipToml -Path $Firewall) 'openings' @())
             $said = [System.Collections.Generic.List[string]]::new()
 
             # A Location's name folded as placement folds it: each letter
@@ -56,52 +62,64 @@ BeforeAll {
             $fold = {
                 param([string] $Name)
                 -join @($Name.ToCharArray() | ForEach-Object {
-                        if ([char]::IsAsciiLetterOrDigit($_)) { [char]::ToLowerInvariant($_) } else { '-' }
+                        if ([char]::IsAsciiLetterOrDigit($_)) { [char]::ToLowerInvariant($_) }
+                        else { '-' }
                     })
             }
             $declared = {
                 param([string] $Node)
-                @(Get-TomlValue -Node (Get-TomlValue -Node $nodes -Name $Node -Default @{}) -Name 'capabilities' -Default @())
+                @(& $value (& $value $nodes $Node @{}) 'capabilities' @())
             }
             $ends = @(foreach ($opening in $openings) {
-                    [string] $direction = Get-TomlValue -Node $opening -Name 'direction' -Default ''
+                    [string] $direction = & $value $opening 'direction' ''
                     [string] $side = if ($direction -eq 'inbound') { 'to' } else { 'from' }
                     [pscustomobject] @{
-                        Capability = [string](Get-TomlValue -Node $opening -Name 'capability' -Default '')
+                        Capability = [string](& $value $opening 'capability' '')
                         Direction  = $direction
-                        Node       = [string](Get-TomlValue -Node $opening -Name $side -Default '')
-                        Path       = [string](Get-TomlValue -Node $opening -Name 'path' -Default '')
+                        Node       = [string](& $value $opening $side '')
+                        Path       = [string](& $value $opening 'path' '')
                     }
                 })
             [string[]] $named = @($ends.Capability | Sort-Object -Unique)
 
             foreach ($end in $ends) {
-                if ($names -notcontains $end.Node) {
-                    $said.Add("$($end.Node) is no node of the cluster, yet $($end.Capability) opens it")
+                [string] $node, [string] $by = $end.Node, $end.Capability
+                if ($names -notcontains $node) {
+                    $said.Add("$node is no node of the cluster, yet $by opens it")
                 }
-                elseif ((& $declared $end.Node) -notcontains $end.Capability) {
-                    $said.Add("$($end.Node) does not declare $($end.Capability), which the firewall opens it by")
+                elseif ((& $declared $node) -notcontains $by) {
+                    $said.Add("$node does not declare $by, which the firewall opens it by")
                 }
             }
             foreach ($node in $names) {
-                foreach ($capability in @(& $declared $node | Where-Object { $named -contains $_ })) {
-                    if (-not @($ends | Where-Object { $_.Node -eq $node -and $_.Capability -eq $capability })) {
-                        $said.Add("$node declares $capability, and no opening of the firewall is it")
+                $own = @(& $declared $node | Where-Object { $named -contains $_ })
+                foreach ($capability in $own) {
+                    $opened = @($ends | Where-Object {
+                            $_.Node -eq $node -and $_.Capability -eq $capability
+                        })
+                    if (-not $opened) {
+                        $said.Add(
+                            "$node declares $capability, and no opening of the firewall is it")
                     }
                 }
             }
-            foreach ($application in @(Get-TomlValue -Node $file -Name 'xmip_applications' -Default @())) {
-                foreach ($kind in @(@('receive_locations', 'inbound'), @('send_ports', 'outbound'))) {
-                    foreach ($location in @(Get-TomlValue -Node $application -Name $kind[0] -Default @())) {
-                        [string] $name = Get-TomlValue -Node $location -Name 'name' -Default ''
+            $kinds = @(@('receive_locations', 'inbound'), @('send_ports', 'outbound'))
+            foreach ($application in @(& $value $file 'xmip_applications' @())) {
+                foreach ($kind in $kinds) {
+                    [string] $direction = $kind[1]
+                    foreach ($location in @(& $value $application $kind[0] @())) {
+                        [string] $name = & $value $location 'name' ''
                         [string] $path = & $fold $name
-                        $requires = @(Get-TomlValue -Node $location -Name 'requires' -Default @())
-                        foreach ($capability in @($requires | Where-Object { $named -contains $_ })) {
+                        $requires = @(& $value $location 'requires' @() |
+                                Where-Object { $named -contains $_ })
+                        foreach ($capability in $requires) {
                             $crossed = @($ends | Where-Object {
-                                    $_.Capability -eq $capability -and $_.Direction -eq $kind[1] -and $_.Path -eq $path
+                                    $_.Capability -eq $capability -and
+                                    $_.Direction -eq $direction -and $_.Path -eq $path
                                 })
                             if (-not $crossed) {
-                                $said.Add("$name requires $capability, and no $($kind[1]) opening of it is at $path")
+                                $said.Add("$name requires $capability, and no $direction " +
+                                    "opening of it is at $path")
                             }
                         }
                     }
@@ -128,7 +146,8 @@ BeforeAll {
         return InModuleScope Xmip -Parameters @{ Firewall = $Firewall } {
             param($Firewall)
 
-            $openings = @(Get-TomlValue -Node (Read-XmipToml -Path $Firewall) -Name 'openings' -Default @())
+            $file = Read-XmipToml -Path $Firewall
+            $openings = @(Get-TomlValue -Node $file -Name 'openings' -Default @())
             [string[]] $pairs = foreach ($opening in $openings) {
                 [string] $from = Get-TomlValue -Node $opening -Name 'from' -Default ''
                 [string] $to = Get-TomlValue -Node $opening -Name 'to' -Default ''
@@ -179,7 +198,8 @@ BeforeAll {
         $space = [Xml.XmlNamespaceManager]::new([Xml.NameTable]::new())
         $space.AddNamespace('p', 'http://schemas.openxmlformats.org/presentationml/2006/main')
         $space.AddNamespace('a', 'http://schemas.openxmlformats.org/drawingml/2006/main')
-        $space.AddNamespace('r', 'http://schemas.openxmlformats.org/officeDocument/2006/relationships')
+        [string] $office = 'http://schemas.openxmlformats.org/officeDocument/2006'
+        $space.AddNamespace('r', "$office/relationships")
         $space.AddNamespace('g', 'http://schemas.openxmlformats.org/package/2006/relationships')
 
         Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -194,7 +214,8 @@ BeforeAll {
             # there, not the file of that number: a moved slide keeps its file.
             $order = @((& $read 'ppt/presentation.xml').SelectNodes('//p:sldIdLst/p:sldId', $space))
             [string] $id = $order[$Slide - 1].GetAttribute('id', $space.LookupNamespace('r'))
-            $target = (& $read 'ppt/_rels/presentation.xml.rels').SelectSingleNode("//g:Relationship[@Id='$id']", $space).Target
+            $related = & $read 'ppt/_rels/presentation.xml.rels'
+            $target = $related.SelectSingleNode("//g:Relationship[@Id='$id']", $space).Target
             [xml] $xml = & $read "ppt/$target"
         }
         finally {
@@ -203,9 +224,11 @@ BeforeAll {
         # Not $named: a variable's name ignores case, and that is the parameter.
         $word = @{}
         foreach ($shape in $xml.SelectNodes('//p:sp', $space)) {
-            [string] $text = (@($shape.SelectNodes('.//a:t', $space) | ForEach-Object { $_.InnerText }) -join ' ').Trim()
+            $runs = @($shape.SelectNodes('.//a:t', $space) | ForEach-Object { $_.InnerText })
+            [string] $text = ($runs -join ' ').Trim()
             if ($text) {
-                $word[$shape.SelectSingleNode('.//p:cNvPr', $space).id] = & $last ($text -split '[\s,]+')[0]
+                [string] $shapeId = $shape.SelectSingleNode('.//p:cNvPr', $space).id
+                $word[$shapeId] = & $last ($text -split '[\s,]+')[0]
             }
         }
         [string[]] $pairs = foreach ($connector in $xml.SelectNodes('//p:cxnSp', $space)) {
@@ -244,7 +267,7 @@ Describe 'The Reference Environment and its firewall' {
         Join-Path $script:Folder $named | Should -Exist
     }
 
-    It 'agrees with it: every opening a capability of its node, every capability an opening, every Location crossing its own' {
+    It 'agrees: each opening a capability, each capability an opening, each Location crossing' {
         Get-FirewallDisagreement -Cluster $script:Cluster -Firewall $script:Firewall |
             Should -BeNullOrEmpty
     }
@@ -254,12 +277,27 @@ Describe 'A cluster''s file and a firewall that disagree' {
     BeforeAll {
         [string] $script:Drifted = Join-Path $TestDrive 'cluster.xmip'
         [string] $script:Walled = Join-Path $TestDrive 'firewall.toml'
-        Set-Content -LiteralPath $script:Drifted -Encoding utf8 -Value @'
-[nodes.RX1]
+
+        # The test cluster's receiving nodes, taken and never written
+        # (test/NodeName.Test.ps1): the first two declared, the third opened
+        # by the firewall alone.
+        $cluster = Get-XmipTestCluster
+        [string[]] $receiving = @(
+            $cluster.Nodes | Where-Object { $cluster.Role[$_] -eq 'receiving' })
+
+        if ($receiving.Count -lt 3) {
+            throw "the test cluster declares $($receiving.Count) receiving nodes, and this needs 3"
+        }
+
+        [string] $first = $receiving[0]
+        [string] $script:Second = $receiving[1]
+        [string] $script:Third = $receiving[2]
+        Set-Content -LiteralPath $script:Drifted -Encoding utf8 -Value @"
+[nodes.$first]
 roles = "receiving"
 capabilities = ["firewall-party-a"]
 
-[nodes.RX2]
+[nodes.$script:Second]
 roles = "receiving"
 capabilities = ["firewall-party-b"]
 
@@ -275,13 +313,13 @@ requires = ["firewall-party-a"]
 name = "Orders from Party-C"
 receive_port = "Orders"
 requires = ["firewall-party-a"]
-'@
-        Set-Content -LiteralPath $script:Walled -Encoding utf8 -Value @'
+"@
+        Set-Content -LiteralPath $script:Walled -Encoding utf8 -Value @"
 [[openings]]
 capability = "firewall-party-a"
 direction = "inbound"
 from = "EXT1"
-to = "RX1"
+to = "$first"
 protocol = "http"
 path = "orders-from-party-a"
 
@@ -289,19 +327,22 @@ path = "orders-from-party-a"
 capability = "firewall-party-c"
 direction = "inbound"
 from = "EXT2"
-to = "RX3"
+to = "$script:Third"
 protocol = "http"
 path = "orders-from-party-c"
-'@
+"@
     }
 
     It 'is told apart, each disagreement in a sentence' {
         $said = @(Get-FirewallDisagreement -Cluster $script:Drifted -Firewall $script:Walled)
 
-        $said | Should -Contain 'RX3 is no node of the cluster, yet firewall-party-c opens it'
-        $said | Should -Contain 'Orders from Party-C requires firewall-party-a, and no inbound opening of it is at orders-from-party-c'
+        $said | Should -Contain (
+            "$script:Third is no node of the cluster, yet firewall-party-c opens it")
+        $said | Should -Contain ('Orders from Party-C requires firewall-party-a, and no inbound ' +
+            'opening of it is at orders-from-party-c')
         $said.Count | Should -Be 2 -Because (
-            'RX2''s firewall-party-b is no capability of this firewall, so placement alone reads it')
+            "$script:Second's firewall-party-b is no capability of this firewall: " +
+            'placement alone reads it')
     }
 }
 
@@ -324,7 +365,7 @@ Describe 'The decks draw the firewall''s wiring' -ForEach @(
         [bool] $script:Pointer = [Text.Encoding]::ASCII.GetString($head, 0, $read) -eq 'version'
     }
 
-    It 'joins each far end on slide <Slide> of <Deck> to the nodes the file opens for it, and no other' {
+    It 'joins each far end on slide <Slide> of <Deck> to the nodes the file opens, no other' {
         if ($script:Pointer) {
             Set-ItResult -Skipped -Because "$Deck is a Git LFS pointer here"
             return

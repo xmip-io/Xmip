@@ -908,7 +908,11 @@ the account deploying, whom every node lists among its operators (ADR-0015,
 amendment 2026-11-25) — the estate's package,
 whose `xmip-service --install --account` registers and starts the service
 as the node's account, a firewall opening for exactly the ports
-`xmip-service --listening` says, and its service running — started with
+`xmip-service --listening` says, restricted beside it to the openings
+`xmip-service --openings` says of the firewall the cluster's file names in
+`[environment] firewall`, each `<inbound|outbound> <port>/<tcp|udp> <far
+end>`, asked on the machine deploying, where that file is (ADR-0028,
+amendment 2026-12-08), and its service running — started with
 the environment's other nodes together, since none accepts work before its
 Xmip Storage, and no Storage node before every one its cluster lists
 (ADR-0015 and ADR-0056, amendments 2026-11-11) — and running the slice it

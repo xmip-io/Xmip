@@ -229,6 +229,23 @@ CREATE TABLE xmip.audit (
     CONSTRAINT audit_key PRIMARY KEY (sequence)
 );
 
+-- what each node attempted across the firewall, as it counted it: one record to each node, direction, protocol, place and far side, with how many attempts, how many of them were refused, and the first and the last on the node's clock.
+CREATE TABLE xmip.crossing (
+    crossing uuid NOT NULL,
+    node text NOT NULL,
+    direction text NOT NULL,
+    protocol text NOT NULL,
+    place text NOT NULL,
+    peer text NOT NULL,
+    attempts bigint NOT NULL,
+    refused bigint NOT NULL,
+    first_at timestamptz NOT NULL,
+    last_at timestamptz NOT NULL,
+    CONSTRAINT crossing_key PRIMARY KEY (crossing)
+);
+
+CREATE INDEX crossing_node ON xmip.crossing (node);
+
 -- The schema version it holds now.
 INSERT INTO xmip.schema_version (version, recorded_at) VALUES (1, now());
 

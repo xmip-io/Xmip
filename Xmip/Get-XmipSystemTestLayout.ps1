@@ -319,3 +319,48 @@ function Get-XmipSystemTestPublication {
         Activity = [string] $where['activity']
     }
 }
+
+function Restore-XmipSystemTestFolder {
+    <#
+        .SYNOPSIS
+            Gives back the Send Port's folder a roll of a cluster left
+            unwritable, ended in the fault every fifty seconds.
+
+        .DESCRIPTION
+            As local processes the fault every fifty seconds makes one placed
+            Send Port's folder unwritable for ten seconds, and the roll makes
+            it writable again as the strike ends and as the roll ends
+            (ADR-0028, amendment 2026-12-08). A roll Stop-XmipTest ends
+            cannot, so this asks the roll binary,
+            `xmip-system-test-roll --writable <cluster>`, which gives back
+            what the strike recorded and starts nothing. Nothing is built: with
+            no roll binary there was no roll. A refusal is a warning, since
+            the cluster's next roll gives the folder back as it starts.
+
+        .PARAMETER Cluster
+            The cluster the roll rolled as.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Cluster
+    )
+
+    [string] $binary = (Get-XmipSystemTestLayout).Roll
+
+    if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
+        return
+    }
+
+    # The exit code is read here (ADR-0055). Assigned in this scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
+    [string[]] $said = @(& $binary '--writable' $Cluster 2>&1 | ForEach-Object { "$_" })
+
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning ("$binary could not give back what cluster $Cluster left unwritable " +
+            "(exit $LASTEXITCODE): $($said -join ' '). Its next roll does as it starts.")
+        return
+    }
+
+    Write-Verbose ($said -join ' ')
+}

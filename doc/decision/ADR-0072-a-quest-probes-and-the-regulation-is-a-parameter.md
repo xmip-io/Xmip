@@ -517,41 +517,83 @@ order.
 **Provenance.** The owner, 2026-12-08: *For sure the investigating firewall
 report has to be there*, and, of the Reference Environment's firewall
 (ADR-0028, amendment of this date), *And now you have an illusory firewall,
-for the firewall report*. The coordinator's brief the same day: rows of
-node, direction, protocol, port or path, peer and result; results open,
-reachable, refused and not tried; built like the Regulation Report.
+for the firewall report*; later the same day, *The firewall report has to
+be done. Open and closed, what are Xmip banging*. The coordinator's brief:
+rows of node, direction, protocol, port or path, other side, what the
+firewall declares, attempts, refused and the last attempt; built like the
+Regulation Report; the attempts on processes and on machines alike.
 
-1. **A Quest on this record's seam, taking no parameter.** It probes the
-   node it is opened for: each crossing the node makes, inbound first — its
-   operate listener, its Storage listener where it keeps Xmip Storage, and
-   each Receive Location placed on it — then each operate listener and
-   Storage node it reaches and each Send Port placed on it. What it probes
-   beyond the node's configuration, the crossings and the firewall, is
-   handed in on `Installation`, composed by the runtime from the cluster's
-   file and the firewall's file it names beside it (`configure::firewall`).
-   A node's own file names no far end and makes no crossing out of the
-   cluster.
-2. **Two levels.** The node, with a tally of what trying each crossing
-   found; and a row per crossing in full, which opens none further, so
-   opening a row is refused in words.
-3. **Each crossing is tried, never taken.** Against the firewall by the
-   same check the far ends enforce (`Firewall::tried`): *open*, let through
-   into the node, by an opening or from a node inside the cluster with no
-   firewall between; *reachable*, let through out of it, alike; *refused*,
-   no opening lets it through, so a Location placed on a node behind the
-   firewall is shown once for every far end of its side, the forbidden pairs
-   with the open ones; *not tried*, where the cluster's file names no
-   firewall. Each row says why in its `says`.
-4. **Every answer names its columns.** A probed answer carries `columns`,
+1. **A Quest on this record's seam, taking no parameter.** It probes every
+   node of the cluster whose file it is opened over: each crossing a node
+   makes, inbound first — its operate listener, its Storage listener where
+   it keeps Xmip Storage, and each Receive Location placed on it — then
+   each operate listener and Storage node it reaches and each Send Port
+   placed on it (`configure::firewall::every_crossing`). What it probes
+   beyond the configuration, the crossings, the firewall and what the
+   nodes attempted, is handed in on `Installation`, composed by the runtime
+   from the cluster's file, the firewall's file it names beside it, and
+   the publication the surface holds. A node's own file names no far end
+   and makes no crossing out of the cluster.
+2. **Two levels.** The cluster's nodes, with a tally of each state; and a
+   row per crossing in full, which opens none further, so opening a row is
+   refused in words.
+3. **Open or closed, as declared.** Each crossing is held to the firewall
+   by the same check the far ends enforce (`Firewall::tried`): *open*, an
+   opening lets it through, or it stays inside the cluster with no firewall
+   between; *closed*, no opening does, so a Location placed on a node
+   behind the firewall is shown once for every far end of its side, the
+   closed pairs beside the open one; *not declared*, where the cluster's
+   file names no firewall or no far end is named on the side.
+4. **What Xmip attempted, counted where it is made.** The runtime counts
+   each send as its transport is tried and each Stream as it arrives at a
+   Receive Location (`runtime::crossed`), told by direction, the address's
+   scheme and host, and the path its Location's name folds to; a send is
+   refused where a refusal was met on its way — a connection refused, a
+   host or network unreachable, a permission denied — which
+   `transport::refusal` watches on the sending thread, so a failure's
+   shape stays the one every failure shares. The counts ride the commits a
+   node makes anyway — a Publication, a send's hand-on — at most once a
+   second, the changed ones alone, unsynced and durable with that commit:
+   Xmip Storage's `crossing` table (`persist::storage::CrossingRecord`,
+   wire operations 48 and 49), read once as a node starts so its counts go
+   on. A node publishes them with its snapshot (`observe::Crossing`,
+   `[[crossings]]`), a gathering node's view carries every member's, and a
+   surface hands the publication it holds to the Report's open as
+   `publication`; it reads Xmip Storage for none of it.
+5. **States, in the order rows are set out and tallied.** *refused*,
+   attempted and refused at least once; *undeclared*, attempted with no
+   opening naming it, a crossing closed or not declared, or an attempt at a
+   place no crossing of the file is at, which is a row of its own;
+   *unused*, open and never attempted; *used*, open, attempted, never
+   refused; *closed*, shut and never attempted; *not declared*, never
+   attempted where nothing is declared; *not counted*, a crossing inside
+   the cluster, which the runtime does not count, or every row where no
+   publication was handed in. An attempt is set at the crossing of its
+   node, direction and place, on the open one where several far ends share
+   the place, since what was let through went there.
+6. **Every answer names its columns.** A probed answer carries `columns`,
    each a key, a heading and what it means, the Regulation's too, so every
    surface draws the rows of any Quest without a list of its own, each
    heading's tooltip what the column means and each row's what the runtime
-   said of it. It reaches every surface in order: the ABI's
-   `xmip_report_v1`, `xmip report`, Get-XmipReport and the Reports view on
-   the web and the Desktop.
+   said of it. Attempts and refused are numbers, or null where not
+   counted; the last attempt is RFC 3339 in UTC, or null. It reaches every
+   surface in order: the ABI's `xmip_report_v1`, `xmip report`,
+   Get-XmipReport and the Reports view on the web and the Desktop.
+7. **Refused rows on processes.** Run as local processes, nothing refuses
+   a send but the operating system, so the System Tests' fault every fifty
+   seconds (ADR-0028) also makes one placed Send Port's folder unwritable
+   for its ten seconds — on Windows an entry denying everyone its writes,
+   on Linux and macOS mode 0555 — and gives it back as the strike ends;
+   the sends it meets are refused with a permission denied, retried within
+   the Send Port's own retry, and counted refused. On machines the
+   machine's own firewall refuses.
 
 Who decided what. The owner's: the Firewall Report investigates the
-firewall the Reference Environment declares. The coordinator's: its columns
-and results. The assistant's, for the owner to change: two levels, the
-crossings inside the cluster shown as let through, a refused row for every
-far end of a Location's side, and `columns` in every answer.
+firewall the Reference Environment declares, open and closed, and what
+Xmip attempts. The coordinator's: its columns, the attempts recorded at
+the transport, carried in Xmip Storage and published. The assistant's
+drafting, for the owner to strike: the folder strike and the folder denial
+of clause 7; the seven state words and their order; *not counted* for the
+crossings inside the cluster; two levels; and `columns` in every answer.
+Left open: an inbound attempt the machine's firewall drops never reaches
+a node, so it is the firewall's log to read (open problem 454).

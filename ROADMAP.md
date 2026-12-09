@@ -614,8 +614,9 @@ What it reuses:
 - **Reports and Quests** (ADR-0072): one list, a Quest probing and changing
   nothing, every role allowed to probe. The Firewall and Security Reports,
   mandatory, are the first a drawing needs: the Firewall Report is built,
-  every crossing a node makes tried against the firewall its cluster's file
-  names (ADR-0072, amendment 2026-12-08), and the Security Report is not
+  every crossing each node makes, open or closed as the firewall its
+  cluster's file names declares, beside what Xmip attempted across it
+  (ADR-0072, amendment 2026-12-08), and the Security Report is not
   yet available.
 - **The operate listener**, through which every surface already follows a
   node's state.

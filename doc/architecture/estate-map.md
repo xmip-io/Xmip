@@ -395,6 +395,26 @@ is kept, imported — its node saying in its health when the next request is
 due. Open problem 27. Records: ADR-0034 (amendments 2026-10-15 and
 2026-10-22), ADR-0033 (amendment 2026-10-13).
 
+#### `firewall-quest`
+
+**The Firewall Quest: every crossing a node makes, tried against its
+firewall.** `xmip-core-configure`'s `firewall` reads an environment's
+firewall, a file of its own beside the cluster's file, named in `[environment]
+firewall`, each opening a Node capability with its direction, ends, protocol
+and path or port, and refuses a cluster file and a firewall that disagree.
+`xmip-core-report` holds the Firewall Quest, listed as the Firewall Report: a
+row per crossing the node makes, its operate and Storage listeners and each
+Location placed on it, each tried against the firewall as open, reachable,
+refused or not tried, at two levels, every answer naming its columns. The
+runtime's library composes the crossings from a cluster's `cluster.xmip` and
+the firewall beside it, through `xmip_operate.h` section 25, and every surface
+opens it: `xmip report`, `Get-XmipReport` and the Reports view. The System
+Tests' far ends enforce the Reference Environment's firewall as local
+processes and try every refused pair in a run's first round; `xmip-service
+--openings` gives Deploy-XmipEnvironment the same openings as the machines'
+firewall rules. Nothing composes it from a running node yet. Records: ADR-0028
+(amendment 2026-12-08), ADR-0072 (amendment 2026-12-08).
+
 #### `regulation-quest`
 
 **The Regulation Quest: a regulation's evidence and gaps.** `xmip-core-report`
@@ -561,7 +581,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 457914 lines of production
+Where each repository mounts and what it holds: 461142 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -591,7 +611,7 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      12205
+│   │   │   ├── transport                      12225
 │   │   │   │   ├── kafka                       3833
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2936
@@ -839,14 +859,14 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        53700  C# 33363 · Rust 20337
-│   │       ├── cli                            12620
-│   │       ├── gui                             9818
+│   │       ├── operate                        53858  C# 33521 · Rust 20337
+│   │       ├── cli                            12705
+│   │       ├── gui                             9871
 │   │       │   └── vscode                      3423
 │   │       ├── observe                         9348
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   332
-│   │       ├── powershell                      3951  C# 3951 · PowerShell 0
+│   │       ├── powershell                      3959  C# 3959 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
 │   │       │   ├── windows-event-log            173
@@ -854,7 +874,7 @@ hold no source to count.
 │   │       │       declared, not built 7
 │   │       │       elasticsearch  kafka  mssql  opensearch  otlp  postgres
 │   │       │       sqlite
-│   │       ├── report                          2250
+│   │       ├── report                          2675
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
 │   │       ├── archive                         1435
@@ -896,17 +916,17 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57901
-│       ├── persist                            26762
+│       ├── runtime                            58088
+│       ├── persist                            27504
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6556
+│       ├── configure                           7179
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        19760
+        ├── system-test                        20687
         └── module                                83
 ```
 
