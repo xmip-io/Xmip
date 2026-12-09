@@ -55,6 +55,41 @@ BeforeAll {
     [bool] $script:HasDsc = $null -ne (Get-Command -Name dsc -ErrorAction SilentlyContinue)
     [char] $script:Dot = [char] 0x00B7
 
+    # The nodes are configuration (ADR-0056, amendment 2026-10-03): each found
+    # in the test cluster by what it declares and its place among those
+    # declaring the same, never written. The Reference Environment's stand-in
+    # sends the third node that sends alone and the one serving all three
+    # through PRX1 and the second that sends alone through PRX2, and puts
+    # RPX1 in front of the first that receives alone.
+    $script:TestCluster = Get-XmipTestCluster
+    function Get-ProxyNode {
+        param([string] $Role)
+
+        return @($script:TestCluster.Nodes | Where-Object {
+                [string[]] $words = @($script:TestCluster.Role[$_] -split '[,+]' |
+                        ForEach-Object { $_.Trim() })
+                ($words -join ', ') -eq $Role
+            })
+    }
+    [string[]] $script:Receiving = Get-ProxyNode -Role 'receiving'
+    [string[]] $script:Sending = Get-ProxyNode -Role 'sending'
+    [string] $script:Serving = @(Get-ProxyNode -Role 'receiving, work-processing, sending')[0]
+    [string] $script:Storage = @(Get-ProxyNode -Role 'storage')[0]
+    [string] $script:Operator = @(Get-ProxyNode -Role 'operational, monitoring')[0]
+
+    # A name no node of the cluster has, as configure's fixture makes it.
+    [string] $script:Absent = "$($script:TestCluster.Nodes[0])-absent"
+
+    # -Text with the nodes a case names before the test cluster is read,
+    # {receiver}, {sender}, {second sender} and {absent}, named.
+    function Resolve-ProxyNode {
+        param([string] $Text)
+
+        return $Text.Replace('{receiver}', $script:Receiving[0]).Replace(
+            '{second sender}', $script:Sending[1]).Replace('{sender}', $script:Sending[0]).Replace(
+            '{absent}', $script:Absent)
+    }
+
     # The Reference Environment naming PRX1, PRX2 and RPX1 its proxies and
     # the stand-in beside it, or -Settings in its place, on an example
     # network; -Change changes the file read first.
@@ -97,9 +132,11 @@ BeforeAll {
         } $Environment $script:Root ([string] $TestDrive) $script:Cluster
     }
 
-    # Read-XmipDeployProxy of a cluster of three nodes, RX1, TX1 and TX2,
-    # naming -Proxies and proxy.toml, which holds -Settings; none where
-    # -Settings is empty, -Named naming no file where it is not given.
+    # Read-XmipDeployProxy of a cluster of three nodes, the first that
+    # receives alone and the first two that send alone, which -Settings and
+    # -Proxies name as {receiver}, {sender} and {second sender}; naming
+    # -Proxies and proxy.toml, which holds -Settings; none where -Settings is
+    # empty, -Named naming no file where it is not given.
     function Read-Proxy {
         param(
             [string] $Settings = '',
@@ -110,13 +147,19 @@ BeforeAll {
         [string] $folder = Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))
         New-Item -ItemType Directory -Path $folder | Out-Null
         if ($Settings) {
-            Set-Content -LiteralPath (Join-Path $folder 'proxy.toml') -Value $Settings
+            Set-Content -LiteralPath (Join-Path $folder 'proxy.toml') -Value (
+                Resolve-ProxyNode -Text $Settings)
         }
-        [hashtable] $environment = @{ far_ends = @{ proxies = $Proxies } }
+        [hashtable] $environment = @{ far_ends = @{
+                proxies = @($Proxies | ForEach-Object { Resolve-ProxyNode -Text $_ }) } }
         if ($Named) {
             $environment['proxy'] = $Named
         }
-        [hashtable] $cluster = @{ nodes = [ordered] @{ RX1 = @{}; TX1 = @{}; TX2 = @{} }
+        [Collections.Specialized.OrderedDictionary] $nodes = [ordered] @{}
+        foreach ($node in $script:Receiving[0], $script:Sending[0], $script:Sending[1]) {
+            $nodes[$node] = @{}
+        }
+        [hashtable] $cluster = @{ nodes = $nodes
             environment = $environment }
         & (Get-Module -Name Xmip) {
             param($Cluster, $File)
@@ -189,19 +232,19 @@ Describe 'The proxy settings beside the cluster file' {
         "$($proxy.Proxies.PRX1.kind) $($proxy.Proxies.PRX1.port)" | Should -Be 'http 3128'
         "$($proxy.Proxies.PRX2.kind) $($proxy.Proxies.PRX2.port)" | Should -Be 'socks5 1080'
         $proxy.Proxies.RPX1.kind | Should -Be 'reverse'
-        $proxy.Proxies.RPX1.in_front_of | Should -Be @('RX1')
+        $proxy.Proxies.RPX1.in_front_of | Should -Be @($script:Receiving[0])
         $proxy.Proxies.RPX1.tells | Should -Be 'proxy-protocol'
-        @($proxy.Nodes.Keys) | Should -Be @('TX3', 'WP2', 'TX2')
-        @($proxy.Nodes.WP2.Keys) | Should -Be @('https_proxy', 'no_proxy')
-        $proxy.Nodes.TX2.all_proxy | Should -Be 'socks5://PRX2:1080'
+        @($proxy.Nodes.Keys) | Should -Be @($script:Sending[2], $script:Serving, $script:Sending[1])
+        @($proxy.Nodes[$script:Serving].Keys) | Should -Be @('https_proxy', 'no_proxy')
+        $proxy.Nodes[$script:Sending[1]].all_proxy | Should -Be 'socks5://PRX2:1080'
     }
 
     It 'reads an upper-case setting where no lower-case one is written' {
-        [string] $settings = ("[nodes.TX1]`nHTTPS_PROXY = `"PRX1:8080`"`n" +
+        [string] $settings = ("[nodes.{sender}]`nHTTPS_PROXY = `"PRX1:8080`"`n" +
             "[[forward]]`nname = `"PRX1`"")
         $proxy = Read-Proxy -Settings $settings
 
-        $proxy.Nodes.TX1.https_proxy | Should -Be 'PRX1:8080'
+        $proxy.Nodes[$script:Sending[0]].https_proxy | Should -Be 'PRX1:8080'
         "$($proxy.Proxies.PRX1.kind) $($proxy.Proxies.PRX1.port)" | Should -Be 'http 8080'
     }
 
@@ -216,7 +259,7 @@ Describe 'The proxy settings beside the cluster file' {
 
     It 'refuses <Case>' -ForEach @(
         @{ Case = 'a proxy listed it does not describe'; Proxies = @('PRX1', 'PRX2')
-            Settings = ("[nodes.TX1]`nhttps_proxy = `"http://PRX1:3128`"`n" +
+            Settings = ("[nodes.{sender}]`nhttps_proxy = `"http://PRX1:3128`"`n" +
                 "[[forward]]`nname = `"PRX1`"")
             Refusal = '*names PRX2, which proxy.toml describes in no*' }
         @{ Case = 'a proxy described twice'; Proxies = @('PRX1')
@@ -226,25 +269,26 @@ Describe 'The proxy settings beside the cluster file' {
             Settings = "[[forward]]`nname = `"PRX1`""
             Refusal = '*PRX1 in proxy.toml is not known: no node''s settings name it*' }
         @{ Case = 'a forward proxy named two ways'; Proxies = @('PRX1')
-            Settings = ("[nodes.TX1]`nhttps_proxy = `"http://PRX1:3128`"`n[nodes.TX2]`n" +
-                "all_proxy = `"socks5://PRX1`"`n[[forward]]`nname = `"PRX1`"")
+            Settings = ("[nodes.{sender}]`nhttps_proxy = `"http://PRX1:3128`"`n" +
+                "[nodes.{second sender}]`nall_proxy = `"socks5://PRX1`"`n" +
+                "[[forward]]`nname = `"PRX1`"")
             Refusal = '*as http://PRX1:3128 and socks5://PRX1:1080*' }
         @{ Case = 'a setting naming a proxy not listed'; Proxies = @('PRX1')
-            Settings = ("[nodes.TX1]`nhttps_proxy = `"http://PRX1:3128`"`n" +
+            Settings = ("[nodes.{sender}]`nhttps_proxy = `"http://PRX1:3128`"`n" +
                 "http_proxy = `"http://PRY9:3128`"`n[[forward]]`nname = `"PRX1`"")
             Refusal = '*names the proxy PRY9, which*does not list*' }
         @{ Case = 'a node of no cluster'; Proxies = @('PRX1')
-            Settings = "[nodes.XX9]`nhttps_proxy = `"http://PRX1:3128`""
-            Refusal = '*name XX9, which is no node of the cluster*' }
+            Settings = "[nodes.{absent}]`nhttps_proxy = `"http://PRX1:3128`""
+            Refusal = '*name {absent}, which is no node of the cluster*' }
         @{ Case = 'a setting the environment has no name for'; Proxies = @('PRX1')
-            Settings = "[nodes.TX1]`nftp_proxy = `"http://PRX1:3128`""
+            Settings = "[nodes.{sender}]`nftp_proxy = `"http://PRX1:3128`""
             Refusal = '*name ftp_proxy, where the environment''s are*' }
         @{ Case = 'a way no proxy here is'; Proxies = @('PRX1')
-            Settings = ("[nodes.TX1]`nhttps_proxy = `"https://PRX1:3128`"`n" +
+            Settings = ("[nodes.{sender}]`nhttps_proxy = `"https://PRX1:3128`"`n" +
                 "[[forward]]`nname = `"PRX1`"")
             Refusal = '*names the way ''https''*' }
         @{ Case = 'text that is no URL'; Proxies = @('PRX1')
-            Settings = ("[nodes.TX1]`nhttps_proxy = `"http://PRX1:port`"`n" +
+            Settings = ("[nodes.{sender}]`nhttps_proxy = `"http://PRX1:port`"`n" +
                 "[[forward]]`nname = `"PRX1`"")
             Refusal = '*is no proxy''s URL*' }
         @{ Case = 'a reverse proxy in front of no node'; Proxies = @('RPX1')
@@ -252,17 +296,19 @@ Describe 'The proxy settings beside the cluster file' {
             Refusal = '*RPX1 in proxy.toml stands in front of no node*' }
         @{ Case = 'a reverse proxy in front of a node of no cluster'; Proxies = @('RPX1')
             Settings = ("[[reverse]]`nname = `"RPX1`"`n" +
-                "in_front_of = [`"XX9`"]`ntells = `"forwarded`"")
-            Refusal = '*in front of XX9, which is no node of the cluster*' }
+                "in_front_of = [`"{absent}`"]`ntells = `"forwarded`"")
+            Refusal = '*RPX1 in proxy.toml stands in front of {absent}, which is no node*' }
         @{ Case = 'a reverse proxy telling in a way it does not know'; Proxies = @('RPX1')
-            Settings = "[[reverse]]`nname = `"RPX1`"`nin_front_of = [`"RX1`"]`ntells = `"smoke`""
+            Settings = ("[[reverse]]`nname = `"RPX1`"`n" +
+                "in_front_of = [`"{receiver}`"]`ntells = `"smoke`"")
             Refusal = '*tells ''smoke'', where a proxy tells by proxy-protocol*' }
     ) {
-        { Read-Proxy -Settings $Settings -Proxies $Proxies } | Should -Throw "REFUSED: $Refusal"
+        { Read-Proxy -Settings $Settings -Proxies $Proxies } |
+            Should -Throw "REFUSED: $(Resolve-ProxyNode -Text $Refusal)"
     }
 
     It 'refuses a URL with a login, never repeating it' {
-        [string] $settings = ("[nodes.TX1]`n" +
+        [string] $settings = ("[nodes.{sender}]`n" +
             "https_proxy = `"http://someone:pass-phrase@PRX1:3128`"`n[[forward]]`nname = `"PRX1`"")
         [string] $said = ''
         try {
@@ -320,15 +366,17 @@ Describe 'The proxies'' machines' {
 
     It 'refuses <Case>' -ForEach @(
         @{ Case = 'a proxy named twice'; Proxies = @('PRX1', 'PRX1'); Refusal = '*PRX1 twice*' }
-        @{ Case = 'a proxy named as a node'; Proxies = @('TX1')
-            Refusal = '*TX1 twice, or as a node*' }
+        @{ Case = 'a proxy named as a node'; Proxies = @('{sender}')
+            Refusal = '*{sender} twice, or as a node*' }
         @{ Case = 'a proxy named as a sender'; Proxies = @('EXTTX1'); Refusal = '*EXTTX1 twice*' }
     ) {
         $content = & (Get-Module -Name Xmip) { param($Path) Read-XmipToml -Path $Path } (
             $script:Made.File)
-        $content['environment']['far_ends']['proxies'] = $Proxies
+        $content['environment']['far_ends']['proxies'] = @($Proxies | ForEach-Object {
+                Resolve-ProxyNode -Text $_ })
         [scriptblock] $resolve = { param($Content) Resolve-XmipDeployMachine -Cluster $Content }
-        { & (Get-Module -Name Xmip) $resolve $content } | Should -Throw "REFUSED: $Refusal"
+        { & (Get-Module -Name Xmip) $resolve $content } |
+            Should -Throw "REFUSED: $(Resolve-ProxyNode -Text $Refusal)"
     }
 
     It 'refuses a proxy on Windows, saying why' {
@@ -366,10 +414,13 @@ Describe 'What each proxy runs' {
     }
 
     It 'denies the far ends a forward proxy refuses, by name and by address, before it allows' {
-        [string] $settings = ("[nodes.TX3]`nhttps_proxy = `"http://PRX1:3128`"`n" +
-            "[nodes.TX2]`nall_proxy = `"socks5://PRX2:1080`"`n[[forward]]`nname = `"PRX1`"`n" +
-            "refuses = [`"EXTRX3`"]`n[[forward]]`nname = `"PRX2`"`nrefuses = [`"EXTRX3`"]`n" +
-            "[[reverse]]`nname = `"RPX1`"`nin_front_of = [`"RX1`"]`ntells = `"proxy-protocol`"")
+        [string] $settings = ("[nodes.$($script:Sending[2])]`n" +
+            "https_proxy = `"http://PRX1:3128`"`n" +
+            "[nodes.$($script:Sending[1])]`nall_proxy = `"socks5://PRX2:1080`"`n" +
+            "[[forward]]`nname = `"PRX1`"`nrefuses = [`"EXTRX3`"]`n" +
+            "[[forward]]`nname = `"PRX2`"`nrefuses = [`"EXTRX3`"]`n" +
+            "[[reverse]]`nname = `"RPX1`"`nin_front_of = [`"$($script:Receiving[0])`"]`n" +
+            "tells = `"proxy-protocol`"")
         $read = Read-ProxyEnvironment -Environment (New-ProxyEnvironment -Settings $settings)
         [string] $far = @($read.Listed | Where-Object { $_.name -eq 'EXTRX3' })[0].address
         [string[]] $squid = Get-Line -Text @($read.Proxies | Where-Object {
@@ -417,16 +468,19 @@ Describe 'What each proxy runs' {
             Should -Be 'haproxy haproxy /etc/haproxy/haproxy.cfg'
         $software.ports | Should -Be @('7480-7579/tcp')
         $software.booleans | Should -Be @('haproxy_connect_any')
+        [string] $first = $script:Receiving[0]
         foreach ($line in '    mode tcp', '    bind :7480-7579', '    option redispatch 1',
-            '    retries 0', "    server RX1 $($script:Address['RX1']) send-proxy-v2") {
+            '    retries 0', "    server $first $($script:Address[$first]) send-proxy-v2") {
             $lines | Should -Contain $line
         }
     }
 
     It 'writes HTTP and the header a reverse proxy tells by, across every node it fronts' {
+        [string] $first = $script:Receiving[0]
+        [string] $second = $script:Receiving[1]
         [string] $settings = (Get-Content -LiteralPath (Join-Path (Split-Path -Path (
                         $script:Configuration) -Parent) $script:Standin) -Raw).Replace(
-            'in_front_of = ["RX1"]', 'in_front_of = ["RX1", "RX2"]').Replace(
+            "in_front_of = [`"$first`"]", "in_front_of = [`"$first`", `"$second`"]").Replace(
             'tells = "proxy-protocol"', 'tells = "forwarded"')
         $read = Read-ProxyEnvironment -Environment (New-ProxyEnvironment -Settings $settings)
         [string[]] $lines = Get-Line -Text @($read.Proxies | Where-Object {
@@ -437,7 +491,7 @@ Describe 'What each proxy runs' {
         }
 
         foreach ($line in '    mode http', '    option forwarded', '    retries 1',
-            "    server RX1 $($at['RX1'])", "    server RX2 $($at['RX2'])") {
+            "    server $first $($at[$first])", "    server $second $($at[$second])") {
             $lines | Should -Contain $line
         }
         ($lines -join "`n") | Should -Not -Match 'send-proxy'
@@ -447,19 +501,23 @@ Describe 'What each proxy runs' {
 Describe 'Each node''s proxy settings' {
     It 'gives each node its settings as a drop-in and as WinHTTP''s, none to one given none' {
         [hashtable] $setting = $script:Read.ProxySetting
-        [string] $head = "# TX2's proxy settings, as Deploy-XmipEnvironment gives them from " +
+        [string] $second = $script:Sending[1]
+        [string] $third = $script:Sending[2]
+        [string] $head = "# $second's proxy settings, as Deploy-XmipEnvironment gives them from " +
             "$script:Standin`n# (ADR-0078): the node reads them as it starts.`n[Service]`n"
 
-        $setting.TX2.dropIn | Should -Be ($head + "Environment=`"all_proxy=socks5://PRX2:1080`"`n" +
+        $setting[$second].dropIn | Should -Be ($head +
+            "Environment=`"all_proxy=socks5://PRX2:1080`"`n" +
             "Environment=`"ALL_PROXY=socks5://PRX2:1080`"`n")
-        $setting.TX2.server | Should -Be 'socks=PRX2:1080'
-        $setting.TX3.server | Should -Be 'https=PRX1:3128'
-        $setting.TX3.bypass | Should -BeNullOrEmpty
-        $setting.WP2.dropIn | Should -BeLike ("*`nEnvironment=`"https_proxy=http://PRX1:3128`"`n" +
+        $setting[$second].server | Should -Be 'socks=PRX2:1080'
+        $setting[$third].server | Should -Be 'https=PRX1:3128'
+        $setting[$third].bypass | Should -BeNullOrEmpty
+        $setting[$script:Serving].dropIn | Should -BeLike (
+            "*`nEnvironment=`"https_proxy=http://PRX1:3128`"`n" +
             "Environment=`"HTTPS_PROXY=http://PRX1:3128`"`nEnvironment=`"no_proxy=EXTRX3`"`n" +
             "Environment=`"NO_PROXY=EXTRX3`"`n")
-        $setting.WP2.bypass | Should -Be 'EXTRX3'
-        foreach ($node in 'RX1', 'DS1', 'OP1') {
+        $setting[$script:Serving].bypass | Should -Be 'EXTRX3'
+        foreach ($node in $script:Receiving[0], $script:Storage, $script:Operator) {
             "[$($setting[$node].dropIn)][$($setting[$node].server)][$($setting[$node].bypass)]" |
                 Should -Be '[][][]'
         }
@@ -469,11 +527,12 @@ Describe 'Each node''s proxy settings' {
 
     It 'escapes what systemd reads, and gives WinHTTP each setting as it says it' {
         [hashtable] $given = & (Get-Module -Name Xmip) {
+            param($Node)
             [Collections.Specialized.OrderedDictionary] $setting = [ordered] @{
                 http_proxy = 'http://PRX1:3128'; https_proxy = 'PRX2:8080'
                 all_proxy = 'http://PRX3'; no_proxy = '100%"x\y, .example.com;<local>  z' }
-            Get-XmipDeployProxySetting -Node 'TX1' -Setting $setting -Source 'p.toml'
-        }
+            Get-XmipDeployProxySetting -Node $Node -Setting $setting -Source 'p.toml'
+        } $script:Sending[0]
 
         $given.dropIn |
             Should -BeLike '*Environment="no_proxy=100%%\"x\\y, .example.com;<local>  z"*'
@@ -525,7 +584,7 @@ Describe 'How the environment carries them' {
         $children.xmip_proxies.hosts['XMIP-PRX2'].xmip_proxy_name | Should -Be 'PRX2'
         $children.xmip_proxies.hosts['XMIP-PRX2'].xmip_proxy_software.service | Should -Be 'sockd'
         $children.linux.hosts.Keys | Should -Contain 'XMIP-RPX1'
-        $children.xmip_nodes.hosts['XMIP-TX2'].xmip_proxy_setting.server |
+        $children.xmip_nodes.hosts["XMIP-$($script:Sending[1])"].xmip_proxy_setting.server |
             Should -Be 'socks=PRX2:1080'
         [string] $given = $children.xmip_nodes.vars.xmip_proxy_setting_script
         $given | Should -Exist
@@ -574,7 +633,8 @@ Describe 'How the environment carries them' {
 
         @($deployed.Proxies.Keys) | Should -Be @('PRX1', 'PRX2', 'RPX1')
         $deployed.Proxies.RPX1 | Should -Be $script:Address['RPX1']
-        $deployed.Nodes.RX1 | Should -Be $script:Address['RX1']
+        $deployed.Nodes[$script:Receiving[0]] |
+            Should -Be $script:Address[$script:Receiving[0]]
     }
 }
 
@@ -616,16 +676,16 @@ Describe 'The proxy''s documents, evaluated by DSC' {
     }
 
     It 'gives the node its settings before its package, by its family' {
-        [hashtable] $value = @{ staging = 'staging'; family = 'Linux'; node = 'TX2'
+        [hashtable] $value = @{ staging = 'staging'; family = 'Linux'; node = $script:Sending[1]
             cluster = $script:Cluster; account = 'xmip'; package = 'xmip.rpm'; names = ''
             layout = @{ program = '/opt/xmip/bin/xmip-service'; configuration = '/opt/xmip/config' }
-            proxy = $script:Read.ProxySetting['TX2'] }
+            proxy = $script:Read.ProxySetting[$script:Sending[1]] }
         $setting = (Invoke-EchoDocument -Name 'node.dsc.yaml' -Value $value)['Proxy settings']
         $package = Read-XmipTestYaml -Path (Join-Path $script:Template 'node.dsc.yaml')
 
         $setting.type | Should -Be 'Xmip.Node/ProxySetting'
         $setting.properties.family | Should -Be 'Linux'
-        $setting.properties.dropIn | Should -Be $script:Read.ProxySetting['TX2'].dropIn
+        $setting.properties.dropIn | Should -Be $script:Read.ProxySetting[$script:Sending[1]].dropIn
         $setting.properties.server | Should -Be 'socks=PRX2:1080'
         @($package.resources | Where-Object { $_.name -eq 'Package' })[0].dependsOn |
             Should -Contain "[resourceId('Xmip.Node/ProxySetting', 'Proxy settings')]"
@@ -683,8 +743,9 @@ Describe 'A node''s proxy settings on its machine, every program a stand-in' {
         Mock Get-NodeWinHttp { @{ server = ''; bypass = '' } }
         Mock Set-NodeWinHttp { }
         Mock Request-NodeFileRestart { }
-        [hashtable] $instance = @{ node = 'TX3'; family = 'Windows'; configuration = 'config'
-            dropIn = "[Service]`n"; server = 'https=PRX1:3128'; bypass = '' }
+        [hashtable] $instance = @{ node = $script:Sending[2]; family = 'Windows'
+            configuration = 'config'; dropIn = "[Service]`n"; server = 'https=PRX1:3128'
+            bypass = '' }
 
         (Get-NodeProxySettingState -Instance $instance)._exist | Should -BeFalse
         Set-NodeProxySetting -Instance $instance -Confirm:$false
@@ -696,13 +757,14 @@ Describe 'A node''s proxy settings on its machine, every program a stand-in' {
     }
 
     It 'writes an AlmaLinux node''s drop-in and removes it where it is given none' {
-        [string] $path = Join-Path $TestDrive 'xmip-TX2.service.d/proxy.conf'
+        [string] $path = Join-Path $TestDrive "xmip-$($script:Sending[1]).service.d/proxy.conf"
         $script:DropIn = $path
         Mock Get-NodeProxyDropIn { $script:DropIn }
         Mock Invoke-DscProgram { }
         Mock Request-NodeFileRestart { }
-        [hashtable] $given = @{ node = 'TX2'; family = 'Linux'; configuration = 'config'
-            dropIn = $script:Read.ProxySetting['TX2'].dropIn; server = ''; bypass = '' }
+        [string] $sender = $script:Sending[1]
+        [hashtable] $given = @{ node = $sender; family = 'Linux'; configuration = 'config'
+            dropIn = $script:Read.ProxySetting[$sender].dropIn; server = ''; bypass = '' }
         [hashtable] $none = $given.Clone()
         $none.dropIn = ''
 

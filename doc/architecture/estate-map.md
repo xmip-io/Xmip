@@ -626,7 +626,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 470445 lines of production
+Where each repository mounts and what it holds: 470519 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -896,7 +896,7 @@ hold no source to count.
 │   │   │   ├── codec                           6948
 │   │   │   ├── tls                             4910
 │   │   │   ├── ssh                             2769
-│   │   │   ├── proxy                           2655
+│   │   │   ├── proxy                           2658
 │   │   │   ├── mariadb                         1941
 │   │   │   ├── sql                             1304
 │   │   │   ├── ntlm                             995
@@ -934,7 +934,7 @@ hold no source to count.
 │   │       │   ├── mariadb                      101
 │   │       │   ├── postgresql                    62
 │   │       │   └── mssql                         59
-│   │       ├── proxy                            826
+│   │       ├── proxy                            882
 │   │       ├── firewall                         648
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
@@ -970,11 +970,11 @@ hold no source to count.
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6849
+│       ├── configure                           6850
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        21121
+        ├── system-test                        21135
         └── module                                83
 ```
 

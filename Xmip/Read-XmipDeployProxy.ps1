@@ -315,10 +315,10 @@ function Get-XmipDeployReverseProxy {
     if ($front.Count -eq 0) {
         throw "REFUSED: the reverse proxy $Name in $Source stands in front of no node."
     }
-    foreach ($name in $front) {
-        if ($name -cnotin $Node) {
-            throw ("REFUSED: the reverse proxy $Name in $Source stands in front of $name, which " +
-                'is no node of the cluster.')
+    foreach ($fronted in $front) {
+        if ($fronted -cnotin $Node) {
+            throw ("REFUSED: the reverse proxy $Name in $Source stands in front of $fronted, " +
+                'which is no node of the cluster.')
         }
     }
     [string] $tells = [string] (Get-TomlValue -Node $Entry -Name 'tells' -Default '')

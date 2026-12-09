@@ -47,9 +47,10 @@
       [environment] among it, which names the far ends outside the cluster
       and the virtual machines it runs on (ADR-0028, amendments 2026-11-22
       and 2026-11-25);
-    - the firewall a cluster's file names in its [environment] firewall, a
-      file beside it whose openings join the far ends to its nodes by name
-      (ADR-0028, amendment 2026-12-08): that file alone, as the cluster's
+    - a file a cluster's file names beside it in its [environment]: the
+      firewall, whose openings join the far ends to its nodes by name
+      (ADR-0028, amendment 2026-12-08), and the proxy settings, which set
+      each node's by its name (ADR-0078): that file alone, as the cluster's
       file names it, never its folder or its kind ($script:Walled);
     - a README.md, and doc/getting-started.md, the first run the README links
       first (ADR-0056, amendment 2026-10-20, drafted);
@@ -204,13 +205,15 @@ BeforeAll {
 
     <#
         .SYNOPSIS
-        The firewall files the searched clusters' files name, each in its
-        [environment] firewall, a path relative to the cluster's file
-        (ADR-0028, amendment 2026-12-08), as paths relative to the estate
-        root: a cluster's file told by the nodes it declares, read by the
-        module's one TOML reader.
+        The files the searched clusters' files name beside themselves in
+        their [environment], each a path relative to the cluster's file —
+        the firewall's (ADR-0028, amendment 2026-12-08) and the proxy
+        settings' (ADR-0078), which stand in for the network's own and name
+        its nodes — as paths relative to the estate root: a cluster's file
+        told by the nodes it declares, read by the module's one TOML reader,
+        and a file told by being there, never by the key that names it.
     #>
-    function Get-NodeNameFirewall {
+    function Get-NodeNameBeside {
         [string[]] $at = @($script:Tree | ForEach-Object { Join-Path $script:Root $_ })
 
         [System.IO.FileInfo[]] $file = @(
@@ -227,23 +230,32 @@ BeforeAll {
                 continue
             }
 
-            [string] $named = & (Get-Module -Name Xmip) {
-                param($Path)
-                $read = Read-XmipToml -Path $Path
-                $environment = Get-TomlValue -Node $read -Name 'environment' -Default @{}
-                Get-TomlValue -Node $environment -Name 'firewall' -Default ''
-            } $one.FullName
+            [string[]] $named = @(& (Get-Module -Name Xmip) {
+                    param($Path)
+                    $read = Read-XmipToml -Path $Path
+                    $environment = Get-TomlValue -Node $read -Name 'environment' -Default @{}
+                    foreach ($key in @($environment.Keys)) {
+                        if ($environment[$key] -is [string]) {
+                            $environment[$key]
+                        }
+                    }
+                } $one.FullName)
 
-            if ([string]::IsNullOrWhiteSpace($named)) {
-                continue
+            foreach ($path in $named) {
+                if ([string]::IsNullOrWhiteSpace($path)) {
+                    continue
+                }
+
+                [string] $beside = [IO.Path]::GetFullPath((Join-Path $one.DirectoryName $path))
+
+                if (Test-Path -LiteralPath $beside -PathType Leaf) {
+                    [IO.Path]::GetRelativePath($script:Root, $beside) -replace '\\', '/'
+                }
             }
-
-            [string] $beside = [IO.Path]::GetFullPath((Join-Path $one.DirectoryName $named))
-            [IO.Path]::GetRelativePath($script:Root, $beside) -replace '\\', '/'
         }
     }
 
-    $script:Walled = @(Get-NodeNameFirewall)
+    $script:Walled = @(Get-NodeNameBeside)
 
     <#
         .SYNOPSIS
@@ -304,9 +316,10 @@ BeforeAll {
         The indexes of the lines of a file where the owner's names belong:
         all of a cluster's configuration, a .xmip declaring [nodes.<name>]
         (by what it declares, never its file's name), its [environment]
-        among it, and the firewall file it names there ($script:Walled);
-        and of a README.md, the .EXAMPLE and .PARAMETER sections of a
-        script's help, a binary's usage text.
+        among it, and the files it names beside it there, the firewall's and
+        the proxy settings' ($script:Walled); and of a README.md, the
+        .EXAMPLE and .PARAMETER sections of a script's help, a binary's usage
+        text.
     #>
     function Get-NodeNameHelpLine([string] $Path, [string[]] $Line) {
         [string] $leaf = ($Path -split '/')[-1]
@@ -316,8 +329,9 @@ BeforeAll {
         [bool] $cluster = $extension -eq '.xmip' -and
             @($Line | Where-Object { $_ -match '^\s*\[nodes\.' }).Count -gt 0
 
-        # The firewall a cluster's file names is that cluster's configuration
-        # (ADR-0028, amendment 2026-12-08), the file it names alone.
+        # A file a cluster's file names beside it, the firewall's or the proxy
+        # settings', is that cluster's configuration (ADR-0028, amendment
+        # 2026-12-08; ADR-0078), the file it names alone.
         [bool] $walled = $Path -in $script:Walled
 
         if ($leaf -eq 'README.md' -or $Path -eq 'doc/getting-started.md' -or $cluster -or

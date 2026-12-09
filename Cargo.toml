@@ -1202,10 +1202,10 @@ process = { package = "xmip-core-process", path = "module/core/capability/proces
 process-bpmn = { package = "xmip-core-process-bpmn", path = "module/core/capability/process/bpmn" }
 process_bpmn = { package = "xmip-core-process-bpmn", path = "module/core/capability/process/bpmn" }
 promote = { package = "xmip-core-promote", path = "module/core/capability/promote" }
-proxy = { package = "xmip-core-library-proxy", path = "module/core/library/proxy" }
 protobuf = { package = "xmip-core-contract-protobuf", path = "module/core/capability/contract/protobuf" }
 provision = { package = "xmip-core-provision", path = "module/core/capability/provision" }
 provision_self_signed = { package = "xmip-core-provision-self-signed", path = "module/core/capability/provision/self-signed" }
+proxy = { package = "xmip-core-library-proxy", path = "module/core/library/proxy" }
 receive = { package = "xmip-core-receive", path = "module/core/capability/receive" }
 regex = { package = "xmip-core-contract-regex", path = "module/core/capability/contract/regex" }
 regex_path = { package = "xmip-core-path-regex", path = "module/core/capability/path/regex" }

@@ -275,22 +275,26 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
                 $step.Value.ContainsKey($name) | Should -BeTrue -Because "$($step.Name) $name"
             }
         }
-        # Each far end and each node by its name, then the cluster.
+        # Each far end, each proxy and each node by its name, then the cluster.
         $farEnds = $script:Made.Content['environment']['far_ends']
         [string[]] $named = @(@($farEnds['senders']) + @($farEnds['receivers']) +
-            @($script:Made.Content['nodes'].Keys))
+            @($farEnds['proxies']) + @($script:Made.Content['nodes'].Keys))
         @($script:Steps[0].Value['names'] | ForEach-Object { $_.name }) |
             Should -Be @($named + $script:Read.Cluster)
     }
 
-    It 'makes the host the names'' server and, through its NAT, the way out of online nodes' {
+    It 'makes the host the names'' server and its NAT the way out of proxies and online nodes' {
         $nodes = $script:Made.Content['nodes']
         [string[]] $online = @($nodes.Keys | Where-Object {
                 'online' -in @($nodes[$_]['capabilities']) } | ForEach-Object { "XMIP-$_" })
         $online | Should -Not -BeNullOrEmpty
+        # Each proxy too, whose packages come from its distribution's
+        # repositories (ADR-0078), listed before the nodes as its machine is.
+        [string[]] $proxies = @($script:Made.Content['environment']['far_ends']['proxies'] |
+                ForEach-Object { "XMIP-$_" })
         @($script:Machines | Where-Object { $_.network.gateway } |
             ForEach-Object { "$($_.name) $($_.network.gateway)" }) |
-            Should -Be @($online | ForEach-Object { "$_ 10.77.0.1" })
+            Should -Be @($proxies + $online | ForEach-Object { "$_ 10.77.0.1" })
         # No domain controller and no gateway machine: nothing on an uplink.
         $script:Read.NameServer | Should -BeNullOrEmpty
         $script:Read.Gateway | Should -BeNullOrEmpty

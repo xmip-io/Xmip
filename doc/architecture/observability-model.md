@@ -249,7 +249,13 @@ in a publication, counted at the transport and carried in Xmip Storage's
 `crossing` table), each row refused, undeclared, unused, used, closed, not
 declared or not counted (ADR-0028 and ADR-0072, amendments 2026-12-08;
 [built, not in the assembled service](estate-map.md#firewall-quest)); the
-Security Report is not yet available. Which Reports there
+Security Report is not yet available. Beside the Firewall Report, and not
+mandatory, the Proxy Report presents what the Proxy Quest finds: each
+crossing every node makes, reached or accepted within the proxy settings
+its cluster's file names in `[environment] proxy` and each node's
+`[proxy]`, and each one through a proxy probed through it (ADR-0078;
+ADR-0072, amendment 2026-12-09;
+[built, not in the assembled service](estate-map.md#proxy-quest)). Which Reports there
 are, which are available, and how each is derived, is
 `module/core/operation/report/doc/reports.md`. Every
 Quest probes an installation handed to it and changes nothing; the first is
