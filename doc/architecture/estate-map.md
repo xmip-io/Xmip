@@ -598,7 +598,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 465141 lines of production
+Where each repository mounts and what it holds: 465139 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -905,7 +905,7 @@ hold no source to count.
 │   │       │   ├── mariadb                      101
 │   │       │   ├── postgresql                    62
 │   │       │   └── mssql                         59
-│   │       ├── firewall                         650
+│   │       ├── firewall                         648
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
