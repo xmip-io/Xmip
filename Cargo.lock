@@ -8740,6 +8740,7 @@ name = "xmip-core-transport-profinet"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-transport",
  "xmip-core-transport-ethernet",
