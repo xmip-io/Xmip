@@ -5,7 +5,7 @@ Set-StrictMode -Version Latest
 function Get-XmipTestResult {
     <#
         .SYNOPSIS
-            What an Xmip test run says now: one object per scope from the
+            What a Xmip test run says now: one object per scope from the
             snapshot it publishes — suite, scenario, transport, contract, state
             and the evidence.
 
@@ -290,7 +290,7 @@ function Test-XmipTestResultWanted {
 function ConvertTo-XmipTestResult {
     <#
         .SYNOPSIS
-            One published record as an Xmip.TestResult, its scope split
+            One published record as a Xmip.TestResult, its scope split
             into scenario, node, transport and contract.
 
         .PARAMETER Record

@@ -73,6 +73,13 @@ of December. So let's say the 10th of December. So hold me back.*
   action bar in both GUIs, `Invoke-XmipAction`, `--act` and `--yes`, and
   Retry folded into Resume. A wide change: it lands when the owner takes
   it, by the rule above.
+- **From nothing to a Xmip cluster** (ADR-0078; the owner, 2026-12-09: *It
+  should be automated, as installable as it can get. Then VS Code and the
+  Xmip Extensions takes over*). First the install module, the command
+  line's `install`, the authority in one place and the packages (454, 455,
+  42); then a slice
+  delivered over the operate listener (31); then nodes added to machines
+  that exist and removed (456, 457).
 
 ## 3. To GA: what a BizTalk or MuleSoft user needs
 
@@ -252,6 +259,12 @@ from BizTalk.
 - **448.** The System Tests' authority may sign for any name, and a tester trusts it
 - **453.** Xmip conformant as a product: the Cyber Resilience Act's duties;
   first the owner's answer, a manufacturer's or a steward's
+- **454.** No install in one step: the first node takes a build and three
+  commands
+- **455.** The cluster's authority is kept in three places
+- **456.** No node is added to a machine that exists, or from the extension
+- **457.** No node is removed: out of the cluster's file, uninstalled and
+  archived
 - **458.** A Receive Location cannot name the Party it takes without
   narrowing its authentication; decided, a word that names without
   narrowing, built in the round after the demo blockers
@@ -347,7 +360,7 @@ Receive Location of its node lists; 294, an SFTP or FTP Send Location cannot
 write in a folder of its own. Recorded 2026-12-06 from decisions no
 problem held: 435, a channel binding checked only as
 `tls-server-end-point`; 436, the MCP server says what Xmip holds, never how
-to talk to it; 437, nothing spawns an Xmip Host Subprocess; 438, a Send
+to talk to it; 437, nothing spawns a Xmip Host Subprocess; 438, a Send
 Port configures retry alone; 439, the web host runs on the operator's
 computer, never on the monitoring node; 440, a node serves no alive
 listener.
@@ -562,7 +575,7 @@ changed and future nodes, in any tool they choose; operators operate on its
 past and current situation, on the Operation surfaces. A role is the
 person's (ADR-0009): one person may hold the Developer role, another the
 Observer role, and one person both (the owner, the same day: *Monitor,
-Observer, lets just call it Observer*), each role granted for Xmip, an Xmip
+Observer, lets just call it Observer*), each role granted for Xmip, a Xmip
 domain or one cluster (ADR-0009, amendment 2026-12-05, being designed). The
 cluster is drawn and checked in one view:
 

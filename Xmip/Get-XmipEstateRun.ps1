@@ -64,7 +64,7 @@ function Get-XmipEstateRun {
 function ConvertTo-XmipEstateRun {
     <#
         .SYNOPSIS
-            One estate run record as an Xmip.TestStatus.
+            One estate run record as a Xmip.TestStatus.
 
         .PARAMETER Record
             The record, as Read-XmipToml read it.
@@ -339,7 +339,7 @@ function Get-XmipEstateResult {
 function New-XmipEstateResult {
     <#
         .SYNOPSIS
-            One failure of an estate run as an Xmip.TestResult.
+            One failure of an estate run as a Xmip.TestResult.
 
         .PARAMETER Run
             The run, from Get-XmipEstateRun.

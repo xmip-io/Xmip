@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Default table views for every object an Xmip cmdlet hands an operator, so
+  Default table views for every object a Xmip cmdlet hands an operator, so
   the console reads at a glance and Format-List still shows everything.
 
   An object with more than four properties and no view is rendered by

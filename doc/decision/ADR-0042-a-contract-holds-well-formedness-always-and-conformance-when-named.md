@@ -5,7 +5,7 @@
 - Related: ADR-0010 (contract and transport repository boundaries), ADR-0016
   (submodule composition, amended 2026-09-07), ADR-0011 (naming), ADR-0028 (the
   System Tests), doc/development/creating-transports-contracts-and-processes.md,
-  ADR-0018 (amendment 2026-10-05: no other runtime in an Xmip process unless
+  ADR-0018 (amendment 2026-10-05: no other runtime in a Xmip process unless
   invited)
 
 ## In brief
@@ -25,7 +25,7 @@ pattern, layout, rules or message type bound has every Stream validated against
 it, and each departure is reported with where it happened and what refused it.
 Versions of a contract language live together in that technology's repository.
 A contract of one's own is an external module behind the C ABI, compiled by its
-author; no other runtime is hosted in an Xmip process unless configuration
+author; no other runtime is hosted in a Xmip process unless configuration
 invites it (amendments 2026-10-05 and 2026-11-05).**
 
 ## Context
@@ -168,7 +168,7 @@ Xmip.*
 - `xmip-core-contract-rust` was an external module the runtime's loader is
   tested against (ADR-0057), not a slot for a language: it is
   `xmip-core-test-module` at `test/core/module`, beside the System Tests.
-- Which runtimes may enter an Xmip process stays as the amendment of
+- Which runtimes may enter a Xmip process stays as the amendment of
   2026-10-05 and ADR-0018 say.
 
 ## Amendment, 2026-11-19: a JSON Schema that never ends is refused at bind, and a check is bounded

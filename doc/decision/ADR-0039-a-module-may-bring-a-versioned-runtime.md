@@ -20,7 +20,7 @@ or Python (module-model.md). A Module written in a managed language needs its
 language runtime present to run. Xmip accepts loading that runtime, and the
 runtime is versioned: the Module declares which runtime and which version it
 needs, and the node provides it. A native Module brings no runtime; a managed one
-brings the runtime as a dependency. In an Xmip process, .NET is invited unless
+brings the runtime as a dependency. In a Xmip process, .NET is invited unless
 excluded and any other runtime only when configuration invites it (amendment
 2026-10-05).**
 

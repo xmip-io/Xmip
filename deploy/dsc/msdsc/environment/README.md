@@ -1,7 +1,7 @@
-# An Xmip environment's machines, with Microsoft DSC v3
+# A Xmip environment's machines, with Microsoft DSC v3
 
 A template, in Microsoft Desired State Configuration (DSC) v3, for what runs
-inside an Xmip environment's machines once they are installed: the names of
+inside a Xmip environment's machines once they are installed: the names of
 the cluster and its nodes on the Domain Name System (DNS) server, and on
 each node machine — Windows and AlmaLinux alike — its node. It is the part
 the hypervisors' templates (`deploy/dsc/msdsc/hyperv` and
@@ -168,7 +168,7 @@ DSC v3 is a standalone command, and its resources are executables that
 speak JavaScript Object Notation (JSON); the release Xmip takes, a preview
 as Xmip adopts previews, is `prerequisite.toml`'s `[prerequisite.dsc]`. The
 documents use a built-in
-resource wherever one fits and an Xmip resource of this folder for the rest:
+resource wherever one fits and a Xmip resource of this folder for the rest:
 PowerShell 7 scripts behind resource manifests, on Windows and AlmaLinux
 alike. The Windows PowerShell adapter is used nowhere here.
 
@@ -188,7 +188,7 @@ alike. The Windows PowerShell adapter is used nowhere here.
 | a document applied on another machine | `Xmip.Environment/Machine` |
 | every node started together | `Xmip.Environment/Started` |
 
-The firewall is an Xmip resource rather than the built-in
+The firewall is a Xmip resource rather than the built-in
 `Microsoft.Windows/FirewallRuleList` because its ports are what the node's
 configuration listens on, which the built-in would take typed. DSC applies
 a document on the machine it runs on, so `Xmip.Environment/Machine` copies
@@ -296,7 +296,7 @@ upgrade.
 template (`deploy/dsc/README.md`). A machine needs nothing more, Windows and
 AlmaLinux alike: DSC is brought to it, as above.
 
-Then, not elevated, in an Xmip PowerShell Console at the root of the clone,
+Then, not elevated, in a Xmip PowerShell Console at the root of the clone,
 the build the command takes the packages, the module libraries, the far
 ends' program and the slicer from (`deploy/package/README.md`: the portable
 archive on Windows, the `.rpm` on a Linux machine), and the images and the

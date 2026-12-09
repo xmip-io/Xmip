@@ -50,7 +50,7 @@ function Get-XmipSystemTestBuild {
 function ConvertTo-XmipSystemTestBuild {
     <#
         .SYNOPSIS
-            One build record as an Xmip.TestStatus of kind build.
+            One build record as a Xmip.TestStatus of kind build.
 
         .PARAMETER Record
             The record, as Read-XmipToml read it.

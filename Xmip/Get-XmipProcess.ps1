@@ -38,7 +38,7 @@ function Get-XmipProcess {
             so there the declaration is the only one.
 
             A process that publishes a snapshot says where, and Snapshot is
-            it: an xmip-service node publishes to snapshot.xmip in its data
+            it: a xmip-service node publishes to snapshot.xmip in its data
             directory (ADR-0018, amendment 2026-09-30), so the listing pipes
             into Start-XmipOperationWeb, which binds Snapshot by name.
 

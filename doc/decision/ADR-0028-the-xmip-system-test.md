@@ -103,7 +103,7 @@ transport protocols and content contracts.*
 
 Two facts make it cheap. `xmip-core-transport` already carries http, smtp, tcp,
 udp and file as both server and client, so Xmip's own transports are the far
-end of every exchange — a Receive Location is fed by an Xmip Send Location and
+end of every exchange — a Receive Location is fed by a Xmip Send Location and
 nothing external is stood up. And `registration.rs` already generates what a
 System Process needs, so spawning a node is what the runtime does anyway.
 
@@ -2345,7 +2345,7 @@ worker's drafting, for the owner to strike.
   -Desktop` builds the Desktop operations app, writes the `gui.toml`
   deployed beside its executable from the source the build deploys it
   from, starts it in its own folder, audited with its pid (ADR-0062), and
-  with `-PassThru` returns an `Xmip.Desktop`. The deployed copy keeps every
+  with `-PassThru` returns a `Xmip.Desktop`. The deployed copy keeps every
   key of the source's and names in its `[Xmip]` table the clusters the call
   or the pipeline names, one surface each, as the web host is told them
   (`Get-XmipOperationCluster`, the one list both are told); over nothing it

@@ -42,7 +42,7 @@ function Invoke-XmipLandingPart {
             Argument (its parameters) and Environment (variables the part
             sees in place of this session's). A command passes when it
             returns nothing or $true; $false, a string naming what failed or
-            an Xmip.PartFailure (New-XmipPartFailure) fails it.
+            a Xmip.PartFailure (New-XmipPartFailure) fails it.
 
         .PARAMETER Whole
             Every part runs to its end, one's failure stopping no other, for

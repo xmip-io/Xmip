@@ -81,7 +81,7 @@ certificates.
 
 ### 2. Provisioning is by ACME, Let's Encrypt one option
 
-The Receive side needs server certificates. An Xmip node obtains and renews its
+The Receive side needs server certificates. A Xmip node obtains and renews its
 own by **ACME (RFC 8555)** rather than an operator installing one by hand, from
 the directory its configuration names: Let's Encrypt is one option a node
 chooses, never required and never a default (the amendment of 2026-10-13).

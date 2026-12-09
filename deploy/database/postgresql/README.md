@@ -68,7 +68,7 @@ psql --host=db-1.example --port=5432 --username=postgres --dbname=xmip_audit --s
 
 | Script | Run on | Makes |
 | --- | --- | --- |
-| `01-roles.sql` | every server holding an Xmip database | `xmip_owner`, which owns the schema and which no one logs in as, and `xmip_storage`, the login the Storage nodes connect as |
+| `01-roles.sql` | every server holding a Xmip database | `xmip_owner`, which owns the schema and which no one logs in as, and `xmip_storage`, the login the Storage nodes connect as |
 | `02-runtime-database.sql` | the server holding the runtime database | `xmip_runtime`, owned by `xmip_owner`, connectable by `xmip_storage` and nobody else |
 | `02-administration-database.sql` | the server holding the administration database | `xmip_administration`, likewise |
 | `02-audit-database.sql` | the server holding the audit database | `xmip_audit`, likewise |

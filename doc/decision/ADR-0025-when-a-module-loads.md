@@ -212,7 +212,7 @@ runs on one computer and on machines of their own), and a `[[modules]]`
 entry named its library by one system's file.
 
 `xmip_module.h` section 1 has said since the header was written: *Naming is
-a platform convention, not an Xmip decision, and the host applies it
+a platform convention, not a Xmip decision, and the host applies it
 rather than the module author* — `libxmip_core_transport_http.so` on Linux,
 `.dylib` on macOS, `xmip_core_transport_http.dll` on Windows. The loader
 did not apply it: `runtime::library::located` read `library_path` as
