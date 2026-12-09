@@ -19,9 +19,10 @@ function Get-XmipTestResult {
             what an operator filters on.
             A record under `node/<name>` is that node's, and `node` alone
             is the cluster's rollup of its nodes. A role node publishes its
-            stage of RoundTrip under its name, as
-            node/<name>/<stage>/<transport>/<contract> — R receives, P
-            processes, S sends — and those are RoundTrip's. It reads a file
+            stage of RoundTrip under its name, at the kind its stage
+            configures, as node/<name>/ReceiveLocation/<transport>/<contract>
+            — R receives, P processes at a Subscription, S sends at a Send
+            Port — and those are RoundTrip's. It reads a file
             and computes nothing but the split — the judgment is the roll's
             (ADR-0027 clause 6).
 
@@ -229,10 +230,23 @@ function Get-XmipTestResult {
     $run = $surface.Run()
     [string[]] $real = @($run.RealNodes)
     [string[]] $tests = @($run.Tests)
+    # Every Receive Location the snapshot holds, by its scope, read as it is
+    # configured: a read node's verdict stands beneath one (ADR-0027,
+    # amendment 2026-12-09), wherever its Receive Port puts it.
+    $index = $surface.Index()
+    $located = [System.Collections.Generic.Dictionary[string, string]]::new(
+        [StringComparer]::Ordinal)
+
+    foreach ($at in @($index.Configured([Xmip.Surface.ScopeTree]::Stages[0]))) {
+        $located[$at] = $index.Label($at)
+    }
 
     [object[]] $kept = @(
         foreach ($record in @($surface.Health([Xmip.Surface.ScopeTree]::Root))) {
-            $result = ConvertTo-XmipTestResult -Record $record -Root $root -Real $real -Tests $tests
+            [hashtable] $read = @{
+                Record = $record; Root = $root; Real = $real; Tests = $tests; Located = $located
+            }
+            $result = ConvertTo-XmipTestResult @read
 
             # A record a read node published of itself is no test's result.
             if ($null -eq $result) {
@@ -308,6 +322,11 @@ function ConvertTo-XmipTestResult {
         .PARAMETER Tests
             The tests the run runs, `[run] tests`: a run that reads its nodes
             runs one, Carried, whose name its verdicts are given.
+
+        .PARAMETER Located
+            Every Receive Location's scope the snapshot holds, with its name as
+            configured (ScopeIndex.Configured and Label): a read node's verdict
+            is the leaf directly beneath one.
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestResult')]
@@ -324,7 +343,11 @@ function ConvertTo-XmipTestResult {
 
         [Parameter()]
         [AllowEmptyCollection()]
-        [string[]] $Tests = @()
+        [string[]] $Tests = @(),
+
+        [Parameter()]
+        [AllowNull()]
+        [System.Collections.Generic.IDictionary[string, string]] $Located = $null
     )
 
     [string[]] $segments = @([Xmip.Surface.ScopeTree]::Parts($Record.Scope))
@@ -341,10 +364,17 @@ function ConvertTo-XmipTestResult {
         $segments = @($segments | Select-Object -Skip 2)
     }
 
-    [bool] $staged = $node -ne '' -and $segments.Count -ge 1 -and
-        [Xmip.Surface.ScopeTree]::Stages.Contains($segments[0])
-    [string] $stage = if ($staged) { $segments[0] } else { '' }
-    [string] $location = if ($staged -and $segments.Count -ge 2) { $segments[1] } else { '' }
+    # The stage is its first kind's, by the node crate's own rule
+    # (node::Scope::stage; ADR-0027, amendment 2026-12-09), never a word read
+    # here.
+    [string] $stage = ''
+
+    if ($node -ne '') {
+        $stage = [Xmip.Surface.ScopeTree]::Stage($Record.Scope)
+    }
+
+    [bool] $staged = $stage -ne ''
+    [string] $location = ''
     [string] $test = ''
 
     if ($node -ne '' -and $Real -contains $node) {
@@ -352,26 +382,36 @@ function ConvertTo-XmipTestResult {
         # test's, and is no result: only a verdict the run's one test, as
         # its [run] tests says it, published beneath one of the node's
         # Receive Locations is, named by the leaf the record carries
-        # (ADR-0028, amendment 2026-11-11). Neither the test's name nor its
-        # leaf is written here, so a rename on either side moves nothing.
-        [bool] $verdict = $staged -and $segments.Count -ge 3 -and $Tests.Count -eq 1 -and
-            $stage -eq [Xmip.Surface.ScopeTree]::Stages[0]
+        # (ADR-0028, amendment 2026-11-11), the Location by its name as
+        # configured, beneath its Receive Port or alone. Neither the test's
+        # name nor its leaf is written here, so a rename on either side
+        # moves nothing.
+        [string] $at = [Xmip.Surface.ScopeTree]::Parent($Record.Scope)
 
-        if (-not $verdict) {
+        if ($Tests.Count -ne 1 -or $null -eq $Located -or -not $Located.ContainsKey($at)) {
             return
         }
 
         $test = $Tests[0]
-        $segments = @($segments | Select-Object -Skip 2)
+        $location = $Located[$at]
+        $segments = @($segments | Select-Object -Last 1)
     }
     elseif ($staged) {
         # A simulated node that declared a stage publishes it straight under
-        # its own name, whatever that name is: node/<node>/receive/tcp/json
-        # is RoundTrip's, as round-trip/receive/tcp/json is when the roll
-        # runs the test whole. The stage is read from the path, by the node
-        # crate's own words, never from the node's name.
+        # its own name, whatever that name is, at the kind the stage
+        # configures: node/<node>/ReceiveLocation/tcp/json is RoundTrip's, as
+        # round-trip/ReceiveLocation/tcp/json is when the roll runs the test
+        # whole. The stage is read from the path, never from the node's name.
         $segments = @('round-trip') + $segments
-        $location = ''
+    }
+
+    # The kind a verdict stands at is no transport: round-trip/ReceiveLocation/
+    # tcp/json reads tcp over json, the kind read by the node crate's rule
+    # (node::Scope::stage; ADR-0027, amendment 2026-12-09).
+    [bool] $kinded = [Xmip.Surface.ScopeTree]::Stage($Record.Scope) -ne ''
+
+    if ($test -eq '' -and $kinded -and $segments.Count -ge 2) {
+        $segments = @($segments[0]) + @($segments | Select-Object -Skip 2)
     }
 
     [string] $scenario = if ($segments.Count -ge 1) { $segments[0] } else { '' }

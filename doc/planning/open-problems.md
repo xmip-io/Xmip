@@ -8850,18 +8850,6 @@ a contract at arrival (the runtime's `src/startup.rs`), and `validate` is
 no key. Open, the owner's: whether `validate` stays a Location's key or the
 Validate unit of ADR-0066 replaced it. Problems 47 and 217 wait on it.
 
-## 432. A reading names its artifact by stage word, not by kind and name
-
-**At GA:** required. A BizTalk operator finds a failing Receive Location
-beneath its Receive Port, as the Administration Console shows it.
-
-Decided 2026-10-06 (ADR-0027, amendment 2026-10-06): a scope names an
-artifact by kind and name — `ReceivePort/<name>/ReceiveLocation/<name>`,
-`WorkProcess`, `SendPortGroup`, `SendPort/<name>/SendLocation/<name>` —
-the node's segment optional. Not built: `xmip-core-node`'s `stage.rs`
-still writes `receive`, `process` and `send`, as ADR-0027's amendment of
-2026-11-11 says.
-
 ## 433. An operator's role is granted by name alone, never by a directory group or a Kerberos ticket
 
 **At GA:** required. BizTalk grants operators by membership of its
@@ -11824,3 +11812,27 @@ each a link. In surface order:
 3. The command line (`cli`'s `instance.rs`), PowerShell
    (`InstanceCommands.cs`) and the GUI (`InstanceTable`, `InstanceDetail`).
 4. `runtime-model.md` section 22 and an ADR-0066 amendment.
+
+## 432. A reading names its artifact by stage word, not by kind and name — **Resolved**
+
+*Resolved 2026-12-09* (the owner: *Let the rules go. As long as Xmip works
+on 2026-12-16*; ADR-0027, amendment 2026-12-09): every scope names its
+artifact by kind and name, each name percent-encoded (`node::artifact`), a
+Location beneath its Port, a Subscription at `…/Subscription/<name>`
+beside the Work Processes; a scope's stage is its kind's (`Stage::kinds`),
+a stage begins at each kind beneath its node (`Stage::begins`) and counts
+what it configures (`XMIP_SCOPE_LIST_CONFIGURED`); the Topology draws each
+stage box where its stage begins first, every endpoint at its own scope;
+the System Tests take the kind configured at their stage. The stage words
+stay in an Event's type, a unit's declaration and a node role. Not taken
+on here, and said as not built in `estate-map.md`'s `artifact-scope`: a
+scope that leaves the node out, and a reading that shows the Party
+involved.
+
+Decided 2026-10-06 (ADR-0027, amendment 2026-10-06): a scope names an
+artifact by kind and name — `ReceivePort/<name>/ReceiveLocation/<name>`,
+`WorkProcess`, `SendPortGroup`, `SendPort/<name>/SendLocation/<name>` —
+the node's segment optional. Until 2026-12-09 `xmip-core-node`'s
+`stage.rs` wrote `receive`, `process` and `send`, as ADR-0027's amendment
+of 2026-11-11 said. A BizTalk operator finds a failing Receive Location
+beneath its Receive Port, as the Administration Console shows it.

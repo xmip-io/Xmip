@@ -1661,6 +1661,10 @@ Who decided what. The owner's: the kind and the name before the
 identifier. The assistant's, for the owner to change: the middle dot, the
 tooltip's words, and the identifier written whole.
 
+Superseded 2026-12-09: an Instance is named by its complete Xmip URI,
+every step drillable, and the heading is gone (amendment 2026-12-09, *an
+Instance is named by its complete Xmip URI*).
+
 ## Amendment, 2026-12-08: Instances open newest started first, and every column sorts them
 
 **Provenance.** The owner, 2026-12-08: *The instances, sorted by id does not
@@ -1755,3 +1759,66 @@ Location as kinds, each headed by its Location. The assistant's, for the
 owner to change: the Journey Hop table, a step taken again as one hop, the
 minute a stopped Instance's path is read again, the Send Port beside the
 Send Location on a sent hop, the separator `›` and the words of each hop.
+
+## Amendment, 2026-12-09: an Instance is named by its complete Xmip URI, every step drillable
+
+**Provenance.** The owner, 2026-12-09, of the Instances view: *A guid does
+not tell a person what it is. A complete Xmip Uri does, drillable.* The
+heading of 2026-12-08 said the kind, the Definition and the identifier as
+words, and no part of it led anywhere.
+
+- **The URI names the Instance.** Every surface names an Instance by its
+  complete Xmip URI in ADR-0027's layout of 2026-10-06: the cluster, the
+  node that runs its Definition, a Location's Port, the Definition by its
+  kind and name, then `Instance/<identifier>` —
+  `xmip:///<cluster>/node/<node>/WorkProcess/Order%20in%20parts/Instance/0198…`,
+  `…/ReceivePort/Orders/ReceiveLocation/OrdersIn/Instance/…`,
+  `…/SendPort/Billing/SendLocation/BillingHttps/Instance/…`. A name is a
+  segment percent-encoded with RFC 3986's unreserved set; a person reads
+  it as configured. The kind words and the segment rule are Foundation's,
+  `node::artifact` (`ArtifactKind`), and the URI is composed once,
+  `operate::surface::instance_uri` (`InstanceUri`, `UriStep`). It replaces
+  the heading of 2026-12-08, `instance_heading`, which is deleted; the
+  heading's words become the steps' tooltips.
+- **Every step drillable.** The URI comes with its steps, top first: the
+  cluster, the node, the Port, the Definition, the Instance, each with its
+  kind, the segments a person reads, its own URI and its tooltip — what it
+  is and what lies beneath it. A step's URI is a list's location: the one
+  query (`surface::instance_query`) chooses every Instance at or beneath
+  it, the URI without its node too, so a Port, a Definition or an Instance
+  is drilled to as a node is. A list of one Definition is named by the
+  Definition's URI, and each hop of a path by the URI of the Definition
+  that took it on its node.
+- **A received hop names its Receive Port.** A hop's `port` is a received
+  hop's Receive Port as well as a sent hop's Send Port, read from the
+  configuration (`ExecutionTree::received_at`, `ExecutionTree::port`), and
+  each list of a Location's Instances carries its Port, so the URI of a
+  Location stands beneath its Port.
+- **Across the ABI.** `xmip_operate.h` section 29 carries each list's
+  `port`, `uri` and `uri_steps`, each Instance's `uri` and `uri_steps`, and
+  each hop's `uri`; `heading` and `heading_title` are gone. Section 28's
+  location takes any step of a URI, and its list entries carry `port`.
+  .NET composes none: `WorkProcessInstances.Uri` and `UriSteps`,
+  `WorkProcessInstanceRecord.Uri` and `UriSteps` (`UriStepRecord`),
+  `InstanceHopRecord.Uri`.
+- **Each surface.** `xmip instances` begins each row with the URI, names
+  each list by its Definition's URI, opens one with a table of its steps —
+  each step's words, what it is and its URI — and says that any step's URI
+  is a `--location`; `--json` carries the members. `Get-XmipInstance`
+  writes `Uri` in its table and `Uri` and `UriSteps` in its opened list,
+  each step's `Uri` a `-Location`. The Instances view on the web, the
+  desktop and the phone writes the URI in each row, on each section and
+  over the Instance opened, every step a link with its tooltip
+  (`XmipUri`), the identifier opening the Instance; its crumbs are the
+  URI's steps; each hop of the path opened links to the Definition that
+  took it.
+- **The stage segments.** The Instance's URI was the first written in the
+  kind-and-name layout; the same day every reading followed it and the
+  stage segments, `…/receive/<Location>` and so on, went (open problem 432;
+  ADR-0027, amendment 2026-12-09).
+
+Who decided what. The owner's: the complete Xmip URI in place of the
+heading, every step drillable. The assistant's, for the owner to change:
+`Instance` as the segment word beneath a Definition, names percent-encoded
+in the URI and shown as configured, the steps' tooltips' words, the node
+column folded into the URI, and a step's URI as the drill's location.

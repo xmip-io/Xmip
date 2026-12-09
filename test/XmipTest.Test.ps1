@@ -1493,7 +1493,7 @@ source = "System Tests"
 node = "$scope"
 
 [[records]]
-scope = "$scope/round-trip/tcp/json"
+scope = "$scope/round-trip/ReceiveLocation/tcp/json"
 state = "fine"
 severity = 0
 evidence = "12 rounds, all whole"
@@ -1507,7 +1507,7 @@ evidence = "claimed twice"
 observed_unix_nanos = 1789208338038783900
 
 [[records]]
-scope = "$scope/node/$receiver/receive/tcp/json"
+scope = "$scope/node/$receiver/ReceiveLocation/tcp/json"
 state = "fine"
 severity = 0
 evidence = "12/12 rounds passed"
@@ -1538,11 +1538,13 @@ observed_unix_nanos = 1789208338038783900
         $claim.Transport | Should -Be 'file'
         $claim.Contract | Should -Be 'parallel'
 
-        # A role node's stage is RoundTrip's, published under the node.
+        # A role node's stage is RoundTrip's, published under the node at the
+        # kind its stage configures, the stage read from that kind.
         $received = $results | Where-Object Node -eq $script:Stage.receive
         $received.Test | Should -Be 'RoundTrip'
-        $received.Transport | Should -Be 'receive'
-        $received.Contract | Should -Be 'tcp/json'
+        $received.Stage | Should -Be 'receive'
+        $received.Transport | Should -Be 'tcp'
+        $received.Contract | Should -Be 'json'
 
         # The cluster's rollup of its nodes is no node's record.
         $rollup = $results | Where-Object Scenario -eq 'node'
@@ -1553,7 +1555,9 @@ observed_unix_nanos = 1789208338038783900
     It 'reads a served run: one row, the verdict of the run''s test, never a node''s own' {
         # ADR-0028, amendment 2026-11-11: a run that reads every node carries
         # the configured flows, and Carried's verdict sits beneath the Receive
-        # Location on the node it is placed on.
+        # Location on the node it is placed on, itself beneath its Receive
+        # Port, each by kind and its name percent-encoded (ADR-0027, amendment
+        # 2026-12-09).
         [string] $scope = $script:Cluster.Scope
         [string] $node = $script:Stage.receive
         [string] $area = Join-Path $TestDrive 'served'
@@ -1569,14 +1573,14 @@ tests = ["Carried"]
 real = ["$node"]
 
 [[records]]
-scope = "$scope/node/$node/receive/Sales orders from Party-A/delivery"
+scope = "$scope/node/$node/ReceivePort/Sales%20orders/ReceiveLocation/Sales%20orders%20from%20Party-A/delivery"
 state = "stressed"
 severity = 60
 evidence = "a document no Subscription takes was dropped this turn"
 observed_unix_nanos = 1789208338038783900
 
 [[records]]
-scope = "$scope/node/$node/receive/Sales orders from Party-A"
+scope = "$scope/node/$node/ReceivePort/Sales%20orders/ReceiveLocation/Sales%20orders%20from%20Party-A"
 state = "fine"
 severity = 0
 evidence = "started at C:/drop"
@@ -1818,7 +1822,7 @@ tests = ["Carried"]
 real = ["$Node"]
 
 [[records]]
-scope = "$Scope/node/$Node/receive/Sales orders from Party-A/delivery"
+scope = "$Scope/node/$Node/ReceiveLocation/Sales%20orders%20from%20Party-A/delivery"
 state = "stressed"
 severity = 60
 evidence = "a document no Subscription takes was dropped this turn"

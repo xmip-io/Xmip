@@ -23,10 +23,10 @@ of December. So let's say the 10th of December. So hold me back.*
   Location of it exercised; the web operations tool; the Desktop operations
   app over the same snapshot; and the VS Code extension with its language
   server. It gates every landing from 2026-12-04.
-- **Minor changes land now** (the owner, 2026-12-07: *The demo is on
-  2026-12-18, not 2026-12-10. We can do minor changes for now.*); a new
-  feature or a wide change gets a round after the demo, and is told so in
-  one line.
+- **Any change lands, as long as main works on 2026-12-16** (the owner,
+  2026-12-09: *Let the rules go. As long as Xmip works on 2026-12-16.*).
+  It replaces the rule of 2026-12-07 that only minor changes land before
+  the demo.
 - **The landing of 2026-12-10** brings what is built in work clones: the
   Monitor's Topology laid out as the Reference Environment map; both
   presentations at the estate's state; the speed round (328, 329 and 331,
@@ -58,7 +58,9 @@ of December. So let's say the 10th of December. So hold me back.*
 - **An Instance's path** (445; the owner, 2026-12-08). Every surface shows
   the hops an Instance's Messages took, node to node, in place of its count
   of turns, and a Receive Location's and a Send Location's Instances; built
-  2026-12-09 (ADR-0066, amendment 2026-12-09).
+  2026-12-09 (ADR-0066, amendment 2026-12-09), each Instance named by its
+  complete Xmip URI, every step drillable (the owner, 2026-12-09; ADR-0066,
+  amendment of the same day).
 - **Whom to ask** (446; the owner, 2026-12-08). Every Receive Location,
   Send Port and Party may name a Contact, a person or a group, from the
   directory or by name and address; about a day.
@@ -236,7 +238,6 @@ from BizTalk.
 - **417.** A person's name in tracked files
 - **430.** A node refuses every Port and Location that attaches a
   Preparation Step, Promotion, Demotion or Transformation
-- **432.** A reading names its artifact by stage word, not by kind and name
 - **433.** An operator's role is granted by name alone, never by a directory
   group
 - **444.** Where no directory is present, no TOML directory file signs the

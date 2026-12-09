@@ -220,7 +220,7 @@ CREATE TABLE `instance_key` (
     CONSTRAINT instance_key_key PRIMARY KEY (`instance_key`)
 ) ENGINE=InnoDB;
 
--- each step a Message took, by an identifier named from the Message or the Journey and the step: received at a Receive Location, work-processed by a Work Process or sent through a Send Location, the one that sent it after any failover, with its Send Port; the node that took it, written in the step's own write, a step taken again over the one before.
+-- each step a Message took, by an identifier named from the Message or the Journey and the step: received at a Receive Location, with its Receive Port, work-processed by a Work Process or sent through a Send Location, the one that sent it after any failover, with its Send Port; the node that took it, written in the step's own write, a step taken again over the one before.
 CREATE TABLE `journey_hop` (
     `hop` binary(16) NOT NULL,
     `message` binary(16) NOT NULL,

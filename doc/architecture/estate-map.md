@@ -97,6 +97,19 @@ Records: ADR-0019 (amendments 2026-10-19 and 2026-10-20), ADR-0024 (amendment
 2026-10-20), ADR-0033 (amendments 2026-10-19 and 2026-10-20), ADR-0050
 (amendment 2026-10-20), runtime-model.md section 5.
 
+#### `artifact-scope`
+
+**A reading names its artifact by kind and name.** Every scope a node
+publishes names its artifact by kind and name beneath its node, each name
+percent-encoded (`node::artifact`): a Receive Location beneath its Receive
+Port, `…/ReceivePort/<name>/ReceiveLocation/<name>`, a Send Location beneath
+the Send Port it leaves by, `…/Subscription/<name>`, `…/WorkProcess/<name>`,
+an Instance beneath its Definition; a scope's stage is its kind's
+(`Stage::kinds`), every surface reads a kind by its title and a name decoded,
+and the Topology draws each stage where it begins. Not built: a scope that
+leaves the node out, and a reading showing the Party involved. Records:
+ADR-0027 (amendments 2026-10-06, 2026-12-09).
+
 #### `certificate-usage`
 
 **Presenting and verifying certificates an operator supplies.**
@@ -442,16 +455,6 @@ and the System Tests hold their generated content to them in their own
 harness, not at a node's Location. Records: ADR-0042, ADR-0031 (amendment
 2026-10-05).
 
-#### `artifact-scope`
-
-**A reading names its artifact by kind and name.** Every scope a node
-publishes still writes a stage and a Location or Work Process beneath its
-node, `…/receive/<Location>`, `…/process/<name>` and `…/send/<Location>`; none
-writes `ReceivePort`, `ReceiveLocation`, `WorkProcess`, `SendPortGroup`,
-`SendPort` or `SendLocation`, no Port is a level, no scope leaves the node
-out, and no reading shows the Party involved. Records: ADR-0027 (amendment
-2026-10-06).
-
 #### `artifact-steps`
 
 **Prepare, Contract, Promote, Transform, Demote and Assignment on Ports,
@@ -565,7 +568,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 461899 lines of production
+Where each repository mounts and what it holds: 463129 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -843,14 +846,14 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54486  C# 33741 · Rust 20745
-│   │       ├── cli                            12979
-│   │       ├── gui                            10086
+│   │       ├── operate                        54887  C# 33894 · Rust 20993
+│   │       ├── cli                            13121
+│   │       ├── gui                            10227
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9477
+│   │       ├── observe                         9577
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      4031  C# 4031 · PowerShell 0
+│   │       ├── powershell                      4037  C# 4037 · PowerShell 0
 │   │       ├── report                          3659
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
@@ -875,7 +878,7 @@ hold no source to count.
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                 8523  C# 4732 · Rust 3411 · PowerShell 380
+│   │   ├── abi                                 8529  C# 4735 · Rust 3414 · PowerShell 380
 │   │   ├── core                                4741
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
@@ -893,24 +896,24 @@ hold no source to count.
 │   │   │   ├── text                              59
 │   │   │   ├── edi-tradacoms                     56
 │   │   │   └── binary                            38
-│   │   ├── node                                1689
+│   │   ├── node                                1955
 │   │   ├── event                               1392
 │   │   ├── context                             1149
 │   │   ├── journey                              751
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            58400
-│       ├── persist                            27188
+│       ├── runtime                            58490
+│       ├── persist                            27201
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6556
-│       └── cluster                             5218
+│       ├── configure                           6562
+│       └── cluster                             5232
 └── test/
     └── core/
-        ├── system-test                        19760
+        ├── system-test                        19805
         └── module                                83
 ```
 
