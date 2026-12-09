@@ -126,7 +126,7 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
             { Start-XmipTest -Suite Xmip.Core -Tester someone -ErrorAction Stop } |
                 Should -Throw -ExpectedMessage (
                     '*REFUSED. -Tester belong to Xmip.ReferenceEnvironment, not Xmip.Core.*')
-            { Start-XmipTest -Suite $suite -ComputerName pluto -ErrorAction Stop } |
+            { Start-XmipTest -Suite $suite -ComputerName test-computer -ErrorAction Stop } |
                 Should -Throw -ExpectedMessage ('*-ComputerName belong to Xmip.Core and ' +
                     'Xmip.Internal, not Xmip.ReferenceEnvironment.*')
 

@@ -642,7 +642,7 @@ fails a TLS 1.2 write past its key's limit; its source changes no draw of
 a random and no resumption. The reason for an exact pin still holds; the
 version it names moves to 0.23.47, the library's README and source with it.
 
-Verified on pluto, Linux, on 2026-12-03 (`Start-XmipTest -Suite
+Verified on a Linux test computer on 2026-12-03 (`Start-XmipTest -Suite
 Xmip.Internal` over the nineteen modules and the root): the workspace
 linted with every feature, warnings denied, clean but for a crate name
 without backticks in a comment of mysql's, fixed and that module run again
@@ -652,7 +652,7 @@ rustls 0.23.47; every crate built alone. On Windows, the runtime library
 built on the owner's computer with windows-sys 0.101 compiled in xmip-core,
 net, the runtime, secret and the Windows Event Log, and xmip-core, net,
 transform, the Windows Event Log, serial and ssh were checked and linted
-for `x86_64-pc-windows-msvc`, every feature and target, on pluto.
+for `x86_64-pc-windows-msvc`, every feature and target, on the Linux test computer.
 secret-dpapi and the command line were not compiled for Windows: their
 builds compile aws-lc's C for the target, which only MSVC's tools do.
 

@@ -797,7 +797,8 @@ Describe 'Every cargo and dotnet the module runs takes twelve of the machine, se
 
     It 'is how every Pester file, the estate''s and each module''s, runs dotnet' {
         # The PowerShell module's own file ran dotnet itself and left MSBuild's
-        # server and VBCSCompiler running on pluto after its build (2026-12-06;
+        # server and VBCSCompiler running on a Linux test computer after its
+        # build (2026-12-06;
         # ADR-0053, amendment 2026-12-06, clause 13).
         [string] $root = $script:Root
         [string[]] $folder = @(Join-Path $root 'test') + @(

@@ -145,7 +145,7 @@ function Invoke-XmipTool {
     finally {
         # One that was absent is removed: PowerShell hands a .NET method an
         # empty string for $null, which Linux keeps as a variable set empty
-        # (pluto, 2026-12-06).
+        # (a Linux test computer, 2026-12-06).
         foreach ($name in $before.Keys) {
             if ($null -eq $before[$name]) {
                 Remove-Item -LiteralPath "Env:$name" -ErrorAction Ignore

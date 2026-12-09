@@ -1526,7 +1526,7 @@ the Message (`departure.rs` reads `sending` for the charge, unchanged):
 Proved in each technology's `tests/bounded.rs`, a program of one test, what
 the process allocated counted (`xcore::held`), its Message made as it is
 read (`transport::made`) and its far end in the process digesting what
-arrives as it comes (`http::fixture::drained`): on pluto a 16 MiB Message
+arrives as it comes (`http::fixture::drained`): on a Linux test computer a 16 MiB Message
 held 25.8 KB to 32.9 KB at most through http, WebDAV, Azure Blob, Google
 Cloud Storage, S3 and SMTP, and 0.9 KB through Bluetooth, MSMQ's four
 mebibytes 28.5 KB (ADR-0018, amendment 2026-12-02). Still gathering, each saying why
@@ -4456,7 +4456,7 @@ later frame arrives at least `SYNC`, 10 ms, after its last sync
 once and then fell quiet leaves its standby *catching up, 0 writes to go*
 until its next beat, ten seconds where `costs.rs` sets the beat so, and
 `costs::a_standby_following_an_idle_primary_on_is_handed_a_frame_at_once`
-failed once under load on pluto for it. Needed: what a standby took synced
+failed once under load on a Linux test computer for it. Needed: what a standby took synced
 once no frame has come for `SYNC`, not on the next frame's arrival.
 
 ## 258. An SMB Send Location refuses Windows' forbidden characters only at the server
@@ -4498,11 +4498,11 @@ bytes.
 **At GA:** after GA. Where a run on another computer builds is the estate's
 test tooling, which no user meets.
 
-Found 2026-12-02 verifying 172 on pluto: `Start-XmipTest -Suite
-Xmip.Internal -ComputerName pluto`, from a clone that had built nothing,
+Found 2026-12-02 verifying 172 on a Linux test computer: `Start-XmipTest -Suite
+Xmip.Internal -ComputerName <name>`, from a clone that had built nothing,
 ran `cargo build --lib` of `xmip-core-operate` here, the library the
 PowerShell module loads (open problem 253), for 5 min 39 s at normal
-priority, before it sent the difference to pluto, which builds everything
+priority, before it sent the difference to the test computer, which builds everything
 again. A run on another computer should build nothing on this one: the
 owner works on it meanwhile. Needed: a remote run that builds nothing
 here — what it needs of the operator library taken without a build on
@@ -4514,8 +4514,8 @@ run starts no cargo here.
 **At GA:** after GA. Two clones sending to one test computer's folder is the
 estate's rig's hazard, touching no user's cluster.
 
-Found 2026-12-02 verifying 172 on pluto: two clones whose test-computer
-files (`.local-work/test-computer/pluto.toml`) name one `folder` share the
+Found 2026-12-02 verifying 172 on a Linux test computer: two clones whose test-computer
+files (`.local-work/test-computer/<name>.toml`) name one `folder` share the
 copy there. Each keeps its own list of what it last sent (`sent.tsv`) and
 sends the difference against it (`Send-XmipTestComputerEstate`), so the
 second clone's send overwrites the first's copy, and the first clone's
@@ -4552,7 +4552,7 @@ estate's rig's chore, never met by a user running Xmip.
 Found 2026-12-02 landing the committed workspace lock (problem 246): the
 send to a test computer carries `Cargo.lock`, and a build there fetches
 only what its own platform builds, so `test/Offline.Test.ps1`'s `cargo
-metadata --offline` failed on pluto until `cargo fetch` was run there by
+metadata --offline` failed on the Linux test computer until `cargo fetch` was run there by
 hand, every platform's crates of the new versions missing. Each landing's
 `cargo update` changes the lock again. Needed: a send whose lock changed
 fetching on the test computer before the suite starts, as it builds the
@@ -4669,12 +4669,12 @@ manual; until then each term an operator meets is added to the list above.
 the estate's landing check, unseen by a user installing the built extension.
 
 Found 2026-12-03 verifying problem 256's surfaces: Xmip.Internal of
-`module/core/operation/gui/vscode` on pluto said *SKIPPED: extension not
+`module/core/operation/gui/vscode` on a Linux test computer said *SKIPPED: extension not
 compiled: TypeScript's native compiler is absent* and passed the module, so
 no run there had ever compiled the extension's shell or webview; a change to
 either reached a landing checked by nothing. The compiler is an optional
 developer tool (`prerequisite.toml`, `[archive.typescript]`), kept per
-folder under `.local-work/tool`, and was fetched into pluto's `w/st` and
+folder under `.local-work/tool`, and was fetched into the test computer's `w/st` and
 `w/xmiptest` by hand that day. Needed: a run on a test computer fetching the
 archive as it fetches the RocksDB library, and a module whose part cannot be
 checked failing its run rather than passing it.
@@ -4703,7 +4703,7 @@ Discussed 2026-12-03, nothing agreed. The owner: *When Xmip goes GA,
 Released, where should it be? Issues should be handled as Issues, PR as
 PR's*; and *We do not have any Issues or PR's yet*. Recommended: GitHub,
 under an organization of Xmip's own rather than a person's account, a pull
-request landing only when the test computers (pluto, the Mac, a Windows
+request landing only when the test computers (a Linux one, the Mac, a Windows
 computer) pass it as self-hosted runners, private vulnerability reporting
 and security advisories for the reporting the Cyber Resilience Act asks
 (problem 453). Weighed: Codeberg (EU, its hosted CI limited),
@@ -5260,9 +5260,9 @@ meets; it cost a run's result on 2026-12-03 and will again.
 
 Found 2026-12-03: a worker imported the PowerShell module from its clone
 (`Import-Module <clone>\Xmip\Xmip.psd1`) and started `Start-XmipTest -Suite
-Xmip.Internal -ComputerName pluto` from another folder. The estate it sent
+Xmip.Internal -ComputerName <name>` from another folder. The estate it sent
 and tested was the one the current folder lay in, the owner's tree, not the
-clone the module came from; the run took over that tree's copy on pluto,
+clone the module came from; the run took over that tree's copy on the test computer,
 and the log of the full `Xmip.Internal` run started there at 21:51 was gone
 afterwards, its result lost. Importing the module with
 `XMIP_AUDIT_DIRECTORY` set also builds `Xmip.PowerShell` with dotnet on the
@@ -10442,7 +10442,7 @@ Needed: the owner's choice of binding, then a veth pair as the far end.
 
 Found 2026-11-25 landing ADR-0015's isolation amendment: `Start-XmipTest
 -ComputerName` sends the estate's change but builds no runtime there, so
-pluto's Xmip.Core loaded the operate library its morning run had built,
+the Linux test computer's Xmip.Core loaded the operate library its morning run had built,
 without that day's `xmip_publication_instances_v1`, and 391 tests failed
 before testing anything; the operator module's key, counting a target that
 had not changed, kept the stale copy, and `Get-XmipTestStatus` and
@@ -10475,7 +10475,7 @@ endpoint.
 
 ## 195. Root Xmip.Internal fails its .NET part on the test computer — **Resolved**
 
-*Resolved 2026-11-27:* a module reads the runtime's remote builds of every module it holds as its own (`Get-XmipRemoteBuildRead`, `Test-XmipOwnFolder`), so the root of a test computer's copy has the Desktop and Android builds made before its parts, and where the Android NDK is absent Xmip.Operations' Android target is skipped in one line by the landing's own rule (`Get-XmipProjectFramework`, `Get-XmipLandingSkipReason`); the NDK r30, 30.0.16248370, is on pluto per user (prerequisite.toml, android-ndk.linux), where `Xmip.Internal -Test .` passed, its .NET part included, Xmip.Operate.Test 108 of 108; held by `RemoteRuntime.Test.ps1`.
+*Resolved 2026-11-27:* a module reads the runtime's remote builds of every module it holds as its own (`Get-XmipRemoteBuildRead`, `Test-XmipOwnFolder`), so the root of a test computer's copy has the Desktop and Android builds made before its parts, and where the Android NDK is absent Xmip.Operations' Android target is skipped in one line by the landing's own rule (`Get-XmipProjectFramework`, `Get-XmipLandingSkipReason`); the NDK r30, 30.0.16248370, is on the Linux test computer per user (prerequisite.toml, android-ndk.linux), where `Xmip.Internal -Test .` passed, its .NET part included, Xmip.Operate.Test 108 of 108; held by `RemoteRuntime.Test.ps1`.
 
 Found 2026-11-25: Xmip.Operations' build there stops NETSDK1147, the
 maui-android workload not installed. Needed: the workload installed there,
@@ -10484,7 +10484,7 @@ does without the NDK.
 
 Wider 2026-11-25: on a test computer, `Xmip.Internal -Test .` builds every module's .NET projects, because the copy holds no submodule `.git`; on the Linux test computer Xmip.Operations needs the same workload and Xmip.Operate.Test fails 8 of 106, which stops the root's Rust part.
 
-*Workload installed 2026-11-27 on pluto, per user and without sudo
+*Workload installed 2026-11-27 on the Linux test computer, per user and without sudo
 (prerequisite.toml, maui.linux, android-sdk.linux, android-jdk.linux), and
 the root's Rust part passes there.* What is left: the build now stops at
 Xmip.Operate.Native.props: the runtime's Android build, which
@@ -10494,7 +10494,7 @@ landing builds it only when the phone host's module lands
 Android NDK is absent; the root's .NET part on a test computer builds
 Xmip.Operations with neither. Needed: the root's .NET part builds the Android
 library first where the NDK is present and skips Xmip.Operations' Android
-target in one line where it is not, and the NDK on pluto.
+target in one line where it is not, and the NDK on the Linux test computer.
 
 ## 239. An example is AGPL-3.0-or-later, the boundary it shows Apache-2.0 — **Resolved**
 
@@ -11535,7 +11535,7 @@ Found 2026-11-27 running one node with all roles on XMIP-MAC01 by hand,
 recorded 2026-12-03: after one round every RoundTrip leaf was done with a
 contract fault there, where the same scenarios pass on Linux and Windows. Not
 investigated. The Mac has not run a check since that day: 1269b455,
-e03837fe and this round landed verified on pluto alone. Needed: the fault's
+e03837fe and this round landed verified on the Linux test computer alone. Needed: the fault's
 cause found, and a check on the Mac in a landing's round.
 
 Narrowed 2026-12-03: not every leaf faulted. The line read so was the
