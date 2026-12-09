@@ -1,6 +1,6 @@
 # The Xmip estate
 
-342 repositories are declared and 297 of them are
+342 repositories are declared and 298 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -33,17 +33,17 @@ the estate tree, and are counted nowhere below.
 | Foundation | 9 | 9 | 0 |
 | Library | 1 | 0 | 1 |
 | Capability | 25 | 25 | 0 |
-| Operation | 12 | 10 | 2 |
+| Operation | 12 | 11 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
 | Technology | 287 | 245 | 42 |
-| **Total** | 342 | 297 | 45 |
+| **Total** | 342 | 298 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 298 | 297 | 1 |
+| scaffolded | 298 | 298 | 0 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -582,7 +582,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 462884 lines of production
+Where each repository mounts and what it holds: 463958 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -599,7 +599,7 @@ is Rust and the exception is what a reader needs told. One total hid that the
 largest repository in the estate is almost all C# (the owner, 2026-09-21).
 
 A name under `declared, not built` is declared by the manifest and mounted
-nowhere — work not begun, not work unmounted. There are 45 of them and they
+nowhere — work not begun, not work unmounted. There are 44 of them and they
 hold no source to count.
 
 ```text
@@ -851,7 +851,7 @@ hold no source to count.
 │   │   │   ├── net                            10363
 │   │   │   ├── codec                           6948
 │   │   │   ├── tls                             4910
-│   │   │   ├── ssh                             2769
+│   │   │   ├── ssh                             2819
 │   │   │   ├── mariadb                         1939
 │   │   │   ├── sql                             1304
 │   │   │   ├── ntlm                             995
@@ -889,6 +889,7 @@ hold no source to count.
 │   │       │   ├── mariadb                      101
 │   │       │   ├── postgresql                    62
 │   │       │   └── mssql                         59
+│   │       ├── action                          1024
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
@@ -1139,7 +1140,7 @@ Running and governing Xmip.
 
 | Repository | Maturity | Mount | Technologies |
 | --- | --- | --- | ---: |
-| `xmip-core-action` | scaffolded | not mounted | — |
+| `xmip-core-action` | scaffolded | `module/core/operation/action` | — |
 | `xmip-core-archive` | scaffolded | `module/core/operation/archive` | 10 |
 | `xmip-core-audit` | scaffolded | `module/core/operation/audit` | 10 |
 | `xmip-core-cli` | scaffolded | `module/core/operation/cli` | — |
