@@ -17,7 +17,7 @@
 - Subject: What a Quest is, and how the Regulation Report presents what the Regulation Quest finds: a regulation's evidence and gaps
 - Name: A Quest probes, and the regulation is a parameter
 - Order: 22
-- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict
+- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict; the foreign laws that reach what a provider holds; NIS2; DORA; eIDAS; EHDS; EUCI; Säkerhetsskyddslagen; KSF; Bokföringslagen; each regulation a module of its own; safeguards written once
 
 **A Quest probes an installation handed to it and returns what it found,
 the data a Report presents; it changes nothing it probes. The first is the
@@ -30,7 +30,9 @@ requirement, one requirement in full — and never judges whether an
 installation meets the regulation. GDPR is the first regulation; PDL, the
 CLOUD Act, e-Evidence, the Data Act and the AI Act follow, the three that
 reach or shield what Xmip keeps probing its exposure, never a verdict
-(amendment 2026-12-08). The
+(amendment 2026-12-08). Seventeen more follow, the foreign laws that reach
+what a provider holds first, each regulation a module of its own that
+`xmip-core-operate` composes (amendment 2026-12-09). The
 Dependency Quest shows how things are connected within Xmip, at three
 levels too: only integrations work or not, never the installation, and
 every gap is reported with the action that closes it (amendment 2026-11-11;
@@ -87,7 +89,9 @@ Being the first Quest, it defines the seam every later Quest uses.
    requirements in order) and `Requirement` (its name, its citation, its
    probe) are traits. `Regulations::standard()` holds Xmip's own; a module
    adds its regulation with `Regulations::with`, refused where one of its
-   name is held. Nothing in the set is a closed list.
+   name is held. Nothing in the set is a closed list. (Since the amendment
+   of 2026-12-09 Xmip's own are modules too, each handed in the same way,
+   and `Regulations::standard()` is gone.)
 5. **A requirement's state is Xmip's own fixed answer:** `Evidence`, `Gap`
    or `NotApplicable`, a closed enum. A `Finding` holds the state, what it
    says in words, what is `Behind` it — a Location by side and name, a
@@ -740,3 +744,385 @@ for the owner to change: e-Evidence and the Data Act as those counterparts;
 exposure rather than duties for the three; the four exposure requirements,
 their names and citations; each regulation's requirements, names and
 citations; the order; and the reading of Article 3, point (1).
+
+## Amendment, 2026-12-09: the foreign laws that reach what a provider holds, NIS2, DORA, eIDAS, EHDS, EUCI, Säkerhetsskyddslagen, KSF and Bokföringslagen, each regulation a module of its own
+
+The owner, 2026-12-09: *CLOUD Act and AI Act, we do not need it, but it
+has to be there. Any more regulations?* Then: *I meant the foreign, mostly
+the USA CLOUD Act, but all are good.* The same day, of where code goes:
+*Prefer repos, modules instead of baking things into an existing module or
+repo where functionality, enums or objects do not belong*; of moving GDPR
+and the five regulations of 2026-12-08 out of `xmip-core-report`, each into
+a module of its own: *Sort it.* And of KSF, whose latest version found is
+3.1: *Let's go with what you found.*
+
+Seventeen regulations join the six, and every surface offers the
+twenty-three in this order: GDPR, PDL, CLOUD Act, e-Evidence, Data Act, AI
+Act; the foreign laws that reach what a provider holds, FISA 702, FISA,
+Executive Order 12333, National Security Letters, Investigatory Powers Act,
+National Intelligence Law, Yarovaya Law, Assistance and Access Act and IT
+Act; then NIS2, DORA, eIDAS, EHDS, EUCI, Säkerhetsskyddslagen, KSF and
+Bokföringslagen. Each requirement cites the text in force on 2026-12-09:
+the United States Code at uscode.house.gov and govinfo.gov,
+legislation.gov.uk, Australia's Federal Register of Legislation,
+riksdagen.se, and the rule collections of MCF, Säkerhetspolisen and
+Försvarsmakten. EUR-Lex served the reader no text on 2026-12-09, so the
+European Union's acts were read on verbatim copies and are cited by their
+number; the Chinese, Russian and Indian texts were read where each module
+says. A regulation's text is in its module's documentation, with the date
+it was read.
+
+1. **Each regulation a module of its own.** `xmip-core-report-<name>`,
+   mounted at `module/core/operation/report/<name>`, one per regulation:
+   `gdpr`, `pdl`, `cloud-act`, `e-evidence`, `data-act` and `ai-act` moved
+   there whole, their tests with them, nothing left behind, and the
+   seventeen new beside them. `xmip-core-report` keeps the seam —
+   `Regulation`, `Requirement`, `Finding`, `Regulations` — and what every
+   regulation shares: encryption in transit (`encryption_in_transit.rs`),
+   where a node keeps each data domain (`kept.rs`), who holds a role
+   (`granted.rs`) and a requirement not yet available (`unavailable.rs`).
+   It names no regulation, and its own tests probe a sample one. The set
+   stays open, as the Decision says: `xmip-core-operate` composes the
+   regulations every surface offers, in one list (`reports.rs`, beside
+   Xmip's Reports), and hands each to the runtime's seam,
+   `report::regulate`, so the runtime, a Platform repository, depends on
+   no regulation (`test/Layer.Test.ps1`).
+2. **Exposure, a module of its own.** The four exposure requirements of
+   2026-12-08 moved from `exposure.rs` to `xmip-core-report-exposure`. The
+   CLOUD Act, e-Evidence, the Data Act and the nine foreign laws cite all
+   four; NIS2, DORA, EUCI, Säkerhetsskyddslagen and KSF cite those they ask.
+   Exposure is still never a verdict (amendment 2026-12-08, clause 1).
+3. **Safeguards written once.** What NIS2, DORA, EHDS, EUCI,
+   Säkerhetsskyddslagen and KSF ask alike is one probe each in
+   `xmip-core-report-safeguard`, every regulation giving its own citation,
+   and those that name it giving its name. GDPR's *Accountability: the
+   audit* and PDL's *Multifactor authentication* are its probes too since
+   the move, so no rule is probed twice:
+
+| Requirement | What the probe finds |
+| --- | --- |
+| Unique identities | Evidence, behind the records `ADR-0009`, `ADR-0034` and `ADR-0063`: a person is known by the operator certificate issued to them, a program by the account its process runs as, each node by its own certificate in Xmip's mutual TLS, and every act is audited with the identity that gave it. |
+| Access by role | Evidence behind each role list of `[operate]` that names anyone: a caller holds what its role allows and no more, and one no list names holds none (ADR-0009); a role is granted for the node as a whole. |
+| Multifactor authentication | A gap: asking an operator for a second factor is not yet available in Xmip (problem 456). |
+| What is logged, by the regulation's own name | Evidence behind `[audit] storage`: every Xmip program records what it does, every command with the identity that gave it, and every failure, each record chained to the one before it (ADR-0062, ADR-0070). |
+| What is kept, by the regulation's own name | A gap: how long the regulation asks it kept, and that a node reads no retention window, which is not yet available in Xmip (problem 455); kept as asked outside Xmip meanwhile. |
+| Backup and restore | A gap closed outside Xmip, behind `storage.nodes`: a standby Storage node copies its primary's writes (ADR-0056) and is no backup; backing up apart from the nodes, and testing the restore, is done outside Xmip. |
+| Approved cryptography | A gap closed outside Xmip: Xmip's TLS and the sealing of what it keeps use the cryptography Xmip is built with, which no authority the regulation names approved; an approved product protects the information where its classification asks it. |
+| Security updates | A gap behind the record `ADR-0045`: Xmip fetches and applies no update by itself, so the organization installs each release that fixes a vulnerability; a release signed as a whole and carrying its software bill of materials is not yet available in Xmip (problem 280). |
+| A duty, by the regulation's own name | A gap closed outside Xmip: what Xmip shows toward the duty, and what the regulation's subject does. |
+
+### The foreign laws that reach what a provider holds
+
+Each lays its duties on a provider, an operator or whoever an order names,
+never on an installation as such; each probes the installation's
+exposure, the four requirements of 2026-12-08, and, where the law reaches
+what crosses a wire, encryption in transit, GDPR's probe of that name.
+Whether an installation, or a provider it uses, is reached is its owner's
+legal judgment, and no word the Quest says judges it.
+
+- **FISA 702.** Section 702 of the Foreign Intelligence Surveillance Act
+  of 1978, 50 U.S.C. § 1881a, as reauthorized by Public Law 118-49, whose
+  section 25 widened an electronic communication service provider to any
+  service provider with access to equipment that stores or transmits such
+  communications (§ 1881(b)(4)(E)). Title VII lapsed on 2026-06-12, Public
+  Laws 119-84 and 119-87 having moved its sunset there, and no
+  reauthorization has passed; section 404(b)(1) of Public Law 110-261 keeps
+  each directive in effect until it expires — by secondary sources only,
+  the certifications approved in March 2026 run to about 2027-03-17.
+- **FISA.** Titles I, III and IV of the same Act, which do not lapse: an
+  order of the Foreign Intelligence Surveillance Court directs a provider,
+  a landlord, a custodian or any other person to furnish the assistance
+  electronic surveillance, a physical search or a pen register needs.
+  Section 215, 50 U.S.C. § 1861, survives only for investigations begun
+  before 2020-03-15, and is left out.
+- **Executive Order 12333**, as amended through Executive Order 13470 of
+  2008. It compels no provider: it is how signals intelligence is
+  collected by the agencies' own means, clandestine ones among them;
+  Executive Order 14086 of 2022-10-07, which the EU-US Data Privacy
+  Framework rests on, asks such collection to be necessary and
+  proportionate.
+- **National Security Letters**, 18 U.S.C. § 2709: subscriber information
+  and transactional records, never content, asked by the Federal Bureau of
+  Investigation without a court, the provider bound to silence. Section
+  2709 is in chapter 121, so § 2713 reaches such records wherever they are
+  kept; that reading is Xmip's. A letter intercepts nothing, so the wire is
+  not asked.
+- **Investigatory Powers Act** 2016 of the United Kingdom, as amended by
+  the Investigatory Powers (Amendment) Act 2024, with section 49 of the
+  Regulation of Investigatory Powers Act 2000: interception, disclosure
+  and retention of communications data, a technical capability notice
+  that may ask the removal of electronic protection, given to an operator
+  outside the United Kingdom too, and since 2025-06-20 a notification
+  notice of planned changes (section 258A). Read on legislation.gov.uk,
+  current to 2026-12-08.
+- **National Intelligence Law** of the People's Republic of China, 2017,
+  amended 2018, with the Data Security Law, the Counter-Espionage Law as
+  revised 2023-04-26, the Cybersecurity Law as amended 2025-10-28 and in
+  force 2026-01-01 (its Article 30, Article 28 before), and the
+  Counter-Terrorism Law. Data Security Law Article 36 is a shield the
+  other way.
+- **Yarovaya Law**, Russia's Federal Law No. 374-FZ of 2016, as it stands
+  in Federal Laws No. 126-FZ, 149-FZ and 144-FZ, with No. 152-FZ, Article
+  18(5): storage in Russia, the facts of messages three years since
+  2026-01-01 and their content up to six months, and what the Federal
+  Security Service needs to decode them.
+- **Assistance and Access Act**, Australia's 2018 Act as Part 15 of the
+  Telecommunications Act 1997 holds it (compilation C2026C00487), with
+  data retention under Part 5-1A of the 1979 Act. A supplier of software
+  used with a service that has an end-user in Australia is a designated
+  communications provider (section 317C, item 6); no notice may ask a
+  systemic weakness (section 317ZG). Australia's agreement with the United
+  States under the CLOUD Act is in force since 2024-01-31.
+- **IT Act**, India's Information Technology Act, 2000, section 69, with
+  the 2009 Rules: interception, monitoring and decryption of any
+  information in any computer resource, whoever is in charge of one giving
+  every facility, and a key holder decrypting (rule 17); section 75 reaches
+  conduct outside India that involves a computer in India.
+
+| Regulation | Where what Xmip keeps is kept | Who holds the keys | Where Messages are sent | Nothing sent unasked | Encryption in transit |
+| --- | --- | --- | --- | --- | --- |
+| FISA 702 | 50 U.S.C. § 1881a(i)(1)(A); § 1881(b)(4) | § 1881a(i)(1)(A) | § 1881a(a) and (i)(1)(A) | § 1881a(i)(1)(A); § 1881(b)(4)(E) | § 1881a(i)(1)(A); § 1881(b)(4)(D) and (E) |
+| FISA | 50 U.S.C. § 1824(c)(2)(B) | § 1805(c)(2)(B) and § 1824(c)(2)(B) | § 1805(c)(2)(B); § 1842(d)(2)(B)(i) and (C) | § 1805(c)(2)(B) | § 1805(c)(2)(B); § 1801(f) |
+| Executive Order 12333 | Sections 1.3(b)(19) and 1.7(c)(1) | Section 1.7(c)(1) | Sections 1.7(c)(1) and 2.4 | Section 2.7 | Sections 1.7(c)(1) and 2.4 |
+| National Security Letters | 18 U.S.C. § 2709(a) and (b); § 2713 | § 2709(a) | § 2709(a) and (b)(1) | § 2709(a) and (c) | — |
+| Investigatory Powers Act | Sections 66, 85(1), 87(1) and 97(1) | Section 253(5)(c) and (8); section 49 of the 2000 Act | Sections 43(1) and (3) and 261(10) | Sections 253(5) and (8) and 258A | Sections 43(1) and 136 |
+| National Intelligence Law | National Intelligence Law, Articles 7, 10 and 14; Data Security Law, Article 35; Counter-Espionage Law, Article 26 | Counter-Terrorism Law, Article 18; Cybersecurity Law, Article 30 | National Intelligence Law, Articles 7 and 17; Counter-Espionage Law, Article 41 | National Intelligence Law, Article 7; Cybersecurity Law, Article 30 | Counter-Espionage Law, Article 37; Counter-Terrorism Law, Article 18 |
+| Yarovaya Law | 126-FZ, Article 64(1) and (1.1); 149-FZ, Article 10.1(3) and (3.1); 152-FZ, Article 18(5) | 149-FZ, Article 10.1(4.1) | 126-FZ, Article 64(2); 144-FZ, Article 6 | 149-FZ, Article 10.1(1) and (4) | 126-FZ, Article 64(2); 144-FZ, Article 6 |
+| Assistance and Access Act | Sections 317C (item 4) and 317L; section 187A of the 1979 Act | Sections 317E(1)(a), 317T and 317ZG | Sections 317C (item 4), 317L and 317T | Sections 317C (item 6) and 317ZF | Sections 317E(1)(a) and 317ZG |
+| IT Act | Section 69(1) and (3)(c); section 75 | Section 69(1) and (3)(b); rule 17 | Section 69(1) and (3)(a) | Section 69(3); rule 25 | Section 69(1) and (3)(b) |
+
+### NIS2
+
+Directive (EU) 2022/2555 as Sweden's cybersäkerhetslag (2025:1506), in
+force since 2026-01-15, transposes it, with MCF's MCFFS 2026:11, in force
+since 2026-10-01, and the Commission's Implementing Regulation (EU)
+2024/2690, whose Annex sets the measures of the entities its Article 1
+names, MCFFS 2026:11 then asking them only the management's training. The
+essential or important entity carries every duty. Two amendments of the
+Directive are proposed, COM(2026) 13 and COM(2025) 837; neither is
+adopted.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| Incident handling | Article 21(2)(b); 2 kap. 3 § 2 cybersäkerhetslagen; 3 kap. 17 § MCFFS 2026:11; 2024/2690, Annex, point 3 | A duty: Xmip audits every failure and shows each Location's health, which handling reads; handling is the entity's. |
+| Security events logged | Article 21(2)(b); 2 kap. 3 § 2; 4 kap. 21 § MCFFS 2026:11; Annex, point 3.2 | What is logged. |
+| Logs kept | 4 kap. 21 § MCFFS 2026:11; Annex, point 3.2 | What is kept: protected and kept as long as needed, for a period set in advance. |
+| Significant incidents reported | Article 23(4)(a) to (d); 2 kap. 5–8 §§ | A duty: early warning in 24 hours, notification in 72, final report in a month, to the CSIRT. |
+| Backup and restore | Article 21(2)(c); 2 kap. 3 § 3; 4 kap. 28 § MCFFS 2026:11; Annex, point 4.2 | Backup and restore. |
+| Nothing sent unasked | Article 21(2)(d); 2 kap. 3 § 4; 4 kap. 1 och 4 §§ MCFFS 2026:11; Annex, point 5.1 | The exposure probe. |
+| Security updates | Article 21(2)(e); 2 kap. 3 § 5; 4 kap. 5 § MCFFS 2026:11; Annex, point 6.10 | Security updates. |
+| Who holds the keys | Article 21(2)(h); 2 kap. 3 § 8; 4 kap. 25 § MCFFS 2026:11; Annex, point 9.2 | The exposure probe. |
+| Encryption in transit | Article 21(2)(h); 2 kap. 3 § 8; 4 kap. 25 § MCFFS 2026:11; Annex, point 9.1 | GDPR's probe of that name. |
+| Access by role | Article 21(2)(i); 2 kap. 3 § 9; 4 kap. 14 § MCFFS 2026:11; Annex, point 11 | Access by role. |
+| Unique identities | Article 21(2)(i); 2 kap. 3 § 9; 4 kap. 14 § MCFFS 2026:11; Annex, point 11.5 | Unique identities. |
+| Multifactor authentication | Article 21(2)(j); 2 kap. 3 § 10; 4 kap. 17 § MCFFS 2026:11; Annex, point 11.7 | Multifactor authentication. |
+| The management trained | Article 20(2); 2 kap. 4 §; 2 kap. 1 § MCFFS 2026:11 | A duty: the management follows training in the security measures. |
+
+### DORA
+
+Regulation (EU) 2022/2554 on digital operational resilience for the
+financial sector, applying since 2025-01-17, with Implementing Regulation
+(EU) 2024/2956 on the register of information and Delegated Regulation
+(EU) 2025/301 on incident reports. The financial entity carries every
+duty. Whether Xmip is an ICT service under Article 3(21), a service
+provided on an ongoing basis, is the entity's to assess; a license of
+software the entity runs itself may not be one, and the European
+Supervisory Authorities read the definition broadly (question DORA030).
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| Register of information | Articles 3(21) and 28(3); 2024/2956 | A duty: each arrangement for Xmip, and for anyone supporting it, in the register, reported yearly. |
+| Contractual provisions | Article 30(2) and (3) | A duty: agreed with each provider of an ICT service. |
+| Who holds the keys | Article 9(2) and (4)(d) | The exposure probe. |
+| Encryption in transit | Article 9(2) | GDPR's probe of that name. |
+| Access by role | Article 9(4)(c) | Access by role. |
+| Unique identities | Article 9(4)(c) and (d) | Unique identities. |
+| Multifactor authentication | Article 9(4)(d) | Multifactor authentication. |
+| Security updates | Article 9(4)(f) | Security updates. |
+| Anomalous activity detected | Article 10(1) | What is logged. |
+| Backup and restore | Article 12(1)(a) and (3) | Backup and restore. |
+| Major incidents reported | Article 19(1) and (4); 2025/301 | A duty: initial notification in 4 hours of classifying and 24 of becoming aware, intermediate in 72, final in a month. |
+| Resilience tested | Articles 24 to 26 | A duty: Xmip's own tests test Xmip, not the installation; the entity tests it, by threat-led penetration where Article 26 asks. |
+
+### eIDAS
+
+Regulation (EU) No 910/2014 on electronic identification and trust
+services, as amended by Regulation (EU) 2024/1183, in force since
+2024-05-20, with the implementing acts of 2025-09-29 on qualified time
+stamps, validation and registered delivery. What an integration platform
+sends and receives may carry a signature or a seal — AS2 an S/MIME
+signature and a signed receipt, AS4 a signature — and Peppol's AS4 profile
+admits only certificates OpenPeppol issues, so a Peppol signature is no
+qualified seal. Qualified seals, time stamps and registered delivery are a
+qualified trust service provider's.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| Advanced seals on what is sent | Articles 35(1) and 36 | A gap behind each Send Location: whether its technology signs or seals what it sends, and with a key under the organization's sole control, cannot be declared yet (problem 454). Not applicable with no Send Location. |
+| Signatures and seals validated on receipt | Articles 32, 32a and 40 | A gap behind each Receive Location: whether it validates the signature or seal on what it receives cannot be declared yet (problem 454). Not applicable with no Receive Location. |
+| Qualified seals | Articles 35(2) and 38 | A duty: a qualified certificate on a qualified seal creation device, which Xmip holds neither of, at the far end or before Xmip sends. |
+| Qualified time stamps | Articles 41(2) and 42 | A duty: a qualified trust service provider's. |
+| Qualified registered delivery | Articles 43(2) and 44 | A duty: a qualified trust service provider's. |
+
+### EHDS
+
+Regulation (EU) 2025/327 on the European Health Data Space, in force
+since 2025-03-26 and applying from 2027-03-26 (Article 105), its rules on
+EHR systems from 2029-03-26 and 2031-03-26 by category. Chapter III leaves
+out general-purpose software used in a healthcare setting (Article 25(2)),
+which Xmip is: whether an EHR system built with it meets Annex II is its
+manufacturer's to say. What is probed is what an installation carrying
+health data shows of the security and logging Annex II asks, and of
+Article 9's information on each access. Read beside PDL.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| Unique identities | Annex II, point 3.1 | Unique identities. |
+| Professional rights checked | Annex II, point 3.1 | A duty: checking each professional's right to access health data is the healthcare provider's. |
+| Access logged | Annex II, point 3.2 | A gap behind `[audit] storage`: every command is audited with its identity, and no record names the person whose health data was read, which is not yet available in Xmip (problem 452). |
+| Access by origin and category | Annex II, point 3.4 | A gap: a role is granted for a node as a whole, and limiting who may read a Message to the Streams their work needs is not yet available in Xmip. |
+| A person told who accessed their data | Article 9(1) and (2) | A gap: not yet available in Xmip (problem 452). |
+| Access information kept | Article 9(2) | What is kept: at least three years. |
+
+### EUCI
+
+EU classified information in communication and information systems:
+Council Decision (EU) 2026/569 of 2026-11-19, in force from 2026-12-22,
+repealing Council Decision 2013/488/EU that day, its Articles 6(9) and
+29(6) and (7) applying from 2027-06-23; and the Commission's own rules,
+Commission Decision (EU, Euratom) 2015/444, Chapter 5. Until 2026-12-21,
+2013/488/EU and its Annex IV say the same of a system, and the Quest cites
+the Decision in force from the day after.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| The system accredited | Article 42; 2015/444, Article 37 | A duty: accredited by its security accreditation authority, for at most five years at a time, before it handles EU classified information. |
+| Encryption in transit | Article 41(2)(a); 2015/444, Article 34(2) | GDPR's probe of that name. |
+| Who holds the keys | Article 41(2)(a) | The exposure probe. |
+| Approved cryptography | Article 44; 2015/444, Article 36(4) and (5) | Approved cryptography, the Council as Crypto Approval Authority. |
+| Non-repudiation | Article 41(2)(e); 2015/444, Article 34(2) | What is logged. |
+| Backup and restore | Article 41(2)(c) | Backup and restore. |
+| Compromising emanations | Article 43; 2015/444, Article 36(6) | A duty: from CONFIDENTIEL UE/EU CONFIDENTIAL up, by the machines, their rooms and their cabling. |
+| Nothing sent unasked | Article 56(1) and (2) | The exposure probe. |
+| Security incidents reported | Article 8; 2015/444, Article 36(3) | A duty. |
+| Security through the life cycle | Article 52 | A duty. |
+
+### Säkerhetsskyddslagen
+
+Säkerhetsskyddslagen (2018:585), Sweden's Protective Security Act,
+through SFS 2026:2142, with säkerhetsskyddsförordningen (2021:955),
+through SFS 2026:2029, and Säkerhetspolisen's PMFS 2022:1 for those it
+supervises; Försvarsmakten's FFS 2025:3 is read with KSF. Whoever carries
+on security-sensitive activity carries every duty. Each requirement is
+named in English and cited in the Swedish form.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| Protective security analysis | 2 kap. 1 § säkerhetsskyddslagen | A duty. |
+| Assessed before operation | 3 kap. 1–3 §§ säkerhetsskyddsförordningen | A duty: the information system assessed, and Säkerhetspolisen or Försvarsmakten consulted, before it is put in operation. |
+| Encryption in transit | 2 kap. 2 § säkerhetsskyddslagen | GDPR's probe of that name. |
+| Who holds the keys | 2 kap. 2 § säkerhetsskyddslagen | The exposure probe. |
+| Approved cryptography | 3 kap. 5 § säkerhetsskyddsförordningen | Approved cryptography, Försvarsmakten approving. |
+| Traceability | 3 kap. 4 § säkerhetsskyddsförordningen; 4 kap. 25–29 §§ PMFS 2022:1 | What is logged. |
+| Unique identities | 4 kap. 7 § PMFS 2022:1 | Unique identities. |
+| Access by role | 4 kap. 8 § PMFS 2022:1 | Access by role. |
+| Where what Xmip keeps is kept | 4 kap. 1 och 7–8 §§ säkerhetsskyddslagen | The exposure probe; letting a supplier run a server takes what 4 kap. asks first. |
+| Where Messages are sent | 4 kap. 1 och 7–8 §§ säkerhetsskyddslagen | The exposure probe. |
+| Nothing sent unasked | 2 kap. 2 § säkerhetsskyddslagen | The exposure probe. |
+| Protective security agreement | 4 kap. 1 och 3 §§ säkerhetsskyddslagen | A duty: a special assessment, a suitability check and an agreement before a supplier reaches the activity. |
+
+### KSF
+
+Försvarsmakten's *Krav på IT-säkerhetsförmågor hos IT-system*, KSF,
+version 3.1 of 2014-06-13, the latest found on 2026-12-09, read with
+Försvarsmakten's rules on protective security, FFS 2025:3, decided
+2025-11-14 and in force since 2026-07-01. KSF rests on rules since
+repealed, so each requirement also cites the section of FFS 2025:3 that
+asks the same, where one does. KSF's 23 requirements, in eight classes,
+each have components at three levels, Grund, Utökad and Hög; which level
+applies is the accreditation's, outside Xmip.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| A secure state on failure | SFGK_FEL; 4 kap. 21 § | A duty. |
+| The system's common time | SFGK_TID | A duty. |
+| Unique identities | SFBK_UID; 4 kap. 10 § | Unique identities. |
+| Multifactor authentication | SFBK_AUT, components 14 and 18; 4 kap. 9 § | Multifactor authentication. |
+| Access by role | SFBK_ÅTK; 4 kap. 9 § | Access by role. |
+| Access control administered securely | SFBK_ADM; 4 kap. 11 § | A duty. |
+| Security events recorded | SFSL_REG; 4 kap. 12 § | What is logged. |
+| Each user accountable | SFSL_OAV | What is logged. |
+| Security logs protected | SFSL_SKY; 4 kap. 13 § | A duty. |
+| Security logs analyzed | SFSL_ANA; 4 kap. 12 § | A duty. |
+| Components hardened | SFIS_HRD; 4 kap. 21 § | A duty. |
+| Encryption in transit | SFIS_INT; 4 kap. 16 § | GDPR's probe of that name. |
+| What enters checked | SFIS_KIN; 4 kap. 5 § | A duty. |
+| Nothing sent unasked | SFIS_KUT; 4 kap. 5 § | The exposure probe. |
+| Events available for analysis | SFID_DAT; 4 kap. 5 § | What is logged. |
+| Intrusion and misuse detected | SFID_ANA; 4 kap. 5 § | A duty. |
+| Security updates | SFSK_UPD | Security updates. |
+| Software checked for integrity | SFSK_RIK; 4 kap. 16 § | A gap: a release signed as a whole is not yet available in Xmip (problem 280). |
+| Only approved software runs | SFSK_EXE; 4 kap. 15 § | A duty. |
+| Malicious code not spread | SFSK_KUT; 4 kap. 15 § | A duty. |
+| Malicious code kept out | SFSK_KIN; 4 kap. 15 § | A duty. |
+| Compromising emanations | SFRS_REG; 4 kap. 19 § | A duty. |
+| Approved cryptography | SFOA_KBL; 9 kap. 6 § | Approved cryptography, Försvarsmakten approving. |
+
+Each citation reads `KSF 3.1, <identifier>`, then the section of FFS
+2025:3.
+
+### Bokföringslagen
+
+Bokföringslagen (1999:1078), Sweden's Accounting Act, through SFS
+2024:342, with mervärdesskattelagen (2023:200) where it asks of invoices.
+An invoice, an order or a receipt a Stream carries is accounting
+information of the organization that receives or makes it.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| Kept as received | 7 kap. 1 § bokföringslagen | A duty: a Stream may change a Message on its way, and what arrived is kept in the form it had, outside Xmip or by a Stream that delivers it unchanged to the organization's archive. |
+| Kept seven years | 7 kap. 2 § bokföringslagen | What is kept: through the seventh year after the end of the calendar year in which the fiscal year closed. |
+| Kept in Sweden, or where 3 a § allows | 7 kap. 2 och 3 a §§ bokföringslagen | A gap behind each database server, and `storage.nodes` where the node lists Storage nodes: the country each keeps its data in cannot be declared yet (problem 450); kept in Sweden, or Skatteverket told where, outside Xmip. |
+| Transferred without change or loss | 7 kap. 6 § bokföringslagen | A duty. |
+| Invoices kept genuine, intact and legible | 17 kap. 30 § mervärdesskattelagen | A duty. |
+
+### The Product Liability Directive
+
+Directive (EU) 2024/2853 on liability for defective products concerns Xmip
+as a product, not an installation, so it is no regulation of the Quest; it
+is problem 453's, beside the Cyber Resilience Act.
+
+### Found and not built
+
+- Problem 450 now holds the country too: where a Storage node or a
+  database server keeps its data (7 kap. 2 och 3 a §§ bokföringslagen),
+  and whose jurisdiction the foreign laws reach.
+- Problem 453 holds the Product Liability Directive.
+- Problem 454: no Location says that it signs, seals or validates what
+  crosses it (eIDAS).
+- Problem 455: a node reads no retention window (NIS2, EHDS,
+  Bokföringslagen; PDL and the AI Act before them).
+- Problem 456: no operator is asked for a second factor (NIS2, DORA, KSF;
+  PDL before them).
+
+### What was built
+
+Twenty-five modules, each its own repository under
+`module/core/operation/report`: one per regulation, the six moved and the
+seventeen new, and `xmip-core-report-exposure` and
+`xmip-core-report-safeguard`. Every state of every probe is tested, and
+every word of every regulation held to clause 8 by
+`fixture::held_to_its_words`, which each module calls. `xmip-core-report`
+names no regulation; `xmip-core-operate`'s `reports::regulated()`
+composes the twenty-three, in order, through `report::regulate`. Every
+surface offers each by its name: `xmip_operate.h` section 25,
+`xmip report --parameter`, `Get-XmipReport -Parameter` and the GUI's
+choices, each tested over every choice.
+
+Who decided what. The owner's: more regulations, the foreign ones first,
+*all are good*; each regulation a module of its own and the move, *Sort
+it*; KSF as found, version 3.1. The assistant's, for the owner to change:
+which laws answer *Any more regulations?*; the exposure and safeguard
+modules; each regulation's requirements, names, citations and order; the
+reading that § 2713 reaches what § 2709 asks; and citing the EUCI Decision
+in force from 2026-12-22 before that day.

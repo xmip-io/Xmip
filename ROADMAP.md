@@ -251,7 +251,8 @@ Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
 SBOM with the signed release (problem 280). What the Cyber Resilience Act
 asks of Xmip as a product, its reporting duties among them, is gathered in
-problem 453 since 2026-12-08.
+problem 453 since 2026-12-08, and the Product Liability Directive beside it
+since 2026-12-09.
 
 The phases' meaning, from 2026-09-23:
 
@@ -382,7 +383,10 @@ frames. By the suite fold of 2026-12-08: 449, the Desktop check cannot
 follow a roll on another computer. By the regulations round of
 2026-12-08: 450, no Location, Party or node says whose jurisdiction it is
 under; 451, no Location says that it reaches an AI system or carries its
-output; 452, no Stream says the personal or patient data it carries.
+output; 452, no Stream says the personal or patient data it carries. By
+the regulations round of 2026-12-09: 454, no Location says that it signs,
+seals or validates what crosses it; 455, a node reads no retention window;
+456, no operator is asked for a second factor.
 
 ## 5. Vision
 

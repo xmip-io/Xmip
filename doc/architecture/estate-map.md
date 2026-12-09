@@ -1,6 +1,6 @@
 # The Xmip estate
 
-341 repositories are declared and 297 of them are
+366 repositories are declared and 322 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -36,14 +36,14 @@ the estate tree, and are counted nowhere below.
 | Operation | 11 | 10 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 287 | 245 | 42 |
-| **Total** | 341 | 297 | 44 |
+| Technology | 312 | 270 | 42 |
+| **Total** | 366 | 322 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 297 | 297 | 0 |
+| scaffolded | 322 | 322 | 0 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -398,19 +398,27 @@ due. Open problem 27. Records: ADR-0034 (amendments 2026-10-15 and
 #### `regulation-quest`
 
 **The Regulation Quest: a regulation's evidence and gaps.** `xmip-core-report`
-holds the Quest seam and the Regulation Quest, its regulations an open set a
-module adds to, and six of Xmip's own, each requirement citing its article:
-GDPR's nine, encryption at rest, encryption on each Location's wire and the
-audit probed in a node's configuration, the rest gaps not yet available in
-Xmip; PDL's six; the AI Act's six, an installation its deployer; and the CLOUD
-Act, e-Evidence and the Data Act's Article 32, each citing the same four
-exposure probes — where what Xmip keeps is kept, who holds the keys, where
-Messages are sent, nothing sent unasked — never a verdict (ADR-0072, amendment
-2026-12-08). It is listed as the Regulation Report in the one list of every
-Report (ADR-0072, amendment 2026-11-10), which the runtime's library answers
-through `xmip_operate.h` section 25, composing the `Installation` from a
-node's configuration file or a cluster's `cluster.xmip` sliced for one node,
-and recording each probe in the audit; every surface lists and opens it: the
+holds the Quest seam and the Regulation Quest, its regulations an open set,
+and names none: each regulation is a technology of its own, 23 in all, which
+`xmip-core-operate` hands to the runtime's Regulation Report for every
+surface, each requirement citing its article, never a verdict (ADR-0072,
+amendments 2026-12-08 and 2026-12-09). GDPR, PDL, the CLOUD Act, e-Evidence,
+the Data Act's Chapter VII and the AI Act; the laws of other states that
+compel a provider or a host to hand data over — FISA's Section 702, FISA,
+Executive Order 12333, National Security Letters, the Investigatory Powers
+Act, China's National Intelligence Law, Russia's Yarovaya Law, Australia's
+Assistance and Access Act and India's IT Act; NIS2, DORA, eIDAS, the EHDS and
+the rules for EU classified information; and Sweden's Säkerhetsskyddslagen,
+Försvarsmakten's KSF and Bokföringslagen. What more than one asks is probed
+once, in `xmip-core-report-exposure` — where what Xmip keeps is kept, who
+holds the keys, where Messages are sent, nothing sent unasked — and
+`xmip-core-report-safeguard` — the audit, identities, roles, a second factor,
+backup, security updates, approved cryptography and duties outside Xmip. It is
+listed as the Regulation Report in the one list of every Report (ADR-0072,
+amendment 2026-11-10), which the runtime's library answers through
+`xmip_operate.h` section 25, composing the `Installation` from a node's
+configuration file or a cluster's `cluster.xmip` sliced for one node, and
+recording each probe in the audit; every surface lists and opens it: the
 command line as `xmip report`, PowerShell as `Get-XmipReport` and the GUI's
 Reports view, which probes the desktop's `cluster.xmip`. Nothing composes it
 from a running node yet, and every transport declares nothing of its wire yet,
@@ -565,7 +573,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 460328 lines of production
+Where each repository mounts and what it holds: 463630 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -843,17 +851,14 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54182  C# 33588 · Rust 20594
-│   │       ├── cli                            12783
-│   │       ├── gui                            10025
+│   │       ├── operate                        54263  C# 33588 · Rust 20675
+│   │       ├── cli                            12796
+│   │       ├── gui                            10026
 │   │       │   └── vscode                      3423
 │   │       ├── observe                         9369
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      4020  C# 4020 · PowerShell 0
-│   │       ├── report                          3659
-│   │       │       declared, not built 6
-│   │       │       csv  html  json  pdf  prometheus  sql
+│   │       ├── powershell                      4024  C# 4024 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
 │   │       │   ├── windows-event-log            173
@@ -861,6 +866,34 @@ hold no source to count.
 │   │       │       declared, not built 7
 │   │       │       elasticsearch  kafka  mssql  opensearch  otlp  postgres
 │   │       │       sqlite
+│   │       ├── report                          2323
+│   │       │   ├── safeguard                    499
+│   │       │   ├── ai-act                       398
+│   │       │   ├── exposure                     348
+│   │       │   ├── gdpr                         341
+│   │       │   ├── pdl                          304
+│   │       │   ├── ksf                          262
+│   │       │   ├── nis2                         191
+│   │       │   ├── eidas                        182
+│   │       │   ├── accounting-act               170
+│   │       │   ├── ehds                         159
+│   │       │   ├── euci                         159
+│   │       │   ├── protective-security-act      147
+│   │       │   ├── dora                         145
+│   │       │   ├── national-intelligence-law    117
+│   │       │   ├── yarovaya-law                 110
+│   │       │   ├── fisa-702                     107
+│   │       │   ├── investigatory-powers-act     106
+│   │       │   ├── assistance-and-access-act    105
+│   │       │   ├── information-technology-act   103
+│   │       │   ├── national-security-letter      96
+│   │       │   ├── fisa                          95
+│   │       │   ├── executive-order-12333         93
+│   │       │   ├── data-act                      89
+│   │       │   ├── e-evidence                    87
+│   │       │   ├── cloud-act                     85
+│   │       │       declared, not built 6
+│   │       │       csv  html  json  pdf  prometheus  sql
 │   │       ├── archive                         1435
 │   │       │   ├── sql                          253
 │   │       │   ├── parquet                      204
@@ -900,7 +933,7 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57885
+│       ├── runtime                            57926
 │       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
@@ -1131,7 +1164,7 @@ Running and governing Xmip.
 | `xmip-core-observe` | scaffolded | `module/core/operation/observe` | 2 |
 | `xmip-core-operate` | scaffolded | `module/core/operation/operate` | — |
 | `xmip-core-powershell` | scaffolded | `module/core/operation/powershell` | — |
-| `xmip-core-report` | scaffolded | `module/core/operation/report` | 6 |
+| `xmip-core-report` | scaffolded | `module/core/operation/report` | 31 |
 | `xmip-core-test` | reserved | not mounted | 2 |
 
 ### `xmip-core-archive`, 10 technologies
@@ -1162,12 +1195,18 @@ All 2 composed in `module/core/operation/observe`.
 
 - **scaffolded**, 2 — otlp, prometheus
 
-### `xmip-core-report`, 6 technologies
+### `xmip-core-report`, 31 technologies
 
-Declared, and none composed: `module/core/operation/report` has no
-`.gitmodules`.
+25 of 31 composed in `module/core/operation/report`; a name marked `*` is one
+the parent does not compose.
 
-- **reserved**, 6 — csv, html, json, pdf, prometheus, sql
+- **reserved**, 6 — csv*, html*, json*, pdf*, prometheus*, sql*
+- **scaffolded**, 25 — accounting-act, ai-act, assistance-and-access-act,
+  cloud-act, data-act, dora, e-evidence, ehds, eidas, euci,
+  executive-order-12333, exposure, fisa, fisa-702, gdpr,
+  information-technology-act, investigatory-powers-act, ksf,
+  national-intelligence-law, national-security-letter, nis2, pdl,
+  protective-security-act, safeguard, yarovaya-law
 
 ### `xmip-core-test`, 2 technologies
 
