@@ -75,17 +75,19 @@ function Get-XmipDecisionBrief {
 
     [string[]] $line = $Matches[1] -split '\r?\n'
     [hashtable] $brief = @{ Prose = '' }
-    [string[]] $prose = @()
 
-    foreach ($entry in $line) {
-        if ($entry -match '^-\s*(\w+):\s*(.+?)\s*$' -and
-            $Matches[1] -in $script:XmipBriefField) {
-            $brief[$Matches[1]] = $Matches[2]
-            continue
+    # A declared field goes to the brief; every other line is the prose.
+    [string[]] $prose = @(
+        foreach ($entry in $line) {
+            if ($entry -match '^-\s*(\w+):\s*(.+?)\s*$' -and
+                $Matches[1] -in $script:XmipBriefField) {
+                $brief[$Matches[1]] = $Matches[2]
+                continue
+            }
+
+            $entry
         }
-
-        $prose += $entry
-    }
+    )
 
     $brief.Prose = ($prose -join "`n").Trim()
 
@@ -131,23 +133,19 @@ function Get-XmipDecisionRecord {
     foreach ($record in $file) {
         [string] $text = Get-Content -LiteralPath $record.FullName -Raw
         [hashtable] $brief = Get-XmipDecisionBrief -Text $text
+        $brief ??= @{ Prose = '' }
 
-        if ($null -eq $brief) {
-            $brief = @{ Prose = '' }
-        }
+        [string[]] $concept = $brief.ContainsKey('Concepts') ?
+        @($brief.Concepts -split ';\s*' | Where-Object { $_ }) : @()
 
-        [string[]] $concept = @()
-
-        if ($brief.ContainsKey('Concepts')) {
-            $concept = @($brief.Concepts -split ';\s*' | Where-Object { $_ })
-        }
+        # The heading is the text's first line: the file is read once.
+        [string] $heading = ($text -split '\r?\n', 2)[0]
 
         [PSCustomObject] @{
             PSTypeName = 'Xmip.DecisionRecord'
             Number     = ($record.BaseName -replace '^ADR-(\d{4}).*$', '$1')
             File       = $record.Name
-            Title      = ((Get-Content -LiteralPath $record.FullName -TotalCount 1) -replace
-                          '^#\s*ADR-\d{4}:\s*', '')
+            Title      = $heading -replace '^#\s*ADR-\d{4}:\s*', ''
             Status     = Get-XmipDecisionStatus -Text $text
             Theme      = $brief['Theme']
             Subject    = $brief['Subject']

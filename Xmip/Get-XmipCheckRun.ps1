@@ -194,6 +194,9 @@ function New-XmipCheckResult {
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestResult')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     param(
         [Parameter(Mandatory)]
         [PSObject] $Run,
@@ -209,8 +212,8 @@ function New-XmipCheckResult {
         [string] $Reason
     )
 
-    [string] $words = Format-XmipCheckPart -Part (
-        New-XmipCheckPart -Name $Name -State $State -Reason $Reason)
+    $part = New-XmipCheckPart -Name $Name -State $State -Reason $Reason
+    [string] $words = Format-XmipCheckPart -Part $part
 
     return [PSCustomObject]@{
         PSTypeName = 'Xmip.TestResult'

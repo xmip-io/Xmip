@@ -31,11 +31,13 @@ BeforeAll {
         $script:Before[$name] = [Environment]::GetEnvironmentVariable($name)
     }
 
-    [string] $script:HostFolder = if ($IsWindows) { 'windows-x86_64' }
-    elseif ($IsMacOS) { 'darwin-x86_64' }
-    else { 'linux-x86_64' }
+    [string] $script:HostFolder = $IsWindows ? 'windows-x86_64' :
+    ($IsMacOS ? 'darwin-x86_64' : 'linux-x86_64')
 
     function New-XmipTestNdk {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Makes an NDK folder under the test folder alone')]
         param([string] $Path)
 
         [string] $bin = Join-Path -Path $Path -ChildPath (
@@ -77,25 +79,25 @@ Describe 'The Android NDK is found where the prerequisite puts it' {
         $env:ANDROID_NDK_HOME = Join-Path -Path $TestDrive -ChildPath 'home-ndk'
         $env:ANDROID_HOME = Join-Path -Path $TestDrive -ChildPath 'empty-sdk'
 
-        InModuleScope Xmip { Find-XmipAndroidNdk } | Should -Be $bin
+        InModuleScope Xmip { Find-XmipAndroidNdk } | Should-Be $bin
     }
 
     It 'takes the newest version under the SDK, by version and not by text' {
         [string] $sdk = Join-Path -Path $TestDrive -ChildPath 'sdk'
         $null = New-XmipTestNdk -Path (Join-Path -Path $sdk -ChildPath 'ndk/9.1.0')
         [string] $newest =
-            New-XmipTestNdk -Path (Join-Path -Path $sdk -ChildPath 'ndk/30.0.16248370')
+        New-XmipTestNdk -Path (Join-Path -Path $sdk -ChildPath 'ndk/30.0.16248370')
         $null = New-Item -ItemType Directory -Path (
             Join-Path -Path $sdk -ChildPath 'ndk/not-a-version') -Force
         $env:ANDROID_HOME = $sdk
 
-        InModuleScope Xmip { Find-XmipAndroidNdk } | Should -Be $newest
+        InModuleScope Xmip { Find-XmipAndroidNdk } | Should-Be $newest
     }
 
     It 'says nothing where there is no NDK' {
         $env:ANDROID_HOME = Join-Path -Path $TestDrive -ChildPath 'no-sdk'
 
-        InModuleScope Xmip { Find-XmipAndroidNdk } | Should -BeNullOrEmpty
+        InModuleScope Xmip { Find-XmipAndroidNdk } | Should-BeEmptyString
     }
 
     It 'refuses an Android build in words where there is no NDK' {
@@ -106,7 +108,7 @@ Describe 'The Android NDK is found where the prerequisite puts it' {
                 param($Root)
                 Build-XmipRemoteRuntime -Root $Root -Platform Android
             }
-        } | Should -Throw -ExpectedMessage 'FAILED: the Android NDK is absent*'
+        } | Should-Throw -ExceptionMessage 'FAILED: the Android NDK is absent*'
     }
 }
 
@@ -114,23 +116,23 @@ Describe 'Each remote build is one cargo command' {
     It 'builds Android for a device and the emulator, release, API level 26' {
         [string] $ndk = Join-Path -Path $TestDrive -ChildPath 'ndk-bin'
         [object[]] $build = Get-XmipTestBuild -Platform Android -Ndk $ndk
-        [string] $script = if ($IsWindows) { '.cmd' } else { '' }
+        [string] $script = $IsWindows ? '.cmd' : ''
 
-        $build.Triple | Should -Be @('aarch64-linux-android', 'x86_64-linux-android')
+        $build.Triple | Should-BeCollection @('aarch64-linux-android', 'x86_64-linux-android')
 
         foreach ($one in $build) {
             [string] $triple = $one.Triple
             [string] $under = $triple -replace '-', '_'
             [string] $clang = Join-Path -Path $ndk -ChildPath "${triple}26-clang$script"
 
-            ($one.CargoArgument -join ' ') | Should -Be (
+            ($one.CargoArgument -join ' ') | Should-Be (
                 "--release --target $triple --no-default-features --features remote")
             $one.Environment["CARGO_TARGET_$($under.ToUpperInvariant())_LINKER"] |
-                Should -Be $clang
-            $one.Environment["CC_$under"] | Should -Be $clang
+                Should-Be $clang
+            $one.Environment["CC_$under"] | Should-Be $clang
             $one.Environment["AR_$under"] |
-                Should -BeLike (Join-Path -Path $ndk -ChildPath 'llvm-ar*')
-            $one.Library | Should -Be (Join-Path -Path $script:Root -ChildPath (
+                Should-BeLikeString (Join-Path -Path $ndk -ChildPath 'llvm-ar*')
+            $one.Library | Should-Be (Join-Path -Path $script:Root -ChildPath (
                     ".ai-interaction/target-android/$triple/release/libxmip_core_operate.so"))
         }
     }
@@ -139,12 +141,12 @@ Describe 'Each remote build is one cargo command' {
         [object[]] $build = Get-XmipTestBuild -Platform Desktop
         [string] $into = Join-Path -Path $script:Root -ChildPath '.ai-interaction/target-remote'
 
-        $build.Count | Should -Be 1
+        $build.Count | Should-Be 1
         [string] $command = $build[0].CargoArgument -join ' '
-        $command | Should -Be '--no-default-features --features remote'
-        $build[0].TargetDirectory | Should -Be $into
+        $command | Should-Be '--no-default-features --features remote'
+        $build[0].TargetDirectory | Should-Be $into
         $build[0].Library |
-            Should -BeLike (Join-Path -Path $into -ChildPath 'debug/*xmip_core_operate.*')
+            Should-BeLikeString (Join-Path -Path $into -ChildPath 'debug/*xmip_core_operate.*')
     }
 
 }
@@ -153,14 +155,14 @@ Describe 'iOS is built on macOS, and refused in words elsewhere' {
     It 'refuses the iOS build, its plan and -WhatIf off macOS' -Skip:$IsMacOS {
         [string] $refused = 'REFUSED: the runtime builds for iOS only on macOS*'
 
-        { Get-XmipTestBuild -Platform iOS } | Should -Throw -ExpectedMessage $refused
+        { Get-XmipTestBuild -Platform iOS } | Should-Throw -ExceptionMessage $refused
         {
             InModuleScope Xmip -Parameters @{ Root = $script:Root } {
                 param($Root)
                 Build-XmipRemoteRuntime -Root $Root -Platform iOS
             }
-        } | Should -Throw -ExpectedMessage $refused
-        { Build-XmipService -Remote iOS -WhatIf } | Should -Throw -ExpectedMessage $refused
+        } | Should-Throw -ExceptionMessage $refused
+        { Build-XmipService -Remote iOS -WhatIf } | Should-Throw -ExceptionMessage $refused
     }
 
     Context 'where the platform check passes' {
@@ -172,17 +174,17 @@ Describe 'iOS is built on macOS, and refused in words elsewhere' {
             [object[]] $build = Get-XmipTestBuild -Platform iOS
             [string] $ios = Join-Path -Path $script:Root -ChildPath '.ai-interaction/target-ios'
 
-            $build.Triple | Should -Be @('aarch64-apple-ios', 'aarch64-apple-ios-sim')
+            $build.Triple | Should-BeCollection @('aarch64-apple-ios', 'aarch64-apple-ios-sim')
 
             foreach ($one in $build) {
                 [string] $triple = $one.Triple
 
-                ($one.Subcommand -join ' ') | Should -Be 'rustc --lib --crate-type staticlib'
-                ($one.CargoArgument -join ' ') | Should -Be (
+                ($one.Subcommand -join ' ') | Should-Be 'rustc --lib --crate-type staticlib'
+                ($one.CargoArgument -join ' ') | Should-Be (
                     "--release --target $triple --no-default-features --features remote")
-                $one.TargetDirectory | Should -Be $ios
-                $one.Environment['IPHONEOS_DEPLOYMENT_TARGET'] | Should -Be '15.0'
-                $one.Library | Should -Be (Join-Path -Path $ios -ChildPath (
+                $one.TargetDirectory | Should-Be $ios
+                $one.Environment['IPHONEOS_DEPLOYMENT_TARGET'] | Should-Be '15.0'
+                $one.Library | Should-Be (Join-Path -Path $ios -ChildPath (
                         "$triple/release/libxmip_core_operate.a"))
             }
         }
@@ -198,11 +200,11 @@ Describe 'iOS is built on macOS, and refused in words elsewhere' {
             [string] $sim = Join-Path -Path $ios -ChildPath "aarch64-apple-ios-sim/release/$library"
             [string] $output = Join-Path -Path $ios -ChildPath 'xmip_core_operate.xcframework'
 
-            $command.Count | Should -Be 3
-            $command[0] | Should -Be ('cargo rustc --lib --crate-type staticlib --release ' +
+            $command.Count | Should-Be 3
+            $command[0] | Should-Be ('cargo rustc --lib --crate-type staticlib --release ' +
                 '--target aarch64-apple-ios --no-default-features --features remote')
-            $command[1] | Should -BeLike '* --target aarch64-apple-ios-sim *'
-            $command[2] | Should -Be (
+            $command[1] | Should-BeLikeString '* --target aarch64-apple-ios-sim *'
+            $command[2] | Should-Be (
                 "xcodebuild -create-xcframework -library $device -library $sim -output $output")
         }
 
@@ -211,17 +213,17 @@ Describe 'iOS is built on macOS, and refused in words elsewhere' {
 
             Build-XmipService -Remote iOS -WhatIf
 
-            Should -Invoke -ModuleName Xmip Build-XmipRemoteRuntime -Times 0
+            Should-NotInvoke -CommandName Build-XmipRemoteRuntime -ModuleName Xmip
         }
 
         It 'keeps the other platforms on cargo build --lib, with nothing to join' {
             [object[]] $build = Get-XmipTestBuild -Platform Desktop
 
-            ($build[0].Subcommand -join ' ') | Should -Be 'build --lib'
+            ($build[0].Subcommand -join ' ') | Should-Be 'build --lib'
             InModuleScope Xmip -Parameters @{ Build = $build; Root = $script:Root } {
                 param($Build, $Root)
                 Get-XmipRemoteRuntimeBundle -Root $Root -Build $Build
-            } | Should -BeNullOrEmpty
+            } | Should-BeNull
         }
     }
 }
@@ -234,29 +236,29 @@ Describe 'The phone host reads what the build writes' {
     }
 
     It 'names the build''s own path for each library' {
-        $script:Props | Should -BeLike '*.ai-interaction/target-android</XmipRuntimeAndroid>*'
+        $script:Props | Should-BeLikeString '*.ai-interaction/target-android</XmipRuntimeAndroid>*'
 
         foreach ($triple in 'aarch64-linux-android', 'x86_64-linux-android') {
             [string] $library = "$triple/release/libxmip_core_operate.so"
-            $script:Props | Should -BeLike "*`$(XmipRuntimeAndroid)/$library*"
+            $script:Props | Should-BeLikeString "*`$(XmipRuntimeAndroid)/$library*"
         }
     }
 
     It 'stops a build that lacks one with the command that builds it, and the command is there' {
-        $script:Props | Should -BeLike '*<Error *Build-XmipService -Remote Android*'
+        $script:Props | Should-BeLikeString '*<Error *Build-XmipService -Remote Android*'
 
         $remote = (Get-Command -Name Build-XmipService).Parameters['Remote']
-        $remote.Attributes.ValidValues | Should -Contain 'Android'
+        $remote.Attributes.ValidValues | Should-ContainCollection 'Android'
     }
 
     It 'links the iOS xcframework where the build writes it, and names its command' {
         [string] $xcframework = '.ai-interaction/target-ios/xmip_core_operate.xcframework'
 
-        $script:Props | Should -BeLike "*$xcframework</XmipRuntimeXcframework>*"
-        $script:Props | Should -BeLike '*<Error *Build-XmipService -Remote iOS*'
+        $script:Props | Should-BeLikeString "*$xcframework</XmipRuntimeXcframework>*"
+        $script:Props | Should-BeLikeString '*<Error *Build-XmipService -Remote iOS*'
 
         $remote = (Get-Command -Name Build-XmipService).Parameters['Remote']
-        $remote.Attributes.ValidValues | Should -Contain 'iOS'
+        $remote.Attributes.ValidValues | Should-ContainCollection 'iOS'
     }
 }
 
@@ -288,13 +290,13 @@ Describe 'A landing builds the remote build before the module that needs it' {
             $tree = Test-XmipChangeTree -RepositoryRoot $Root -Ordered @(
                 'module/core/operation/operate', 'module/core/operation/gui')
 
-            $tree.Verified.Count | Should -Be 2
-            $tree.Skipped | Should -BeNullOrEmpty
-            Should -Invoke Build-XmipRemoteRuntime -Times 2 -Exactly
-            Should -Invoke Build-XmipRemoteRuntime -Times 1 -Exactly -ParameterFilter {
+            $tree.Verified.Count | Should-Be 2
+            $tree.Skipped | Should-BeCollection -Count 0
+            Should-Invoke -CommandName Build-XmipRemoteRuntime -Times 2 -Exactly
+            Should-Invoke -CommandName Build-XmipRemoteRuntime -Times 1 -Exactly -ParameterFilter {
                 $Platform -eq 'Desktop'
             }
-            Should -Invoke Build-XmipRemoteRuntime -Times 1 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName Build-XmipRemoteRuntime -Times 1 -Exactly -ParameterFilter {
                 $Platform -eq 'Android'
             }
         }
@@ -308,14 +310,14 @@ Describe 'A landing builds the remote build before the module that needs it' {
             $tree = Test-XmipChangeTree -RepositoryRoot $Root -Ordered @(
                 'module/core/operation/operate', 'module/core/operation/gui')
 
-            $tree.Verified -join ', ' | Should -Be 'module/core/operation/operate'
-            $tree.Skipped -join ', ' | Should -Be 'module/core/operation/gui'
-            Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter {
+            $tree.Verified -join ', ' | Should-Be 'module/core/operation/operate'
+            $tree.Skipped -join ', ' | Should-Be 'module/core/operation/gui'
+            Should-Invoke -CommandName Write-Host -Times 1 -Exactly -ParameterFilter {
                 $Object -eq ('SKIPPED. module/core/operation/gui builds the phone host for ' +
                     'Android, and the Android NDK is absent here.')
             }
-            Should -Invoke Build-XmipRemoteRuntime -Times 1 -Exactly
-            Should -Invoke Build-XmipRemoteRuntime -Times 0 -ParameterFilter {
+            Should-Invoke -CommandName Build-XmipRemoteRuntime -Times 1 -Exactly
+            Should-NotInvoke -CommandName Build-XmipRemoteRuntime -ParameterFilter {
                 $Platform -eq 'Android'
             }
         }
@@ -332,8 +334,8 @@ Describe 'A landing builds the remote build before the module that needs it' {
             $tree = Test-XmipChangeTree -RepositoryRoot $Root -Ordered @(
                 'module/core/operation/gui') 2>$null
 
-            $tree.Failed | Should -Be 'module/core/operation/gui'
-            Should -Invoke Invoke-XmipLandingPart -Times 0
+            $tree.Failed | Should-Be 'module/core/operation/gui'
+            Should-NotInvoke -CommandName Invoke-XmipLandingPart
         }
     }
 
@@ -346,8 +348,8 @@ Describe 'A landing builds the remote build before the module that needs it' {
             $tree = Test-XmipChangeTree -RepositoryRoot $Root -Ordered @(
                 'module/core/operation/operate') 2>$null
 
-            $tree.Failed | Should -Be 'module/core/operation/operate'
-            Should -Invoke Invoke-XmipLandingPart -Times 0
+            $tree.Failed | Should-Be 'module/core/operation/operate'
+            Should-NotInvoke -CommandName Invoke-XmipLandingPart
         }
     }
 }
@@ -396,7 +398,8 @@ Describe 'The root of a test computer''s copy reads what the modules it holds re
         InModuleScope Xmip -Parameters @{ Clone = $script:Clone } {
             param($Clone)
 
-            @(Get-XmipRemoteBuildRead -RepositoryRoot $Clone -Module '.') | Should -BeNullOrEmpty
+            @(Get-XmipRemoteBuildRead -RepositoryRoot $Clone -Module '.') |
+                Should-BeCollection -Count 0
         }
     }
 
@@ -405,9 +408,9 @@ Describe 'The root of a test computer''s copy reads what the modules it holds re
             param($Copy)
             [string[]] $ordered = @('.', 'module/core/operation/gui')
 
-            Build-XmipLandingLibrary -RepositoryRoot $Copy -Ordered $ordered | Should -BeNullOrEmpty
-            Should -Invoke Build-XmipRemoteRuntime -Times 2 -Exactly
-            Should -Invoke Build-XmipRemoteRuntime -Times 1 -Exactly -ParameterFilter {
+            Build-XmipLandingLibrary -RepositoryRoot $Copy -Ordered $ordered | Should-BeNull
+            Should-Invoke -CommandName Build-XmipRemoteRuntime -Times 2 -Exactly
+            Should-Invoke -CommandName Build-XmipRemoteRuntime -Times 1 -Exactly -ParameterFilter {
                 $Platform -eq 'Android'
             }
         }
@@ -419,9 +422,9 @@ Describe 'The root of a test computer''s copy reads what the modules it holds re
             [hashtable] $asked = @{ RepositoryRoot = $Copy; Project = $Phone }
             [string[]] $framework = @(Get-XmipProjectFramework @asked)
 
-            $framework.Count | Should -Be 1
-            $framework[0] | Should -BeExactly ''
-            Should -Invoke Invoke-XmipTool -Times 0
+            $framework.Count | Should-Be 1
+            $framework[0] | Should-BeEmptyString
+            Should-NotInvoke -CommandName Invoke-XmipTool
         }
     }
 
@@ -430,17 +433,17 @@ Describe 'The root of a test computer''s copy reads what the modules it holds re
             param($Copy, $Phone)
             Mock Find-XmipAndroidNdk { '' }
 
-            Build-XmipLandingLibrary -RepositoryRoot $Copy -Ordered @('.') | Should -BeNullOrEmpty
+            Build-XmipLandingLibrary -RepositoryRoot $Copy -Ordered @('.') | Should-BeNull
             @(Get-XmipProjectFramework -RepositoryRoot $Copy -Project $Phone) |
-                Should -BeNullOrEmpty
+                Should-BeCollection -Count 0
 
-            Should -Invoke Build-XmipRemoteRuntime -Times 1 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName Build-XmipRemoteRuntime -Times 1 -Exactly -ParameterFilter {
                 $Platform -eq 'Desktop'
             }
-            Should -Invoke Build-XmipRemoteRuntime -Times 0 -ParameterFilter {
+            Should-NotInvoke -CommandName Build-XmipRemoteRuntime -ParameterFilter {
                 $Platform -eq 'Android'
             }
-            Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName Write-Host -Times 1 -Exactly -ParameterFilter {
                 $Object -eq ('   SKIPPED. Xmip.Operations for net11.0-android: ' +
                     'module/core/operation/gui builds the phone host for Android, and the ' +
                     'Android NDK is absent here.')

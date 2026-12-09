@@ -38,6 +38,11 @@ function Start-XmipTestOnComputer {
             What Start-XmipTest was called with.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
     [OutputType('Xmip.TestStatus')]
     param(
         [Parameter(Mandatory)]
@@ -80,14 +85,14 @@ function Start-XmipTestOnComputer {
         Invoke-XmipTestComputer @asked | ConvertFrom-XmipTestComputerStatus -ComputerName $name
     )
 
+    # Each run said in words, then returned, as the stream carries it.
     foreach ($run in $started) {
         Write-Host -Object (
             "Started on ${name}: Get-XmipTestStatus -ComputerName $name says how it " +
             "stands, Get-XmipTestResult -Suite $($run.Suite) -ComputerName $name what " +
             "failed, and Stop-XmipTest -ComputerName $name -Id $($run.Id) stops it.")
+        $run
     }
-
-    return $started
 }
 
 
@@ -127,7 +132,7 @@ function Get-XmipComputerSuiteRefusal {
     }
 
     if ($Bound.ContainsKey('Path')) {
-        return ("REFUSED. -Path names a folder of this computer; on " +
+        return ('REFUSED. -Path names a folder of this computer; on ' +
             "$($Bound['ComputerName']), $($Chosen.Name) runs the copy of the estate sent there.")
     }
 
@@ -138,7 +143,9 @@ function Get-XmipComputerSuiteRefusal {
             [string[]] $known = @(Get-XmipTestChoice -Suite $Chosen.Name)
             $null = Expand-XmipTestName -Test $Bound['Test'] -Known $known
         }
-        catch {
+        catch [System.ArgumentException] {
+            # Expand-XmipTestName holds the rule and its words: its refusal
+            # alone is the answer here, and any other failure stays one.
             return $_.Exception.Message
         }
     }

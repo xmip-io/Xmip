@@ -47,5 +47,5 @@ function Test-XmipRuntimeLibraryReader {
         Quiet       = $true
     }
 
-    [bool] (Select-String @search)
+    return [bool] (Select-String @search)
 }

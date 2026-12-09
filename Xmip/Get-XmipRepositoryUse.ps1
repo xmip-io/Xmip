@@ -59,13 +59,8 @@ function Get-XmipRepositoryUse {
 
     [hashtable] $workspace = Get-XmipWorkspaceDependency -RepositoryRoot $Root
 
-    foreach ($name in @(Get-XmipCargoUse -Directory $here -Workspace $workspace)) {
-        $null = $uses.Add($name)
-    }
-
-    foreach ($name in @(Get-XmipProjectUse -Directory $here -Owner $Owner)) {
-        $null = $uses.Add($name)
-    }
+    $uses.UnionWith([string[]] @(Get-XmipCargoUse -Directory $here -Workspace $workspace))
+    $uses.UnionWith([string[]] @(Get-XmipProjectUse -Directory $here -Owner $Owner))
 
     [string] $self = [string] $Owner[$here]
     $null = $uses.Remove($self)
@@ -168,7 +163,7 @@ function Get-XmipProjectUse {
             Where-Object { (Resolve-XmipOwner -Path $_.DirectoryName -Owner $Owner) -eq $self }
     )
 
-    [string[]] $used = @(
+    return [string[]] @(
         foreach ($project in $projects) {
             [xml] $document = Get-Content -Raw -LiteralPath $project.FullName
 
@@ -185,8 +180,6 @@ function Get-XmipProjectUse {
             }
         }
     )
-
-    return $used
 }
 
 

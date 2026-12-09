@@ -38,14 +38,15 @@ function Get-TomlKey {
     )
 
     if ($null -eq $Node) {
-        return @()
+        return
     }
 
+    # Copied, never the live collection: a caller may change the node.
     if ($Node -is [System.Collections.IDictionary]) {
-        return @($Node.Keys)
+        return [string[]] $Node.Keys
     }
 
-    return @($Node.PSObject.Properties.Name)
+    return [string[]] $Node.PSObject.Properties.Name
 }
 
 
@@ -55,6 +56,7 @@ function Get-TomlValue {
         returning $Default when absent or null.
     #>
     [CmdletBinding()]
+    [OutputType([object])]
     param(
         [Parameter(Mandatory)]
         [AllowNull()]
@@ -132,7 +134,7 @@ function ConvertTo-XmipTomlTable {
     foreach ($key in @(Get-TomlKey -Node $Node)) {
         $value = Get-TomlValue -Node $Node -Name $key
         [bool] $nested = $value -is [System.Collections.IDictionary] -or
-            $value -is [System.Management.Automation.PSCustomObject]
+        $value -is [System.Management.Automation.PSCustomObject]
 
         # Assigned in each branch: an if's output would unroll a list of one.
         if ($nested) {
@@ -168,7 +170,8 @@ function Import-XmipToml {
         Import-Module -Name PSToml
     }
     catch [System.IO.FileNotFoundException] {
-        throw ('Reading or writing TOML needs PSToml. ' +
+        throw [System.InvalidOperationException]::new(
+            'Reading or writing TOML needs PSToml. ' +
             'Run Install-XmipPrerequisite -Role developer -Install.')
     }
 }

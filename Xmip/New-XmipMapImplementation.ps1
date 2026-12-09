@@ -55,7 +55,7 @@ function Get-XmipMapImplementation {
     $table = Get-TomlValue -Node $Manifest -Name 'implementation' -Default $null
 
     if ($null -eq $table) {
-        return @()
+        return
     }
 
     [string[]] $order = @($script:XmipImplementationState.Keys)
@@ -65,7 +65,8 @@ function Get-XmipMapImplementation {
             [string] $state = [string](Get-TomlValue -Node $node -Name 'state' -Default '')
 
             if ($state -notin $order) {
-                throw ("$script:XmipManifestName [implementation.$key] says state = '$state'; " +
+                throw [System.IO.InvalidDataException]::new(
+                    "$script:XmipManifestName [implementation.$key] says state = '$state'; " +
                     "it is one of: $($order -join ', ')")
             }
 
@@ -80,11 +81,9 @@ function Get-XmipMapImplementation {
         }
     )
 
-    return @(
-        $entry | Sort-Object -Property @(
-            @{ Expression = { [array]::IndexOf($order, $_.State) } }
-            @{ Expression = { $_.Key } }
-        )
+    return $entry | Sort-Object -Property @(
+        @{ Expression = { [array]::IndexOf($order, $_.State) } }
+        @{ Expression = { $_.Key } }
     )
 }
 
@@ -101,6 +100,9 @@ function New-XmipMapImplementation {
         .PARAMETER Manifest
             The parsed manifest.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
@@ -111,42 +113,50 @@ function New-XmipMapImplementation {
     [PSCustomObject[]] $entry = @(Get-XmipMapImplementation -Manifest $Manifest)
 
     if ($entry.Count -eq 0) {
-        return @()
+        return
     }
 
     [string] $opening = 'One state per user-facing capability, declared in the manifest''s ' +
-        '`[implementation]` table: built, in the assembled service — `xmip-service`, or for ' +
-        'an operator''s act the surfaces that operate it; built, not in the assembled ' +
-        'service; decided, not built; or open. A document that promises one cites its ' +
-        'state beside the promise, as a link to the entry here, and ' +
-        '`test/Documentation.Test.ps1` fails a citation whose words the manifest does not ' +
-        'say. The requirement stays in the document; this says how much of it is true ' +
-        'now, and changes in the same change as the code that changes it.'
+    '`[implementation]` table: built, in the assembled service — `xmip-service`, or for ' +
+    'an operator''s act the surfaces that operate it; built, not in the assembled ' +
+    'service; decided, not built; or open. A document that promises one cites its ' +
+    'state beside the promise, as a link to the entry here, and ' +
+    '`test/Documentation.Test.ps1` fails a citation whose words the manifest does not ' +
+    'say. The requirement stays in the document; this says how much of it is true ' +
+    'now, and changes in the same change as the code that changes it.'
 
-    [string[]] $line = @('## What is built', '') +
-        @(Format-XmipMapLine -Text $opening -Indent '') + @('')
+    [string[]] $line = @(
+        '## What is built'
+        ''
+        Format-XmipMapLine -Text $opening -Indent ''
+        ''
 
-    foreach ($state in $script:XmipImplementationState.Keys) {
-        [PSCustomObject[]] $group = @($entry | Where-Object { $_.State -eq $state })
+        foreach ($state in $script:XmipImplementationState.Keys) {
+            [PSCustomObject[]] $group = @($entry | Where-Object { $_.State -eq $state })
 
-        if ($group.Count -eq 0) {
-            continue
-        }
-
-        [string] $said = [string] $script:XmipImplementationState[$state]
-        $line += @("### $($said.Substring(0, 1).ToUpperInvariant())$($said.Substring(1))", '')
-
-        foreach ($one in $group) {
-            [string] $text = "**$($one.Name).** $($one.Note)"
-
-            if ($one.Record.Count -gt 0) {
-                $text += " Records: $($one.Record -join ', ')."
+            if ($group.Count -eq 0) {
+                continue
             }
 
-            $line += @("#### ``$($one.Key)``", '') +
-                @(Format-XmipMapLine -Text $text.Trim() -Indent '') + @('')
-        }
-    }
+            [string] $said = [string] $script:XmipImplementationState[$state]
+            "### $($said.Substring(0, 1).ToUpperInvariant())$($said.Substring(1))"
+            ''
 
-    return ($line + @('---', ''))
+            foreach ($one in $group) {
+                [string] $records = ($one.Record.Count -gt 0) ?
+                " Records: $($one.Record -join ', ')." : ''
+                [string] $text = "**$($one.Name).** $($one.Note)$records"
+
+                "#### ``$($one.Key)``"
+                ''
+                Format-XmipMapLine -Text $text.Trim() -Indent ''
+                ''
+            }
+        }
+
+        '---'
+        ''
+    )
+
+    return [string[]] $line
 }

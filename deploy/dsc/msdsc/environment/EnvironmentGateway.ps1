@@ -50,8 +50,8 @@ function Invoke-EnvironmentGateway {
     [string] $text = "param(`$Address, `$Prefix)`n" + (Get-Content -LiteralPath $file -Raw) +
     "`n$Act -Address `$Address -Prefix `$Prefix"
     [hashtable] $asked = @{
-        Session = $Session
-        ScriptBlock = [scriptblock]::Create($text)
+        Session      = $Session
+        ScriptBlock  = [scriptblock]::Create($text)
         ArgumentList = @($Instance.address, $Instance.prefix)
     }
     Invoke-EnvironmentCommand @asked
@@ -100,6 +100,7 @@ function Set-EnvironmentGateway {
     where it does not answer, or already is.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance

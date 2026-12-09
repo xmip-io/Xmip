@@ -39,7 +39,7 @@ function Build-XmipOperationWeb {
     [string] $project = Join-Path -Path $Root -ChildPath $source
 
     if (-not (Test-Path -LiteralPath $project)) {
-        throw "No web project at $project."
+        throw [System.IO.DirectoryNotFoundException]::new("No web project at $project.")
     }
 
     [string[]] $native = @(Build-XmipRuntimeLibrary -Root $Root -Fresh)
@@ -57,7 +57,8 @@ function Build-XmipOperationWeb {
     [pscustomobject] $built = Invoke-XmipTool -Tool dotnet -Argument $building -Output Keep
 
     if (-not $built.Passed) {
-        throw "REFUSED. The web host did not build:`n$($built.Said -join "`n")"
+        throw [System.InvalidOperationException]::new(
+            "REFUSED. The web host did not build:`n$($built.Said -join "`n")")
     }
 
     [hashtable] $stamp = @{ Project = $project; Program = $Program; Started = $started }

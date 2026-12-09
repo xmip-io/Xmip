@@ -79,7 +79,7 @@ BeforeAll {
         )
 
         [int] $places = ($Group | ForEach-Object { $_.Places.Count } | Measure-Object -Sum).Sum
-        Write-Host -Object ("  {0}: {1} groups over {2} places" -f $Kind, $Group.Count, $places)
+        Write-Host -Object ('  {0}: {1} groups over {2} places' -f $Kind, $Group.Count, $places)
 
         foreach ($one in $Group) {
             [string] $text = $one.Text
@@ -88,7 +88,7 @@ BeforeAll {
                 $text = $text.Substring(0, 90) + '...'
             }
 
-            Write-Host -Object ("    {0} places, {1} units in {2} files: {3}" -f $one.Places.Count,
+            Write-Host -Object ('    {0} places, {1} units in {2} files: {3}' -f $one.Places.Count,
                 $one.Units, $one.Files, $text)
             Write-Host -Object ('      ' + ($one.Places -join ', '))
         }
@@ -98,16 +98,16 @@ BeforeAll {
 Describe 'Duplication: one subject, one place' {
     It 'reads the estate, and every file it exempts as generated is there' {
         Write-Host -Object (
-            ("  Read {0} files in {1} ms." -f $script:Found.Read, $script:Found.Milliseconds))
+            ('  Read {0} files in {1} ms.' -f $script:Found.Read, $script:Found.Milliseconds))
 
         [string[]] $missing = @(
             $script:XmipDuplicationGenerated |
                 Where-Object { -not (
-                    Test-Path -LiteralPath (Join-Path -Path $script:Root -ChildPath $_)) }
+                        Test-Path -LiteralPath (Join-Path -Path $script:Root -ChildPath $_)) }
         )
 
-        $script:Found.Read | Should -BeGreaterThan 1000 -Because 'the estate tracks thousands'
-        $missing | Should -BeNullOrEmpty -Because 'an exemption names a file that is there'
+        $script:Found.Read | Should-BeGreaterThan 1000 -Because 'the estate tracks thousands'
+        $missing | Should-BeCollection -Count 0 -Because 'an exemption names a file that is there'
     }
 
     It 'finds each kind, and nothing the owner said, in files made to repeat' {
@@ -118,7 +118,7 @@ Describe 'Duplication: one subject, one place' {
         $null = New-Item -ItemType Directory -Path $estate
         [string] $said = 'A sentence long enough to count says one thing in two places at once.'
         [string] $quoted = 'The owner, 2026-11-27: *Every word of this quote stays where he said ' +
-            'it, in each record.*'
+        'it, in each record.*'
         [string[]] $code = @(
             'fn twice(value: u32) -> u32 {', '    let doubled = value * 2;',
             '    let checked = doubled.max(1);', '    let kept = checked.min(100);',
@@ -137,10 +137,10 @@ Describe 'Duplication: one subject, one place' {
         git -C $estate add --all
         $found = Find-XmipDuplication -Root $estate
 
-        @($found.Group | ForEach-Object { $_.Kind } | Sort-Object) |
-            Should -Be @('Code', 'Configuration', 'Prose')
+        @($found.Group | ForEach-Object -MemberName Kind | Sort-Object) |
+            Should-BeCollection @('Code', 'Configuration', 'Prose')
         ($found.Group | Where-Object -Property Kind -EQ -Value 'Prose').Text |
-            Should -Be $said.TrimEnd('.')
+            Should-Be $said.TrimEnd('.')
     }
 
     It 'reports repeated <Kind>' -ForEach @(
@@ -154,7 +154,7 @@ Describe 'Duplication: one subject, one place' {
         Write-XmipDuplicationReport -Kind $Kind -Group $group
 
         if ($Kind -in $script:Gated) {
-            $group.Count | Should -Be 0 -Because "$Kind is gated: each group has one home"
+            $group.Count | Should-Be 0 -Because "$Kind is gated: each group has one home"
         }
     }
 }

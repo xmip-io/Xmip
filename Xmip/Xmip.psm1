@@ -90,12 +90,9 @@ function Get-XmipRepositoryRoot {
     # PSModulePath by a junction or symbolic link whose target is inside the
     # repository, so a cmdlet answers from any directory — the owner's shell
     # at home included (2026-09-12) — and a copy elsewhere still says no.
-    $here = Get-Item -LiteralPath $PSScriptRoot -ErrorAction SilentlyContinue
-    [string] $origin = $PSScriptRoot
-
-    if ($null -ne $here -and -not [string]::IsNullOrEmpty($here.LinkTarget)) {
-        $origin = $here.LinkTarget
-    }
+    [System.IO.DirectoryInfo] $here = Get-Item -LiteralPath $PSScriptRoot -ErrorAction Ignore
+    [string] $link = ($null -eq $here) ? '' : $here.LinkTarget
+    [string] $origin = [string]::IsNullOrEmpty($link) ? $PSScriptRoot : $link
 
     $found = Find-XmipRepositoryRoot -StartAt $origin
 
@@ -103,8 +100,9 @@ function Get-XmipRepositoryRoot {
         return $found
     }
 
-    throw ("No $script:XmipManifestName found at or above '$StartAt' or where this " +
-        "module lives ($origin).")
+    throw [System.IO.FileNotFoundException]::new(
+        ("No $script:XmipManifestName found at or above '$StartAt' or where this " +
+        "module lives ($origin)."), $script:XmipManifestName)
 }
 
 
@@ -124,7 +122,7 @@ function Find-XmipRepositoryRoot {
 
     while ($null -ne $directory) {
         [string] $candidate =
-            Join-Path -Path $directory.FullName -ChildPath $script:XmipManifestName
+        Join-Path -Path $directory.FullName -ChildPath $script:XmipManifestName
 
         if (Test-Path -LiteralPath $candidate -PathType Leaf) {
             return $directory.FullName
@@ -171,7 +169,7 @@ function Get-XmipPropertyValue {
         return $Default
     }
 
-    $property = $Object.PSObject.Properties[$Name]
+    [System.Management.Automation.PSPropertyInfo] $property = $Object.PSObject.Properties[$Name]
 
     if ($null -eq $property) {
         return $Default
@@ -226,32 +224,33 @@ function Assert-XmipModuleCurrent {
     param()
 
     [string[]] $kinds = '*.ps1', '*.psm1', '*.psd1'
-    $newest = Get-ChildItem -LiteralPath $PSScriptRoot -File -Include $kinds -Recurse |
+    [System.IO.FileInfo] $newest =
+    Get-ChildItem -LiteralPath $PSScriptRoot -File -Include $kinds -Recurse |
         Sort-Object -Property LastWriteTime -Descending |
         Select-Object -First 1
 
-    if ($newest -and $newest.LastWriteTime -gt $script:XmipImportedAt) {
+    if ($null -ne $newest -and $newest.LastWriteTime -gt $script:XmipImportedAt) {
         [string] $imported = $script:XmipImportedAt.ToString('yyyy-MM-dd HH:mm')
         [string] $changed = $newest.LastWriteTime.ToString('yyyy-MM-dd HH:mm')
-        throw ("REFUSED. This session's Xmip module was imported at $imported and " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED. This session's Xmip module was imported at $imported and " +
             "$($newest.Name) changed at $changed. Close this Xmip PowerShell Console and " +
             'open a new one: Import-Module -Force reloads the scripts but not the ' +
             'assemblies .NET already holds.')
     }
 }
 
-# The commands. Dot-sourced rather than duplicated, so they see the helpers
-# above and the module is the single thing anyone imports. The TOML reader
-# comes first: every other file reads through it.
+# The commands, dot-sourced so they see the helpers above and the module is
+# the single thing anyone imports. Each file is loaded once: the layout and
+# the TOML reader first, since other files use them as they load, then every
+# other file of the folder in name order. A new file is loaded by being here;
+# nothing lists it.
 #
-# Install-XmipPrerequisite is here despite the bootstrap look of it: this module loads
-# without PSToml, because Get-XmipManifest imports PSToml when called rather than
-# at import time. So a bare machine can import the module and ask what it is
-# missing. PowerShell itself is the only prerequisite Xmip cannot install, and
-# #requires states that floor.
-# The module's files, each loaded once: the layout and the TOML reader first,
-# since other files use them as they load, then every other file of the
-# folder in name order. A new file is loaded by being here; nothing lists it.
+# Install-XmipPrerequisite is here despite the bootstrap look of it: this
+# module loads without PSToml, because Get-XmipManifest imports PSToml when
+# called rather than at import time. So a bare machine can import the module
+# and ask what it is missing. PowerShell itself is the only prerequisite Xmip
+# cannot install, and Xmip.psd1's PowerShellVersion states that floor.
 [string[]] $first = @('Get-XmipEstateLayout.ps1', 'Read-XmipToml.ps1')
 
 foreach ($name in $first) {
@@ -259,8 +258,19 @@ foreach ($name in $first) {
 }
 
 foreach ($file in @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.ps1' |
-        Where-Object { $_.Name -notin $first } | Sort-Object -Property Name)) {
+            Where-Object { $_.Name -notin $first } | Sort-Object -Property Name)) {
     . $file.FullName
+}
+
+# One completer for every command's -ComputerName: the test computers
+# .local-work/test-computer names (Get-XmipTestComputerChoice). Registered
+# here, in the module's scope, it calls the private helper directly.
+[string[]] $onComputer = @(
+    'Get-XmipTestResult', 'Get-XmipTestStatus', 'Start-XmipTest', 'Stop-XmipTest'
+)
+Register-ArgumentCompleter -CommandName $onComputer -ParameterName 'ComputerName' -ScriptBlock {
+    # The third argument is the word typed; the others are not needed.
+    Get-XmipTestComputerChoice -Word "$($args[2])"
 }
 
 # Xmip.psd1 is the one home of the version and of what is exported: the

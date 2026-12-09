@@ -62,6 +62,9 @@ function New-XmipEstatePageModule {
         .PARAMETER Module
             The full names of every module the graph draws.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
@@ -98,14 +101,14 @@ function New-XmipEstatePageModule {
         lines      = $lines
         languages  = $spoken
         uses       = @($uses | Where-Object { $_ -in $Module } |
-            ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
+                ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
         technology = @($uses | Where-Object { $_ -notin $Module }).Count
         nested     = @($beneath | Where-Object { $_.Mounted }).Count
         notBuilt   = @($beneath | Where-Object { -not $_.Mounted }).Count
         undeclared = @($uses | Where-Object { $_ -notin $declared } |
-            ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
+                ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
         unused     = @($declared | Where-Object { $_ -notin $uses } |
-            ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
+                ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
     }
 }
 
@@ -132,6 +135,9 @@ function New-XmipEstatePage {
         .PARAMETER Map
             The generated estate-map.md, whose tree the page shows as it is.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
@@ -192,13 +198,13 @@ function New-XmipEstatePage {
 
     # The tree exactly as estate-map.md draws it, so the page and the document
     # cannot disagree about a single count.
+    [bool] $inside = $false
     [string[]] $tree = @(
-        ($Map -split "`n") |
-            ForEach-Object -Begin { $inside = $false } -Process {
-                if ($_ -eq '```text') { $inside = $true; return }
-                if ($inside -and $_ -eq '```') { $inside = $false; return }
-                if ($inside) { $_ }
-            }
+        foreach ($text in $Map -split "`n") {
+            if ($text -eq '```text') { $inside = $true; continue }
+            if ($inside -and $text -eq '```') { $inside = $false; continue }
+            if ($inside) { $text }
+        }
     )
 
     [int] $total = 0
@@ -210,21 +216,21 @@ function New-XmipEstatePage {
     }
 
     [hashtable] $data = @{
-        commit    = @(Invoke-XmipGit -At $Root -Arguments @('rev-parse', '--short', 'HEAD'))[0]
-        built     = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC'
-        declared  = $Repository.Count
-        mounted   = $mounted.Count
-        lines     = $total
-        notBuilt  = @($Repository | Where-Object { -not $_.Mounted }).Count
-        tree      = $tree
-        modules   = $drawn
-        outside   = $outside
+        commit   = @(Invoke-XmipGit -At $Root -Arguments @('rev-parse', '--short', 'HEAD'))[0]
+        built    = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC'
+        declared = $Repository.Count
+        mounted  = $mounted.Count
+        lines    = $total
+        notBuilt = @($Repository | Where-Object { -not $_.Mounted }).Count
+        tree     = $tree
+        modules  = $drawn
+        outside  = $outside
     }
 
     # Inside a <script>, `</` would end it. JSON allows the escaped slash.
     [string] $json = ($data | ConvertTo-Json -Depth 8 -Compress) -replace '</', '<\/'
     [string] $template =
-        Get-Content -Raw -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'estate-page.html')
+    Get-Content -Raw -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'estate-page.html')
 
     return $template.Replace('/*ESTATE*/null', $json)
 }

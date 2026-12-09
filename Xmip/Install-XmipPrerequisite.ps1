@@ -36,6 +36,7 @@
 #>
 function Install-XmipPrerequisite {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
+    [OutputType('Xmip.Prerequisite')]
     param(
         [ValidateSet('operator', 'developer', 'build')]
         [string] $Role = 'developer',
@@ -83,7 +84,8 @@ function Install-XmipPrerequisite {
     Import-XmipToml
 
     if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
-        throw "Prerequisite manifest not found: $ManifestPath"
+        throw [System.IO.FileNotFoundException]::new(
+            "Prerequisite manifest not found: $ManifestPath", $ManifestPath)
     }
 
     $manifest = Read-XmipToml -Path $ManifestPath
@@ -92,7 +94,7 @@ function Install-XmipPrerequisite {
     $roles = Resolve-XmipRole -RoleTable (Get-TomlValue -Node $manifest -Name 'role') -Name $Role
     $prerequisites = Get-TomlValue -Node $manifest -Name 'prerequisite'
 
-    [string] $managerName = if ($manager) { $manager } else { 'no package manager found' }
+    [string] $managerName = $manager ? $manager : 'no package manager found'
     Write-XmipStep -Message "$os, $managerName, roles: $($roles -join ', ')"
     if (-not $Install) { Write-XmipStep -Message 'Reporting only. Add -Install to act.' }
     Write-Host -Object ''
@@ -126,7 +128,7 @@ function Install-XmipPrerequisite {
         $optional = [bool](Get-TomlValue -Node $item -Name 'optional' -Default $false)
         $minimum = [string](Get-TomlValue -Node $item -Name 'minimum' -Default '')
         [string] $probe = [string](Get-TomlValue -Node $item -Name 'probe' -Default '')
-        $found = Test-XmipCommand -Probe $probe
+        $found = Get-XmipCommandVersion -Probe $probe
 
         # Some installers keep what they install off PATH — LLVM's libclang,
         # Visual Studio's link.exe — so a probe by command reported them
@@ -141,7 +143,7 @@ function Install-XmipPrerequisite {
 
             foreach ($pattern in $present) {
                 [string] $expanded = [Environment]::ExpandEnvironmentVariables([string]$pattern)
-                $hit = Get-Item -Path $expanded -ErrorAction SilentlyContinue |
+                $hit = Get-Item -Path $expanded -ErrorAction Ignore |
                     Select-Object -First 1
                 if ($hit) { $found = "present at $($hit.FullName)"; break }
             }
@@ -189,7 +191,12 @@ function Install-XmipPrerequisite {
             $module = Get-XmipGalleryModule -Id $id
             [string] $newest = $module.Newest
             if ($module.Latest) { $minimum = $module.Latest }
-            $good = $newest -and (-not $minimum -or [version]$newest -ge [version]$minimum)
+            # A version that does not read as one is not good enough, rather
+            # than a cast that throws (powershell-style.md 5a).
+            [version] $have = $newest -as [version]
+            [version] $need = $minimum -as [version]
+            [bool] $good = $null -ne $have -and
+            (-not $minimum -or ($null -ne $need -and $have -ge $need))
 
             if ($good) {
                 Write-Host -Object "PRESENT: $name  ($newest)"
@@ -207,7 +214,7 @@ function Install-XmipPrerequisite {
                 }
 
                 Write-Warning -Message "$why; Xmip requires $minimum or later. ADR-0021."
-                [string] $status = if ($newest) { 'outdated' } else { 'missing' }
+                [string] $status = $newest ? 'outdated' : 'missing'
                 Add-XmipPrerequisiteResult -Name $name -Status $status -Detail 'psgallery'
             }
             elseif ($PSCmdlet.ShouldProcess($id, 'Install from the PowerShell Gallery')) {
@@ -290,7 +297,7 @@ function Install-XmipPrerequisite {
 
         $line = "$manager $($arguments -join ' ')"
         $needsElevation = [bool](Get-TomlValue -Node $spec -Name 'elevation' -Default $false) -or
-            ($os -eq 'linux' -and $manager -ne 'brew')
+        ($os -eq 'linux' -and $manager -ne 'brew')
 
         if ($needsElevation) {
             Write-Warning -Message "NEEDS ELEVATION: $name"
@@ -355,21 +362,24 @@ function Install-XmipPrerequisite {
     $results.AddRange($stepped)
 
     Write-Host -Object ''
-    $summary = $results | Group-Object status | ForEach-Object { "$($_.Name)=$($_.Count)" }
-    Write-XmipStep -Message "Prerequisites: $($summary -join '  ')"
+    [string] $summary = $results | Group-Object -Property status |
+        Join-String -Separator '  ' -Property { "$($_.Name)=$($_.Count)" }
+    Write-XmipStep -Message "Prerequisites: $summary"
 
-    if ($PassThru) { $results }
+    if ($PassThru) { Write-Output -InputObject $results }
 
     # A machine below the floor is not a machine Xmip runs on. Reporting it and
     # returning success would make the floor advisory, which is exactly what
     # ADR-0021 rejects: the caller, and CI, must be able to tell from the
     # outcome and not from reading the output.
     [string[]] $unmet = 'outdated', 'missing', 'unavailable', 'failed'
-    $blocking = @($results | Where-Object { $_.status -in $unmet })
-    if ($blocking) {
-        $detail = ($blocking | ForEach-Object { "$($_.name) ($($_.status))" }) -join ', '
+    [object[]] $blocking = @($results | Where-Object { $_.status -in $unmet })
+    if ($blocking.Count -gt 0) {
+        [string] $detail = $blocking | Join-String -Separator ', ' -Property {
+            "$($_.name) ($($_.status))"
+        }
         [string] $refusal = "Xmip prerequisites are not satisfied: $detail. " +
-            'ADR-0021: current platforms only.'
+        'ADR-0021: current platforms only.'
 
         Write-Error -Message $refusal -ErrorAction Stop
     }

@@ -114,9 +114,9 @@ function Get-XmipCoverageFact {
                         Node     = [string] $node.Name
                         Stage    = $stage
                         Name     = [string] $item.Name
-                        Messages = if ($null -eq $counted) { [uint64] 0 } else { [uint64] $counted }
-                        Delivery = if ($judged) { "$($verdict.State)" } else { '' }
-                        Evidence = if ($judged) { [string] $verdict.Evidence } else { '' }
+                        Messages = [uint64] ($counted ?? 0)
+                        Delivery = $judged ? "$($verdict.State)" : ''
+                        Evidence = $judged ? [string] $verdict.Evidence : ''
                     }
                 }
             }
@@ -149,7 +149,7 @@ function Get-XmipCoverageMissing {
             What the snapshot publishes (Get-XmipCoverageFact).
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory)]
         [PSObject] $Declared,

@@ -43,12 +43,12 @@ function ConvertTo-XmipDotnetFailure {
     [object[]] $failed = @($Ran.Failure | Where-Object { $null -ne $_ })
 
     foreach ($one in $failed) {
-        [string] $test = if ($one.Test) { "$Project $($one.Test)" } else { $Project }
+        [string] $test = $one.Test ? "$Project $($one.Test)" : $Project
         New-XmipPartFailure -Module $Name -Test $test -Message $one.Message
     }
 
     if ($failed.Count -eq 0) {
-        New-XmipPartFailure -Module $Name -Test $Project -Message (
-            "failed: $(@($Ran.Telling) -join ' | ')")
+        [string] $told = "failed: $(@($Ran.Telling) -join ' | ')"
+        New-XmipPartFailure -Module $Name -Test $Project -Message $told
     }
 }

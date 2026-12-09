@@ -16,9 +16,10 @@ function Start-XmipTest {
             in a pwsh of its own, detached, and says OK or FAILED when it ends,
             as Xmip.Internal, named modules verified as a landing verifies
             them, does. Xmip.Core and Xmip.Internal run on a Linux or macOS
-            test computer by -ComputerName. A clone with no runtime library builds
-            it first, on Windows at Idle with at most four jobs, and one that does
-            not build is REFUSED in the compiler's words before anything starts.
+            test computer by -ComputerName, which builds what they read there.
+            A run here in a clone with no runtime library builds it first, on
+            Windows at Idle with at most four jobs, and one that does not build
+            is REFUSED in the compiler's words before anything starts.
 
             The roll (ADR-0028) is the estate's integration test over time:
             it drives every scenario round after round through every node,
@@ -265,6 +266,8 @@ function Start-XmipTest {
     #>
     [CmdletBinding(SupportsShouldProcess, PositionalBinding = $false,
         DefaultParameterSetName = 'Process')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+        Justification = 'Its helpers ask through -Caller, this cmdlet, so -WhatIf speaks once.')]
     [OutputType('Xmip.TestStatus')]
     param(
         # The sentence is "start the System Tests' HeavyLoad": suite first, then
@@ -275,9 +278,9 @@ function Start-XmipTest {
         [Parameter(Position = 0)]
         [SupportsWildcards()]
         [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestSuiteChoice -Word $args[0] } $args[2]
-        })]
+                & (Get-Module -Name Xmip | Select-Object -First 1) {
+                    Get-XmipTestSuiteChoice -Word $args[0] } $args[2]
+            })]
         [string] $Suite = $script:XmipReferenceEnvironmentSuite,
 
         # The hardest level, because an omitted selector means the most the
@@ -290,13 +293,13 @@ function Start-XmipTest {
         [Parameter(Position = 1)]
         [SupportsWildcards()]
         [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestChoice -Suite $args[0] -Word $args[1] } "$($args[4]['Suite'])" $args[2]
-        })]
+                & (Get-Module -Name Xmip | Select-Object -First 1) {
+                    Get-XmipTestChoice -Suite $args[0] -Word $args[1] } $args[4]['Suite'] $args[2]
+            })]
         [string[]] $Test = @(),
 
         [Parameter()]
-        [ValidateRange(0, [int]::MaxValue)]
+        [ValidateRange('NonNegative')]
         [int] $Rounds = 0,
 
         [Parameter()]
@@ -346,21 +349,23 @@ function Start-XmipTest {
         [string] $Tester,
 
         [Parameter()]
-        [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestComputerChoice -Word $args[0] } $args[2]
-        })]
         [ValidateNotNullOrWhiteSpace()]
         [string] $ComputerName
     )
 
-    # The first failure ends the call (a cascade of twenty errors, 2026-09-12).
+    # A run on a test computer builds nothing here: that computer builds the
+    # runtime library from the copy sent and records the start itself, so it
+    # is recorded here only where the audit is built (ADR-0052, amendment
+    # 2026-12-09). Every start, refusal and failure is audited (ADR-0062):
+    # under 'Stop' a Write-Error ends the call in the trap, is recorded and
+    # goes on unchanged.
+    [bool] $far = $PSBoundParameters.ContainsKey('ComputerName')
+    trap { Write-XmipAudit -Action 'Start-XmipTest' -ErrorRecord $_ -Built:$far; break }
+    if (-not $far -and -not (Initialize-XmipRuntimeLibrary -Root (Get-XmipRepositoryRoot))) {
+        return
+    }
 
-    # Every start, refusal and failure is audited (ADR-0062): under 'Stop' a
-    # Write-Error ends the call in the trap, is recorded and goes on unchanged.
-    trap { Write-XmipAudit -Action 'Start-XmipTest' -ErrorRecord $_; break }
-    if (-not (Initialize-XmipRuntimeLibrary -Root (Get-XmipRepositoryRoot))) { return }
-    Write-XmipAudit -Action 'Start-XmipTest' -Phase Begin -Property $PSBoundParameters
+    Write-XmipAudit -Action 'Start-XmipTest' -Phase Begin -Property $PSBoundParameters -Built:$far
     Assert-XmipModuleCurrent
 
     # Which suites there are is read, never declared at the parameter, and a

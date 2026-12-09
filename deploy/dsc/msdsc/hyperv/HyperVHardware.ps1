@@ -11,6 +11,10 @@
 # never the uplink's, and a virtual TPM where its image asks for one). It
 # changes only while the VM is off; the disk is never replaced and an
 # adapter never removed.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+    Justification = 'Windows only by design: Hyper-V is Windows''s')]
+param()
+
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
@@ -28,8 +32,8 @@ function Get-HyperVMachineSetting {
 
     [Collections.IDictionary] $dynamic = Get-MachineDynamicMemory -Instance $Instance
     [Collections.Specialized.OrderedDictionary] $setting = [ordered] @{
-        ProcessorCount = [long] $Instance['cpu']
-        MemoryStartup = [long] $Instance['memoryGB'] * 1GB
+        ProcessorCount       = [long] $Instance['cpu']
+        MemoryStartup        = [long] $Instance['memoryGB'] * 1GB
         DynamicMemoryEnabled = $dynamic.Count -gt 0
     }
     if ($dynamic.Count -gt 0) {
@@ -68,7 +72,7 @@ function Get-HyperVHardwareFinding {
         Get-HyperVDeviceFinding -Instance $Instance -Vm $Vm
         Get-HyperVFirmwareFinding -Instance $Instance
     )
-    return $finding
+    Write-Output -InputObject $finding
 }
 
 function Test-HyperVMachineDisk {
@@ -88,9 +92,9 @@ function Test-HyperVMachineDisk {
 
     [string] $disk = Get-HyperVMachineDisk -Instance $Instance
     return @($Vm.HardDrives | Where-Object {
-        $_.ControllerNumber -eq 0 -and
+            $_.ControllerNumber -eq 0 -and
             $_.ControllerLocation -eq $script:HyperVDiskLocation -and $_.Path -eq $disk
-    }).Count -eq 1
+        }).Count -eq 1
 }
 
 function Get-HyperVDeviceFinding {
@@ -115,7 +119,7 @@ function Get-HyperVDeviceFinding {
     }
     Get-HyperVAdapterFinding -Instance $Instance -Vm $Vm
     [int[]] $dvd = @($Vm.DVDDrives | Where-Object { $_.ControllerNumber -eq 0 } |
-        ForEach-Object { $_.ControllerLocation } | Sort-Object)
+            ForEach-Object { $_.ControllerLocation } | Sort-Object)
     if (($dvd -join ',') -ne "$script:HyperVInstallLocation,$script:HyperVAnswerLocation") {
         Write-Output -InputObject "${name}: has not its two DVD drives at SCSI 0:1 and 0:2."
     }
@@ -142,11 +146,13 @@ function Get-HyperVAdapterPlan {
     [hashtable] $mac = @{ Address = $Instance['address']; Prefix = $script:HyperVMacPrefix }
     [object[]] $adapters = @($Vm.NetworkAdapters)
     return @{
-        Own = @{ Switch = $Instance['network']['name']; Mac = Get-MachineMacAddress @mac
-            Held = @($adapters | Where-Object { $_.Name -ne $script:HyperVUplinkAdapter }) }
+        Own    = @{ Switch = $Instance['network']['name']; Mac = Get-MachineMacAddress @mac
+            Held = @($adapters | Where-Object { $_.Name -ne $script:HyperVUplinkAdapter })
+        }
         Uplink = @{ Switch = [string] $Instance['network']['uplink']
-            Mac = Get-MachineMacAddress @mac -Uplink
-            Held = @($adapters | Where-Object { $_.Name -eq $script:HyperVUplinkAdapter }) }
+            Mac            = Get-MachineMacAddress @mac -Uplink
+            Held           = @($adapters | Where-Object { $_.Name -eq $script:HyperVUplinkAdapter })
+        }
     }
 }
 
@@ -207,7 +213,7 @@ function Get-HyperVFirmwareFinding {
         Write-Output -InputObject "${name}: Secure Boot is off or not $($image.secureBootTemplate)."
     }
     [int[]] $order = @($firmware.BootOrder | Where-Object { "$($_.BootType)" -eq 'Drive' } |
-        ForEach-Object { $_.Device.ControllerLocation })
+            ForEach-Object { $_.Device.ControllerLocation })
     [int[]] $wanted = @($script:HyperVDiskLocation, $script:HyperVInstallLocation,
         $script:HyperVAnswerLocation)
     if (($order -join ',') -ne ($wanted -join ',')) {
@@ -237,18 +243,21 @@ function Set-HyperVHardware {
     [string] $name = $Instance['name']
     [object] $vm = Get-HyperVVm -Name $name
     if ("$($vm.State)" -ne 'Off') {
-        throw "REFUSED: ${name} is $($vm.State); its hardware changes only while it is off."
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: ${name} is $($vm.State); its hardware changes only while it is off.")
     }
     if (-not (Test-HyperVMachineDisk -Instance $Instance -Vm $vm)) {
-        throw "REFUSED: ${name} does not hold its disk at SCSI 0:0; a disk is never replaced."
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: ${name} does not hold its disk at SCSI 0:0; a disk is never replaced.")
     }
     [hashtable] $plan = Get-HyperVAdapterPlan -Instance $Instance -Vm $vm
     [int] $uplink = $plan.Uplink.Held.Count
     [bool] $unasked = $uplink -gt 0 -and -not $plan.Uplink.Switch
     if ($plan.Own.Held.Count -gt 1 -or $uplink -gt 1 -or $unasked) {
-        [string] $wanted = if ($plan.Uplink.Switch) { "one and one $script:HyperVUplinkAdapter" }
-        else { 'one' }
-        throw ("REFUSED: ${name} has $(@($vm.NetworkAdapters).Count) adapters, not $wanted; " +
+        [string] $wanted =
+        $plan.Uplink.Switch ? "one and one $script:HyperVUplinkAdapter" : 'one'
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: ${name} has $(@($vm.NetworkAdapters).Count) adapters, not $wanted; " +
             'an adapter is never removed.')
     }
     if (-not $PSCmdlet.ShouldProcess($name, 'Set its settings, devices and firmware')) {
@@ -256,11 +265,11 @@ function Set-HyperVHardware {
     }
     [Collections.IDictionary] $want = Get-HyperVMachineSetting -Instance $Instance
     [hashtable] $setting = @{
-        Name = $name
-        ProcessorCount = $want.ProcessorCount
-        MemoryStartupBytes = $want.MemoryStartup
+        Name                        = $name
+        ProcessorCount              = $want.ProcessorCount
+        MemoryStartupBytes          = $want.MemoryStartup
         AutomaticCheckpointsEnabled = $want.AutomaticCheckpointsEnabled
-        Notes = $want.Notes
+        Notes                       = $want.Notes
     }
     if ($want.DynamicMemoryEnabled) {
         $setting['DynamicMemory'] = $true
@@ -282,7 +291,7 @@ function Set-HyperVDevice {
     gateway machine its Uplink on the uplink with its own, each by its name,
     and its two DVD drives where they are missing.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -293,10 +302,13 @@ function Set-HyperVDevice {
     )
 
     [string] $name = $Instance['name']
+    if (-not $PSCmdlet.ShouldProcess($name, 'Give it its adapters and DVD drives')) {
+        return
+    }
     [hashtable] $plan = Get-HyperVAdapterPlan -Instance $Instance -Vm $Vm
     # The name New-VM and Add-VMNetworkAdapter give an adapter named none.
     [hashtable] $own = $plan.Own
-    $own['Name'] = if ($own.Held.Count -gt 0) { $own.Held[0].Name } else { 'Network Adapter' }
+    $own['Name'] = $own.Held.Count -gt 0 ? $own.Held[0].Name : 'Network Adapter'
     [hashtable] $uplink = $plan.Uplink
     $uplink['Name'] = $script:HyperVUplinkAdapter
     foreach ($side in @($own, $uplink | Where-Object { $_.Switch })) {
@@ -309,8 +321,8 @@ function Set-HyperVDevice {
     }
     foreach ($location in $script:HyperVInstallLocation, $script:HyperVAnswerLocation) {
         if (@($Vm.DVDDrives | Where-Object {
-            $_.ControllerNumber -eq 0 -and $_.ControllerLocation -eq $location
-        }).Count -eq 0) {
+                    $_.ControllerNumber -eq 0 -and $_.ControllerLocation -eq $location
+                }).Count -eq 0) {
             Add-VMDvdDrive -VMName $name -ControllerNumber 0 -ControllerLocation $location
         }
     }
@@ -323,7 +335,7 @@ function Set-HyperVFirmware {
     then the two DVD drives, then the network, never the uplink, and turns
     on the virtual TPM where the image asks for one.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -331,6 +343,9 @@ function Set-HyperVFirmware {
     )
 
     [string] $name = $Instance['name']
+    if (-not $PSCmdlet.ShouldProcess($name, 'Set its Secure Boot, boot order and TPM')) {
+        return
+    }
     [hashtable] $controller = @{ VMName = $name; ControllerNumber = 0 }
     [object[]] $order = @(
         Get-VMHardDiskDrive @controller -ControllerLocation $script:HyperVDiskLocation
@@ -340,10 +355,10 @@ function Set-HyperVFirmware {
             $_.Name -ne $script:HyperVUplinkAdapter }
     )
     [hashtable] $firmware = @{
-        VMName = $name
-        EnableSecureBoot = 'On'
+        VMName             = $name
+        EnableSecureBoot   = 'On'
         SecureBootTemplate = $Instance['image'].secureBootTemplate
-        BootOrder = $order
+        BootOrder          = $order
     }
     Set-VMFirmware @firmware
     if ($Instance['image'].tpm -and -not (Get-VMSecurity -VMName $name).TpmEnabled) {

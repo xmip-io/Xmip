@@ -1,3 +1,5 @@
+using namespace System.Collections.Generic
+
 <#
 .SYNOPSIS
     What GitHub holds that the manifest does not declare, and the reverse.
@@ -80,8 +82,7 @@ function Get-XmipUnexpectedName {
         [string[]] $Template = @()
     )
 
-    $declaredSet = [System.Collections.Generic.HashSet[string]]::new(
-        $Declared, [StringComparer]::OrdinalIgnoreCase)
+    $declaredSet = [HashSet[string]]::new($Declared, [StringComparer]::OrdinalIgnoreCase)
 
     # The template repositories are referenced by the manifest — crate.template
     # — but are not repositories it declares, so they reported as unexpected on
@@ -95,11 +96,9 @@ function Get-XmipUnexpectedName {
         }
     }
 
-    return @(
-        $Actual |
-            Where-Object { $_ -like 'xmip-*' -and -not $declaredSet.Contains($_) } |
-            Sort-Object
-    )
+    return $Actual |
+        Where-Object { $_ -like 'xmip-*' -and -not $declaredSet.Contains($_) } |
+        Sort-Object
 }
 
 
@@ -114,14 +113,14 @@ function Get-XmipUnexpectedName {
 #>
 function Get-XmipNameSet {
     [CmdletBinding()]
-    [OutputType([System.Collections.Generic.HashSet[string]])]
+    [OutputType([HashSet[string]])]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Entries
     )
 
-    $names = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $names = [HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 
     foreach ($entry in @(ConvertTo-XmipArray -Value $Entries)) {
         $null = $names.Add([string](Get-XmipPropertyValue -Object $entry -Name 'name'))
@@ -165,19 +164,16 @@ function Split-XmipDrift {
         )
     }
 
-    $actionable = [System.Collections.Generic.List[object]]::new()
-    $expected = [System.Collections.Generic.List[string]]::new()
+    [string[]] $expected = @($Missing | Where-Object { [string] $maturityOf[$_] -eq 'reserved' })
+    [object[]] $actionable = @(
+        foreach ($name in $Missing) {
+            [string] $maturity = [string] $maturityOf[$name]
 
-    foreach ($name in $Missing) {
-        [string] $maturity = [string] $maturityOf[$name]
-
-        if ($maturity -eq 'reserved') {
-            $expected.Add($name)
-            continue
+            if ($maturity -ne 'reserved') {
+                [pscustomobject]@{ Name = $name; Maturity = $maturity }
+            }
         }
+    )
 
-        $actionable.Add([pscustomobject]@{ Name = $name; Maturity = $maturity })
-    }
-
-    return @{ actionable = @($actionable.ToArray()); expected = @($expected.ToArray()) }
+    return @{ actionable = $actionable; expected = @($expected) }
 }

@@ -1,3 +1,5 @@
+using namespace System.Collections.Generic
+
 function Stop-XmipOperationWeb {
     <#
         .SYNOPSIS
@@ -32,7 +34,8 @@ function Stop-XmipOperationWeb {
     )
 
     begin {
-        [System.Collections.Generic.List[int]] $targets = @()
+        # A list, since the pipeline hands the hosts over one call at a time.
+        [List[int]] $targets = [List[int]]::new()
     }
 
     process {
@@ -57,7 +60,7 @@ function Stop-XmipOperationWeb {
         [object[]] $running = @(Get-XmipOperationWeb)
 
         if ($PSCmdlet.ParameterSetName -eq 'All') {
-            $targets.AddRange([int[]] @($running | ForEach-Object { $_.Id }))
+            $targets.AddRange([int[]] @($running | ForEach-Object -Process { $_.Id }))
         }
 
         foreach ($number in @($targets | Sort-Object -Unique)) {

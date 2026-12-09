@@ -122,11 +122,11 @@ function Find-XmipFailedCrate {
     [string] $holder = @(
         $Package.Keys | Where-Object { $_ -ne '.' -and $file.StartsWith("$_/") } |
             Sort-Object -Property Length -Descending
-    ) | Select-Object -First 1
+        ) | Select-Object -First 1
 
-    if ($holder) {
-        return $holder
+        if ($holder) {
+            return $holder
+        }
+
+        return @($Package.Keys | Where-Object { $_ -eq '.' }) -join ''
     }
-
-    return @($Package.Keys | Where-Object { $_ -eq '.' }) -join ''
-}

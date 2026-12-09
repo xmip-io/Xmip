@@ -1,40 +1,65 @@
 <#
 .SYNOPSIS
-    Each module repository's workflow, `.github/workflows/verify.yml`,
-    written from the template the repository's language is made from.
+    The files every module repository keeps from its template, its workflow
+    `.github/workflows/verify.yml` among them, each written from the
+    template the repository's language is made from.
 
 .DESCRIPTION
     A module builds only inside the estate and takes everything else every
-    crate shares from the root (ADR-0016, amendment 2026-11-27). GitHub runs
-    a repository's workflow only from that repository's own folder, so the
-    workflow is the one file each keeps: written from
-    `template/<language>` by Sync-XmipEstate -Workflow, and held identical
-    to it by test/Workflow.Test.ps1. A repository takes the template of the
-    language its own entry in architecture.toml declares (ADR-0058,
-    amendment 2026-11-17), and one whose language no template is made for,
-    an example in C, Go, Java or Python, is written none (ADR-0016,
-    amendment 2026-11-28).
+    crate shares from the root (ADR-0016, amendment 2026-11-27). What git
+    and GitHub read from the repository's own folder stays there: the
+    workflow, which GitHub runs only from there, the .gitignore and
+    .gitattributes git reads per repository, the .editorconfig an editor
+    reads beside the files, and the LICENSE that goes wherever the
+    repository goes. Each is written from `template/<language>` by
+    Sync-XmipEstate -Workflow, and held identical to it by
+    test/Workflow.Test.ps1. A repository takes the template of the language
+    its own entry in architecture.toml declares (ADR-0058, amendment
+    2026-11-17); one whose language no template is made for, an example in
+    C, Go, Java or Python, is written none (ADR-0016, amendment 2026-11-28),
+    and a file a repository does not hold is not given to it.
 
     Style: doc/governance/powershell-style.md
 #>
 
-# The workflows that verify a second language beside the crate, each its
-# repository's own: the module boundary's .NET binding and surface, and the
-# VS Code extension's TypeScript shell (ADR-0052 clause 6).
-[string[]] $script:XmipWorkflowOwn = @('xmip-core-abi', 'xmip-core-gui-vscode')
+# What a module repository keeps from its template, each from the
+# repository's root and `/`-separated.
+[string[]] $script:XmipTemplateFile = @(
+    '.github/workflows/verify.yml'
+    '.gitignore'
+    '.gitattributes'
+    '.editorconfig'
+    'LICENSE'
+)
 
 # Where a repository keeps its workflow, a template too.
 [string] $script:XmipWorkflowPath = '.github/workflows/verify.yml'
 
+# The files a repository keeps as its own. Four build a second language
+# beside the crate, so each ignores and lays out that language's files too:
+# the module boundary's .NET binding and surface, the GUI's, the VS Code
+# extension's TypeScript shell and operate's .NET surface tests; the
+# boundary and the extension verify that language in a workflow of their own
+# (ADR-0052 clause 6). The boundary is Apache-2.0, the rest of Xmip
+# AGPL-3.0-or-later (ADR-0075).
+[hashtable] $script:XmipTemplateOwn = @{
+    'xmip-core-abi'        = @($script:XmipWorkflowPath, '.gitignore', '.editorconfig', 'LICENSE')
+    'xmip-core-gui'        = @('.gitignore', '.editorconfig')
+    'xmip-core-gui-vscode' = @($script:XmipWorkflowPath, '.gitignore', '.editorconfig')
+    'xmip-core-operate'    = @('.gitignore', '.editorconfig')
+}
 
 function Get-XmipWorkflowPlan {
     <#
         .SYNOPSIS
-            Each module repository holding a workflow, but the templates, the
-            repositories whose language no template is made for and those
-            whose workflow is their own: Path, its workflow,
-            and Template, the template's it is written from, each from the
-            root and `/`-separated.
+            Each file a module repository holds and keeps from its template,
+            but in the templates, the repositories whose language no template
+            is made for and the files a repository keeps as its own: Path,
+            the repository's file, and Template, the template's it is written
+            from, each from the root and `/`-separated.
+
+        .PARAMETER RepositoryRoot
+            The estate's root.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -57,34 +82,44 @@ function Get-XmipWorkflowPlan {
     [string[]] $made = @(Get-TomlKey -Node $templates)
 
     foreach ($mounted in @(Get-XmipSubmodule -Root $RepositoryRoot -Recurse)) {
-        [string] $language = [string] $languageOf[$mounted.Repository]
+        [string] $language = $languageOf[$mounted.Repository]
 
         if ($language -notin $made) {
             continue
         }
 
-        [string] $template = "template/$language/$script:XmipWorkflowPath"
-        [string] $path = "$($mounted.Path)/$script:XmipWorkflowPath"
-        [bool] $held =
-            Test-Path -LiteralPath (Join-Path -Path $RepositoryRoot -ChildPath $path) -PathType Leaf
+        [string[]] $own = $script:XmipTemplateOwn[$mounted.Repository] ?? @()
 
-        [bool] $own = $mounted.Repository -in $script:XmipWorkflowOwn
+        foreach ($file in $script:XmipTemplateFile) {
+            [string] $template = "template/$language/$file"
+            [string] $path = "$($mounted.Path)/$file"
+            [string] $held = Join-Path -Path $RepositoryRoot -ChildPath $path
 
-        if (-not $held -or $own -or $path -eq $template) {
-            continue
+            # What is kept, or is the template itself, is skipped before the
+            # storage is asked.
+            if ($file -in $own -or $path -eq $template -or
+                -not (Test-Path -LiteralPath $held -PathType Leaf)) {
+                continue
+            }
+
+            [pscustomobject]@{ Path = $path; Template = $template }
         }
-
-        [pscustomobject]@{ Path = $path; Template = $template }
     }
 }
-
 
 function Write-XmipWorkflow {
     <#
         .SYNOPSIS
-            Each module's workflow written from its template where the two
-            differ: safe to run twice.
+            Each file a module keeps from its template written where the two
+            differ: safe to run twice. Write-XmipChangedFile asks for each
+            file it writes, so -WhatIf reaches every one.
+
+        .PARAMETER RepositoryRoot
+            The estate's root.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSShouldProcess', '',
+        Justification = 'Write-XmipChangedFile asks for each file; -WhatIf reaches it.')]
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
@@ -97,7 +132,7 @@ function Write-XmipWorkflow {
         [hashtable] $written = @{
             Path    = Join-Path -Path $RepositoryRoot -ChildPath $planned.Path
             Content = [System.IO.File]::ReadAllBytes($template)
-            What    = 'Workflow'
+            What    = 'Template file'
         }
         Write-XmipChangedFile @written
     }

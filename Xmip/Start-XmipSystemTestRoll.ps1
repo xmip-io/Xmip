@@ -137,6 +137,12 @@ function Start-XmipSystemTestRoll {
             recorded (Resolve-XmipVirtualMachineRun).
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSShouldProcess', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory)]
@@ -203,8 +209,8 @@ function Start-XmipSystemTestRoll {
     $choice.Area = $Path
 
     [bool] $boundNodes = $Bound.ContainsKey('Nodes')
-    [string] $of = if ($Test.Count -gt 0) { " of $($Test -join ', ')" } else { '' }
-    [string] $for = if ($Rounds -gt 0) { " for $Rounds rounds" } else { ' until stopped' }
+    [string] $of = ($Test.Count -gt 0) ? " of $($Test -join ', ')" : ''
+    [string] $for = ($Rounds -gt 0) ? " for $Rounds rounds" : ' until stopped'
     [string] $with = if (-not $boundNodes) {
         ", the nodes of $((Get-XmipSystemTestLayout).Configuration)"
     }
@@ -249,7 +255,7 @@ function Start-XmipSystemTestRoll {
     # run record says its nodes. On virtual machines the roll reads every one
     # at the address the deployed environment recorded (amendment 2026-11-25).
     $declared = Read-XmipSystemTestCluster
-    [string[]] $typed = if ($boundNodes) { @($Nodes) } else { @($declared.Nodes) }
+    [string[]] $typed = $boundNodes ? @($Nodes) : @($declared.Nodes)
     [hashtable] $joined = @{ Nodes = $typed; NodeRole = $NodeRole; Declared = $declared.Role }
     [hashtable] $capable = @{
         Nodes = $typed; NodeCapability = $NodeCapability; Declared = $declared.Capability
@@ -277,7 +283,7 @@ function Start-XmipSystemTestRoll {
             ForEach-Object { $NodeRole[$_] = $configured.Role[$_] }
 
         # Asked as named nodes are, before anything spawns (ADR-0055).
-        $asked = @{ Nodes = $Nodes; Test = $Test; NodeRole = $NodeRole }
+        [hashtable] $asked = @{ Nodes = $Nodes; Test = $Test; NodeRole = $NodeRole }
         [string] $refused = Get-XmipNodeRoleRefusal @asked
 
         if ($refused -ne '') {
@@ -310,8 +316,8 @@ function Start-XmipSystemTestRoll {
         Path        = $Path
         ClusterFile = $clusterFile
         Named       = $boundNodes
-        Seconds     = if ($boundDuration) { $Duration.TotalSeconds } else { 0 }
-        TimeFactor  = if ($boundFactor) { $TimeFactor } else { 1.0 }
+        Seconds     = $boundDuration ? $Duration.TotalSeconds : 0
+        TimeFactor  = $boundFactor ? $TimeFactor : 1.0
         Choice      = $choice
         What        = $what
     }
@@ -329,6 +335,8 @@ function Start-XmipSystemTestRoll {
             $snapshot = (Get-XmipSystemTestPublication @where).Snapshot
         }
         catch {
+            # Any failure, whatever its type: an older binary may fail to answer
+            # in any way, and none of them refuses the start.
             Write-Verbose -Message "the roll built before could not say where it publishes: $_"
         }
     }
@@ -358,7 +366,7 @@ function Start-XmipSystemTestRoll {
     }
 
     Write-Host -Object ("Started cluster $Cluster as pid $id, detached: it builds, then rolls. " +
-        "Get-XmipTestStatus says building until its nodes start, and the reason if " +
+        'Get-XmipTestStatus says building until its nodes start, and the reason if ' +
         "the build FAILED; Stop-XmipTest -Id $id stops it.")
 
     if ($PassThru) {

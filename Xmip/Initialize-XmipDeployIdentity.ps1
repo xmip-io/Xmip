@@ -46,25 +46,28 @@ function Initialize-XmipDeployIdentity {
         }
         $null = New-Item -Path $folder -ItemType Directory -Force
         [hashtable] $issued = @{ Node = $name; Cluster = $Read.Cluster
-            Authority = $Facts.Authority; Path = $folder }
+            Authority = $Facts.Authority; Path = $folder
+        }
         $null = New-XmipCertificate @issued -Confirm:$false
     }
     [string] $operator = $Facts.Operator
     if (Test-Path -LiteralPath (
-        Join-Path -Path $operator -ChildPath 'operator.pem') -PathType Leaf) {
+            Join-Path -Path $operator -ChildPath 'operator.pem') -PathType Leaf) {
         return
     }
     $null = New-Item -Path $operator -ItemType Directory -Force
     if (-not (Test-Path -LiteralPath (
-        Join-Path -Path $operator -ChildPath 'operator.key') -PathType Leaf)) {
+                Join-Path -Path $operator -ChildPath 'operator.key') -PathType Leaf)) {
         [string] $person = ([string] $Facts.Operators[0]) -replace '^CN=', ''
         $null = New-XmipCertificate -Operator $person -Path $operator -Confirm:$false
     }
     [hashtable] $slicing = @{ File = $Read.File; Cluster = $Read.Cluster
-        Authority = $Facts.Authority }
+        Authority = $Facts.Authority
+    }
     [string] $configuration = Write-XmipOperatorSlice @slicing
     [hashtable] $signed = @{ Request = Join-Path -Path $operator -ChildPath 'operator.csr'
-        Configuration = $configuration; Path = Join-Path -Path $operator -ChildPath 'operator.pem' }
+        Configuration = $configuration; Path = Join-Path -Path $operator -ChildPath 'operator.pem'
+    }
     $null = New-XmipCertificate @signed -Confirm:$false
     Copy-Item -LiteralPath (
         Join-Path -Path $Facts.Authority -ChildPath 'authority.pem') -Destination (

@@ -30,13 +30,14 @@ function Get-XmipReferenceCheckTaken {
     param()
 
     [object[]] $runs = @(Get-XmipCheckRun -Path (Get-XmipSystemTestLayout).Check)
-    [int[]] $running = @($runs | Where-Object { $_.State -eq 'running' } | ForEach-Object Id)
+    [int[]] $running = @(
+        $runs | Where-Object { $_.State -eq 'running' } | ForEach-Object -Process { $_.Id })
 
     if ($running.Count -eq 0) {
         return ''
     }
 
-    return ("REFUSED. The checks over the Reference Environment run as pid " +
+    return ('REFUSED. The checks over the Reference Environment run as pid ' +
         "$($running -join ', ') still, and two would share one web address and one " +
         "desktop app's folder and gui.toml. Stop-XmipTest -Id $($running -join ', ') " +
         'stops it; Get-XmipTestStatus says when it ends.')
@@ -80,6 +81,12 @@ function Start-XmipReferenceCheck {
             Where the roll writes, as -Path named it, or empty.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSShouldProcess', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
     [OutputType('Xmip.TestStatus')]
     param(
         [Parameter(Mandatory)]
@@ -174,6 +181,9 @@ function New-XmipReferenceCheckCommand {
             The run's log.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds the text of a script in memory; it runs nothing.')]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
@@ -201,7 +211,8 @@ function New-XmipReferenceCheckCommand {
     )
 
     [string] $module = Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1'
-    [string] $checks = @($Check | ForEach-Object { ConvertTo-XmipLiteral -Text $_ }) -join ', '
+    [string] $checks = $Check | ForEach-Object { ConvertTo-XmipLiteral -Text $_ } |
+        Join-String -Separator ', '
     [string] $moment = ConvertTo-XmipLiteral -Text $Since.ToUniversalTime().ToString('o')
 
     return @(

@@ -16,6 +16,8 @@
     Style: doc/governance/powershell-style.md
 #>
 
+using namespace System.Collections.Generic
+
 
 function Start-XmipChosenSuite {
     <#
@@ -41,6 +43,9 @@ function Start-XmipChosenSuite {
             As Start-XmipTest takes it.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'The starter it picks asks ShouldProcess, through -Caller or its own.')]
     [OutputType([object])]
     param(
         [Parameter(Mandatory)]
@@ -143,6 +148,11 @@ function Start-XmipPesterSuite {
             As Start-XmipTest takes it.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
     [OutputType('Xmip.TestStatus')]
     param(
         [Parameter(Mandatory)]
@@ -207,6 +217,9 @@ function Start-XmipTestSuiteGroup {
             What Start-XmipTest was called with.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Each suite starts through Start-XmipTest, which asks ShouldProcess.')]
     [OutputType([object])]
     param(
         [Parameter(Mandatory)]
@@ -216,10 +229,11 @@ function Start-XmipTestSuiteGroup {
         [System.Collections.IDictionary] $Bound
     )
 
-    [string[]] $names = @($Suite | ForEach-Object { $_.Name })
+    [string[]] $names = @($Suite | ForEach-Object -Process { $_.Name })
     Write-Host -Object "Running $($names.Count) suites in order: $($names -join ', ')."
 
-    [System.Collections.Generic.List[string]] $refused = @()
+    # A list, since the loop's own output is the suites' runs.
+    [List[string]] $refused = [List[string]]::new()
 
     foreach ($one in $Suite) {
         [hashtable] $forward = @{}
@@ -245,6 +259,7 @@ function Start-XmipTestSuiteGroup {
             Start-XmipTest @forward
         }
         catch {
+            # Any failure of one suite is said, and the rest still start (ADR-0059).
             $refused.Add($one.Name)
             Write-Host -Object "FAILED $($one.Name) did not start: $($_.Exception.Message)"
         }
@@ -297,7 +312,7 @@ function Start-XmipProviderSuite {
         [System.Collections.IDictionary] $Bound
     )
 
-    $command = Get-Command -Name $Suite.Command -ErrorAction SilentlyContinue
+    $command = Get-Command -Name $Suite.Command -ErrorAction Ignore
 
     if ($null -eq $command) {
         Write-Error -Message ("REFUSED. $($Suite.Name) starts with $($Suite.Command), which this " +

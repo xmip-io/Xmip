@@ -13,6 +13,7 @@
 
     Style: doc/governance/powershell-style.md
 #>
+using namespace System.Collections.Generic
 
 function Get-XmipTestOfRoll {
     <#
@@ -39,7 +40,7 @@ function Get-XmipTestOfRoll {
     [string[]] $started = @($Roll.Tests | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
 
     if ($started.Count -gt 0) {
-        return $started
+        return [string[]] $started
     }
 
     if ("$($Roll.Suite)" -eq $script:XmipReferenceEnvironmentSuite) {
@@ -73,21 +74,12 @@ function Format-XmipRollingNow {
     [string[]] $said = @(
         foreach ($roll in $Running) {
             [string[]] $started = @($roll.Tests | Where-Object { "$_" -ne '' })
-            [string] $drives = if ($started.Count -gt 0) {
-                $started -join ', '
-            }
-            else {
-                'the whole suite'
-            }
+            [string] $drives = ($started.Count -gt 0) ? ($started -join ', ') : 'the whole suite'
 
             # A run with no cluster, the estate's Pester run, is named by its
             # suite and its pid.
-            [string] $named = if ("$($roll.Cluster)" -ne '') {
-                "$($roll.Cluster)"
-            }
-            else {
-                "$($roll.Suite) $($roll.Id)"
-            }
+            [string] $named = ("$($roll.Cluster)" -ne '') ? "$($roll.Cluster)" :
+            "$($roll.Suite) $($roll.Id)"
 
             "$named running $drives"
         }
@@ -154,7 +146,7 @@ function Select-XmipTestRoll {
         }
 
         [string[]] $named = @(
-            Get-XmipNamedTestSuite -Name $Suite -Known $known | ForEach-Object { $_.Name }
+            Get-XmipNamedTestSuite -Name $Suite -Known $known | ForEach-Object -Process { $_.Name }
         )
         $rolls = @($Running | Where-Object { "$($_.Suite)" -in $named })
 
@@ -168,8 +160,9 @@ function Select-XmipTestRoll {
         return $rolls
     }
 
-    [System.Collections.Generic.List[object]] $picked = @()
-    [System.Collections.Generic.List[string]] $refused = @()
+    # Two lists, since one loop sorts each run into one or the other.
+    [List[object]] $picked = @()
+    [List[string]] $refused = @()
 
     foreach ($roll in $rolls) {
         [string[]] $drives = @(Get-XmipTestOfRoll -Roll $roll)
@@ -198,7 +191,7 @@ function Select-XmipTestRoll {
     [string] $asked = $Test -join ', '
 
     if ($refused.Count -gt 0) {
-        Write-Error -Message ("REFUSED. A run is stopped whole, and stopping these would stop " +
+        Write-Error -Message ('REFUSED. A run is stopped whole, and stopping these would stop ' +
             "tests not named in -Test ${asked}: $($refused -join '; '). Name every " +
             'test it runs, or stop the whole run with -Suite or -Id. Nothing was stopped.')
         return

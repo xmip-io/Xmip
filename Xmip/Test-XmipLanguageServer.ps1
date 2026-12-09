@@ -59,7 +59,8 @@ function Test-XmipLanguageServer {
         [timespan] $Wait = $script:XmipLanguageServerWait
     )
 
-    $server = Start-XmipLanguageServer -Path $Path -Argument @('--runtime', $Runtime)
+    [System.Diagnostics.Process] $server = Start-XmipLanguageServer -Path $Path -Argument @(
+        '--runtime', $Runtime)
 
     try {
         [System.IO.Stream] $told = $server.StandardInput.BaseStream
@@ -75,7 +76,8 @@ function Test-XmipLanguageServer {
 
         if ($null -eq $answer['result'] -or $null -eq $answer['result']['capabilities']) {
             [string] $said = ConvertTo-Json -InputObject $answer -Depth 8 -Compress
-            throw "it answered initialize without its capabilities: $said"
+            throw [System.IO.InvalidDataException]::new(
+                "it answered initialize without its capabilities: $said")
         }
 
         [hashtable] $validating = @{
@@ -92,12 +94,8 @@ function Test-XmipLanguageServer {
         $null = Read-XmipLspAnswer -Stream $heard -Id 3 -Wait $Wait
         Write-XmipLspFrame -Stream $told -Message @{ jsonrpc = '2.0'; method = 'exit' }
         [bool] $ended = $server.WaitForExit([int] $Wait.TotalMilliseconds)
-        [string] $exit = if ($ended) {
-            "exited $($server.ExitCode) when told to exit"
-        }
-        else {
-            'did not exit when told to'
-        }
+        [string] $exit = ($ended) ? "exited $($server.ExitCode) when told to exit" :
+        'did not exit when told to'
 
         return "answered initialize in $took ms, $loaded, and $exit"
     }
@@ -164,25 +162,24 @@ function Test-XmipLanguageServerRuntime {
     [int] $took = [int] $clock.Elapsed.TotalMilliseconds
 
     if ($answer.ContainsKey('error')) {
-        throw ("it did not load the runtime library $Runtime to validate $($file): " +
+        throw [System.InvalidOperationException]::new(
+            "it did not load the runtime library $Runtime to validate $($file): " +
             "$($answer['error']['message'])")
     }
 
     [string] $from = [string] $answer['result']['runtime']
 
     if (-not (Test-XmipSamePath -Left $from -Right $Runtime)) {
-        throw "it validated $file with the runtime library '$from', not $Runtime"
+        throw [System.InvalidOperationException]::new(
+            "it validated $file with the runtime library '$from', not $Runtime")
     }
 
     [string[]] $problems = @(
         "$($answer['result']['report'])" -split "`r?`n" |
             Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
     )
-    [string] $verdict = 'valid'
-
-    if (-not $answer['result']['valid']) {
-        $verdict = "$($problems.Count) problem(s), the first: $($problems | Select-Object -First 1)"
-    }
+    [string] $verdict = ($answer['result']['valid']) ? 'valid' :
+    "$($problems.Count) problem(s), the first: $($problems | Select-Object -First 1)"
 
     return "loaded $Runtime and validated $file with it in $took ms: $verdict"
 }
@@ -248,7 +245,8 @@ function Read-XmipLspFrame {
     [byte[]] $byte = [byte[]]::new(1)
     [string] $ended = "`r`n`r`n"
 
-    while (-not [System.Text.Encoding]::ASCII.GetString($header.ToArray()).EndsWith($ended)) {
+    while (-not [System.Text.Encoding]::ASCII.GetString($header.ToArray()).EndsWith(
+            $ended, [StringComparison]::Ordinal)) {
         Read-XmipStreamFully -Stream $Stream -Buffer $byte -Clock $clock -Wait $Wait
         $header.WriteByte($byte[0])
     }
@@ -256,7 +254,7 @@ function Read-XmipLspFrame {
     [string] $said = [System.Text.Encoding]::ASCII.GetString($header.ToArray())
 
     if ($said -notmatch '(?im)^Content-Length:\s*(\d+)\s*$') {
-        throw "it framed no Content-Length: $said"
+        throw [System.IO.InvalidDataException]::new("it framed no Content-Length: $said")
     }
 
     [byte[]] $body = [byte[]]::new([int] $Matches[1])
@@ -301,7 +299,7 @@ function Read-XmipLspAnswer {
         [timespan] $left = $Wait - $clock.Elapsed
 
         if ($left -le [timespan]::Zero) {
-            throw "it did not answer within $Wait."
+            throw [System.TimeoutException]::new("it did not answer within $Wait.")
         }
 
         [hashtable] $said = Read-XmipLspFrame -Stream $Stream -Wait $left |
@@ -355,14 +353,16 @@ function Read-XmipStreamFully {
 
     while ($filled -lt $Buffer.Length) {
         [int] $left = [int] ($Wait - $Clock.Elapsed).TotalMilliseconds
-        $reading = $Stream.ReadAsync($Buffer, $filled, $Buffer.Length - $filled)
+        [System.Threading.Tasks.Task[int]] $reading = $Stream.ReadAsync(
+            $Buffer, $filled, $Buffer.Length - $filled)
 
         if ($left -le 0 -or -not $reading.Wait($left)) {
-            throw "it did not answer within $Wait."
+            throw [System.TimeoutException]::new("it did not answer within $Wait.")
         }
 
         if ($reading.Result -eq 0) {
-            throw 'it closed its output before it answered.'
+            throw [System.InvalidOperationException]::new(
+                'it closed its output before it answered.')
         }
 
         $filled += $reading.Result

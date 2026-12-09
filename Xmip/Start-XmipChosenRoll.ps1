@@ -161,6 +161,9 @@ function Start-XmipChosenRoll {
             $script:XmipRollHanded as Start-XmipTest holds them.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'The roll and checks ask through Choice.Caller, Start-XmipTest''s own.')]
     [OutputType('Xmip.TestStatus')]
     param(
         [Parameter(Mandatory)]

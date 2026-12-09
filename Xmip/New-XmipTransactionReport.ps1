@@ -12,6 +12,9 @@ function New-XmipTransactionReport {
         What the manifest declares against what GitHub has: missing,
         unexpected, and the counts Sync-XmipEstate reports and -Report writes.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param(
@@ -50,25 +53,27 @@ function New-XmipTransactionReport {
     [hashtable] $unversioned = @{ Object = $Manifest; Default = 'unversioned' }
 
     return [ordered]@{
-        generatedAtUtc = [DateTime]::UtcNow.ToString('o')
-        scriptVersion = $ExecutionContext.SessionState.Module.Version.ToString()
-        schemaVersion = [string](Get-XmipPropertyValue @unversioned -Name 'schemaVersion')
+        generatedAtUtc      = [DateTime]::UtcNow.ToString('o')
+        scriptVersion       = $ExecutionContext.SessionState.Module.Version.ToString()
+        schemaVersion       = [string](Get-XmipPropertyValue @unversioned -Name 'schemaVersion')
         architectureVersion = [string](
             Get-XmipPropertyValue @unversioned -Name 'architectureVersion'
         )
-        owner = [string](Get-XmipPropertyValue -Object $Manifest -Name 'owner')
-        desiredCount = $desired.Count
-        actualCount = @($actualMap.Keys | Where-Object { $desired.ContainsKey($_) }).Count
-        missing = @($desired.Keys | Where-Object { -not $actualMap.ContainsKey($_) } | Sort-Object)
+        owner               = [string](Get-XmipPropertyValue -Object $Manifest -Name 'owner')
+        desiredCount        = $desired.Count
+        actualCount         = @($actualMap.Keys | Where-Object { $desired.ContainsKey($_) }).Count
+        missing             = @(
+            $desired.Keys | Where-Object { -not $actualMap.ContainsKey($_) } | Sort-Object
+        )
 
-        unexpected = @(Get-XmipUnexpectedName @unexpectedQuery)
-        operations = [ordered]@{
-            created = 0
-            configured = 0
+        unexpected          = @(Get-XmipUnexpectedName @unexpectedQuery)
+        operations          = [ordered]@{
+            created         = 0
+            configured      = 0
             metadataWritten = 0
-            commits = 0
-            pushes = 0
-            skipped = 0
+            commits         = 0
+            pushes          = 0
+            skipped         = 0
         }
     }
 }

@@ -12,6 +12,10 @@
 # What is not there yet is found absent, never refused: each question lists
 # what the host has and looks for the instance in it, so only the host's own
 # refusal, Hyper-V's permission for one, is an error.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+    Justification = 'Windows only by design: Hyper-V is Windows''s')]
+param()
+
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
@@ -70,10 +74,10 @@ function Get-HyperVHostAddress {
 
     [string] $alias = "vEthernet ($Switch)"
     return (Get-NetIPAddress -AddressFamily IPv4 | Where-Object {
-        $_.InterfaceAlias -eq $alias -and "$($_.PrefixOrigin)" -eq 'Manual'
-    } | ForEach-Object {
-        [pscustomobject] @{ Text = "$($_.IPAddress)/$($_.PrefixLength)"; Entry = $_ }
-    })
+            $_.InterfaceAlias -eq $alias -and "$($_.PrefixOrigin)" -eq 'Manual'
+        } | ForEach-Object {
+            [pscustomobject] @{ Text = "$($_.IPAddress)/$($_.PrefixLength)"; Entry = $_ }
+        })
 }
 
 function Get-HyperVNatFinding {
@@ -132,7 +136,7 @@ function Get-HyperVNetworkFinding {
         Get-HyperVNatFinding -Instance $Instance
         Get-HyperVUplinkFinding -Name ([string] $Instance['uplink'])
     )
-    return @($finding | Where-Object { -not [string]::IsNullOrEmpty($_) })
+    $finding | Where-Object { -not [string]::IsNullOrEmpty($_) }
 }
 
 function Get-HyperVNetworkState {
@@ -150,7 +154,7 @@ function Get-HyperVNetworkState {
 
     [object[]] $findings = @(Get-HyperVNetworkFinding -Instance $Instance)
     return @{
-        _exist = @(Get-HyperVSwitch -Name $Instance['name']).Count -gt 0
+        _exist   = @(Get-HyperVSwitch -Name $Instance['name']).Count -gt 0
         findings = $findings
     }
 }
@@ -175,11 +179,11 @@ function Set-HyperVNetwork {
     [string] $switch = Get-HyperVSwitchFinding -Name $name
     [bool] $absent = $switch -eq "${name}: absent."
     if (-not $absent -and -not [string]::IsNullOrEmpty($switch)) {
-        throw "REFUSED: $switch It is not changed."
+        throw [System.InvalidOperationException]::new("REFUSED: $switch It is not changed.")
     }
     [string] $uplink = Get-HyperVUplinkFinding -Name ([string] $Instance['uplink'])
     if (-not [string]::IsNullOrEmpty($uplink)) {
-        throw "REFUSED: $uplink"
+        throw [System.InvalidOperationException]::new("REFUSED: $uplink")
     }
     if (-not $PSCmdlet.ShouldProcess($name, 'Make the switch, the host address and NAT')) {
         return
@@ -216,8 +220,8 @@ function Set-HyperVHostAddress {
     if (@($held | Where-Object { $_.Text -eq $gateway }).Count -eq 0) {
         [hashtable] $address = @{
             InterfaceAlias = "vEthernet ($name)"
-            IPAddress = $Instance['gateway']
-            PrefixLength = $Instance['prefixLength']
+            IPAddress      = $Instance['gateway']
+            PrefixLength   = $Instance['prefixLength']
         }
         $null = New-NetIPAddress @address
     }

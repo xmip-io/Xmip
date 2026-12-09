@@ -47,7 +47,13 @@ function Open-EnvironmentDomainSession {
     try {
         return New-EnvironmentSession -Instance $Instance -ErrorAction Stop
     }
+    catch [System.IO.InvalidDataException], [System.PlatformNotSupportedException] {
+        # Read-MachineSecret refused the secret file: an error, never a machine
+        # that does not answer yet.
+        throw
+    }
     catch {
+        # A restarting machine refuses with whatever its transport throws.
         return $null
     }
 }
@@ -61,6 +67,8 @@ function Get-EnvironmentDomain {
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows machine over its session')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
@@ -88,12 +96,13 @@ function Get-EnvironmentDomain {
                 # 4 and 5: a backup and the primary domain controller. The
                 # zone is asked too: the names step writes into it, and a
                 # zone not yet loaded would be made again as a file's.
-                $zone = Get-Command -Name Get-DnsServerZone -ErrorAction SilentlyContinue
+                $zone = Get-Command -Name Get-DnsServerZone -ErrorAction Ignore
                 return $system.DomainRole -ge 4 -and $null -ne $zone -and
-                $null -ne (Get-DnsServerZone -Name $Domain -ErrorAction SilentlyContinue)
+                $null -ne (Get-DnsServerZone -Name $Domain -ErrorAction Ignore)
             })
     }
     catch {
+        # The session broke as the machine restarts, with whatever PowerShell Remoting throws.
         $state.answering = $false
         $state._exist = $false
     }
@@ -111,6 +120,9 @@ function Set-EnvironmentDomain {
     as asked.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows machine over its session')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
@@ -119,8 +131,8 @@ function Set-EnvironmentDomain {
     if ((Get-EnvironmentDomain -Instance $Instance)._exist) {
         return
     }
-    [string] $act = if ($Instance.controller) { "Make the forest $($Instance.domain)" }
-    else { "Join $($Instance.domain)" }
+    [string] $act =
+    $Instance.controller ? "Make the forest $($Instance.domain)" : "Join $($Instance.domain)"
     if (-not $PSCmdlet.ShouldProcess($Instance.name, $act)) {
         return
     }
@@ -143,11 +155,11 @@ function Set-EnvironmentDomain {
             if ($Controller -and $system.DomainRole -lt 4) {
                 $null = Install-WindowsFeature -Name AD-Domain-Services, DNS -IncludeManagementTools
                 [hashtable] $forest = @{
-                    DomainName = $Domain
-                    InstallDns = $true
+                    DomainName                    = $Domain
+                    InstallDns                    = $true
                     SafeModeAdministratorPassword = $Administrator.Password
-                    NoRebootOnCompletion = $true
-                    Force = $true
+                    NoRebootOnCompletion          = $true
+                    Force                         = $true
                 }
                 $null = Install-ADDSForest @forest
             }

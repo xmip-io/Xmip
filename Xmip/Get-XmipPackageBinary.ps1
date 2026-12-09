@@ -28,20 +28,14 @@ function Get-XmipPackageBinary {
         [string[]] $CargoArgument
     )
 
-    [string] $triple = ''
     [int] $at = [Array]::IndexOf($CargoArgument, '--target')
+    [string] $triple = $at -ge 0 -and $at + 1 -lt $CargoArgument.Count ?
+    $CargoArgument[$at + 1] : ''
 
-    if ($at -ge 0 -and $at + 1 -lt $CargoArgument.Count) {
-        $triple = $CargoArgument[$at + 1]
-    }
-
-    [string] $architecture = if ($triple) {
-        if ($triple -like 'aarch64-*') { 'arm64' } else { 'x64' }
-    }
-    else {
-        [string] $os = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture
-        if ($os -eq 'Arm64') { 'arm64' } else { 'x64' }
-    }
+    # The triple's architecture where one is given, else this machine's.
+    [string] $os = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+    [bool] $arm = $triple ? $triple -like 'aarch64-*' : $os -eq 'Arm64'
+    [string] $architecture = $arm ? 'arm64' : 'x64'
 
     # cargo's folder for the profile: `--profile <name>` builds in <name>
     # (`measured` among them), `dev` and no profile in debug.
@@ -54,7 +48,7 @@ function Get-XmipPackageBinary {
     else { 'debug' }
     [string] $target = (Get-XmipEstateLayout -Root $Root).Build
 
-    [string] $folder = if ($triple) { "$triple/$profileName" } else { $profileName }
+    [string] $folder = $triple ? "$triple/$profileName" : $profileName
 
     [pscustomobject] @{
         Target       = $target

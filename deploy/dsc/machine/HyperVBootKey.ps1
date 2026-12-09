@@ -26,6 +26,8 @@ function Send-HyperVBootKey {
     #>
     [CmdletBinding()]
     [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: Hyper-V is Windows''s')]
     param(
         [Parameter(Mandatory)]
         [string] $Name
@@ -34,15 +36,15 @@ function Send-HyperVBootKey {
     [hashtable] $query = @{
         Namespace = 'root/virtualization/v2'
         ClassName = 'Msvm_ComputerSystem'
-        Filter = "ElementName = '$Name'"
+        Filter    = "ElementName = '$Name'"
     }
     [object] $system = Get-CimInstance @query
     [object] $keyboard = Get-CimAssociatedInstance -InputObject $system -ResultClassName (
         'Msvm_Keyboard')
     [hashtable] $press = @{
         InputObject = $keyboard
-        MethodName = 'TypeKey'
-        Arguments = @{ keyCode = [uint32] 0x0D }
+        MethodName  = 'TypeKey'
+        Arguments   = @{ keyCode = [uint32] 0x0D }
     }
     for ([int] $pressed = 0; $pressed -lt 40; $pressed++) {
         $null = Invoke-CimMethod @press

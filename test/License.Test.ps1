@@ -16,16 +16,16 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
         . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
         # What a module links or compiles into itself.
-        $script:Boundary = @('module/foundation/abi')
+        [string[]] $script:Boundary = @('module/foundation/abi')
 
         # What a developer copies into a module: every mounted repository
         # the manifest's domain names an Example.
-        $script:Example = @(
+        [string[]] $script:Example = @(
             InModuleScope Xmip -Parameters @{ Root = $script:Root } {
                 param($Root)
                 Get-XmipEstateRepository -Root $Root |
                     Where-Object { $_.Domain -eq 'Example' -and $_.Mounted } |
-                    ForEach-Object Mount
+                    ForEach-Object -MemberName Mount
             }
         )
 
@@ -36,7 +36,7 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
         #>
         function Get-HeldFile {
             [CmdletBinding()]
-            [OutputType([string[]])]
+            [OutputType([string])]
             param(
                 [Parameter(Mandatory)]
                 [string] $Folder
@@ -47,50 +47,53 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
             @(git -C $at ls-files) |
                 ForEach-Object { "$Folder/$_" } |
                 Where-Object { Test-Path -LiteralPath (
-                    Join-Path -Path $script:Root -ChildPath $_) -PathType Leaf }
+                        Join-Path -Path $script:Root -ChildPath $_) -PathType Leaf }
         }
     }
 
     It 'gives the boundary and each example the Apache-2.0 text and a NOTICE' {
-        $script:Example | Should -Not -BeNullOrEmpty -Because 'the manifest declares the examples'
+        $script:Example.Count | Should-BeGreaterThan 0 -Because 'the manifest declares the examples'
 
         foreach ($folder in ($script:Boundary + $script:Example)) {
             [string] $path = Join-Path -Path $script:Root -ChildPath $folder
             [string] $license =
-                Get-Content -LiteralPath (Join-Path -Path $path -ChildPath 'LICENSE') -Raw
+            Get-Content -LiteralPath (Join-Path -Path $path -ChildPath 'LICENSE') -Raw
 
-            $license | Should -Match 'Apache License\s+Version 2\.0, January 2004' -Because $folder
-            Join-Path -Path $path -ChildPath 'NOTICE' | Should -Exist -Because $folder
+            $license |
+                Should-MatchString 'Apache License\s+Version 2\.0, January 2004' -Because $folder
+            Test-Path -LiteralPath (Join-Path -Path $path -ChildPath 'NOTICE') |
+                Should-BeTrue -Because $folder
         }
     }
 
     It 'declares Apache-2.0 in every crate, package and SPDX line it holds' {
-        [string[]] $wrong = @()
         [string[]] $held = @(
             ($script:Boundary + $script:Example) | ForEach-Object { Get-HeldFile -Folder $_ }
         )
 
-        foreach ($file in $held) {
-            [string] $text =
+        [string[]] $wrong = @(
+            foreach ($file in $held) {
+                [string] $text =
                 Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $file) -Raw
 
-            if ($text -match 'SPDX-License-Identifier:\s*(?!Apache-2\.0\b)\S+') {
-                $wrong += "$file names $($Matches[0])"
-            }
+                if ($text -match 'SPDX-License-Identifier:\s*(?!Apache-2\.0\b)\S+') {
+                    "$file names $($Matches[0])"
+                }
 
-            # Said by the crate itself: one taking the estate's
-            # `license.workspace = true` would be AGPL-3.0-or-later.
-            if ($file -match '(^|/)Cargo\.toml$' -and
-                $text -notmatch '(?m)^license\s*=\s*"Apache-2\.0"\s*$') {
-                $wrong += "$file is not license = ""Apache-2.0"""
-            }
+                # Said by the crate itself: one taking the estate's
+                # `license.workspace = true` would be AGPL-3.0-or-later.
+                if ($file -match '(^|/)Cargo\.toml$' -and
+                    $text -notmatch '(?m)^license\s*=\s*"Apache-2\.0"\s*$') {
+                    "$file is not license = ""Apache-2.0"""
+                }
 
-            if ($text -match '<PackageLicenseExpression>(?!Apache-2\.0<)') {
-                $wrong += "$file packs another license"
+                if ($text -match '<PackageLicenseExpression>(?!Apache-2\.0<)') {
+                    "$file packs another license"
+                }
             }
-        }
+        )
 
-        $wrong | Should -BeNullOrEmpty
+        $wrong | Should-BeCollection -Count 0
     }
 
     It 'links nothing of the rest of Xmip into the boundary' {
@@ -108,7 +111,7 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
             }
         )
 
-        $estate | Should -BeNullOrEmpty -Because 'the boundary links no other crate of Xmip'
+        $estate | Should-BeCollection -Count 0 -Because 'the boundary links no other crate of Xmip'
 
         [string[]] $projects = @(
             $script:Boundary |
@@ -118,22 +121,22 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
 
         foreach ($file in $projects) {
             [string] $text =
-                Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $file) -Raw
+            Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $file) -Raw
 
-            $text | Should -Not -Match 'ProjectReference Include="(\.\.\\){3,}' -Because $file
+            $text | Should-NotMatchString 'ProjectReference Include="(\.\.\\){3,}' -Because $file
         }
     }
 
     It 'keeps the .NET repository template AGPL-3.0-or-later, as what it generates' {
         [string] $template = Join-Path -Path $script:Root -ChildPath 'template/dotnet'
         [string] $license =
-            Get-Content -LiteralPath (Join-Path -Path $template -ChildPath 'LICENSE') -Raw
+        Get-Content -LiteralPath (Join-Path -Path $template -ChildPath 'LICENSE') -Raw
         [string] $propsPath = Join-Path -Path $template -ChildPath 'Directory.Build.props'
         [string] $props = Get-Content -LiteralPath $propsPath -Raw
 
-        $license | Should -Match 'GNU AFFERO GENERAL PUBLIC LICENSE'
-        $props | Should -Match '<PackageLicenseExpression>AGPL-3\.0-or-later<'
-        Join-Path -Path $template -ChildPath 'NOTICE' | Should -Not -Exist
+        $license | Should-MatchString 'GNU AFFERO GENERAL PUBLIC LICENSE'
+        $props | Should-MatchString '<PackageLicenseExpression>AGPL-3\.0-or-later<'
+        Test-Path -LiteralPath (Join-Path -Path $template -ChildPath 'NOTICE') | Should-BeFalse
     }
 
     It 'keeps every other crate of the estate AGPL-3.0-or-later' {
@@ -159,11 +162,11 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
                 } |
                 Where-Object {
                     (Get-Content -LiteralPath $_.FullName -Raw) -match
-                        '(?m)^license\s*=\s*"(?!AGPL-3\.0-or-later")'
+                    '(?m)^license\s*=\s*"(?!AGPL-3\.0-or-later")'
                 } |
                 ForEach-Object { [IO.Path]::GetRelativePath($script:Root, $_.FullName) }
         )
 
-        $wrong | Should -BeNullOrEmpty
+        $wrong | Should-BeCollection -Count 0
     }
 }

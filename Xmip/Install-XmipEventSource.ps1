@@ -38,6 +38,8 @@ function Install-XmipEventSource {
         .PARAMETER Caller
             Install-XmipPrerequisite itself, for ShouldProcess.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+        Justification = 'Asks the caller''s ShouldProcess (-Caller): one -WhatIf for the run')]
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(
@@ -62,19 +64,20 @@ function Install-XmipEventSource {
 
     if ($IsWindows -and $eventSource -and
         ($Role -contains [string](Get-TomlValue -Node $eventSource -Name 'role'))) {
-        [string] $header = Join-Path -Path (Split-Path -Parent $ManifestPath) -ChildPath (
+        [string] $header = Join-Path -Path (Split-Path -Path $ManifestPath -Parent) -ChildPath (
             'module/foundation/abi/include/xmip_operate.h')
         $declared = Select-String -LiteralPath $header -Pattern (
             '^#define\s+XMIP_EVENT_SOURCE\s+"([^"]+)"') | Select-Object -First 1
 
         if ($null -eq $declared) {
-            throw "XMIP_EVENT_SOURCE is not declared in $header."
+            throw [System.IO.InvalidDataException]::new(
+                "XMIP_EVENT_SOURCE is not declared in $header.")
         }
 
         [string] $sourceName = $declared.Matches[0].Groups[1].Value
         [string] $sourceLog = [string](Get-TomlValue -Node $eventSource -Name 'log')
         [string] $label = "event source $sourceName"
-        [string] $line = ("[System.Diagnostics.EventLog]::CreateEventSource(" +
+        [string] $line = ('[System.Diagnostics.EventLog]::CreateEventSource(' +
             "'$sourceName', '$sourceLog')")
         [bool] $registered = $false
 

@@ -25,11 +25,14 @@ function Invoke-DscProgram {
         [string[]] $Argument = @()
     )
 
+    # The exit code is checked by hand, so the failure carries what the program said.
+    $PSNativeCommandUseErrorActionPreference = $false
     [string[]] $said = @(& $Program @Argument 2>&1 | ForEach-Object { "$_" })
 
     if ($LASTEXITCODE -ne 0) {
-        throw "$Program $($Argument -join ' ') exited $LASTEXITCODE`: $($said -join ' ')"
+        throw [System.InvalidOperationException]::new(
+            "$Program $($Argument -join ' ') exited $LASTEXITCODE`: $($said -join ' ')")
     }
 
-    return $said
+    Write-Output -InputObject $said
 }

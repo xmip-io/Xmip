@@ -44,6 +44,12 @@ function Start-XmipInternalSuite {
             names them, wildcards allowed; none for every module.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSShouldProcess', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
     [OutputType('Xmip.TestStatus')]
     param(
         [Parameter(Mandatory)]
@@ -67,8 +73,8 @@ function Start-XmipInternalSuite {
 
     $layout = Get-XmipSystemTestLayout
     [string[]] $known = @(Get-XmipInternalTest -RepositoryRoot $layout.Root)
-    [string[]] $named = if (Test-XmipWholeSuite -Test $Test) { $known }
-    else { @(Expand-XmipTestName -Test $Test -Known $known) }
+    [string[]] $named = (Test-XmipWholeSuite -Test $Test) ? $known :
+    @(Expand-XmipTestName -Test $Test -Known $known)
 
     if (-not $Caller.ShouldProcess("$suite, $($named.Count) module(s)", 'Start')) {
         return
@@ -111,7 +117,7 @@ function Get-XmipInternalTest {
             The estate's root.
     #>
     [CmdletBinding()]
-    [OutputType([string])]
+    [OutputType([string[]])]
     param(
         [Parameter(Mandatory)]
         [string] $RepositoryRoot
@@ -122,14 +128,17 @@ function Get-XmipInternalTest {
     [string[]] $member = @(Get-TomlValue -Node $workspace -Name 'members' -Default @())
 
     [string[]] $dotnet = @(
-        Get-XmipSubmodule -Root $RepositoryRoot | ForEach-Object { $_.Path } | Where-Object {
-            [string] $folder = Join-Path -Path $RepositoryRoot -ChildPath $_
-            -not (Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath 'Cargo.toml')) -and
-                $null -ne (Find-XmipModuleProject -Path $folder | Select-Object -First 1)
+        foreach ($mounted in @(Get-XmipSubmodule -Root $RepositoryRoot)) {
+            [string] $folder = Join-Path -Path $RepositoryRoot -ChildPath $mounted.Path
+
+            if (-not (Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath 'Cargo.toml')) -and
+                $null -ne (Find-XmipModuleProject -Path $folder | Select-Object -First 1)) {
+                $mounted.Path
+            }
         }
     )
 
-    return @(@('.') + $member + $dotnet | Sort-Object -Unique)
+    return [string[]] @(@('.') + $member + $dotnet | Sort-Object -Unique)
 }
 
 
@@ -151,6 +160,9 @@ function New-XmipInternalCommand {
             The modules named.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds the text of a script in memory; it runs nothing.')]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
@@ -170,9 +182,9 @@ function New-XmipInternalCommand {
     )
 
     [string] $manifest =
-        ConvertTo-XmipLiteral -Text (Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1')
-    [string] $modules = '@(' + (@($Test | ForEach-Object {
-                ConvertTo-XmipLiteral -Text $_ }) -join ', ') + ')'
+    ConvertTo-XmipLiteral -Text (Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1')
+    [string] $modules = $Test | ForEach-Object { ConvertTo-XmipLiteral -Text $_ } |
+        Join-String -Separator ', ' -OutputPrefix '@(' -OutputSuffix ')'
 
     return @(
         '$ErrorActionPreference = ''Stop'''
@@ -250,7 +262,7 @@ function Complete-XmipInternalRun {
         [datetime] $Started
     )
 
-    [string] $stopped = if ($null -ne $Verdict) { [string] $Verdict.Failed } else { '' }
+    [string] $stopped = ${Verdict}?.Failed
     [string] $parts = (Get-XmipEstateLayout -Root $Path).Landing
     [object[]] $named = @(
         if ($null -ne $Verdict -and $Verdict.PSObject.Properties['Failure']) { $Verdict.Failure }
@@ -258,8 +270,8 @@ function Complete-XmipInternalRun {
     [object[]] $failure = @(
         foreach ($one in $named) {
             [ordered]@{
-                file    = if ($one.Module) { $one.Module } else { $one.Part }
-                path    = if ($one.Test) { $one.Test } else { $one.Part }
+                file    = ($one.Module) ? $one.Module : $one.Part
+                path    = ($one.Test) ? $one.Test : $one.Part
                 message = "$($one.Message) ($($one.Part); its log: $($one.Log))"
             }
         }
@@ -283,10 +295,10 @@ function Complete-XmipInternalRun {
     )
 
     [hashtable] $counted = @{
-        State   = if ($failure.Count -eq 0) { 'OK' } else { 'FAILED' }
-        Passed  = if ($null -ne $Verdict) { @($Verdict.Verified).Count } else { 0 }
+        State   = ($failure.Count -eq 0) ? 'OK' : 'FAILED'
+        Passed  = ($null -ne $Verdict) ? @($Verdict.Verified).Count : 0
         Failed  = @($failure | ForEach-Object { $_.file } | Sort-Object -Unique).Count
-        Skipped = if ($null -ne $Verdict) { @($Verdict.Skipped).Count } else { 0 }
+        Skipped = ($null -ne $Verdict) ? @($Verdict.Skipped).Count : 0
         Seconds = ((Get-Date) - $Started).TotalSeconds
         Fault   = $Fault
         Failure = $failure

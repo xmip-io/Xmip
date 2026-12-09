@@ -27,6 +27,9 @@ function New-XmipIndexEntry {
         .PARAMETER All
             Every record, for resolving a superseding link.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
@@ -48,7 +51,7 @@ function New-XmipIndexEntry {
         $note = " — **superseded by $target**"
     }
 
-    return @(
+    return [string[]] @(
         "### $($Record.Subject)"
         ''
         $Record.Prose
@@ -73,6 +76,9 @@ function New-XmipIndexConcept {
         .PARAMETER Record
             Every record.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
@@ -80,33 +86,30 @@ function New-XmipIndexConcept {
         [PSCustomObject[]] $Record
     )
 
-    $claim = [ordered] @{ }
-
-    foreach ($entry in $Record) {
-        foreach ($word in $entry.Concepts) {
-            [bool] $retired = $word -match '\s*\(retired\)$'
-            [string] $key = ($word -replace '\s*\(retired\)$', '')
-            [string] $link = "[$($entry.Name)]($($entry.File))"
-
-            if ($retired) {
-                $link = "retired — $link"
+    # Each claim, a concept and the link to the record making it, in the
+    # records' order; grouped by concept, ignoring case, as a hashtable's keys.
+    [object[]] $claim = @(
+        foreach ($entry in $Record) {
+            foreach ($word in $entry.Concepts) {
+                [bool] $retired = $word -match '\s*\(retired\)$'
+                [string] $link = "[$($entry.Name)]($($entry.File))"
+                [pscustomobject]@{
+                    Key  = $word -replace '\s*\(retired\)$', ''
+                    Link = $retired ? "retired — $link" : $link
+                }
             }
-
-            if (-not $claim.Contains($key)) {
-                $claim[$key] = @()
-            }
-
-            $claim[$key] += $link
         }
-    }
+    )
 
-    [string[]] $row = @('| Concept | Decided by |', '| --- | --- |')
+    [string[]] $row = @(
+        '| Concept | Decided by |'
+        '| --- | --- |'
+        foreach ($concept in @($claim | Group-Object -Property Key | Sort-Object -Property Name)) {
+            "| $($concept.Name) | $($concept.Group.Link -join ', ') |"
+        }
+    )
 
-    foreach ($key in ($claim.Keys | Sort-Object)) {
-        $row += "| $key | $($claim[$key] -join ', ') |"
-    }
-
-    return $row
+    return [string[]] $row
 }
 
 
@@ -124,6 +127,9 @@ function New-XmipIndexCitation {
         .PARAMETER Record
             Every record.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
@@ -131,33 +137,29 @@ function New-XmipIndexCitation {
         [PSCustomObject[]] $Record
     )
 
-    [string[]] $row = @('| | Subject | |', '| --- | --- | --- |')
+    [string[]] $row = @(
+        '| | Subject | |'
+        '| --- | --- | --- |'
+        foreach ($entry in $Record) {
+            [string] $said = @(
+                if ($entry.Status -match '^Proposed') {
+                    '**Proposed**'
+                }
 
-    foreach ($entry in $Record) {
-        [string[]] $note = @()
+                if ($entry.Status -match 'Superseded by ADR-(\d{4})') {
+                    "superseded by $($Matches[1])"
+                }
 
-        if ($entry.Status -match '^Proposed') {
-            $note += '**Proposed**'
+                if (-not [string]::IsNullOrWhiteSpace($entry.Note)) {
+                    $entry.Note
+                }
+            ) -join '; '
+            [string] $link = "[$($entry.Number)]($($entry.File))"
+
+            [string]::IsNullOrWhiteSpace($said) ? "| $link | $($entry.Name) | |" :
+            "| $link | $($entry.Name) | $said |"
         }
+    )
 
-        if ($entry.Status -match 'Superseded by ADR-(\d{4})') {
-            $note += "superseded by $($Matches[1])"
-        }
-
-        if (-not [string]::IsNullOrWhiteSpace($entry.Note)) {
-            $note += $entry.Note
-        }
-
-        [string] $link = "[$($entry.Number)]($($entry.File))"
-        [string] $said = ($note -join '; ')
-
-        if ([string]::IsNullOrWhiteSpace($said)) {
-            $row += "| $link | $($entry.Name) | |"
-            continue
-        }
-
-        $row += "| $link | $($entry.Name) | $said |"
-    }
-
-    return $row
+    return [string[]] $row
 }

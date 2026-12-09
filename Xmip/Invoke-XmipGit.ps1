@@ -84,13 +84,15 @@ function Invoke-XmipGit {
     }
 
     if (-not $succeeded) {
-        [string] $place = if ('' -ne $At) { " in $At" } else { '' }
-        [string] $detail = ($said | ForEach-Object { [string] $_ }) -join [Environment]::NewLine
+        [string] $place = ('' -ne $At) ? " in $At" : ''
+        [string] $detail = $said | Join-String -Separator ([Environment]::NewLine)
 
-        throw "git $($Arguments -join ' ')$place failed:$([Environment]::NewLine)$detail"
+        throw [System.InvalidOperationException]::new(
+            "git $($Arguments -join ' ')$place failed:$([Environment]::NewLine)$detail")
     }
 
-    $said |
-        Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } |
-        ForEach-Object { [string] $_ }
+    # A statement, not a pipeline: git answers in thousands of lines.
+    foreach ($line in $said) {
+        if ($line -isnot [System.Management.Automation.ErrorRecord]) { [string] $line }
+    }
 }

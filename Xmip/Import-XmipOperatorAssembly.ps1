@@ -1,3 +1,5 @@
+using namespace System.Collections.Generic
+
 <#
 .SYNOPSIS
     The operator module's assemblies, loaded with it, so a type this module
@@ -39,8 +41,7 @@ function Import-XmipOperatorAssembly {
     }
 
     [string] $folder = Split-Path -Path $location -Parent
-    [System.Collections.Generic.HashSet[string]] $loaded =
-        [System.Collections.Generic.HashSet[string]]::new()
+    [HashSet[string]] $loaded = [HashSet[string]]::new()
 
     foreach ($assembly in [System.AppDomain]::CurrentDomain.GetAssemblies()) {
         $null = $loaded.Add($assembly.GetName().Name)

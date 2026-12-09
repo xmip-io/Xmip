@@ -11,31 +11,66 @@
     Style: doc/governance/powershell-style.md
 #>
 
+using namespace System.Collections.Generic
+
 function Get-XmipOperatingSystem {
+    <#
+        The operating system this runs on, by the name the manifest uses:
+        windows, macos or linux.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+
     if ($IsWindows) { return 'windows' }
     if ($IsMacOS) { return 'macos' }
     if ($IsLinux) { return 'linux' }
-    throw 'Unrecognized operating system. Xmip tooling supports Windows, Linux and macOS.'
+    throw [System.PlatformNotSupportedException]::new(
+        'Unrecognized operating system. Xmip tooling supports Windows, Linux and macOS.')
 }
 
-function Get-XmipPackageManager([string] $OperatingSystem) {
+function Get-XmipPackageManager {
+    <#
+        The package manager on PATH for an operating system, or $null where
+        none is.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter()]
+        [string] $OperatingSystem
+    )
+
     # The first manager on PATH wins. The order is deliberate: a machine with
     # both apt and dnf is unusual, and apt is the likelier intent on such a box.
-    $candidates = switch ($OperatingSystem) {
+    [string[]] $candidates = switch ($OperatingSystem) {
         'windows' { @('winget') }
         'macos' { @('brew') }
         'linux' { @('apt', 'dnf', 'zypper', 'pacman') }
     }
     foreach ($candidate in $candidates) {
-        if (Get-Command $candidate -ErrorAction SilentlyContinue) { return $candidate }
+        if (Get-Command -Name $candidate -ErrorAction Ignore) { return $candidate }
     }
     return $null
 }
 
-function Test-XmipCommand([string] $Probe) {
+function Get-XmipCommandVersion {
+    <#
+        The first line a probe's command says to --version; 'present' where it
+        is on PATH and cannot be run; $null where it is not on PATH.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter()]
+        [AllowEmptyString()]
+        [AllowNull()]
+        [string] $Probe
+    )
+
     if (-not $Probe) { return $null }
-    $name = ($Probe -split '\s+')[0]
-    if (-not (Get-Command $name -ErrorAction SilentlyContinue)) { return $null }
+    [string] $name = ($Probe -split '\s+')[0]
+    if (-not (Get-Command -Name $name -ErrorAction Ignore)) { return $null }
     # What it says is the answer, whatever its exit code (powershell-style.md 5a).
     $PSNativeCommandUseErrorActionPreference = $false
     try { return (& $name --version 2>$null | Select-Object -First 1) }
@@ -158,11 +193,7 @@ function Test-XmipFloor {
         return Test-XmipPreviewFloor -Name $Name -Found $Found -Floor $floor
     }
 
-    if ($actual -ge $required) {
-        return $true
-    }
-
-    return $false
+    return $actual -ge $required
 }
 
 function Test-XmipPreviewFloor {
@@ -214,7 +245,7 @@ function Resolve-XmipRole {
         are cumulative and declared in the manifest, not here.
     #>
     [CmdletBinding()]
-    [OutputType([System.Collections.Generic.List[string]])]
+    [OutputType([List[string]])]
     param(
         [Parameter(Mandatory)]
         [AllowNull()]
@@ -224,8 +255,8 @@ function Resolve-XmipRole {
         [string] $Name
     )
 
-    $seen = [Collections.Generic.List[string]]::new()
-    $pending = [Collections.Generic.Stack[string]]::new()
+    [List[string]] $seen = [List[string]]::new()
+    [Stack[string]] $pending = [Stack[string]]::new()
     $pending.Push($Name)
 
     while ($pending.Count -gt 0) {

@@ -14,6 +14,11 @@
 
 
 function New-XmipGitHubRepository {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Its one caller, New-XmipRepository, asks ShouldProcess before it runs')]
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
         $Repository,
@@ -40,19 +45,20 @@ function New-XmipGitHubRepository {
     $visibility = [string](
         Get-XmipPropertyValue -Object $wanted -Name 'visibility' -Default 'public'
     )
-    if ($visibility -notin @('public','private','internal')) {
-        throw "Unsupported GitHub visibility '$visibility' for '$name'."
+    if ($visibility -notin @('public', 'private', 'internal')) {
+        throw [System.IO.InvalidDataException]::new(
+            "Unsupported GitHub visibility '$visibility' for '$name'.")
     }
     if ($OwnerType -eq 'User' -and $visibility -eq 'internal') {
-        throw "Visibility 'internal' is not valid for user-owned repository '$name'."
+        throw [System.IO.InvalidDataException]::new(
+            "Visibility 'internal' is not valid for user-owned repository '$name'.")
     }
 
+    [hashtable] $read = @{ Object = $wanted }
     $settings = [ordered]@{
-        has_issues = [bool](Get-XmipPropertyValue -Object $wanted -Name 'hasIssues' -Default $true)
-        has_projects = [bool](
-            Get-XmipPropertyValue -Object $wanted -Name 'hasProjects' -Default $false
-        )
-        has_wiki = [bool](Get-XmipPropertyValue -Object $wanted -Name 'hasWiki' -Default $false)
+        has_issues   = [bool](Get-XmipPropertyValue @read -Name 'hasIssues' -Default $true)
+        has_projects = [bool](Get-XmipPropertyValue @read -Name 'hasProjects' -Default $false)
+        has_wiki     = [bool](Get-XmipPropertyValue @read -Name 'hasWiki' -Default $false)
     }
 
     # One template per language. A module generated from the wrong one
@@ -70,7 +76,7 @@ function New-XmipGitHubRepository {
     }
     elseif ($Template.Count -gt 0) {
         [string] $warning = "$name is language '$language', which crate.template does not " +
-            'cover. Creating it empty; it needs its own scaffolding.'
+        'cover. Creating it empty; it needs its own scaffolding.'
 
         Write-Warning -Message $warning
     }
@@ -80,15 +86,16 @@ function New-XmipGitHubRepository {
     # blank one starts with nothing and someone has to remember to add them.
     if ($chosen) {
         if ($chosen -notmatch '^[^/]+/[^/]+$') {
-            throw "Template must be owner/name, not '$chosen'."
+            throw [System.IO.InvalidDataException]::new(
+                "Template must be owner/name, not '$chosen'.")
         }
 
         $body = [ordered]@{
-            owner = $Owner
-            name = $name
-            description = $description
+            owner                = $Owner
+            name                 = $name
+            description          = $description
             include_all_branches = $false
-            private = ($visibility -eq 'private')
+            private              = ($visibility -eq 'private')
         }
 
         [hashtable] $generate = @{
@@ -109,17 +116,17 @@ function New-XmipGitHubRepository {
     }
 
     $body = [ordered]@{
-        name = $name
+        name        = $name
         description = $description
-        private = ($visibility -eq 'private')
-        auto_init = [bool](
+        private     = ($visibility -eq 'private')
+        auto_init   = [bool](
             Get-XmipPropertyValue -Object $wanted -Name 'autoInitialize' -Default $true
         )
     }
     foreach ($key in $settings.Keys) { $body[$key] = $settings[$key] }
     if ($OwnerType -eq 'Organization') { $body.visibility = $visibility }
 
-    $path = if ($OwnerType -eq 'Organization') { "/orgs/$Owner/repos" } else { '/user/repos' }
+    [string] $path = ($OwnerType -eq 'Organization') ? "/orgs/$Owner/repos" : '/user/repos'
     return Invoke-XmipGitHubApi -Method POST -Path $path -Body $body -GitHub $GitHub
 }
 
@@ -134,6 +141,8 @@ function Set-XmipRepository {
         reconciles what drifted, including repositories created before a
         setting existed.
     #>
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         $Manifest,
@@ -149,7 +158,7 @@ function Set-XmipRepository {
     )
 
     if (-not $GitHub.Token) {
-        throw '-Configure requires -GitHubToken or GITHUB_TOKEN.'
+        throw [System.ArgumentException]::new('-Configure requires -GitHubToken or GITHUB_TOKEN.')
     }
 
     $owner = [string](Get-XmipPropertyValue -Object $Manifest -Name 'owner')
@@ -166,7 +175,8 @@ function Set-XmipRepository {
     )
     foreach ($wanted in $Only) {
         if ($wanted -notin $names) {
-            throw "-Only '$wanted' is not declared in the manifest; nothing is configured by guess."
+            throw [System.ArgumentException]::new(
+                "-Only '$wanted' is not declared in the manifest; nothing is configured by guess.")
         }
     }
     [object[]] $chosen = @($declared | Where-Object {
@@ -179,7 +189,8 @@ function Set-XmipRepository {
             ([string](Get-XmipPropertyValue -Object $_ -Name 'description')).Length -gt 350 } |
             ForEach-Object { [string](Get-XmipPropertyValue -Object $_ -Name 'name') })
     if ($long.Count -gt 0) {
-        throw ("REFUSED: GitHub takes a description of 350 characters or fewer, and " +
+        throw [System.IO.InvalidDataException]::new(
+            'REFUSED: GitHub takes a description of 350 characters or fewer, and ' +
             "$script:XmipManifestName gives more for $($long -join ', ').")
     }
 
@@ -198,15 +209,12 @@ function Set-XmipRepository {
                 Where-Object { $_ -match '^[a-z0-9][a-z0-9-]{0,49}$' } |
                 Select-Object -Unique)
 
+        [hashtable] $read = @{ Object = $wanted }
         $settings = [ordered]@{
-            description = [string](Get-XmipPropertyValue -Object $repository -Name 'description')
-            has_issues = [bool](
-                Get-XmipPropertyValue -Object $wanted -Name 'hasIssues' -Default $true
-            )
-            has_projects = [bool](
-                Get-XmipPropertyValue -Object $wanted -Name 'hasProjects' -Default $false
-            )
-            has_wiki = [bool](Get-XmipPropertyValue -Object $wanted -Name 'hasWiki' -Default $false)
+            description  = [string](Get-XmipPropertyValue -Object $repository -Name 'description')
+            has_issues   = [bool](Get-XmipPropertyValue @read -Name 'hasIssues' -Default $true)
+            has_projects = [bool](Get-XmipPropertyValue @read -Name 'hasProjects' -Default $false)
+            has_wiki     = [bool](Get-XmipPropertyValue @read -Name 'hasWiki' -Default $false)
         }
 
         if (-not $PSCmdlet.ShouldProcess("$owner/$name", 'Configure repository')) {
@@ -239,6 +247,8 @@ function Set-XmipRepository {
 }
 
 function New-XmipRepository {
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         $Manifest,
@@ -257,7 +267,7 @@ function New-XmipRepository {
     )
 
     if (-not $GitHub.Token) {
-        throw '-Create requires -GitHubToken or GITHUB_TOKEN.'
+        throw [System.ArgumentException]::new('-Create requires -GitHubToken or GITHUB_TOKEN.')
     }
 
     $owner = [string](Get-XmipPropertyValue -Object $Manifest -Name 'owner')
@@ -267,7 +277,8 @@ function New-XmipRepository {
         $currentUser = Invoke-XmipGitHubApi -Method GET -Path '/user' -GitHub $GitHub
         $currentLogin = [string](Get-XmipPropertyValue -Object $currentUser -Name 'login')
         if ($currentLogin -ine $owner) {
-            throw ("Authenticated GitHub user '$currentLogin' cannot create repositories " +
+            throw [System.UnauthorizedAccessException]::new(
+                "Authenticated GitHub user '$currentLogin' cannot create repositories " +
                 "for '$owner'.")
         }
     }
@@ -276,7 +287,7 @@ function New-XmipRepository {
 
     if ($template.Count -eq 0) {
         [string] $warning = 'No crate.template in the manifest. Repositories will be created ' +
-            'blank, with no license, workflow or layout.'
+        'blank, with no license, workflow or layout.'
 
         Write-Warning -Message $warning
     }
@@ -294,9 +305,9 @@ function New-XmipRepository {
 
         if (-not $isTemplate) {
             [string] $message = "'$name' is not marked as a template repository. Enable " +
-                'Settings, Template repository on it, or remove it from crate.template.'
+            'Settings, Template repository on it, or remove it from crate.template.'
 
-            throw $message
+            throw [System.InvalidOperationException]::new($message)
         }
 
         Write-XmipStep -Message "Template for $language`: $name"
@@ -314,8 +325,8 @@ function New-XmipRepository {
     if ($Only.Count -gt 0) {
         foreach ($wanted in $Only) {
             if (-not $desired.ContainsKey($wanted)) {
-                throw "-Only '$wanted' is not declared in the manifest; " +
-                    'nothing is created by guess.'
+                throw [System.ArgumentException]::new(
+                    "-Only '$wanted' is not declared in the manifest; nothing is created by guess.")
             }
         }
     }
@@ -327,7 +338,10 @@ function New-XmipRepository {
         }
 
         $repository = $desired[$name]
-        if ($null -eq $repository) { throw "Missing repository definition for '$name'." }
+        if ($null -eq $repository) {
+            throw [System.InvalidOperationException]::new(
+                "Missing repository definition for '$name'.")
+        }
 
         $maturity = [string](
             Get-XmipPropertyValue -Object $repository -Name 'maturity' -Default 'reserved'
@@ -363,12 +377,14 @@ function New-XmipRepository {
         $created = New-XmipGitHubRepository @creation -GitHub $GitHub
         $createdName = [string](Get-XmipPropertyValue -Object $created -Name 'name')
         if ($createdName -ine $name) {
-            throw "GitHub returned repository '$createdName' while creating '$name'."
+            throw [System.InvalidOperationException]::new(
+                "GitHub returned repository '$createdName' while creating '$name'.")
         }
 
         $verification = Test-XmipGitHubRepository -Owner $owner -Name $name -GitHub $GitHub
         if (-not $verification.Exists) {
-            throw "Repository '$owner/$name' was not visible after creation."
+            throw [System.InvalidOperationException]::new(
+                "Repository '$owner/$name' was not visible after creation.")
         }
 
         $Report.operations.created++

@@ -71,14 +71,13 @@ function Get-XmipStatus {
         $estate | Where-Object {
             [string] $at = Join-Path -Path $RepositoryRoot -ChildPath $_
             (Test-Path -LiteralPath (Join-Path -Path $at -ChildPath 'Cargo.toml')) -and
-                -not (Test-Path -LiteralPath (Join-Path -Path $at -ChildPath '.git'))
+            -not (Test-Path -LiteralPath (Join-Path -Path $at -ChildPath '.git'))
         }
     )
 
     foreach ($module in $estate) {
-        $path =
-            if ($module -eq '.') { $RepositoryRoot }
-            else { Join-Path -Path $RepositoryRoot -ChildPath $module }
+        [string] $path = $module -eq '.' ? $RepositoryRoot :
+        (Join-Path -Path $RepositoryRoot -ChildPath $module)
 
         if (-not (Test-Path -LiteralPath $path)) {
             Write-Warning -Message "$module is declared and not present. Run Sync-XmipEstate."
@@ -93,7 +92,7 @@ function Get-XmipStatus {
             continue
         }
 
-        $git = Get-XmipModuleStatus -At $path -Module $module -New $new -IsNew $isNew
+        $git = Get-XmipModuleStatus -At $path -Module $module -New $new -IsNew:$isNew
         $files = @($git.Entry | ForEach-Object { $_.Path } | Sort-Object -Unique)
 
         if ($files.Count -eq 0 -and $git.BehindBy -eq 0 -and $git.AheadBy -eq 0) {
@@ -175,8 +174,8 @@ function Get-XmipModuleStatus {
         [AllowEmptyCollection()]
         [string[]] $New,
 
-        [Parameter(Mandatory)]
-        [bool] $IsNew
+        [Parameter()]
+        [switch] $IsNew
     )
 
     if ($IsNew) {
@@ -196,7 +195,7 @@ function Get-XmipModuleStatus {
     }
 
     [pscustomobject] $git = Get-XmipRepositoryStatus -At $At -EveryFile
-    [string] $prefix = if ($Module -eq '.') { '' } else { "$Module/" }
+    [string] $prefix = $Module -eq '.' ? '' : "$Module/"
     [string[]] $inside = @(
         $New |
             Where-Object { $_.StartsWith($prefix, [System.StringComparison]::Ordinal) } |
@@ -260,11 +259,12 @@ function Get-XmipRepositoryStatus {
         [switch] $EveryFile
     )
 
-    [string[]] $asked = @('status', '--porcelain=v2', '--branch')
-
-    if ($EveryFile) {
-        $asked += '--untracked-files=all'
-    }
+    [string[]] $asked = @(
+        'status', '--porcelain=v2', '--branch'
+        if ($EveryFile) {
+            '--untracked-files=all'
+        }
+    )
 
     [string[]] $said = @(Invoke-XmipGit -At $At -Arguments $asked)
     [hashtable] $branch = @{}
@@ -347,7 +347,7 @@ function ConvertFrom-XmipStatusLine {
     )
 
     [hashtable] $fields = @{ '1' = 8; '2' = 9; 'u' = 10 }
-    [string] $kind = if ($Line.Length -gt 1) { $Line.Substring(0, 1) } else { '' }
+    [string] $kind = $Line.Length -gt 1 ? $Line.Substring(0, 1) : ''
     [string] $state = ''
     [string] $path = ''
 

@@ -47,7 +47,8 @@ function Get-XmipDeployDynamicMemory {
     }
     [string] $name = Get-TomlValue -Node $Machine -Name 'name'
     if ($Hypervisor -eq 'libvirt' -and $Family -eq 'Windows') {
-        throw ("REFUSED: $name runs Windows on libvirt, whose dynamic memory is a virtio " +
+        throw [System.NotSupportedException]::new(
+            "REFUSED: $name runs Windows on libvirt, whose dynamic memory is a virtio " +
             'balloon, and Windows has no balloon driver of its own: leave its ' +
             'dynamic_memory out, and its memory_gb is static (deploy/dsc/README.md).')
     }
@@ -58,13 +59,15 @@ function Get-XmipDeployDynamicMemory {
     foreach ($key in @($mib.Keys)) {
         [double] $exact = $mib[$key] * 1024
         if ($exact -ne [math]::Floor($exact) -or $exact % 2 -ne 0 -or $exact -le 0) {
-            throw ("REFUSED: $name's $key memory, $($mib[$key]) GB, is not a whole number " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: $name's $key memory, $($mib[$key]) GB, is not a whole number " +
                 'of 2 MiB steps, as Hyper-V takes it.')
         }
         $mib[$key] = [long] $exact
     }
     if ($mib.minimum -gt $mib.startup -or $mib.startup -gt $mib.maximum) {
-        throw ("REFUSED: $name's dynamic memory is minimum_gb <= memory_gb <= maximum_gb; " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $name's dynamic memory is minimum_gb <= memory_gb <= maximum_gb; " +
             "it says $($mib.minimum) MiB, $($mib.startup) MiB and $($mib.maximum) MiB.")
     }
     return @{ minimumMB = $mib.minimum; maximumMB = $mib.maximum }

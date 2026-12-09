@@ -47,17 +47,20 @@ function Get-XmipIconPreview {
             [string] $file = Join-Path -Path $Brand -ChildPath "icon/xmip-x-$_.png"
             ConvertFrom-XmipPng -Content ([System.IO.File]::ReadAllBytes($file))
         })
-    $drawn = [System.Collections.Generic.List[object]]::new()
-    $drawn.Add([pscustomobject] @{ Name = 'mark'; Image = $mark })
-    foreach ($one in $Badge) {
-        $badged = @($mark | ForEach-Object { Add-XmipIconBadge -Image $_ -Shape $one.Shape })
-        $drawn.Add([pscustomobject] @{ Name = $one.Purpose; Image = $badged })
-    }
+    [object[]] $drawn = @(
+        [pscustomobject] @{ Name = 'mark'; Image = $mark }
+        foreach ($one in $Badge) {
+            $badged = @($mark | ForEach-Object { Add-XmipIconBadge -Image $_ -Shape $one.Shape })
+            [pscustomobject] @{ Name = $one.Purpose; Image = $badged }
+        }
+    )
 
     [int] $rows = [Math]::Ceiling($drawn.Count / 7)
-    $sheet = [pscustomobject] @{ Width = 16 + 7 * 272; Height = 2 * $rows * 330 }
-    [byte[]] $blank = [byte[]]::new(4 * $sheet.Width * $sheet.Height)
-    $sheet | Add-Member -NotePropertyName Pixel -NotePropertyValue $blank
+    [int] $width = 16 + 7 * 272
+    [int] $height = 2 * $rows * 330
+    $sheet = [pscustomobject] @{
+        Width = $width; Height = $height; Pixel = [byte[]]::new(4 * $width * $height)
+    }
     [byte[][]] $grounds = @([byte[]] @(0xF3, 0xF3, 0xF3), [byte[]] @(0x1F, 0x1F, 0x1F))
     for ([int] $ground = 0; $ground -lt 2; $ground++) {
         [int] $top = $ground * $rows * 330
@@ -75,6 +78,7 @@ function Get-XmipIconPreview {
 function Add-XmipPreviewCell {
     # One icon's cell: 256 above, 32 and 16 beneath, its name under them.
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [pscustomobject] $Sheet,
@@ -95,7 +99,7 @@ function Add-XmipPreviewCell {
     Add-XmipPreviewImage -Sheet $Sheet -Image $Drawn.Image[0] -Left $Left -Top $Top
     Add-XmipPreviewImage -Sheet $Sheet -Image $Drawn.Image[1] -Left $Left -Top ($Top + 264)
     Add-XmipPreviewImage -Sheet $Sheet -Image $Drawn.Image[2] -Left ($Left + 48) -Top ($Top + 272)
-    [byte[]] $ink = if ($Ground -eq 0) { @(0x33, 0x33, 0x33) } else { @(0xDD, 0xDD, 0xDD) }
+    [byte[]] $ink = $Ground -eq 0 ? @(0x33, 0x33, 0x33) : @(0xDD, 0xDD, 0xDD)
     Add-XmipPreviewText -Sheet $Sheet -Text $Drawn.Name -Left $Left -Top ($Top + 296) -Color $ink
 }
 
@@ -103,6 +107,10 @@ function Set-XmipPreviewGround {
     # A band of the sheet, $Height rows from $Top, filled with one opaque
     # color, a row made once and copied.
     [CmdletBinding()]
+    [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Fills a band of a sheet in memory; changes no system state')]
     param(
         [Parameter(Mandatory)]
         [pscustomobject] $Sheet,
@@ -133,6 +141,7 @@ function Set-XmipPreviewGround {
 function Add-XmipPreviewImage {
     # An image laid over the opaque sheet at its true size, by its alpha.
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [pscustomobject] $Sheet,
@@ -167,6 +176,7 @@ function Add-XmipPreviewImage {
 function Add-XmipPreviewText {
     # Words in the preview's font, each dot two pixels square.
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [pscustomobject] $Sheet,
@@ -185,9 +195,10 @@ function Add-XmipPreviewText {
     )
 
     for ([int] $letter = 0; $letter -lt $Text.Length; $letter++) {
-        [string] $key = [string] $Text[$letter]
-        if (-not $script:XmipPreviewFont.ContainsKey($key)) { continue }
-        [int[]] $dots = $script:XmipPreviewFont[$key] -split ' '
+        # A letter the font has not is a gap: the lookup answers nothing.
+        [string] $glyph = $script:XmipPreviewFont[[string] $Text[$letter]]
+        if ($glyph -eq '') { continue }
+        [int[]] $dots = $glyph -split ' '
         for ([int] $row = 0; $row -lt $dots.Count; $row++) {
             for ([int] $column = 0; $column -lt 5; $column++) {
                 if (-not ($dots[$row] -band (16 -shr $column))) { continue }

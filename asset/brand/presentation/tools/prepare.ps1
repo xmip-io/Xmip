@@ -63,14 +63,15 @@ $ErrorActionPreference = 'Stop'
 
 [string] $script:Material = Split-Path -Parent $PSScriptRoot
 [string] $script:Root =
-    (Resolve-Path -LiteralPath (Join-Path -Path $script:Material -ChildPath '../../..')).Path
+(Resolve-Path -LiteralPath (Join-Path -Path $script:Material -ChildPath '../../..')).Path
 [string] $script:Work = Join-Path -Path $script:Root -ChildPath '.ai-interaction/presentation'
 [System.Text.Encoding] $script:Utf8 = [System.Text.UTF8Encoding]::new($false)
 [string] $script:Uncertain = '(?i)\b(not yet|(has|have|is|are) to be|(will|would|shall) be|yet to|planned|roadmap|' +
-    'general availability|not GA|in development|under development|coming soon|eventually|in the future|toward GA)\b'
+'general availability|not GA|in development|under development|coming soon|eventually|in the future|toward GA)\b'
 
 function Read-PresentationToml {
     # The estate's one TOML reader, in the module's own scope.
+    [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param([string] $Path)
 
     $module = Get-Module -Name Xmip | Select-Object -First 1
@@ -86,6 +87,9 @@ function Read-PresentationToml {
 function Get-PresentationStory {
     # The story's sections and the timing's scenes, refused where they do not
     # pair or a cited source is not there.
+    [OutputType([pscustomobject])]
+    param()
+
     $story = Read-PresentationToml -Path (Join-Path -Path $script:Material -ChildPath 'story.toml')
     $timing = Read-PresentationToml -Path (
         Join-Path -Path $script:Material -ChildPath 'audio/timing.toml')
@@ -93,14 +97,16 @@ function Get-PresentationStory {
     [object[]] $scenes = @($timing['scene'])
 
     if ($sections.Count -ne $scenes.Count) {
-        throw 'REFUSED. Story and audio timing must have the same number of sections.'
+        throw [System.IO.InvalidDataException]::new(
+            'REFUSED. Story and audio timing must have the same number of sections.')
     }
 
     foreach ($section in $sections) {
         foreach ($source in @($section['sources'])) {
-            if (-not (Test-Path -LiteralPath (
-                Join-Path -Path $script:Root -ChildPath $source) -PathType Leaf)) {
-                throw "REFUSED. Missing project source: $source"
+            [string] $cited = Join-Path -Path $script:Root -ChildPath $source
+            if (-not (Test-Path -LiteralPath $cited -PathType Leaf)) {
+                throw [System.IO.FileNotFoundException]::new(
+                    "REFUSED. Missing project source: $source", $cited)
             }
         }
 
@@ -108,7 +114,8 @@ function Get-PresentationStory {
         # 2026-12-05: "I want the presentation and video to be certain").
         foreach ($field in 'headline', 'screen', 'narration', 'alt', 'note', 'accessibility_notes') {
             if ($section.Contains($field) -and [string] $section[$field] -match $script:Uncertain) {
-                throw "REFUSED. Section '$($section['title'])' $field says '$($Matches[0])': say what Xmip does."
+                throw [System.IO.InvalidDataException]::new(
+                    "REFUSED. Section '$($section['title'])' $field says '$($Matches[0])': say what Xmip does.")
             }
         }
     }
@@ -118,6 +125,7 @@ function Get-PresentationStory {
 
 function Test-PresentationNarration {
     # Whether the captions say the section's narration word for word.
+    [OutputType([bool])]
     param($Section, [object[]] $Caption)
 
     [string] $said = (@($Caption | ForEach-Object { ([string] $_['text']).Trim() })) -join ' '
@@ -127,12 +135,14 @@ function Test-PresentationNarration {
 
 function ConvertTo-PresentationJson {
     # JSON transfer data, every array kept an array.
+    [OutputType([string])]
     param([object[]] $Value)
 
     return (ConvertTo-Json -InputObject $Value -Depth 32 -Compress)
 }
 
 function Initialize-PresentationWork {
+    [OutputType([string])]
     param([object[]] $Sections, [object[]] $Scenes)
 
     [string] $build = Join-Path -Path $script:Work -ChildPath 'build'
@@ -154,13 +164,13 @@ function Initialize-PresentationWork {
 
         if (-not (Test-PresentationNarration -Section $Sections[$index] -Caption $caption)) {
             [string[]] $stale = "$prefix.wav", "$prefix.json"
-            Remove-Item -LiteralPath $stale -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $stale -Force -ErrorAction Ignore
             "Regenerate narration for section $($index + 1)."
             continue
         }
 
         [string] $track =
-            Join-Path -Path $script:Material -ChildPath "audio/$($Scenes[$index]['file'])"
+        Join-Path -Path $script:Material -ChildPath "audio/$($Scenes[$index]['file'])"
         Copy-Item -LiteralPath $track -Destination "$prefix.wav" -Force
         [System.IO.File]::WriteAllText("$prefix.json",
             (ConvertTo-PresentationJson -Value $caption), $script:Utf8)
@@ -172,6 +182,7 @@ function Initialize-PresentationWork {
 function Get-PresentationCaptionLine {
     # One [[scene.caption]] table as the generated JSON wrote it: each value's
     # own JSON token, which is a TOML value as it stands.
+    [OutputType([string])]
     param([System.Text.Json.JsonElement] $Caption)
 
     '[[scene.caption]]'
@@ -184,6 +195,7 @@ function Get-PresentationCaptionLine {
 }
 
 function Save-PresentationNarration {
+    [OutputType([string])]
     param([object[]] $Sections)
 
     [System.Collections.Generic.List[string]] $lines = @(
@@ -196,20 +208,27 @@ function Save-PresentationNarration {
         [object[]] $caption = @($text | ConvertFrom-Json -AsHashtable)
 
         if (-not (Test-PresentationNarration -Section $Sections[$index] -Caption $caption)) {
-            throw "REFUSED. Regenerated narration differs from section $($index + 1)."
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED. Regenerated narration differs from section $($index + 1).")
         }
 
         if (-not (Test-Path -LiteralPath "$prefix.wav" -PathType Leaf)) {
-            throw "REFUSED. Missing audio: $prefix.wav"
+            throw [System.IO.FileNotFoundException]::new(
+                "REFUSED. Missing audio: $prefix.wav", "$prefix.wav")
         }
 
         [string] $name = 'scene-{0:00}.wav' -f ($index + 1)
         $pending.Add([pscustomobject]@{ From = "$prefix.wav"; To = "audio/$name" })
         $lines.AddRange([string[]] @('[[scene]]', "file = `"$name`"", ''))
-        $document = [System.Text.Json.JsonDocument]::Parse($text)
+        [System.Text.Json.JsonDocument] $document = [System.Text.Json.JsonDocument]::Parse($text)
 
-        foreach ($element in $document.RootElement.EnumerateArray()) {
-            $lines.AddRange([string[]] @(Get-PresentationCaptionLine -Caption $element))
+        try {
+            foreach ($element in $document.RootElement.EnumerateArray()) {
+                $lines.AddRange([string[]] @(Get-PresentationCaptionLine -Caption $element))
+            }
+        }
+        finally {
+            $document.Dispose()
         }
     }
 
@@ -219,26 +238,29 @@ function Save-PresentationNarration {
     }
 
     [System.IO.File]::WriteAllText((
-        Join-Path -Path $script:Material -ChildPath 'audio/timing.toml'),
+            Join-Path -Path $script:Material -ChildPath 'audio/timing.toml'),
         ($lines -join "`n"), $script:Utf8)
     'Collected matching narration and timing into the repository.'
 }
 
 function Test-PresentationTrack {
+    [OutputType([string])]
     param([object[]] $Sections, [object[]] $Scenes)
 
     for ([int] $index = 0; $index -lt $Sections.Count; $index++) {
         [object[]] $caption = @($Scenes[$index]['caption'])
 
         if (-not (Test-PresentationNarration -Section $Sections[$index] -Caption $caption)) {
-            throw "REFUSED. Audio text differs from section $($index + 1)."
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED. Audio text differs from section $($index + 1).")
         }
 
         [string] $track =
-            Join-Path -Path $script:Material -ChildPath "audio/$($Scenes[$index]['file'])"
+        Join-Path -Path $script:Material -ChildPath "audio/$($Scenes[$index]['file'])"
 
         if (-not (Test-Path -LiteralPath $track -PathType Leaf)) {
-            throw "REFUSED. Missing voice track for section $($index + 1)."
+            throw [System.IO.FileNotFoundException]::new(
+                "REFUSED. Missing voice track for section $($index + 1).", $track)
         }
     }
 

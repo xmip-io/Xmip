@@ -34,20 +34,21 @@ BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipStyleLimit.ps1')
     [int] $script:MaximumColumns = 100
-    $script:Files = @(Get-XmipSourceFile -Root $script:Root -Language 'C#')
+    [object[]] $script:Files = @(Get-XmipSourceFile -Root $script:Root -Language 'C#')
 }
 
 Describe 'C# style: a file is small and its lines are short' {
-    It "has some C# to read" {
-        $script:Files.Count | Should -BeGreaterThan 0
+    It 'has some C# to read' {
+        $script:Files.Count | Should-BeGreaterThan 0
     }
 
     It "gates every file at or under $script:MaximumFileLines lines" {
-        $over = @($script:Files | Where-Object { $_.Code -gt $script:MaximumFileLines })
+        [object[]] $over = @($script:Files | Where-Object { $_.Code -gt $script:MaximumFileLines })
 
-        [string] $detail = ($over | ForEach-Object { "$($_.Path) is $($_.Code)" }) -join "`n"
+        [string] $detail =
+        $over | Join-String -Separator "`n" -Property { "$($_.Path) is $($_.Code)" }
 
-        $over.Count | Should -Be 0 -Because "these are over the gate:`n$detail"
+        $over.Count | Should-Be 0 -Because "these are over the gate:`n$detail"
     }
 
     It "keeps every line at or under $script:MaximumColumns columns" {
@@ -64,7 +65,7 @@ Describe 'C# style: a file is small and its lines are short' {
             }
         )
 
-        $wide.Count | Should -Be 0 -Because "these are too wide:`n$($wide -join "`n")"
+        $wide.Count | Should-Be 0 -Because "these are too wide:`n$($wide -join "`n")"
     }
 }
 
@@ -77,7 +78,7 @@ Describe 'C# style: a test''s temporary folder is TestFolder' {
             none, and a listed file makes exactly its count.
         #>
         [string] $script:Helper = 'module/core/operation/operate/dotnet/Xmip.Surface.Test'
-        $script:TemporaryPathAllowed = @{
+        [hashtable] $script:TemporaryPathAllowed = @{
             # The helper: its folder is made there.
             "$script:Helper/TestFolder.cs"                                       = 1
             # The helper's test, which asserts where the folder is made.
@@ -108,7 +109,7 @@ Describe 'C# style: a test''s temporary folder is TestFolder' {
 
                     if (-not $code.TrimStart().StartsWith('//') -and
                         $code -match $script:TemporaryPath) {
-                        [PSCustomObject]@{ Path = $file.Path; Line = $index + 1 }
+                        [pscustomobject]@{ Path = $file.Path; Line = $index + 1 }
                     }
                 }
             }
@@ -118,23 +119,20 @@ Describe 'C# style: a test''s temporary folder is TestFolder' {
             @($calls.Path) + @($script:TemporaryPathAllowed.Keys) | Sort-Object -Unique
         )
 
+        [hashtable] $byPath = ($calls | Group-Object -Property Path -AsHashTable -AsString) ?? @{}
         [string[]] $wrong = @(
             foreach ($name in $named) {
-                [object[]] $made = @($calls | Where-Object { $_.Path -eq $name })
-                [int] $allowed = 0
-
-                if ($script:TemporaryPathAllowed.ContainsKey($name)) {
-                    $allowed = $script:TemporaryPathAllowed[$name]
-                }
+                [object[]] $made = @($byPath[$name] ?? @())
+                [int] $allowed = $script:TemporaryPathAllowed[$name] ?? 0
 
                 if ($made.Count -ne $allowed) {
                     "$name makes $($made.Count) where $allowed is allowed, at " +
-                        ($made.Line -join ', ')
+                    ($made.Line -join ', ')
                 }
             }
         )
 
-        $wrong.Count | Should -Be 0 -Because (
+        $wrong.Count | Should-Be 0 -Because (
             "TestFolder instead, from $script:Helper/TestFolder.cs:`n" + ($wrong -join "`n")
         )
     }

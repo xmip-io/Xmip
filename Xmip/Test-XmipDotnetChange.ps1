@@ -68,7 +68,9 @@ function Test-XmipDotnetChange {
                     'an Event binding failed'))
         }
 
-        $failed
+        foreach ($failure in $failed) {
+            $failure
+        }
 
         if ($failed.Count -gt 0 -and -not $Alone) {
             return

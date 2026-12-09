@@ -36,6 +36,16 @@
 
     Style: doc/governance/powershell-style.md
 #>
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+    Justification = 'Stub with the real signature')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+    'PSUseShouldProcessForStateChangingFunctions', '',
+    Justification = 'Stubs and an instance built in memory, which change nothing')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidOverwritingBuiltInCmdlets', '',
+    Justification = 'Stubs that stand in for the cmdlets the resources call')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+    Justification = 'Stubs that do nothing take -Confirm as the functions they stand for')]
+param()
 
 BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
@@ -53,16 +63,16 @@ BeforeAll {
     [string] $script:Cluster = $script:TestCluster.Name
 
     $script:Network = @{
-        name = 'xmip'
-        bridge = 'virbr-xmip'
-        gateway = '10.77.0.1'
+        name         = 'xmip'
+        bridge       = 'virbr-xmip'
+        gateway      = '10.77.0.1'
         prefixLength = 24
-        nat = $true
-        machines = @(
+        nat          = $true
+        machines     = @(
             @{ name = 'XMIP-IN01'; address = '10.77.0.61' }
             @{ name = 'XMIP-APP01'; address = '10.77.0.51' }
         )
-        names = @(
+        names        = @(
             @{ name = $script:Node; addresses = @('10.77.0.61') }
             @{ name = $script:Cluster; addresses = @('10.77.0.61', '10.77.0.51') }
         )
@@ -71,18 +81,17 @@ BeforeAll {
     function New-Machine {
         param([string] $Family)
 
-        [string] $system = if ($Family -eq 'Windows') { 'Windows Server 2025' }
-        else { 'AlmaLinux 10' }
+        [string] $system = $Family -eq 'Windows' ? 'Windows Server 2025' : 'AlmaLinux 10'
         return @{
-            name = 'XMIP-IN01'
+            name        = 'XMIP-IN01'
             description = "Receiving node IN01 $([char] 0x00B7) $system"
-            address = '10.77.0.61'
-            memoryGB = 4
-            cpu = 2
-            diskGB = 32
-            pool = 'xmip'
-            network = @{ name = 'xmip'; gateway = '10.77.0.1'; prefixLength = 24 }
-            image = @{ family = $Family; sha256 = ('90244AC532F67C97' + ('0' * 48)) }
+            address     = '10.77.0.61'
+            memoryGB    = 4
+            cpu         = 2
+            diskGB      = 32
+            pool        = 'xmip'
+            network     = @{ name = 'xmip'; gateway = '10.77.0.1'; prefixLength = 24 }
+            image       = @{ family = $Family; sha256 = ('90244AC532F67C97' + ('0' * 48)) }
         }
     }
 }
@@ -90,21 +99,21 @@ BeforeAll {
 Describe 'The network' {
     It 'gives each machine a DHCP host by its static MAC' {
         [xml] $network = Get-LibvirtNetworkDefinition -Instance $script:Network
-        $network.network.forward.mode | Should -Be 'nat'
-        $network.network.bridge.name | Should -Be 'virbr-xmip'
-        $network.network.ip.address | Should -Be '10.77.0.1'
+        $network.network.forward.mode | Should-Be 'nat'
+        $network.network.bridge.name | Should-Be 'virbr-xmip'
+        $network.network.ip.address | Should-Be '10.77.0.1'
         [object] $dhcp = $network.SelectSingleNode("//dhcp/host[@name='XMIP-IN01']")
-        $dhcp.mac | Should -Be '52:54:00:4d:00:3d'
-        $dhcp.ip | Should -Be '10.77.0.61'
+        $dhcp.mac | Should-Be '52:54:00:4d:00:3d'
+        $dhcp.ip | Should-Be '10.77.0.61'
     }
 
     It 'is isolated where a gateway machine is the way out, the host''s NAT off' {
         [hashtable] $isolated = $script:Network.Clone()
         $isolated['nat'] = $false
         [xml] $network = Get-LibvirtNetworkDefinition -Instance $isolated
-        $network.SelectSingleNode('/network/forward') | Should -BeNullOrEmpty
-        $network.network.ip.address | Should -Be '10.77.0.1'
-        Get-LibvirtNetworkSummary -Xml $network | Should -Not -Be (
+        $network.SelectSingleNode('/network/forward') | Should-BeNull
+        $network.network.ip.address | Should-Be '10.77.0.1'
+        Get-LibvirtNetworkSummary -Xml $network | Should-NotBe (
             Get-LibvirtNetworkSummary -Xml ([xml] (Get-LibvirtNetworkDefinition -Instance (
                         $script:Network))))
     }
@@ -112,9 +121,9 @@ Describe 'The network' {
     It 'answers every name of an address in one DNS host' {
         [xml] $network = Get-LibvirtNetworkDefinition -Instance $script:Network
         [object[]] $hosts = @($network.SelectNodes('//dns/host'))
-        $hosts.Count | Should -Be 2
+        $hosts.Count | Should-Be 2
         [object] $in01 = $network.SelectSingleNode("//dns/host[@ip='10.77.0.61']")
-        @($in01.hostname) | Should -Be @('XMIP-IN01', $script:Node, $script:Cluster)
+        @($in01.hostname) | Should-BeCollection @('XMIP-IN01', $script:Node, $script:Cluster)
     }
 
     It 'summarizes a definition as libvirt returns it like the one it was given' {
@@ -124,7 +133,7 @@ Describe 'The network' {
         [Xml.XmlElement] $mac = $returned.CreateElement('mac')
         $mac.SetAttribute('address', '52:54:00:00:00:01')
         $null = $returned.network.AppendChild($mac)
-        Get-LibvirtNetworkSummary -Xml $returned | Should -Be (
+        Get-LibvirtNetworkSummary -Xml $returned | Should-Be (
             Get-LibvirtNetworkSummary -Xml ([xml] $given))
     }
 }
@@ -134,23 +143,23 @@ Describe 'The domain' {
         [hashtable] $machine = New-Machine -Family 'Linux'
         [xml] $domain = Get-LibvirtMachineDefinition -Instance $machine
         # Its role and system in one line, the domain's description.
-        $domain.domain.description | Should -Be $machine['description']
+        $domain.domain.description | Should-Be $machine['description']
         # The attribute, not the <firmware> element of the same name.
-        $domain.domain.os.GetAttribute('firmware') | Should -Be 'efi'
-        $domain.SelectSingleNode("//feature[@name='secure-boot']").enabled | Should -Be 'yes'
-        @($domain.domain.os.boot | ForEach-Object { $_.dev }) | Should -Be @('hd', 'cdrom')
-        $domain.SelectSingleNode("//disk[@device='disk']/target").bus | Should -Be 'virtio'
-        $domain.SelectSingleNode('//interface/model').type | Should -Be 'virtio'
-        $domain.SelectSingleNode('//interface/mac').address | Should -Be '52:54:00:4d:00:3d'
+        $domain.domain.os.GetAttribute('firmware') | Should-Be 'efi'
+        $domain.SelectSingleNode("//feature[@name='secure-boot']").enabled | Should-Be 'yes'
+        @($domain.domain.os.boot | ForEach-Object { $_.dev }) | Should-BeCollection @('hd', 'cdrom')
+        $domain.SelectSingleNode("//disk[@device='disk']/target").bus | Should-Be 'virtio'
+        $domain.SelectSingleNode('//interface/model').type | Should-Be 'virtio'
+        $domain.SelectSingleNode('//interface/mac').address | Should-Be '52:54:00:4d:00:3d'
         $domain.SelectSingleNode("//disk[@device='cdrom']/source").volume |
-            Should -Be 'image-90244ac532f67c97.iso'
+            Should-Be 'image-90244ac532f67c97.iso'
     }
 
     It 'gives a Windows machine the SATA disk and e1000e adapter its installer knows' {
         [xml] $domain = Get-LibvirtMachineDefinition -Instance (New-Machine -Family 'Windows')
-        $domain.SelectSingleNode("//disk[@device='disk']/target").bus | Should -Be 'sata'
-        $domain.SelectSingleNode('//interface/model').type | Should -Be 'e1000e'
-        $domain.SelectSingleNode("//interface[@type='bridge']") | Should -BeNullOrEmpty
+        $domain.SelectSingleNode("//disk[@device='disk']/target").bus | Should-Be 'sata'
+        $domain.SelectSingleNode('//interface/model').type | Should-Be 'e1000e'
+        $domain.SelectSingleNode("//interface[@type='bridge']") | Should-BeNull
     }
 
     It 'gives a gateway machine a second adapter on the uplink, a bridge, its MAC its own' {
@@ -158,23 +167,24 @@ Describe 'The domain' {
         $machine['network']['uplink'] = 'br-outside'
         [xml] $domain = Get-LibvirtMachineDefinition -Instance $machine
         [Xml.XmlElement] $uplink = $domain.SelectSingleNode("//interface[@type='bridge']")
-        $uplink.source.bridge | Should -Be 'br-outside'
-        $uplink.mac.address | Should -Be '02:54:00:4d:00:3d'
-        $uplink.model.type | Should -Be 'e1000e'
+        $uplink.source.bridge | Should-Be 'br-outside'
+        $uplink.mac.address | Should-Be '02:54:00:4d:00:3d'
+        $uplink.model.type | Should-Be 'e1000e'
         $domain.SelectSingleNode("//interface[@type='network']/mac").address |
-            Should -Be '52:54:00:4d:00:3d'
+            Should-Be '52:54:00:4d:00:3d'
     }
 
     It 'gives a TPM where the image asks for one, refused where the host has no swtpm' {
         [hashtable] $machine = New-Machine -Family 'Windows'
         function Get-Command { param($Name, $ErrorAction) [pscustomobject] @{ Name = $Name } }
         [xml] $none = Get-LibvirtMachineDefinition -Instance $machine
-        $none.SelectSingleNode('//tpm') | Should -BeNullOrEmpty -Because 'its image asks for none'
+        $none.SelectSingleNode('//tpm') | Should-BeNull -Because 'its image asks for none'
         $machine['image']['tpm'] = $true
         [xml] $with = Get-LibvirtMachineDefinition -Instance $machine
-        $with.SelectSingleNode('//tpm').model | Should -Be 'tpm-crb'
+        $with.SelectSingleNode('//tpm').model | Should-Be 'tpm-crb'
         function Get-Command { param($Name, $ErrorAction) $null }
-        { Get-LibvirtMachineDefinition -Instance $machine } | Should -Throw '*has no swtpm*'
+        { Get-LibvirtMachineDefinition -Instance $machine } |
+            Should-Throw -ExceptionMessage '*has no swtpm*'
     }
 
     It 'gives a dynamic machine its most, its balloon starting with memory_gb' {
@@ -182,31 +192,31 @@ Describe 'The domain' {
         $machine['memoryGB'] = 2
         $machine['dynamicMemory'] = @{ minimumMB = 512; maximumMB = 3072 }
         [xml] $domain = Get-LibvirtMachineDefinition -Instance $machine
-        $domain.SelectSingleNode('/domain/memory[@unit="MiB"]').InnerText | Should -Be '3072'
+        $domain.SelectSingleNode('/domain/memory[@unit="MiB"]').InnerText | Should-Be '3072'
         $domain.SelectSingleNode('/domain/currentMemory[@unit="MiB"]').InnerText |
-            Should -Be '2048'
+            Should-Be '2048'
         [Xml.XmlElement] $balloon = $domain.SelectSingleNode('//devices/memballoon')
         @($balloon.model, $balloon.autodeflate, $balloon.freePageReporting) |
-            Should -Be @('virtio', 'on', 'on')
+            Should-BeCollection @('virtio', 'on', 'on')
         # Static: the memory it starts with is all it has.
         $machine['dynamicMemory'] = @{}
         [xml] $static = Get-LibvirtMachineDefinition -Instance $machine
-        $static.SelectSingleNode('/domain/memory[@unit="MiB"]').InnerText | Should -Be '2048'
+        $static.SelectSingleNode('/domain/memory[@unit="MiB"]').InnerText | Should-Be '2048'
         $static.SelectSingleNode('/domain/currentMemory[@unit="MiB"]').InnerText |
-            Should -Be '2048'
+            Should-Be '2048'
     }
 
     It 'gives a Windows machine Hyper-V''s interface and clock, and no balloon' {
         # Windows has no virtio balloon driver of its own; KVM gives the rest.
         [xml] $windows = Get-LibvirtMachineDefinition -Instance (New-Machine -Family 'Windows')
-        $windows.SelectSingleNode('//devices/memballoon').model | Should -Be 'none'
-        $windows.SelectSingleNode('//features/hyperv/relaxed').state | Should -Be 'on'
+        $windows.SelectSingleNode('//devices/memballoon').model | Should-Be 'none'
+        $windows.SelectSingleNode('//features/hyperv/relaxed').state | Should-Be 'on'
         $windows.SelectSingleNode("//clock/timer[@name='hypervclock']").present |
-            Should -Be 'yes'
-        $windows.SelectSingleNode('//clock').offset | Should -Be 'utc'
+            Should-Be 'yes'
+        $windows.SelectSingleNode('//clock').offset | Should-Be 'utc'
         [xml] $linux = Get-LibvirtMachineDefinition -Instance (New-Machine -Family 'Linux')
-        $linux.SelectSingleNode('//features/hyperv') | Should -BeNullOrEmpty
-        $linux.SelectSingleNode("//clock/timer[@name='hypervclock']") | Should -BeNullOrEmpty
+        $linux.SelectSingleNode('//features/hyperv') | Should-BeNull
+        $linux.SelectSingleNode("//clock/timer[@name='hypervclock']") | Should-BeNull
     }
 }
 
@@ -218,12 +228,16 @@ Describe 'The answer' {
             $script:Clock = $Clock
             return @{ Label = 'OEMDRV'; File = @{} }
         }
-        function New-MachineAnswerMedium { param($Path, $Medium, [switch] $Confirm) }
+        function New-MachineAnswerMedium {
+            [CmdletBinding(SupportsShouldProcess)]
+            param($Path, $Medium)
+        }
         [hashtable] $asked = @{ Instance = New-Machine -Family 'Linux'; Path = 'answer.iso' }
         New-LibvirtAnswerMedium @asked -Confirm:$false
         [string] $refclock = "echo 'refclock PHC /dev/ptp_kvm poll 3 dpoll -2 offset 0 " +
-            "stratum 2' >> /etc/chrony.conf"
-        $script:Clock | Should -Be @('echo ptp_kvm > /etc/modules-load.d/ptp_kvm.conf', $refclock)
+        "stratum 2' >> /etc/chrony.conf"
+        $script:Clock |
+            Should-BeCollection @('echo ptp_kvm > /etc/modules-load.d/ptp_kvm.conf', $refclock)
     }
 }
 
@@ -231,10 +245,10 @@ Describe 'The documents and the resources' {
     It 'requires DSC''s floor or newer in <_>, never elevated' -ForEach @(
         'network.dsc.yaml', 'machine.dsc.yaml') {
         [hashtable] $document =
-            Read-XmipTestYaml -Path (Join-Path -Path $script:Template -ChildPath $_)
+        Read-XmipTestYaml -Path (Join-Path -Path $script:Template -ChildPath $_)
 
-        $document.directives.version | Should -Be "^$(Get-XmipTestFloor -Name 'dsc')"
-        $document.directives.Contains('securityContext') | Should -BeFalse
+        $document.directives.version | Should-Be "^$(Get-XmipTestFloor -Name 'dsc')"
+        $document.directives.Contains('securityContext') | Should-BeFalse
     }
 
     It 'elevates no method of <_>: it runs as the account in the libvirt group' -ForEach @(
@@ -242,7 +256,7 @@ Describe 'The documents and the resources' {
         [string] $text = Get-Content -LiteralPath (
             Join-Path -Path $script:Template -ChildPath "$_.dsc.resource.yaml") -Raw
 
-        $text | Should -Not -Match 'requireSecurityContext: elevated'
+        $text | Should-NotMatchString 'requireSecurityContext: elevated'
     }
 }
 
@@ -257,22 +271,22 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
         [hashtable[]] $script:Steps = @(Get-XmipTestDeployStep -Environment $script:Made -Run (
                 [string] $TestDrive) | Where-Object {
                 [IO.Path]::GetFullPath((Split-Path -Path $_.Document -Parent)) -eq
-                    [IO.Path]::GetFullPath($script:Template) })
+                [IO.Path]::GetFullPath($script:Template) })
         [hashtable[]] $script:Machines = @($script:Steps | Select-Object -Skip 1 |
-            ForEach-Object { $_.Value })
+                ForEach-Object { $_.Value })
     }
 
     It 'applies the network, then each machine, with every parameter declared' {
-        $script:Steps[0].Name | Should -Be 'network'
+        $script:Steps[0].Name | Should-Be 'network'
         # The owner's node plan of 2026-11-22: 21 machines, the Mac aside.
         @($script:Steps | Select-Object -Skip 1 | ForEach-Object { $_.Name }) |
-            Should -Be @($script:Read.Machines | ForEach-Object { $_['name'] })
-        $script:Steps.Count | Should -Be 22
+            Should-BeCollection @($script:Read.Machines | ForEach-Object { $_['name'] })
+        $script:Steps.Count | Should-Be 22
         foreach ($step in $script:Steps) {
             [Collections.IDictionary] $declared = (
                 Read-XmipTestYaml -Path $step.Document).parameters
             foreach ($name in $declared.Keys) {
-                $step.Value.ContainsKey($name) | Should -BeTrue -Because "$($step.Name) $name"
+                $step.Value.ContainsKey($name) | Should-BeTrue -Because "$($step.Name) $name"
             }
         }
         # Each far end and each node by its name, then the cluster.
@@ -280,42 +294,42 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
         [string[]] $named = @(@($farEnds['senders']) + @($farEnds['receivers']) +
             @($script:Made.Content['nodes'].Keys))
         @($script:Steps[0].Value['names'] | ForEach-Object { $_.name }) |
-            Should -Be @($named + $script:Read.Cluster)
+            Should-BeCollection @($named + $script:Read.Cluster)
     }
 
     It 'makes the host the names'' server and, through its NAT, the way out of online nodes' {
         $nodes = $script:Made.Content['nodes']
         [string[]] $online = @($nodes.Keys | Where-Object {
                 'online' -in @($nodes[$_]['capabilities']) } | ForEach-Object { "XMIP-$_" })
-        $online | Should -Not -BeNullOrEmpty
+        $online.Count | Should-BeGreaterThan 0
         @($script:Machines | Where-Object { $_.network.gateway } |
-            ForEach-Object { "$($_.name) $($_.network.gateway)" }) |
-            Should -Be @($online | ForEach-Object { "$_ 10.77.0.1" })
+                ForEach-Object { "$($_.name) $($_.network.gateway)" }) |
+                Should-BeCollection @($online | ForEach-Object { "$_ 10.77.0.1" })
         # No domain controller and no gateway machine: nothing on an uplink.
-        $script:Read.NameServer | Should -BeNullOrEmpty
-        $script:Read.Gateway | Should -BeNullOrEmpty
-        @($script:Machines | Where-Object { $_.network.uplink }) | Should -BeNullOrEmpty
-        $script:Steps[0].Value.network.enableNat | Should -BeTrue
-        $script:Steps[0].Value.network.dnsServer | Should -Be '10.77.0.1'
+        $script:Read.NameServer | Should-BeNull
+        $script:Read.Gateway | Should-BeNull
+        @($script:Machines | Where-Object { $_.network.uplink }) | Should-BeCollection -Count 0
+        $script:Steps[0].Value.network.enableNat | Should-BeTrue
+        $script:Steps[0].Value.network.dnsServer | Should-Be '10.77.0.1'
     }
 
     It 'gives the developer a desktop' {
         @($script:Machines | Where-Object { $_.image['environment'] } |
-            ForEach-Object { $_.name }) | Should -Be @('XMIP-DEV02')
+                ForEach-Object { $_.name }) | Should-BeCollection @('XMIP-DEV02')
     }
 
     It 'defines every machine''s domain, its description, a TPM for Windows 11 alone' {
         function Get-Command { param($Name, $ErrorAction) [pscustomobject] @{ Name = $Name } }
         foreach ($machine in $script:Machines) {
             [xml] $domain = Get-LibvirtMachineDefinition -Instance $machine
-            $domain.domain.description | Should -Be $machine.description -Because $machine.name
+            $domain.domain.description | Should-Be $machine.description -Because $machine.name
             [long] $start = $machine.memoryGB * 1024
-            [long] $most = if ($machine.dynamicMemory.Count) { $machine.dynamicMemory.maximumMB }
-            else { $start }
-            $domain.SelectSingleNode('/domain/memory').InnerText | Should -Be "$most"
-            $domain.SelectSingleNode('/domain/currentMemory').InnerText | Should -Be "$start"
+            [long] $most =
+            $machine.dynamicMemory.Count ? $machine.dynamicMemory.maximumMB : $start
+            $domain.SelectSingleNode('/domain/memory').InnerText | Should-Be "$most"
+            $domain.SelectSingleNode('/domain/currentMemory').InnerText | Should-Be "$start"
             [bool] $tpm = $null -ne $domain.SelectSingleNode('//tpm')
-            $tpm | Should -Be ("$($machine.image['edition'])" -like 'Windows 11*') -Because (
+            $tpm | Should-Be ("$($machine.image['edition'])" -like 'Windows 11*') -Because (
                 $machine.name)
         }
     }
@@ -325,23 +339,24 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
 Describe 'A Windows machine on a Linux host' {
     It 'is refused, naming it, since a Linux host makes none yet' {
         [hashtable] $made =
-            New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'windows') -Linux
+        New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'windows') -Linux
         $made.Content['environment']['machines']['DC01']['os'] = 'WindowsServer2025'
         { Read-XmipTestEnvironment -Environment $made -Run ([string] $TestDrive) } |
-            Should -Throw -ExpectedMessage ('REFUSED: a Linux host makes no Windows machine ' +
+            Should-Throw -ExceptionMessage ('REFUSED: a Linux host makes no Windows machine ' +
                 'yet, XMIP-DC01: *(ADR-0015, the third amendment of 2026-11-22)*')
     }
 
     It 'is refused dynamic memory on libvirt, Windows having no balloon driver of its own' {
         [hashtable] $sized = @{ name = 'XMIP-DC01'; memory_gb = 2
-            dynamic_memory = @{ minimum_gb = 1; maximum_gb = 4 } }
+            dynamic_memory = @{ minimum_gb = 1; maximum_gb = 4 }
+        }
         {
             InModuleScope Xmip -Parameters @{ Sized = $sized } {
                 param($Sized)
                 Get-XmipDeployDynamicMemory -Machine $Sized -Hypervisor 'libvirt' -Family (
                     'Windows')
             }
-        } | Should -Throw -ExpectedMessage '*XMIP-DC01 runs Windows on libvirt*no balloon driver*'
+        } | Should-Throw -ExceptionMessage '*XMIP-DC01 runs Windows on libvirt*no balloon driver*'
     }
 }
 
@@ -361,8 +376,8 @@ Describe 'The machine, virsh a stub' {
         # The guest does not answer while it installs.
         function Test-Connection { $false }
         [hashtable] $machine = New-Machine -Family 'Linux'
-        @(Set-LibvirtMachine -Instance $machine -Confirm:$false *>&1) | Should -BeNullOrEmpty
-        $script:Asked | Should -Be @('domstate XMIP-IN01',
+        @(Set-LibvirtMachine -Instance $machine -Confirm:$false *>&1) | Should-BeCollection -Count 0
+        $script:Asked | Should-BeCollection @('domstate XMIP-IN01',
             'metadata XMIP-IN01 urn:xmip:machine --config', 'domstate XMIP-IN01')
     }
 
@@ -380,13 +395,17 @@ Describe 'The machine, virsh a stub' {
             return $null
         }
         function Get-FileHash { throw 'the ISO was read' }
-        function New-LibvirtAnswerMedium { param($Instance, $Path, [switch] $Confirm) }
+        function New-LibvirtAnswerMedium {
+            [CmdletBinding(SupportsShouldProcess)]
+            param($Instance, $Path)
+        }
         function Invoke-VirshDefinition { param($Command, $Definition) }
         function Start-LibvirtMachine { param($Instance) }
         [hashtable] $machine = New-Machine -Family 'Linux'
         $machine['image']['path'] = Join-Path -Path $TestDrive -ChildPath 'image.iso'
-        { Start-LibvirtMachineInstallation -Instance $machine } | Should -Throw 'the ISO was read'
+        { Start-LibvirtMachineInstallation -Instance $machine } |
+            Should-Throw -ExceptionMessage 'the ISO was read'
         $script:Held = @('image-90244ac532f67c97.iso', 'XMIP-IN01.qcow2', 'XMIP-IN01-answer.iso')
-        { Start-LibvirtMachineInstallation -Instance $machine } | Should -Not -Throw
+        Start-LibvirtMachineInstallation -Instance $machine
     }
 }

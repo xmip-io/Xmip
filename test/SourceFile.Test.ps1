@@ -21,7 +21,6 @@ BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipStyleLimit.ps1')
 
-
     # `Get-XmipMapWeight` is the map generator's, not the module's: it is not
     # exported, so it is reached the only way an unexported function can be.
     . (Join-Path -Path $script:Root -ChildPath 'Xmip/Add-XmipMapMount.ps1')
@@ -37,6 +36,9 @@ BeforeAll {
         Its lines.
     #>
     function New-FixtureFile {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Test fixture: writes only into the test drive')]
         [CmdletBinding()]
         [OutputType([void])]
         param(
@@ -51,14 +53,14 @@ BeforeAll {
 
         [string] $full = Join-Path -Path $script:Fixture -ChildPath $Path
 
-        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full)
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $full -Parent)
         Set-Content -LiteralPath $full -Value $Text -Encoding utf8
     }
 }
 
 Describe 'Get-XmipSourceFile counts what a file holds' {
     BeforeAll {
-        $script:Fixture = Join-Path -Path $TestDrive -ChildPath 'source'
+        [string] $script:Fixture = Join-Path -Path $TestDrive -ChildPath 'source'
 
         New-FixtureFile -Path 'module/one/src/lib.rs' -Text @(
             'pub fn one() {}'
@@ -131,66 +133,69 @@ Describe 'Get-XmipSourceFile counts what a file holds' {
         New-FixtureFile -Path 'test/two/Thing.ps1' -Text @('one', 'two')
         New-FixtureFile -Path 'test/two/Thing.Test.ps1' -Text @('one', 'two', 'three')
 
-        $script:Found = @(Get-XmipSourceFile -Root $script:Fixture)
+        [pscustomobject[]] $script:Found = @(Get-XmipSourceFile -Root $script:Fixture)
     }
 
     It 'ends a Rust file''s production code at its first #[cfg(test)]' {
-        $file = $script:Found | Where-Object Path -eq 'module/one/src/lib.rs'
+        $file = $script:Found | Where-Object -Property Path -EQ -Value 'module/one/src/lib.rs'
 
-        $file.Code | Should -Be 3
-        $file.Tests | Should -Be 5
-        $file.Total | Should -Be 8
+        $file.Code | Should-Be 3
+        $file.Tests | Should-Be 5
+        $file.Total | Should-Be 8
     }
 
     It 'ends it at #[cfg(all(test, ...))] too, which compiles only in a test build' {
-        $file = $script:Found | Where-Object Path -eq 'module/one/src/featured.rs'
+        $file = $script:Found | Where-Object -Property Path -EQ -Value 'module/one/src/featured.rs'
 
-        $file.Code | Should -Be 5
-        $file.Tests | Should -Be 5
+        $file.Code | Should-Be 5
+        $file.Tests | Should-Be 5
     }
 
     It 'counts #[cfg(any(test, ...))] and #[cfg(not(test))] as production, built outside tests' {
-        $file = $script:Found | Where-Object Path -eq 'module/one/src/either.rs'
+        $file = $script:Found | Where-Object -Property Path -EQ -Value 'module/one/src/either.rs'
 
-        $file.Code | Should -Be 8
-        $file.Tests | Should -Be 0
+        $file.Code | Should-Be 8
+        $file.Tests | Should-Be 0
     }
 
     It 'counts every line of a Rust file that has no test module' {
-        $file = $script:Found | Where-Object Path -eq 'module/one/src/plain.rs'
+        $file = $script:Found | Where-Object -Property Path -EQ -Value 'module/one/src/plain.rs'
 
-        $file.Code | Should -Be 3
-        $file.Tests | Should -Be 0
+        $file.Code | Should-Be 3
+        $file.Tests | Should-Be 0
     }
 
     It 'counts a *.Test.ps1 as no production code at all' {
-        $file = $script:Found | Where-Object Path -eq 'test/two/Thing.Test.ps1'
+        $file = $script:Found | Where-Object -Property Path -EQ -Value 'test/two/Thing.Test.ps1'
 
-        $file.Code | Should -Be 0
-        $file.Tests | Should -Be 3
+        $file.Code | Should-Be 0
+        $file.Tests | Should-Be 3
     }
 
     It 'counts a PowerShell file that is not a test in full' {
-        ($script:Found | Where-Object Path -eq 'test/two/Thing.ps1').Code | Should -Be 2
+        ($script:Found | Where-Object -Property Path -EQ -Value 'test/two/Thing.ps1').Code |
+            Should-Be 2
     }
 
     It 'reads nothing out of a folder cargo built into, known by its CACHEDIR.TAG' {
-        @($script:Found | Where-Object Path -like 'module/one/target/*') | Should -BeNullOrEmpty
+        [pscustomobject[]] $built = @(
+            $script:Found | Where-Object -Property Path -Like -Value 'module/one/target/*')
+        $built | Should-BeCollection -Count 0
     }
 
     It 'reads a folder merely called target, which is source' {
-        @($script:Found | Where-Object Path -eq 'module/one/profile/target/Profile.ps1').Count |
-            Should -Be 1
+        [string] $kept = 'module/one/profile/target/Profile.ps1'
+        @($script:Found | Where-Object -Property Path -EQ -Value $kept).Count | Should-Be 1
     }
 
     It 'reads a Rust crate''s src/bin, so a program over the gate is reported' {
         [string[]] $over = @(
             $script:Found |
                 Where-Object { $_.Code -gt $script:MaximumFileLines } |
-                ForEach-Object { $_.Path }
+                ForEach-Object -MemberName Path
         )
 
-        $over | Should -Contain 'module/one/src/bin/program.rs' -Because (
+        $over | Should-ContainCollection @('module/one/src/bin/program.rs') -Because (
             'test/Rust.Style.Test.ps1 gates what Get-XmipSourceFile counts')
     }
 
@@ -198,84 +203,92 @@ Describe 'Get-XmipSourceFile counts what a file holds' {
         [string[]] $over = @(
             $script:Found |
                 Where-Object { $_.Code -gt $script:MaximumFileLines } |
-                ForEach-Object { $_.Path }
+                ForEach-Object -MemberName Path
         )
 
-        $over | Should -Contain '.src/service/run.rs' -Because (
+        $over | Should-ContainCollection @('.src/service/run.rs') -Because (
             'the root crate is Rust the estate ships, gated like every module (ADR-0049)')
     }
 
     It 'reads nothing out of the bin beside a .NET project, which its build wrote' {
-        @($script:Found | Where-Object Path -match '^module/two/bin/') | Should -BeNullOrEmpty
-        ($script:Found | Where-Object Path -eq 'module/two/Two.cs').Code | Should -Be 1
+        [pscustomobject[]] $built = @(
+            $script:Found | Where-Object -Property Path -Match -Value '^module/two/bin/')
+        $built | Should-BeCollection -Count 0
+        ($script:Found | Where-Object -Property Path -EQ -Value 'module/two/Two.cs').Code |
+            Should-Be 1
     }
 
     It 'names a file with forward slashes, relative to the root' {
         foreach ($file in $script:Found) {
-            $file.Path | Should -Not -Match '\\' -Because 'a path reads the same on every platform'
-            $file.Path | Should -Not -Match '^[A-Za-z]:' -Because 'it is relative to the root'
+            $file.Path | Should-NotMatchString '\\' -Because (
+                'a path reads the same on every platform')
+            $file.Path | Should-NotMatchString '^[A-Za-z]:' -Because 'it is relative to the root'
         }
     }
 
     It 'answers for one language when asked for one' {
         @(Get-XmipSourceFile -Root $script:Fixture -Language Rust).Language |
             Sort-Object -Unique |
-            Should -Be 'Rust'
+            Should-BeCollection @('Rust')
     }
 }
 
 Describe 'Get-XmipMapWeight charges a file to the deepest repository holding it' {
     BeforeAll {
-        $script:Source = @(
-            [PSCustomObject]@{
-                Path = 'module/core/capability/transport/.src/lib.rs'; Code = 100; Language = 'Rust'
+        [pscustomobject[]] $script:Source = @(
+            [pscustomobject]@{
+                Path     = 'module/core/capability/transport/.src/lib.rs'
+                Code     = 100
+                Language = 'Rust'
             }
-            [PSCustomObject]@{
+            [pscustomobject]@{
                 Path     = 'module/core/capability/transport/http/src/lib.rs'
                 Code     = 40
                 Language = 'Rust'
             }
-            [PSCustomObject]@{
+            [pscustomobject]@{
                 Path     = 'module/core/capability/transport/http/src/more.rs'
                 Code     = 2
                 Language = 'Rust'
             }
-            [PSCustomObject]@{
+            [pscustomobject]@{
                 Path     = 'module/core/capability/transport/http/src/Thing.cs'
                 Code     = 7
                 Language = 'C#'
             }
-            [PSCustomObject]@{
-                Path = 'module/nowhere/src/lib.rs'; Code = 9; Language = 'Rust'
+            [pscustomobject]@{
+                Path     = 'module/nowhere/src/lib.rs'
+                Code     = 9
+                Language = 'Rust'
             }
         )
 
-        $script:Mount = @(
+        [string[]] $script:Mount = @(
             'module/core/capability/transport'
             'module/core/capability/transport/http'
         )
 
-        $script:Weight = Get-XmipMapWeight -Mount $script:Mount -Source $script:Source
+        [hashtable] $script:Weight = Get-XmipMapWeight -Mount $script:Mount -Source $script:Source
     }
 
     It 'gives a parent its own source and not its children''s' {
-        $script:Weight['module/core/capability/transport']['Rust'] | Should -Be 100
+        $script:Weight['module/core/capability/transport']['Rust'] | Should-Be 100
     }
 
     It 'adds a child''s files together under the child' {
-        $script:Weight['module/core/capability/transport/http']['Rust'] | Should -Be 42
+        $script:Weight['module/core/capability/transport/http']['Rust'] | Should-Be 42
     }
 
     It 'keeps each language of a mount apart, so the tree can say what it is' {
         # One total hid that the estate's largest repository is almost all C#
         # (the owner, 2026-09-21).
-        $script:Weight['module/core/capability/transport/http']['C#'] | Should -Be 7
+        $script:Weight['module/core/capability/transport/http']['C#'] | Should-Be 7
         $script:Weight['module/core/capability/transport'].ContainsKey('C#') |
-            Should -BeFalse -Because 'the parent holds no C# of its own'
+            Should-BeFalse -Because 'the parent holds no C# of its own'
     }
 
     It 'charges nothing to a mount nobody declared' {
-        $script:Weight.ContainsKey('module/nowhere') | Should -BeFalse
+        $script:Weight.ContainsKey('module/nowhere') | Should-BeFalse
     }
 
     It 'charges every line exactly once' {
@@ -287,6 +300,6 @@ Describe 'Get-XmipMapWeight charges a file to the deepest repository holding it'
             }
         }
 
-        $sum | Should -Be 149 -Because 'the file under no mount is the only one not counted'
+        $sum | Should-Be 149 -Because 'the file under no mount is the only one not counted'
     }
 }

@@ -66,7 +66,8 @@ function Add-XmipDeployImage {
         [hashtable] $sought = @{ Folder = $folder; Sha256 = $sha256; Hashes = $Facts.Hashes }
         [string] $path = Find-XmipDeployFile @sought -Filter '*.iso'
         if (-not $path) {
-            throw ("REFUSED: no image under $folder has the SHA-256 [environment.images.$os] " +
+            throw [System.IO.FileNotFoundException]::new(
+                "REFUSED: no image under $folder has the SHA-256 [environment.images.$os] " +
                 "gives, $sha256`: put the publisher's ISO there, or name the folder that holds " +
                 'it with -ImageFolder.')
         }
@@ -77,12 +78,12 @@ function Add-XmipDeployImage {
         return
     }
     [string[]] $applied = @(Get-TomlValue -Node $Content -Name 'domain_controller' -Default '') +
-        @(Get-TomlValue -Node $Content -Name 'gateway' -Default '')
+    @(Get-TomlValue -Node $Content -Name 'gateway' -Default '')
     [string[]] $families = @($Machines | Where-Object {
             $_.kind -ne 'machine' -or $_.name -in $applied } | ForEach-Object { $_.family } |
         Sort-Object -Unique)
     $prerequisite =
-        Read-XmipToml -Path (Join-Path -Path $Estate -ChildPath $script:XmipPrerequisiteName)
+    Read-XmipToml -Path (Join-Path -Path $Estate -ChildPath $script:XmipPrerequisiteName)
     $listed = Get-TomlValue -Node $prerequisite -Name 'prerequisite'
     foreach ($family in $families) {
         foreach ($tool in @(@('pwsh', 'powershell'), @('dsc', 'dsc'))) {
@@ -93,9 +94,10 @@ function Add-XmipDeployImage {
             [string] $sha256 = Get-TomlValue -Node $archive -Name 'sha256' -Default ''
             $sha256 = $sha256.ToLowerInvariant()
             [hashtable] $sought = @{ Folder = $folder; Sha256 = $sha256; Hashes = $Facts.Hashes }
-            [string] $path = if ($file) { Find-XmipDeployFile @sought -Filter $file }
+            [string] $path = $file ? (Find-XmipDeployFile @sought -Filter $file) : ''
             if (-not $path) {
-                throw ("REFUSED: msdsc brings DSC to each $family machine it applies a " +
+                throw [System.IO.FileNotFoundException]::new(
+                    "REFUSED: msdsc brings DSC to each $family machine it applies a " +
                     "document on: $file, from its GitHub release, under $folder with the " +
                     "SHA-256 [prerequisite.$($tool[1]).archive] gives, $sha256.")
             }
@@ -134,14 +136,15 @@ function Find-XmipDeployFile {
         return ''
     }
     foreach ($file in @(Get-ChildItem -LiteralPath $Folder -Recurse -File -Filter $Filter |
-            Sort-Object FullName)) {
+                Sort-Object FullName)) {
         [string] $written = $file.LastWriteTimeUtc.Ticks.ToString()
-        $known = if ($Hashes.ContainsKey($file.FullName)) { $Hashes[$file.FullName] }
+        $known = $Hashes[$file.FullName]
         if ($null -eq $known -or [string] $known['written'] -ne $written -or
             [long] $known['length'] -ne $file.Length) {
             [string] $read = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
             $known = @{ length = $file.Length; written = $written
-                sha256 = $read.ToLowerInvariant() }
+                sha256 = $read.ToLowerInvariant()
+            }
             $Hashes[$file.FullName] = $known
         }
         if ([string] $known['sha256'] -eq $Sha256) {

@@ -36,6 +36,8 @@ function Get-XmipVerifyTime {
         return $time
     }
 
+    # Whatever the record holds, an estimate is never worth stopping a landing
+    # for, so this catch takes every failure and warns.
     try {
         $read = Get-Content -Raw -LiteralPath $path | ConvertFrom-Json -AsHashtable
 
@@ -75,7 +77,7 @@ function Set-XmipVerifyTime {
     $time.Keys | ForEach-Object { $second[$_] = [math]::Round($time[$_].TotalSeconds, 1) }
 
     if ($PSCmdlet.ShouldProcess($path, "Record $Name's verify time")) {
-        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path)
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $path -Parent)
         $second | ConvertTo-Json | Set-Content -LiteralPath $path -Encoding utf8
     }
 }

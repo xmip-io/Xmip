@@ -117,6 +117,19 @@ have no successor. Everything currently depends on one personal account.
 changes the outcome if you stop — everything else protects assets that an organization is
 already holding. C matters only once someone else wants the name.
 
+## 622. A style report asserts that a count is at least zero
+
+**At GA:** after GA. Nothing a user meets depends on it: it is the estate's
+own style test.
+
+Found 2026-12-09 by the PowerShell redo: `test/Xmip.Style.Test.ps1`'s report
+of the functions over 35 lines ends in `$script:Finding.Count |
+Should-BeGreaterThanOrEqual 0`, which no count fails, though the comment above
+it says an empty report means the walk broke. Options: **A.** count the
+functions the walk measured and assert more than none, which is what the
+comment means and keeps the report a report; **B.** drop the assertion and say
+the test only prints. **Lean: A.**
+
 ---
 
 # Capabilities
@@ -425,6 +438,20 @@ verified the same hour.
 ---
 
 *Option C in part, 2026-11-25:* a real port is driven through a pseudo-terminal, serial's `terminal::Terminal`, and serial, M-Bus, HART and IO-Link Send Locations are proven through a node on Linux; com0com on Windows stays open. On 2026-11-27 wireless M-Bus joined them: its air is a receiver stick on a serial port, framed by SLIP (`Framing::Slip`), and a node's Send Location is proven through the stick its crate stands on the pair (ADR-0015, amendment 2026-11-27; open problem 218).
+
+## 621. The operator module names powershell.toml where its runtime library is missing
+
+**At GA:** after GA. An installed Xmip carries its runtime library beside the
+module, so only a clone where none was built meets the wrong words.
+
+Found 2026-12-09 by the PowerShell redo: importing `Xmip.PowerShell` where no
+runtime library is built and `XMIP_RUNTIME_LIBRARY` names none fails at the
+module's first read of `powershell.toml` (`ModuleAudit.Watch`, through
+`TomlDocument.Read`), which needs the library, so the error sends its reader
+to a file that is there and well formed. A landing builds the library first
+and names it, which is why none has met it. Needed: the import refused in
+words that name the missing library and `Build-XmipRuntimeLibrary`, which
+makes it, before anything is read; a test that imports with none.
 
 # Consolidation
 
@@ -11960,3 +11987,38 @@ sending a public key of small order makes the secret all zeros, known to
 anyone, and the session's keys are derived from it (RFC 8731 section 3).
 Needed: the exchange aborted in words where the secret is not
 contributory, on both sides; a test with a point of small order.
+
+## 620. The estate's PowerShell held defects a read of every file found — **Resolved**
+
+*Resolved 2026-12-09* by the PowerShell redo, which read every PowerShell file
+of the estate against `doc/governance/powershell-style.md` (section 5a) and
+fixed what it found:
+
+- A run on a test computer built the runtime library and the operator module
+  on the computer that started it, 148 minutes on a Windows computer, for an
+  audit record nothing sent used; it builds nothing there now (ADR-0052,
+  amendment 2026-12-09), held by `test/OperatorModule.Test.ps1`.
+- Prerequisites: archive tools read their role, Rust components install
+  beside an outdated toolchain, and a failed install is reported as failed.
+- Every native call whose exit code is an answer reads it in its own scope;
+  `Write-XmipWholeFile` honors `-WhatIf`; a stopped landing reports one error.
+- `Get-XmipUserModulePath` read `$home`, which is `$HOME`; `Resolve-XmipSite`
+  failed under strict mode; `Write-XmipManifestText` asked nothing before
+  writing; `Stop-XmipDetachedRun`, `Stop-XmipTestCluster` and
+  `Test-XmipWebPart` caught every error where one was expected, and catch it
+  by type.
+- Deploy: `EnvironmentDomain` read a refusal as a domain that did not answer,
+  `NodeAccess` applied its steps out of order, `MachineSecret` depended on the
+  culture, and `Test-NodeRegistered` was written twice.
+- Tests: Allocation's null check, Declaration's backtick continuations, and the
+  landing test's tree check mocked without the `Stopped` the landing reads,
+  beside a fixture here-string never closed.
+- Pester 6.3 throughout, its version 5 syntax off (ADR-0021, amendment
+  2026-12-09), and the line ratchet emptied.
+
+The landing runs its PowerShell part since: Format Document at the analyzer
+the VS Code extension bundles, and the finding check at the latest, split so
+the analyzer's race (PowerShell/PSScriptAnalyzer#2229) cannot drop a finding
+(`powershell-style.md` section 6). `Invoke-Formatter` 1.24.0 flips the case
+of a `-ScriptBlock` in two places on every pass, so no spelling of it stays
+formatted; both are splatted.

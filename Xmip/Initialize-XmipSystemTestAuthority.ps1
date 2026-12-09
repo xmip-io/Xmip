@@ -63,7 +63,8 @@ function Initialize-XmipSystemTestAuthority {
     [string] $full = [System.IO.Path]::GetFullPath($Folder)
 
     if ((Split-Path -Path $full -Leaf) -cne 'authority') {
-        throw "REFUSED. $full is not named authority, the folder the trust reads beside a slice."
+        throw [System.ArgumentException]::new(
+            "REFUSED. $full is not named authority, the folder the trust reads beside a slice.")
     }
 
     [string] $act = "Keep the System Tests' authority and issue $HostName"
@@ -79,7 +80,8 @@ function Initialize-XmipSystemTestAuthority {
 
     if (-not $hosting.Issue($full, 'Xmip System Tests authority', $HostName, $full,
             [ref] $issued, [ref] $refused)) {
-        throw "REFUSED. The System Tests' authority at ${full}: $refused"
+        throw [System.InvalidOperationException]::new(
+            "REFUSED. The System Tests' authority at ${full}: $refused")
     }
 
     # The cluster the run names, and the node the System Tests' file declares

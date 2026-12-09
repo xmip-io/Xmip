@@ -33,8 +33,8 @@ Describe 'JavaScript' {
             git -C $script:Root ls-files --recurse-submodules -- '*.js' '*.mjs' '*.cjs'
         )
 
-        $LASTEXITCODE | Should -Be 0 -Because 'git lists what every repository tracks'
-        $tracked | Should -BeNullOrEmpty -Because (
+        $LASTEXITCODE | Should-Be 0 -Because 'git lists what every repository tracks'
+        $tracked | Should-BeCollection -Count 0 -Because (
             'the estate holds no hand-written JavaScript; write it in TypeScript in the ' +
             "VS Code extension, or in the language its module is written in:`n" +
             ($tracked -join "`n"))
@@ -47,9 +47,9 @@ Describe 'JavaScript' {
             '*tsconfig*.json')
         [string[]] $tracked = @(git -C $script:Root ls-files --recurse-submodules -- $patterns)
 
-        $LASTEXITCODE | Should -Be 0 -Because 'git lists what every repository tracks'
+        $LASTEXITCODE | Should-Be 0 -Because 'git lists what every repository tracks'
         [string[]] $outside = @($tracked | Where-Object { -not $_.StartsWith($extension) })
-        $outside | Should -BeNullOrEmpty -Because (
+        $outside | Should-BeCollection -Count 0 -Because (
             "TypeScript and npm's manifests belong to the VS Code extension alone:`n" +
             ($outside -join "`n"))
     }
@@ -71,8 +71,9 @@ Describe 'JavaScript' {
         [string[]] $found = @(
             git -C $script:Root grep --recurse-submodules -n -I -E $starts -- $paths)
 
-        $LASTEXITCODE | Should -BeIn @(0, 1) -Because 'git grep answers found (0) or none (1)'
-        $found | Should -BeNullOrEmpty -Because (
+        @(0, 1) | Should-ContainCollection $LASTEXITCODE -Because (
+            'git grep answers found (0) or none (1)')
+        $found | Should-BeCollection -Count 0 -Because (
             "the estate runs no Node.js and no npm; Rust for the runtime, .NET for operations:`n" +
             ($found -join "`n"))
     }

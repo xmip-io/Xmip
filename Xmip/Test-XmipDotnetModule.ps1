@@ -52,7 +52,7 @@ function Test-XmipExtensionShell {
 
     if (-not $tsc.Present) {
         [string] $note = "   SKIPPED: $Name/extension not compiled: TypeScript's native " +
-            'compiler is absent. Install-XmipPrerequisite -Install -IncludeOptional'
+        'compiler is absent. Install-XmipPrerequisite -Install -IncludeOptional'
 
         Write-Host -Object $note -ForegroundColor Yellow
 
@@ -67,13 +67,14 @@ function Test-XmipExtensionShell {
         Invoke-XmipExtensionCompile -Root $root -Extension $Path
     }
     catch {
+        # Any failure to restore or compile is the shell's verdict, said in its words.
         Write-Host -Object "   FAILED: $($_.Exception.Message)" -ForegroundColor Red
 
         return $false
     }
 
     [string] $skipped = "   SKIPPED: the shell's tests run in its CI alone, where " +
-        'Node.js lives in a throwaway runner (ADR-0014, amendment 2026-10-22)'
+    'Node.js lives in a throwaway runner (ADR-0014, amendment 2026-10-22)'
 
     Write-Host -Object $skipped -ForegroundColor Yellow
 
@@ -83,7 +84,6 @@ function Test-XmipExtensionShell {
 # The script a module verifies its Event bindings with, at its root
 # (xmip-core-abi's, ADR-0065).
 [string] $script:XmipEventBinding = 'verify-event-bindings.ps1'
-
 
 
 function Test-XmipEventBinding {
@@ -124,11 +124,10 @@ function Test-XmipEventBinding {
     Write-Host -Object '   verifying the Event bindings...' -ForegroundColor DarkGray
 
     [string] $verify = Join-Path -Path $Path -ChildPath $script:XmipEventBinding
-    [string[]] $arguments = @('-NoProfile', '-NonInteractive', '-File', $verify)
-
-    if ($env:XMIP_RUNTIME_LIBRARY) {
-        $arguments += @('-Library', $env:XMIP_RUNTIME_LIBRARY)
-    }
+    [string[]] $arguments = @(
+        '-NoProfile', '-NonInteractive', '-File', $verify
+        if ($env:XMIP_RUNTIME_LIBRARY) { '-Library', $env:XMIP_RUNTIME_LIBRARY }
+    )
 
     # The exit code is the verdict returned, an answer (powershell-style.md 5a).
     $PSNativeCommandUseErrorActionPreference = $false
@@ -233,7 +232,7 @@ function Test-XmipDotnetModule {
         }
     }
     finally {
-        Remove-Item -LiteralPath $output -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $output -Recurse -Force -ErrorAction Ignore
     }
 
     # `.Test.csproj`, singular, like every test file in the estate.
@@ -254,7 +253,7 @@ function Test-XmipDotnetModule {
         }
     }
 
-    if (-not (Test-XmipPesterSuite -Path $Path -Name $Name -Built ($project.Count -gt 0))) {
+    if (-not (Test-XmipPesterSuite -Path $Path -Built ($project.Count -gt 0))) {
         New-XmipPartFailure -Module $Name -Test 'its Pester files' -Message (
             'failed, or there was nothing to build or test; the part''s log says which')
     }
@@ -275,9 +274,6 @@ function Test-XmipPesterSuite {
         .PARAMETER Path
             The module's working tree.
 
-        .PARAMETER Name
-            The module path, for reporting.
-
         .PARAMETER Built
             Whether anything was compiled. Only decides what is said when there
             is no suite: nothing built and nothing tested is worth flagging.
@@ -289,28 +285,20 @@ function Test-XmipPesterSuite {
         [string] $Path,
 
         [Parameter(Mandatory)]
-        [string] $Name,
-
-        [Parameter(Mandatory)]
         [bool] $Built
     )
 
     [string] $tests = Join-Path -Path $Path -ChildPath 'tests'
 
-    [System.IO.FileInfo[]] $suite = @()
-
-    if (Test-Path -LiteralPath $tests) {
-        $suite = @(Get-ChildItem -Path $tests -Filter '*.Test.ps1' -Recurse -File)
-    }
+    [System.IO.FileInfo[]] $suite = @(
+        if (Test-Path -LiteralPath $tests) {
+            Get-ChildItem -LiteralPath $tests -Filter '*.Test.ps1' -Recurse -File
+        }
+    )
 
     if ($suite.Count -eq 0) {
-        [string] $said = 'nothing to build or test'
-
-        if ($Built) {
-            $said = 'builds; no tests to run'
-        }
-
-        Write-Host -Object "   $said" -ForegroundColor DarkGray
+        [string] $note = ($Built) ? 'builds; no tests to run' : 'nothing to build or test'
+        Write-Host -Object "   $note" -ForegroundColor DarkGray
 
         return $Built
     }
@@ -349,7 +337,7 @@ $result = Invoke-Pester -Configuration $configuration
         [string[]] $said = @(& pwsh @arguments 2>&1 | ForEach-Object { "$_" })
     }
     finally {
-        Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction Ignore
     }
 
     [string] $last = $said | Where-Object { $_ -like '{*' } | Select-Object -Last 1

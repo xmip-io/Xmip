@@ -27,7 +27,7 @@ using namespace System.Collections.Generic
 # without the hash cargo gives it: `Running unittests src/lib.rs
 # (target/debug/deps/xmip_core-0a1b2c3d4e5f6a7b)`.
 [string] $script:XmipCargoProgram = '^\s+Running (?:unittests )?\S+ \((?:.*[\\/])?' +
-    '([^\\/]+?)(?:-[0-9a-f]{16})?(?:\.exe)?\)$'
+'([^\\/]+?)(?:-[0-9a-f]{16})?(?:\.exe)?\)$'
 
 
 function Get-XmipToolFailure {
@@ -70,6 +70,9 @@ function New-XmipToolFailure {
         .SYNOPSIS
             One failure as Get-XmipToolFailure returns it.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType('Xmip.ToolFailure')]
     param(
@@ -177,8 +180,8 @@ function Get-XmipCargoFailure {
 
 
                 foreach ($test in $tests) {
-                    [string] $said = if ($why.ContainsKey($test)) { $why[$test] }
-                    else { "its test program $target failed" }
+                    [string] $said = $why.ContainsKey($test) ? $why[$test] :
+                    "its test program $target failed"
                     New-XmipToolFailure -Package $package -Test $test -Message $said
                 }
 
@@ -288,7 +291,7 @@ function Get-XmipDotnetFailure {
         switch -Regex ($one) {
             '^\s*(.+?)\((\d+),(\d+)\): error (\w+): (.+?)(?: \[(.+?)\])?$' {
                 [string] $said = "error $($Matches[4]): $($Matches[5]) at $($Matches[1])(" +
-                    "$($Matches[2]),$($Matches[3]))"
+                "$($Matches[2]),$($Matches[3]))"
                 # The project's name, its path split at either separator: what
                 # MSBuild wrote on one system may be read on another.
                 [string] $project = if ($Matches[6]) {

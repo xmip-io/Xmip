@@ -57,6 +57,8 @@ function Test-NodeFilePrivate {
     #>
     [CmdletBinding()]
     [OutputType([bool])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: the branch behind $IsWindows')]
     param(
         [Parameter(Mandatory)]
         [string] $Path
@@ -79,6 +81,9 @@ function Set-NodeFile {
     account to that folder, so a file copied in later inherits the same.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: the branch behind $IsWindows')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
@@ -109,12 +114,13 @@ function Set-NodeFile {
     # the node's: a file is made 0644, or 0600 where it is private.
     if (-not $private) {
         if ($Instance.Contains('private')) {
-            $null = Invoke-DscProgram -Program 'chmod' -Argument @('0644', $Instance.path)
+            [IO.File]::SetUnixFileMode($Instance.path,
+                [IO.UnixFileMode] 'UserRead, UserWrite, GroupRead, OtherRead')
         }
         return
     }
 
-    $null = Invoke-DscProgram -Program 'chmod' -Argument @('0600', $Instance.path)
+    [IO.File]::SetUnixFileMode($Instance.path, [IO.UnixFileMode] 'UserRead, UserWrite')
 
     if ($Instance.Contains('owner') -and $Instance.owner) {
         $null = Invoke-DscProgram -Program 'chown' -Argument @($Instance.owner, $Instance.path)
@@ -130,6 +136,7 @@ function Request-NodeFileRestart {
     that changes what it runs is done (ADR-0056, amendment 2026-11-24).
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance

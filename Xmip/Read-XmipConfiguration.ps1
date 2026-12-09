@@ -41,7 +41,7 @@ function Read-XmipConfiguration {
     [string] $answer = ''
 
     if (-not [Xmip.Surface.RuntimeLibrary]::Rules.Documents.TryRead($text, [ref] $answer)) {
-        throw "REFUSED. ${Path}: $answer"
+        throw [System.IO.InvalidDataException]::new("REFUSED. ${Path}: $answer")
     }
 
     return (ConvertFrom-Json -InputObject $answer -AsHashtable)
@@ -78,11 +78,12 @@ function Get-XmipClusterName {
     [string] $refusal = ''
 
     if (-not [Xmip.Surface.ConfigurationViews]::TryRead($text, [ref] $views, [ref] $refusal)) {
-        throw "REFUSED. ${Path}: $refusal"
+        throw [System.IO.InvalidDataException]::new("REFUSED. ${Path}: $refusal")
     }
 
     if ([string]::IsNullOrWhiteSpace($views.Cluster)) {
-        throw ("REFUSED. $Path names no cluster: its [service] declares neither " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED. $Path names no cluster: its [service] declares neither " +
             'cluster_name nor short_name, and a cluster is named by its file.')
     }
 
@@ -94,7 +95,7 @@ function Write-XmipConfiguration {
     <#
         .SYNOPSIS
             Writes a configuration Xmip runs as the runtime's writer writes
-            it, whole (Write-XmipWholeFile), each of -Comment a line above it.
+            it, whole (Write-XmipWholeFile).
 
         .PARAMETER Path
             The file.
@@ -102,9 +103,6 @@ function Write-XmipConfiguration {
         .PARAMETER Value
             The document: a table a dictionary, a value a string, a number or
             a boolean, an array an array. Nothing in it is null.
-
-        .PARAMETER Comment
-            Lines said above the document, each written as a TOML comment.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
@@ -113,10 +111,7 @@ function Write-XmipConfiguration {
         [string] $Path,
 
         [Parameter(Mandatory)]
-        [System.Collections.IDictionary] $Value,
-
-        [Parameter()]
-        [string[]] $Comment = @()
+        [System.Collections.IDictionary] $Value
     )
 
     Import-XmipOperatorModule
@@ -124,12 +119,10 @@ function Write-XmipConfiguration {
     [string] $text = ''
 
     if (-not [Xmip.Surface.RuntimeLibrary]::Rules.Documents.TryWrite($json, [ref] $text)) {
-        throw "REFUSED. ${Path}: $text"
+        throw [System.ArgumentException]::new("REFUSED. ${Path}: $text")
     }
 
-    [string[]] $said = @($Comment | ForEach-Object { "# $_`n" })
-
     if ($PSCmdlet.ShouldProcess($Path, 'Write the configuration')) {
-        Write-XmipWholeFile -Path $Path -Text (($said -join '') + $text)
+        Write-XmipWholeFile -Path $Path -Text $text
     }
 }

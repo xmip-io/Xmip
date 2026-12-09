@@ -34,6 +34,9 @@ function Start-XmipTestComputerRun {
             What Invoke-XmipTestComputerRemote was asked, the folder whole.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs on the test computer after Start-XmipTest''s ShouldProcess.')]
     [OutputType([int])]
     param(
         [Parameter(Mandatory)]
@@ -158,6 +161,9 @@ function Start-XmipTestComputerHeld {
             last process has ended. Answers the command's exit code.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs on the test computer after Start-XmipTest''s ShouldProcess.')]
     [OutputType([int])]
     param(
         [Parameter(Mandatory)]
@@ -203,6 +209,9 @@ function Start-XmipTestComputerCommand {
             does, and reads nothing.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs on the test computer after Start-XmipTest''s ShouldProcess.')]
     [OutputType([int])]
     param(
         [Parameter(Mandatory)]

@@ -45,7 +45,8 @@ function Write-XmipOperatorSlice {
     [string[]] $signing = @(Get-XmipOperatorNode -File $File)
 
     if ($signing.Count -ne 1) {
-        throw ("REFUSED. $File declares [provision.operator] for $($signing.Count) nodes " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED. $File declares [provision.operator] for $($signing.Count) nodes " +
             "($($signing -join ', ')); one node's slice signs a tester's request.")
     }
 
@@ -54,7 +55,8 @@ function Write-XmipOperatorSlice {
     [string] $text = Get-Content -LiteralPath $File -Raw -Encoding utf8
 
     if (-not $design.TrySignedSlice($text, $signing[0], $Cluster, $Authority, [ref] $answer)) {
-        throw "REFUSED. The slice of $($signing[0]) from ${File}: $answer"
+        throw [System.InvalidOperationException]::new(
+            "REFUSED. The slice of $($signing[0]) from ${File}: $answer")
     }
 
     [string] $beside = Split-Path -Path $Authority -Parent

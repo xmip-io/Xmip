@@ -66,7 +66,8 @@ function Read-XmipTestSuiteDeclaration {
     [string] $unsigned = Test-XmipTestSuiteSigned -Path $Path
 
     if ($unsigned -ne '') {
-        throw ("REFUSED. $Path is not signed: $unsigned. Sign it as its provider: " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED. $Path is not signed: $unsigned. Sign it as its provider: " +
             "a detached Cryptographic Message Syntax signature over the file in $Path.p7s, " +
             'by a certificate this computer trusts (ADR-0015; ADR-0059, amendment 2026-12-08).')
     }
@@ -119,22 +120,25 @@ function Assert-XmipTestSuiteDeclaration {
 
     foreach ($key in 'provider', 'purpose', 'command') {
         if ([string]::IsNullOrWhiteSpace($Said[$key])) {
-            throw ("REFUSED. $Path declares no $key. A suite declaration says " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED. $Path declares no $key. A suite declaration says " +
                 'provider, purpose and command, and nothing less.')
         }
     }
 
     foreach ($word in 'provider', 'purpose') {
         if ($Said[$word] -notmatch '^[A-Za-z][A-Za-z0-9]*$') {
-            throw ("REFUSED. $Path declares $word '$($Said[$word])', which is not a " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED. $Path declares $word '$($Said[$word])', which is not a " +
                 'name: a letter, then letters and digits.')
         }
     }
 
     if ($Said.provider -in 'core', $script:XmipSuiteProvider) {
-        throw ("REFUSED. $Path declares the provider $($Said.provider), which is " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED. $Path declares the provider $($Said.provider), which is " +
             "reserved for Xmip itself: $script:XmipCoreSuite and $script:XmipInternalSuite " +
-            "are one per installation (ADR-0059, amendment 2026-12-08). Name the " +
+            'are one per installation (ADR-0059, amendment 2026-12-08). Name the ' +
             "provider who publishes the suite, as <Provider>.$script:XmipSuiteProvider.<Purpose>.")
     }
 
@@ -147,7 +151,8 @@ function Assert-XmipTestSuiteDeclaration {
 
     if ($Said.purpose -in $own) {
         [string] $named = "$($Said.provider).$script:XmipSuiteProvider.$($Said.purpose)"
-        throw ("REFUSED. $Path declares $named, whose purpose is one of Xmip's own " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED. $Path declares $named, whose purpose is one of Xmip's own " +
             "suites, $($own -join ', '): a third party's core and internal tests go " +
             "back into Xmip's (ADR-0059, amendment 2026-12-08). Name its own purpose, " +
             "as $($Said.provider).$script:XmipSuiteProvider.Research.")
@@ -201,11 +206,9 @@ function Test-XmipTestSuiteSigned {
         $cms.Decode([System.IO.File]::ReadAllBytes($signature))
         $cms.CheckSignature($true)
     }
-    catch {
-        [Exception] $fault = $_.Exception
-        [string] $why = if ($fault.InnerException) { $fault.InnerException.Message }
-        else { $fault.Message }
-        return "its signature does not hold over the file: $why"
+    catch [System.Security.Cryptography.CryptographicException] {
+        # A signature that does not decode or does not verify is the answer.
+        return "its signature does not hold over the file: $($_.Exception.Message)"
     }
 
     if ($cms.SignerInfos.Count -eq 0) {
@@ -225,7 +228,8 @@ function Test-XmipTestSuiteSigned {
             }
 
             if (-not $chain.Build($signer.Certificate)) {
-                [string] $why = @($chain.ChainStatus | ForEach-Object { $_.Status }) -join ', '
+                [string] $why =
+                @($chain.ChainStatus | ForEach-Object -Process { $_.Status }) -join ', '
                 return "its signer, $($signer.Certificate.Subject), is not trusted here ($why)"
             }
         }

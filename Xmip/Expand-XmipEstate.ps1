@@ -48,6 +48,9 @@ function New-XmipCrateDescriptor {
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     param(
         [Parameter(Mandatory)]
         [string] $Name,
@@ -66,14 +69,10 @@ function New-XmipCrateDescriptor {
     [string] $resolvedLanguage = $Language
 
     if ([string]::IsNullOrWhiteSpace($resolvedLanguage)) {
-        $resolvedLanguage = [string](
-            Get-TomlValue -Node $Crate -Name 'primaryLanguage' -Default 'rust'
-        )
+        $resolvedLanguage = Get-TomlValue -Node $Crate -Name 'primaryLanguage' -Default 'rust'
     }
 
-    [string] $fallbackLicense = [string](
-        Get-TomlValue -Node $Default -Name 'license' -Default 'NOASSERTION'
-    )
+    [string] $fallbackLicense = Get-TomlValue -Node $Default -Name 'license' -Default 'NOASSERTION'
 
     return [pscustomobject]@{
         name     = $Name
@@ -91,6 +90,9 @@ function New-XmipGitHubDescriptor {
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     param(
         [Parameter(Mandatory)]
         $Default,
@@ -129,6 +131,9 @@ function New-XmipRepositoryEntry {
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     param(
         [Parameter(Mandatory)]
         [string] $Name,
@@ -168,7 +173,7 @@ function New-XmipRepositoryEntry {
         [string] $Mount = '',
 
         [Parameter()]
-        [bool] $Optional = $false,
+        [switch] $Optional,
 
         [Parameter()]
         [AllowEmptyString()]
@@ -190,7 +195,7 @@ function New-XmipRepositoryEntry {
         maturity            = $Maturity
         dependencies        = @($Dependencies)
         mount               = $Mount
-        optional            = $Optional
+        optional            = [bool] $Optional
         standard            = $Standard
         primaryLanguage     = $Language
         primaryCrate        = New-XmipCrateDescriptor @crateArguments
@@ -200,7 +205,7 @@ function New-XmipRepositoryEntry {
 }
 
 
-function Resolve-XmipNodeFacts {
+function Resolve-XmipNodeFact {
     <#
         Everything about one node of the estate tree that is derived from its
         position rather than declared. Depth is the classification: one segment
@@ -224,7 +229,8 @@ function Resolve-XmipNodeFacts {
     [string] $maturity = [string](Get-TomlValue -Node $Node -Name 'maturity' -Default '')
 
     if ([string]::IsNullOrWhiteSpace($maturity)) {
-        throw "$name states no maturity. Every repository states its own (ADR-0060)."
+        throw [System.IO.InvalidDataException]::new(
+            "$name states no maturity. Every repository states its own (ADR-0060).")
     }
     [bool] $isImplementation = ($Path.Count -ge 3)
     [string] $parent = ''
@@ -315,7 +321,8 @@ function Assert-XmipNoMetadataCollision {
 
         [string] $where = $Path -join '.'
 
-        throw ("'$key' is a metadata key and cannot also name a child of xmip.$where. " +
+        throw [System.IO.InvalidDataException]::new(
+            "'$key' is a metadata key and cannot also name a child of xmip.$where. " +
             'Rename the child.')
     }
 }
@@ -348,7 +355,7 @@ function Expand-XmipEstate {
     )
 
     if ($Path.Count -ge 1) {
-        $facts = Resolve-XmipNodeFacts -Node $Node -Path $Path
+        $facts = Resolve-XmipNodeFact -Node $Node -Path $Path
 
         [hashtable] $entry = @{
             Name         = $facts.Name

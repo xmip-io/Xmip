@@ -84,7 +84,7 @@ function Remove-XmipMirrorGone {
             then every folder left empty, the deepest first, so a folder
             emptied by another's going goes too.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -93,6 +93,10 @@ function Remove-XmipMirrorGone {
         [Parameter(Mandatory)]
         [string] $Gone
     )
+
+    if (-not $PSCmdlet.ShouldProcess($Mirror, 'Take what is gone')) {
+        return
+    }
 
     [string[]] $named = @(
         if (Test-Path -LiteralPath $Gone -PathType Leaf) {

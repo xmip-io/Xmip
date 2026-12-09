@@ -27,24 +27,30 @@ function Stop-XmipProcess {
             as by a stop file. None by default.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'The one way the module stops a process; the stopping command asks.')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [int[]] $Id,
 
+        [Parameter()]
         [int] $Grace = 0
     )
 
+    # A process already gone is no error here: each wait and look ignores it.
     if ($Grace -gt 0) {
-        Wait-Process -Id $Id -Timeout $Grace -ErrorAction SilentlyContinue
+        Wait-Process -Id $Id -Timeout $Grace -ErrorAction Ignore
     }
 
-    [int[]] $running = @($Id | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+    [int[]] $running = @(
+        Get-Process -Id $Id -ErrorAction Ignore | ForEach-Object -Process { $_.Id })
 
     if ($running.Count -eq 0) {
         return
     }
 
     Stop-Process -Id $running -Force
-    Wait-Process -Id $running -Timeout $script:XmipProcessGone -ErrorAction SilentlyContinue
+    Wait-Process -Id $running -Timeout $script:XmipProcessGone -ErrorAction Ignore
 }

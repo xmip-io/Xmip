@@ -30,6 +30,9 @@ function Stop-XmipTestOnComputer {
             The ids of runs on the pipeline, by the computer each runs on.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Asks through -Caller, Stop-XmipTest''s own, so -WhatIf speaks once.')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -73,10 +76,21 @@ function Stop-XmipTestThere {
             Stops the runs -Parameter picks on one computer, through its own
             Stop-XmipTest, and audits it here.
 
+        .PARAMETER Caller
+            Stop-XmipTest itself, for ShouldProcess.
+
+        .PARAMETER ComputerName
+            The test computer, as its file names it (Read-XmipTestComputer).
+
         .PARAMETER Parameter
             What that computer's Stop-XmipTest is given: -Id, or the filters.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Asks through -Caller, Stop-XmipTest''s own, so -WhatIf speaks once.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+        Justification = 'Asks through -Caller, Stop-XmipTest''s own, so -WhatIf speaks once.')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -90,13 +104,9 @@ function Stop-XmipTestThere {
     )
 
     $computer = Read-XmipTestComputer -Name $ComputerName
-    [string] $picked = @(
-        $Parameter.Keys | Sort-Object | ForEach-Object { "-$_ $(@($Parameter[$_]) -join ',')" }
-    ) -join ' '
-
-    if ($picked -eq '') {
-        $picked = 'no filter'
-    }
+    [string] $filters = $Parameter.Keys | Sort-Object |
+        ForEach-Object { "-$_ $(@($Parameter[$_]) -join ',')" } | Join-String -Separator ' '
+    [string] $picked = ($filters -eq '') ? 'no filter' : $filters
 
     if (-not $Caller.ShouldProcess("the runs on $ComputerName picked by $picked", 'Stop')) {
         return

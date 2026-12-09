@@ -10,7 +10,6 @@
     Style: doc/governance/powershell-style.md
 #>
 
-
 function Write-XmipWholeFile {
     <#
         .SYNOPSIS

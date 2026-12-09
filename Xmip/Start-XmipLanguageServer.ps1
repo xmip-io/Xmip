@@ -18,7 +18,6 @@
     Style: doc/governance/powershell-style.md
 #>
 
-
 function Start-XmipLanguageServer {
     <#
         .SYNOPSIS
@@ -60,7 +59,7 @@ function Start-XmipLanguageServer {
     $start.CreateNoWindow = $true
     Initialize-XmipAudit
     Initialize-XmipRuntimeDirectory
-    $server = [System.Diagnostics.Process]::Start($start)
+    [System.Diagnostics.Process] $server = [System.Diagnostics.Process]::Start($start)
     Write-XmipAudit -Action 'Start-XmipLanguageServer' -Phase Begin -Property @{
         Id       = $server.Id
         Program  = $Path

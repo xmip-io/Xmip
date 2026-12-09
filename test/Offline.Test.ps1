@@ -22,20 +22,20 @@ BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     [string] $manifest =
-        Join-Path -Path $script:Root -ChildPath 'module/core/capability/unit/Cargo.toml'
+    Join-Path -Path $script:Root -ChildPath 'module/core/capability/unit/Cargo.toml'
     [string[]] $arguments = @(
         'metadata', '--offline', '--format-version', '1', '--manifest-path', $manifest
     )
     # As a hashtable: the workspace's metadata holds a crate whose features
     # differ by case alone (`Default` and `default`).
     $metadata = & cargo @arguments 2>$null | ConvertFrom-Json -Depth 64 -AsHashtable
-    $script:Resolved = $LASTEXITCODE -eq 0 -and $null -ne $metadata
+    [bool] $script:Resolved = $LASTEXITCODE -eq 0 -and $null -ne $metadata
 
     # The packages the module's own build compiles: its normal dependencies,
     # followed from the module down, never a test's or a build script's, with
     # the features the module alone turns on. The workspace's metadata
     # resolves every member at once, so the module's own tree says which.
-    $script:Packages = @()
+    [object[]] $script:Packages = @()
     if ($script:Resolved) {
         [string[]] $asked = @(
             'tree', '--offline', '--manifest-path', $manifest, '-p', 'xmip-core-unit',
@@ -55,9 +55,9 @@ BeforeAll {
 
     # What reaches a network: the standard library's sockets, and the crates
     # that are sockets or clients over them.
-    $script:Reaching = 'std::net::(TcpStream|TcpListener|UdpSocket)|\bToSocketAddrs\b|' +
-        '\bsocket2::|\bmio::net\b|\btokio::net\b|\breqwest::|\bureq::|\bhyper::|\bcurl::'
-    $script:Clients = @(
+    [string] $script:Reaching = 'std::net::(TcpStream|TcpListener|UdpSocket)|\bToSocketAddrs\b|' +
+    '\bsocket2::|\bmio::net\b|\btokio::net\b|\breqwest::|\bureq::|\bhyper::|\bcurl::'
+    [string[]] $script:Clients = @(
         'reqwest', 'ureq', 'hyper', 'curl', 'isahc', 'attohttpc', 'surf', 'h2', 'h3',
         'socket2', 'mio', 'tokio', 'rustls', 'native-tls', 'openssl', 'hickory-resolver',
         'trust-dns-resolver', 'xmip-core-library-net', 'xmip-core-library-tls',
@@ -67,11 +67,11 @@ BeforeAll {
 
 Describe 'The standard units reach no network' {
     It 'resolves the module offline, so the check reads a build' {
-        $script:Resolved | Should -BeTrue -Because (
+        $script:Resolved | Should-BeTrue -Because (
             'cargo metadata --offline resolves xmip-core-unit once its dependencies are ' +
             'fetched; fetch them once with a build'
         )
-        $script:Packages.Count | Should -BeGreaterThan 20
+        $script:Packages.Count | Should-BeGreaterThan 20
     }
 
     It 'compiles no crate that is a network client or a socket' {
@@ -79,19 +79,20 @@ Describe 'The standard units reach no network' {
             $script:Packages | Where-Object { $_.name -in $script:Clients } |
                 ForEach-Object { "$($_.name) $($_.version)" }
         )
-        $found | Should -BeNullOrEmpty -Because 'a crate that can reach a network is not admitted'
+        $found | Should-BeCollection -Count 0 -Because (
+            'a crate that can reach a network is not admitted')
     }
 
     It 'compiles no source that opens a socket' {
         [string[]] $found = @(
             foreach ($package in $script:Packages) {
-                [string] $folder = Split-Path -Parent $package.manifest_path
+                [string] $folder = Split-Path -Path $package.manifest_path -Parent
                 [string] $sources = Join-Path -Path $folder -ChildPath 'src'
                 if (-not (Test-Path -LiteralPath $sources)) {
                     $sources = Join-Path -Path $folder -ChildPath '.src'
                 }
                 if (-not (Test-Path -LiteralPath $sources)) { continue }
-                Get-ChildItem -LiteralPath $sources -Recurse -Filter *.rs |
+                Get-ChildItem -LiteralPath $sources -Recurse -Filter '*.rs' |
                     Select-String -Pattern $script:Reaching |
                     Where-Object { $_.Line -notmatch '^\s*(//|\*)' } |
                     ForEach-Object {
@@ -99,7 +100,7 @@ Describe 'The standard units reach no network' {
                     }
             }
         )
-        $found | Should -BeNullOrEmpty -Because (
+        $found | Should-BeCollection -Count 0 -Because (
             "these lines reach a network, and the standard units work offline:`n" +
             ($found -join "`n")
         )

@@ -81,10 +81,6 @@ function Get-XmipTestStatus {
         [string] $Path,
 
         [Parameter()]
-        [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestComputerChoice -Word $args[0] } $args[2]
-        })]
         [ValidateNotNullOrWhiteSpace()]
         [string] $ComputerName
     )
@@ -126,8 +122,8 @@ function Get-XmipTestStatus {
 
     # A run of the checks, running or finished, and a roll still building, or whose
     # build FAILED, until its nodes start.
-    $checks
-    $builds
+    Write-Output -InputObject $checks
+    Write-Output -InputObject $builds
 
     if ($rolls.Count + $ended.Count -eq 0) {
         return
@@ -142,9 +138,10 @@ function Get-XmipTestStatus {
     }
 
     foreach ($roll in $rolls) {
-        # A roll that exits while it is listed says no start time; it has
-        # ended, and its record lists it so the next time it is asked.
-        $began = try { $roll.StartTime } catch { $null }
+        # A roll that exits while it is listed says no start time: the getter
+        # that throws gives $null. It has ended, and its record lists it so the
+        # next time it is asked.
+        $began = $roll.StartTime
 
         if ($null -eq $began) {
             continue
@@ -220,7 +217,7 @@ function ConvertTo-XmipRollStatus {
         [switch] $Ended
     )
 
-    $record = if ($null -ne $Recorded) { $Recorded.Record } else { $null }
+    $record = ${Recorded}?.Record
     [string] $rolledAs = [string](Get-TomlValue -Node $record -Name 'cluster' -Default '')
 
     # A snapshot older than the roll is an earlier roll's of its cluster, and
@@ -263,42 +260,43 @@ function ConvertTo-XmipRollStatus {
     # and an unnamed run asks for nothing (ADR-0028, amendment 2026-11-11).
     $run = if ($published) { Get-XmipTestRun -Snapshot $snapshot }
     [string[]] $asked = @(Get-TomlValue -Node $record -Name 'tests' -Default @())
-    [string] $state = if ($Ended) { 'ended' } else { 'running' }
+    [string] $state = $Ended ? 'ended' : 'running'
 
+    # A value that may be several stays an if statement: it gives one name as
+    # itself and none as null, as the row has always said them.
     [hashtable] $row = @{
-        Suite    = if ($named -ne '') { $named } else { $script:XmipReferenceEnvironmentSuite }
+        Suite    = ($named -ne '') ? $named : $script:XmipReferenceEnvironmentSuite
         Kind     = 'roll'
         State    = $state
         Id       = $Id
         Property = @{
             RunsAs         = Get-TomlValue -Node $record -Name 'runs_as'
-            Cluster        = if ($rolledAs -ne '') { $rolledAs } else { $null }
+            Cluster        = ($rolledAs -ne '') ? $rolledAs : $null
             StartTime      = $StartTime
             Stress         = Get-TomlValue -Node $record -Name 'stress'
             Tests          = if ($null -ne $run -and $run.Tests.Count -gt 0) {
                 @($run.Tests)
-            } else {
+            }
+            else {
                 $asked
             }
             Rounds         = [int](Get-TomlValue -Node $record -Name 'rounds' -Default 0)
             # An ended roll's nodes are the ones it was started with.
             Nodes          = if ($Ended) {
                 @(Get-TomlValue -Node $record -Name 'nodes' -Default @())
-            } else {
+            }
+            else {
                 $alive
             }
             NodeCapability = if ($Ended) { $null } else { $capable }
             RealNodes      = if ($null -ne $run) { @($run.RealNodes) } else { @() }
-            Worst          = if ($null -ne $worst) { $worst.State } else { $null }
+            Worst          = ${worst}?.State
             Tally          = $state
-            Fault          = if ($Ended -and -not $published) {
-                'The roll ended before it published a snapshot; its log says why.'
-            } else {
-                $null
-            }
+            Fault          = ($Ended -and -not $published) ?
+            'The roll ended before it published a snapshot; its log says why.' : $null
             Snapshot       = $snapshot
-            Path           = if ($null -ne $Recorded) { $Path } else { $null }
-            Record         = if ($null -ne $Recorded) { $Recorded.File } else { $null }
+            Path           = ($null -ne $Recorded) ? $Path : $null
+            Record         = ${Recorded}?.File
             Log            = Get-TomlValue -Node $record -Name 'log'
         }
     }

@@ -26,21 +26,24 @@ function Get-WindowsGatewayAdapter {
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows gateway machine')]
     param(
         [Parameter(Mandatory)]
         [string] $Address
     )
 
     [hashtable] $adapter = @{
-        Inner = $null; Uplink = $null; Others = 0; Rule = 'Xmip-Uplink-Inbound'; Sides = @() }
-    [object[]] $held = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-        Where-Object { $_.IPAddress -eq $Address })
+        Inner = $null; Uplink = $null; Others = 0; Rule = 'Xmip-Uplink-Inbound'; Sides = @()
+    }
+    [object[]] $held = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Ignore |
+            Where-Object { $_.IPAddress -eq $Address })
     if ($held.Count -eq 0) {
         return $adapter
     }
     $adapter.Inner = Get-NetAdapter -InterfaceIndex $held[0].InterfaceIndex
     [object[]] $others = @(Get-NetAdapter -Physical | Where-Object {
-        $_.InterfaceIndex -ne $adapter.Inner.InterfaceIndex })
+            $_.InterfaceIndex -ne $adapter.Inner.InterfaceIndex })
     $adapter.Others = $others.Count
     if ($others.Count -eq 1) {
         $adapter.Uplink = $others[0]
@@ -105,18 +108,19 @@ function Get-WindowsGatewayRecord {
 
     [string[]] $named = @($env:COMPUTERNAME, '@', 'gc')
     [object[]] $zones = @(Get-DnsServerZone | Where-Object {
-        -not $_.IsReverseLookupZone -and -not $_.IsAutoCreated -and "$($_.ZoneType)" -eq 'Primary'
-    })
+            -not $_.IsReverseLookupZone -and -not $_.IsAutoCreated -and "$($_.ZoneType)" -eq 'Primary'
+        })
     foreach ($zone in $zones) {
         foreach ($record in @(Get-DnsServerResourceRecord -ZoneName $zone.ZoneName | Where-Object {
-            "$($_.RecordType)" -in @('A', 'AAAA') -and $_.HostName -in $named })) {
+                    "$($_.RecordType)" -in @('A', 'AAAA') -and $_.HostName -in $named })) {
             [string] $held = if ("$($record.RecordType)" -eq 'A') {
                 "$($record.RecordData.IPv4Address)"
             }
             else { "$($record.RecordData.IPv6Address)" }
             if (-not (Test-WindowsGatewayPrefix -Address $held -Prefix $Prefix)) {
                 [pscustomobject] @{ ZoneName = $zone.ZoneName; HostName = $record.HostName
-                    Address = $held; Record = $record }
+                    Address = $held; Record = $record
+                }
             }
         }
     }
@@ -133,6 +137,10 @@ function Get-WindowsGatewayDns {
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows gateway machine')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '',
+        Justification = 'Dns is the acronym DNS, not a plural')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Adapter,
@@ -142,7 +150,8 @@ function Get-WindowsGatewayDns {
     )
 
     [hashtable] $dns = @{ Listening = ''
-        Serves = $null -ne (Get-Service -Name DNS -ErrorAction SilentlyContinue) }
+        Serves                      = $null -ne (Get-Service -Name DNS -ErrorAction Ignore)
+    }
     [hashtable] $asked = @{}
     foreach ($each in @($Adapter.Inner, $Adapter.Uplink)) {
         $asked[$each.Name] = @((Get-DnsClientServerAddress -InterfaceIndex (
@@ -152,7 +161,7 @@ function Get-WindowsGatewayDns {
     [object[]] $decided = @($Adapter.Uplink | Where-Object { $wanted })
     if ($dns.Serves) {
         $dns.Listening = @((Get-DnsServerSetting -All).ListeningIPAddress | Where-Object { $_ } |
-            ForEach-Object { "$_" }) -join ','
+                ForEach-Object { "$_" }) -join ','
         $wanted = $Address
         $decided = @($Adapter.Inner, $Adapter.Uplink)
     }
@@ -169,17 +178,19 @@ function Test-WindowsGatewayRule {
     #>
     [CmdletBinding()]
     [OutputType([bool])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows gateway machine')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Adapter
     )
 
-    [object] $rule = Get-NetFirewallRule -Name $Adapter.Rule -ErrorAction SilentlyContinue
+    [object] $rule = Get-NetFirewallRule -Name $Adapter.Rule -ErrorAction Ignore
     if ($null -eq $rule) {
         return $false
     }
     [string] $on = @(Get-NetFirewallInterfaceFilter -AssociatedNetFirewallRule $rule |
-        ForEach-Object { $_.InterfaceAlias }) -join ','
+            ForEach-Object { $_.InterfaceAlias }) -join ','
     return "$($rule.Enabled)" -eq 'True' -and "$($rule.Direction)" -eq 'Inbound' -and
     "$($rule.Action)" -eq 'Block' -and "$($rule.Profile)" -eq 'Any' -and
     $on -eq $Adapter.Uplink.Name
@@ -194,12 +205,14 @@ function Get-WindowsGatewayNatFinding {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows gateway machine')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Adapter
     )
 
-    if ($null -eq (Get-Command -Name Get-WindowsFeature -ErrorAction SilentlyContinue)) {
+    if ($null -eq (Get-Command -Name Get-WindowsFeature -ErrorAction Ignore)) {
         return 'Routing and Remote Access is not there: the machine is not Windows Server.'
     }
     if (-not (Get-WindowsFeature -Name Routing).Installed) {
@@ -223,6 +236,8 @@ function Get-WindowsGatewayFinding {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows gateway machine')]
     param(
         [Parameter(Mandatory)]
         [string] $Address,
@@ -252,8 +267,7 @@ function Get-WindowsGatewayFinding {
         ).TcpipNetbiosOptions -ne 2) {
         "${name}: NetBIOS over TCP/IP is not off."
     }
-    [object] $connection = Get-NetConnectionProfile -InterfaceIndex $index -ErrorAction (
-        'SilentlyContinue')
+    [object] $connection = Get-NetConnectionProfile -InterfaceIndex $index -ErrorAction Ignore
     if ($null -ne $connection -and "$($connection.NetworkCategory)" -ne 'Public') {
         "${name}: a $($connection.NetworkCategory) network, not Public."
     }
@@ -279,8 +293,12 @@ function Set-WindowsGatewayDns {
     network's address alone, restarted where that changed, and every record
     of Get-WindowsGatewayRecord is removed.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
     [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows gateway machine')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '',
+        Justification = 'Dns is the acronym DNS, not a plural')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Adapter,
@@ -292,6 +310,9 @@ function Set-WindowsGatewayDns {
         [string] $Prefix
     )
 
+    if (-not $PSCmdlet.ShouldProcess($Address, 'Decide the DNS servers asked and listened on')) {
+        return
+    }
     [hashtable] $dns = Get-WindowsGatewayDns -Adapter $Adapter -Address $Address
     foreach ($side in @($dns.Asking | Where-Object { $_.Asked -ne $_.Wanted })) {
         Set-DnsClientServerAddress -InterfaceIndex $side.Adapter.InterfaceIndex -ServerAddresses (
@@ -318,13 +339,18 @@ function Set-WindowsGatewayNat {
     once and running with the machine, and its NAT holding the uplink in
     full and the network's adapter private.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
     [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows gateway machine')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Adapter
     )
 
+    if (-not $PSCmdlet.ShouldProcess($Adapter.Uplink.Name, 'Translate the network out of it')) {
+        return
+    }
     if (-not (Get-WindowsFeature -Name Routing).Installed) {
         $null = Install-WindowsFeature -Name Routing -IncludeManagementTools
     }
@@ -344,7 +370,8 @@ function Set-WindowsGatewayNat {
         [string[]] $said = @(& netsh routing ip nat $act interface "name=$($side.Name)" (
                 "mode=$($side.Mode.ToLowerInvariant())"))
         if ($LASTEXITCODE -ne 0) {
-            throw "netsh routing ip nat $act interface $($side.Name): $($said -join ' ')"
+            throw [System.InvalidOperationException]::new(
+                "netsh routing ip nat $act interface $($side.Name): $($said -join ' ')")
         }
     }
 }
@@ -358,6 +385,8 @@ function Set-WindowsGateway {
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows gateway machine')]
     param(
         [Parameter(Mandatory)]
         [string] $Address,
@@ -368,7 +397,8 @@ function Set-WindowsGateway {
 
     [hashtable] $adapter = Get-WindowsGatewayAdapter -Address $Address
     if ($null -eq $adapter.Inner -or $null -eq $adapter.Uplink) {
-        throw "REFUSED: $(Get-WindowsGatewayFinding -Address $Address -Prefix $Prefix)"
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $(Get-WindowsGatewayFinding -Address $Address -Prefix $Prefix)")
     }
     if (-not $PSCmdlet.ShouldProcess($adapter.Uplink.Name, 'Make the network''s way out')) {
         return
@@ -379,11 +409,11 @@ function Set-WindowsGateway {
         "InterfaceIndex = $index")
     [hashtable] $off = @{ TcpipNetbiosOptions = [uint32] 2 }
     $null = Invoke-CimMethod -InputObject $configuration -MethodName SetTcpipNetbios -Arguments $off
-    if ($null -ne (Get-NetConnectionProfile -InterfaceIndex $index -ErrorAction SilentlyContinue)) {
+    if ($null -ne (Get-NetConnectionProfile -InterfaceIndex $index -ErrorAction Ignore)) {
         Set-NetConnectionProfile -InterfaceIndex $index -NetworkCategory Public
     }
     if (-not (Test-WindowsGatewayRule -Adapter $adapter)) {
-        [object] $old = Get-NetFirewallRule -Name $adapter.Rule -ErrorAction SilentlyContinue
+        [object] $old = Get-NetFirewallRule -Name $adapter.Rule -ErrorAction Ignore
         if ($null -ne $old) {
             $old | Remove-NetFirewallRule
         }

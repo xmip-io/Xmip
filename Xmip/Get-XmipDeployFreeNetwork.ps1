@@ -32,7 +32,8 @@ function Get-XmipDeployFreeNetwork {
             return $candidate
         }
     }
-    throw ('REFUSED: every network of 10.77.0.0/16 overlaps one of this host''s: name one ' +
+    throw [System.InvalidOperationException]::new(
+        'REFUSED: every network of 10.77.0.0/16 overlaps one of this host''s: name one ' +
         'in the cluster file''s [environment] network.')
 }
 
@@ -51,7 +52,8 @@ function ConvertTo-XmipDeployRange {
     )
 
     if ($Prefix -notmatch '^(\d{1,3}(?:\.\d{1,3}){3})/(\d{1,2})$' -or [int] $Matches[2] -gt 32) {
-        throw "REFUSED: $Prefix is no IPv4 network, address/length: 10.77.0.0/24."
+        throw [System.ArgumentException]::new(
+            "REFUSED: $Prefix is no IPv4 network, address/length: 10.77.0.0/24.")
     }
     [int] $length = [int] $Matches[2]
     [byte[]] $bytes = [Net.IPAddress]::Parse($Matches[1]).GetAddressBytes()
@@ -88,11 +90,14 @@ function Get-XmipDeployHostPrefix {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseCompatibleCmdlets', '',
+        Justification = 'Get-NetIPAddress is asked on Windows alone; Linux asks ip')]
     param()
 
     if ($IsWindows) {
-        return @(Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object {
-                "$($_.IPAddress)/$($_.PrefixLength)" })
+        return Get-NetIPAddress -AddressFamily IPv4 | ForEach-Object {
+            "$($_.IPAddress)/$($_.PrefixLength)" }
     }
     [string] $said = (& ip -j -4 address show) -join "`n"
     foreach ($link in @($said | ConvertFrom-Json)) {
@@ -130,10 +135,11 @@ function Get-XmipDeployUplink {
     if ($there.Count -eq 1) {
         return $there[0]
     }
-    [string] $kind = if ($Hypervisor -eq 'hyperv') { 'external switch' } else { 'bridge' }
-    [string] $found = if ($there.Count -eq 0) { 'it has none' }
-    else { "it has $($there -join ', '): name one with -Uplink" }
-    throw ("REFUSED: the gateway reaches past the network through an uplink, the host's one " +
+    [string] $kind = $Hypervisor -eq 'hyperv' ? 'external switch' : 'bridge'
+    [string] $found = $there.Count -eq 0 ? 'it has none' :
+    "it has $($there -join ', '): name one with -Uplink"
+    throw [System.InvalidOperationException]::new(
+        "REFUSED: the gateway reaches past the network through an uplink, the host's one " +
         "$kind onto its own network, behind your firewall; $found (deploy/dsc/README.md, " +
         'Before the first run).')
 }
@@ -146,20 +152,23 @@ function Get-XmipDeployHostSwitch {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseCompatibleCmdlets', '',
+        Justification = 'Get-VMSwitch is asked on Windows alone, Hyper-V''s host')]
     param(
         [Parameter(Mandatory)]
         [string] $Hypervisor
     )
 
     if ($Hypervisor -eq 'hyperv' -and -not $IsWindows) {
-        return @()
+        return
     }
     if ($Hypervisor -eq 'hyperv') {
-        return @(Get-VMSwitch -SwitchType External | ForEach-Object { $_.Name })
+        return Get-VMSwitch -SwitchType External | ForEach-Object { $_.Name }
     }
     [string] $said = (& ip -j link show type bridge) -join "`n"
-    return @(@($said | ConvertFrom-Json) | ForEach-Object { $_.ifname } |
-            Where-Object { $_ -notlike 'virbr*' })
+    return @($said | ConvertFrom-Json) | ForEach-Object { $_.ifname } |
+        Where-Object { $_ -notlike 'virbr*' }
 }
 
 function Get-XmipDeployDiskRoot {
@@ -170,13 +179,17 @@ function Get-XmipDeployDiskRoot {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseCompatibleCmdlets', '',
+        Justification = 'Get-VMHost is asked on Windows alone, Hyper-V''s host')]
     param(
         [Parameter(Mandatory)]
         [string] $Hypervisor
     )
 
     if ($Hypervisor -eq 'hyperv' -and -not $IsWindows) {
-        throw ('REFUSED: from WSL the Windows host''s folder for disks is not asked: name it ' +
+        throw [System.PlatformNotSupportedException]::new(
+            'REFUSED: from WSL the Windows host''s folder for disks is not asked: name it ' +
             'with -DiskFolder.')
     }
     if ($Hypervisor -eq 'hyperv') {

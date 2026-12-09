@@ -55,6 +55,7 @@ function Publish-XmipPin {
             staged.
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Low')]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [string] $RepositoryRoot,
@@ -122,8 +123,8 @@ function Publish-XmipPin {
         return
     }
 
-    $pins = @($staged | Where-Object { $_.Gitlink })
-    $noun = if ($pins.Count -eq 1) { 'module' } else { 'modules' }
+    [object[]] $pins = @($staged | Where-Object { $_.Gitlink })
+    [string] $noun = ($pins.Count -eq 1) ? 'module' : 'modules'
 
     # Three outcomes, because there are three. Reporting "Pinned 1 module" over a
     # commit that also carried an ADR and a test file is how the wrong subject

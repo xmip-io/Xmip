@@ -15,11 +15,12 @@
 
     A Windows clone's first build of it runs at Idle priority with at most
     four jobs, so it leaves the computer to what else runs there, and
-    Start-XmipTest has it built before anything is recorded, sent or
-    started, a build that fails refusing the start in the compiler's words
-    (ADR-0052, amendment 2026-12-09). Until then the audit built it at full
-    speed, warned that it was not reached where the build failed, and the
-    start went on.
+    Start-XmipTest has it built before anything is recorded or started, a
+    build that fails refusing the start in the compiler's words (ADR-0052,
+    amendment 2026-12-09). Until then the audit built it at full speed,
+    warned that it was not reached where the build failed, and the start
+    went on. A run on a test computer builds nothing here: that computer
+    builds its own (ADR-0052, the next amendment that day).
 
     Style: doc/governance/powershell-style.md
 #>
@@ -101,6 +102,9 @@ function Build-XmipFirstRuntimeLibrary {
     #>
     [CmdletBinding()]
     [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSReviewUnusedParameter', 'Building',
+        Justification = 'Splatted in the script block Invoke-XmipAtIdle runs')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Building
@@ -162,8 +166,9 @@ function Initialize-XmipRuntimeLibrary {
         return $true
     }
     catch {
+        # Whatever stops the build refuses the start, said in its own words.
         [string] $refused = 'REFUSED. The runtime library Xmip reads its rules and its audit ' +
-            "through did not build: $($_.Exception.Message)"
+        "through did not build: $($_.Exception.Message)"
         Write-Error -Message $refused -ErrorAction Continue
         return $false
     }

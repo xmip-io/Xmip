@@ -70,7 +70,8 @@ function Test-XmipWebPart {
     $web = Start-XmipOperationWeb @asked
 
     if ($null -eq $web) {
-        throw 'Start-XmipOperationWeb started no web host.'
+        throw [System.InvalidOperationException]::new(
+            'Start-XmipOperationWeb started no web host.')
     }
 
     $Run['launched']['web'] = [int] $web.Id
@@ -79,12 +80,8 @@ function Test-XmipWebPart {
     [string] $anchor = Get-XmipWebPartAnchor -Id $web.Id
     [string] $answered = Test-XmipWebPartHttps -Url $web.Url -TrustAnchor $anchor
     [string] $acted = Test-XmipRollAct -Node $monitoring
-    [string] $for = if ($Run['tester'] -ne '') {
-        "for the tester $($Run['tester'])"
-    }
-    else {
-        'for no tester: a browser acts as no one but the user the host runs as'
-    }
+    [string] $for = ($Run['tester'] -ne '') ? "for the tester $($Run['tester'])" :
+    'for no tester: a browser acts as no one but the user the host runs as'
 
     return ("$($web.Url) $answered, its certificate issued under the System Tests' " +
         "authority ($anchor); the host is pid $($web.Id) over $($monitoring.Endpoint), " +
@@ -110,11 +107,12 @@ function Get-XmipWebPartAnchor {
     )
 
     $layout = Get-XmipSystemTestLayout
-    $process = Get-Process -Id $Id -ErrorAction SilentlyContinue
+    $process = Get-Process -Id $Id -ErrorAction Ignore
 
     if ($null -eq $process) {
         [string] $logs = (Get-XmipEstateLayout -Root $layout.Root).Web
-        throw "the web host, pid $Id, ended as it started; its log under $logs says why."
+        throw [System.InvalidOperationException]::new(
+            "the web host, pid $Id, ended as it started; its log under $logs says why.")
     }
 
     [hashtable] $read = @{ CommandLine = "$($process.CommandLine)"; Name = 'Xmip:TrustAnchor' }
@@ -124,13 +122,14 @@ function Get-XmipWebPartAnchor {
     # Inside the folder, never beside it: authority-old\ca.pem shares the
     # folder's name as a prefix, and a separator after it tells them apart.
     [string] $inside = [System.IO.Path]::TrimEndingDirectorySeparator($authority) +
-        [System.IO.Path]::DirectorySeparatorChar
+    [System.IO.Path]::DirectorySeparatorChar
     [System.StringComparison] $case = [System.StringComparison]::OrdinalIgnoreCase
     [bool] $under = $anchor -ne '' -and
-        [System.IO.Path]::GetFullPath($anchor).StartsWith($inside, $case)
+    [System.IO.Path]::GetFullPath($anchor).StartsWith($inside, $case)
 
     if (-not $under) {
-        throw "the web host trusts '$anchor', not the System Tests' authority under $authority."
+        throw [System.InvalidOperationException]::new(
+            "the web host trusts '$anchor', not the System Tests' authority under $authority.")
     }
 
     return $anchor
@@ -154,6 +153,9 @@ function Test-XmipWebPartHttps {
         .PARAMETER Wait
             How long a host just started is given to answer.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseSingularNouns', '',
+        Justification = 'Https names the scheme; it is no plural.')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
@@ -167,21 +169,26 @@ function Test-XmipWebPartHttps {
         [timespan] $Wait = $script:XmipWebPartAnswerWait
     )
 
-    $anchors = [System.Security.Cryptography.X509Certificates.X509Certificate2Collection]::new()
+    [System.Security.Cryptography.X509Certificates.X509Certificate2Collection] $anchors = (
+        [System.Security.Cryptography.X509Certificates.X509Certificate2Collection]::new())
     $anchors.ImportFromPemFile($TrustAnchor)
-    $policy = [System.Security.Cryptography.X509Certificates.X509ChainPolicy]::new()
+    [System.Security.Cryptography.X509Certificates.X509ChainPolicy] $policy = (
+        [System.Security.Cryptography.X509Certificates.X509ChainPolicy]::new())
     $policy.TrustMode = 'CustomRootTrust'
     $policy.RevocationMode = 'NoCheck'
     $policy.CustomTrustStore.AddRange($anchors)
-    $handler = [System.Net.Http.SocketsHttpHandler]::new()
+    [System.Net.Http.SocketsHttpHandler] $handler = [System.Net.Http.SocketsHttpHandler]::new()
     $handler.SslOptions.CertificateChainPolicy = $policy
-    $client = [System.Net.Http.HttpClient]::new($handler)
+    [System.Net.Http.HttpClient] $client = [System.Net.Http.HttpClient]::new($handler)
     $client.Timeout = [timespan]::FromSeconds(10)
     [System.Diagnostics.Stopwatch] $clock = [System.Diagnostics.Stopwatch]::StartNew()
 
     try {
         $asked = Get-XmipWebPartAnswer -Client $client -Url $Url
 
+        # Asked, not watched: no event says the host listens, nor does what
+        # Start-XmipOperationWeb returns name its log. A refused connect comes
+        # back at once, so the pause between asks is all an answer waits.
         while ($asked.Status -eq 0 -and -not $asked.Refused -and $clock.Elapsed -lt $Wait) {
             Start-Sleep -Milliseconds 250
             $asked = Get-XmipWebPartAnswer -Client $client -Url $Url
@@ -192,15 +199,18 @@ function Test-XmipWebPartHttps {
     }
 
     if ($asked.Refused) {
-        throw "$Url presented a certificate that does not reach ${TrustAnchor}: $($asked.Fault)"
+        throw [System.InvalidOperationException]::new(
+            "$Url presented a certificate that does not reach ${TrustAnchor}: $($asked.Fault)")
     }
 
     if ($asked.Status -eq 0) {
-        throw "nothing answered https at $Url within ${Wait}: $($asked.Fault)"
+        throw [System.TimeoutException]::new(
+            "nothing answered https at $Url within ${Wait}: $($asked.Fault)")
     }
 
     if ($asked.Status -ge 500) {
-        throw "$Url answered HTTP $($asked.Status), a server's error."
+        throw [System.InvalidOperationException]::new(
+            "$Url answered HTTP $($asked.Status), a server's error.")
     }
 
     return "answered HTTP $($asked.Status) after $([math]::Round($clock.Elapsed.TotalSeconds, 1)) s"
@@ -230,19 +240,22 @@ function Get-XmipWebPartAnswer {
         [string] $Url
     )
 
+    # No answer, or a refused handshake, is all a request can say: .NET has
+    # no way to ask it but the throw (Get-XmipWebPartAnswer's Fault).
     try {
-        $response = $Client.GetAsync([uri] $Url).GetAwaiter().GetResult()
+        [System.Net.Http.HttpResponseMessage] $response = (
+            $Client.GetAsync([uri] $Url).GetAwaiter().GetResult())
         [int] $status = [int] $response.StatusCode
         $response.Dispose()
 
         return [pscustomobject]@{ Status = $status; Refused = $false; Fault = '' }
     }
-    catch {
-        [System.Collections.Generic.List[System.Exception]] $chain = @()
-
-        for ($fault = $_.Exception; $null -ne $fault; $fault = $fault.InnerException) {
-            $chain.Add($fault)
-        }
+    catch [System.Net.Http.HttpRequestException], [System.Threading.Tasks.TaskCanceledException] {
+        [System.Exception[]] $chain = @(
+            for ($fault = $_.Exception; $null -ne $fault; $fault = $fault.InnerException) {
+                $fault
+            }
+        )
 
         [type] $handshake = [System.Security.Authentication.AuthenticationException]
         [bool] $refused = @($chain | Where-Object { $_ -is $handshake }).Count -gt 0

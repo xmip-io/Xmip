@@ -241,5 +241,5 @@ function Get-XmipBuildStampPath {
 
     [string] $folder = Get-XmipProjectFolder -Project $Project
 
-    return Join-Path -Path $folder -ChildPath "obj/$script:XmipBuildStampName"
+    return Join-Path -Path $folder -ChildPath 'obj', $script:XmipBuildStampName
 }

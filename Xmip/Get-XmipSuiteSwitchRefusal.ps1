@@ -110,7 +110,7 @@ function Get-XmipSuiteSwitchRefusal {
         pester   = "$script:XmipCoreSuite and $script:XmipInternalSuite"
         internal = $script:XmipInternalSuite
     }
-    [string] $not = if ($Chosen -ne '') { $Chosen } else { $suite[$Kind] }
+    [string] $not = $Chosen -ne '' ? $Chosen : $suite[$Kind]
     [string[]] $foreign = @(Get-XmipSuiteSwitchForeign -Kind $Kind -Bound $Bound)
     [string[]] $said = @(
         foreach ($owner in @($script:XmipSuiteSwitch.Keys)) {

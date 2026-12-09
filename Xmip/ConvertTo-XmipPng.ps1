@@ -34,7 +34,7 @@
         }
         $table[$at] = $value
     }
-    , $table
+    Write-Output -NoEnumerate -InputObject $table
 }
 
 function Get-XmipPngCrc {
@@ -63,8 +63,9 @@ function ConvertTo-XmipBigEndian {
         [uint32] $Number
     )
 
-    , [byte[]] @(($Number -shr 24), (($Number -shr 16) -band 0xFF),
+    [byte[]] $bytes = @(($Number -shr 24), (($Number -shr 16) -band 0xFF),
         (($Number -shr 8) -band 0xFF), ($Number -band 0xFF))
+    Write-Output -NoEnumerate -InputObject $bytes
 }
 
 function ConvertFrom-XmipBigEndian {
@@ -94,10 +95,13 @@ function ConvertFrom-XmipPng {
     )
 
     for ([int] $at = 0; $at -lt 8; $at++) {
-        if ($Content[$at] -ne $script:XmipPngSignature[$at]) { throw 'REFUSED: not a PNG' }
+        if ($Content[$at] -ne $script:XmipPngSignature[$at]) {
+            throw [System.IO.InvalidDataException]::new('REFUSED: not a PNG')
+        }
     }
     if ($Content[24] -ne 8 -or $Content[25] -ne 6 -or $Content[28] -ne 0) {
-        throw 'REFUSED: the brand reads eight-bit RGBA PNGs, not interlaced'
+        throw [System.NotSupportedException]::new(
+            'REFUSED: the brand reads eight-bit RGBA PNGs, not interlaced')
     }
 
     $packed = [System.IO.MemoryStream]::new()
@@ -114,8 +118,12 @@ function ConvertFrom-XmipPng {
     $raw = [System.IO.MemoryStream]::new()
     $mode = [System.IO.Compression.CompressionMode]::Decompress
     $inflating = [System.IO.Compression.ZLibStream]::new($packed, $mode)
-    $inflating.CopyTo($raw)
-    $inflating.Dispose()
+    try {
+        $inflating.CopyTo($raw)
+    }
+    finally {
+        $inflating.Dispose()
+    }
     [int] $width = ConvertFrom-XmipBigEndian -Content $Content -At 16
     [int] $height = ConvertFrom-XmipBigEndian -Content $Content -At 20
     [pscustomobject] @{
@@ -147,29 +155,35 @@ function ConvertFrom-XmipPngRow {
         [int] $from = $row * ($stride + 1) + 1
         [int] $to = $row * $stride
         [int] $filter = $Raw[$from - 1]
-        if ($filter -gt 4) { throw "REFUSED: no PNG filter is numbered $filter" }
+        if ($filter -gt 4) {
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: no PNG filter is numbered $filter")
+        }
         if ($filter -eq 0) {
             [Array]::Copy($Raw, $from, $pixel, $to, $stride)
             continue
         }
         [int] $above = $to - $stride
         for ([int] $at = 0; $at -lt $stride; $at++) {
-            [int] $a = if ($at -ge 4) { $pixel[$to + $at - 4] } else { 0 }
-            [int] $b = if ($row -gt 0) { $pixel[$above + $at] } else { 0 }
-            [int] $c = if ($row -gt 0 -and $at -ge 4) { $pixel[$above + $at - 4] } else { 0 }
+            [int] $a = $at -ge 4 ? $pixel[$to + $at - 4] : 0
+            [int] $b = $row -gt 0 ? $pixel[$above + $at] : 0
+            [int] $c = $row -gt 0 -and $at -ge 4 ? $pixel[$above + $at - 4] : 0
             [int] $guess = $a
-            if ($filter -eq 2) { $guess = $b }
-            elseif ($filter -eq 3) { $guess = ($a + $b) -shr 1 }
-            elseif ($filter -eq 4) {
-                [int] $pa = [Math]::Abs($b - $c)
-                [int] $pb = [Math]::Abs($a - $c)
-                [int] $pc = [Math]::Abs($a + $b - 2 * $c)
-                if ($pa -gt $pb -or $pa -gt $pc) { $guess = if ($pb -le $pc) { $b } else { $c } }
+            # A switch, as Add-XmipIconBadge's loop measured it: faster than elseif.
+            switch ($filter) {
+                2 { $guess = $b; break }
+                3 { $guess = ($a + $b) -shr 1; break }
+                4 {
+                    [int] $pa = [Math]::Abs($b - $c)
+                    [int] $pb = [Math]::Abs($a - $c)
+                    [int] $pc = [Math]::Abs($a + $b - 2 * $c)
+                    if ($pa -gt $pb -or $pa -gt $pc) { $guess = $pb -le $pc ? $b : $c }
+                }
             }
             $pixel[$to + $at] = ($Raw[$from + $at] + $guess) -band 0xFF
         }
     }
-    , $pixel
+    Write-Output -NoEnumerate -InputObject $pixel
 }
 
 function ConvertTo-XmipPng {
@@ -205,7 +219,7 @@ function ConvertTo-XmipPng {
     $deflating.Dispose()
     Write-XmipPngChunk -Stream $stream -Type 'IDAT' -Data $packed.ToArray()
     Write-XmipPngChunk -Stream $stream -Type 'IEND' -Data ([byte[]]::new(0))
-    , $stream.ToArray()
+    Write-Output -NoEnumerate -InputObject $stream.ToArray()
 }
 
 function ConvertTo-XmipPngRow {
@@ -230,7 +244,7 @@ function ConvertTo-XmipPngRow {
     for ([int] $row = 0; $row -lt $Height; $row++) {
         [Array]::Copy($Pixel, $row * $stride, $rows, $row * ($stride + 1) + 1, $stride)
     }
-    , $rows
+    Write-Output -NoEnumerate -InputObject $rows
 }
 
 function Write-XmipPngChunk {

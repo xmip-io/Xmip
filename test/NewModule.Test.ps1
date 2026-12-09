@@ -16,9 +16,16 @@ BeforeAll {
         Writes a Cargo.toml naming one package.
     #>
     function New-XmipTestCrate {
+        [CmdletBinding()]
+        [OutputType([void])]
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Test fixture: writes only into the test drive')]
         param(
+            [Parameter(Mandatory)]
             [string] $At,
 
+            [Parameter(Mandatory)]
             [string] $Package
         )
 
@@ -33,7 +40,10 @@ BeforeAll {
         A git repository in one folder.
     #>
     function Initialize-XmipTestRepository {
+        [CmdletBinding()]
+        [OutputType([void])]
         param(
+            [Parameter(Mandatory)]
             [string] $At
         )
 
@@ -47,8 +57,8 @@ BeforeAll {
     # An estate whose root mounts the path capability. In it, edi is declared
     # and new; rust is the capability's own crate in a folder; other is
     # undeclared. The unit capability is declared and new at the root's level.
-    $script:Estate = Join-Path -Path $TestDrive -ChildPath 'estate'
-    $script:Path = Join-Path -Path $script:Estate -ChildPath 'module/core/capability/path'
+    [string] $script:Estate = Join-Path -Path $TestDrive -ChildPath 'estate'
+    [string] $script:Path = Join-Path -Path $script:Estate -ChildPath 'module/core/capability/path'
     $null = New-Item -ItemType Directory -Path $script:Path -Force
 
     Set-Content -LiteralPath (Join-Path -Path $script:Estate -ChildPath '.gitmodules') -Value @(
@@ -86,7 +96,7 @@ BeforeAll {
     Initialize-XmipTestRepository -At $script:Estate
     Initialize-XmipTestRepository -At $script:Path
 
-    $script:Edi = Join-Path -Path $script:Path -ChildPath 'edi'
+    [string] $script:Edi = Join-Path -Path $script:Path -ChildPath 'edi'
     New-XmipTestCrate -At $script:Edi -Package 'xmip-core-path-edi'
     $null = New-Item -ItemType Directory -Path (Join-Path -Path $script:Edi -ChildPath 'src') -Force
     Set-Content -LiteralPath (
@@ -103,7 +113,7 @@ Describe 'A declared crate that is no submodule yet' {
 
             [string[]] $declared = @(Get-XmipDeclaredModule -RepositoryRoot $Root)
 
-            $declared | Should -Be @(
+            $declared | Should-BeCollection @(
                 'module/core/capability/path'
                 'module/core/capability/path/edi'
                 'module/core/capability/unit'
@@ -113,12 +123,14 @@ Describe 'A declared crate that is no submodule yet' {
 
     It 'is listed by Get-XmipStatus as new, by its own path' {
         [object[]] $short = @(Get-XmipStatus -RepositoryRoot $script:Estate -Short)
-        [object] $edi = $short | Where-Object Module -EQ 'module/core/capability/path/edi'
+        [object] $edi =
+        $short | Where-Object -Property Module -EQ -Value 'module/core/capability/path/edi'
 
-        $edi.New | Should -BeTrue
-        $edi.Branch | Should -Be 'new'
-        $edi.Changed | Should -Be 2
-        ($short | Where-Object Module -EQ 'module/core/capability/unit').New | Should -BeTrue
+        $edi.New | Should-BeTrue
+        $edi.Branch | Should-Be 'new'
+        $edi.Changed | Should-Be 2
+        ($short | Where-Object -Property Module -EQ -Value 'module/core/capability/unit').New |
+            Should-BeTrue
     }
 
     It 'leaves the status of the repository around it' {
@@ -128,13 +140,13 @@ Describe 'A declared crate that is no submodule yet' {
         # drive could not be removed.
         [string[]] $around = @(
             Get-XmipStatus -RepositoryRoot $script:Estate |
-                Where-Object Module -EQ 'module/core/capability/path' |
+                Where-Object -Property Module -EQ -Value 'module/core/capability/path' |
                 ForEach-Object -MemberName Path
         )
 
         # An untracked folder is read file by file, as `git add -A` stages it
         # (ADR-0060, amendment 2026-11-19).
-        $around | Should -Be @('Cargo.toml', 'other/Cargo.toml', 'rust/Cargo.toml')
+        $around | Should-BeCollection @('Cargo.toml', 'other/Cargo.toml', 'rust/Cargo.toml')
     }
 
     It 'is verified with the rest and refused before anything lands' {
@@ -146,7 +158,7 @@ Describe 'A declared crate that is no submodule yet' {
         [int] $refuse = $source.IndexOf('Assert-XmipLandingVerified -RepositoryRoot')
         [int] $land = $source.LastIndexOf('Publish-XmipUnpushed -RepositoryRoot')
 
-        $refuse | Should -BeGreaterThan $verify
-        $refuse | Should -BeLessThan $land
+        $refuse | Should-BeGreaterThan $verify
+        $refuse | Should-BeLessThan $land
     }
 }

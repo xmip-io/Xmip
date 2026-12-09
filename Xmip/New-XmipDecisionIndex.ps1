@@ -114,6 +114,9 @@ function New-XmipIndexPreamble {
         .PARAMETER Count
             How many records there are. Spelled, and therefore right.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
@@ -124,7 +127,7 @@ function New-XmipIndexPreamble {
     [string] $word = (ConvertTo-XmipNumberWord -Number $Count)
     [string] $spelled = $word.Substring(0, 1).ToUpperInvariant() + $word.Substring(1)
 
-    return @(
+    return [string[]] @(
         '# What Xmip has decided'
         ''
         "$spelled decisions, read as one document."
@@ -171,6 +174,9 @@ function New-XmipIndexClosing {
         .PARAMETER Record
             Every record.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
@@ -246,25 +252,29 @@ function New-XmipDecisionIndex {
     }
 
     [PSCustomObject[]] $record = @(Get-XmipDecisionRecord -DecisionRoot $DecisionRoot)
-    [string[]] $line = @(New-XmipIndexPreamble -Count $record.Count)
+    [string[]] $line = @(
+        New-XmipIndexPreamble -Count $record.Count
 
-    for ([int] $i = 0; $i -lt $script:XmipDecisionTheme.Count; $i++) {
-        [string] $theme = $script:XmipDecisionTheme[$i]
+        for ([int] $i = 0; $i -lt $script:XmipDecisionTheme.Count; $i++) {
+            [string] $theme = $script:XmipDecisionTheme[$i]
 
-        [PSCustomObject[]] $inTheme = @(
-            $record | Where-Object { $_.Theme -eq $theme } | Sort-Object -Property Order
-        )
+            [PSCustomObject[]] $inTheme = @(
+                $record | Where-Object { $_.Theme -eq $theme } | Sort-Object -Property Order
+            )
 
-        $line += @("## $($i + 1). $theme", '')
+            "## $($i + 1). $theme"
+            ''
 
-        foreach ($entry in $inTheme) {
-            $line += New-XmipIndexEntry -Record $entry -All $record
+            foreach ($entry in $inTheme) {
+                New-XmipIndexEntry -Record $entry -All $record
+            }
+
+            '---'
+            ''
         }
 
-        $line += @('---', '')
-    }
-
-    $line += New-XmipIndexClosing -Record $record
+        New-XmipIndexClosing -Record $record
+    )
 
     [string] $text = ($line -join "`n").TrimEnd() + "`n"
 

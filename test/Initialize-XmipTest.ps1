@@ -8,7 +8,7 @@
 .DESCRIPTION
     Dot-sourced first in each test file's BeforeAll:
 
-        . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+        . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     It sets $script:Root to the estate root, resolved, and imports
     Xmip/Xmip.psd1 after removing every copy already loaded. Pester runs the
@@ -34,7 +34,7 @@
 
 $script:Root = (Resolve-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath '..')).Path
 
-Get-Module -Name Xmip -All | Remove-Module -Force -ErrorAction SilentlyContinue
+Get-Module -Name Xmip -All | Remove-Module -Force -ErrorAction Ignore
 Import-Module -Name (Join-Path -Path $script:Root -ChildPath 'Xmip/Xmip.psd1') -Force
 
 function Read-XmipTestYaml {
@@ -98,7 +98,8 @@ function Get-XmipTestCluster {
     }
 
     if ($read.Nodes.Count -eq 0) {
-        throw "the test cluster $($read.Path) declares no node"
+        throw [System.IO.InvalidDataException]::new(
+            "the test cluster $($read.Path) declares no node")
     }
 
     return $read
@@ -125,7 +126,8 @@ function Get-XmipTestFloor {
     [string] $floor = [string] $prerequisite.prerequisite.$Name.minimum
 
     if ([string]::IsNullOrEmpty($floor)) {
-        throw "prerequisite.toml declares no minimum for $Name"
+        throw [System.IO.InvalidDataException]::new(
+            "prerequisite.toml declares no minimum for $Name")
     }
 
     return $floor
@@ -150,6 +152,9 @@ function New-XmipTestEnvironment {
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Test fixture: writes only into the test''s own -Folder')]
     param(
         [Parameter(Mandatory)]
         [string] $Folder,
@@ -177,9 +182,9 @@ function New-XmipTestEnvironment {
             $environment['machines'][$name]['os'] = 'AlmaLinux10'
             $environment['machines'][$name].Remove('dynamic_memory')
         }
-        $Hypervisor = if ($Hypervisor) { $Hypervisor } else { 'libvirt' }
+        $Hypervisor = ($Hypervisor -ne '') ? $Hypervisor : 'libvirt'
     }
-    $Hypervisor = if ($Hypervisor) { $Hypervisor } else { 'hyperv' }
+    $Hypervisor = ($Hypervisor -ne '') ? $Hypervisor : 'hyperv'
     foreach ($each in 'xmip-service', 'xmip.rpm', 'xmip.zip', 'pwsh.tar.gz', 'dsc.tar.gz',
         'pwsh.zip', 'dsc.zip', 'image.iso', 'xmip-system-test-external',
         'xmip-system-test-external.exe') {
@@ -187,50 +192,62 @@ function New-XmipTestEnvironment {
     }
     # The file as changed, so a command reading it reads what the test reads.
     [string] $file = Join-Path -Path $Folder -ChildPath 'cluster.xmip'
-    & (Get-Module -Name Xmip) { param($Path, $Value) Write-XmipToml -Path $Path -Value $Value } (
-        $file) $content
+    & (Get-Module -Name Xmip) {
+        param($Path, $Value)
+        Write-XmipToml -Path $Path -Value $Value
+    } $file $content
     [hashtable] $images = @{}
     foreach ($os in @($content['environment']['images'].Keys)) {
         $images[$os] = Join-Path -Path $Folder -ChildPath 'image.iso'
     }
     [hashtable] $facts = @{
-        Network = '10.77.0.0/24'
-        Root = Join-Path -Path $Folder -ChildPath 'disks'
-        Uplink = 'Uplink'
-        WindowsHost = '127.0.0.1'
-        Operators = @('CN=tester')
+        Network      = '10.77.0.0/24'
+        Root         = Join-Path -Path $Folder -ChildPath 'disks'
+        Uplink       = 'Uplink'
+        WindowsHost  = '127.0.0.1'
+        Operators    = @('CN=tester')
         LinuxAccount = 'account'
-        Authority = Join-Path -Path $Folder -ChildPath 'state/authority'
-        Identity = Join-Path -Path $Folder -ChildPath 'state/identity'
-        Operator = Join-Path -Path $Folder -ChildPath 'state/operator'
-        Secret = Join-Path -Path $Folder -ChildPath 'state/secret.xml'
-        Images = $images
-        Tools = @{
-            Linux = @{
+        Authority    = Join-Path -Path $Folder -ChildPath 'state/authority'
+        Identity     = Join-Path -Path $Folder -ChildPath 'state/identity'
+        Operator     = Join-Path -Path $Folder -ChildPath 'state/operator'
+        Secret       = Join-Path -Path $Folder -ChildPath 'state/secret.xml'
+        Images       = $images
+        Tools        = @{
+            Linux   = @{
                 pwsh = @{ path = Join-Path -Path $Folder -ChildPath 'pwsh.tar.gz'; sha256 = 'ab' }
-                dsc = @{ path = Join-Path -Path $Folder -ChildPath 'dsc.tar.gz'; sha256 = 'cd' }
+                dsc  = @{ path = Join-Path -Path $Folder -ChildPath 'dsc.tar.gz'; sha256 = 'cd' }
             }
             Windows = @{
                 pwsh = @{ path = Join-Path -Path $Folder -ChildPath 'pwsh.zip'; sha256 = 'ef' }
-                dsc = @{ path = Join-Path -Path $Folder -ChildPath 'dsc.zip'; sha256 = '01' }
+                dsc  = @{ path = Join-Path -Path $Folder -ChildPath 'dsc.zip'; sha256 = '01' }
             }
         }
-        Packages = @{
-            Linux = @{ path = Join-Path -Path $Folder -ChildPath 'xmip.rpm' }
+        Packages     = @{
+            Linux   = @{ path = Join-Path -Path $Folder -ChildPath 'xmip.rpm' }
             Windows = @{ path = Join-Path -Path $Folder -ChildPath 'xmip.zip' }
         }
-        Programs = @{
-            Linux = @{ path = Join-Path -Path $Folder -ChildPath 'xmip-system-test-external'
-                file = 'xmip-system-test-external' }
-            Windows = @{ path = Join-Path -Path $Folder -ChildPath 'xmip-system-test-external.exe'
-                file = 'xmip-system-test-external.exe' }
+        Programs     = @{
+            Linux   = @{
+                path = Join-Path -Path $Folder -ChildPath 'xmip-system-test-external'
+                file = 'xmip-system-test-external'
+            }
+            Windows = @{
+                path = Join-Path -Path $Folder -ChildPath 'xmip-system-test-external.exe'
+                file = 'xmip-system-test-external.exe'
+            }
         }
-        Slicer = Join-Path -Path $Folder -ChildPath 'xmip-service'
-        Hashes = @{}
-        Given = @{}
+        Slicer       = Join-Path -Path $Folder -ChildPath 'xmip-service'
+        Hashes       = @{}
+        Given        = @{}
     }
-    return @{ Content = $content; File = $file; Facts = $facts; Technology = $Technology
-        Hypervisor = $Hypervisor; Folder = $Folder }
+    return @{
+        Content    = $content
+        File       = $file
+        Facts      = $facts
+        Technology = $Technology
+        Hypervisor = $Hypervisor
+        Folder     = $Folder
+    }
 }
 
 function Read-XmipTestEnvironment {
@@ -252,10 +269,16 @@ function Read-XmipTestEnvironment {
     [string] $cluster = (Get-XmipTestCluster).Name
     & (Get-Module -Name Xmip) {
         param($Environment, $Estate, $Run, $Cluster)
-        [hashtable] $reading = @{ Cluster = $Environment.Content; Name = $Cluster
-            File = $Environment.File; Technology = $Environment.Technology
-            Hypervisor = $Environment.Hypervisor; Facts = $Environment.Facts; Estate = $Estate
-            Run = $Run }
+        [hashtable] $reading = @{
+            Cluster    = $Environment.Content
+            Name       = $Cluster
+            File       = $Environment.File
+            Technology = $Environment.Technology
+            Hypervisor = $Environment.Hypervisor
+            Facts      = $Environment.Facts
+            Estate     = $Estate
+            Run        = $Run
+        }
         Get-XmipDeployEnvironment @reading
     } $Environment $script:Root $Run $cluster
 }
@@ -280,8 +303,12 @@ function Get-XmipTestDeployStep {
     [hashtable] $read = Read-XmipTestEnvironment -Environment $Environment -Run $Run
     & (Get-Module -Name Xmip) {
         param($Read, $Estate, $Run)
-        [hashtable] $state = @{ Folder = $Run; Key = 'key'; KnownHosts = 'known_hosts'
-            HostKey = @{} }
+        [hashtable] $state = @{
+            Folder     = $Run
+            Key        = 'key'
+            KnownHosts = 'known_hosts'
+            HostKey    = @{}
+        }
         Get-XmipDeployStep -Read $Read -State $state -Estate $Estate
     } $read $script:Root $Run
 }
@@ -306,8 +333,12 @@ function Write-XmipTestInventory {
     [hashtable] $read = Read-XmipTestEnvironment -Environment $Environment -Run $Run
     & (Get-Module -Name Xmip) {
         param($Read, $Estate, $Run)
-        [hashtable] $state = @{ Folder = $Run; Key = 'key'; KnownHosts = 'known_hosts'
-            HostKey = @{} }
+        [hashtable] $state = @{
+            Folder     = $Run
+            Key        = 'key'
+            KnownHosts = 'known_hosts'
+            HostKey    = @{}
+        }
         Write-XmipDeployInventory -Read $Read -State $state -Estate $Estate -Run $Run
     } $read $script:Root $Run
 }

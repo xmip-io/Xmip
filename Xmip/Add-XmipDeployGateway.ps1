@@ -58,7 +58,8 @@ function Add-XmipDeployGateway {
     $gateway = $Read.Machines | Where-Object { $_['name'] -eq "XMIP-$named" } |
         Select-Object -First 1
     if ($null -eq $gateway -or $gateway['image'].family -ne 'Windows') {
-        throw "REFUSED: [environment] gateway names $named, no Windows machine of the environment."
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: [environment] gateway names $named, no Windows machine of the environment.")
     }
     $Read.Common.network['uplink'] = $Uplink
     foreach ($machine in $Read.Machines) {
@@ -72,6 +73,6 @@ function Add-XmipDeployGateway {
     }
     $Read['Gateway'] = @{
         machine = @{ name = $gateway['name']; address = $gateway['address']; family = 'Windows' }
-        uplink = $Uplink
+        uplink  = $Uplink
     }
 }

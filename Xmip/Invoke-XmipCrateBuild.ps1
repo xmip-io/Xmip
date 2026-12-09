@@ -69,7 +69,8 @@ function Invoke-XmipCrateBuild {
             }
 
             [string] $command = $Argument -join ' '
-            throw "FAILED: cargo $command, in $crate. $($said -join ' | ')".TrimEnd()
+            throw [System.InvalidOperationException]::new(
+                "FAILED: cargo $command, in $crate. $($said -join ' | ')".TrimEnd())
         }
     }
     finally {
@@ -79,7 +80,7 @@ function Invoke-XmipCrateBuild {
             $env:CARGO_TARGET_DIR = $was
         }
         else {
-            Remove-Item -Path 'env:CARGO_TARGET_DIR' -ErrorAction SilentlyContinue
+            Remove-Item -Path 'env:CARGO_TARGET_DIR' -ErrorAction Ignore
         }
     }
 }

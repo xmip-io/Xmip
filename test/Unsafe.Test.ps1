@@ -33,81 +33,108 @@ BeforeAll {
     # (ADR-0064, amendment 2026-11-15); and Linux's IEEE 802.15.4 socket,
     # the one radio Thread, Zigbee and WirelessHART reach (ADR-0050,
     # amendment 2026-11-27).
-    $script:Folders = @(
+    [string[]] $script:Folders = @(
         'module/platform/runtime/src/ffi/'
         'module/core/operation/operate/src/ffi/'
         'module/core/library/net/src/system/'
     )
 
     # Every other crate: exactly one file, and why it crosses a C interface.
-    $script:Allowed = [ordered]@{
+    [System.Collections.Specialized.OrderedDictionary] $script:Allowed = [ordered]@{
         # The far side of xmip_module.h: the conforming module a loader probes.
-        'module/foundation/abi/examples/conforming.rs'          = 'ADR-0012, the probe fixture'
+        'module/foundation/abi/examples/conforming.rs'                 =
+        'ADR-0012, the probe fixture'
         # A contract's export table (ADR-0061).
-        'module/core/capability/contract/.src/export.rs'        = 'ADR-0061 clause 8'
+        'module/core/capability/contract/.src/export.rs'               = 'ADR-0061 clause 8'
         # A Work Process unit's export table, xmip_module.h section 13.
-        'module/core/capability/process/.src/export.rs'         = 'ADR-0066, amendment 2026-10-22'
+        'module/core/capability/process/.src/export.rs'                =
+        'ADR-0066, amendment 2026-10-22'
         # The language server loads the runtime's library.
-        'module/core/operation/gui/vscode/.src/runtime.rs'      = 'ADR-0014, amendment 2026-09-10'
+        'module/core/operation/gui/vscode/.src/runtime.rs'             =
+        'ADR-0014, amendment 2026-09-10'
         # Ctrl+C handed to the command line, so a follow ends cleanly:
         # SetConsoleCtrlHandler on Windows, sigaction elsewhere.
-        'module/core/operation/cli/src/system/interrupt.rs'     = 'ADR-0014, amendment 2026-11-17'
+        'module/core/operation/cli/src/system/interrupt.rs'            =
+        'ADR-0014, amendment 2026-11-17'
         # The Windows Event Log and the registry (ADR-0062), audit's
         # windows-event-log technology (amendment 2026-11-16).
-        'module/core/operation/audit/windows-event-log/src/system.rs' =
-            'ADR-0050, amendment 2026-09-25'
+        'module/core/operation/audit/windows-event-log/src/system.rs'  =
+        'ADR-0050, amendment 2026-09-25'
         # CryptProtectData and CryptUnprotectData: the key home on Windows.
-        'module/core/capability/secret/dpapi/src/crypt_protect.rs' = 'ADR-0063 clause 4'
+        'module/core/capability/secret/dpapi/src/crypt_protect.rs'     = 'ADR-0063 clause 4'
         # A private file's calls to Windows: the owner-only access list and
         # the move that never replaces, for every key and identity the
         # estate keeps on disk (secret::private_file).
-        'module/core/capability/secret/.src/private_file/windows.rs' = 'ADR-0063 clause 4'
+        'module/core/capability/secret/.src/private_file/windows.rs'   = 'ADR-0063 clause 4'
         # A serial port's own calls to the system: on Windows the COM port
         # opened for overlapped I/O, its settings and the starts of its
         # reads, writes and WaitCommEvent, each waited for by net's one
         # overlapped wait (src/system/overlapped.rs, in net's folder); on
         # Unix the descriptor its watch lends to poll.
-        'module/core/capability/transport/serial/src/system.rs' = 'ADR-0064, amendment 2026-11-15'
+        'module/core/capability/transport/serial/src/system.rs'        =
+        'ADR-0064, amendment 2026-11-15'
         # The kernel's L2CAP socket address on Linux, `struct sockaddr_l2`,
         # which rustix does not write: handed to bind and connect, and read
         # back from accept; every call on the socket is rustix's own.
-        'module/core/capability/transport/bluetooth/src/system.rs' =
-            'ADR-0015, amendment 2026-11-27'
+        'module/core/capability/transport/bluetooth/src/system.rs'     =
+        'ADR-0015, amendment 2026-11-27'
         # A Script runtime's process tree, ended as one: on Windows the job
         # object it runs in, its first thread let run once it is in the job,
         # and the job terminated; on Unix the kill of the group it leads.
         'module/core/capability/transform/.src/script/process_tree.rs' =
-            'ADR-0066, amendment 2026-11-20'
+        'ADR-0066, amendment 2026-11-20'
         # xmip-core's calls to the operating system: the timed wait's kernel
         # event and high-resolution timer on Windows, the processor time tests
         # measure with, and the one counting allocator every test of bounded
         # memory installs (`xcore::held`), the runtime's Ledger tests' too.
-        'module/foundation/core/src/system.rs'                 = 'ADR-0050, amendment 2026-10-17'
+        'module/foundation/core/src/system.rs'                         =
+        'ADR-0050, amendment 2026-10-17'
     }
 
-    # The crate a file belongs to: the nearest directory above it with a
-    # Cargo.toml.
-    function Get-UnsafeCrate([string] $Path) {
-        [string] $at = Split-Path -Parent (Join-Path -Path $script:Root -ChildPath $Path)
+    <#
+        .SYNOPSIS
+        The crate a file belongs to: the nearest directory above it with a
+        Cargo.toml.
+    #>
+    function Get-UnsafeCrate {
+        [CmdletBinding()]
+        [OutputType([string])]
+        param(
+            [Parameter(Mandatory)]
+            [string] $Path
+        )
+
+        [string] $at = Split-Path -Path (Join-Path -Path $script:Root -ChildPath $Path) -Parent
 
         while ($at -and -not (
-            Test-Path -LiteralPath (Join-Path -Path $at -ChildPath 'Cargo.toml'))) {
-            $at = Split-Path -Parent $at
+                Test-Path -LiteralPath (Join-Path -Path $at -ChildPath 'Cargo.toml'))) {
+            $at = Split-Path -Path $at -Parent
         }
 
         return [System.IO.Path]::GetFullPath($at)
     }
 
-    function Test-UnsafePlace([string] $Path) {
+    <#
+        .SYNOPSIS
+        Whether a file may allow unsafe code: in a listed folder, or listed.
+    #>
+    function Test-UnsafePlace {
+        [CmdletBinding()]
+        [OutputType([bool])]
+        param(
+            [Parameter(Mandatory)]
+            [string] $Path
+        )
+
         return @($script:Folders | Where-Object { $Path.StartsWith($_) }).Count -gt 0 -or
-            $script:Allowed.Contains($Path)
+        $script:Allowed.Contains($Path)
     }
 
-    $script:Rust = @(Get-XmipSourceFile -Language Rust)
+    [object[]] $script:Rust = @(Get-XmipSourceFile -Language Rust)
 
     # `#![allow(unsafe_code)]`, `#[allow(unsafe_code)]`, and the multi-line
     # form with a reason.
-    $script:Lowering = '#!?\[\s*allow\(\s*unsafe_code'
+    [string] $script:Lowering = '#!?\[\s*allow\(\s*unsafe_code'
 }
 
 Describe 'Unsafe code lives only in the files the estate lists' {
@@ -116,12 +143,12 @@ Describe 'Unsafe code lives only in the files the estate lists' {
             $script:Rust | Where-Object {
                 (Get-Content -LiteralPath (
                     Join-Path -Path $script:Root -ChildPath $_.Path) -Raw) -match
-                    $script:Lowering
+                $script:Lowering
             } | ForEach-Object { $_.Path -replace '\\', '/' }
         )
-        [string[]] $stranger = @($found | Where-Object { -not (Test-UnsafePlace $_) })
+        [string[]] $stranger = @($found | Where-Object { -not (Test-UnsafePlace -Path $_) })
 
-        $stranger | Should -BeNullOrEmpty -Because (
+        $stranger | Should-BeCollection -Count 0 -Because (
             'unsafe lives in a listed folder or one named file per crate (ADR-0050)')
     }
 
@@ -129,36 +156,39 @@ Describe 'Unsafe code lives only in the files the estate lists' {
         # A folder's crate is found from a file in it, as a listed file's is.
         [string[]] $twice = @(
             @($script:Allowed.Keys) + @($script:Folders | ForEach-Object { $_ + 'any.rs' }) |
-                ForEach-Object { Get-UnsafeCrate $_ } |
-                Group-Object | Where-Object Count -gt 1 | ForEach-Object Name
+                ForEach-Object { Get-UnsafeCrate -Path $_ } |
+                Group-Object |
+                Where-Object -Property Count -GT -Value 1 |
+                ForEach-Object -MemberName Name
         )
 
-        $twice | Should -BeNullOrEmpty -Because 'one file per crate, or one folder (ADR-0050)'
+        $twice | Should-BeCollection -Count 0 -Because (
+            'one file per crate, or one folder (ADR-0050)')
     }
 
     It 'lists no file that is gone or no longer allows it' {
         [string[]] $stale = @(
             $script:Allowed.Keys | Where-Object {
-                $path = Join-Path -Path $script:Root -ChildPath $_
+                [string] $path = Join-Path -Path $script:Root -ChildPath $_
                 -not (Test-Path -LiteralPath $path) -or
-                    (Get-Content -LiteralPath $path -Raw) -notmatch $script:Lowering
+                (Get-Content -LiteralPath $path -Raw) -notmatch $script:Lowering
             }
         )
 
-        $stale | Should -BeNullOrEmpty -Because 'the list says what is true'
+        $stale | Should-BeCollection -Count 0 -Because 'the list says what is true'
     }
 
     It 'says of every unsafe block in a listed file or a folder why it is sound' {
         [string[]] $held = @($script:Allowed.Keys) + @(
             $script:Rust | ForEach-Object { $_.Path -replace '\\', '/' } |
-                Where-Object { -not $script:Allowed.Contains($_) -and (Test-UnsafePlace $_) }
+                Where-Object { -not $script:Allowed.Contains($_) -and (Test-UnsafePlace -Path $_) }
         )
         [string[]] $bare = @(
             foreach ($file in $held) {
                 [string[]] $lines =
-                    @(Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $file))
+                [IO.File]::ReadAllLines((Join-Path -Path $script:Root -ChildPath $file))
 
-                for ($at = 0; $at -lt $lines.Count; $at++) {
+                for ([int] $at = 0; $at -lt $lines.Count; $at++) {
                     if ($lines[$at] -notmatch '\bunsafe\s*\{') {
                         continue
                     }
@@ -173,25 +203,25 @@ Describe 'Unsafe code lives only in the files the estate lists' {
             }
         )
 
-        $bare | Should -BeNullOrEmpty -Because (
+        $bare | Should-BeCollection -Count 0 -Because (
             'every block names its pointers, their lifetime and who frees them')
     }
 
     It 'lowers the lint only in a crate that holds a listed file or a folder' {
         [string[]] $crates = @(
             @($script:Allowed.Keys) + @($script:Folders | ForEach-Object { $_ + 'any.rs' }) |
-                ForEach-Object { Get-UnsafeCrate $_ }
+                ForEach-Object { Get-UnsafeCrate -Path $_ }
         )
         [string[]] $lowered = @(
-            $script:Rust | ForEach-Object { Get-UnsafeCrate $_.Path } | Sort-Object -Unique |
+            $script:Rust | ForEach-Object { Get-UnsafeCrate -Path $_.Path } | Sort-Object -Unique |
                 Where-Object {
                     (Get-Content -LiteralPath (
                         Join-Path -Path $_ -ChildPath 'Cargo.toml') -Raw) -match
-                        'unsafe_code\s*=\s*"(deny|warn|allow)"'
+                    'unsafe_code\s*=\s*"(deny|warn|allow)"'
                 } | Where-Object { $_ -notin $crates }
         )
 
-        $lowered | Should -BeNullOrEmpty -Because (
+        $lowered | Should-BeCollection -Count 0 -Because (
             'a crate with no listed file forbids unsafe code outright')
     }
 }

@@ -66,7 +66,7 @@ its dependencies are ADR-0028's.
 ## Consequences
 
 - `architecture.toml` carries `mount` and `optional` on
-  `[xmip.core.test.system-test]`; `Resolve-XmipNodeFacts`, `Expand-XmipEstate` and
+  `[xmip.core.test.system-test]`; `Resolve-XmipNodeFact`, `Expand-XmipEstate` and
   `New-XmipRepositoryEntry` carry them onto the manifest, and `Get-XmipMountPath`
   honors `mount`.
 - `.gitmodules` mounts the submodule at `test/core/system-test`.

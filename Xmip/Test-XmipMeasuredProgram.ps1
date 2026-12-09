@@ -25,10 +25,10 @@
 
 # The cargo test target every module's timing program is: one name, so the
 # landing finds it in any module without being told.
-$script:XmipMeasuredProgram = 'measured'
+[string] $script:XmipMeasuredProgram = 'measured'
 
 # The cargo profile every timing program runs in (the root's Cargo.toml).
-$script:XmipMeasuredProfile = 'measured'
+[string] $script:XmipMeasuredProfile = 'measured'
 
 
 function Test-XmipMeasuredProgram {
@@ -67,7 +67,7 @@ function Test-XmipMeasuredProgram {
     [string[]] $alone = @('test', '--profile', $script:XmipMeasuredProfile, '--all-features',
         '--test', $program, '--', '--test-threads=1')
 
-    (Invoke-XmipTool -Tool cargo -Argument $alone).Passed
+    return [bool] (Invoke-XmipTool -Tool cargo -Argument $alone).Passed
 }
 
 
@@ -96,5 +96,5 @@ function Get-XmipMeasuredDeclaration {
         }
     }
 
-    ''
+    return ''
 }

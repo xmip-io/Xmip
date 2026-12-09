@@ -29,7 +29,7 @@ function Resolve-XmipClusterFile {
         [string] $Kind
     )
 
-    [string] $extension = if ($Kind -eq 'snapshot') { 'xmip' } else { 'toml' }
+    [string] $extension = ($Kind -eq 'snapshot') ? 'xmip' : 'toml'
 
     [System.IO.FileInfo[]] $files = @(
         Get-ChildItem -Path $Directory -Filter "*-$Kind.$extension" -File |
@@ -45,6 +45,7 @@ function Resolve-XmipClusterFile {
         return Join-Path -Path $Directory -ChildPath "<cluster>-$Kind.$extension"
     }
 
-    [string] $names = ($files | ForEach-Object { $_.Name }) -join ', '
-    throw "$Directory holds $Kind files of $($files.Count) clusters ($names); name one with -Path."
+    [string] $names = $files | Join-String -Property Name -Separator ', '
+    throw [System.InvalidOperationException]::new(
+        "$Directory holds $Kind files of $($files.Count) clusters ($names); name one with -Path.")
 }

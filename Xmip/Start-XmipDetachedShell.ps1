@@ -58,6 +58,9 @@ function Start-XmipHiddenProcess {
             PassThru among them where the process is wanted back.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'The one way to start a background process; the starting command asks.')]
     [OutputType([System.Diagnostics.Process])]
     param(
         [Parameter(Mandatory)]
@@ -67,7 +70,8 @@ function Start-XmipHiddenProcess {
     [string[]] $unknown = @($Launch.Keys | Where-Object { $_ -notin $script:XmipLaunchKey })
 
     if ($unknown.Count -gt 0) {
-        throw ("REFUSED: a background process is started with $($script:XmipLaunchKey -join ', ')" +
+        throw [System.ArgumentException]::new(
+            "REFUSED: a background process is started with $($script:XmipLaunchKey -join ', ')" +
             ", never $($unknown -join ', ').")
     }
 
@@ -113,6 +117,9 @@ function New-XmipProcessStart {
             $null is taken away, as Start-Process takes it away.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds a ProcessStartInfo in memory; it starts nothing.')]
     [OutputType([System.Diagnostics.ProcessStartInfo])]
     param(
         [Parameter(Mandatory)]
@@ -122,12 +129,9 @@ function New-XmipProcessStart {
     [string] $program = $PSCmdlet.GetUnresolvedProviderPathFromPSPath([string] $Launch.FilePath)
     [Diagnostics.ProcessStartInfo] $start = [Diagnostics.ProcessStartInfo]::new($program)
     [string] $folder = [string] $Launch['WorkingDirectory']
-    $start.WorkingDirectory = if ([string]::IsNullOrEmpty($folder)) {
-        (Get-Location -PSProvider FileSystem).ProviderPath
-    }
-    else {
-        $PSCmdlet.GetUnresolvedProviderPathFromPSPath($folder)
-    }
+    $start.WorkingDirectory = [string]::IsNullOrEmpty($folder) ?
+    (Get-Location -PSProvider FileSystem).ProviderPath :
+    $PSCmdlet.GetUnresolvedProviderPathFromPSPath($folder)
 
     foreach ($word in @($Launch['ArgumentList'] | Where-Object { $null -ne $_ })) {
         $start.ArgumentList.Add([string] $word)
@@ -201,6 +205,9 @@ function Start-XmipDetachedShell {
             Where its output goes.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Its callers or Start-XmipTest ask ShouldProcess before the run starts.')]
     [OutputType([System.Diagnostics.Process])]
     param(
         [Parameter(Mandatory)]

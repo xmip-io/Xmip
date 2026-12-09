@@ -50,7 +50,7 @@ function Get-XmipSubmodule {
         [string] $Prefix = ''
     )
 
-    [string] $relative = if ($Prefix -ne '') { "$Prefix/.gitmodules" } else { '.gitmodules' }
+    [string] $relative = $Prefix -ne '' ? "$Prefix/.gitmodules" : '.gitmodules'
     [string] $file = Join-Path -Path $Root -ChildPath $relative
 
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
@@ -65,17 +65,14 @@ function Get-XmipSubmodule {
             continue
         }
 
-        if (-not $section.Contains($Matches['name'])) {
-            $section[$Matches['name']] = @{}
-        }
-
+        $section[$Matches['name']] ??= @{}
         $section[$Matches['name']][$Matches['key']] = $Matches['value']
     }
 
     foreach ($name in $section.Keys) {
         [string] $path = [string] $section[$name]['path']
         [string] $url = [string] $section[$name]['url']
-        [string] $full = if ($Prefix -ne '') { "$Prefix/$path" } else { $path }
+        [string] $full = $Prefix -ne '' ? "$Prefix/$path" : $path
 
         [pscustomobject] @{
             Name       = $name

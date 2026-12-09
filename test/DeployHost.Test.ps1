@@ -53,6 +53,9 @@ BeforeAll {
     # build of it under .local-work/package, and prerequisite.toml's
     # archives, each a file whose SHA-256 is its text's.
     function New-Estate {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Makes an estate under the test folder alone')]
         param([string] $Folder, [switch] $Built)
 
         $null = New-Item -Path $Folder -ItemType Directory -Force
@@ -74,15 +77,14 @@ BeforeAll {
         }
         [string] $images = Join-Path -Path $Folder -ChildPath 'images'
         $null = New-Item -Path $images -ItemType Directory -Force
-        [string[]] $lines = @()
-        foreach ($tool in 'powershell', 'dsc') {
-            $lines += "[prerequisite.$tool.archive]"
+        [string[]] $lines = foreach ($tool in 'powershell', 'dsc') {
+            "[prerequisite.$tool.archive]"
             foreach ($family in 'linux', 'windows') {
                 [string] $name = "$tool-$family.archive"
                 [string] $path = Join-Path -Path $images -ChildPath $name
                 Set-Content -LiteralPath $path -Value $name -NoNewline
                 [string] $sha = (Get-FileHash -LiteralPath $path).Hash.ToLowerInvariant()
-                $lines += "$family = { file = `"$name`", sha256 = `"$sha`" }"
+                "$family = { file = `"$name`", sha256 = `"$sha`" }"
             }
         }
         Set-Content -LiteralPath (
@@ -98,18 +100,18 @@ Describe 'The machines a cluster file''s environment makes' {
         $script:Environment = $script:Content['environment']
         [string[]] $script:Nodes = @($script:Content['nodes'].Keys)
         [string[]] $script:FarEnds = @($script:Environment['far_ends']['senders']) +
-            @($script:Environment['far_ends']['receivers'])
+        @($script:Environment['far_ends']['receivers'])
     }
 
     It 'makes one for each node, each far end and each machine of its own, in address order' {
         [string[]] $own = @($script:Environment['machines'].Keys | Where-Object {
                 $_ -notin $script:Nodes -and $_ -notin $script:FarEnds })
         @($script:Machines | ForEach-Object { $_.name }) |
-            Should -Be @($own + $script:FarEnds + $script:Nodes)
+            Should-BeCollection @($own + $script:FarEnds + $script:Nodes)
         @($script:Machines | ForEach-Object { $_.machine }) |
-            Should -Be @($script:Machines | ForEach-Object { "XMIP-$($_.name)" })
+            Should-BeCollection @($script:Machines | ForEach-Object { "XMIP-$($_.name)" })
         @($script:Machines | Where-Object { $_.kind -eq 'far end' }).Count |
-            Should -Be $script:FarEnds.Count
+            Should-Be $script:FarEnds.Count
     }
 
     It 'sizes each by its own table, else the default, key by key' {
@@ -117,9 +119,9 @@ Describe 'The machines a cluster file''s environment makes' {
         foreach ($machine in $script:Machines) {
             $own = $script:Environment['machines'][$machine.name]
             foreach ($key in 'os', 'cpu', 'memory_gb', 'disk_gb') {
-                [object] $expected = if ($null -ne $own -and $own.Contains($key)) { $own[$key] }
-                else { $default[$key] }
-                $machine[$key] | Should -Be $expected -Because "$($machine.name)'s $key"
+                [object] $expected = ($null -ne $own -and $own.Contains($key)) ? $own[$key] :
+                $default[$key]
+                $machine[$key] | Should-Be $expected -Because "$($machine.name)'s $key"
             }
         }
     }
@@ -127,75 +129,80 @@ Describe 'The machines a cluster file''s environment makes' {
     It 'gives the way out only to the machine of a node that declares online' {
         [string[]] $online = @($script:Nodes | Where-Object {
                 @($script:Content['nodes'][$_]['capabilities']) -contains 'online' })
-        $online | Should -Not -BeNullOrEmpty
+        $online | Should-NotBeNull
         @($script:Machines | Where-Object { $_.online } | ForEach-Object { $_.name }) |
-            Should -Be $online
+            Should-BeCollection $online
     }
 
     It 'describes each by its role and operating system, in one line' {
         [char] $dot = [char] 0x00B7
         foreach ($machine in $script:Machines) {
-            $machine.description | Should -Match "^\S.* $([regex]::Escape($machine.name)) $dot \S"
-            $machine.description | Should -Not -Match "`n"
+            $machine.description |
+                Should-MatchString "^\S.* $([regex]::Escape($machine.name)) $dot \S"
+            $machine.description | Should-NotMatchString "`n"
             [string] $os = $script:Environment['images'][$machine.os]['name']
-            $machine.description | Should -BeLike "* $dot $os"
+            $machine.description | Should-BeLikeString "* $dot $os"
         }
         [hashtable] $storage = @($script:Machines | Where-Object { $_.storage })[0]
-        $storage.description | Should -BeLike "Storage node $($storage.name) $dot *"
+        $storage.description | Should-BeLikeString "Storage node $($storage.name) $dot *"
         [string] $controller = $script:Environment['domain_controller']
         @($script:Machines | Where-Object { $_.name -eq $controller })[0].description |
-            Should -BeLike "Domain controller and gateway $controller $dot *"
+            Should-BeLikeString "Domain controller and gateway $controller $dot *"
         [string] $sender = $script:Environment['far_ends']['senders'][0]
         @($script:Machines | Where-Object { $_.name -eq $sender })[0].description |
-            Should -BeLike "Sender far end $sender $dot *"
+            Should-BeLikeString "Sender far end $sender $dot *"
     }
 
     It 'refuses a machine with no os, and an os no image names' {
         $content = Read-Cluster
         $content['environment']['machine'].Remove('os')
-        { Resolve-Machine -Content $content } | Should -Throw '*names no os*'
+        { Resolve-Machine -Content $content } | Should-Throw -ExceptionMessage '*names no os*'
         $content = Read-Cluster
         $content['environment']['machine']['os'] = 'Nothing'
-        { Resolve-Machine -Content $content } | Should -Throw '*runs Nothing, which no*'
+        { Resolve-Machine -Content $content } |
+            Should-Throw -ExceptionMessage '*runs Nothing, which no*'
     }
 
     It 'refuses a far end named as a node' {
         $content = Read-Cluster
         $content['environment']['far_ends']['senders'] = @($script:Nodes[0])
-        { Resolve-Machine -Content $content } | Should -Throw "*names $($script:Nodes[0]) twice*"
+        { Resolve-Machine -Content $content } |
+            Should-Throw -ExceptionMessage "*names $($script:Nodes[0]) twice*"
     }
 
     It 'refuses a Windows machine whose name is longer than a Windows computer''s may be' {
         $content = Read-Cluster
         $content['environment']['machines']['ABCDEFGHIJK'] = [ordered] @{
-            os = 'WindowsServer2025' }
-        { Resolve-Machine -Content $content } | Should -Throw '*longer than the 15 characters*'
+            os = 'WindowsServer2025'
+        }
+        { Resolve-Machine -Content $content } |
+            Should-Throw -ExceptionMessage '*longer than the 15 characters*'
     }
 }
 
 Describe 'What this host gives' {
     It 'takes the host''s own kind of virtual machine, and hyperv from WSL for Ansible alone' {
-        [string] $own = if ($IsWindows) { 'hyperv' } elseif ($IsLinux) { 'libvirt' } else { '' }
+        [string] $own = $IsWindows ? 'hyperv' : ($IsLinux ? 'libvirt' : '')
         if (-not $own) {
             { & (Get-Module -Name Xmip) { Get-XmipDeployHypervisor } } |
-                Should -Throw '*macOS has neither*'
+                Should-Throw -ExceptionMessage '*macOS has neither*'
             return
         }
-        & (Get-Module -Name Xmip) { Get-XmipDeployHypervisor } | Should -Be $own
-        [string] $other = if ($own -eq 'hyperv') { 'libvirt' } else { 'hyperv' }
+        & (Get-Module -Name Xmip) { Get-XmipDeployHypervisor } | Should-Be $own
+        [string] $other = ($own -eq 'hyperv') ? 'libvirt' : 'hyperv'
         { & (Get-Module -Name Xmip) { param($Other) Get-XmipDeployHypervisor -Hypervisor $Other } (
-                $other) } | Should -Throw '*taken only by Ansible from WSL*'
+                $other) } | Should-Throw -ExceptionMessage '*taken only by Ansible from WSL*'
     }
 
     It 'picks the first private /24 no prefix of the host overlaps' {
         & (Get-Module -Name Xmip) {
             Get-XmipDeployFreeNetwork -Taken @('10.77.0.1/24', '192.168.1.5/24')
-        } | Should -Be '10.77.1.0/24'
+        } | Should-Be '10.77.1.0/24'
         & (Get-Module -Name Xmip) {
             Get-XmipDeployFreeNetwork -Taken @('10.77.0.1/23', '10.77.2.9/32')
-        } | Should -Be '10.77.3.0/24' -Because 'a /23 holds two, and one address one'
+        } | Should-Be '10.77.3.0/24' -Because 'a /23 holds two, and one address one'
         { & (Get-Module -Name Xmip) { Get-XmipDeployFreeNetwork -Taken @('10.0.0.0/8') } } |
-            Should -Throw '*every network of 10.77.0.0/16 overlaps*'
+            Should-Throw -ExceptionMessage '*every network of 10.77.0.0/16 overlaps*'
     }
 
     It 'takes a fact given over one kept, one kept over its own, and keeps what it took' {
@@ -212,30 +219,34 @@ Describe 'What this host gives' {
             [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
             [hashtable] $asked = @{ Cluster = 'X'; Content = $Content; Machines = $machines
                 Hypervisor = 'hyperv'; Technology = 'msdsc'; Estate = $Estate
-                State = (Join-Path -Path $Estate -ChildPath 'state') }
+                State = (Join-Path -Path $Estate -ChildPath 'state')
+            }
             [hashtable] $first = Get-XmipDeployHost @asked -Given @{
-                Uplink = 'two'; ImageFolder = $Images; Operator = @('CN=another') }
+                Uplink = 'two'; ImageFolder = $Images; Operator = @('CN=another')
+            }
             Write-XmipDeployHost -Folder $Estate -Facts $first
             [hashtable] $kept = Read-XmipDeployHost -Folder $Estate
             [hashtable] $second = Get-XmipDeployHost @asked -Kept $kept -Given @{
-                DiskFolder = 'elsewhere' }
+                DiskFolder = 'elsewhere'
+            }
             @{ First = $first; Second = $second }
         }
-        $taken.First.Network | Should -Be '10.77.1.0/24'
-        $taken.First.Uplink | Should -Be 'two'
-        $taken.First.Root | Should -Be (Join-Path -Path 'disks' -ChildPath 'Xmip-X')
-        $taken.First.Operators | Should -Be @("CN=$([Environment]::UserName)", 'CN=another')
+        $taken.First.Network | Should-Be '10.77.1.0/24'
+        $taken.First.Uplink | Should-Be 'two'
+        $taken.First.Root | Should-Be (Join-Path -Path 'disks' -ChildPath 'Xmip-X')
+        $taken.First.Operators |
+            Should-BeCollection @("CN=$([Environment]::UserName)", 'CN=another')
         # Kept, and taken by the next run that gives none; given over kept.
-        $taken.Second.Network | Should -Be '10.77.1.0/24'
-        $taken.Second.Uplink | Should -Be 'two'
-        $taken.Second.ImageFolder | Should -Be $images
-        $taken.Second.Operators | Should -Contain 'CN=another'
-        $taken.Second.Root | Should -Be (Join-Path -Path 'elsewhere' -ChildPath 'Xmip-X')
+        $taken.Second.Network | Should-Be '10.77.1.0/24'
+        $taken.Second.Uplink | Should-Be 'two'
+        $taken.Second.ImageFolder | Should-Be $images
+        $taken.Second.Operators | Should-ContainCollection 'CN=another'
+        $taken.Second.Root | Should-Be (Join-Path -Path 'elsewhere' -ChildPath 'Xmip-X')
     }
 
     It 'refuses an uplink where the host has several and none is given or kept' {
         [string] $estate =
-            Split-Path (New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'uplink') -Built)
+        Split-Path (New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'uplink') -Built)
         { InModuleScope Xmip -Parameters @{ Content = (Read-Cluster); Estate = $estate } {
                 param($Content, $Estate)
                 Mock Get-XmipDeployHostPrefix { @() }
@@ -244,7 +255,7 @@ Describe 'What this host gives' {
                 [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
                 Get-XmipDeployHost -Cluster 'X' -Content $Content -Machines $machines -Hypervisor (
                     'hyperv') -Technology 'msdsc' -Estate $Estate -State $Estate
-            } } | Should -Throw '*it has one, two: name one with -Uplink*'
+            } } | Should-Throw -ExceptionMessage '*it has one, two: name one with -Uplink*'
     }
 
     It 'finds an image and a tool by its SHA-256, reading each file once' {
@@ -264,45 +275,49 @@ Describe 'What this host gives' {
             [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
             [hashtable] $facts = @{ ImageFolder = $Images; Hashes = @{} }
             [hashtable] $asked = @{ Facts = $facts; Content = $Content['environment']
-                Machines = $machines; Technology = 'msdsc'; Estate = $Estate }
+                Machines = $machines; Technology = 'msdsc'; Estate = $Estate
+            }
             Add-XmipDeployImage @asked
             Mock Get-FileHash { throw 'read again' }
             Add-XmipDeployImage @asked
             $facts
         }
-        @($found.Images.Values | Sort-Object -Unique) | Should -Be @($iso)
+        @($found.Images.Values | Sort-Object -Unique) | Should-BeCollection @($iso)
         $found.Tools.Linux.pwsh.path |
-            Should -Be (Join-Path -Path $images -ChildPath 'powershell-linux.archive')
+            Should-Be (Join-Path -Path $images -ChildPath 'powershell-linux.archive')
         $found.Tools.Windows.dsc.path |
-            Should -Be (Join-Path -Path $images -ChildPath 'dsc-windows.archive')
-        $found.Hashes[$iso].sha256 | Should -Be $sha
+            Should-Be (Join-Path -Path $images -ChildPath 'dsc-windows.archive')
+        $found.Hashes[$iso].sha256 | Should-Be $sha
     }
 
     It 'refuses an image no file under the folder has the SHA-256 of' {
         [string] $images =
-            New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'missing') -Built
+        New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'missing') -Built
+        [string] $refused = "*no image under $images has the SHA-256*-ImageFolder*"
         { InModuleScope Xmip -Parameters @{ Content = (Read-Cluster); Images = $images } {
                 param($Content, $Images)
                 [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
                 Add-XmipDeployImage -Facts @{ ImageFolder = $Images; Hashes = @{} } -Content (
                     $Content['environment']) -Machines $machines -Technology 'msdsc' -Estate (
                     Split-Path $Images)
-            } } | Should -Throw "*no image under $images has the SHA-256*-ImageFolder*"
+            } } | Should-Throw -ExceptionMessage $refused
     }
 
     It 'names the build that makes what a machine is given where it is not there' {
         [string] $estate =
-            Split-Path (New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'unbuilt'))
+        Split-Path (New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'unbuilt'))
+        [string] $absent = '*which is not there: Build-XmipService -Site personal-computer*'
         { InModuleScope Xmip -Parameters @{ Content = (Read-Cluster); Estate = $estate } {
                 param($Content, $Estate)
                 [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
                 Add-XmipDeployBuild -Facts @{} -Content $Content -Machines $machines -Estate (
                     $Estate)
-            } } | Should -Throw '*which is not there: Build-XmipService -Site personal-computer*'
+            } } | Should-Throw -ExceptionMessage $absent
         [string] $built =
-            Split-Path (New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'built') -Built)
+        Split-Path (New-Estate -Folder (Join-Path -Path $TestDrive -ChildPath 'built') -Built)
         [hashtable] $facts = InModuleScope Xmip -Parameters @{ Content = (Read-Cluster)
-            Estate = $built } {
+            Estate                                                     = $built
+        } {
             param($Content, $Estate)
             [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
             [hashtable] $facts = @{}
@@ -310,17 +325,17 @@ Describe 'What this host gives' {
             $facts
         }
         $facts.Packages.Windows.path |
-            Should -BeLike '*xmip-9.9.9-personal-computer-windows-x64.zip'
-        $facts.Packages.Linux.modules | Should -BeLike '*modules*linux'
-        $facts.Programs.Windows.file | Should -Be 'xmip-system-test-external.exe'
-        $facts.Slicer | Should -BeLike '*personal-computer-*-x64*xmip-service*'
+            Should-BeLikeString '*xmip-9.9.9-personal-computer-windows-x64.zip'
+        $facts.Packages.Linux.modules | Should-BeLikeString '*modules*linux'
+        $facts.Programs.Windows.file | Should-Be 'xmip-system-test-external.exe'
+        $facts.Slicer | Should-BeLikeString '*personal-computer-*-x64*xmip-service*'
     }
 
     It 'answers nothing where no environment of the cluster is deployed here' {
         InModuleScope Xmip -Parameters @{ Cluster = $script:Cluster } {
             param($Cluster)
             Mock Get-XmipDeployStateFolder { Join-Path -Path $TestDrive -ChildPath 'none' }
-            Read-XmipDeployedEnvironment -Cluster $Cluster | Should -BeNullOrEmpty
+            Read-XmipDeployedEnvironment -Cluster $Cluster | Should-BeNull
         }
     }
 }

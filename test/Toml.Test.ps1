@@ -10,6 +10,11 @@ BeforeAll {
 
     # The same document in both shapes PSToml has returned.
     function New-TomlShape {
+        [CmdletBinding()]
+        [OutputType([System.Collections.Specialized.OrderedDictionary], [pscustomobject])]
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Builds a document in memory; changes no state')]
         param(
             [Parameter(Mandatory)]
             [string] $Shape,
@@ -18,16 +23,12 @@ BeforeAll {
             [hashtable] $Value
         )
 
-        $ordered = [ordered]@{}
+        [System.Collections.Specialized.OrderedDictionary] $ordered = [ordered]@{}
         foreach ($key in $Value.Keys) {
             $ordered[$key] = $Value[$key]
         }
 
-        if ($Shape -eq 'dictionary') {
-            return $ordered
-        }
-
-        return [pscustomobject] $ordered
+        return ($Shape -eq 'dictionary') ? $ordered : [pscustomobject] $ordered
     }
 }
 
@@ -39,14 +40,14 @@ Describe 'Reading a TOML node, whichever shape PSToml returned' -ForEach @(
         InModuleScope Xmip -Parameters @{ Shape = $Shape } {
             param($Shape)
             $ordered = [ordered]@{ name = 'Nightly'; count = 3; empty = $null }
-            $node = if ($Shape -eq 'dictionary') { $ordered } else { [pscustomobject] $ordered }
+            $node = ($Shape -eq 'dictionary') ? $ordered : [pscustomobject] $ordered
 
             Set-StrictMode -Version 3.0
-            Get-TomlValue -Node $node -Name 'name' | Should -Be 'Nightly'
-            Get-TomlValue -Node $node -Name 'count' | Should -Be 3
-            Get-TomlValue -Node $node -Name 'missing' -Default 'none' | Should -Be 'none'
-            Get-TomlValue -Node $node -Name 'empty' -Default 'none' | Should -Be 'none'
-            Get-TomlKey -Node $node | Should -Be @('name', 'count', 'empty')
+            Get-TomlValue -Node $node -Name 'name' | Should-Be 'Nightly'
+            Get-TomlValue -Node $node -Name 'count' | Should-Be 3
+            Get-TomlValue -Node $node -Name 'missing' -Default 'none' | Should-Be 'none'
+            Get-TomlValue -Node $node -Name 'empty' -Default 'none' | Should-Be 'none'
+            Get-TomlKey -Node $node | Should-BeCollection @('name', 'count', 'empty')
         }
     }
 
@@ -64,9 +65,9 @@ Describe 'Reading a TOML node, whichever shape PSToml returned' -ForEach @(
             Read-XmipTestSuiteDeclaration -Path $Path
         }
 
-        $suite.Provider | Should -Be 'example'
-        $suite.Name | Should -Be 'example.Xmip.Nightly'
-        $suite.Command | Should -Be 'run.ps1'
+        $suite.Provider | Should-Be 'example'
+        $suite.Name | Should-Be 'example.Xmip.Nightly'
+        $suite.Command | Should-Be 'run.ps1'
     }
 
     It 'refuses a suite declaration that leaves a key out, in words (<Shape>)' {
@@ -82,7 +83,7 @@ Describe 'Reading a TOML node, whichever shape PSToml returned' -ForEach @(
                 param($Path)
                 Read-XmipTestSuiteDeclaration -Path $Path
             }
-        } | Should -Throw '*declares no command*'
+        } | Should-Throw -ExceptionMessage '*declares no command*'
     }
 }
 
@@ -98,17 +99,16 @@ Describe 'Where TOML is read' {
                 Where-Object { $_.Name -ne 'Read-XmipToml.ps1' } |
                 Where-Object {
                     [string[]] $code = @(
-                        Get-Content -LiteralPath $_.FullName |
-                            Where-Object { $_ -notmatch '^\s*#' }
+                        [IO.File]::ReadLines($_.FullName) | Where-Object { $_ -notmatch '^\s*#' }
                     )
 
                     ($code -join "`n") -match $parse
                 } |
-                ForEach-Object Name
+                ForEach-Object -MemberName Name
         )
 
         [string] $because = 'Read-XmipToml and Write-XmipToml are the one place'
-        $parsing | Should -BeNullOrEmpty -Because $because
+        $parsing | Should-BeCollection -Count 0 -Because $because
     }
 
     It 'is through Get-TomlValue, and no reader asks a document for its shape' {
@@ -118,15 +118,14 @@ Describe 'Where TOML is read' {
         [string[]] $asking = @(
             Get-ChildItem -LiteralPath $module -Filter '*.ps1' -File |
                 Where-Object {
-                    (Get-Content -LiteralPath $_.FullName -Raw) -match 'Read-XmipToml'
-                } |
-                Where-Object {
-                    (Get-Content -LiteralPath $_.FullName -Raw) -match
+                    # Read once: whether it reads TOML, and how.
+                    [string] $text = [IO.File]::ReadAllText($_.FullName)
+                    $text -match 'Read-XmipToml' -and $text -match
                     '\$(document|said|declared|record|manifest|map|toml)\.(Contains\(|Keys\b)'
                 } |
-                ForEach-Object Name
+                ForEach-Object -MemberName Name
         )
 
-        $asking | Should -BeNullOrEmpty
+        $asking | Should-BeCollection -Count 0
     }
 }

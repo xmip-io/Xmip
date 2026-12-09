@@ -1,5 +1,7 @@
 #requires -PSEdition Core
 
+using namespace System.Collections.Generic
+
 <#
     One clock (ADR-0068, amendment 2026-11-14): every wall-clock reading in
     the estate's production code is `xcore::Clock`'s, and the one production
@@ -114,7 +116,7 @@ BeforeAll {
     #>
     function Find-XmipClockReading {
         [CmdletBinding()]
-        [OutputType([string[]])]
+        [OutputType([string])]
         param(
             [Parameter(Mandatory)]
             [string] $Path,
@@ -141,8 +143,8 @@ BeforeAll {
         }
     }
 
-    $script:Found = [System.Collections.Generic.List[string]]::new()
-    $script:Counted = [System.Collections.Generic.List[string]]::new()
+    $script:Found = [List[string]]::new()
+    $script:Counted = [List[string]]::new()
     $script:Held = @{}
 
     foreach ($file in @(Get-XmipSourceFile -Root $script:Root -Language Rust)) {
@@ -172,7 +174,7 @@ Describe 'The estate reads the wall clock in one place' {
     It 'reads SystemTime::now() in no production code but xcore::SystemClock' {
         [string] $detail = $script:Found -join "`n"
 
-        $script:Found.Count | Should -Be 0 -Because (
+        $script:Found.Count | Should-Be 0 -Because (
             "a wall-clock reading is xcore::Clock's: call SystemClock, or the " +
             "Clock handed in, and pass the moment down:`n$detail"
         )
@@ -180,10 +182,10 @@ Describe 'The estate reads the wall clock in one place' {
 
     It 'holds the one reading in the one production Clock' {
         [string] $full = Join-Path -Path $script:Root -ChildPath $script:Clock
-        [string[]] $line = @(Get-Content -LiteralPath $full)
+        [string[]] $line = [System.IO.File]::ReadAllLines($full)
 
         @(Find-XmipClockReading -Path $script:Clock -Line $line -Pattern $script:Reading).Count |
-            Should -Be 1 -Because 'SystemClock reads the operating system''s clock once'
+            Should-Be 1 -Because 'SystemClock reads the operating system''s clock once'
     }
 
     It 'finds a reading when there is one, so the gate is not silent by accident' {
@@ -197,11 +199,11 @@ Describe 'The estate reads the wall clock in one place' {
         [string] $path = 'module/x/src/lib.rs'
 
         @(Find-XmipClockReading -Path $path -Line $sample -Pattern $script:Reading) |
-            Should -Be @("${path}:1", "${path}:2")
-        'module/x/tests/measured/main.rs' | Should -Match $script:TestOwn
-        'module/x/.src/fixture/crowd.rs' | Should -Match $script:TestOwn
-        'module/x/src/storage/commit/tests.rs' | Should -Match $script:TestOwn
-        'module/x/src/contest.rs' | Should -Not -Match $script:TestOwn
+            Should-BeCollection @("${path}:1", "${path}:2")
+        'module/x/tests/measured/main.rs' | Should-MatchString $script:TestOwn
+        'module/x/.src/fixture/crowd.rs' | Should-MatchString $script:TestOwn
+        'module/x/src/storage/commit/tests.rs' | Should-MatchString $script:TestOwn
+        'module/x/src/contest.rs' | Should-NotMatchString $script:TestOwn
     }
 }
 
@@ -212,9 +214,9 @@ Describe 'A decision reads the Clock it was handed, not the monotonic clock' {
         )
         [string[]] $read = @($script:Held.Values | ForEach-Object { $_ })
 
-        $missing | Should -BeNullOrEmpty -Because 'each file held is production code'
-        $read | Should -BeNullOrEmpty -Because (
-            "a decision counts its span on the Clock handed in, " +
+        $missing | Should-BeCollection -Count 0 -Because 'each file held is production code'
+        $read | Should-BeCollection -Count 0 -Because (
+            'a decision counts its span on the Clock handed in, ' +
             "Clock::monotonic_nanos with xcore::clock::between and nanos:`n" +
             ($read -join "`n")
         )
@@ -223,7 +225,7 @@ Describe 'A decision reads the Clock it was handed, not the monotonic clock' {
     It 'reads Instant::now no more often than the ratchet allows' {
         Write-Host -Object "  production code reads Instant::now $($script:Counted.Count) times"
 
-        $script:Counted.Count | Should -BeLessOrEqual $script:MonotonicCeiling -Because (
+        $script:Counted.Count | Should-BeLessThanOrEqual $script:MonotonicCeiling -Because (
             'a new decision reads the Clock handed in, and a wait or a reported span ' +
             'that reads Instant replaces one, never adds one: lower the ceiling as they move'
         )
@@ -231,10 +233,10 @@ Describe 'A decision reads the Clock it was handed, not the monotonic clock' {
 
     It 'holds the one monotonic reading of the one production Clock, its origin' {
         [string] $full = Join-Path -Path $script:Root -ChildPath $script:Clock
-        [string[]] $line = @(Get-Content -LiteralPath $full)
+        [string[]] $line = [System.IO.File]::ReadAllLines($full)
 
         @(Find-XmipClockReading -Path $script:Clock -Line $line -Pattern $script:Monotonic).Count |
-            Should -Be 1 -Because 'SystemClock counts its monotonic reading from one origin'
+            Should-Be 1 -Because 'SystemClock counts its monotonic reading from one origin'
     }
 
     It 'finds a monotonic reading when there is one, so the gate is not silent by accident' {
@@ -248,8 +250,8 @@ Describe 'A decision reads the Clock it was handed, not the monotonic clock' {
         [string] $path = 'module/x/src/lib.rs'
 
         @(Find-XmipClockReading -Path $path -Line $sample -Pattern $script:Monotonic) |
-            Should -Be @("${path}:1", "${path}:2")
+            Should-BeCollection @("${path}:1", "${path}:2")
         @(Find-XmipClockReading -Path $path -Line $sample -Pattern $script:Instant) |
-            Should -Be @("${path}:1", "${path}:2", "${path}:5")
+            Should-BeCollection @("${path}:1", "${path}:2", "${path}:5")
     }
 }

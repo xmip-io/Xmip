@@ -99,6 +99,9 @@ function New-XmipMapNode {
     #>
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyString()]

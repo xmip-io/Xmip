@@ -31,6 +31,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# A program that fails stops the resource; a caller whose exit code is an
+# answer sets this $false in its own scope.
+$PSNativeCommandUseErrorActionPreference = $true
 Set-StrictMode -Version 3.0
 
 # virsh, the definitions and each installing step are deploy/dsc/machine's.

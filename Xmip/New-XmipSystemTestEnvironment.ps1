@@ -32,13 +32,13 @@ function ConvertTo-XmipSystemTestScenario {
     [string[]] $wanted = @(
         Expand-XmipTestName -Test $Test -Known @($script:XmipScenarioOfTest.Keys)
     )
-    [string[]] $scenarios = @()
+    [string[]] $scenarios = @(
+        foreach ($name in $wanted) {
+            $script:XmipScenarioOfTest[$name]
+        }
+    )
 
-    foreach ($name in $wanted) {
-        $scenarios += $script:XmipScenarioOfTest[$name]
-    }
-
-    return $scenarios
+    return [string[]] $scenarios
 }
 
 function ConvertTo-XmipTestName {
@@ -179,25 +179,28 @@ function Assert-XmipNodeName {
 
     foreach ($name in $every) {
         if ($name -notmatch '^[A-Za-z][A-Za-z0-9-]*$') {
-            throw "A node's name is letters, digits and hyphens, starting with a letter: not $name."
+            throw [System.ArgumentException]::new(
+                "A node's name is letters, digits and hyphens, starting with a letter: not $name.")
         }
     }
 
     [string[]] $twice = @(
         $Nodes |
-            Group-Object { $_.ToLowerInvariant() } |
+            Group-Object -Property { $_.ToLowerInvariant() } |
             Where-Object -Property Count -GT -Value 1 |
             ForEach-Object { $_.Group[0] }
     )
 
     if ($twice.Count -gt 0) {
-        throw "A node is named once: $($twice -join ', ') appear more than once in -Nodes."
+        throw [System.ArgumentException]::new(
+            "A node is named once: $($twice -join ', ') appear more than once in -Nodes.")
     }
 
     [string[]] $strangers = @($NodeCapability | Where-Object { $_ -notin $Nodes })
 
     if ($strangers.Count -gt 0) {
-        throw "-NodeCapability names nodes -Nodes does not: $($strangers -join ', ')."
+        throw [System.ArgumentException]::new(
+            "-NodeCapability names nodes -Nodes does not: $($strangers -join ', ').")
     }
 }
 
@@ -216,6 +219,9 @@ function New-XmipSystemTestEnvironment {
             The three publish paths are always set, so a run lands where
             Get-XmipTestResult and the web host look.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds a hashtable in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(

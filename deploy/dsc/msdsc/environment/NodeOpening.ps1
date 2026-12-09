@@ -27,9 +27,9 @@ function Get-NodeListening {
 
     [string[]] $argument = @('--configuration', $Instance.configuration, '--listening')
 
-    return @(Invoke-DscProgram -Program $Instance.program -Argument $argument |
-            Where-Object { $_ -match '^\d+/(tcp|udp)\b' } |
-            ForEach-Object { ($_ -split '\s+')[0] } | Sort-Object -Unique)
+    Invoke-DscProgram -Program $Instance.program -Argument $argument |
+        Where-Object { $_ -match '^\d+/(tcp|udp)\b' } |
+        ForEach-Object { ($_ -split '\s+')[0] } | Sort-Object -Unique
 }
 
 function Get-NodeOpened {
@@ -40,28 +40,31 @@ function Get-NodeOpened {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: the branch behind $IsWindows')]
     param(
         [Parameter(Mandatory)]
         [string] $Node
     )
 
     if ($IsWindows) {
-        return @(Get-NetFirewallRule -Name "xmip-$Node-*" -ErrorAction SilentlyContinue |
-                ForEach-Object { $_.Name.Substring("xmip-$Node-".Length) -replace '-', '/' } |
-                Sort-Object -Unique)
+        Get-NetFirewallRule -Name "xmip-$Node-*" -ErrorAction Ignore |
+            ForEach-Object { $_.Name.Substring("xmip-$Node-".Length) -replace '-', '/' } |
+            Sort-Object -Unique
+        return
     }
 
     [string[]] $services = @(Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
             '--permanent', '--get-services'))
 
     if (("$services" -split '\s+') -notcontains "xmip-$Node") {
-        return @()
+        return
     }
 
     [string[]] $ports = @(Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
             '--permanent', "--service=xmip-$Node", '--get-ports'))
 
-    return @(("$ports" -split '\s+') | Where-Object { $_ } | Sort-Object -Unique)
+    ("$ports" -split '\s+') | Where-Object { $_ } | Sort-Object -Unique
 }
 
 function Set-NodeOpened {
@@ -71,6 +74,9 @@ function Set-NodeOpened {
     other opening the node had.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: the branch behind $IsWindows')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
@@ -84,7 +90,7 @@ function Set-NodeOpened {
     }
 
     if ($IsWindows) {
-        Get-NetFirewallRule -Name "xmip-$node-*" -ErrorAction SilentlyContinue |
+        Get-NetFirewallRule -Name "xmip-$node-*" -ErrorAction Ignore |
             Remove-NetFirewallRule
 
         foreach ($port in $wanted) {

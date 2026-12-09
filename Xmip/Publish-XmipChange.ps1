@@ -253,7 +253,7 @@ function Publish-XmipChange {
                 Where-Object { $landing -notcontains $_ }
         )
         $ordered = @(
-            Sort-XmipModuleDependency -RepositoryRoot $RepositoryRoot -Module (
+            Get-XmipModuleOrder -RepositoryRoot $RepositoryRoot -Module (
                 @($landing) + $consumers)
         )
 

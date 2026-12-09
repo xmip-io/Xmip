@@ -40,12 +40,12 @@ function Get-XmipNativeLibrary {
     [System.Text.RegularExpressions.Match] $found = [regex]::Match($text, $named)
 
     if (-not $found.Success) {
-        throw "$configuration names no ROCKSDB_LIB_DIR."
+        throw [System.IO.InvalidDataException]::new("$configuration names no ROCKSDB_LIB_DIR.")
     }
 
     [string] $kept = $found.Groups[1].Value
     [string] $directory = Join-Path -Path $Root -ChildPath $kept
-    [string] $file = if ($IsWindows) { 'rocksdb.lib' } else { 'librocksdb.a' }
+    [string] $file = $IsWindows ? 'rocksdb.lib' : 'librocksdb.a'
     [string] $library = Join-Path -Path $directory -ChildPath $file
     # On Windows the library is the one compiled with the C runtime linked
     # in (.cargo/config.toml, crt-static), which Install-XmipNativeLibrary
@@ -89,6 +89,10 @@ function Install-XmipNativeLibrary {
         .PARAMETER Caller
             Install-XmipPrerequisite itself, for ShouldProcess.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+        Justification = 'Asks the caller''s ShouldProcess (-Caller): one -WhatIf for the run')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Manifest',
+        Justification = 'One splat serves the installers; Start-XmipTestOnComputer passes it')]
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(
@@ -169,7 +173,8 @@ function Install-XmipNativeLibrary {
         Sort-Object -Property LastWriteTimeUtc -Descending | Select-Object -First 1
 
     if ($null -eq $compiled) {
-        throw "RocksDB compiled, and no $($native.File) is under $build."
+        throw [System.IO.FileNotFoundException]::new(
+            "RocksDB compiled, and no $($native.File) is under $build.", $native.File)
     }
 
     $null = New-Item -ItemType Directory -Path $native.Directory -Force

@@ -86,7 +86,8 @@ function Get-XmipRustCfgPredicate {
     for ([int] $at = 0; $at -lt $rest.Length; $at++) {
         if ($rest[$at] -eq '(') {
             $depth++
-        } elseif ($rest[$at] -eq ')') {
+        }
+        elseif ($rest[$at] -eq ')') {
             if ($depth -eq 0) {
                 return $rest.Substring(0, $at)
             }
@@ -137,9 +138,11 @@ function Test-XmipRustTestOnly {
             }
 
             $start = $at + 1
-        } elseif ($list[$at] -eq '(') {
+        }
+        elseif ($list[$at] -eq '(') {
             $depth++
-        } elseif ($list[$at] -eq ')') {
+        }
+        elseif ($list[$at] -eq ')') {
             $depth--
         }
     }

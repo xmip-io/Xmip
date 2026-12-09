@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 
 # The attributes every component of an amd64 answer file carries.
 $script:UnattendComponent = 'processorArchitecture="amd64" ' +
-    'publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS"'
+'publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS"'
 
 function Get-MachineMacAddress {
     <#
@@ -95,13 +95,13 @@ function Get-MachineWindowsAnswer {
 
     [object] $network = $Machine.network
     [hashtable] $value = @{
-        EDITION = $Machine.image.edition
+        EDITION      = $Machine.image.edition
         COMPUTERNAME = $Machine.name
-        MACADDRESS = $MacAddress -replace '(..)(?!$)', '$1-'
-        IPADDRESS = "$($Machine.address)/$($network.prefixLength)"
-        GATEWAY = $network.gateway
-        DNSSERVER = $network.dnsServer
-        PASSWORD = ConvertTo-UnattendPassword -Password $AdministratorPassword -Element (
+        MACADDRESS   = $MacAddress -replace '(..)(?!$)', '$1-'
+        IPADDRESS    = "$($Machine.address)/$($network.prefixLength)"
+        GATEWAY      = $network.gateway
+        DNSSERVER    = $network.dnsServer
+        PASSWORD     = ConvertTo-UnattendPassword -Password $AdministratorPassword -Element (
             'AdministratorPassword')
     }
     [string] $template = Get-Content -LiteralPath (
@@ -182,15 +182,14 @@ function Get-MachineKickstart {
     [object] $network = $Machine.network
     [string] $netmask = Get-MachineNetmask -PrefixLength $network.prefixLength
     [string] $user = $Machine.linuxAccount
-    [string] $gateway = if ($network.gateway) { "--gateway=$($network.gateway) " } else { '' }
+    [string] $gateway = $network.gateway ? "--gateway=$($network.gateway) " : ''
     [object] $image = Get-MachineValue -Of $Machine -Name 'image'
     [string] $environment = Get-MachineValue -Of $image -Name 'environment'
     if (-not $environment) {
         $environment = 'minimal-environment'
     }
     # A desktop starts to its graphical target; a minimal machine has no X.
-    [string] $display = if ($environment -eq 'minimal-environment') { 'skipx' } else {
-        'xconfig --startxonboot' }
+    [string] $display = $environment -eq 'minimal-environment' ? 'skipx' : 'xconfig --startxonboot'
     [string[]] $kickstart = @(
         "# $($Machine.name), installed from the DVD."
         'cdrom'
@@ -201,9 +200,9 @@ function Get-MachineKickstart {
         'keyboard --vckeymap=us'
         'timezone Etc/UTC --utc'
         "network --device=$mac --bootproto=static --ip=$($Machine.address) " +
-            "--netmask=$netmask $gateway" +
-            "--nameserver=$($network.dnsServer) --hostname=$hostName --noipv6 " +
-            '--onboot=yes --activate'
+        "--netmask=$netmask $gateway" +
+        "--nameserver=$($network.dnsServer) --hostname=$hostName --noipv6 " +
+        '--onboot=yes --activate'
         'rootpw --lock'
         "user --name=$user --groups=wheel --lock"
         "sshkey --username=$user `"$PublicKey`""
@@ -307,7 +306,7 @@ function Get-MachinePublicKey {
     [string[]] $fields = @((Get-Content -LiteralPath $Path -Raw).Trim() -split '\s+')
     if ($fields.Count -lt 2 -or $fields[0] -ne 'ssh-ed25519' -or
         $fields[1] -notmatch '^[A-Za-z0-9+/=]+$') {
-        throw "REFUSED: not an ed25519 public key: $Path"
+        throw [System.IO.InvalidDataException]::new("REFUSED: not an ed25519 public key: $Path")
     }
     return "$($fields[0]) $($fields[1])"
 }
@@ -344,32 +343,30 @@ function Get-MachineAnswerMedium {
     if ($Machine.image.family -eq 'Windows') {
         [pscredential] $administrator = Read-MachineSecret -Path $Machine.secretPath
         [hashtable] $windows = @{
-            Machine = $Machine
-            MacAddress = $MacAddress
+            Machine               = $Machine
+            MacAddress            = $MacAddress
             AdministratorPassword = $administrator.Password
         }
         return @{
             Label = 'XMIP'
-            File = [ordered] @{ 'autounattend.xml' = Get-MachineWindowsAnswer @windows }
+            File  = [ordered] @{ 'autounattend.xml' = Get-MachineWindowsAnswer @windows }
         }
     }
     [string] $key = Get-MachinePublicKey -Path $Machine.sshPublicKeyPath
     [object] $named = $Machine.PSObject.Properties['hostKeyPath']
-    [string] $hostKey = if ($null -ne $named -and $named.Value) {
-        Get-Content -LiteralPath $named.Value -Raw
-    }
-    else { '' }
+    [string] $hostKey = $null -ne $named -and $named.Value ?
+    (Get-Content -LiteralPath $named.Value -Raw) : ''
     [hashtable] $asked = @{
-        Machine = $Machine
-        PublicKey = $key
-        MacAddress = $MacAddress
+        Machine      = $Machine
+        PublicKey    = $key
+        MacAddress   = $MacAddress
         GuestPackage = $GuestPackage
-        Clock = $Clock
-        HostKey = $hostKey
+        Clock        = $Clock
+        HostKey      = $hostKey
     }
     return @{
         Label = 'OEMDRV'
-        File = [ordered] @{ 'ks.cfg' = Get-MachineKickstart @asked }
+        File  = [ordered] @{ 'ks.cfg' = Get-MachineKickstart @asked }
     }
 }
 
@@ -377,18 +374,13 @@ function Test-MachineImageMastering {
     <#
     .SYNOPSIS
     Whether this host has the image mastering API: a COM class only Windows
-    registers; elsewhere asking for one is refused, which is the answer too.
+    registers, and asks for on Windows alone.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
     param()
 
-    try {
-        return $null -ne [type]::GetTypeFromProgID('IMAPI2FS.MsftFileSystemImage')
-    }
-    catch [System.PlatformNotSupportedException] {
-        return $false
-    }
+    return $IsWindows -and $null -ne [type]::GetTypeFromProgID('IMAPI2FS.MsftFileSystemImage')
 }
 
 function New-MachineAnswerMedium {
@@ -422,9 +414,11 @@ function New-MachineAnswerMedium {
         if (-not (Test-MachineImageMastering)) {
             [string[]] $iso = @('-as', 'mkisofs', '-quiet', '-output', $Path,
                 '-volid', $Medium.Label, '-joliet', '-rational-rock', $stage)
+            # The exit code is checked by hand, so the refusal names the medium.
+            $PSNativeCommandUseErrorActionPreference = $false
             & xorriso @iso
             if ($LASTEXITCODE -ne 0) {
-                throw "REFUSED: xorriso could not write $Path."
+                throw [System.InvalidOperationException]::new("REFUSED: xorriso could not write $Path.")
             }
             return
         }
@@ -458,7 +452,7 @@ function Save-MachineImageStream {
     [long] $left = [long] $Result.TotalBlocks * $Result.BlockSize
     # The image is a COM IStream; its Read is reached through the interface.
     [Reflection.MethodInfo] $read =
-        [System.Runtime.InteropServices.ComTypes.IStream].GetMethod('Read')
+    [System.Runtime.InteropServices.ComTypes.IStream].GetMethod('Read')
     [byte[]] $buffer = [byte[]]::new(64KB)
     [IO.FileStream] $out = [IO.File]::Create($Path)
     try {

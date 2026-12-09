@@ -9,7 +9,7 @@ function Test-XmipChangeTree {
         .DESCRIPTION
             Returns what verified, what could not be verified here, what
             failed (Failed, the first failure's module, or its part: Rust,
-            .NET, Pester; empty when nothing failed) and every failure
+            .NET, Pester, PowerShell; empty when nothing failed) and every failure
             (Failure, each crate or project and test with the words that say
             why, its part and the part's log), and, where a landing stopped,
             Stopped, the sentence that says so. Nothing is pushed here.
@@ -36,7 +36,10 @@ function Test-XmipChangeTree {
                .NET, every changed or consuming .NET project, and a changed
                crate's extension shell and Event bindings
                (Test-XmipDotnetChange); Pester, the root's `test/` when the
-               root changed (Test-XmipPlatform).
+               root changed (Test-XmipPlatform); PowerShell, every PowerShell
+               file the landing changed formatted as Format Document formats
+               it and analyzed by the estate's settings file
+               (Test-XmipPowerShellChange).
             3. The timing programs of the changed crates and the root's,
                alone, after every part has passed (rust-style.md 5c).
 
@@ -114,18 +117,15 @@ function Test-XmipChangeTree {
             [bool] $projects = @(Find-XmipModuleProject -Path $path).Count -gt 0
             [bool] $consuming = $Consumer -contains $module
             [bool] $other = $projects -or
-                (Test-Path -LiteralPath (
-                    Join-Path -Path $path -ChildPath 'extension/package.json')) -or
-                (Test-Path -LiteralPath (Join-Path -Path $path -ChildPath $script:XmipEventBinding))
+            (Test-Path -LiteralPath (
+                Join-Path -Path $path -ChildPath 'extension/package.json')) -or
+            (Test-Path -LiteralPath (Join-Path -Path $path -ChildPath $script:XmipEventBinding))
 
             # Cannot be verified here and did not fail are different answers:
             # skipped, or landed unverified under -All.
-            [string] $why = if (-not $cargo -and -not $projects) {
-                "$module has no Cargo.toml and no project to verify."
-            }
-            else {
-                Get-XmipLandingSkipReason -Module $module
-            }
+            [string] $why = (-not $cargo -and -not $projects) ?
+            "$module has no Cargo.toml and no project to verify." :
+            (Get-XmipLandingSkipReason -Module $module)
 
             if ($why) {
                 Write-Host -Object "SKIPPED. $why" -ForegroundColor DarkGray
@@ -168,14 +168,13 @@ function Test-XmipChangeTree {
             [hashtable] $reading = @{ CARGO_TARGET_DIR = $copy }
 
             if ($env:XMIP_RUNTIME_LIBRARY) {
-                [string] $file = Split-Path -Leaf $env:XMIP_RUNTIME_LIBRARY
-                $reading.XMIP_RUNTIME_LIBRARY = Join-Path -Path $copy -ChildPath "debug/$file"
+                [string] $file = Split-Path -Path $env:XMIP_RUNTIME_LIBRARY -Leaf
+                $reading.XMIP_RUNTIME_LIBRARY = Join-Path -Path $copy -ChildPath 'debug', $file
             }
 
-            [List[hashtable]] $parts = [List[hashtable]]::new()
-
-            if (-not $Alone -or $crates.Count -gt 0) {
-                $parts.Add(@{
+            [hashtable[]] $parts = @(
+                if (-not $Alone -or $crates.Count -gt 0) {
+                    @{
                         Name     = 'Rust'
                         Command  = 'Test-XmipRustChange'
                         Argument = @{
@@ -184,11 +183,11 @@ function Test-XmipChangeTree {
                             Consumer       = $Consumer.Count -gt 0
                             Alone          = [bool] $Alone
                         }
-                    })
-            }
+                    }
+                }
 
-            if ($dotnet.Count -gt 0) {
-                $parts.Add(@{
+                if ($dotnet.Count -gt 0) {
+                    @{
                         Name        = '.NET'
                         Command     = 'Test-XmipDotnetChange'
                         Argument    = @{
@@ -197,17 +196,29 @@ function Test-XmipChangeTree {
                             Alone          = [bool] $Alone
                         }
                         Environment = $reading
-                    })
-            }
+                    }
+                }
 
-            if ($Platform) {
-                $parts.Add(@{
+                if ($Platform) {
+                    @{
                         Name        = 'Pester'
                         Command     = 'Test-XmipPlatform'
                         Argument    = @{ RepositoryRoot = $RepositoryRoot }
                         Environment = $reading
-                    })
-            }
+                    }
+                }
+
+                # A consumer is checked against the change and holds none.
+                @{
+                    Name     = 'PowerShell'
+                    Command  = 'Test-XmipPowerShellChange'
+                    Argument = @{
+                        RepositoryRoot = $RepositoryRoot
+                        Module         = @($Ordered | Where-Object { $_ -notin $Consumer })
+                        Platform       = [bool] $Platform
+                    }
+                }
+            )
 
             # How long the last landing's parts and timing programs took (the
             # owner, 2026-10-13: *A timer, letting one know how long it is
@@ -227,8 +238,8 @@ function Test-XmipChangeTree {
             else {
                 'time left unknown: not yet timed'
             }
-            [string] $named = @($parts | ForEach-Object { $_.Name }) -join ', '
-            [string] $then = if ($Alone) { '' } else { ', then the timing programs alone' }
+            [string] $named = $parts | Join-String -Property Name -Separator ', '
+            [string] $then = ($Alone) ? '' : ', then the timing programs alone'
             [string] $plan = "$named side by side$then; $left"
             Write-Host -Object $plan -ForegroundColor Cyan
 
@@ -238,13 +249,15 @@ function Test-XmipChangeTree {
 
             # Each failure with its part and the part's log; the landing is
             # stopped at the first one's module, else its part.
-            $failure = @(foreach ($verdict in @($verdicts | Where-Object { -not $_.Passed })) {
-                    $verdict.Failure | Select-Object -Property *, @{ n = 'Part'; e = {
-                            $verdict.Name } }, @{ n = 'Log'; e = { $verdict.Log } }
-                })
-            $failed = @($failure | Select-Object -First 1 | ForEach-Object {
-                    if ($_.Module) { $_.Module } else { $_.Part }
-                }) -join ''
+            $failure = @(
+                foreach ($verdict in @($verdicts | Where-Object { -not $_.Passed })) {
+                    [hashtable] $part = @{ Name = 'Part'; Expression = { $verdict.Name } }
+                    [hashtable] $log = @{ Name = 'Log'; Expression = { $verdict.Log } }
+                    $verdict.Failure | Select-Object -Property *, $part, $log
+                }
+            )
+            $failed = $failure | Select-Object -First 1 |
+                ForEach-Object { ($_.Module) ? $_.Module : $_.Part } | Join-String
 
             foreach ($verdict in @($verdicts | Where-Object { $_.Passed -and -not $Alone })) {
                 [hashtable] $took = @{ Name = $verdict.Name; Duration = $verdict.Took }
@@ -288,11 +301,11 @@ function Test-XmipChangeTree {
 
             [string] $counted = "FAILED. $failed and $($failure.Count) failure(s) in all."
             Write-Host -Object $counted -ForegroundColor Red
-            [string[]] $failing = @($failure | ForEach-Object { $_.Module })
+            [string[]] $failing = @($failure | ForEach-Object -Process { $_.Module })
 
             return [pscustomobject]@{
                 Verified = @($verified | Where-Object { $_ -notin $failing })
-                Skipped  = $skipped.ToArray(); Failed = $failed; Failure = $failure
+                Skipped = $skipped.ToArray(); Failed = $failed; Failure = $failure
             }
         }
 
@@ -302,7 +315,7 @@ function Test-XmipChangeTree {
                 "FAILED. Stopping at $failed. Nothing landed this run.")
             Write-Host -Object 'Fix it and run again.'
             [string] $stopped =
-                "The landing stopped at $failed, which did not verify; nothing landed."
+            "The landing stopped at $failed, which did not verify; nothing landed."
             [hashtable] $stoppedAt = @{
                 Action   = 'Publish-XmipChange'
                 Phase    = 'Failure'
@@ -316,7 +329,7 @@ function Test-XmipChangeTree {
             # its error; written here until 2026-12-09, it left $? true.
             return [pscustomobject]@{
                 Verified = @(); Skipped = $skipped.ToArray(); Failed = $failed; Failure = $failure
-                Stopped  = $stopped
+                Stopped = $stopped
             }
         }
     }

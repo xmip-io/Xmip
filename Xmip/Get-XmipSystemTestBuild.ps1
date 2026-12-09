@@ -83,14 +83,9 @@ function ConvertTo-XmipSystemTestBuild {
 
     # A build writes a verdict only where it FAILED: one that started its
     # roll has given way to the roll's record.
-    [string] $state = if ($run.State -eq 'building') { 'building' } else { 'FAILED' }
+    [string] $state = $run.State -eq 'building' ? 'building' : 'FAILED'
     [string] $fault = $run.Fault
-    [string] $tally = if ($state -eq 'building') {
-        Get-XmipSystemTestBuildProgress -Log $log
-    }
-    else {
-        $fault
-    }
+    [string] $tally = $state -eq 'building' ? (Get-XmipSystemTestBuildProgress -Log $log) : $fault
 
     [hashtable] $row = @{
         Suite    = [string](Get-TomlValue -Node $Record -Name 'suite' -Default '')
@@ -98,20 +93,20 @@ function ConvertTo-XmipSystemTestBuild {
         State    = $state
         Id       = $run.Id
         Property = @{
-            RunsAs      = Get-TomlValue -Node $Record -Name 'runs_as'
-            Cluster     = [string](Get-TomlValue -Node $Record -Name 'cluster' -Default '')
-            StartTime   = $run.Started.ToLocalTime()
-            Stress      = Get-TomlValue -Node $Record -Name 'stress'
-            Tests       = @(Get-TomlValue -Node $Record -Name 'tests' -Default @())
-            Rounds      = [int](Get-TomlValue -Node $Record -Name 'rounds' -Default 0)
-            Nodes       = @(Get-TomlValue -Node $Record -Name 'nodes' -Default @())
+            RunsAs         = Get-TomlValue -Node $Record -Name 'runs_as'
+            Cluster        = [string](Get-TomlValue -Node $Record -Name 'cluster' -Default '')
+            StartTime      = $run.Started.ToLocalTime()
+            Stress         = Get-TomlValue -Node $Record -Name 'stress'
+            Tests          = @(Get-TomlValue -Node $Record -Name 'tests' -Default @())
+            Rounds         = [int](Get-TomlValue -Node $Record -Name 'rounds' -Default 0)
+            Nodes          = @(Get-TomlValue -Node $Record -Name 'nodes' -Default @())
             NodeCapability = @(Get-TomlValue -Node $Record -Name 'capabilities' -Default @())
-            Tally       = $tally
-            Fault       = $fault
-            Snapshot    = [string](Get-TomlValue -Node $Record -Name 'snapshot' -Default '')
-            Path        = $Area
-            Record      = $File
-            Log         = $log
+            Tally          = $tally
+            Fault          = $fault
+            Snapshot       = [string](Get-TomlValue -Node $Record -Name 'snapshot' -Default '')
+            Path           = $Area
+            Record         = $File
+            Log            = $log
         }
     }
 
@@ -171,7 +166,7 @@ function Get-XmipSystemTestBuildProgress {
             ForEach-Object { $_.Groups[1].Value }
     )
 
-    [string] $crates = if ($compiled.Count -eq 1) { '1 crate' } else { "$($compiled.Count) crates" }
+    [string] $crates = $compiled.Count -eq 1 ? '1 crate' : "$($compiled.Count) crates"
 
     if ($text -match '(?m)^\s*Finished\s') {
         return "built $crates; starting the roll"
@@ -220,8 +215,9 @@ function Remove-XmipSystemTestBuildEnded {
 
         [string] $stem = $build.Record -replace '\.toml$', ''
 
+        # A file the build never wrote is not there to remove: no failure.
         foreach ($extension in 'toml', 'log', 'err', 'clixml') {
-            Remove-Item -LiteralPath "$stem.$extension" -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath "$stem.$extension" -Force -ErrorAction Ignore
         }
     }
 }

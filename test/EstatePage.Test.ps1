@@ -11,14 +11,18 @@
 BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-
     <#
         .SYNOPSIS
         What a mount uses, asked inside the module, where the reader and the
         TOML helpers it calls are private.
     #>
     function Get-FixtureUse {
-        param([string] $Mount)
+        [CmdletBinding()]
+        [OutputType([string])]
+        param(
+            [Parameter(Mandatory)]
+            [string] $Mount
+        )
 
         [hashtable] $asked = @{ Root = $script:Fixture; Mount = $Mount; Owner = $script:Owner }
 
@@ -34,17 +38,28 @@ BeforeAll {
         Writes one file under the fixture, making its directory.
     #>
     function New-FixtureFile {
-        param([string] $Path, [string] $Text)
+        [CmdletBinding()]
+        [OutputType([void])]
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Test fixture: writes only into the test drive')]
+        param(
+            [Parameter(Mandatory)]
+            [string] $Path,
+
+            [Parameter(Mandatory)]
+            [string] $Text
+        )
 
         [string] $full = Join-Path -Path $script:Fixture -ChildPath $Path
-        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full)
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $full -Parent)
         Set-Content -LiteralPath $full -Value $Text -Encoding utf8
     }
 }
 
 Describe 'What a repository uses is read from its build' {
     BeforeAll {
-        $script:Fixture = [string] $TestDrive
+        [string] $script:Fixture = $TestDrive
 
         # Each estate crate taken from the root's [workspace.dependencies],
         # which names its package (ADR-0005, amendment 2026-11-28).
@@ -108,7 +123,7 @@ six = { workspace = true }
 
         foreach ($mount in $mounts.Keys) {
             [string] $full =
-                [IO.Path]::GetFullPath((Join-Path -Path $script:Fixture -ChildPath $mount))
+            [IO.Path]::GetFullPath((Join-Path -Path $script:Fixture -ChildPath $mount))
             $script:Owner[$full.TrimEnd([char] 92, [char] 47)] = $mounts[$mount]
         }
     }
@@ -116,25 +131,29 @@ six = { workspace = true }
     It 'names the estate crates under [dependencies], by the package the root names' {
         [string[]] $uses = @(Get-FixtureUse -Mount 'module/one')
 
-        $uses | Should -Contain 'xmip-core-two' -Because 'renamed, it is the root entry''s package'
-        $uses | Should -Contain 'xmip-core-three' -Because 'unrenamed, it is its key'
-        $uses | Should -Not -Contain 'xmip-core-four' -Because 'a dev-dependency tests it'
-        $uses | Should -Not -Contain 'serde' -Because 'only the estate is drawn'
+        $uses | Should-ContainCollection 'xmip-core-two' -Because (
+            'renamed, it is the root entry''s package')
+        $uses | Should-ContainCollection 'xmip-core-three' -Because 'unrenamed, it is its key'
+        $uses | Should-NotContainCollection 'xmip-core-four' -Because 'a dev-dependency tests it'
+        $uses | Should-NotContainCollection 'serde' -Because 'only the estate is drawn'
     }
 
     It "names the estate crates a platform's own [dependencies] name, once each" {
         [string[]] $uses = @(Get-FixtureUse -Mount 'module/one')
 
-        $uses | Should -Contain 'xmip-core-five' -Because 'a build on Windows is made of it'
-        @($uses | Where-Object { $_ -eq 'xmip-core-two' }).Count | Should -Be 1
-        $uses | Should -Not -Contain 'xmip-core-six' -Because "a platform's dev-dependency tests it"
+        $uses | Should-ContainCollection 'xmip-core-five' -Because (
+            'a build on Windows is made of it')
+        @($uses | Where-Object { $_ -eq 'xmip-core-two' }).Count | Should-Be 1
+        $uses | Should-NotContainCollection 'xmip-core-six' -Because (
+            "a platform's dev-dependency tests it")
     }
 
     It 'resolves a .NET project reference to the repository holding the project' {
         [string[]] $uses = @(Get-FixtureUse -Mount 'module/surface')
 
-        $uses | Should -Be @('xmip-core-abi')
-        $uses | Should -Not -Contain 'xmip-core-one' -Because 'a test project is not the build'
+        $uses | Should-BeCollection @('xmip-core-abi')
+        $uses | Should-NotContainCollection 'xmip-core-one' -Because (
+            'a test project is not the build')
     }
 }
 
@@ -143,14 +162,14 @@ Describe 'The page is generated, and the template can receive it' {
         [string] $page = Join-Path -Path $script:Root -ChildPath 'Xmip/estate-page.html'
         [string] $template = Get-Content -Raw -LiteralPath $page
 
-        ([regex]::Matches($template, [regex]::Escape('/*ESTATE*/null'))).Count | Should -Be 1
+        ([regex]::Matches($template, [regex]::Escape('/*ESTATE*/null'))).Count | Should-Be 1
     }
 
     It 'says it is generated and names the command that generates it' {
         [string] $page = Join-Path -Path $script:Root -ChildPath 'Xmip/estate-page.html'
         [string] $template = Get-Content -Raw -LiteralPath $page
 
-        $template | Should -Match 'New-XmipEstateMap -Format Html'
-        $template | Should -Match 'never edited'
+        $template | Should-MatchString 'New-XmipEstateMap -Format Html'
+        $template | Should-MatchString 'never edited'
     }
 }

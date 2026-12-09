@@ -7,6 +7,12 @@
 # feature named is the root crate's, and every site resolves, or is refused
 # exactly where its target says. The deploy files name a site that exists.
 
+using namespace System.Collections.Generic
+
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '',
+    Justification = 'The nfpm stub and the cargo record are found as a program is: globally')]
+param()
+
 BeforeDiscovery {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
@@ -21,7 +27,7 @@ BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     $script:Manifest =
-        Get-XmipManifest -Path (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
+    Get-XmipManifest -Path (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
 
     # Everything the tests ask, read once through the module's own readers
     # and handed out as plain values.
@@ -107,12 +113,11 @@ BeforeAll {
         [string] $directory = $script:Read.Crate[$Package]
 
         foreach ($folder in 'src', '.src') {
-            [string] $source =
-                if ($directory) { Join-Path -Path $directory -ChildPath $folder } else { '' }
+            [string] $source = $directory ? (Join-Path -Path $directory -ChildPath $folder) : ''
 
             if ($source -and (Test-Path -LiteralPath $source)) {
                 $text = (Get-ChildItem -LiteralPath $source -Filter '*.rs' -File -Recurse |
-                    Get-Content -Raw) -join "`n"
+                        Get-Content -Raw) -join "`n"
                 break
             }
         }
@@ -187,7 +192,7 @@ BeforeAll {
         param([string] $Expression, [string] $Package, [int] $Depth = 0)
 
         [string] $made = 'Form::new\(\s*(?:\w+::)*Frame::(?<frame>\w+)\s*,' +
-            '\s*(?<name>[^,)]+?)\s*,?\s*\)'
+        '\s*(?<name>[^,)]+?)\s*,?\s*\)'
         $written = [regex]::Matches($Expression, $made)
 
         foreach ($one in $written) {
@@ -249,7 +254,8 @@ BeforeAll {
 
             if ($frame.Count -gt 0) {
                 $frame
-            } elseif ($value -match '^\s*(?<key>\w+)::[\w:]*\bFRAMES\s*$' -and
+            }
+            elseif ($value -match '^\s*(?<key>\w+)::[\w:]*\bFRAMES\s*$' -and
                 $script:Read.Workspace.ContainsKey($Matches['key'])) {
                 Get-XmipTestFrame -Package $script:Read.Workspace[$Matches['key']]
             }
@@ -281,7 +287,8 @@ BeforeAll {
 
             if ($named.Count -gt 0) {
                 $named
-            } else {
+            }
+            else {
                 [pscustomobject] @{ Frame = $frame; Name = '*' }
             }
         }
@@ -315,7 +322,7 @@ BeforeAll {
 # being such a module, with tests of its own.
 Describe 'Every built technology is built and tested' {
     It 'finds something built' {
-        $script:Read.Technology.Count | Should -BeGreaterThan 50
+        $script:Read.Technology.Count | Should-BeGreaterThan 50
     }
 
     It 'mounts every built technology as a module the landing verifies' {
@@ -337,7 +344,7 @@ Describe 'Every built technology is built and tested' {
             }
         )
 
-        $wrong | Should -BeNullOrEmpty
+        $wrong | Should-BeCollection -Count 0
     }
 
     It 'finds tests in every built technology' {
@@ -362,7 +369,7 @@ Describe 'Every built technology is built and tested' {
             }
         )
 
-        $untested | Should -BeNullOrEmpty
+        $untested | Should-BeCollection -Count 0
     }
 }
 
@@ -370,7 +377,8 @@ Describe 'The profiles name what exists' {
     It 'has a role file for exactly the node''s role words' {
         [string[]] $word = @(InModuleScope Xmip { Get-XmipNodeRoleWord })
 
-        @($script:Read.Profile['role'].Keys | Sort-Object) | Should -Be @($word | Sort-Object)
+        @($script:Read.Profile['role'].Keys | Sort-Object) |
+            Should-BeCollection @($word | Sort-Object)
     }
 
     It 'names only the root crate''s features, in every target and role' {
@@ -385,7 +393,7 @@ Describe 'The profiles name what exists' {
             }
         )
 
-        $unknown | Should -BeNullOrEmpty
+        $unknown | Should-BeCollection -Count 0
     }
 
     It 'composes roles only of roles' {
@@ -394,7 +402,7 @@ Describe 'The profiles name what exists' {
             $script:Read.Profile['role'].Values.Roles | Where-Object { $_ -cnotin $role }
         )
 
-        $unknown | Should -BeNullOrEmpty
+        $unknown | Should-BeCollection -Count 0
     }
 }
 
@@ -403,7 +411,7 @@ Describe 'Every site becomes a build, or is refused where its target says' {
         [string[]] $used = @($script:Read.SiteTarget.Values)
 
         @($script:Read.Profile['target'].Keys | Where-Object { $_ -notin $used }) |
-            Should -BeNullOrEmpty
+            Should-BeCollection -Count 0
     }
 
     It 'resolves <Name>' -ForEach $script:SiteName {
@@ -411,16 +419,16 @@ Describe 'Every site becomes a build, or is refused where its target says' {
 
         if ($script:Read.Profile['target'][$target].Instead) {
             { Resolve-XmipTestSite -Site $Name } |
-                Should -Throw -ExpectedMessage "REFUSED: site $Name *--manifest-path*"
+                Should-Throw -ExceptionMessage "REFUSED: site $Name *--manifest-path*"
             return
         }
 
         $plan = Resolve-XmipTestSite -Site $Name
 
-        $plan.Target | Should -Be $target
-        $plan.Command | Should -BeLike 'cargo build --bin xmip-service --no-default-features *'
+        $plan.Target | Should-Be $target
+        $plan.Command | Should-BeLikeString 'cargo build --bin xmip-service --no-default-features *'
         foreach ($required in $script:Read.Cargo.Required) {
-            $plan.Features | Should -Contain $required
+            $plan.Features | Should-ContainCollection $required
         }
     }
 
@@ -435,16 +443,16 @@ Describe 'Every site becomes a build, or is refused where its target says' {
 
         $plan = Resolve-XmipTestSite -Site $path
 
-        $plan.Technologies | Should -Be @(
+        $plan.Technologies | Should-BeCollection @(
             'xmip-core-transport-smtp', 'xmip-core-transport-aws-s3', 'xmip-core-transport-aws'
         )
-        $plan.Features | Should -Contain 'transport-smtp'
+        $plan.Features | Should-ContainCollection 'transport-smtp'
         # Presenting the secret its Location names, aws-s3 is linked since
         # 2026-11-25; aws, what AWS's transports speak and no transport, is
         # not (architecture.toml, linked-transports). It was zigbee until
         # 2026-11-27, when zigbee and Bluetooth were linked on Linux.
-        $plan.Features | Should -Contain 'transport-aws-s3'
-        $plan.Unlinked | Should -Be @('xmip-core-transport-aws')
+        $plan.Features | Should-ContainCollection 'transport-aws-s3'
+        $plan.Unlinked | Should-BeCollection @('xmip-core-transport-aws')
     }
 
     # Site chooses (the owner, 2026-10-20; ADR-0015, amendment 2026-10-20):
@@ -460,10 +468,10 @@ Describe 'Every site becomes a build, or is refused where its target says' {
 
         $plan = Resolve-XmipTestSite -Site $path
 
-        $plan.Technologies | Should -Be @('xmip-core-archive-parquet')
-        $plan.Features | Should -Contain 'archive'
-        $plan.Features | Should -Contain 'retain'
-        @($plan.PSObject.Properties.Name) | Should -Not -Contain 'Archives'
+        $plan.Technologies | Should-BeCollection @('xmip-core-archive-parquet')
+        $plan.Features | Should-ContainCollection 'archive'
+        $plan.Features | Should-ContainCollection 'retain'
+        @($plan.PSObject.Properties.Name) | Should-NotContainCollection 'Archives'
     }
 
     It 'refuses a role the target refuses a feature of, in words' {
@@ -474,7 +482,7 @@ Describe 'Every site becomes a build, or is refused where its target says' {
             'technologies = ["xmip-core-transport-smtp"]'
         )
 
-        { Resolve-XmipTestSite -Site $path } | Should -Throw -ExpectedMessage (
+        { Resolve-XmipTestSite -Site $path } | Should-Throw -ExceptionMessage (
             'REFUSED: site roaming cannot be built. role operational needs cluster, ' +
             'which the computer target refuses: *')
     }
@@ -487,7 +495,7 @@ Describe 'Every site becomes a build, or is refused where its target says' {
         )
 
         { Resolve-XmipTestSite -Site $path } |
-            Should -Throw -ExpectedMessage "REFUSED: there is no role called 'astronomy'*"
+            Should-Throw -ExceptionMessage "REFUSED: there is no role called 'astronomy'*"
     }
 
     It 'refuses a site naming no built technology' {
@@ -498,7 +506,7 @@ Describe 'Every site becomes a build, or is refused where its target says' {
             'technologies = ["xmip-core-transport-file", "xmip-core-transport-telescope"]'
         )
 
-        { Resolve-XmipTestSite -Site $path } | Should -Throw -ExpectedMessage (
+        { Resolve-XmipTestSite -Site $path } | Should-Throw -ExceptionMessage (
             'REFUSED: site unbuilt names xmip-core-transport-telescope, ' +
             'which is no built technology*')
     }
@@ -522,11 +530,11 @@ Describe 'The deploy''s site links what the Reference Environment''s Parties are
                 Sort-Object -Unique
         )
 
-        $mechanism | Should -Not -BeNullOrEmpty -Because (
+        $mechanism | Should-NotBeNull -Because (
             'the Reference Environment identifies its Parties')
         $plan = Resolve-XmipTestSite -Site $site
         foreach ($name in $mechanism) {
-            $plan.Features | Should -Contain "authenticate-$name" -Because (
+            $plan.Features | Should-ContainCollection "authenticate-$name" -Because (
                 "a Party is identified under $name, and $site must link its module")
         }
     }
@@ -562,17 +570,20 @@ Describe 'Every transport links the presenter of each secret it presents' {
             }
         )
 
-        $presenter.Count | Should -BeGreaterThan 10 -Because 'the root links modules that present'
+        $presenter.Count | Should-BeGreaterThan 10 -Because 'the root links modules that present'
         @($presenter | Where-Object Package -CEQ 'xmip-core-authenticate-password').Form.Frame |
-            Should -Contain 'Login' -Because 'the password''s presenter says one in a login'
+            Should-ContainCollection 'Login' -Because (
+                'the password''s presenter says one in a login')
 
-        [string[]] $unread = @(
-            foreach ($one in $presenter) {
-                $one.Form | Where-Object { $null -eq $_.Name } |
-                    ForEach-Object { "$($one.Package) says a $($_.Frame) form" }
-            }
-        )
-        [string[]] $carrier = @()
+        # Unread names arrive from the presenters and from the carriers both.
+        [List[string]] $unread = [List[string]]::new(
+            [string[]] @(
+                foreach ($one in $presenter) {
+                    $one.Form | Where-Object { $null -eq $_.Name } |
+                        ForEach-Object { "$($one.Package) says a $($_.Frame) form" }
+                }
+            ))
+        [int] $carriers = 0
         [string[]] $unlinked = @(
             foreach ($entry in $script:Read.Cargo.Linked.GetEnumerator()) {
                 [object[]] $carried = @(Get-XmipTestCarried -Package $entry.Key)
@@ -581,11 +592,11 @@ Describe 'Every transport links the presenter of each secret it presents' {
                     continue
                 }
 
-                $carrier += $entry.Key
-                $unread += @(
-                    $carried | Where-Object { $null -eq $_.Name } |
-                        ForEach-Object { "$($entry.Key) goes out in a $($_.Frame) form" }
-                )
+                $carriers++
+                $unread.AddRange([string[]] @(
+                        $carried | Where-Object { $null -eq $_.Name } |
+                            ForEach-Object { "$($entry.Key) goes out in a $($_.Frame) form" }
+                    ))
                 [string[]] $closure = @(Get-XmipTestFeature -Feature $entry.Value)
 
                 foreach ($one in $presenter) {
@@ -609,10 +620,11 @@ Describe 'Every transport links the presenter of each secret it presents' {
             }
         )
 
-        $carrier.Count | Should -BeGreaterThan 20 -Because (
+        $carriers | Should-BeGreaterThan 20 -Because (
             'every transport that presents is read, so the check is not passing on nothing')
-        $unread | Should -BeNullOrEmpty -Because 'each form''s name is read where it is written'
-        $unlinked | Should -BeNullOrEmpty -Because (
+        $unread |
+            Should-BeCollection -Count 0 -Because 'each form''s name is read where it is written'
+        $unlinked | Should-BeCollection -Count 0 -Because (
             "a Party's identity goes out only where its presenter is linked:`n" +
             ($unlinked -join "`n"))
     }
@@ -626,9 +638,10 @@ Describe 'The deploy files name a site' {
 
         [string] $named = '(?m)^\s*(site|xmip_site): deploy/site/(?<site>[a-z0-9-]+)\.xmip\s*$'
 
-        $text -match $named | Should -BeTrue -Because "$_ names the site its node is built from"
-        Join-Path -Path $script:Root -ChildPath "deploy/site/$($Matches['site']).xmip" |
-            Should -Exist
+        $text -match $named | Should-BeTrue -Because "$_ names the site its node is built from"
+        Test-Path -LiteralPath (
+            Join-Path -Path $script:Root -ChildPath "deploy/site/$($Matches['site']).xmip") |
+            Should-BeTrue
     }
 }
 
@@ -646,8 +659,8 @@ Describe 'The packages under deploy/package' {
         'windows/Xmip.wixproj'
         'macos/distribution.xml'
     ) {
-        { [xml] (Get-Content -LiteralPath (Join-Path -Path $script:Package -ChildPath $_) -Raw) } |
-            Should -Not -Throw
+        $null =
+        [xml] (Get-Content -LiteralPath (Join-Path -Path $script:Package -ChildPath $_) -Raw)
     }
 
     It 'installs and removes, in <Path>, through xmip-service' -ForEach @(
@@ -657,11 +670,11 @@ Describe 'The packages under deploy/package' {
         @{ Path = 'macos/scripts/postinstall'; Switch = @('--install') }
     ) {
         [string] $text =
-            Get-Content -LiteralPath (Join-Path -Path $script:Package -ChildPath $Path) -Raw
+        Get-Content -LiteralPath (Join-Path -Path $script:Package -ChildPath $Path) -Raw
 
-        $text | Should -Match 'xmip-service'
+        $text | Should-MatchString 'xmip-service'
         foreach ($named in $Switch) {
-            $text | Should -Match ([regex]::Escape($named))
+            $text | Should-MatchString ([regex]::Escape($named))
         }
     }
 
@@ -670,7 +683,7 @@ Describe 'The packages under deploy/package' {
         'macos/scripts/postinstall'
     ) {
         Get-Content -LiteralPath (Join-Path -Path $script:Package -ChildPath $_) -Raw |
-            Should -Match 'WRITTEN, NOT (BUILT|RUN)'
+            Should-MatchString 'WRITTEN, NOT (BUILT|RUN)'
     }
 
     It 'refuses a .deb or .rpm off Linux, naming what its build needs' -Skip:$IsLinux {
@@ -680,8 +693,8 @@ Describe 'The packages under deploy/package' {
                     param($Kind)
                     Assert-XmipPackageBuildable -Package $Kind
                 }
-            } | Should -Throw ("REFUSED: -Package $kind is not built on this machine. " +
-                "A .$kind is built on Linux*")
+            } | Should-Throw -ExceptionMessage ("REFUSED: -Package $kind is not built on " +
+                "this machine. A .$kind is built on Linux*")
         }
     }
 
@@ -690,10 +703,10 @@ Describe 'The packages under deploy/package' {
         InModuleScope Xmip {
             Mock Get-Command { [pscustomobject] @{ Name = 'nfpm' } } -ParameterFilter {
                 $Name -eq 'nfpm' }
-            { Assert-XmipPackageBuildable -Package 'deb', 'rpm' } | Should -Not -Throw
+            Assert-XmipPackageBuildable -Package 'deb', 'rpm'
             Mock Get-Command { $null } -ParameterFilter { $Name -eq 'nfpm' }
             { Assert-XmipPackageBuildable -Package 'rpm' } |
-                Should -Throw '*made by nfpm 2.48, which is not on PATH*'
+                Should-Throw -ExceptionMessage '*made by nfpm 2.48, which is not on PATH*'
         }
     }
 
@@ -708,10 +721,12 @@ Describe 'The packages under deploy/package' {
         }
         try {
             [string] $made = InModuleScope Xmip -Parameters @{ Kind = $_; Stage = $stage
-                Root = $script:Root; Output = [string] $TestDrive } {
+                Root = $script:Root; Output = [string] $TestDrive
+            } {
                 param($Kind, $Stage, $Root, $Output)
                 [hashtable] $made = @{ Root = $Root; Site = 'personal-computer'; Version = '0.1.1'
-                    Architecture = 'x64'; Stage = $Stage; Output = $Output; Kind = $Kind }
+                    Architecture = 'x64'; Stage = $Stage; Output = $Output; Kind = $Kind
+                }
                 New-XmipLinuxPackage @made 6> $null
             }
         }
@@ -719,28 +734,31 @@ Describe 'The packages under deploy/package' {
             # The global function itself: a scope in a provider path names none.
             Remove-Item -Path 'Function:\nfpm'
         }
-        $made | Should -Be (
+        $made | Should-Be (
             Join-Path -Path $TestDrive -ChildPath "xmip-0.1.1-personal-computer-linux-x64.$_")
-        $global:XmipTestNfpm[0..6] | Should -Be @('package', '--config', 'nfpm.yaml', '--packager',
-            $_, '--target', $made)
-        $global:XmipTestNfpm | Should -Contain "dir=$(Join-Path -Path $stage -ChildPath 'xmip/bin')"
-        $global:XmipTestNfpm | Should -Contain 'version=0.1.1'
-        $global:XmipTestNfpm | Should -Contain 'arch=amd64'
+        $global:XmipTestNfpm[0..6] | Should-BeCollection @(
+            'package', '--config', 'nfpm.yaml', '--packager', $_, '--target', $made)
         $global:XmipTestNfpm |
-            Should -Contain "at=$(Join-Path -Path $script:Package -ChildPath 'linux')"
-        $env:XMIP_ARCH | Should -BeNullOrEmpty -Because 'the variables are put back'
+            Should-ContainCollection "dir=$(Join-Path -Path $stage -ChildPath 'xmip/bin')"
+        $global:XmipTestNfpm | Should-ContainCollection 'version=0.1.1'
+        $global:XmipTestNfpm | Should-ContainCollection 'arch=amd64'
+        $global:XmipTestNfpm |
+            Should-ContainCollection "at=$(Join-Path -Path $script:Package -ChildPath 'linux')"
+        # Gone on Windows; empty on Linux, where a $null put back reaches .NET as ''.
+        [string] $env:XMIP_ARCH | Should-BeEmptyString -Because 'the variables are put back'
     }
 
     It 'names, in nfpm.yaml, scripts that exist' {
         [string] $linux = Join-Path -Path $script:Package -ChildPath 'linux'
         [string] $text =
-            Get-Content -LiteralPath (Join-Path -Path $linux -ChildPath 'nfpm.yaml') -Raw
+        Get-Content -LiteralPath (Join-Path -Path $linux -ChildPath 'nfpm.yaml') -Raw
 
         $named = [regex]::Matches($text, '(?m)^\s+\w+: \./(?<file>\S+)\s*$')
 
-        $named.Count | Should -Be 2 -Because 'nfpm.yaml names postinstall.sh and preremove.sh'
+        $named.Count | Should-Be 2 -Because 'nfpm.yaml names postinstall.sh and preremove.sh'
         foreach ($entry in $named) {
-            Join-Path -Path $linux -ChildPath $entry.Groups['file'].Value | Should -Exist
+            Test-Path -LiteralPath (Join-Path -Path $linux -ChildPath $entry.Groups['file'].Value) |
+                Should-BeTrue
         }
     }
 
@@ -766,7 +784,7 @@ Describe 'The packages under deploy/package' {
         }
     ) {
         [string] $text =
-            Get-Content -LiteralPath (Join-Path -Path $script:Package -ChildPath $Path) -Raw
+        Get-Content -LiteralPath (Join-Path -Path $script:Package -ChildPath $Path) -Raw
         [string[]] $named = @(
             [regex]::Matches($text, $Pattern) | ForEach-Object { $_.Groups['file'].Value })
         [string[]] $program = @(
@@ -781,8 +799,8 @@ Describe 'The packages under deploy/package' {
             $program = @($program -replace '\.exe$', '')
         }
 
-        $named.Count | Should -Be 3
-        @($named | Sort-Object) | Should -Be @($program | Sort-Object)
+        $named.Count | Should-Be 3
+        @($named | Sort-Object) | Should-BeCollection @($program | Sort-Object)
     }
 
     It 'puts the MSI''s bin folder on the machine''s PATH with xmip.exe, while installed' {
@@ -792,40 +810,40 @@ Describe 'The packages under deploy/package' {
         [object[]] $found = @(
             Select-Xml -Xml $wxs -XPath '//w:Environment[@Name="PATH"]' -Namespace $namespace)
 
-        $found.Count | Should -Be 1
+        $found.Count | Should-Be 1
         [Xml.XmlElement] $row = $found[0].Node
-        $row.GetAttribute('Value') | Should -Be '[BINFOLDER]'
-        $row.GetAttribute('Action') | Should -Be 'set'
-        $row.GetAttribute('Part') | Should -Be 'last'
-        $row.GetAttribute('System') | Should -Be 'yes'
-        $row.GetAttribute('Permanent') | Should -Be 'no'
+        $row.GetAttribute('Value') | Should-Be '[BINFOLDER]'
+        $row.GetAttribute('Action') | Should-Be 'set'
+        $row.GetAttribute('Part') | Should-Be 'last'
+        $row.GetAttribute('System') | Should-Be 'yes'
+        $row.GetAttribute('Permanent') | Should-Be 'no'
 
         # In the component that installs xmip.exe, so the two go together.
         [Xml.XmlElement] $component = $row.ParentNode
-        $component.GetAttribute('Directory') | Should -Be 'BINFOLDER'
+        $component.GetAttribute('Directory') | Should-Be 'BINFOLDER'
         $component.GetElementsByTagName('File')[0].GetAttribute('Source') |
-            Should -BeLike '*\xmip.exe'
+            Should-BeLikeString '*\xmip.exe'
     }
 
     It 'links /usr/bin/xmip to the command line in the .deb and .rpm, run as xmip-service is' {
         $nfpm =
-            Read-XmipTestYaml -Path (Join-Path -Path $script:Package -ChildPath 'linux/nfpm.yaml')
+        Read-XmipTestYaml -Path (Join-Path -Path $script:Package -ChildPath 'linux/nfpm.yaml')
         [object[]] $content = @($nfpm['contents'])
         [object[]] $link = @($content | Where-Object { $_['type'] -eq 'symlink' })
 
-        $link.Count | Should -Be 1
-        $link[0]['src'] | Should -Be '/opt/xmip/bin/xmip'
-        $link[0]['dst'] | Should -Be '/usr/bin/xmip'
+        $link.Count | Should-Be 1
+        $link[0]['src'] | Should-Be '/opt/xmip/bin/xmip'
+        $link[0]['dst'] | Should-Be '/usr/bin/xmip'
 
         $service = $content | Where-Object { $_['dst'] -eq '/opt/xmip/bin/xmip-service' }
         $command = $content | Where-Object { $_['dst'] -eq '/opt/xmip/bin/xmip' }
-        $command['file_info']['mode'] | Should -Be $service['file_info']['mode']
+        $command['file_info']['mode'] | Should-Be $service['file_info']['mode']
     }
 
     It 'links /usr/local/bin/xmip to the command line in the macOS postinstall' {
         Get-Content -LiteralPath (
             Join-Path -Path $script:Package -ChildPath 'macos/scripts/postinstall') -Raw |
-            Should -Match ([regex]::Escape('ln -sf /opt/xmip/bin/xmip /usr/local/bin/xmip'))
+            Should-MatchString ([regex]::Escape('ln -sf /opt/xmip/bin/xmip /usr/local/bin/xmip'))
     }
 
     It 'names xmip among the commands of the winget manifest, and the owner''s release' {
@@ -842,12 +860,12 @@ Describe 'The packages under deploy/package' {
         }
 
         $installer =
-            Read-XmipTestYaml -Path (Join-Path -Path $folder -ChildPath 'Xmip.Xmip.installer.yaml')
-        @($installer['Commands']) | Should -Be @('xmip')
+        Read-XmipTestYaml -Path (Join-Path -Path $folder -ChildPath 'Xmip.Xmip.installer.yaml')
+        @($installer['Commands']) | Should-BeCollection @('xmip')
         # Where architecture.toml's owner keeps Xmip (ADR-0016, amendment
         # 2026-12-04), read there rather than said again.
         [string] $release = "https://github.com/$($script:Manifest.owner)/Xmip/releases/"
-        $installer['Installers'][0]['InstallerUrl'] | Should -BeLike "$release*"
+        $installer['Installers'][0]['InstallerUrl'] | Should-BeLikeString "$release*"
     }
 
     Context 'A package''s staging, with cargo mocked' {
@@ -878,7 +896,7 @@ Describe 'The packages under deploy/package' {
             [string] $script:Was = $env:CARGO_TARGET_DIR
             [string] $script:Before = (Get-Location).Path
             $env:CARGO_TARGET_DIR = $script:Target
-            $global:XmipTestCargo = [Collections.Generic.List[object]]::new()
+            $global:XmipTestCargo = [List[object]]::new()
 
             try {
                 $script:Made = InModuleScope Xmip -Parameters @{ Root = $script:Estate } {
@@ -889,8 +907,7 @@ Describe 'The packages under deploy/package' {
                                 At       = (Get-Location).Path
                                 Target   = $env:CARGO_TARGET_DIR
                             })
-                        [string] $kind = if ($Argument -contains '--lib') { 'Library' }
-                        else { 'Command' }
+                        [string] $kind = ($Argument -contains '--lib') ? 'Library' : 'Command'
                         $one = Get-XmipPackageProgram | Where-Object -Property Kind -EQ $kind
                         [string] $into = Join-Path -Path $env:CARGO_TARGET_DIR -ChildPath 'release'
                         $null = New-Item -ItemType Directory -Path $into -Force
@@ -936,18 +953,20 @@ Describe 'The packages under deploy/package' {
         }
 
         It 'stages the three programs, each from its own build, and never a cli.toml' {
-            $script:Made.Kind | Should -Be 'archive'
-            @($script:Bin).Count | Should -Be 1
+            $script:Made.Kind | Should-Be 'archive'
+            @($script:Bin).Count | Should-Be 1
 
             [string[]] $staged = @(Get-ChildItem -LiteralPath $script:Bin.FullName -File).Name
-            @($staged | Sort-Object) | Should -Be @($script:Program.File | Sort-Object)
-            Join-Path -Path $script:Target -ChildPath 'release/cli.toml' | Should -Exist
-            Join-Path -Path $script:Bin.FullName -ChildPath 'cli.toml' | Should -Not -Exist
+            @($staged | Sort-Object) | Should-BeCollection @($script:Program.File | Sort-Object)
+            Test-Path -LiteralPath (Join-Path -Path $script:Target -ChildPath 'release/cli.toml') |
+                Should-BeTrue
+            Test-Path -LiteralPath (Join-Path -Path $script:Bin.FullName -ChildPath 'cli.toml') |
+                Should-BeFalse
 
             foreach ($one in $script:Program) {
                 Get-Content -LiteralPath (
                     Join-Path -Path $script:Bin.FullName -ChildPath $one.File) |
-                    Should -Be $one.Kind
+                    Should-Be $one.Kind
             }
         }
 
@@ -957,19 +976,19 @@ Describe 'The packages under deploy/package' {
         ) {
             $one = $script:Program | Where-Object -Property Kind -EQ $Kind
             [string] $folder =
-                [IO.Path]::GetFullPath((Join-Path -Path $script:Estate -ChildPath $one.Folder))
+            [IO.Path]::GetFullPath((Join-Path -Path $script:Estate -ChildPath $one.Folder))
             [object[]] $call = @($script:Cargo |
                     Where-Object { [IO.Path]::GetFullPath($_.At) -eq $folder })
 
-            $call.Count | Should -Be 1
-            $call[0].Argument | Should -Be (@($Build) + @('--release', '--locked'))
-            $call[0].Target | Should -Be $script:Target
+            $call.Count | Should-Be 1
+            $call[0].Argument | Should-BeCollection (@($Build) + @('--release', '--locked'))
+            $call[0].Target | Should-Be $script:Target
         }
 
         It 'gives the session its folder and CARGO_TARGET_DIR back' {
-            $script:Cargo.Count | Should -Be 2 -Because 'xmip-service was built before'
-            $script:After | Should -Be $script:Target
-            (Get-Location).Path | Should -Be $script:Before
+            $script:Cargo.Count | Should-Be 2 -Because 'xmip-service was built before'
+            $script:After | Should-Be $script:Target
+            (Get-Location).Path | Should-Be $script:Before
         }
     }
 
@@ -995,7 +1014,7 @@ Describe 'The packages under deploy/package' {
         [string] $before = (Get-Location).Path
         [string] $was = $env:CARGO_TARGET_DIR
         [string] $crate = [IO.Path]::GetFullPath($TestDrive)
-        Remove-Item -Path 'env:CARGO_TARGET_DIR' -ErrorAction SilentlyContinue
+        Remove-Item -Path 'env:CARGO_TARGET_DIR' -ErrorAction Ignore
         [hashtable] $ran = @{ Root = [string] $TestDrive; Failure = $Failure; Telling = $Telling }
 
         try {
@@ -1021,9 +1040,9 @@ Describe 'The packages under deploy/package' {
                 $said = $_.Exception.Message
             }
 
-            $said | Should -Be "FAILED: cargo build --bin xmip, in $crate. $Expected"
-            $env:CARGO_TARGET_DIR | Should -BeNullOrEmpty
-            (Get-Location).Path | Should -Be $before
+            $said | Should-Be "FAILED: cargo build --bin xmip, in $crate. $Expected"
+            $env:CARGO_TARGET_DIR | Should-BeNull
+            (Get-Location).Path | Should-Be $before
         }
         finally {
             if ($was) {

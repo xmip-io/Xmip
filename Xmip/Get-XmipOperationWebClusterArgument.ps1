@@ -21,7 +21,7 @@ function Get-XmipOperationWebClusterArgument {
             The full path of each snapshot to read, one cluster each.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter()]
         [AllowEmptyCollection()]

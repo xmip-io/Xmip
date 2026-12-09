@@ -93,9 +93,9 @@ function Get-LibvirtVolumeName {
     )
 
     return @{
-        Disk = "$($Instance['name']).qcow2"
+        Disk   = "$($Instance['name']).qcow2"
         Answer = "$($Instance['name'])-answer.iso"
-        Image = "image-$($Instance['image'].sha256.Substring(0, 16).ToLowerInvariant()).iso"
+        Image  = "image-$($Instance['image'].sha256.Substring(0, 16).ToLowerInvariant()).iso"
     }
 }
 
@@ -135,18 +135,20 @@ function Get-LibvirtNetworkDefinition {
         [string] $name = ConvertTo-LibvirtText -Value $machine.name
         [string] $mac = Get-LibvirtMacAddress -Address $machine.address
         $dhcp.Add("      <host mac='$mac' name='$name' ip='$($machine.address)'/>")
-        $named[$machine.address] = @($named[$machine.address]) + $name
+        $named[$machine.address] ??= [Collections.Generic.List[string]]::new()
+        $named[$machine.address].Add($name)
     }
     foreach ($entry in @($Instance['names'])) {
         foreach ($address in @($entry.addresses)) {
-            $named[$address] = @($named[$address]) + (ConvertTo-LibvirtText -Value $entry.name)
+            $named[$address] ??= [Collections.Generic.List[string]]::new()
+            $named[$address].Add((ConvertTo-LibvirtText -Value $entry.name))
         }
     }
     [string[]] $dns = @(foreach ($address in $named.Keys) {
-        [string[]] $names = @($named[$address] | Where-Object { $_ })
-        "    <host ip='$address'>" +
+            [string[]] $names = @($named[$address] | Where-Object { $_ })
+            "    <host ip='$address'>" +
             (($names | ForEach-Object { "<hostname>$_</hostname>" }) -join '') + '</host>'
-    })
+        })
     [string] $network = ConvertTo-LibvirtText -Value $Instance['name']
     [string] $bridge = ConvertTo-LibvirtText -Value $Instance['bridge']
     return @(
@@ -211,19 +213,15 @@ function Get-LibvirtMachineDefinition {
     [hashtable] $volume = Get-LibvirtVolumeName -Instance $Instance
     [bool] $windows = Test-LibvirtWindows -Instance $Instance
     [string] $pool = ConvertTo-LibvirtText -Value $Instance['pool']
-    [string] $disk = if ($windows) { "dev='sda' bus='sata'" } else { "dev='vda' bus='virtio'" }
-    [string] $model = if ($windows) { 'e1000e' } else { 'virtio' }
+    [string] $disk = $windows ? "dev='sda' bus='sata'" : "dev='vda' bus='virtio'"
+    [string] $model = $windows ? 'e1000e' : 'virtio'
     [string] $mac = Get-LibvirtMacAddress -Address $Instance['address']
     # A gateway machine's second adapter, on the uplink, a bridge of the host's.
     [string] $uplink = ConvertTo-LibvirtText -Value ([string] $Instance['network']['uplink'])
     [string] $outside = Get-LibvirtMacAddress -Address $Instance['address'] -Uplink
     [string[]] $guest = @(Get-LibvirtGuestDevice -Instance $Instance)
-    [string[]] $feature = @()
-    [string[]] $clock = @()
-    if ($windows) {
-        $feature = $script:LibvirtWindowsFeature
-        $clock = @($script:LibvirtWindowsClock)
-    }
+    [string[]] $feature = $windows ? $script:LibvirtWindowsFeature : @()
+    [string[]] $clock = $windows ? @($script:LibvirtWindowsClock) : @()
     return @(
         "<domain type='kvm'>"
         "  <name>$(ConvertTo-LibvirtText -Value $Instance['name'])</name>"
@@ -294,7 +292,7 @@ function Get-LibvirtMemoryLine {
 
     [long] $start = [long] $Instance['memoryGB'] * 1024
     [Collections.IDictionary] $dynamic = Get-MachineDynamicMemory -Instance $Instance
-    [long] $most = if ($dynamic.Count -gt 0) { [long] $dynamic['maximumMB'] } else { $start }
+    [long] $most = $dynamic.Count -gt 0 ? [long] $dynamic['maximumMB'] : $start
     "  <memory unit='MiB'>$most</memory>"
     "  <currentMemory unit='MiB'>$start</currentMemory>"
 }
@@ -327,8 +325,9 @@ function Get-LibvirtGuestDevice {
     if (-not [bool] (Get-MachineValue -Of $Instance['image'] -Name 'tpm')) {
         return
     }
-    if ($null -eq (Get-Command -Name swtpm -ErrorAction SilentlyContinue)) {
-        throw ("REFUSED: $($Instance['name'])'s image asks for a TPM, and this host has no " +
+    if ($null -eq (Get-Command -Name swtpm -ErrorAction Ignore)) {
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $($Instance['name'])'s image asks for a TPM, and this host has no " +
             'swtpm to give it (deploy/dsc/msdsc/libvirt/README.md).')
     }
     "    <tpm model='tpm-crb'><backend type='emulator' version='2.0'/></tpm>"
@@ -352,11 +351,11 @@ function New-LibvirtAnswerMedium {
     )
 
     [hashtable] $asked = @{
-        Machine = [pscustomobject] $Instance
-        MacAddress = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
+        Machine      = [pscustomobject] $Instance
+        MacAddress   = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
             $script:LibvirtMacPrefix)
         GuestPackage = $script:LibvirtGuestPackage
-        Clock = $script:LibvirtClock
+        Clock        = $script:LibvirtClock
     }
     if ($PSCmdlet.ShouldProcess($Path, 'Write the answer medium')) {
         [hashtable] $medium = Get-MachineAnswerMedium @asked
@@ -382,13 +381,13 @@ function Get-LibvirtMachinePlan {
     [string] $technology = ConvertTo-LibvirtText -Value ([string] $Instance['technology'])
     return @{
         definition = Get-LibvirtMachineDefinition -Instance $Instance
-        volume = Get-LibvirtVolumeName -Instance $Instance
-        drives = @($script:LibvirtInstallTarget, $script:LibvirtAnswerTarget)
-        metadata = @{
-            uri = $script:LibvirtMetadata
-            key = 'xmip'
+        volume     = Get-LibvirtVolumeName -Instance $Instance
+        drives     = @($script:LibvirtInstallTarget, $script:LibvirtAnswerTarget)
+        metadata   = @{
+            uri    = $script:LibvirtMetadata
+            key    = 'xmip'
             record = "<machine installed='yes' technology='$technology'/>"
         }
-        port = if (Test-LibvirtWindows -Instance $Instance) { 5985 } else { 22 }
+        port       = (Test-LibvirtWindows -Instance $Instance) ? 5985 : 22
     }
 }

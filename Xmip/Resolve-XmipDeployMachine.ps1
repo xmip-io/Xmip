@@ -55,34 +55,36 @@ function Resolve-XmipDeployMachine {
     foreach ($side in @(@('senders', 'Sender'), @('receivers', 'Receiver'))) {
         foreach ($name in @(Get-TomlValue -Node $farEnds -Name $side[0] -Default @())) {
             if ($farKind.Contains($name) -or $name -in $nodeNames) {
-                throw ("REFUSED: [environment.far_ends] names $name twice, or as a node: " +
+                throw [System.IO.InvalidDataException]::new(
+                    "REFUSED: [environment.far_ends] names $name twice, or as a node: " +
                     'a far end and a node are each a machine of their own.')
             }
             $farKind[$name] = $side[1]
         }
     }
-    [Collections.Generic.List[hashtable]] $listed = @()
-    foreach ($name in @(Get-TomlKey -Node $own | Where-Object {
-                $_ -notin $nodeNames -and -not $farKind.Contains($_) })) {
-        $listed.Add(@{ name = $name; kind = 'machine' })
-    }
-    foreach ($name in $farKind.Keys) {
-        $listed.Add(@{ name = $name; kind = 'far end'; role = "$($farKind[$name]) far end" })
-    }
-    foreach ($name in $nodeNames) {
-        $declared = Get-TomlValue -Node $nodes -Name $name
-        [string] $said = Get-TomlValue -Node $declared -Name 'roles' -Default ''
-        [string[]] $roles = @($said -split '[,+]' | ForEach-Object { $_.Trim() } |
-                Where-Object { $_ })
-        [string[]] $capabilities = @(
-            Get-TomlValue -Node $declared -Name 'capabilities' -Default @())
-        [string] $role = if ($roles.Count -eq 0) { 'Node' }
-        else { (Join-XmipDeployWord -Word $roles) + ' node' }
-        $listed.Add(@{
+    [hashtable[]] $listed = @(
+        foreach ($name in @(Get-TomlKey -Node $own | Where-Object {
+                    $_ -notin $nodeNames -and -not $farKind.Contains($_) })) {
+            @{ name = $name; kind = 'machine' }
+        }
+        foreach ($name in $farKind.Keys) {
+            @{ name = $name; kind = 'far end'; role = "$($farKind[$name]) far end" }
+        }
+        foreach ($name in $nodeNames) {
+            $declared = Get-TomlValue -Node $nodes -Name $name
+            [string] $said = Get-TomlValue -Node $declared -Name 'roles' -Default ''
+            [string[]] $roles = @($said -split '[,+]' | ForEach-Object { $_.Trim() } |
+                    Where-Object { $_ })
+            [string[]] $capabilities = @(
+                Get-TomlValue -Node $declared -Name 'capabilities' -Default @())
+            [string] $role = ($roles.Count -eq 0) ? 'Node' :
+            (Join-XmipDeployWord -Word $roles) + ' node'
+            @{
                 name = $name; kind = 'node'; roles = $roles; role = $role
                 online = 'online' -in $capabilities; storage = 'storage' -in $roles
-            })
-    }
+            }
+        }
+    )
     [string] $controller = Get-TomlValue -Node $environment -Name 'domain_controller' -Default ''
     [string] $gateway = Get-TomlValue -Node $environment -Name 'gateway' -Default ''
     $images = Get-TomlValue -Node $environment -Name 'images' -Default $null
@@ -97,19 +99,22 @@ function Resolve-XmipDeployMachine {
         $machine['purpose'] = [string] (Get-TomlValue -Node $mine -Name 'purpose' -Default '')
         [string] $table = "[environment.machines.$($machine.name)]"
         if (-not $machine.os) {
-            throw ("REFUSED: $($machine.name)'s virtual machine names no os: give it one in " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: $($machine.name)'s virtual machine names no os: give it one in " +
                 "$table, or every machine's in [environment.machine].")
         }
         $image = Get-TomlValue -Node $images -Name $machine.os -Default $null
         if ($null -eq $image) {
-            throw ("REFUSED: $($machine.name) runs $($machine.os), which no " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: $($machine.name) runs $($machine.os), which no " +
                 '[environment.images] names.')
         }
         $machine['family'] = [string] (Get-TomlValue -Node $image -Name 'family' -Default '')
         $machine['machine'] = "XMIP-$($machine.name)"
         [int] $most = $script:XmipDeployNameLength
         if ($machine.family -eq 'Windows' -and $machine.machine.Length -gt $most) {
-            throw ("REFUSED: $($machine.machine) is longer than the $most characters a " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: $($machine.machine) is longer than the $most characters a " +
                 'Windows computer''s name may be.')
         }
         if ($machine.kind -ne 'node') {
@@ -175,7 +180,7 @@ function Join-XmipDeployWord {
         [string[]] $Word
     )
 
-    [string] $said = if ($Word.Count -eq 1) { $Word[0] }
-    else { ($Word[0..($Word.Count - 2)] -join ', ') + ' and ' + $Word[-1] }
+    [string] $said = ($Word.Count -eq 1) ? $Word[0] :
+    ($Word[0..($Word.Count - 2)] -join ', ') + ' and ' + $Word[-1]
     return $said.Substring(0, 1).ToUpperInvariant() + $said.Substring(1)
 }

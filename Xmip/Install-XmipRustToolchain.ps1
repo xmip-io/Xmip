@@ -35,6 +35,8 @@ function Install-XmipRustToolchain {
         .PARAMETER Caller
             Install-XmipPrerequisite itself, for ShouldProcess.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+        Justification = 'Asks the caller''s ShouldProcess (-Caller): one -WhatIf for the run')]
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(
@@ -73,7 +75,7 @@ function Install-XmipRustToolchain {
         $state = Get-XmipRustChannel -Channel $channel
 
         if ($state.Unverifiable) {
-            Write-Warning -Message ("UNVERIFIABLE: rustup could not say whether " +
+            Write-Warning -Message ('UNVERIFIABLE: rustup could not say whether ' +
                 "$($state.Toolchain) is current.")
         }
         elseif ($state.Latest) {
@@ -148,7 +150,7 @@ function Get-XmipRustChannel {
     $PSNativeCommandUseErrorActionPreference = $false
     # `rustup default` names the host's toolchain: stable-x86_64-pc-windows-msvc.
     [string] $default = ((@(rustup default 2>$null) -join ' ') -split '\s+')[0]
-    [string] $toolchain = if ($default -like "$Channel-*") { $default } else { $Channel }
+    [string] $toolchain = ($default -like "$Channel-*") ? $default : $Channel
     [string[]] $said = @(rustup check 2>&1 | ForEach-Object { [string] $_ })
 
     Read-XmipRustCheck -Said $said -Toolchain $toolchain

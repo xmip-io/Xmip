@@ -98,7 +98,7 @@ function Copy-XmipTestComputerTree {
     [string] $tree = Join-Path -Path $Folder -ChildPath 'xmip'
     [string[]] $kept = @("/$Work/", '/.git/', 'obj/', 'bin/Debug/', 'bin/Release/', 'node_modules/')
     [string[]] $argument = @('-a', '--delete') + @($kept | ForEach-Object { "--filter=P $_" }) +
-        "$(Join-Path -Path $Folder -ChildPath 'mirror')/" + "$tree/"
+    "$(Join-Path -Path $Folder -ChildPath 'mirror')/" + "$tree/"
     $null = New-Item -ItemType Directory -Path $tree -Force
     # rsync's exit code is answered, not thrown (powershell-style.md 5a).
     $PSNativeCommandUseErrorActionPreference = $false
@@ -130,12 +130,16 @@ function Set-XmipTestComputerEnvironment {
             (2026-11-20): Invoke-XmipTool, which runs every dotnet, sees to
             it everywhere (ADR-0053, amendment 2026-12-06).
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [string] $Folder
     )
+
+    if (-not $PSCmdlet.ShouldProcess($Folder, 'Set what a run builds in')) {
+        return
+    }
 
     $env:CARGO_TARGET_DIR = Join-Path -Path $Folder -ChildPath 'target'
     [string] $endpoints = Join-Path -Path $Folder -ChildPath 'run'

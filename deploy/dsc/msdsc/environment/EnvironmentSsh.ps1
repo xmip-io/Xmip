@@ -40,13 +40,13 @@ function Get-EnvironmentSshOption {
     environment's known_hosts, strict checking and no prompt.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
-    return @(
+    Write-Output -InputObject @(
         '-i', $Instance.keyPath,
         '-o', "UserKnownHostsFile=$($Instance.knownHosts)",
         '-o', 'StrictHostKeyChecking=yes',
@@ -75,14 +75,17 @@ function Invoke-EnvironmentSsh {
         [string] $Trace = ''
     )
 
-    [string] $said = if ($Trace) { $Trace } else { [IO.Path]::GetTempFileName() }
+    [string] $said = $Trace ? $Trace : (New-TemporaryFile).FullName
     try {
         [string[]] $argument = @(Get-EnvironmentSshOption -Instance $Instance) + @(
             "$($Instance.login)@$($Instance.address)", '--', $Command)
+        # The exit code is checked by hand, so the refusal carries what ssh said.
+        $PSNativeCommandUseErrorActionPreference = $false
         [string[]] $out = @(& ssh @argument 2> $said | ForEach-Object { "$_" })
         if ($LASTEXITCODE -ne 0) {
             [string] $why = (Get-Content -LiteralPath $said -Tail 5) -join ' '
-            throw "REFUSED: $($Instance.name): ssh exited $LASTEXITCODE`: $why"
+            throw [System.InvalidOperationException]::new(
+                "REFUSED: $($Instance.name): ssh exited $LASTEXITCODE`: $why")
         }
         return $out
     }
@@ -127,6 +130,8 @@ function Send-EnvironmentFile {
             $held[$field[1].TrimStart('*')] = $field[0]
         }
     }
+    # The exit code is checked by hand, so the refusal carries what scp said.
+    $PSNativeCommandUseErrorActionPreference = $false
     foreach ($name in $names) {
         [string] $remote = "$Folder/$name"
         [string] $want = (Get-FileHash -LiteralPath $File[$name] -Algorithm SHA256).Hash
@@ -137,7 +142,8 @@ function Send-EnvironmentFile {
             '-q', $File[$name], "$($Instance.login)@$($Instance.address):$remote")
         [string] $said = (& scp @argument 2>&1) -join ' '
         if ($LASTEXITCODE -ne 0) {
-            throw "REFUSED: $($Instance.name): scp of $($File[$name]) exited $LASTEXITCODE`: $said"
+            throw [System.InvalidOperationException]::new(
+                "REFUSED: $($Instance.name): scp of $($File[$name]) exited $LASTEXITCODE`: $said")
         }
     }
 }
@@ -151,7 +157,7 @@ function Install-EnvironmentTool {
     Answers the folders, for the PATH dsc runs with.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance,
@@ -162,21 +168,20 @@ function Install-EnvironmentTool {
 
     [System.Collections.IDictionary] $tool = $Instance.tools
     [Collections.Specialized.OrderedDictionary] $tarball = [ordered] @{}
-    [string[]] $unpack = @()
-    foreach ($name in @($tool.Keys | Sort-Object)) {
+    [string[]] $unpack = foreach ($name in @($tool.Keys | Sort-Object)) {
         [string] $path = $tool[$name].path
         [string] $sha256 = Assert-EnvironmentToolDigest -Tool $tool[$name]
         $tarball["$name.tar.gz"] = $path
         [string] $into = ConvertTo-EnvironmentShellWord -Value "$Staging/tools/$name"
         [string] $from = ConvertTo-EnvironmentShellWord -Value "$Staging/tools/$name.tar.gz"
         [string] $mark = ConvertTo-EnvironmentShellWord -Value "$Staging/tools/$name/.sha256"
-        $unpack += "if [ `"`$(cat $mark 2>/dev/null)`" != '$sha256' ]; then " +
-            "rm -rf $into && mkdir -p $into && tar -xzf $from -C $into && " +
-            "echo '$sha256' > $mark; fi"
+        "if [ `"`$(cat $mark 2>/dev/null)`" != '$sha256' ]; then " +
+        "rm -rf $into && mkdir -p $into && tar -xzf $from -C $into && " +
+        "echo '$sha256' > $mark; fi"
     }
     Send-EnvironmentFile -Instance $Instance -File $tarball -Folder "$Staging/tools"
     $null = Invoke-EnvironmentSsh -Instance $Instance -Command ('set -e; ' + ($unpack -join '; '))
-    return @($tool.Keys | Sort-Object | ForEach-Object { "$Staging/tools/$_" })
+    $tool.Keys | Sort-Object | ForEach-Object { "$Staging/tools/$_" }
 }
 
 function Invoke-EnvironmentSshDocument {
@@ -219,7 +224,8 @@ function Invoke-EnvironmentSshDocument {
     Send-EnvironmentFile -Instance $Instance -File $template -Folder "$Staging/template"
     Send-EnvironmentFile -Instance $Instance -File $Instance.files -Folder "$Staging/files"
     Send-EnvironmentFile -Instance $Instance -File ([ordered] @{
-            'parameters.yaml' = $Parameters }) -Folder $Staging
+            'parameters.yaml' = $Parameters
+        }) -Folder $Staging
     [string[]] $path = @(Install-EnvironmentTool -Instance $Instance -Staging $Staging) + @(
         "$Staging/template", '/usr/local/sbin', '/usr/local/bin', '/usr/sbin', '/usr/bin')
     # What the node is given, its key among it, is read by this login and
@@ -235,15 +241,16 @@ function Invoke-EnvironmentSshDocument {
         '--file', (ConvertTo-EnvironmentShellWord -Value "$Staging/template/$($Instance.document)"),
         "; status=`$?; rm -rf -- $files; exit `$status"
     ) -join ' '
-    [string] $trace = [IO.Path]::GetTempFileName()
+    [string] $trace = (New-TemporaryFile).FullName
     try {
         [hashtable] $asked = @{ Instance = $Instance; Command = $command; Trace = $trace }
         return (Invoke-EnvironmentSsh @asked) -join "`n"
     }
-    catch {
-        [string] $why = (Get-Content -LiteralPath $trace | Where-Object { $_ -match 'ERROR' } |
-            Select-Object -Last 3) -join ' '
-        throw "$($_.Exception.Message) $why"
+    catch [System.InvalidOperationException] {
+        # ssh's refusal, given the errors dsc wrote on the machine.
+        [string] $why = (@([IO.File]::ReadLines($trace)) -match 'ERROR' |
+                Select-Object -Last 3) -join ' '
+        throw [System.InvalidOperationException]::new("$($_.Exception.Message) $why", $_.Exception)
     }
     finally {
         Remove-Item -LiteralPath $trace -Force -ErrorAction Ignore

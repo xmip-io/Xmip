@@ -32,6 +32,8 @@
     Style: doc/governance/powershell-style.md
 #>
 
+using namespace System.Collections.Generic
+
 function New-XmipDuplicationPattern {
     <#
         .SYNOPSIS
@@ -39,6 +41,9 @@ function New-XmipDuplicationPattern {
         same pattern as a string, which the operator looks up in PowerShell's
         cache at every use.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds a regular expression in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([regex])]
     param(
@@ -128,9 +133,9 @@ function New-XmipDuplicationPattern {
     [string] $long = '{' + ($script:XmipDuplicationWords * 3) + ',}'
     [string] $character = '''(?:\\.[^''\n]{0,9}|[^''\\\n])'''
     [string] $plain = '^(?:(?:pub(?:\([\w:]+\))? )?(?:use|mod|extern crate) |' +
-        '(?:global )?using |@(?:using|inject|namespace|page) |namespace |' +
-        '#(?:requires|region|endregion|nullable|pragma)\b)|^[^A-Za-z0-9]*$|' +
-        '^#!?\[.*\]$|^\[[\w.]+(?:\(.*\))?\]$'
+    '(?:global )?using |@(?:using|inject|namespace|page) |namespace |' +
+    '#(?:requires|region|endregion|nullable|pragma)\b)|^[^A-Za-z0-9]*$|' +
+    '^#!?\[.*\]$|^\[[\w.]+(?:\(.*\))?\]$'
     [hashtable] $slash = @{
         Block  = New-XmipDuplicationPattern -Pattern '(?m)^[ \t]*/\*[\s\S]*?\*/'
         Inline = [System.Text.RegularExpressions.MatchEvaluator] {
@@ -207,7 +212,7 @@ function Get-XmipDuplicationSource {
         reads, as a path from the root, but the generated.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory)]
         [string] $Root
@@ -216,17 +221,15 @@ function Get-XmipDuplicationSource {
     [string[]] $read = @($script:XmipDuplicationLanguage.Keys)
     [string[]] $tracked = @(git -C $Root -c core.quotePath=off ls-files --recurse-submodules)
 
-    return @(
-        foreach ($path in $tracked) {
-            if ($path -in $script:XmipDuplicationGenerated) {
-                continue
-            }
-
-            if ([System.IO.Path]::GetExtension($path) -in $read) {
-                $path
-            }
+    foreach ($path in $tracked) {
+        if ($path -in $script:XmipDuplicationGenerated) {
+            continue
         }
-    )
+
+        if ([System.IO.Path]::GetExtension($path) -in $read) {
+            $path
+        }
+    }
 }
 
 function Read-XmipDuplicationParagraph {
@@ -261,7 +264,7 @@ function Read-XmipDuplicationParagraph {
         $view = $prose.Fence.Replace($view, $prose.Blank)
     }
 
-    $paragraphs = $prose.Paragraph.Matches($view)
+    [System.Text.RegularExpressions.MatchCollection] $paragraphs = $prose.Paragraph.Matches($view)
     [regex] $marker = $prose.Marker
     [string[]] $tagged = [string[]]::new($paragraphs.Count)
     [int] $count = 0
@@ -277,7 +280,7 @@ function Read-XmipDuplicationParagraph {
     }
 
     # Whole, so an empty one arrives as an empty array rather than as nothing.
-    return , $tagged
+    Write-Output -NoEnumerate -InputObject $tagged
 }
 
 function Read-XmipDuplicationString {
@@ -298,7 +301,7 @@ function Read-XmipDuplicationString {
         [regex] $Token
     )
 
-    $literals = $Token.Matches($Content)
+    [System.Text.RegularExpressions.MatchCollection] $literals = $Token.Matches($Content)
     [string[]] $tagged = [string[]]::new($literals.Count)
     [int] $count = 0
     [int] $line = 1
@@ -314,9 +317,9 @@ function Read-XmipDuplicationString {
     }
 
     [string[]] $text = $tagged -replace '\\\n\s*', '' -replace '\\[ntr]|`[ntr]', ' ' -replace
-        '(?<=^\d+\t)@?["'']|["'']$', ''
+    '(?<=^\d+\t)@?["'']|["'']$', ''
 
-    return , $text
+    Write-Output -NoEnumerate -InputObject $text
 }
 
 function Read-XmipDuplicationSentence {
@@ -340,7 +343,7 @@ function Read-XmipDuplicationSentence {
     [string] $spread = $prose.Sentence + '${tag}' + "`t"
     [string[]] $long = @(
         $Tagged -replace $prose.Quoted, '' -replace $prose.Spread, $spread -split
-            $prose.Sentence, 0, 'SimpleMatch'
+        $prose.Sentence, 0, 'SimpleMatch'
     ) -match $prose.Long
 
     if ($long.Count -eq 0) {
@@ -351,7 +354,7 @@ function Read-XmipDuplicationSentence {
     [string[]] $sentence = $long -replace $prose.Tag, ''
     [string[]] $clean = @(
         $sentence -replace $prose.Link, '$1' -replace $prose.Mark, '' -replace $prose.Space,
-            ' ' -replace $prose.Edge, ''
+        ' ' -replace $prose.Edge, ''
     ).ToLowerInvariant()
     [string[]] $said = $sentence -replace $prose.Space, ' ' -replace $prose.Edge, ''
     [int[]] $line = $long -replace $prose.Untag, ''
@@ -395,7 +398,9 @@ function ConvertTo-XmipDuplicationLine {
 
     [hashtable] $space = $script:XmipDuplicationSpace
 
-    return , ($Content -replace $space.Run, ' ' -replace $space.Edge, '').Split("`n")
+    [string[]] $lines = ($Content -replace $space.Run, ' ' -replace $space.Edge, '').Split("`n")
+
+    Write-Output -NoEnumerate -InputObject $lines
 }
 
 function Read-XmipDuplicationSetting {
@@ -527,9 +532,9 @@ function Add-XmipDuplicationUnit {
         [string[]] $Said = @()
     )
 
-    $first = $Found.First
-    $more = $Found.More
-    $as = $Found.Said
+    [Dictionary[string, string]] $first = $Found.First
+    [Dictionary[string, string]] $more = $Found.More
+    [Dictionary[string, string]] $as = $Found.Said
     [string] $prefix = [string] $File + ' '
 
     for ([int] $index = 0; $index -lt $Key.Count; $index++) {
@@ -650,14 +655,14 @@ function Add-XmipDuplicationCode {
     )
 
     [int] $size = $script:XmipDuplicationLines
-    $seen = [System.Collections.Generic.HashSet[string]]::new()
-    $again = [System.Collections.Generic.HashSet[string]]::new()
-    $shared = [System.Collections.Generic.Dictionary[string, bool]]::new()
+    [HashSet[string]] $seen = [HashSet[string]]::new()
+    [HashSet[string]] $again = [HashSet[string]]::new()
+    [Dictionary[string, bool]] $shared = [Dictionary[string, bool]]::new()
 
     foreach ($one in $Read) {
         if ($one.Kept.Count -ge $size) {
-            $mine = [System.Collections.Generic.HashSet[string]]::new([string[]] $one.Kept)
-            $both = [System.Collections.Generic.HashSet[string]]::new($mine)
+            [HashSet[string]] $mine = [HashSet[string]]::new([string[]] $one.Kept)
+            [HashSet[string]] $both = [HashSet[string]]::new($mine)
             $both.IntersectWith($seen)
             $again.UnionWith($both)
             $seen.UnionWith($mine)
@@ -675,7 +680,7 @@ function Add-XmipDuplicationCode {
             continue
         }
 
-        $mine = [System.Collections.Generic.HashSet[string]]::new($kept)
+        [HashSet[string]] $mine = [HashSet[string]]::new($kept)
         $mine.IntersectWith($again)
 
         if ($mine.Count -eq 0) {
@@ -688,7 +693,7 @@ function Add-XmipDuplicationCode {
         [int] $run = 0
 
         for ([int] $index = 0; $index -lt $kept.Count; $index++) {
-            $run = if ($shared[$kept[$index]]) { $run + 1 } else { 0 }
+            $run = $shared[$kept[$index]] ? $run + 1 : 0
 
             if ($run -ge $size) {
                 $first[$count] = $index - $size + 1
@@ -729,7 +734,7 @@ function Merge-XmipDuplicationPlace {
     }
 
     [System.Array]::Sort($order, $last)
-    $merged = [System.Collections.Generic.List[string]]::new()
+    [List[string]] $merged = [List[string]]::new()
     [long] $file = -1
     [long] $from = 0
     [long] $to = 0
@@ -750,7 +755,7 @@ function Merge-XmipDuplicationPlace {
         }
 
         if ($file -ge 0) {
-            [string] $span = if ($to -gt $from) { "$from-$to" } else { "$from" }
+            [string] $span = $to -gt $from ? "$from-$to" : "$from"
             $merged.Add($Path[$file] + ':' + $span)
         }
 
@@ -785,12 +790,13 @@ function Group-XmipDuplication {
         [string[]] $Path
     )
 
-    $bySet = [System.Collections.Generic.Dictionary[string, object]]::new()
+    # Each set of files, to the keys found in exactly those files.
+    [Dictionary[string, object]] $bySet = [Dictionary[string, object]]::new()
 
     foreach ($one in $Found.More.Keys) {
         [string[]] $places = ($Found.First[$one] + $Found.More[$one]) -split "`n", 0, 'SimpleMatch'
-        $distinct = [System.Collections.Generic.HashSet[string]]::new(
-            [string[]] ($places -replace ' .*$', ''))
+        [string[]] $holding = $places -replace ' .*$', ''
+        [HashSet[string]] $distinct = [HashSet[string]]::new($holding)
 
         if ($distinct.Count -lt 2) {
             continue
@@ -799,14 +805,8 @@ function Group-XmipDuplication {
         [string[]] $files = $distinct
         [System.Array]::Sort($files)
         [string] $signature = $files -join ','
-        $keys = $bySet[$signature]
-
-        if ($null -eq $keys) {
-            $keys = [System.Collections.Generic.List[string]]::new()
-            $bySet[$signature] = $keys
-        }
-
-        $keys.Add($one)
+        $bySet[$signature] ??= [List[string]]::new()
+        $bySet[$signature].Add($one)
     }
 
     foreach ($signature in $bySet.Keys) {
@@ -816,9 +816,9 @@ function Group-XmipDuplication {
         }
         [string] $text = $Found.Said[$keys[0]]
 
-        [pscustomobject] @{
+        [pscustomobject]@{
             Kind   = $Kind
-            Text   = if ($text.Length -gt 0) { $text } else { $keys[0] }
+            Text   = $text.Length -gt 0 ? $text : $keys[0]
             Units  = $keys.Count
             Files  = ($signature -split ',').Count
             Places = Merge-XmipDuplicationPlace -Place $places -Path $Path
@@ -840,7 +840,7 @@ function Find-XmipDuplication {
         [string] $Root
     )
 
-    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    [System.Diagnostics.Stopwatch] $watch = [System.Diagnostics.Stopwatch]::StartNew()
     [string] $base = (Resolve-Path -LiteralPath $Root).ProviderPath
     [string[]] $path = Get-XmipDuplicationSource -Root $base
     [hashtable[]] $read = @(
@@ -852,9 +852,9 @@ function Find-XmipDuplication {
 
     foreach ($kind in 'Prose', 'Code', 'Configuration') {
         $found[$kind] = @{
-            First = [System.Collections.Generic.Dictionary[string, string]]::new()
-            More  = [System.Collections.Generic.Dictionary[string, string]]::new()
-            Said  = [System.Collections.Generic.Dictionary[string, string]]::new()
+            First = [Dictionary[string, string]]::new()
+            More  = [Dictionary[string, string]]::new()
+            Said  = [Dictionary[string, string]]::new()
         }
     }
 
@@ -877,7 +877,7 @@ function Find-XmipDuplication {
     [hashtable] $most = @{ Expression = { $_.Places.Count }; Descending = $true }
     [hashtable] $widest = @{ Expression = { $_.Units }; Descending = $true }
 
-    return [pscustomobject] @{
+    return [pscustomobject]@{
         Read         = $read.Count
         Group        = @($group | Sort-Object -Property $most, $widest)
         Milliseconds = $watch.ElapsedMilliseconds

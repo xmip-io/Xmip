@@ -33,15 +33,17 @@ function Read-MachineSecret {
     [Xml.XmlNamespaceManager] $space = [Xml.XmlNamespaceManager]::new($file.NameTable)
     $space.AddNamespace('ps', 'http://schemas.microsoft.com/powershell/2004/04')
     [Xml.XmlNode] $password = $file.SelectSingleNode('//ps:SS[@N="Password"]', $space)
-    [bool] $protected = $null -ne $password -and
-        $password.InnerText.ToLowerInvariant().StartsWith($script:MachineProtectedPrefix)
+    [bool] $protected = $null -ne $password -and $password.InnerText.StartsWith(
+        $script:MachineProtectedPrefix, [StringComparison]::OrdinalIgnoreCase)
     if (-not $protected) {
-        throw ("REFUSED: $Path keeps its password unencrypted. Export-Clixml encrypts it " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $Path keeps its password unencrypted. Export-Clixml encrypts it " +
             'only on Windows; write the secret file there, as the account that runs the ' +
             'deployment (deploy/dsc/README.md).')
     }
     if (-not $IsWindows) {
-        throw ("REFUSED: $Path is encrypted for a Windows account, and only Windows reads " +
+        throw [System.PlatformNotSupportedException]::new(
+            "REFUSED: $Path is encrypted for a Windows account, and only Windows reads " +
             'it: a Windows machine''s answer and its WinRM logon are made on a Windows host ' +
             '(deploy/dsc/README.md).')
     }

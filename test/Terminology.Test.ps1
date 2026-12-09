@@ -15,19 +15,19 @@
 
 BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
-    $script:DocsRoot = Join-Path -Path $script:Root -ChildPath 'doc'
+    [string] $script:DocsRoot = Join-Path -Path $script:Root -ChildPath 'doc'
 
     # Built in pieces so each rule is legible and no line runs long.
-    $mtn = '(?<!["`*-])'                          # not a mention or a cmdlet's noun, before
-    $qual = '(?<!(Work|Xmip|Host|System|Sending|Receiving|Business) )'
-    $mtnAfter = '(?!["`*])'                                   # not a mention, after
-    $axis = '(?! (Definition|Instance))'                      # the Definition/Instance axis
+    [string] $mtn = '(?<!["`*-])'                 # not a mention or a cmdlet's noun, before
+    [string] $qual = '(?<!(Work|Xmip|Host|System|Sending|Receiving|Business) )'
+    [string] $mtnAfter = '(?!["`*])'                          # not a mention, after
+    [string] $axis = '(?! (Definition|Instance))'             # the Definition/Instance axis
     # The owner's three, 2026-10-22: Receive, Process and Send Preparation.
-    $prepared = '(?! Preparation| and Send Preparation)'
+    [string] $prepared = '(?! Preparation| and Send Preparation)'
 
-    $script:Watchwords = @(
+    [pscustomobject[]] $script:Watchwords = @(
         [pscustomobject]@{
-            Word = 'Process'
+            Word    = 'Process'
             Pattern = [regex]($mtn + $qual + '\bProcess\b' + $mtnAfter + $axis + $prepared)
             # Frozen 2026-09-06 at the count then present across docs. It may
             # fall, never rise. Qualify a new one (Work Process / Host Subprocess /
@@ -36,26 +36,62 @@ BeforeAll {
         }
     )
 
+    <#
+        .SYNOPSIS
+        How many times a watchword's pattern matches across the documents.
+
+        .PARAMETER Pattern
+        The watchword's pattern.
+    #>
     function Measure-Watchword {
-        param([regex] $Pattern)
+        [CmdletBinding()]
+        [OutputType([int])]
+        param(
+            [Parameter(Mandatory)]
+            [regex] $Pattern
+        )
 
         [int] $sum = 0
-        foreach ($file in Get-ChildItem -Path $script:DocsRoot -Recurse -Filter *.md) {
-            $text = Get-Content -Raw -LiteralPath $file.FullName
-            $sum += $Pattern.Matches($text).Count
+        foreach ($file in Get-ChildItem -Path $script:DocsRoot -Recurse -File -Filter '*.md') {
+            $sum += $Pattern.Matches([System.IO.File]::ReadAllText($file.FullName)).Count
         }
         $sum
     }
 
-    # A retired name across every file the estate and its submodules track:
-    # the files naming it, and those that still use it once each record
-    # $Kept matches is taken out, rustdoc, READMEs and fixtures alike. $Use,
-    # where a name's use is narrower than the word, is what counts as one;
-    # $Pattern, as git grep reads it, finds the files that may hold it. A
-    # file $KeptFile names is a record whole and is not searched.
+    <#
+        .SYNOPSIS
+        A retired name across every file the estate and its submodules track:
+        the files naming it, and those that still use it once each record
+        $Kept matches is taken out, rustdoc, READMEs and fixtures alike.
+
+        .PARAMETER Pattern
+        As git grep reads it, finds the files that may hold the name.
+
+        .PARAMETER Kept
+        The records that keep the name, taken out before a file is read.
+
+        .PARAMETER Use
+        Where a name's use is narrower than the word, what counts as one.
+
+        .PARAMETER KeptFile
+        A file it names is a record whole and is not searched.
+    #>
     function Find-RetiredName {
+        [CmdletBinding()]
+        [OutputType([pscustomobject])]
         param(
-            [string] $Pattern, [string[]] $Kept, [string] $Use = "(?i)$Pattern",
+            [Parameter(Mandatory)]
+            [string] $Pattern,
+
+            [Parameter(Mandatory)]
+            [AllowEmptyCollection()]
+            [string[]] $Kept,
+
+            [Parameter()]
+            [string] $Use = "(?i)$Pattern",
+
+            [Parameter()]
+            [AllowEmptyCollection()]
             [string[]] $KeptFile = @()
         )
 
@@ -64,33 +100,41 @@ BeforeAll {
                 Where-Object { $_ -ne 'test/Terminology.Test.ps1' }
         )
         [string[]] $searched = @($named | Where-Object { $_ -notin $KeptFile })
-        [string[]] $uses = foreach ($file in $searched) {
-            [string] $text =
-                Get-Content -Raw -LiteralPath (Join-Path -Path $script:Root -ChildPath $file)
+        [string[]] $uses = @(
+            foreach ($file in $searched) {
+                [string] $text =
+                [System.IO.File]::ReadAllText((Join-Path -Path $script:Root -ChildPath $file))
 
-            foreach ($record in $Kept) {
-                $text = [regex]::Replace($text, $record, '')
+                foreach ($record in $Kept) {
+                    $text = [regex]::Replace($text, $record, '')
+                }
+
+                if ($text -cmatch $Use) {
+                    $file
+                }
             }
+        )
 
-            if ($text -cmatch $Use) { $file }
+        [pscustomobject]@{
+            Named = $named
+            Uses  = $uses
         }
-
-        [pscustomobject] @{ Named = $named; Uses = $uses }
     }
 }
 
 Describe 'Terminology: the glossary carries the disambiguation' {
     It 'keeps terminology.md defining the senses of Process' {
-        $file = Join-Path -Path $script:DocsRoot -ChildPath 'terminology.md'
-        $terminology = Get-Content -Raw -LiteralPath $file
+        [string] $file = Join-Path -Path $script:DocsRoot -ChildPath 'terminology.md'
+        [string] $terminology = [System.IO.File]::ReadAllText($file)
+        [string[]] $senses = @(
+            'System Process', 'Xmip Service', 'Xmip Host Service',
+            'Xmip Host Subprocess', 'Xmip Work Process'
+        )
 
-        $terminology | Should -Match 'Process terminology'
-        $terminology | Should -Match 'bare word \*\*Process\*\* is ambiguous'
-        foreach ($sense in @(
-                'System Process', 'Xmip Service', 'Xmip Host Service',
-                'Xmip Host Subprocess', 'Xmip Work Process'
-            )) {
-            $terminology | Should -Match ([regex]::Escape($sense))
+        $terminology | Should-MatchString 'Process terminology'
+        $terminology | Should-MatchString 'bare word \*\*Process\*\* is ambiguous'
+        foreach ($sense in $senses) {
+            $terminology | Should-MatchString ([regex]::Escape($sense))
         }
     }
 }
@@ -100,13 +144,18 @@ Describe 'Terminology: another system is a Party' {
         # The owner, 2026-09-29: Party, plural Parties. The ruling quotes the
         # old word once, in terminology.md; nothing else in doc/ may use it.
         [string] $ruling = '*Partner is the wrong word. It is Party, plural Parties.*'
-        $records = Get-ChildItem -Path $script:DocsRoot -Recurse -Filter *.md
-        [string[]] $uses = foreach ($file in $records) {
-            $text = (Get-Content -Raw -LiteralPath $file.FullName).Replace($ruling, '')
-            if ($text -match '(?i)partner') { $file.FullName }
-        }
+        [System.IO.FileInfo[]] $records =
+        Get-ChildItem -Path $script:DocsRoot -Recurse -File -Filter '*.md'
+        [string[]] $uses = @(
+            foreach ($file in $records) {
+                [string] $text = [System.IO.File]::ReadAllText($file.FullName).Replace($ruling, '')
+                if ($text -match '(?i)partner') {
+                    $file.FullName
+                }
+            }
+        )
 
-        $uses | Should -BeNullOrEmpty -Because 'the estate says Party, plural Parties'
+        $uses | Should-BeCollection -Count 0 -Because 'the estate says Party, plural Parties'
     }
 }
 
@@ -120,13 +169,13 @@ Describe 'Terminology: the System Tests and the Systems Tests' {
         # third party's name keeps it: MAUI's package.
         [string[]] $kept = @(
             ('(?s)## Amendment, 2026-11-23: the System Tests, local, and the Systems Tests, ' +
-                'on machines.*?(?=\n## |\z)')
+            'on machines.*?(?=\n## |\z)')
             'Microsoft\.Maui\.Essentials'
         )
-        $found = Find-RetiredName -Pattern 'essentials|playground' -Kept $kept
+        [pscustomobject] $found = Find-RetiredName -Pattern 'essentials|playground' -Kept $kept
 
-        $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
-        $found.Uses | Should -BeNullOrEmpty -Because (
+        $found.Named.Count | Should-BeGreaterThan 0 -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should-BeCollection -Count 0 -Because (
             'the estate says System Tests and Systems Tests')
     }
 }
@@ -138,18 +187,19 @@ Describe 'Terminology: the Reference Environment' {
         # Cluster. The estate is the repositories, so ADR-0028's amendment of
         # that date and the terminology row are the only places either old
         # word stands.
-        [string] $terminology = Get-Content -Raw -LiteralPath (
-            Join-Path -Path $script:DocsRoot -ChildPath 'terminology.md')
+        [string] $terminology = [System.IO.File]::ReadAllText(
+            (Join-Path -Path $script:DocsRoot -ChildPath 'terminology.md'))
         [string[]] $kept = @(
             ('(?s)## Amendment, 2026-11-26: the Reference Environment, Xmip''s one ' +
-                'definition of an environment.*?(?=\n## |\z)')
+            'definition of an environment.*?(?=\n## |\z)')
             '(?m)^\| \*\*Reference Environment\*\* \|.*$'
         )
-        $found = Find-RetiredName -Pattern 'test estate|estate cluster' -Kept $kept
+        [pscustomobject] $found = Find-RetiredName -Pattern 'test estate|estate cluster' -Kept $kept
 
-        $terminology | Should -Match '(?m)^\| \*\*Reference Environment\*\* \|'
-        $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
-        $found.Uses | Should -BeNullOrEmpty -Because 'the estate says the Reference Environment'
+        $terminology | Should-MatchString '(?m)^\| \*\*Reference Environment\*\* \|'
+        $found.Named.Count | Should-BeGreaterThan 0 -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should-BeCollection -Count 0 -Because (
+            'the estate says the Reference Environment')
     }
 }
 
@@ -169,10 +219,10 @@ Describe 'Terminology: the suites Xmip runs' {
         [string[]] $kept = @('(?m)^\| \*\*Core\.System, Core\.Systems, Core\.Estate.*$')
         [string] $suite = 'Demo|Estate|System|Systems|ReferenceEnvironment|Core|Internal'
         [string] $retired = "(^|[^A-Za-z.])Core\.($suite)([^A-Za-z]|`$)"
-        $found = Find-RetiredName -Pattern $retired -Kept $kept -KeptFile $records
+        [pscustomobject] $found = Find-RetiredName -Pattern $retired -Kept $kept -KeptFile $records
 
-        $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
-        $found.Uses | Should -BeNullOrEmpty -Because (
+        $found.Named.Count | Should-BeGreaterThan 0 -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should-BeCollection -Count 0 -Because (
             'the estate says Xmip.ReferenceEnvironment, Xmip.Core and Xmip.Internal')
     }
 }
@@ -184,15 +234,15 @@ Describe 'Terminology: Forgiving Floating Predictive Design' {
         # word, the one of 2026-12-06 quotes it once, the one of 2026-12-08
         # retires it, and the terminology's retired row says what replaces it;
         # nothing else the estate or a submodule of it tracks may use either.
-        [string] $terminology = Get-Content -Raw -LiteralPath (
-            Join-Path -Path $script:DocsRoot -ChildPath 'terminology.md')
+        [string] $terminology = [System.IO.File]::ReadAllText(
+            (Join-Path -Path $script:DocsRoot -ChildPath 'terminology.md'))
         [string[]] $kept = @(
             ('(?s)## Amendment, 2026-12-05: the designers are Floating Predictable ' +
-                'Designers.*?(?=\n## |\z)')
+            'Designers.*?(?=\n## |\z)')
             '\*That is Floating Predictable Design, FPD\*'
             '\*FPD, now called FFPD\. Forgiving Floating Predictive Design\*'
             ('(?s)## Amendment, 2026-12-08: Forgiving Floating Predictive Design, ' +
-                'FFPD.*?(?=\n## |\z)')
+            'FFPD.*?(?=\n## |\z)')
             '(?m)^\| \*\*Floating Predictable Designer\*\*, FPD \|.*$'
         )
         [hashtable] $retired = @{
@@ -201,11 +251,11 @@ Describe 'Terminology: Forgiving Floating Predictive Design' {
             Use     = ('(?i:floating\s+predictable|predictable\s+designer)' +
                 '|(?<![A-Za-z])FPDs?(?![A-Za-z])')
         }
-        $found = Find-RetiredName @retired
+        [pscustomobject] $found = Find-RetiredName @retired
 
-        $terminology | Should -Match '(?m)^\| \*\*Forgiving Floating Predictive Design\*\* \|'
-        $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
-        $found.Uses | Should -BeNullOrEmpty -Because (
+        $terminology | Should-MatchString '(?m)^\| \*\*Forgiving Floating Predictive Design\*\* \|'
+        $found.Named.Count | Should-BeGreaterThan 0 -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should-BeCollection -Count 0 -Because (
             'the estate says Forgiving Floating Predictive Design, FFPD')
     }
 }
@@ -222,11 +272,11 @@ Describe 'Terminology: Receiving, Work Processing and Sending, and the nodes WPn
         # past being history (ADR-0018, amendment 2026-12-08), the owner's
         # words quoted in italics, terminology.md's row retiring the word, and
         # the license's own sentence.
-        $script:RoleKept = @(
+        [string[]] $script:RoleKept = @(
             ('(?s)\A# ADR-\d{4}:.*?(?=\n## Amendment, ' +
-                '(?:2026-12-(?:0[89]|[12]\d|3[01])|20(?:2[7-9]|[3-9]\d)-)|\z)')
+            '(?:2026-12-(?:0[89]|[12]\d|3[01])|20(?:2[7-9]|[3-9]\d)-)|\z)')
             ('(?s)\n## Amendment, 2026-12-08: (?:Work Processing, and Executing retired|' +
-                'WPn names the nodes between)[^\n]*.*?(?=\n## |\z)')
+            'WPn names the nodes between)[^\n]*.*?(?=\n## |\z)')
             '(?<![*\w/])\*(?=[^*\s])(?:[^*\n]|\n(?![ \t]*\n))*?(?<=[^*\s])\*(?![*\w])'
             '(?m)^\| \*\*Executing\*\*, the node role \|.*$'
             'except\s+executing\s+it\s+on\s+a'
@@ -234,23 +284,25 @@ Describe 'Terminology: Receiving, Work Processing and Sending, and the nodes WPn
         # Processing is a word of its own, so only its forms as the role's
         # count: the role's variant and profile, the word quoted or declared,
         # a node, role or lane named by it.
-        $script:RoleFile = 'executing|\b(ex|px)([0-9]+|n)\b|processing'
-        $script:RoleUse = '(?i:\bexecuting\b)|\b(?:EX|PX)(?:[0-9]+|n)\b|' +
-            'NodeRole::Processing|(?i:(?<![\w-])processing\.toml\b|role/processing\b)|' +
-            '(?<![\w-])["''`]processing["''`]|(?<![\w-])processing[,+]sending\b|' +
-            '(?<=\broles?\s*=[^\n]*)(?<![\w-])processing\b|' +
-            '(?<=--role[ =]\S*)(?<![\w-])processing\b|' +
-            '(?i:(?<!work[ -])(?<![\w-])processing (?:node|role|lane)s?\b)'
+        [string] $script:RoleFile = 'executing|\b(ex|px)([0-9]+|n)\b|processing'
+        [string] $script:RoleUse = '(?i:\bexecuting\b)|\b(?:EX|PX)(?:[0-9]+|n)\b|' +
+        'NodeRole::Processing|(?i:(?<![\w-])processing\.toml\b|role/processing\b)|' +
+        '(?<![\w-])["''`]processing["''`]|(?<![\w-])processing[,+]sending\b|' +
+        '(?<=\broles?\s*=[^\n]*)(?<![\w-])processing\b|' +
+        '(?<=--role[ =]\S*)(?<![\w-])processing\b|' +
+        '(?i:(?<!work[ -])(?<![\w-])processing (?:node|role|lane)s?\b)'
     }
 
     It 'keeps the retired role words and EXn out of every file but the records of them' {
         [hashtable] $retired = @{
-            Pattern = $script:RoleFile; Kept = $script:RoleKept; Use = $script:RoleUse
+            Pattern = $script:RoleFile
+            Kept    = $script:RoleKept
+            Use     = $script:RoleUse
         }
-        $found = Find-RetiredName @retired
+        [pscustomobject] $found = Find-RetiredName @retired
 
-        $found.Named | Should -Not -BeNullOrEmpty -Because 'the ruling itself is tracked and read'
-        $found.Uses | Should -BeNullOrEmpty -Because (
+        $found.Named.Count | Should-BeGreaterThan 0 -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should-BeCollection -Count 0 -Because (
             'the stage roles are receiving, work-processing and sending, and their nodes RXn, ' +
             'WPn and TXn (ADR-0056, amendments 2026-12-08)')
     }
@@ -270,11 +322,12 @@ Describe 'Terminology: Receiving, Work Processing and Sending, and the nodes WPn
         )
 
         foreach ($line in $used) {
-            $line | Should -MatchExactly $script:RoleUse -Because "$line says a retired word"
+            $line | Should-MatchString -CaseSensitive $script:RoleUse -Because (
+                "$line says a retired word")
         }
 
         foreach ($line in $unused) {
-            $line | Should -Not -MatchExactly $script:RoleUse -Because "$line says none"
+            $line | Should-NotMatchString -CaseSensitive $script:RoleUse -Because "$line says none"
         }
 
         [string] $record = "# ADR-0001: a`n`nEX1 then`n`n## Amendment, 2026-12-08: x`n`nEX1 now`n"
@@ -291,37 +344,46 @@ Describe 'Terminology: Receiving, Work Processing and Sending, and the nodes WPn
             }
         )
 
-        $kept[0] | Should -MatchExactly '\bEX1 now' -Because (
+        $kept[0] | Should-MatchString -CaseSensitive '\bEX1 now' -Because (
             'an amendment of the ruling''s day is read')
-        $kept[0] | Should -Not -MatchExactly '\bEX1 then' -Because (
+        $kept[0] | Should-NotMatchString -CaseSensitive '\bEX1 then' -Because (
             'a record''s past stays as written')
-        $kept[1] | Should -Not -MatchExactly 'Executing' -Because 'the owner''s words stay his'
-        $kept[1] | Should -MatchExactly '\bEX2 here' -Because 'only the quote is kept'
+        $kept[1] | Should-NotMatchString -CaseSensitive 'Executing' -Because (
+            'the owner''s words stay his')
+        $kept[1] | Should-MatchString -CaseSensitive '\bEX2 here' -Because 'only the quote is kept'
     }
 }
 
 Describe 'Terminology: a settled but overloaded word stays qualified' {
+    BeforeAll {
+        # Each watchword counted once across the documents, for both tests.
+        [hashtable] $script:Counted = @{}
+        foreach ($watchword in $script:Watchwords) {
+            $script:Counted[$watchword.Word] = Measure-Watchword -Pattern $watchword.Pattern
+        }
+    }
+
     It 'does not let a bare watchword grow past its frozen ceiling' {
-        foreach ($w in $script:Watchwords) {
-            [int] $count = Measure-Watchword -Pattern $w.Pattern
+        foreach ($watchword in $script:Watchwords) {
+            [int] $count = $script:Counted[$watchword.Word]
 
             [string] $because =
-                "bare unqualified '$($w.Word)' is frozen at $($w.Ceiling); a new " +
-                'one must be qualified, not added to the ceiling'
+            "bare unqualified '$($watchword.Word)' is frozen at $($watchword.Ceiling); a new " +
+            'one must be qualified, not added to the ceiling'
 
-            $count | Should -BeLessOrEqual $w.Ceiling -Because $because
+            $count | Should-BeLessThanOrEqual $watchword.Ceiling -Because $because
         }
     }
 
     It 'has the ceiling no higher than the debt, so it only ever falls' {
-        foreach ($w in $script:Watchwords) {
-            [int] $count = Measure-Watchword -Pattern $w.Pattern
+        foreach ($watchword in $script:Watchwords) {
+            [int] $count = $script:Counted[$watchword.Word]
 
             [string] $because =
-                "bare '$($w.Word)' is now $count; lower the ceiling to match so " +
-                'the next unqualified use is caught'
+            "bare '$($watchword.Word)' is now $count; lower the ceiling to match so " +
+            'the next unqualified use is caught'
 
-            $w.Ceiling | Should -BeLessOrEqual $count -Because $because
+            $watchword.Ceiling | Should-BeLessThanOrEqual $count -Because $because
         }
     }
 }

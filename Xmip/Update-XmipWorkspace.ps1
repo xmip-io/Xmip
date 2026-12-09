@@ -41,7 +41,7 @@ function Update-XmipWorkspace {
         [string] $RepositoryRoot
     )
 
-    $plan = Get-XmipWorkspacePlan -RepositoryRoot $RepositoryRoot
+    [pscustomobject] $plan = Get-XmipWorkspacePlan -RepositoryRoot $RepositoryRoot
     [string] $full = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($RepositoryRoot)
     [string] $root = Join-Path -Path $full.TrimEnd('\', '/') -ChildPath 'Cargo.toml'
     [hashtable] $changed = @{}
@@ -56,14 +56,18 @@ function Update-XmipWorkspace {
 
     foreach ($manifest in @($changed.Keys | Where-Object { $_ -ne $root } | Sort-Object)) {
         [pscustomobject] $text = Read-XmipManifestText -Path $manifest
-        $changed[$manifest].GetEnumerator() | ForEach-Object { $text.Line[$_.Key] = $_.Value }
+
+        foreach ($line in $changed[$manifest].GetEnumerator()) {
+            $text.Line[$line.Key] = $line.Value
+        }
+
         Write-XmipManifestText -Path $manifest -Text $text
     }
 
     [pscustomobject] $own = Read-XmipManifestText -Path $root
 
-    if ($changed.ContainsKey($root)) {
-        $changed[$root].GetEnumerator() | ForEach-Object { $own.Line[$_.Key] = $_.Value }
+    foreach ($line in @(if ($changed.ContainsKey($root)) { $changed[$root].GetEnumerator() })) {
+        $own.Line[$line.Key] = $line.Value
     }
 
     [hashtable] $written = @{ Line = Set-XmipWorkspaceMember -Line $own.Line -Member $plan.Member }
@@ -93,7 +97,7 @@ function Read-XmipManifestText {
     )
 
     [string] $text = [IO.File]::ReadAllText($Path)
-    [string] $ending = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+    [string] $ending = ($text.Contains("`r`n")) ? "`r`n" : "`n"
     [string[]] $lines = $text.Replace("`r`n", "`n").TrimEnd("`n").Split("`n")
 
     return [pscustomobject]@{ Path = $Path; Line = [string[]] $lines; Ending = $ending }
@@ -104,9 +108,10 @@ function Write-XmipManifestText {
     <#
         .SYNOPSIS
             Writes a manifest's lines back where they differ from the file,
-            with its own line ending and a final one.
+            with its own line ending and a final one; Write-XmipChangedFile
+            asks ShouldProcess, under the caller's -WhatIf.
     #>
-    [CmdletBinding(SupportsShouldProcess)]
+    [CmdletBinding()]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -130,6 +135,9 @@ function Set-XmipWorkspaceMember {
             plan.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds the root''s lines in memory; Update-XmipWorkspace writes them.')]
     [OutputType([string[]])]
     param(
         [Parameter(Mandatory)]
@@ -142,18 +150,18 @@ function Set-XmipWorkspaceMember {
     )
 
     [int] $start = [Array]::IndexOf($Line, 'members = [')
-    [int] $end = if ($start -ge 0) { [Array]::IndexOf($Line, ']', $start) } else { -1 }
+    [int] $end = ($start -ge 0) ? [Array]::IndexOf($Line, ']', $start) : -1
 
     if ($end -lt 0) {
-        throw 'FAILED: the root Cargo.toml holds no `members = [`; the estate is one workspace.'
+        throw [System.IO.InvalidDataException]::new(
+            'FAILED: the root Cargo.toml holds no `members = [`; the estate is one workspace.')
     }
 
-    [List[string]] $written = [List[string]]::new()
-    $written.AddRange([string[]] $Line[0..$start])
-    $Member | ForEach-Object { $written.Add("    `"$_`",") }
-    $written.AddRange([string[]] $Line[$end..($Line.Count - 1)])
-
-    return $written.ToArray()
+    return [string[]] @(
+        $Line[0..$start]
+        foreach ($name in $Member) { "    `"$name`"," }
+        $Line[$end..($Line.Count - 1)]
+    )
 }
 
 
@@ -168,6 +176,9 @@ function Set-XmipWorkspaceDependency {
             [patch] was, or at the end.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds the root''s lines in memory; Update-XmipWorkspace writes them.')]
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
@@ -179,11 +190,11 @@ function Set-XmipWorkspaceDependency {
     )
 
     [string[]] $entries = @($Plan.Dependency | ForEach-Object { Format-XmipWorkspaceKey -Key $_ })
+    # A list, since the [patch] tables are taken from its end as they come.
     [List[string]] $out = [List[string]]::new()
     [int] $removed = 0
     [int] $insert = -1
     [bool] $found = $false
-
     [int] $index = 0
 
     while ($index -lt $Line.Count) {
@@ -201,12 +212,12 @@ function Set-XmipWorkspaceDependency {
         }
         elseif ($table.Name -eq 'workspace.dependencies') {
             $out.Add($Line[$index])
-            $table.Kept | ForEach-Object { $out.Add($_) }
-            $entries | ForEach-Object { $out.Add($_) }
+            $out.AddRange([string[]] $table.Kept)
+            $out.AddRange($entries)
             $found = $true
         }
         else {
-            $Line[$index..($table.Next - 1)] | ForEach-Object { $out.Add($_) }
+            $out.AddRange([string[]] $Line[$index..($table.Next - 1)])
         }
 
         $index = $table.Next
@@ -244,48 +255,52 @@ function Read-XmipManifestTable {
     )
 
     [Text.RegularExpressions.Match] $header = $script:XmipCargoHeader.Match($Line[$Index])
-    [string] $name = if ($header.Success) { $header.Groups['table'].Value } else { '' }
+    [string] $name = ($header.Success) ? $header.Groups['table'].Value : ''
     [int] $next = $Index + 1
     [int] $last = $Index
 
     while ($next -lt $Line.Count -and -not $script:XmipCargoHeader.IsMatch($Line[$next])) {
         [string] $bare = $Line[$next].Trim()
 
-        if ($bare.Length -gt 0 -and -not $bare.StartsWith('#')) {
+        if ($bare.Length -gt 0 -and -not $bare.StartsWith('#', [StringComparison]::Ordinal)) {
             $last = $next
         }
 
         $next++
     }
 
-    [List[string]] $kept = [List[string]]::new()
     [bool] $estateNamed = $false
     [hashtable] $none = @{}
 
-    for ([int] $at = $Index + 1; $at -le $last; $at++) {
-        [Text.RegularExpressions.Match] $entry = $script:XmipCargoEntry.Match($Line[$at])
-        [string] $package = ''
+    # The loop's own output, the lines kept; an estate entry is noted instead.
+    [string[]] $kept = @(
+        for ([int] $at = $Index + 1; $at -le $last; $at++) {
+            [Text.RegularExpressions.Match] $entry = $script:XmipCargoEntry.Match($Line[$at])
+            [string] $package = ''
 
-        if ($entry.Success) {
-            [hashtable] $pair = @{}
-            $script:XmipCargoPair.Matches($entry.Groups['body'].Value) | ForEach-Object {
-                $pair[$_.Groups['key'].Value] = $_.Groups['value'].Value
+            if ($entry.Success) {
+                [hashtable] $pair = @{}
+
+                foreach ($said in $script:XmipCargoPair.Matches($entry.Groups['body'].Value)) {
+                    $pair[$said.Groups['key'].Value] = $said.Groups['value'].Value
+                }
+
+                [hashtable] $named = @{ Key = $entry.Groups['key'].Value; Pair = $pair }
+                $package = Resolve-XmipCargoPackage @named -Workspace $none
             }
-            [hashtable] $named = @{ Key = $entry.Groups['key'].Value; Pair = $pair }
-            $package = Resolve-XmipCargoPackage @named -Workspace $none
-        }
 
-        if ($Estate.ContainsKey($package)) {
-            $estateNamed = $true
+            if ($Estate.ContainsKey($package)) {
+                $estateNamed = $true
+            }
+            else {
+                $Line[$at]
+            }
         }
-        else {
-            $kept.Add($Line[$at])
-        }
-    }
+    )
 
     return [pscustomobject]@{
-        Name = $name; Next = if ($header.Success) { $last + 1 } else { $next }
-        Estate = $estateNamed; Kept = $kept.ToArray()
+        Name = $name; Next = ($header.Success) ? $last + 1 : $next
+        Estate = $estateNamed; Kept = $kept
     }
 }
 
@@ -297,6 +312,9 @@ function Remove-XmipTrailingComment {
             being deleted, and returns where they began.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Takes lines from a list in memory; no file changes.')]
     [OutputType([int])]
     param(
         [Parameter(Mandatory)]
@@ -305,7 +323,8 @@ function Remove-XmipTrailingComment {
         [List[string]] $Line
     )
 
-    while ($Line.Count -gt 0 -and $Line[$Line.Count - 1].TrimStart().StartsWith('#')) {
+    while ($Line.Count -gt 0 -and
+        $Line[$Line.Count - 1].TrimStart().StartsWith('#', [StringComparison]::Ordinal)) {
         $Line.RemoveAt($Line.Count - 1)
     }
 
@@ -336,7 +355,7 @@ function Add-XmipWorkspaceDependencyTable {
         [string[]] $Entry
     )
 
-    [int] $place = if ($At -ge 0) { $At } else { $Line.Count }
+    [int] $place = ($At -ge 0) ? $At : $Line.Count
     [List[string]] $block = [List[string]]::new()
 
     if ($place -gt 0 -and $Line[$place - 1].Trim().Length -gt 0) {
@@ -372,13 +391,10 @@ function Format-XmipWorkspaceKey {
         [pscustomobject] $Key
     )
 
-    [List[string]] $pairs = [List[string]]::new()
-
-    if ($Key.Package -cne $Key.Key) {
-        $pairs.Add("package = `"$($Key.Package)`"")
-    }
-
-    $pairs.Add("path = `"$($Key.Path)`"")
+    [string[]] $pairs = @(
+        if ($Key.Package -cne $Key.Key) { "package = `"$($Key.Package)`"" }
+        "path = `"$($Key.Path)`""
+    )
 
     return "$($Key.Key) = { $($pairs -join ', ') }"
 }

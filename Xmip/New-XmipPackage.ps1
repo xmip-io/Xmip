@@ -39,7 +39,7 @@ function Assert-XmipPackageBuildable {
                     'deploy/package/linux/nfpm.yaml by nfpm 2.48, with cargo, libclang and a ' +
                     "C++ compiler ($script:XmipPrerequisiteName) to build xmip-service there."
                 }
-                elseif ($null -eq (Get-Command -Name nfpm -ErrorAction SilentlyContinue)) {
+                elseif ($null -eq (Get-Command -Name nfpm -ErrorAction Ignore)) {
                     "A .$kind is made by nfpm 2.48, which is not on PATH " +
                     "($script:XmipPrerequisiteName, [prerequisite.nfpm])."
                 }
@@ -52,13 +52,13 @@ function Assert-XmipPackageBuildable {
                 'choice (ADR-0015, amendment 2026-10-13).'
             }
             default {
-                if ($IsWindows) { '' }
-                else { "-Package $kind is built on Windows." }
+                $IsWindows ? '' : "-Package $kind is built on Windows."
             }
         }
 
         if ($needed) {
-            throw "REFUSED: -Package $kind is not built on this machine. $needed"
+            throw [System.InvalidOperationException]::new(
+                "REFUSED: -Package $kind is not built on this machine. $needed")
         }
     }
 }
@@ -71,6 +71,9 @@ function New-XmipPackage {
             xmip-service, stages the three, and makes each package asked
             for. Returns Kind and Path for each.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Its one caller, Build-XmipService, asks ShouldProcess before it runs')]
     [CmdletBinding()]
     [OutputType([pscustomobject[]])]
     param(
@@ -108,8 +111,8 @@ function New-XmipPackage {
     $crate = Get-TomlValue -Node $cargo -Name 'package'
     [string] $version = Get-TomlValue -Node $crate -Name 'version'
     [string] $output =
-        Join-Path -Path (Get-XmipEstateLayout -Root $Root).Package -ChildPath $version
-    [string] $system = if ($IsWindows) { 'windows' } else { 'linux' }
+    Join-Path -Path (Get-XmipEstateLayout -Root $Root).Package -ChildPath $version
+    [string] $system = $IsWindows ? 'windows' : 'linux'
     [string] $stage = Join-Path -Path $output -ChildPath "$Site-$system-$($built.Architecture)"
     [string] $bin = Join-Path -Path $stage -ChildPath 'xmip/bin'
 
@@ -175,7 +178,7 @@ function Get-XmipPackageProgram {
             if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'macos' } else { 'linux' })
     )
 
-    [string] $program = if ($System -eq 'windows') { '.exe' } else { '' }
+    [string] $program = ($System -eq 'windows') ? '.exe' : ''
     [string] $library = switch ($System) {
         'windows' { 'xmip_core_operate.dll' }
         'macos' { 'libxmip_core_operate.dylib' }
@@ -211,6 +214,9 @@ function New-XmipMsi {
             REFUSED in words while WiX 7's EULA is not accepted on this
             machine, which is the owner's decision.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs only within Build-XmipService''s ShouldProcess (New-XmipPackage)')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
@@ -223,9 +229,9 @@ function New-XmipMsi {
     )
 
     [string] $project = Join-Path -Path $Root -ChildPath 'deploy/package/windows/Xmip.wixproj'
-    [string] $platform = if ($Architecture -eq 'arm64') { 'ARM64' } else { 'x64' }
+    [string] $platform = ($Architecture -eq 'arm64') ? 'ARM64' : 'x64'
     [string] $intermediate =
-        (Join-Path -Path $Stage -ChildPath 'obj') + [IO.Path]::DirectorySeparatorChar
+    (Join-Path -Path $Stage -ChildPath 'obj') + [IO.Path]::DirectorySeparatorChar
     [string[]] $argument = @(
         'build', $project, '--configuration', 'Release', '--output', $Output
         "-p:Platform=$platform"
@@ -237,23 +243,27 @@ function New-XmipMsi {
 
     [pscustomobject] $built = Invoke-XmipTool -Tool dotnet -Argument $argument -Output Keep
     [string[]] $said = $built.Said
-    $said | ForEach-Object { Write-Host -Object "    dotnet| $_" }
+    foreach ($line in $said) {
+        Write-Host -Object "    dotnet| $line"
+    }
 
     if ($said -match 'WIX7015') {
-        throw ('REFUSED: WiX Toolset 7 builds only once its Open Source Maintenance Fee ' +
+        throw [System.InvalidOperationException]::new(
+            'REFUSED: WiX Toolset 7 builds only once its Open Source Maintenance Fee ' +
             'EULA is accepted on this machine, and accepting it is the owner''s decision ' +
             '(ADR-0015, amendment 2026-10-13; https://docs.firegiant.com/wix/osmf/). ' +
             "To accept it, once: dotnet build $project -t:AcceptEula -p:EulaId=wix7")
     }
 
     if (-not $built.Passed) {
-        throw "FAILED: dotnet build of $project."
+        throw [System.InvalidOperationException]::new("FAILED: dotnet build of $project.")
     }
 
     [string] $msi = Join-Path -Path $Output -ChildPath "xmip-$Version-$Site-$platform.msi"
 
     if (-not (Test-Path -LiteralPath $msi)) {
-        throw "FAILED: dotnet build of $project made no $msi."
+        throw [System.InvalidOperationException]::new(
+            "FAILED: dotnet build of $project made no $msi.")
     }
 
     [hashtable] $manifest = @{
@@ -274,6 +284,9 @@ function New-XmipArchive {
             The portable archive: xmip/bin and the archive's README, zipped,
             for a person who wants no installer (ADR-0015 clause 5).
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs only within Build-XmipService''s ShouldProcess (New-XmipPackage)')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
@@ -289,7 +302,7 @@ function New-XmipArchive {
     Copy-Item -LiteralPath $readme -Destination (Join-Path -Path $Stage -ChildPath 'xmip/README.md')
 
     [string] $zip =
-        Join-Path -Path $Output -ChildPath "xmip-$Version-$Site-windows-$Architecture.zip"
+    Join-Path -Path $Output -ChildPath "xmip-$Version-$Site-windows-$Architecture.zip"
     Compress-Archive -Path (Join-Path -Path $Stage -ChildPath 'xmip') -DestinationPath $zip -Force
 
     return $zip
@@ -304,6 +317,9 @@ function New-XmipLinuxPackage {
             arm64, nfpm's names for x86-64 and arm64. Its scripts are named
             relative to that folder, so nfpm runs there.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs only within Build-XmipService''s ShouldProcess (New-XmipPackage)')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
@@ -319,9 +335,9 @@ function New-XmipLinuxPackage {
         [string] $Kind
     )
 
-    [string] $arch = if ($Architecture -eq 'arm64') { 'arm64' } else { 'amd64' }
+    [string] $arch = ($Architecture -eq 'arm64') ? 'arm64' : 'amd64'
     [string] $package =
-        Join-Path -Path $Output -ChildPath "xmip-$Version-$Site-linux-$Architecture.$Kind"
+    Join-Path -Path $Output -ChildPath "xmip-$Version-$Site-linux-$Architecture.$Kind"
     [hashtable] $given = @{
         XMIP_BINARY_DIRECTORY = Join-Path -Path $Stage -ChildPath 'xmip/bin'
         XMIP_VERSION          = $Version
@@ -340,15 +356,26 @@ function New-XmipLinuxPackage {
         # (powershell-style.md 5a). This scope alone.
         $PSNativeCommandUseErrorActionPreference = $false
         [string[]] $said = @(& nfpm @nfpm 2>&1)
-        $said | ForEach-Object { Write-Host -Object "      nfpm| $_" }
+        foreach ($line in $said) {
+            Write-Host -Object "      nfpm| $line"
+        }
+
         if ($LASTEXITCODE -ne 0) {
-            throw "FAILED: nfpm package --packager $Kind exited $LASTEXITCODE."
+            throw [System.InvalidOperationException]::new(
+                "FAILED: nfpm package --packager $Kind exited $LASTEXITCODE.")
         }
     }
     finally {
         Pop-Location
+        # A variable that was not set is removed: SetEnvironmentVariable with
+        # $null leaves it set and empty on Linux.
         foreach ($name in $given.Keys) {
-            [Environment]::SetEnvironmentVariable($name, $was[$name])
+            if ($null -eq $was[$name]) {
+                Remove-Item -LiteralPath "Env:$name" -ErrorAction Ignore
+            }
+            else {
+                [Environment]::SetEnvironmentVariable($name, $was[$name])
+            }
         }
     }
 

@@ -56,7 +56,7 @@ function Write-EnvironmentParameter {
     [hashtable] $parameters = $Instance.parameters.Clone()
     $parameters.staging = $Staging
     Import-Module -Name powershell-yaml
-    [string] $file = [IO.Path]::GetTempFileName()
+    [string] $file = (New-TemporaryFile).FullName
     [IO.File]::WriteAllText($file, (@{ parameters = $parameters } | ConvertTo-Yaml))
     return $file
 }
@@ -74,6 +74,10 @@ function New-EnvironmentSession {
     #>
     [CmdletBinding()]
     [OutputType([System.Management.Automation.Runspaces.PSSession])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions',
+        '', Justification = 'It opens a session to the machine and changes nothing on it')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Hyper-V only by design: Get-VM is asked only where it is there')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
@@ -81,9 +85,9 @@ function New-EnvironmentSession {
 
     [pscredential] $administrator = Read-MachineSecret -Path $Instance.secretPath
     [string] $name = [string] $Instance['name']
-    [hashtable] $reach = if ($name -and (Get-Command -Name Get-VM -ErrorAction SilentlyContinue) -and
-        (Get-VM -Name $name -ErrorAction SilentlyContinue)) { @{ VMName = $name } }
-    else { @{ ComputerName = $Instance.address } }
+    [bool] $direct = $name -and (Get-Command -Name Get-VM -ErrorAction Ignore) -and
+    (Get-VM -Name $name -ErrorAction Ignore)
+    [hashtable] $reach = $direct ? @{ VMName = $name } : @{ ComputerName = $Instance.address }
     [string] $domain = [string] $Instance['domain']
     if (-not $domain) {
         return New-PSSession @reach -Credential $administrator
@@ -95,6 +99,8 @@ function New-EnvironmentSession {
         return New-PSSession @reach -Credential $administrator -ErrorAction Stop
     }
     catch {
+        # PowerShell Direct and WinRM refuse a logon with exceptions of their
+        # own, so any refusal is tried again under the domain's name.
         [pscredential] $domainAdministrator = [pscredential]::new(
             "$($administrator.UserName)@$domain", $administrator.Password)
         return New-PSSession @reach -Credential $domainAdministrator
@@ -113,6 +119,8 @@ function Invoke-EnvironmentCommand {
     #>
     [CmdletBinding()]
     [OutputType([object])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseUsingScopeModifierInNewRunspaces',
+        '', Justification = '$Text is the remote block''s own parameter, sent by -ArgumentList')]
     param(
         [Parameter(Mandatory)]
         [System.Management.Automation.Runspaces.PSSession] $Session,
@@ -133,7 +141,7 @@ function Invoke-EnvironmentCommand {
         param($Text)
         & ([scriptblock]::Create($Text)) @args 3>&1 4>&1 5>&1 6>&1
     } | ForEach-Object {
-        [string[]] $type = if ($null -eq $_) { @() } else { $_.PSObject.TypeNames }
+        [string[]] $type = $null -eq $_ ? @() : $_.PSObject.TypeNames
         if ($type -contains "${record}WarningRecord") {
             Write-Warning -Message ([string] $_)
         }
@@ -168,9 +176,10 @@ function Assert-EnvironmentToolDigest {
 
     [string] $sha256 = ([string] $Tool.sha256).ToLowerInvariant()
     [string] $have =
-        (Get-FileHash -LiteralPath $Tool.path -Algorithm SHA256).Hash.ToLowerInvariant()
+    (Get-FileHash -LiteralPath $Tool.path -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($have -ne $sha256) {
-        throw "REFUSED: $($Tool.path) has SHA-256 $have, not $sha256."
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $($Tool.path) has SHA-256 $have, not $sha256.")
     }
     return $sha256
 }
@@ -185,7 +194,7 @@ function Install-EnvironmentWindowsTool {
     Answers the folders, for the PATH dsc runs with.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance,
@@ -199,38 +208,37 @@ function Install-EnvironmentWindowsTool {
 
     [System.Collections.IDictionary] $tool = $Instance['tools']
     if ($null -eq $tool) {
-        return @()
+        return
     }
-    [string[]] $folders = @()
-    foreach ($name in @($tool.Keys | Sort-Object)) {
-        [string] $path = $tool[$name].path
-        [string] $sha256 = Assert-EnvironmentToolDigest -Tool $tool[$name]
-        [string] $into = "$Staging\tools\$name"
-        [string] $mark = "$into\.sha256"
-        [hashtable] $asked = @{ Session = $Session; ArgumentList = $mark }
-        [string] $held = Invoke-EnvironmentCommand @asked -ScriptBlock {
-            param($Mark)
-            if (Test-Path -LiteralPath $Mark) { (Get-Content -LiteralPath $Mark -Raw).Trim() }
-        }
-        if ($held -ne $sha256) {
-            [string] $zip = "$Staging\tools\$name.zip"
-            Invoke-EnvironmentCommand -Session $Session -ArgumentList $into -ScriptBlock {
-                param($Into)
-                Remove-Item -LiteralPath $Into -Recurse -Force -ErrorAction SilentlyContinue
-                $null = New-Item -ItemType Directory -Force -Path $Into
+    [string[]] $folders = @(foreach ($name in @($tool.Keys | Sort-Object)) {
+            [string] $path = $tool[$name].path
+            [string] $sha256 = Assert-EnvironmentToolDigest -Tool $tool[$name]
+            [string] $into = "$Staging\tools\$name"
+            [string] $mark = "$into\.sha256"
+            [hashtable] $asked = @{ Session = $Session; ArgumentList = $mark }
+            [string] $held = Invoke-EnvironmentCommand @asked -ScriptBlock {
+                param($Mark)
+                if (Test-Path -LiteralPath $Mark) { (Get-Content -LiteralPath $Mark -Raw).Trim() }
             }
-            Copy-Item -Path $path -Destination $zip -ToSession $Session -Force
-            [object[]] $unpacked = @($zip, $into, $mark, $sha256)
-            Invoke-EnvironmentCommand -Session $Session -ArgumentList $unpacked -ScriptBlock {
-                param($Zip, $Into, $Mark, $Sha256)
-                Expand-Archive -LiteralPath $Zip -DestinationPath $Into -Force
-                Remove-Item -LiteralPath $Zip -Force
-                Set-Content -LiteralPath $Mark -Value $Sha256
+            if ($held -ne $sha256) {
+                [string] $zip = "$Staging\tools\$name.zip"
+                $null = Invoke-EnvironmentCommand -Session $Session -ArgumentList $into -ScriptBlock {
+                    param($Into)
+                    Remove-Item -LiteralPath $Into -Recurse -Force -ErrorAction Ignore
+                    $null = New-Item -ItemType Directory -Force -Path $Into
+                }
+                Copy-Item -Path $path -Destination $zip -ToSession $Session -Force
+                [object[]] $unpacked = @($zip, $into, $mark, $sha256)
+                $null = Invoke-EnvironmentCommand -Session $Session -ArgumentList $unpacked -ScriptBlock {
+                    param($Zip, $Into, $Mark, $Sha256)
+                    Expand-Archive -LiteralPath $Zip -DestinationPath $Into -Force
+                    Remove-Item -LiteralPath $Zip -Force
+                    Set-Content -LiteralPath $Mark -Value $Sha256
+                }
             }
-        }
-        $folders += $into
-    }
-    return $folders
+            $into
+        })
+    Write-Output -InputObject $folders
 }
 
 function Invoke-EnvironmentWinRmDocument {
@@ -264,7 +272,7 @@ function Invoke-EnvironmentWinRmDocument {
         [string] $files = "$Staging\files"
         Invoke-EnvironmentCommand -Session $session -ArgumentList $template, $files -ScriptBlock {
             param($Template, $Files)
-            Remove-Item -LiteralPath $Template -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $Template -Recurse -Force -ErrorAction Ignore
             $null = New-Item -ItemType Directory -Force -Path $Template, $Files
         }
         [hashtable] $folder = @{
@@ -321,9 +329,9 @@ function Invoke-EnvironmentDocument {
     [string] $staging = Get-EnvironmentStaging -Family $Instance.family
     [string] $parameters = Write-EnvironmentParameter -Instance $Instance -Staging $staging
     [hashtable] $asked = @{
-        Instance = $Instance
-        Operation = $Operation
-        Staging = $staging
+        Instance   = $Instance
+        Operation  = $Operation
+        Staging    = $staging
         Parameters = $parameters
     }
     try {
@@ -365,7 +373,7 @@ function Get-EnvironmentMachine {
     [hashtable] $state = $Instance.Clone()
     # A machine not answering yet, as before it is installed, is answered
     # absent, never refused, so a fresh host is tested too.
-    [int] $port = if ($Instance.family -eq 'Windows') { 5985 } else { 22 }
+    [int] $port = $Instance.family -eq 'Windows' ? 5985 : 22
     [hashtable] $reach = @{ TargetName = $Instance.address; TcpPort = $port; TimeoutSeconds = 1 }
     if (-not (Test-Connection @reach -Quiet)) {
         $state._exist = $false

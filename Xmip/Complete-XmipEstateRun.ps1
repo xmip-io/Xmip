@@ -80,11 +80,11 @@ function Complete-XmipEstateRun {
     }
 
     [hashtable] $verdict = @{
-        State   = if ($passed) { 'OK' } else { 'FAILED' }
-        Passed  = if ($null -ne $Result) { [int] $Result.PassedCount } else { 0 }
-        Failed  = if ($null -ne $Result) { [int] $Result.FailedCount } else { 0 }
-        Skipped = if ($null -ne $Result) { [int] $Result.SkippedCount } else { 0 }
-        Seconds = if ($null -ne $Result) { $Result.Duration.TotalSeconds } else { 0 }
+        State   = $passed ? 'OK' : 'FAILED'
+        Passed  = [int] ${Result}?.PassedCount
+        Failed  = [int] ${Result}?.FailedCount
+        Skipped = [int] ${Result}?.SkippedCount
+        Seconds = [double] ${Result}?.Duration?.TotalSeconds
         Fault   = $Fault
         Failure = @(Get-XmipEstateFailure -Result $Result)
     }
@@ -218,7 +218,7 @@ function Get-XmipEstateFailure {
 
         [string] $where = Get-XmipEstateFailureFile -Failure $one
         [object] $first = @($one.ErrorRecord) | Select-Object -First 1
-        [string] $said = if ($null -ne $first) { $first.Exception.Message } else { '' }
+        [string] $said = ${first}?.Exception?.Message
         [string] $named = if ($one.PSObject.Properties['ExpandedPath']) {
             $one.ExpandedPath
         }

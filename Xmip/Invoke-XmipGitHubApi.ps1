@@ -23,8 +23,9 @@ function Assert-XmipCommand {
         [string] $Name
     )
 
-    if (-not (Get-Command -Name $Name -ErrorAction SilentlyContinue)) {
-        throw "Required command '$Name' was not found."
+    if (-not (Get-Command -Name $Name -ErrorAction Ignore)) {
+        throw [System.Management.Automation.CommandNotFoundException]::new(
+            "Required command '$Name' was not found.")
     }
 }
 
@@ -82,12 +83,8 @@ function Invoke-XmipGitHubApi {
         [hashtable] $GitHub
     )
 
-    [string] $uri = if ($Path -match '^https?://') {
-        $Path
-    }
-    else {
-        "$($GitHub.BaseUri.TrimEnd('/'))/$($Path.TrimStart('/'))"
-    }
+    [string] $uri = ($Path -match '^https?://') ? $Path :
+    "$($GitHub.BaseUri.TrimEnd('/'))/$($Path.TrimStart('/'))"
 
     [hashtable] $parameters = @{
         Method      = $Method
@@ -142,13 +139,10 @@ function Test-XmipGitHubRepository {
     }
 
     if ($status -ge 400) {
-        [string] $detail = ''
+        [string] $detail = $repository.message ? (': {0}' -f $repository.message) : ''
 
-        if ($repository.message) {
-            $detail = ': {0}' -f $repository.message
-        }
-
-        throw "GitHub returned $status for /repos/$Owner/$Name$detail"
+        throw [System.Net.Http.HttpRequestException]::new(
+            "GitHub returned $status for /repos/$Owner/$Name$detail")
     }
 
     # A renamed repository keeps its old name as a redirect, and the request
@@ -186,7 +180,8 @@ function Get-XmipGitHubOwnerType {
     $ownerInfo = Invoke-XmipGitHubApi -Method GET -Path "/users/$Owner" -GitHub $GitHub
     [string] $ownerType = [string](Get-XmipPropertyValue -Object $ownerInfo -Name 'type')
     if ($ownerType -notin @('User', 'Organization')) {
-        throw "Unsupported GitHub owner type '$ownerType' for '$Owner'."
+        throw [System.NotSupportedException]::new(
+            "Unsupported GitHub owner type '$ownerType' for '$Owner'.")
     }
 
     return $ownerType
@@ -270,5 +265,5 @@ function Get-XmipGitHubRepository {
         $page++
     }
 
-    return @($actual.ToArray())
+    return $actual.ToArray()
 }

@@ -1,5 +1,14 @@
-# Resolved per call rather than at load: the repository is found by looking
-# for architecture.toml, and the module may be loaded from outside it.
+<#
+.SYNOPSIS
+    Cloning, pulling, branching and pushing the repositories the manifest
+    declares, and distributing the estate's files into them.
+
+.DESCRIPTION
+    The paths default per call rather than at load: the repository is found by
+    looking for architecture.toml, and the module may be loaded from outside it.
+
+    Style: doc/governance/powershell-style.md
+#>
 
 <#
     .SYNOPSIS
@@ -32,7 +41,29 @@ function Test-XmipTemplateStub {
 }
 
 function Sync-XmipRepository {
+    <#
+        .SYNOPSIS
+            Clones, pulls, reports on, branches or pushes every repository the
+            manifest declares, beside this one; or distributes the estate's files.
+
+        .DESCRIPTION
+            -Clone, the default, clones what is not there and passes by what is;
+            -Pull fetches, prunes and fast-forwards; -Status says each one's
+            branch, state and place against its upstream; -Branch lists the
+            branches, and with -Create makes one at HEAD; -Push pushes the named
+            branch to origin. A repository that will not clone or pull is said,
+            and never stops the rest. Every change asks ShouldProcess.
+
+        .PARAMETER Push
+            The branch to push to origin from every repository that has it.
+
+        .EXAMPLE
+            Sync-XmipRepository -Status
+    #>
     [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Clone')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+        Justification = 'Clone, Pull, Status, Branch, Distribute: each names its parameter set.')]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(ParameterSetName = 'Clone')]
         [switch] $Clone,
@@ -87,17 +118,17 @@ function Sync-XmipRepository {
         [switch] $PassThru
     )
 
-
     # Get-XmipPropertyValue is the module's, from Xmip.psm1 — this script is dot-sourced
     # into that scope, so the local copy that used to shadow it was pure redundancy
     # (removed 2026-09-06).
 
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-        throw "Required command 'git' was not found."
+    if (-not (Get-Command -Name git -ErrorAction Ignore)) {
+        throw [System.InvalidOperationException]::new("Required command 'git' was not found.")
     }
 
     if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
-        throw "Manifest not found: $ManifestPath"
+        throw [System.IO.FileNotFoundException]::new(
+            "Manifest not found: $ManifestPath", $ManifestPath)
     }
 
     if ($PSCmdlet.ParameterSetName -eq 'Distribute') {
@@ -113,22 +144,19 @@ function Sync-XmipRepository {
     }
 
     $manifest = Get-XmipManifest -Path $ManifestPath
-    $owner = [string](Get-XmipPropertyValue -Object $manifest -Name 'owner')
-    if (-not $owner) { throw 'Manifest owner is missing.' }
+    [string] $owner = [string](Get-XmipPropertyValue -Object $manifest -Name 'owner')
+    if (-not $owner) { throw [System.IO.InvalidDataException]::new('Manifest owner is missing.') }
 
-    $repositoryNames = @(Get-XmipRepositoryName -Manifest $manifest -ModulesOnly:$ModulesOnly)
-    if ($repositoryNames.Count -eq 0) { throw 'Manifest contains no repositories.' }
-
-    $operation = switch ($PSCmdlet.ParameterSetName) {
-        'Pull' { 'Pull' }
-        'Status' { 'Status' }
-        'Branch' { 'Branch' }
-        'BranchCreate' { 'BranchCreate' }
-        'Push' { 'Push' }
-        default { 'Clone' }
+    [string[]] $repositoryNames = @(
+        Get-XmipRepositoryName -Manifest $manifest -ModulesOnly:$ModulesOnly)
+    if ($repositoryNames.Count -eq 0) {
+        throw [System.IO.InvalidDataException]::new('Manifest contains no repositories.')
     }
 
-    $resolvedDestination = [IO.Path]::GetFullPath($DestinationPath)
+    # The set is the operation: Clone where none was named, by the default.
+    [string] $operation = $PSCmdlet.ParameterSetName
+
+    [string] $resolvedDestination = [IO.Path]::GetFullPath($DestinationPath)
     if ($operation -eq 'Clone' -and -not (Test-Path -LiteralPath $resolvedDestination)) {
         if ($PSCmdlet.ShouldProcess($resolvedDestination, 'Create destination directory')) {
             $null = New-Item -ItemType Directory -Path $resolvedDestination -Force
@@ -136,19 +164,16 @@ function Sync-XmipRepository {
     }
     elseif ($operation -ne 'Clone' -and
         -not (Test-Path -LiteralPath $resolvedDestination -PathType Container)) {
-        throw "Destination directory does not exist: $resolvedDestination"
+        throw [System.IO.DirectoryNotFoundException]::new(
+            "Destination directory does not exist: $resolvedDestination")
     }
 
-    $results = [Collections.Generic.List[object]]::new()
-
-    foreach ($repositoryName in $repositoryNames) {
-        $repositoryPath = Join-Path -Path $resolvedDestination -ChildPath $repositoryName
+    # The loop's own output: one record per repository, all else said on the host.
+    [object[]] $results = foreach ($repositoryName in $repositoryNames) {
+        [string] $repositoryPath = Join-Path -Path $resolvedDestination -ChildPath $repositoryName
         [string] $gitDirectory = Join-Path -Path $repositoryPath -ChildPath '.git'
-        [string] $cloneUrl = "https://github.com/$owner/$repositoryName.git"
-
-        if ($Transport -eq 'Ssh') {
-            $cloneUrl = "git@github.com:$owner/$repositoryName.git"
-        }
+        [string] $cloneUrl = ($Transport -eq 'Ssh') ? "git@github.com:$owner/$repositoryName.git" :
+        "https://github.com/$owner/$repositoryName.git"
 
         $statusValue = $null
         $branches = @()
@@ -157,10 +182,9 @@ function Sync-XmipRepository {
 
         if ($operation -eq 'Clone') {
             if (Test-Path -LiteralPath $repositoryPath) {
-                [string] $gitDirectory = Join-Path -Path $repositoryPath -ChildPath '.git'
-
                 if (-not (Test-Path -LiteralPath $gitDirectory -PathType Container)) {
-                    throw "Destination path exists but is not a Git repository: $repositoryPath"
+                    throw [System.InvalidOperationException]::new(
+                        "Destination path exists but is not a Git repository: $repositoryPath")
                 }
 
                 Write-Host -Object "EXISTS: $repositoryName"
@@ -182,7 +206,7 @@ function Sync-XmipRepository {
                             LiteralPath = $repositoryPath
                             Recurse     = $true
                             Force       = $true
-                            ErrorAction = 'SilentlyContinue'
+                            ErrorAction = 'Ignore'
                         }
 
                         Remove-Item @partial
@@ -198,7 +222,8 @@ function Sync-XmipRepository {
             $statusValue = 'missing'
         }
         elseif (-not (Test-Path -LiteralPath $gitDirectory -PathType Container)) {
-            throw "Destination path exists but is not a Git repository: $repositoryPath"
+            throw [System.InvalidOperationException]::new(
+                "Destination path exists but is not a Git repository: $repositoryPath")
         }
         elseif ($operation -eq 'Status') {
             $repositoryStatus = Get-XmipRepositoryStatus -At $repositoryPath
@@ -206,25 +231,13 @@ function Sync-XmipRepository {
             # No type constraint on $statusValue: it is reset to $null at the
             # top of each iteration, and constraining it to [string] would turn
             # that reset into '' for every later repository.
-            $statusValue = 'dirty'
-            [string] $position = 'no upstream'
-            [string] $head = $branchName
-
-            if ($repositoryStatus.Clean) {
-                $statusValue = 'clean'
-            }
-
-            if ($repositoryStatus.HasUpstream) {
-                $position = 'ahead {0}, behind {1}' -f
-                    $repositoryStatus.AheadBy, $repositoryStatus.BehindBy
-            }
-
-            if ($repositoryStatus.Detached) {
-                $head = "detached $branchName"
-            }
-
+            $statusValue = ($repositoryStatus.Clean) ? 'clean' : 'dirty'
+            [string] $position = ($repositoryStatus.HasUpstream) ?
+            ('ahead {0}, behind {1}' -f $repositoryStatus.AheadBy, $repositoryStatus.BehindBy) :
+            'no upstream'
+            [string] $head = ($repositoryStatus.Detached) ? "detached $branchName" : $branchName
             [string] $counts = 'changed {0}; untracked {1}' -f
-                $repositoryStatus.Changed, $repositoryStatus.Untracked
+            $repositoryStatus.Changed, $repositoryStatus.Untracked
 
             Write-Host -Object "STATUS: $repositoryName [$head] $statusValue; $position; $counts"
         }
@@ -285,55 +298,59 @@ function Sync-XmipRepository {
             else { $statusValue = 'skipped' }
         }
 
-        $results.Add([pscustomobject]@{
-            repository = $repositoryName
-            path = $repositoryPath
-            url = $cloneUrl
-            operation = $operation.ToLowerInvariant()
-            branch = $branchName
-            branches = $branches
-            status = $statusValue
-            clean = if ($repositoryStatus) { $repositoryStatus.Clean } else { $null }
-            detached = if ($repositoryStatus) { $repositoryStatus.Detached } else { $null }
-            changed = if ($repositoryStatus) { $repositoryStatus.Changed } else { $null }
-            untracked = if ($repositoryStatus) { $repositoryStatus.Untracked } else { $null }
-            hasUpstream = if ($repositoryStatus) { $repositoryStatus.HasUpstream } else { $null }
-            ahead = if ($repositoryStatus) { $repositoryStatus.AheadBy } else { $null }
-            behind = if ($repositoryStatus) { $repositoryStatus.BehindBy } else { $null }
-        })
+        [pscustomobject]@{
+            repository  = $repositoryName
+            path        = $repositoryPath
+            url         = $cloneUrl
+            operation   = $operation.ToLowerInvariant()
+            branch      = $branchName
+            branches    = $branches
+            status      = $statusValue
+            clean       = ${repositoryStatus}?.Clean
+            detached    = ${repositoryStatus}?.Detached
+            changed     = ${repositoryStatus}?.Changed
+            untracked   = ${repositoryStatus}?.Untracked
+            hasUpstream = ${repositoryStatus}?.HasUpstream
+            ahead       = ${repositoryStatus}?.AheadBy
+            behind      = ${repositoryStatus}?.BehindBy
+        }
     }
 
     $summary = [pscustomobject]@{
-        operation = $operation.ToLowerInvariant()
-        owner = $owner
-        manifestPath = [IO.Path]::GetFullPath($ManifestPath)
+        operation       = $operation.ToLowerInvariant()
+        owner           = $owner
+        manifestPath    = [IO.Path]::GetFullPath($ManifestPath)
         destinationPath = $resolvedDestination
-        transport = $Transport
-        branch = switch ($operation) {
+        transport       = $Transport
+        branch          = switch ($operation) {
             'Push' { $Push }
             'BranchCreate' { $Create }
             default { $null }
         }
         repositoryCount = $repositoryNames.Count
-        clean = @($results | Where-Object status -eq 'clean').Count
-        dirty = @($results | Where-Object status -eq 'dirty').Count
-        detached = @($results | Where-Object detached -eq $true).Count
+        clean           = @($results | Where-Object status -EQ 'clean').Count
+        dirty           = @($results | Where-Object status -EQ 'dirty').Count
+        detached        = @($results | Where-Object detached -EQ $true).Count
         withoutUpstream = @(
             $results | Where-Object { $_.operation -eq 'status' -and $_.hasUpstream -eq $false }
         ).Count
-        ahead = @($results | Where-Object { $_.operation -eq 'status' -and $_.ahead -gt 0 }).Count
-        behind = @($results | Where-Object { $_.operation -eq 'status' -and $_.behind -gt 0 }).Count
-        cloned = @($results | Where-Object status -eq 'cloned').Count
-        pulled = @($results | Where-Object status -eq 'pulled').Count
-        listed = @($results | Where-Object status -eq 'listed').Count
-        branchCreated = @($results | Where-Object status -eq 'branch-created').Count
-        branchExisting = @($results | Where-Object status -eq 'branch-existing').Count
-        pushed = @($results | Where-Object status -eq 'pushed').Count
-        existing = @($results | Where-Object status -eq 'existing').Count
-        missing = @($results | Where-Object status -eq 'missing').Count
-        branchMissing = @($results | Where-Object status -eq 'branch-missing').Count
-        skipped = @($results | Where-Object status -eq 'skipped').Count
-        repositories = @($results)
+        ahead           = @(
+            $results | Where-Object { $_.operation -eq 'status' -and $_.ahead -gt 0 }
+        ).Count
+        behind          = @(
+            $results | Where-Object { $_.operation -eq 'status' -and $_.behind -gt 0 }
+        ).Count
+        cloned          = @($results | Where-Object status -EQ 'cloned').Count
+        pulled          = @($results | Where-Object status -EQ 'pulled').Count
+        listed          = @($results | Where-Object status -EQ 'listed').Count
+        branchCreated   = @($results | Where-Object status -EQ 'branch-created').Count
+        branchExisting  = @($results | Where-Object status -EQ 'branch-existing').Count
+        pushed          = @($results | Where-Object status -EQ 'pushed').Count
+        existing        = @($results | Where-Object status -EQ 'existing').Count
+        missing         = @($results | Where-Object status -EQ 'missing').Count
+        branchMissing   = @($results | Where-Object status -EQ 'branch-missing').Count
+        skipped         = @($results | Where-Object status -EQ 'skipped').Count
+        repositories    = @($results)
     }
 
     if ($operation -eq 'Status') {
@@ -349,7 +366,7 @@ function Sync-XmipRepository {
             "No upstream: $($summary.withoutUpstream)"
             "Missing: $($summary.missing)"
         )
-        
+
         Write-Host -Object "Status completed. $($parts -join '; ')"
     }
     else {
@@ -366,7 +383,7 @@ function Sync-XmipRepository {
             "Branch missing: $($summary.branchMissing)"
             "Skipped: $($summary.skipped)"
         )
-        
+
         Write-Host -Object "$operation completed. $($parts -join '; ')"
     }
 

@@ -7,13 +7,23 @@ and debugged by a person, not admired for being terse.
 ## 1. Layout
 
 **Opening brace on the statement line.** Closing brace on its own line, aligned
-with the statement that opened it.
+with the statement that opened it, and `else`, `elseif`, `catch` and `finally`
+start a line of their own after it.
 
 ```powershell
 if ($null -eq $manifest) {
-    throw 'The manifest is missing.'
+    throw [System.InvalidOperationException]::new('The manifest is missing.')
+}
+else {
+    return $manifest
 }
 ```
+
+**Format Document is the formatter.** `PSScriptAnalyzerSettings.psd1` at the
+root holds the layout: these braces, four-space indentation, a continued
+pipeline indented once, whitespace around operators and pipes, and `=` aligned
+in a hashtable. VS Code formats with the same settings (section 6), and the
+landing refuses a file Format Document would change.
 
 **One statement per line.** No collapsed blocks, even for a single `return`.
 
@@ -40,10 +50,11 @@ grep had reported as clean. A line that genuinely needs the width, such as a URL
 or a fixture string that cannot be broken without changing what it tests, is
 allowed to exceed it and says why in a comment beside it.
 
-The 89 lines that sat between 101 and 120 when the limit moved are recorded in
+The 89 lines that sat between 101 and 120 when the limit moved were recorded in
 a per-file ratchet in the test — counted debt, not permission. Each file's
-number may only shrink, and rustfmt already holds the Rust side to the same
-width by default.
+number could only shrink, and the last two files reached zero on 2026-12-09:
+the ratchet stands empty, so every line holds the limit. rustfmt already holds
+the Rust side to the same width by default.
 
 **Ask before breaking it.** The exception is agreed first and the reason written
 into the code afterwards, never the other way round — `rust-style.md` makes the
@@ -88,14 +99,17 @@ function Test-XmipFloor {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Minimum
     )
 ```
+
+`[Parameter(Mandatory)]` is the form Microsoft's examples use;
+`Mandatory = $false` is never written.
 
 **One parameter per line, blank line between them, type on every one.**
 `[AllowNull()]` and `[AllowEmptyString()]` where empty is genuinely legal — they
@@ -125,14 +139,14 @@ about four arguments.
 
 ```powershell
 [hashtable] $install = @{
-    Name                = $id
-    Scope               = 'CurrentUser'
-    Force               = $true
-    AcceptLicense       = $true
-    SkipPublisherCheck  = $true
+    Name            = $id
+    Repository      = 'PSGallery'
+    Scope           = 'CurrentUser'
+    TrustRepository = $true
+    AcceptLicense   = $true
 }
 
-Install-Module @install
+Install-PSResource @install
 ```
 
 A splat is also a value: it can be built conditionally, logged, and inspected in
@@ -247,7 +261,7 @@ else {
 
 Default-then-override *reads* as though the default is provisional. It is not:
 it is an unconditional statement, and it runs before the condition that would
-have excused it. `Resolve-XmipNodeFacts` acquired this defect during a restyle,
+have excused it. `Resolve-XmipNodeFact` acquired this defect during a restyle,
 threw on `xmip.core`, and took four failing tests to find.
 
 The declarative form is the second one, even though it is longer — the
@@ -257,8 +271,11 @@ bites when the default *computes* something.
 
 ## 5. Behavior
 
-**`Set-StrictMode -Version Latest` and `$ErrorActionPreference = 'Stop'`** at the
-top of every entry point.
+**Strict mode and `'Stop'` once.** Xmip.psm1 sets `Set-StrictMode -Version
+3.0`, `$ErrorActionPreference = 'Stop'` and `$PSNativeCommandUseErrorActionPreference
+= $true` at module scope, and every function of the module runs under all
+three; a script outside the module sets them on its first lines. `Latest` is
+not used: it means whatever the next release makes it.
 
 **An operation switch means do it. `-WhatIf` means do not.** There is no
 `-Apply`. Reporting is the default and needs no ceremony to reach.
@@ -266,9 +283,10 @@ top of every entry point.
 **`SupportsShouldProcess` on anything that changes the world**, and call
 `$PSCmdlet.ShouldProcess()` before it changes.
 
-**A failed precondition is an error, not a warning.** `Write-Error
--ErrorAction Stop` or `throw`, so `$?` is false and CI notices. A rule that
-reports and returns success is not a rule.
+**A failed precondition is an error, not a warning.** A function that cannot
+go on throws (5a: a typed throw); an error the command goes on after is
+`$PSCmdlet.WriteError()`, which sets `$?` to false where `Write-Error` may
+not. A rule that reports and returns success is not a rule.
 
 **A script writes to the streams. Capturing them is the caller's business,
 with `*>`.** No `Start-Transcript`, no `-LogPath` parameter, no logging
@@ -336,6 +354,198 @@ finally {
 }
 ```
 
+## 5a. Idiom: PowerShell 7.7 as its own guides write it
+
+Sections 1 to 5 say how the estate lays PowerShell out. These rules come from
+Microsoft's cmdlet development guidelines, the about_ topics, "Everything
+about exceptions", "Script authoring considerations" and the 7.4 to 7.7
+release notes; the estate runs the latest PowerShell (CONTRIBUTING,
+toolchain). Where a rule says *proven*, it was run in pwsh 7.7 before it was
+written.
+
+### Commands
+
+**A command is an approved verb and a singular noun** (guidelines RD01 and
+SD01; `PSUseApprovedVerbs`, `PSUseSingularNouns`). A new act on a known noun
+is a parameter, not a new command.
+
+**A function that takes the pipeline does its work in `process`, and writes
+each result as it is made** (SC02, SC03; `PSUseProcessBlockForPipelineCommand`).
+Gathering results to return at the end holds the whole set in memory and shows
+the caller nothing until the last one. Section 4's explicit `return` is for a
+function that gives one value.
+
+**A switch changes the default to the less common mode, has no default value,
+is never positional, and is read by its value, never its presence**
+(about_Functions_Advanced_Parameters). Since 7.7 the shipped cmdlets honor
+`-Switch:$false` too, so a forwarded `-Recurse:$Recurse` means what it says. A
+parameter is `[switch]`, never `[bool]` (SD03); `[Nullable[bool]]` only where
+"not given" is a third state.
+
+**A completer several commands share is one `Register-ArgumentCompleter`** in
+Xmip.psm1, calling a private helper, not the same `[ArgumentCompleter()]`
+copied onto each command.
+
+**The module's floor is Xmip.psd1's `PowerShellVersion`.** A file the module
+dot-sources carries no `#requires` of its own.
+
+**`-WhatIf` reaches the cmdlets a function calls, through `$WhatIfPreference`,
+never a native command or a .NET method.** A function that does both guards
+its whole change with one `ShouldProcess`. A value is read with
+`Select-Object -ExpandProperty` or `-Process`, never `ForEach-Object
+-MemberName`, which asks `ShouldProcess` and under `-WhatIf` reads nothing.
+
+**A wildcard never reaches a native command in an array.** On Linux and macOS
+PowerShell expands a `'*.ps1'` splatted to `git` against the current folder,
+so the pathspec git gets is whatever files stand there (found 2026-12-09, in
+the landing's own list of changed PowerShell files). A wildcard is written
+in the command itself, quoted, or the output is filtered in PowerShell.
+
+### Errors
+
+**A failure is a typed throw:** `throw [System.InvalidOperationException]::new($message)`,
+or the .NET type that names the failure (`[System.IO.FileNotFoundException]`,
+`[System.ArgumentException]`), never `throw 'text'`. The message stays the
+error's text and the type tells a `catch` what failed. Not
+`$PSCmdlet.ThrowTerminatingError()`, which "Everything about exceptions"
+offers: proven, a `throw` in a function stops the caller's script even under
+the caller's `'Continue'`, while `ThrowTerminatingError` ends only the
+caller's statement, and the script goes on to its next one. A landing that
+goes on after a failed step is the defect this rule prevents.
+
+**An error the command goes on after is `$PSCmdlet.WriteError()`**, which sets
+`$?` to false where `Write-Error` may not.
+
+**A `catch` names the types it handles,** several in one clause, derived before
+base: `catch [System.IO.IOException], [System.UnauthorizedAccessException]`. A
+`catch` that returns a default for any exception hides the defect it caught; a
+`catch` that only throws the same error again is deleted. `trap` is not used.
+Since 7.7, null or empty argument validation throws `ArgumentException`, not
+`PSArgumentNullException`.
+
+**An expected outcome is tested, not caught** (the owner, 2026-12-09: *.NET
+exceptions might be expensive, try to avoid them*). In pwsh 7.7,
+`try { [int]'x80' } catch { }` cost about 626 µs a round and
+`[int]::TryParse('x80', [ref] $value)` about 133 µs. Use the .NET Try forms
+(`TryParse`, `TryGetValue`, `TryAdd`), `Test-Path` or `[IO.File]::Exists`
+before a read that may miss, and `-ErrorAction Ignore` on a cmdlet whose miss
+is an answer the next line tests (`Get-Command`, `Get-Process -Id`).
+
+`-ErrorAction Ignore` on a call to an advanced function does **not** stop a
+`throw` inside it, and `SilentlyContinue` does, running on past the failure
+(proven). Neither asks a question: a function whose miss is an answer gives
+that answer, a `$null`, a `[bool]` or a result object, and the caller tests it.
+`$ErrorActionPreference` is never set to `SilentlyContinue` or `Ignore` over a
+block.
+
+**A native command's exit code is an error.** With
+`$PSNativeCommandUseErrorActionPreference = $true` (section 5) a non-zero exit
+throws. A command whose non-zero code is an answer, not a failure, runs in its
+own scope with the variable `$false` and reads `$LASTEXITCODE` on the next
+line:
+
+```powershell
+[int] $code = & {
+    $PSNativeCommandUseErrorActionPreference = $false
+    $null = & git -C $Directory diff --quiet
+    $LASTEXITCODE
+}
+```
+
+A native command runs through `Invoke-XmipGit` or `Invoke-XmipTool` where one
+fits. `native || $(throw ...)`, never `native || throw ...`, which runs a
+command named `throw`. A program's output is read in its own encoding with
+`$PSApplicationOutputEncoding` (7.7), never by swapping
+`[Console]::OutputEncoding`.
+
+**A long call into .NET is cancelled with the pipeline.** Pass
+`$PSCmdlet.PipelineStopToken` (7.6) to an async .NET method, so Ctrl+C stops
+the work rather than leaving it running.
+
+### Values and cost
+
+**One variable, one type.** A variable keeps one meaning and one type in its
+function; a value of another kind takes another name.
+
+**A value chosen by a condition is a ternary,** `[string] $kind = $IsWindows ?
+'zip' : 'rpm'`; a default is `$a ?? $b`, a late default `$a ??= $b`, and a
+member of what may be `$null` is `${a}?.Name`. One value tested against
+several constants is a `switch`. An `if` statement keeps its block on lines
+of its own.
+
+**A collection is the loop's own output, assigned: `$x = foreach (...) { ...
+}`.** A `List[T]` is only for a collection several places add to, and `+=` on
+an array never. Measured in pwsh 7.7 at 50,000 items: the assigned loop took
+169 ms, `List.Add` 2,273 ms, array `+=` 21,043 ms.
+
+**Output is discarded with `$null =`**, 1.65 times faster than `| Out-Null`;
+`[void]` is kept for a method call. An array is kept whole on output with
+`Write-Output -NoEnumerate -InputObject $a`, not `, $a`.
+
+**Look up by key.** A lookup inside a loop builds `@{}` once, or
+`Group-Object -AsHashtable`, and indexes it, never a `Where-Object` per item.
+A property bag is `[ordered]@{}` cast once to `[pscustomobject]`, with
+`PSTypeName = 'Xmip.X'` as its first key, never `Add-Member` in a loop. One
+property joined is `Join-String -Property Name -Separator ', '`. A large file
+is streamed with `[System.IO.File]::ReadLines()` or read whole with `-Raw`.
+
+**Parallel work is a thread job** (`Start-ThreadJob`, `ForEach-Object
+-Parallel`): 20 items took 7.58 s with `Start-Job`, 2.37 s with
+`Start-ThreadJob` and 0.79 s with `-Parallel`. `Start-Job` stays only where a
+job changes process-wide state, as `Invoke-XmipLandingPart` sets each part's
+environment variables.
+
+**Importing Xmip is measured like any start.** It took 8 to 9 seconds in
+2026-12, about 5 of them dot-sourcing some 200 files; a change that adds to it
+says how much.
+
+**Types and namespaces.** Each file that writes a short generic type states
+`using namespace System.Collections.Generic` itself: a `using` reaches the
+files dot-sourced after it, so a file that leans on another's breaks when the
+order changes (proven). An `[OutputType()]` inside a Pester block writes the
+type in full; it does not see `using namespace`.
+
+**Paths.** `Join-Path -Path $root -ChildPath 'a', 'b', 'c.txt'` (7.6), and
+`-Extension '.json'` with a `-ChildPath` (7.7; a whole path alone fails,
+proven); `Split-Path -LeafBase` for a name without its extension. File names
+compare case-sensitively on Linux, while `-eq`, `-in`, `-contains` and
+`-match` ignore case: a path identity compares with
+`[System.StringComparison]::Ordinal` on Linux.
+
+**Environment variables are removed, not emptied.** `Remove-Item Env:NAME`,
+or `[NullString]::Value` as the value: on Linux,
+`[Environment]::SetEnvironmentVariable($name, $value)` with a `$null`-valued
+variable passes `''` and leaves the variable set and empty (proven).
+
+**JSON.** `ConvertFrom-Json -AsHashtable` keeps key order (7.3) and reads
+comments; a field whose date text must stay text is read with `-DateKind
+String` (7.5). `ConvertTo-CliXml` and `ConvertFrom-CliXml` (7.5) where
+PowerShell writes for PowerShell; a pair whose other end is .NET keeps
+`PSSerializer` on both.
+
+**Smaller forms.** `[ValidateRange('NonNegative')]` and `('Positive')`;
+`Install-PSResource` from PSResourceGet, not `Install-Module`;
+`New-TemporaryDirectory -Prefix` (section 5); `New-Guid` where a time-ordered
+UUID version 7 is wanted (7.7), `[guid]::NewGuid()` where random is the
+point; `Microsoft.PowerShell.ThreadJob\Start-ThreadJob` (7.6); no
+`-NoTypeInformation` on the CSV cmdlets (obsolete in 7.7); no
+`Invoke-Expression`, and `--%` only for a Windows native quirk.
+
+### Tests
+
+**Pester 6's `Should-*` assertions, and only those.** `Should.DisableV5` is on
+and the floor is Pester 6.3.0, so `Should -Be` fails. `Should-BeTrue` takes a
+`[bool]` only, `Should-BeTruthy` anything else; `Should-BeCollection` keeps
+order, `Should-ContainCollection` finds members; a mock is asserted with
+`Should-Invoke`, `Should-Invoke -Verifiable` and `Should-NotInvoke`. A call
+that must not throw is simply called. `Should-Throw` writes the error it
+caught to the pipeline, so inside a block whose output is collected it is
+`$null = { ... } | Should-Throw`.
+
+**Discovery runs only what a test's name needs.** That value is set once in
+`BeforeDiscovery` and handed to its block with `-ForEach`; everything else
+runs in `BeforeAll` and `It`.
+
 ## 6. What this is enforced by
 
 `test/Xmip.Style.Test.ps1`, over `Xmip/` and `test/`. It fails on:
@@ -351,8 +561,30 @@ finally {
 | A file that does not parse | — | yes |
 | Function over 35 lines | 2 | **reported, not gated** |
 
-**This table is checked.** Every gating test in `Xmip.Style.Test.ps1` must have
-a row here, and the count is asserted. The loop-variable rule was gated on
+The landing checks the rest, over every PowerShell file a change touches in
+any repository of the estate, module repositories' build and test scripts
+included:
+
+| Rule | Section | Checked by |
+| --- | --- | --- |
+| A finding of the rules in `PSScriptAnalyzerSettings.psd1`, lines over 120 among them | 5a | the landing's PowerShell part, `Test-XmipPowerShellChange`, with the newest PSScriptAnalyzer |
+| A file Format Document would change | 1 | the same part, with the PSScriptAnalyzer the VS Code extension bundles |
+| An analyzer that fails to run | — | the same part: an error is a failure, never a pass |
+| VS Code formatting otherwise than the settings file | 1 | `test/PowerShellCheck.Test.ps1` |
+
+The finding check runs the settings file's rules less the eleven formatting
+rules, which Format Document's check holds; a formatting rule that both ran
+would report one defect twice. It calls `Invoke-ScriptAnalyzer` once with
+every rule but five, and once for each of the five alone:
+`PSUseCorrectCasing`, `PSUseCmdletCorrectly`, `PSAvoidReservedCharInCmdlet`,
+`PSProvideCommentHelp` and `PSUseShouldProcessCorrectly` read shared command
+data, and together in one call they race and fail at random
+(PowerShell/PSScriptAnalyzer#2229). The split goes when a release carries
+the fix, pull request #2206. A stub that must break a rule, such as a test's stand-in for a command,
+states its reason in a `SuppressMessageAttribute` with a `Justification`.
+
+**The first table is checked.** Every gating test in `Xmip.Style.Test.ps1` must
+have a row there, and the count is asserted. The loop-variable rule was gated on
 2026-08-29 and went undocumented, because the only checks on this document were
 that it names the test file and states the line length — neither of which any
 new rule would touch. A document that describes what is enforced has to fail
@@ -393,8 +625,10 @@ Gate it again only with evidence: a real defect it would have caught, and a
 threshold taken from measured data rather than guessed.
 
 The rules this file does **not** yet enforce are the ones needing judgment:
-one statement per line, named arguments, single quotes where nothing expands.
-They are stated above and reviewed by people. Listing them here as enforced
+one statement per line, named arguments, a typed throw, an expected outcome
+tested rather than caught. They are stated above and reviewed by people;
+single quotes where nothing expands are the analyzer's
+(`PSAvoidUsingDoubleQuotesForConstantString`). Listing them here as enforced
 when they are not is the failure mode this section already had once —
 `Xmip.Style.Test.ps1` was named here for some time before it existed.
 

@@ -67,35 +67,35 @@ function Get-XmipSystemTestLayout {
     [string] $built = Join-Path -Path $estate.SystemTest -ChildPath 'target'
     [string] $target = Join-Path -Path $built -ChildPath $script:XmipMeasuredProfile
 
-    [string] $suffix = if ($IsWindows) { '.exe' } else { '' }
+    [string] $suffix = $IsWindows ? '.exe' : ''
     [string] $web = 'module/core/operation/gui/src/Xmip.Gui.Web/bin/Debug/net11.0/xmip-gui-web'
     [string] $desktop = 'module/core/operation/gui/src/Xmip.Operations'
 
     return [PSCustomObject]@{
-        Root       = $root
-        SystemTest = $systemTest
+        Root          = $root
+        SystemTest    = $systemTest
         Configuration = Join-Path -Path $systemTest -ChildPath (
             'configuration/Xmip-reference-environment.xmip')
-        Target     = $built
-        Roll       = Join-Path -Path $target -ChildPath "xmip-system-test-roll$suffix"
-        Cluster    = Join-Path -Path $target -ChildPath "xmip-system-test-cluster$suffix"
-        Node       = Join-Path -Path $target -ChildPath "xmip-system-test-node$suffix"
+        Target        = $built
+        Roll          = Join-Path -Path $target -ChildPath "xmip-system-test-roll$suffix"
+        Cluster       = Join-Path -Path $target -ChildPath "xmip-system-test-cluster$suffix"
+        Node          = Join-Path -Path $target -ChildPath "xmip-system-test-node$suffix"
         # Each far end outside the cluster the roll starts beside the nodes
         # it runs as xmip-service, a sender or a receiver (ADR-0028,
         # amendment 2026-11-22).
-        External   = Join-Path -Path $target -ChildPath "xmip-system-test-external$suffix"
+        External      = Join-Path -Path $target -ChildPath "xmip-system-test-external$suffix"
         # The Work Process units the run places beside its nodes, built as
         # the crate's examples (Invoke-XmipSystemTestBuild).
-        Examples   = Join-Path -Path $target -ChildPath 'examples'
-        Web        = Join-Path -Path $root -ChildPath "$web$suffix"
-        Desktop    = Join-Path -Path $root -ChildPath $desktop
-        Extension  = Join-Path -Path $root -ChildPath 'module/core/operation/gui/vscode'
-        Area       = $estate.SystemTest
-        Authority  = Join-Path -Path $estate.SystemTest -ChildPath 'authority'
-        Image      = Join-Path -Path $estate.SystemTest -ChildPath 'image'
-        Estate     = $estate.Estate
-        Check      = $estate.Check
-        Suffix     = $suffix
+        Examples      = Join-Path -Path $target -ChildPath 'examples'
+        Web           = Join-Path -Path $root -ChildPath "$web$suffix"
+        Desktop       = Join-Path -Path $root -ChildPath $desktop
+        Extension     = Join-Path -Path $root -ChildPath 'module/core/operation/gui/vscode'
+        Area          = $estate.SystemTest
+        Authority     = Join-Path -Path $estate.SystemTest -ChildPath 'authority'
+        Image         = Join-Path -Path $estate.SystemTest -ChildPath 'image'
+        Estate        = $estate.Estate
+        Check         = $estate.Check
+        Suffix        = $suffix
     }
 }
 
@@ -131,20 +131,22 @@ function Invoke-XmipSystemTestBuild {
     }
 
     Write-Verbose -Message "cargo build --bin $Binary in $($layout.SystemTest)"
-    [string[]] $bins = @('--bin', 'xmip-system-test-node')
+    [string[]] $bins = @(
+        '--bin', 'xmip-system-test-node'
 
-    if ($Binary -in 'roll', 'cluster') {
-        $bins += @('--bin', 'xmip-system-test-cluster')
-    }
+        if ($Binary -in 'roll', 'cluster') {
+            '--bin', 'xmip-system-test-cluster'
+        }
 
-    if ($Binary -eq 'roll') {
-        $bins += @('--bin', 'xmip-system-test-roll', '--bin', 'xmip-system-test-external')
-    }
+        if ($Binary -eq 'roll') {
+            '--bin', 'xmip-system-test-roll', '--bin', 'xmip-system-test-external'
+        }
 
-    # The Work Process unit the cluster's file names, built beside them: the
-    # run copies it from there beside each node the placement runs it on
-    # (configuration/order-approval.bpmn; ADR-0066 clause 4).
-    $bins += @('--example', 'order_approval')
+        # The Work Process unit the cluster's file names, built beside them: the
+        # run copies it from there beside each node the placement runs it on
+        # (configuration/order-approval.bpmn; ADR-0066 clause 4).
+        '--example', 'order_approval'
+    )
 
     # Cargo's first error is kept, so a failed build says why in its own
     # words and not only its exit code (Get-XmipTestStatus shows it).
@@ -161,11 +163,12 @@ function Invoke-XmipSystemTestBuild {
     }
     $built.Said | ForEach-Object { Write-Verbose -Message $_ }
     [string] $first = @($built.Said | Where-Object { $_ -match '^error' } |
-        Select-Object -First 1) -join ''
+            Select-Object -First 1) -join ''
 
     if (-not $built.Passed) {
-        [string] $why = if ($first -ne '') { ": $first" } else { '.' }
-        throw "cargo build --bin $Binary failed in $($layout.SystemTest)$why"
+        [string] $why = $first -ne '' ? ": $first" : '.'
+        throw [System.InvalidOperationException]::new(
+            "cargo build --bin $Binary failed in $($layout.SystemTest)$why")
     }
 
     return $path
@@ -295,7 +298,8 @@ function Get-XmipSystemTestPublication {
     [string[]] $said = @(& $Roll '--publication' $Cluster $Path 2>&1 | ForEach-Object { "$_" })
 
     if ($LASTEXITCODE -ne 0) {
-        throw ("REFUSED: $Roll could not say where cluster $Cluster publishes " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $Roll could not say where cluster $Cluster publishes " +
             "(exit $LASTEXITCODE): $($said -join ' ')")
     }
 

@@ -55,12 +55,12 @@ function Read-XmipTestCluster {
     )
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        throw "the cluster file $Path is not there"
+        throw [System.IO.FileNotFoundException]::new("the cluster file $Path is not there", $Path)
     }
 
     $document = Read-XmipConfiguration -Path $Path
     [string] $name = Get-XmipClusterName -Path $Path
-    $declared = Get-XmipClusterNodeRole -Document $document
+    [pscustomobject] $declared = Get-XmipClusterNodeRole -Document $document
 
     return [pscustomobject]@{
         Path       = $Path
@@ -165,12 +165,9 @@ function Join-XmipNodeRole {
     [hashtable] $joined = @{}
 
     foreach ($node in @($Nodes | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })) {
-        [string] $stated = if ($null -ne $NodeRole -and $NodeRole.ContainsKey($node)) {
-            [string] $NodeRole[$node]
-        }
-        else {
-            [string] $Declared[$node]
-        }
+        [string] $stated = ($null -ne $NodeRole -and $NodeRole.ContainsKey($node)) ?
+        $NodeRole[$node] :
+        $Declared[$node]
 
         if ($stated -ne '') {
             $joined[$node] = $stated
@@ -287,8 +284,10 @@ function Write-XmipTestCluster {
     # Each listed by its node's name, the host before the port, as
     # configure::cluster::storage_places reads it.
     [string[]] $listed = @(
-        @($Storage) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
-            Where-Object { $declared.Contains(($_ -replace ':[^:]*$', '')) }
+        @($Storage) | Where-Object {
+            -not [string]::IsNullOrWhiteSpace($_) -and
+            $declared.Contains(($_ -replace ':[^:]*$', ''))
+        }
     )
 
     if ($listed.Count -gt 0) {

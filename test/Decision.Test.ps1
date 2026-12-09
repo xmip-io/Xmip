@@ -18,13 +18,13 @@
 BeforeAll {
     [int] $script:ProvenanceFloor = 1
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
-    $script:DecisionRoot = Join-Path -Path $script:Root -ChildPath 'doc/decision'
-    $script:IndexPath = Join-Path -Path $script:DecisionRoot -ChildPath 'README.md'
-    $script:Index = Get-Content -LiteralPath $script:IndexPath -Raw
+    [string] $script:DecisionRoot = Join-Path -Path $script:Root -ChildPath 'doc/decision'
+    [string] $script:IndexPath = Join-Path -Path $script:DecisionRoot -ChildPath 'README.md'
+    [string] $script:Index = [System.IO.File]::ReadAllText($script:IndexPath)
 
     [System.IO.FileInfo[]] $script:Records = @(
         Get-ChildItem -Path $script:DecisionRoot -File -Filter 'ADR-*.md' |
-            Sort-Object Name
+            Sort-Object -Property Name
     )
 
     <#
@@ -44,7 +44,7 @@ BeforeAll {
             [System.IO.FileInfo] $Record
         )
 
-        [string] $text = Get-Content -LiteralPath $Record.FullName -Raw
+        [string] $text = [System.IO.File]::ReadAllText($Record.FullName)
 
         if ($text -match '(?m)^-\s*Status:\s*(\w+)') {
             return $Matches[1]
@@ -126,17 +126,17 @@ BeforeAll {
 
 Describe 'The index covers every decision' {
     It 'mentions every ADR file that exists' {
-        [string[]] $unmentioned = @()
-
-        foreach ($record in $script:Records) {
-            if (-not $script:Index.Contains($record.Name)) {
-                $unmentioned += $record.Name
+        [string[]] $unmentioned = @(
+            foreach ($record in $script:Records) {
+                if (-not $script:Index.Contains($record.Name)) {
+                    $record.Name
+                }
             }
-        }
+        )
 
         [string] $detail = $unmentioned -join "`n"
 
-        $unmentioned.Count | Should -Be 0 -Because "not in the index:`n$detail"
+        $unmentioned.Count | Should-Be 0 -Because "not in the index:`n$detail"
     }
 
     It 'gives every ADR a row in the by-number table' {
@@ -144,14 +144,14 @@ Describe 'The index covers every decision' {
             [string] $number = $record.BaseName.Substring(4, 4)
             [string] $because = "ADR-$number has no row in the by-number table"
 
-            Get-IndexRow -Number $number | Should -Not -BeNullOrEmpty -Because $because
+            Get-IndexRow -Number $number | Should-NotBeEmptyString -Because $because
         }
     }
 
     It 'has at least twenty decisions to index' {
         # A guard against the glob silently matching nothing and every test
         # above passing over an empty set.
-        $script:Records.Count | Should -BeGreaterThan 19
+        $script:Records.Count | Should-BeGreaterThan 19
     }
 }
 
@@ -164,13 +164,13 @@ Describe 'The index links nowhere that does not exist' {
                 Select-Object -Unique
         )
 
-        $links.Count | Should -BeGreaterThan 20
+        $links.Count | Should-BeGreaterThan 20
 
         foreach ($link in $links) {
             [string] $path = Join-Path -Path $script:DecisionRoot -ChildPath $link
 
             Test-Path -LiteralPath $path |
-                Should -BeTrue -Because "the index links to $link"
+                Should-BeTrue -Because "the index links to $link"
         }
     }
 }
@@ -192,49 +192,50 @@ Describe 'The concept index still matches the records' {
             At least one term per row must match, because a row like
             'Claim, claimable artifact' is one idea written several ways.
         #>
-        [string[]] $stale = @()
-
         [regex] $row = [regex]::new('(?m)^\|\s*([^|]+?)\s*\|\s*(\[[^|]+)\|')
 
-        foreach ($match in $row.Matches($script:Index)) {
-            [string] $concept = $match.Groups[1].Value
-            [string] $targets = $match.Groups[2].Value
+        [string[]] $stale = @(
+            foreach ($match in $row.Matches($script:Index)) {
+                [string] $concept = $match.Groups[1].Value
+                [string] $targets = $match.Groups[2].Value
 
-            # Skip the header and separator rows, and the citation table, whose
-            # first column is a link rather than a concept.
-            if ($concept -match '^(Concept|-+|\s*)$' -or $concept.StartsWith('[')) {
-                continue
-            }
-
-            [string[]] $files = @(
-                [regex]::Matches($targets, '\(([^)]+\.md)\)') |
-                    ForEach-Object { $_.Groups[1].Value }
-            )
-
-            if (0 -eq $files.Count) {
-                continue
-            }
-
-            [string] $corpus = ''
-
-            foreach ($file in $files) {
-                [string] $path = Join-Path -Path $script:DecisionRoot -ChildPath $file
-
-                if (Test-Path -LiteralPath $path) {
-                    $corpus += Get-Content -LiteralPath $path -Raw
+                # Skip the header and separator rows, and the citation table, whose
+                # first column is a link rather than a concept.
+                if ($concept -match '^(Concept|-+|\s*)$' -or $concept.StartsWith('[')) {
+                    continue
                 }
-            }
 
-            if (Test-ConceptPresent -Concept $concept -Corpus $corpus) {
-                continue
-            }
+                [string[]] $files = @(
+                    [regex]::Matches($targets, '\(([^)]+\.md)\)') |
+                        ForEach-Object { $_.Groups[1].Value }
+                )
 
-            $stale += "$concept -> $($files -join ', ')"
-        }
+                if ($files.Count -eq 0) {
+                    continue
+                }
+
+                [string] $corpus = -join @(
+                    foreach ($file in $files) {
+                        [string] $path = Join-Path -Path $script:DecisionRoot -ChildPath $file
+
+                        if (Test-Path -LiteralPath $path) {
+                            [System.IO.File]::ReadAllText($path)
+                        }
+                    }
+                )
+
+                if (Test-ConceptPresent -Concept $concept -Corpus $corpus) {
+                    continue
+                }
+
+                "$concept -> $($files -join ', ')"
+            }
+        )
 
         [string] $detail = $stale -join "`n"
 
-        $stale.Count | Should -Be 0 -Because "the index claims these and the records do not say them:`n$detail"
+        $stale.Count | Should-Be 0 -Because (
+            "the index claims these and the records do not say them:`n$detail")
     }
 }
 
@@ -257,20 +258,20 @@ Describe 'Decisions say where they came from' {
             One record has one today. governance/architectural-change-permission.md
             says every record should. Raise the floor as they are written.
         #>
-        [string[]] $with = @()
+        [string[]] $with = @(
+            foreach ($record in $script:Records) {
+                [string] $text = [System.IO.File]::ReadAllText($record.FullName)
 
-        foreach ($record in $script:Records) {
-            [string] $text = Get-Content -LiteralPath $record.FullName -Raw
-
-            if ($text -match '(?m)^##\s*Provenance\s*$') {
-                $with += $record.Name
+                if ($text -match '(?m)^##\s*Provenance\s*$') {
+                    $record.Name
+                }
             }
-        }
+        )
 
         Write-Host -Object (
             "  $($with.Count) of $($script:Records.Count) records state their provenance")
 
-        $with.Count | Should -BeGreaterOrEqual $script:ProvenanceFloor
+        $with.Count | Should-BeGreaterThanOrEqual $script:ProvenanceFloor
     }
 }
 
@@ -292,7 +293,7 @@ Describe 'The index agrees with the records about status' {
 
             [string] $because = "ADR-$number says '$status'; the index row says: $row"
 
-            $indexSaysProposed | Should -Be $recordSaysProposed -Because $because
+            $indexSaysProposed | Should-Be $recordSaysProposed -Because $because
         }
     }
 
@@ -311,14 +312,14 @@ Describe 'The index agrees with the records about status' {
 
             [string] $because = "ADR-$number says '$status'; the index row says: $row"
 
-            $indexSaysSuperseded | Should -Be $recordSaysSuperseded -Because $because
+            $indexSaysSuperseded | Should-Be $recordSaysSuperseded -Because $because
         }
     }
 }
 
 Describe 'The index is generated, not written' {
     BeforeAll {
-        [PSCustomObject[]] $script:Declared = @(
+        [pscustomobject[]] $script:Declared = @(
             Get-XmipDecisionRecord -DecisionRoot $script:DecisionRoot
         )
 
@@ -337,22 +338,22 @@ Describe 'The index is generated, not written' {
         # here, which is the only way to stop the copies drifting again —
         # the previous index carried a section admitting they had.
         [string] $generated = New-XmipDecisionIndex -DecisionRoot $script:DecisionRoot
-        [string] $committed = Get-Content -LiteralPath $script:IndexPath -Raw
+        [string] $committed = [System.IO.File]::ReadAllText($script:IndexPath)
 
         [string] $because = 'run: New-XmipDecisionIndex -Save'
 
-        $generated | Should -Be $committed -Because $because
+        $generated | Should-Be $committed -Because $because
     }
 
     It 'reads a complete In brief from every record' {
         foreach ($entry in $script:Declared) {
             [string] $because = "ADR-$($entry.Number) is missing part of its In brief"
 
-            [string]::IsNullOrWhiteSpace($entry.Theme) | Should -BeFalse -Because $because
-            [string]::IsNullOrWhiteSpace($entry.Subject) | Should -BeFalse -Because $because
-            [string]::IsNullOrWhiteSpace($entry.Name) | Should -BeFalse -Because $because
-            $entry.Order | Should -BeGreaterThan 0 -Because $because
-            [string]::IsNullOrWhiteSpace($entry.Prose) | Should -BeFalse -Because $because
+            [string]::IsNullOrWhiteSpace($entry.Theme) | Should-BeFalse -Because $because
+            [string]::IsNullOrWhiteSpace($entry.Subject) | Should-BeFalse -Because $because
+            [string]::IsNullOrWhiteSpace($entry.Name) | Should-BeFalse -Because $because
+            $entry.Order | Should-BeGreaterThan 0 -Because $because
+            [string]::IsNullOrWhiteSpace($entry.Prose) | Should-BeFalse -Because $because
         }
     }
 
@@ -363,22 +364,22 @@ Describe 'The index is generated, not written' {
         foreach ($entry in $script:Declared) {
             [string] $because = "ADR-$($entry.Number) declares theme '$($entry.Theme)'"
 
-            $script:Theme | Should -Contain $entry.Theme -Because $because
+            $script:Theme | Should-ContainCollection @($entry.Theme) -Because $because
         }
     }
 
     It 'gives each record its own place in its theme' {
         foreach ($name in $script:Theme) {
-            [PSCustomObject[]] $inTheme = @(
-                $script:Declared | Where-Object { $_.Theme -eq $name }
+            [pscustomobject[]] $inTheme = @(
+                $script:Declared | Where-Object -Property Theme -EQ -Value $name
             )
 
-            [int[]] $order = @($inTheme | ForEach-Object { $_.Order })
+            [int[]] $order = @($inTheme | ForEach-Object -MemberName Order)
             [int] $distinct = @($order | Sort-Object -Unique).Count
 
             [string] $because = "'$name' has $($order.Count) records at $distinct positions"
 
-            $distinct | Should -Be $order.Count -Because $because
+            $distinct | Should-Be $order.Count -Because $because
         }
     }
 }

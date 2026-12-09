@@ -26,6 +26,9 @@ function Stop-XmipTestCluster {
             under no name: then only the tree is followed.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Stop-XmipTest, its one caller, asks ShouldProcess before it.')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -46,7 +49,8 @@ function Stop-XmipTestCluster {
     [System.Diagnostics.Process[]] $clusters = @(
         Get-XmipSystemTestProcess -Name 'xmip-system-test-*' -Path $layout.Cluster -Kind Cluster |
             Where-Object {
-                $owner = try { $_.Parent } catch { $null }
+                # Parent is $null where it cannot be read, as for a process gone.
+                [System.Diagnostics.Process] $owner = $_.Parent
                 $null -ne $owner -and $owner.Id -eq $Parent
             }
     )
@@ -63,12 +67,12 @@ function Stop-XmipTestCluster {
     [hashtable] $declared = Read-XmipProcessDeclaration
 
     foreach ($id in @($declared.Keys)) {
-        $said = $declared[$id]
-        [string] $location = [string](Get-TomlValue -Node $said -Name 'location' -Default '')
-
         if ([int] $id -eq $Parent) {
             continue
         }
+
+        [System.Collections.IDictionary] $said = $declared[$id]
+        [string] $location = [string](Get-TomlValue -Node $said -Name 'location' -Default '')
 
         if (-not (Test-XmipClusterLocation -Location $location -Cluster $Cluster)) {
             continue

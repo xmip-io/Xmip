@@ -15,7 +15,9 @@ function Get-XmipUserModulePath {
     [OutputType([string])]
     param()
 
-    [string] $home = [Environment]::GetFolderPath([Environment+SpecialFolder]::UserProfile)
+    # Not $home: that is PowerShell's own, read-only in every scope, and
+    # assigning it failed under 'Stop' (2026-12-09).
+    [string] $own = [Environment]::GetFolderPath([Environment+SpecialFolder]::UserProfile)
     [string[]] $candidates = $env:PSModulePath -split [IO.Path]::PathSeparator
 
     foreach ($candidate in $candidates) {
@@ -23,12 +25,13 @@ function Get-XmipUserModulePath {
             continue
         }
 
-        if ($candidate.StartsWith($home, [StringComparison]::OrdinalIgnoreCase)) {
+        if ($candidate.StartsWith($own, [StringComparison]::OrdinalIgnoreCase)) {
             return $candidate
         }
     }
 
-    throw 'No per-user directory found on PSModulePath. Xmip cannot decide where to link itself.'
+    throw [System.InvalidOperationException]::new(
+        'No per-user directory found on PSModulePath. Xmip cannot decide where to link itself.')
 }
 
 
@@ -77,7 +80,8 @@ function Install-XmipModule {
         [bool] $isLink = ($null -ne $existing.LinkTarget)
 
         if (-not $isLink -and -not $Force) {
-            throw "$target exists and is a real directory, not a link. Move it, or pass -Force."
+            throw [System.InvalidOperationException]::new(
+                "$target exists and is a real directory, not a link. Move it, or pass -Force.")
         }
 
         if (-not $PSCmdlet.ShouldProcess($target, 'Remove the existing module directory')) {
@@ -95,11 +99,7 @@ function Install-XmipModule {
 
     # Junction on Windows: no elevation, no Developer Mode. SymbolicLink
     # elsewhere, where it needs neither.
-    [string] $linkType = 'SymbolicLink'
-
-    if ($IsWindows) {
-        $linkType = 'Junction'
-    }
+    [string] $linkType = $IsWindows ? 'Junction' : 'SymbolicLink'
 
     if (-not $PSCmdlet.ShouldProcess($target, "Create $linkType to $source")) {
         return

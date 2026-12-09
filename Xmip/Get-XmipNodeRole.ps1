@@ -57,7 +57,7 @@ function ConvertTo-XmipNodeRole {
     [string[]] $roles = @([Xmip.Surface.NodeCapability]::Ordered($said, [ref] $refusal))
 
     if ($refusal -ne '') {
-        throw $refusal
+        throw [System.ArgumentException]::new($refusal)
     }
 
     return ($roles -join ',')
@@ -186,7 +186,8 @@ function Assert-XmipNodeRole {
     )
 
     if ($strangers.Count -gt 0) {
-        throw ("REFUSED: -NodeRole names $($strangers -join ', '), which -Nodes " +
+        throw [System.ArgumentException]::new(
+            "REFUSED: -NodeRole names $($strangers -join ', '), which -Nodes " +
             "does not; the nodes are $($Nodes -join ', ').")
     }
 

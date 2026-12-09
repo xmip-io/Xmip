@@ -26,7 +26,8 @@ Describe 'RocksDB is linked from the one library kept for its version' {
         # by Git nor sent to a test computer, which this read until 2026-11-24
         # (open problem 145).
         [string] $lock = Join-Path -Path $script:Root -ChildPath 'Cargo.lock'
-        $lock | Should -Exist -Because 'Git holds the workspace''s lock at the root'
+        Test-Path -LiteralPath $lock | Should-BeTrue -Because (
+            'Git holds the workspace''s lock at the root')
         [string] $entry = 'name = "librocksdb-sys"\s*\r?\nversion = "[^+"]+\+([^"]+)"'
         [string[]] $resolved = @(
             [regex]::Matches((Get-Content -Raw -LiteralPath $lock), $entry) |
@@ -35,10 +36,10 @@ Describe 'RocksDB is linked from the one library kept for its version' {
         )
 
         [string] $why = "cargo resolves RocksDB $($resolved -join ', ') and " +
-            ".cargo/config.toml links ${version}: name the new version there, then " +
-            'Install-XmipPrerequisite -Install compiles it once'
+        ".cargo/config.toml links ${version}: name the new version there, then " +
+        'Install-XmipPrerequisite -Install compiles it once'
 
-        $resolved | Should -Be @($version) -Because $why
-        $native.Library | Should -Exist
+        $resolved | Should-BeCollection @($version) -Because $why
+        Test-Path -LiteralPath $native.Library | Should-BeTrue
     }
 }

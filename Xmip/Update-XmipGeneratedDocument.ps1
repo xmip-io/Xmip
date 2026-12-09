@@ -64,15 +64,17 @@ function Update-XmipGeneratedDocument {
         $null = New-XmipEstateMap -Root $RepositoryRoot -Save
     }
     catch {
+        # Any failure warns and never stops the landing: test/ says what is wrong.
         Write-Warning -Message "The estate map was not regenerated: $($_.Exception.Message)"
     }
 
-    [string] $decision = Join-Path -Path $RepositoryRoot -ChildPath 'doc/decision'
+    [string] $decision = Join-Path -Path $RepositoryRoot -ChildPath 'doc', 'decision'
 
     try {
         $null = New-XmipDecisionIndex -DecisionRoot $decision -Save
     }
     catch {
+        # Any failure warns and never stops the landing: test/ says what is wrong.
         Write-Warning -Message "The decision index was not regenerated: $($_.Exception.Message)"
     }
 

@@ -1,34 +1,16 @@
-# Dot-sourced by Xmip.psm1, which supplies the shared manifest reader.
-# Import-Module ./Xmip.psm1 rather than running this file directly.
-
 <#
 .SYNOPSIS
-    Reconciles the Xmip repository estate on GitHub with architecture.toml.
+    Reconciling the Xmip repository estate on GitHub with architecture.toml,
+    and the path each repository mounts at.
 
 .DESCRIPTION
-    Remote only. Creates repositories that the manifest names and GitHub does
-    not have, and configures description, topics and features on those that
-    exist. Nothing is cloned and nothing is built.
+    Dot-sourced by Xmip.psm1, which supplies the shared manifest reader:
+    Import-Module ./Xmip.psm1 rather than running this file directly.
 
-    An operation switch means do it. -WhatIf means do not. There is no
-    -Apply: git does not work that way and neither should this.
-
-.EXAMPLE
-    Import-Module ./Xmip.psm1
-    Sync-XmipEstate -Create -Configure -WhatIf
-
-.EXAMPLE
-    Sync-XmipEstate -Brand
-
-.EXAMPLE
-    Sync-XmipEstate -Brand -Preview .local-work/icon-preview.png
-
-.EXAMPLE
-    Sync-XmipEstate -Workflow
-
-.EXAMPLE
-    Sync-XmipEstate -Cargo
+    Style: doc/governance/powershell-style.md
 #>
+
+
 # The domains that start Xmip on a node: linked into the node binary, one of
 # them per estate, and so mounted with no provider in the path. Every other
 # domain is something a provider ships, and mounts under that provider.
@@ -108,12 +90,7 @@ function Get-XmipMountPath {
 
     # The provider is the second segment: xmip-<provider>-<module>.
     [string[]] $segment = $name.Split('-')
-    [string] $provider = if ($segment.Count -ge 2 -and $segment[0] -ieq 'xmip') {
-        $segment[1]
-    }
-    else {
-        ''
-    }
+    [string] $provider = ($segment.Count -ge 2 -and $segment[0] -ieq 'xmip') ? $segment[1] : ''
 
     [hashtable] $asked = @{ Name = 'architecturalDomain'; Default = 'Capability' }
     [string] $domain = [string](Get-XmipPropertyValue -Object $Repository @asked).ToLowerInvariant()
@@ -162,10 +139,43 @@ function Get-XmipMountPath {
 
 
 function Sync-XmipEstate {
+    <#
+        .SYNOPSIS
+            Reconciles the Xmip repository estate on GitHub with
+            architecture.toml.
+
+        .DESCRIPTION
+            Remote only. Creates repositories that the manifest names and GitHub
+            does not have, and configures description, topics and features on
+            those that exist. Nothing is cloned and nothing is built.
+
+            An operation switch means do it. -WhatIf means do not. There is no
+            -Apply: git does not work that way and neither should this.
+
+        .EXAMPLE
+            Import-Module ./Xmip.psm1
+            Sync-XmipEstate -Create -Configure -WhatIf
+
+        .EXAMPLE
+            Sync-XmipEstate -Brand
+
+        .EXAMPLE
+            Sync-XmipEstate -Brand -Preview .local-work/icon-preview.png
+
+        .EXAMPLE
+            Sync-XmipEstate -Workflow
+
+        .EXAMPLE
+            Sync-XmipEstate -Cargo
+    #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([pscustomobject])]
     param(
+        [Parameter()]
         [switch] $Create,
+        [Parameter()]
         [switch] $Configure,
+        [Parameter()]
         [switch] $Compose,
         # The estate's one Cargo workspace written from its crates: the
         # root's members and [workspace.dependencies], each member's estate
@@ -173,21 +183,28 @@ function Sync-XmipEstate {
         # ADR-0005, amendment 2026-11-28). Local; alone, GitHub is not asked.
         # Not -Crate. One letter from -Create on the same cmdlet, where a typo
         # would create repositories instead of rewriting Cargo.toml.
+        [Parameter()]
         [switch] $Cargo,
         # The brand carried to every surface asset/brand/brand.toml names:
         # the icons made from the mark, plain and with each purpose's badge,
         # and each repository's copy (Write-XmipBrand). Local; alone, GitHub
         # is not asked.
+        [Parameter()]
         [switch] $Brand,
         # With -Brand, only the sheet of every icon at 16, 32 and 256 on a
         # light and a dark ground, written to this path to judge a badge by;
         # the brand is not written (ADR-0053, amendment 2026-12-06).
+        [Parameter()]
         [string] $Preview = '',
-        # Each module repository's .github/workflows/verify.yml written from
-        # its template's (Write-XmipWorkflow). Local; alone, GitHub is not
-        # asked.
+        # What each module repository keeps from its template written from
+        # it: .github/workflows/verify.yml, .gitignore, .gitattributes,
+        # .editorconfig and LICENSE (Write-XmipWorkflow). Local; alone,
+        # GitHub is not asked.
+        [Parameter()]
         [switch] $Workflow,
+        [Parameter()]
         [switch] $IncludeReserved,
+        [Parameter()]
         [switch] $Report,
         # Restrict -Create to these repository names. Without it, -Create makes
         # every repository the manifest declares and GitHub lacks - which is
@@ -197,13 +214,20 @@ function Sync-XmipEstate {
         # this function iterate $name, and a loop variable is never a
         # parameter - the gate that enforces it caught this parameter's first
         # spelling.
+        [Parameter()]
         [string[]] $Only = @(),
+        [Parameter()]
         [string] $ManifestPath = (Get-XmipEstateLayout).Manifest,
+        [Parameter()]
         [string] $WorkingDirectory = (
             Join-Path -Path (Get-XmipRepositoryRoot) -ChildPath '.ai-work'),
+        [Parameter()]
         [string] $ReportPath,
+        [Parameter()]
         [string] $GitHubToken = $env:GITHUB_TOKEN,
+        [Parameter()]
         [string] $GitHubApiBaseUri = 'https://api.github.com',
+        [Parameter()]
         [switch] $PassThru
     )
 
@@ -212,8 +236,7 @@ function Sync-XmipEstate {
     }
 
     if ($Brand) {
-        [string] $sheet = ''
-        if ($Preview) { $sheet = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Preview) }
+        [string] $sheet = $Preview ? $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Preview) : ''
         Write-XmipBrand -Preview $sheet
     }
     if ($Workflow) { Write-XmipWorkflow }
@@ -236,11 +259,11 @@ function Sync-XmipEstate {
 
     # No operation switch means report only. That is the safe default and it
     # needs no ceremony to reach.
-    $operating = $Create -or $Configure -or $Compose -or $Cargo
+    [bool] $operating = $Create -or $Configure -or $Compose -or $Cargo
 
     $manifest = Get-XmipManifest -Path $ManifestPath
     Test-XmipManifest -Manifest $manifest
-    $actual = @(Get-XmipGitHubRepository -Manifest $manifest -GitHub $GitHub)
+    [object[]] $actual = @(Get-XmipGitHubRepository -Manifest $manifest -GitHub $GitHub)
     $drift = New-XmipTransactionReport -Manifest $manifest -Actual $actual
     $split = Split-XmipDrift -Manifest $manifest -Missing @($drift.missing)
 
@@ -257,7 +280,7 @@ function Sync-XmipEstate {
 
     if (0 -lt $split.expected.Count) {
         [string] $note = '{0} reserved and not created, as designed. -IncludeReserved overrides.' -f
-            $split.expected.Count
+        $split.expected.Count
 
         Write-XmipStep -Message $note
     }
@@ -281,14 +304,13 @@ function Sync-XmipEstate {
     if (-not $operating) { Write-XmipStep -Message 'Reporting only; no operation selected.' }
 
     if ($Report) {
-        $directory = Split-Path -Parent $ReportPath
+        [string] $directory = Split-Path -Path $ReportPath -Parent
         if ($directory) { $null = New-Item -ItemType Directory -Force -Path $directory }
         $drift | ConvertTo-Json -Depth 50 | Set-Content -LiteralPath $ReportPath -Encoding utf8NoBOM
         Write-Host -Object "Report written: $ReportPath"
     }
 
-    [string] $reported = if (-not $operating) { ' (report only)' } else { '' }
+    [string] $reported = $operating ? '' : ' (report only)'
     Write-XmipStep -Message "Estate reconciliation completed$reported"
     if ($PassThru) { [pscustomobject]$drift }
-
 }

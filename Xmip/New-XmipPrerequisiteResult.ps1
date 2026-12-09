@@ -12,6 +12,9 @@ function New-XmipPrerequisiteResult {
         One line of what Install-XmipPrerequisite found: the prerequisite,
         its status in words, and what was found or what to run.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(

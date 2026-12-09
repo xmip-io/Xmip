@@ -23,12 +23,9 @@ function Assert-XmipOperationWebFree {
         return
     }
 
-    [string] $held = (Get-XmipOperationWeb | ForEach-Object -Process { $_.Id }) -join ', '
-    [string] $who = 'another process holds it'
+    [string] $held = Get-XmipOperationWeb | Join-String -Property Id -Separator ', '
+    [string] $who = $held ? "xmip-gui-web pid $held runs" : 'another process holds it'
 
-    if ($held) {
-        $who = "xmip-gui-web pid $held runs"
-    }
-
-    throw "REFUSED. $Url already answers: $who. Stop-XmipOperationWeb ends ours."
+    throw [System.InvalidOperationException]::new(
+        "REFUSED. $Url already answers: $who. Stop-XmipOperationWeb ends ours.")
 }

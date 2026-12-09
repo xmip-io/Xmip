@@ -48,11 +48,10 @@ function Get-XmipEstateSent {
     )
 
     [string] $full = [System.IO.Path]::GetFullPath($Root)
-    [string[]] $listed = @(
-        (Invoke-XmipGit -At $full -Arguments @(
-                'ls-files', '--cached', '--recurse-submodules', '-z')) -join '' -split "`0" |
-            Where-Object { $_ -ne '' }
-    )
+    # Tens of thousands of paths: split once in .NET, not filtered one by one in a pipeline.
+    [string] $said = (Invoke-XmipGit -At $full -Arguments @(
+            'ls-files', '--cached', '--recurse-submodules', '-z')) -join ''
+    [string[]] $listed = $said.Split([char] 0, [StringSplitOptions]::RemoveEmptyEntries)
     [HashSet[string]] $held = [HashSet[string]]::new([string[]] $listed, [StringComparer]::Ordinal)
     [Dictionary[string, System.IO.FileInfo]] $found = [Dictionary[string, System.IO.FileInfo]]::new(
         [StringComparer]::Ordinal)
@@ -64,7 +63,13 @@ function Get-XmipEstateSent {
         }
     }
 
-    [string[]] $untracked = @($found.Keys | Where-Object { -not $held.Contains($_) })
+    [string[]] $untracked = @(
+        foreach ($path in $found.Keys) {
+            if (-not $held.Contains($path)) {
+                $path
+            }
+        }
+    )
 
     foreach ($path in @(Get-XmipUnignoredFile -Root $full -Path $untracked)) {
         $null = $held.Add($path)
@@ -154,7 +159,7 @@ function Get-XmipUnignoredFile {
                 ${function:Invoke-XmipGit} = $using:git
                 [string] $repository = $_.Key
                 [string] $at = Join-Path -Path $using:Root -ChildPath $repository
-                [int] $cut = if ($repository -eq '') { 0 } else { $repository.Length + 1 }
+                [int] $cut = $repository -eq '' ? 0 : $repository.Length + 1
                 [string[]] $asked = @($_.Value | ForEach-Object { $_.Substring($cut) })
 
                 # NUL between paths and after the last: PowerShell ends what it
@@ -181,8 +186,9 @@ function Get-XmipUnignoredFile {
     [object[]] $fault = @($answered | Where-Object { $_ -isnot [string] })
 
     if ($fault.Count -gt 0) {
-        throw "FAILED. What Git would hold is not known: $($fault[0].Fault)."
+        throw [System.InvalidOperationException]::new(
+            "FAILED. What Git would hold is not known: $($fault[0].Fault).")
     }
 
-    $answered
+    Write-Output -InputObject $answered
 }

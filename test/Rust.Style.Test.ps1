@@ -31,16 +31,18 @@ BeforeAll {
     # `test/`, `template/` and `sdk/`, and the template is Rust every new
     # repository is generated from, so a rule it breaks is a rule every new
     # repository starts out breaking.
-    $script:Files = @(Get-XmipSourceFile -Root $script:Root -Language Rust)
+    [pscustomobject[]] $script:Files = @(Get-XmipSourceFile -Root $script:Root -Language Rust)
 }
 
 Describe 'Rust style, section 1: a file has one subject' {
     It "gates every file at or under $script:MaximumFileLines lines of code" {
-        $over = @($script:Files | Where-Object { $_.Code -gt $script:MaximumFileLines })
+        [pscustomobject[]] $over = @(
+            $script:Files | Where-Object { $_.Code -gt $script:MaximumFileLines })
 
-        [string] $detail = ($over | ForEach-Object { "$($_.Path) is $($_.Code)" }) -join "`n"
+        [string] $detail =
+        $over | Join-String -Separator "`n" -Property { "$($_.Path) is $($_.Code)" }
 
-        $over.Count | Should -Be 0 -Because "these are over the gate:`n$detail"
+        $over.Count | Should-Be 0 -Because "these are over the gate:`n$detail"
     }
 }
 
@@ -52,41 +54,44 @@ Describe 'Rust style, section 5: a file is named for what it defines' {
         # the platform repository's crate, xmip. Reading the manifest
         # would be more correct and would also make this test depend on every one of
         # them being parseable, which is a different test's job.
-        $script:Named = $script:Files | ForEach-Object {
-            $parts = $_.Path -split '/'
+        [pscustomobject[]] $script:Named = @(
+            foreach ($file in $script:Files) {
+                [string[]] $parts = $file.Path -split '/'
 
-            [PSCustomObject]@{
-                Path  = $_.Path
-                Name  = [IO.Path]::GetFileNameWithoutExtension($_.Path)
-                Crate = if ($parts[0] -eq 'sdk') { 'sdk' }
-                        elseif ($parts[0] -eq '.src') { 'xmip' }
-                        elseif ($parts[0] -eq 'module' -and
-                            $parts[1] -notin 'foundation', 'platform' -and
-                            $parts.Count -ge 4) { $parts[3] }
-                        elseif ($parts.Count -ge 3) { $parts[2] }
-                        else { $parts[0] }
+                [pscustomobject]@{
+                    Path  = $file.Path
+                    Name  = [IO.Path]::GetFileNameWithoutExtension($file.Path)
+                    Crate = if ($parts[0] -eq 'sdk') { 'sdk' }
+                    elseif ($parts[0] -eq '.src') { 'xmip' }
+                    elseif ($parts[0] -eq 'module' -and
+                        $parts[1] -notin 'foundation', 'platform' -and
+                        $parts.Count -ge 4) { $parts[3] }
+                    elseif ($parts.Count -ge 3) { $parts[2] }
+                    else { $parts[0] }
+                }
             }
-        }
+        )
     }
 
     It 'has no file whose name repeats its crate' {
         # transport/src/transport.rs inside xmip-core-transport spent its name
         # saying where it already was.
-        $stutter = @($script:Named | Where-Object { $_.Name -eq $_.Crate })
+        [pscustomobject[]] $stutter = @($script:Named | Where-Object { $_.Name -eq $_.Crate })
 
-        [string] $detail = ($stutter | ForEach-Object { $_.Path }) -join "`n"
+        [string] $detail = $stutter | Join-String -Property Path -Separator "`n"
 
-        $stutter.Count | Should -Be 0 -Because "these repeat their crate:`n$detail"
+        $stutter.Count | Should-Be 0 -Because "these repeat their crate:`n$detail"
     }
 
     It 'uses no mod.rs' {
         # http.rs beside http/, not http/mod.rs. Five tabs called mod.rs is
         # what the 2018 form exists to stop.
-        $legacy = @($script:Named | Where-Object { $_.Name -eq 'mod' })
+        [pscustomobject[]] $legacy = @(
+            $script:Named | Where-Object -Property Name -EQ -Value 'mod')
 
-        [string] $detail = ($legacy | ForEach-Object { $_.Path }) -join "`n"
+        [string] $detail = $legacy | Join-String -Property Path -Separator "`n"
 
-        $legacy.Count | Should -Be 0 -Because "these use the pre-2018 form:`n$detail"
+        $legacy.Count | Should-Be 0 -Because "these use the pre-2018 form:`n$detail"
     }
 
     It 'reports every name used by more than one file' {
@@ -98,17 +103,21 @@ Describe 'Rust style, section 5: a file is named for what it defines' {
         #
         # The case that set the rule: three files called identity.rs holding the
         # vocabulary, the outcome of the gates, and a Party's identity.
-        $repeated = $script:Named |
-            Where-Object { $_.Name -ne 'lib' } |
-            Group-Object Name |
-            Where-Object Count -gt 1
+        [Microsoft.PowerShell.Commands.GroupInfo[]] $repeated = @(
+            $script:Named |
+                Where-Object -Property Name -NE -Value 'lib' |
+                Group-Object -Property Name |
+                Where-Object -Property Count -GT -Value 1
+        )
 
         foreach ($group in $repeated) {
-            Write-Host -Object ("  {0}" -f $group.Name)
-            $group.Group | ForEach-Object { Write-Host -Object "      $($_.Path)" }
+            Write-Host -Object "  $($group.Name)"
+            foreach ($one in $group.Group) {
+                Write-Host -Object "      $($one.Path)"
+            }
         }
 
-        $script:Named.Count | Should -BeGreaterThan 0 -Because 'the estate has Rust in it'
+        $script:Named.Count | Should-BeGreaterThan 0 -Because 'the estate has Rust in it'
     }
 }
 
@@ -116,23 +125,23 @@ Describe 'Rust style, section 2: tests are measured separately' {
     It 'reports the shape of the ten largest files' {
         # Not an assertion. The same reporting Xmip.Style.Test.ps1 does for
         # PowerShell functions: the number is more useful printed than gated.
-        $script:Files |
-            Sort-Object Code -Descending |
-            Select-Object -First 10 |
-            ForEach-Object {
-                Write-Host -Object (
-                    ("  {0,-52} {1,5} code {2,5} tests" -f $_.Path, $_.Code, $_.Tests))
-            }
+        [pscustomobject[]] $largest = @(
+            $script:Files | Sort-Object -Property Code -Descending | Select-Object -First 10
+        )
+        foreach ($file in $largest) {
+            Write-Host -Object (
+                '  {0,-52} {1,5} code {2,5} tests' -f $file.Path, $file.Code, $file.Tests)
+        }
 
-        $script:Files.Count | Should -BeGreaterThan 0 -Because 'the estate has Rust in it'
+        $script:Files.Count | Should-BeGreaterThan 0 -Because 'the estate has Rust in it'
     }
 
     It 'finds tests beside the code they test' {
         # rust-style.md section 2. A crate with no test module anywhere is not
         # necessarily wrong, but the estate as a whole having none would mean
         # the boundary this file measures does not exist.
-        @($script:Files | Where-Object { $_.Tests -gt 0 }).Count |
-            Should -BeGreaterThan 10 -Because 'tests belong in the file with their subject'
+        @($script:Files | Where-Object -Property Tests -GT -Value 0).Count |
+            Should-BeGreaterThan 10 -Because 'tests belong in the file with their subject'
     }
 }
 
@@ -151,7 +160,7 @@ Describe 'Rust style, section 5f: a test''s temporary folder is file::temporary:
             makes them. A file not listed makes none, and a listed file makes
             exactly its count.
         #>
-        $script:TemporaryDirectoryAllowed = @{
+        [hashtable] $script:TemporaryDirectoryAllowed = @{
             # The guard: its folder is made there, and its test asserts where.
             'module/core/library/file/src/temporary.rs'               = 2
             # A named endpoint's path on Unix, and the test that asserts it.
@@ -171,7 +180,7 @@ Describe 'Rust style, section 5f: a test''s temporary folder is file::temporary:
             # The System Tests roll's own working folder, named for its cluster
             # so a second cluster beside it neither wipes nor shares it: a
             # program, not a test, built without test-support.
-            'test/core/system-test/src/bin/roll.rs'                    = 1
+            'test/core/system-test/src/bin/roll.rs'                   = 1
         }
 
         # A call, not a word in a comment.
@@ -179,17 +188,17 @@ Describe 'Rust style, section 5f: a test''s temporary folder is file::temporary:
     }
 
     It 'calls temp_dir() nowhere but where it is allowed' {
-        [object[]] $calls = @(
+        [pscustomobject[]] $calls = @(
             foreach ($file in $script:Files) {
                 [string] $full = Join-Path -Path $script:Root -ChildPath $file.Path
-                [string[]] $line = @(Get-Content -LiteralPath $full)
+                [string[]] $line = [System.IO.File]::ReadAllLines($full)
 
                 for ([int] $index = 0; $index -lt $line.Count; $index++) {
                     [string] $code = $line[$index]
 
                     if (-not $code.TrimStart().StartsWith('//') -and
                         $code -match $script:TemporaryDirectory) {
-                        [PSCustomObject]@{ Path = $file.Path; Line = $index + 1 }
+                        [pscustomobject]@{ Path = $file.Path; Line = $index + 1 }
                     }
                 }
             }
@@ -198,24 +207,22 @@ Describe 'Rust style, section 5f: a test''s temporary folder is file::temporary:
         [string[]] $named = @(
             @($calls.Path) + @($script:TemporaryDirectoryAllowed.Keys) | Sort-Object -Unique
         )
+        # Each file's calls by its path, looked up once per name.
+        [hashtable] $byPath = ($calls | Group-Object -Property Path -AsHashTable -AsString) ?? @{}
 
         [string[]] $wrong = @(
             foreach ($name in $named) {
-                [object[]] $made = @($calls | Where-Object { $_.Path -eq $name })
-                [int] $allowed = 0
-
-                if ($script:TemporaryDirectoryAllowed.ContainsKey($name)) {
-                    $allowed = $script:TemporaryDirectoryAllowed[$name]
-                }
+                [pscustomobject[]] $made = @($byPath[$name] ?? @())
+                [int] $allowed = $script:TemporaryDirectoryAllowed[$name] ?? 0
 
                 if ($made.Count -ne $allowed) {
                     "$name makes $($made.Count) where $allowed is allowed, at " +
-                        ($made.Line -join ', ')
+                    ($made.Line -join ', ')
                 }
             }
         )
 
-        $wrong.Count | Should -Be 0 -Because (
+        $wrong.Count | Should-Be 0 -Because (
             "file::temporary::Folder instead, from xmip-core-library-file's test-support:`n" +
             ($wrong -join "`n")
         )
@@ -224,23 +231,23 @@ Describe 'Rust style, section 5f: a test''s temporary folder is file::temporary:
 
 Describe 'The style document describes what is enforced' {
     BeforeAll {
-        $script:Document = Get-Content (
-            Join-Path -Path $script:Root -ChildPath 'doc/governance/rust-style.md') -Raw
+        [string] $script:Document = [System.IO.File]::ReadAllText(
+            (Join-Path -Path $script:Root -ChildPath 'doc/governance/rust-style.md'))
     }
 
     It 'names this file as the thing that enforces it' {
-        $script:Document | Should -Match 'test/Rust\.Style\.Test\.ps1'
+        $script:Document | Should-MatchString 'test/Rust\.Style\.Test\.ps1'
     }
 
     It 'states the same gate this file enforces' {
-        $script:Document | Should -Match "over $script:MaximumFileLines lines"
+        $script:Document | Should-MatchString "over $script:MaximumFileLines lines"
     }
 }
 
 Describe 'ADR-0021: one edition, and the manifest knows which' {
     BeforeAll {
         $manifest =
-            Get-XmipManifest -Path (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
+        Get-XmipManifest -Path (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
 
         [string] $script:Declared = $manifest.crate.edition
 
@@ -258,7 +265,7 @@ Describe 'ADR-0021: one edition, and the manifest knows which' {
     It 'declares an edition in the manifest' {
         # The manifest is where the estate says what its crates are. A crate
         # policy that names no edition cannot be checked against anything.
-        [string]::IsNullOrWhiteSpace($script:Declared) | Should -BeFalse
+        [string]::IsNullOrWhiteSpace($script:Declared) | Should-BeFalse
     }
 
     It 'gives every crate the edition the manifest declares' {
@@ -270,52 +277,51 @@ Describe 'ADR-0021: one edition, and the manifest knows which' {
         # Open problem 3 was closed twice on that reading. This is what stops
         # it being closed a third time: the manifest is checked against the
         # estate, not against one crate.
-        [string[]] $wrong = @()
+        [string[]] $wrong = @(
+            foreach ($file in $script:Crate) {
+                [string] $text = [System.IO.File]::ReadAllText($file.FullName)
 
-        foreach ($file in $script:Crate) {
-            [string] $text = Get-Content -LiteralPath $file.FullName -Raw
+                if ($text -notmatch '(?m)^edition\s*=\s*"([^"]+)"') {
+                    continue
+                }
 
-            if ($text -notmatch '(?m)^edition\s*=\s*"([^"]+)"') {
-                continue
+                if ($Matches[1] -ne $script:Declared) {
+                    [string] $where = $file.FullName.Replace($script:Root, '').TrimStart('\', '/')
+
+                    "$where is $($Matches[1])"
+                }
             }
-
-            if ($Matches[1] -ne $script:Declared) {
-                [string] $where = $file.FullName.Replace($script:Root, '').TrimStart('\', '/')
-
-                $wrong += "$where is $($Matches[1])"
-            }
-        }
+        )
 
         [string] $because = "the manifest declares $($script:Declared):`n$($wrong -join "`n")"
 
-        $wrong.Count | Should -Be 0 -Because $because
+        $wrong.Count | Should-Be 0 -Because $because
     }
 
     It 'keeps every profile in the root manifest, and no workspace or profile in a member' {
         # One workspace (ADR-0016, amendment 2026-11-20): cargo reads a
         # profile in the workspace root alone and warns of one anywhere else,
         # and a member with a [workspace] of its own is no member.
-        [string[]] $stray = @()
+        [string[]] $stray = @(
+            foreach ($file in $script:Crate) {
+                # The root's own, and a tool's folder at the root (a dot folder).
+                [string] $relative = [IO.Path]::GetRelativePath($script:Root, $file.FullName)
 
-        foreach ($file in $script:Crate) {
-            # The root's own, and a tool's folder at the root (a dot folder).
-            [string] $relative = [IO.Path]::GetRelativePath($script:Root, $file.FullName)
+                if ($relative -eq 'Cargo.toml' -or $relative.StartsWith('.')) {
+                    continue
+                }
 
-            if ($relative -eq 'Cargo.toml' -or $relative.StartsWith('.')) {
-                continue
+                [string] $text = [System.IO.File]::ReadAllText($file.FullName)
+
+                if ($text -match '(?m)^\[workspace\]' -or $text -match '(?m)^\[profile') {
+                    $file.FullName.Replace($script:Root, '').TrimStart('\', '/')
+                }
             }
+        )
 
-            [string] $text = Get-Content -LiteralPath $file.FullName -Raw
-
-            if ($text -match '(?m)^\[workspace\]' -or $text -match '(?m)^\[profile') {
-                $stray += $file.FullName.Replace($script:Root, '').TrimStart('\', '/')
-            }
-        }
-
-        $stray.Count | Should -Be 0 -Because ($stray -join "`n")
-        Get-Content -LiteralPath (
-            Join-Path -Path $script:Root -ChildPath '.cargo/config.toml') -Raw |
-            Should -Not -Match '(?m)^\[profile'
+        $stray.Count | Should-Be 0 -Because ($stray -join "`n")
+        [string] $config = Join-Path -Path $script:Root -ChildPath '.cargo/config.toml'
+        [System.IO.File]::ReadAllText($config) | Should-NotMatchString '(?m)^\[profile'
     }
 
     It 'builds the estate at opt-level 1 with line tables, and measures in the optimized build' {
@@ -324,18 +330,18 @@ Describe 'ADR-0021: one edition, and the manifest knows which' {
         # the optimized build, `measured`; every other build compiles the
         # estate's own crates at 1 and every third party at 3.
         [string] $root =
-            Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath 'Cargo.toml') -Raw
+        [System.IO.File]::ReadAllText((Join-Path -Path $script:Root -ChildPath 'Cargo.toml'))
 
-        $root | Should -Match (
+        $root | Should-MatchString (
             '(?m)^\[profile\.dev\]\s*\r?\nopt-level = 1\s*\r?\ndebug = "line-tables-only"')
-        $root | Should -Match '(?m)^\[profile\.dev\.package\."\*"\]\s*\r?\nopt-level = 3'
-        $root | Should -Match (
+        $root | Should-MatchString '(?m)^\[profile\.dev\.package\."\*"\]\s*\r?\nopt-level = 3'
+        $root | Should-MatchString (
             '(?m)^\[profile\.measured\]\s*\r?\ninherits = "release"\s*\r?\nopt-level = 3')
-        $root | Should -Match '(?ms)^\[profile\.measured\][^\[]*^debug-assertions = true'
+        $root | Should-MatchString '(?ms)^\[profile\.measured\][^\[]*^debug-assertions = true'
 
-        [string] $runner = Get-Content -LiteralPath (
-            Join-Path -Path $script:Root -ChildPath 'Xmip/Test-XmipMeasuredProgram.ps1') -Raw
-        $runner | Should -Match "\`$script:XmipMeasuredProfile = 'measured'"
+        [string] $runner = [System.IO.File]::ReadAllText(
+            (Join-Path -Path $script:Root -ChildPath 'Xmip/Test-XmipMeasuredProgram.ps1'))
+        $runner | Should-MatchString "\`$script:XmipMeasuredProfile = 'measured'"
     }
 }
 
@@ -345,15 +351,41 @@ Describe 'ADR-0016: a crate takes what every crate shares from the root' {
     # a crate writes its own only where it differs. One equal to the root's
     # is a copy.
     BeforeAll {
+        <#
+            .SYNOPSIS
+            Each value line of the tables a pattern matches, as `table: line`,
+            the table named without the prefix dropped; comments left out.
+
+            .PARAMETER Path
+            The manifest read.
+
+            .PARAMETER Table
+            The pattern a table's name matches.
+
+            .PARAMETER Drop
+            The prefix left off the table's name.
+        #>
         function Get-XmipTestTableLine {
-            # Each value line of the tables a pattern matches, as `table: line`,
-            # the table named without the prefix dropped; comments left out.
-            param([string] $Path, [string] $Table, [string] $Drop = '')
+            [CmdletBinding()]
+            [OutputType([string])]
+            param(
+                [Parameter(Mandatory)]
+                [string] $Path,
+
+                [Parameter(Mandatory)]
+                [string] $Table,
+
+                [Parameter()]
+                [string] $Drop = ''
+            )
 
             [string] $in = ''
-            foreach ($line in Get-Content -LiteralPath $Path) {
+            foreach ($line in [System.IO.File]::ReadLines($Path)) {
                 [string] $bare = $line.Trim()
-                if ($bare -match '^\[\[?([^\]]+)\]') { $in = $Matches[1]; continue }
+                if ($bare -match '^\[\[?([^\]]+)\]') {
+                    $in = $Matches[1]
+                    continue
+                }
                 if ($in -match $Table -and $bare -and -not $bare.StartsWith('#')) {
                     "$($in.Substring($Drop.Length)): $bare"
                 }
@@ -363,13 +395,13 @@ Describe 'ADR-0016: a crate takes what every crate shares from the root' {
         [hashtable] $shared = @{
             Path  = Join-Path -Path $script:Root -ChildPath 'Cargo.toml'
             Table = '^workspace\.(package|lints)'
-            Drop = 'workspace.'
+            Drop  = 'workspace.'
         }
         [string[]] $script:Shared = @(Get-XmipTestTableLine @shared)
-        $script:Member = @(
+        [string[]] $script:Member = @(
             InModuleScope Xmip -Parameters @{ Root = $script:Root } {
                 param($Root)
-                Get-XmipWorkspaceMember -Root $Root | ForEach-Object { $_.Folder }
+                Get-XmipWorkspaceMember -Root $Root | ForEach-Object -MemberName Folder
             }
         )
     }
@@ -395,8 +427,8 @@ Describe 'ADR-0016: a crate takes what every crate shares from the root' {
             }
         )
 
-        $script:Shared | Should -Contain 'lints.rust: unsafe_code = "forbid"'
-        $copied | Should -BeNullOrEmpty -Because (
+        $script:Shared | Should-ContainCollection @('lints.rust: unsafe_code = "forbid"')
+        $copied | Should-BeCollection -Count 0 -Because (
             'a crate takes them with `version.workspace = true` and `[lints] workspace = true`')
     }
 }

@@ -24,6 +24,12 @@ function Wait-XmipBuildSlot {
             line saying it was taken found no start waiting on it: nothing
             starts later on its own (the owner, 2026-09-12).
 
+        .PARAMETER SlotFolder
+            Where the slots and their records are, the home folder.
+
+        .PARAMETER Slots
+            How many slots there are.
+
         .PARAMETER Copy
             The copy that builds in it, for its record.
     #>
@@ -57,6 +63,8 @@ function Wait-XmipBuildSlot {
             Write-XmipTestComputerLine -Text "Waiting for a build slot:$held"
         }
 
+        # Tried, not watched: a lock is taken by trying it, and no event says a
+        # build let one go; a build holds one for minutes.
         Start-Sleep -Seconds 5
     }
 }
@@ -98,11 +106,7 @@ function Confirm-XmipBuildSlot {
         }
     }
 
-    if ($shown) {
-        return $Slot
-    }
-
-    return $null
+    return ($shown) ? $Slot : $null
 }
 
 

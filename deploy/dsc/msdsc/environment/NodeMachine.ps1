@@ -63,12 +63,8 @@ function Get-NodeMachineState {
         'Service' {
             # A node a step before asked to restart, or restarted, is out of
             # its desired state until this step restarted it and waited.
-            [string] $pending = if ($Instance['configuration']) {
-                Get-NodePending -Configuration $Instance.configuration
-            }
-            else {
-                ''
-            }
+            [string] $pending = $Instance['configuration'] ?
+            (Get-NodePending -Configuration $Instance.configuration) : ''
             $state.pending = $pending
             $state._exist = (Test-NodeServiceRunning -Name $Instance.name) -and -not $pending
         }
@@ -102,6 +98,7 @@ function Set-NodeMachineState {
     Make one instance as it asks; one already as asked is left alone.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [string] $Kind,
@@ -151,6 +148,8 @@ function Test-NodeAccount {
         [string] $Name
     )
 
+    # getent's exit code is the answer: 2 where the account is not there.
+    $PSNativeCommandUseErrorActionPreference = $false
     & getent passwd $Name *> $null
     return $LASTEXITCODE -eq 0
 }
@@ -162,6 +161,7 @@ function New-NodeAccount {
     its own; /opt/xmip, the layout, is where it works.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [string] $Name
@@ -175,7 +175,6 @@ function New-NodeAccount {
     }
 }
 
-
 function Get-NodeSlicePlace {
     <#
     .SYNOPSIS
@@ -186,13 +185,13 @@ function Get-NodeSlicePlace {
     amendments 2026-11-06, 2026-11-07 and 2026-11-12).
     #>
     [CmdletBinding()]
-    [OutputType([hashtable[]])]
+    [OutputType([hashtable])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
-    return @(
+    Write-Output -InputObject @(
         @{
             path   = Join-Path -Path $Instance.configuration -ChildPath 'node.xmip'
             source = $Instance.source
@@ -260,7 +259,8 @@ function Get-NodeActivation {
         [string[]] $said = @(Invoke-DscProgram -Program $Instance.program -Argument $argument)
         return @{ active = $true; said = $said -join ' ' }
     }
-    catch {
+    catch [System.InvalidOperationException] {
+        # xmip-service exited with a failure: the node's words for its refusal.
         return @{ active = $false; said = $_.Exception.Message }
     }
 }
@@ -279,6 +279,7 @@ function Set-NodeSlice {
     xmip-service --install reads.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance

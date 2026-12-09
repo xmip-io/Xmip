@@ -92,12 +92,8 @@ function ConvertTo-XmipEstateRun {
     [int] $skipped = [int](Get-TomlValue -Node $Record -Name 'skipped' -Default 0)
     [double] $seconds = [double](Get-TomlValue -Node $Record -Name 'duration_s' -Default 0)
 
-    [string] $tally = if ($state -eq 'running') {
-        'running'
-    }
-    else {
-        "$passed passed, $failed failed, $skipped skipped in $([int] $seconds) s"
-    }
+    [string] $tally = $state -eq 'running' ? 'running' :
+    "$passed passed, $failed failed, $skipped skipped in $([int] $seconds) s"
 
     # What the run declared itself: the estate's Pester suite, or the
     # internal tests of named modules (Start-XmipInternalSuite).
@@ -214,15 +210,11 @@ function Test-XmipDetachedAlive {
         return $false
     }
 
-    $process = Get-Process -Id $Id -ErrorAction SilentlyContinue
-    [bool] $same = $null -ne $process -and $(
-        if ($Program -eq '') {
-            $process.ProcessName -like 'pwsh*'
-        }
-        else {
-            Test-XmipSamePath -Left "$($process.Path)" -Right $Program
-        }
-    )
+    # A process that is gone is an answer, not a failure.
+    $process = Get-Process -Id $Id -ErrorAction Ignore
+    [bool] $same = $null -ne $process -and ($Program -eq '' ?
+        $process.ProcessName -like 'pwsh*' :
+        (Test-XmipSamePath -Left "$($process.Path)" -Right $Program))
 
     if (-not $same) {
         return $false
@@ -284,57 +276,58 @@ function Get-XmipEstateResult {
     $run = @(
         Get-XmipEstateRun -Path $Path | Where-Object Suite -EQ $Suite |
             Sort-Object -Property StartTime
-    ) | Select-Object -Last 1
+        ) | Select-Object -Last 1
 
-    if ($null -eq $run) {
-        Write-Error -Message (
-            "No run of $Suite is recorded. Start-XmipTest -Suite $Suite starts one.")
-        return
-    }
-
-    if ($run.State -eq 'running') {
-        Write-Warning -Message ("The $($run.Suite) run $($run.Id) is still running and has no " +
-            'verdict yet. Get-XmipTestStatus says when it has.')
-        return
-    }
-
-    $record = Read-XmipToml -Path $run.Record
-    [object[]] $results = @(
-        foreach ($failure in @(Get-TomlValue -Node $record -Name 'failures' -Default @())) {
-            New-XmipEstateResult -Run $run -Failure $failure
+        if ($null -eq $run) {
+            Write-Error -Message (
+                "No run of $Suite is recorded. Start-XmipTest -Suite $Suite starts one.")
+            return
         }
-    )
 
-    if ($results.Count -eq 0 -and $run.State -ne 'OK') {
-        $results = @(New-XmipEstateResult -Run $run -Failure @{ message = $run.Fault })
-    }
+        if ($run.State -eq 'running') {
+            Write-Warning -Message (
+                "The $($run.Suite) run $($run.Id) is still running and has no verdict yet. " +
+                'Get-XmipTestStatus says when it has.')
+            return
+        }
 
-    if ($null -ne $Test) {
-        $results = @(
-            $results | Where-Object {
-                [string] $file = $_.Test
-                @($Test | Where-Object { $file -like $_ }).Count -gt 0
+        $record = Read-XmipToml -Path $run.Record
+        [object[]] $results = @(
+            foreach ($failure in @(Get-TomlValue -Node $record -Name 'failures' -Default @())) {
+                New-XmipEstateResult -Run $run -Failure $failure
             }
         )
+
+        if ($results.Count -eq 0 -and $run.State -ne 'OK') {
+            $results = @(New-XmipEstateResult -Run $run -Failure @{ message = $run.Fault })
+        }
+
+        if ($null -ne $Test) {
+            $results = @(
+                $results | Where-Object {
+                    [string] $file = $_.Test
+                    @($Test | Where-Object { $file -like $_ }).Count -gt 0
+                }
+            )
+        }
+
+        if ($results.Count -eq 0) {
+            [string] $among = $null -ne $Test ? " among $($Test -join ', ')" : ''
+            Write-Host -Object ("$($run.State). The $($run.Suite) run $($run.Id): $($run.Tally); " +
+                "nothing failed$among.")
+            return
+        }
+
+        if ($Worst) {
+            return $results[0]
+        }
+
+        Write-Output -InputObject $results
     }
 
-    if ($results.Count -eq 0) {
-        [string] $among = if ($null -ne $Test) { " among $($Test -join ', ')" } else { '' }
-        Write-Host -Object ("$($run.State). The $($run.Suite) run $($run.Id): $($run.Tally); " +
-            "nothing failed$among.")
-        return
-    }
 
-    if ($Worst) {
-        return $results[0]
-    }
-
-    return $results
-}
-
-
-function New-XmipEstateResult {
-    <#
+    function New-XmipEstateResult {
+        <#
         .SYNOPSIS
             One failure of an estate run as a Xmip.TestResult.
 
@@ -344,36 +337,39 @@ function New-XmipEstateResult {
         .PARAMETER Failure
             One of the record's failures.
     #>
-    [CmdletBinding()]
-    [OutputType('Xmip.TestResult')]
-    param(
-        [Parameter(Mandatory)]
-        [PSObject] $Run,
+        [CmdletBinding()]
+        [OutputType('Xmip.TestResult')]
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Builds an object in memory; changes no state')]
+        param(
+            [Parameter(Mandatory)]
+            [PSObject] $Run,
 
-        [Parameter(Mandatory)]
-        [object] $Failure
-    )
+            [Parameter(Mandatory)]
+            [object] $Failure
+        )
 
-    [string] $path = [string](Get-TomlValue -Node $Failure -Name 'path' -Default '')
-    [string] $said = [string](Get-TomlValue -Node $Failure -Name 'message' -Default '')
+        [string] $path = [string](Get-TomlValue -Node $Failure -Name 'path' -Default '')
+        [string] $said = [string](Get-TomlValue -Node $Failure -Name 'message' -Default '')
 
-    return [PSCustomObject]@{
-        PSTypeName = 'Xmip.TestResult'
-        Suite      = $Run.Suite
-        Test       = [string](Get-TomlValue -Node $Failure -Name 'file' -Default '')
-        Scenario   = ''
-        Node       = ''
-        Transport  = ''
-        Contract   = ''
-        State      = 'FAILED'
-        Severity   = $null
-        Evidence   = if ($path -ne '') { "$path — $said" } else { $said }
-        Name       = $path
-        Message    = $said
-        Observed   = $Run.StartTime
-        Scope      = $path
-        Id         = $Run.Id
+        return [PSCustomObject]@{
+            PSTypeName = 'Xmip.TestResult'
+            Suite      = $Run.Suite
+            Test       = [string](Get-TomlValue -Node $Failure -Name 'file' -Default '')
+            Scenario   = ''
+            Node       = ''
+            Transport  = ''
+            Contract   = ''
+            State      = 'FAILED'
+            Severity   = $null
+            Evidence   = $path -ne '' ? "$path — $said" : $said
+            Name       = $path
+            Message    = $said
+            Observed   = $Run.StartTime
+            Scope      = $path
+            Id         = $Run.Id
+        }
     }
-}
 
 

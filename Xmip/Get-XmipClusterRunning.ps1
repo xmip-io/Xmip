@@ -120,7 +120,7 @@ function Get-XmipClusterRollingHere {
         }
     )
 
-    Get-Process -Name $names -ErrorAction SilentlyContinue | ForEach-Object { [int] $_.Id }
+    Get-Process -Name $names -ErrorAction Ignore | ForEach-Object { [int] $_.Id }
 }
 
 
@@ -141,9 +141,7 @@ function Get-XmipSystemTestRolling {
     )
 
     foreach ($recorded in @(Get-XmipRollRecord -Path $Path)) {
-        [string] $rolledAs = [string](
-            Get-TomlValue -Node $recorded.Record -Name 'cluster' -Default ''
-        )
+        [string] $rolledAs = Get-TomlValue -Node $recorded.Record -Name 'cluster' -Default ''
 
         if ($rolledAs -eq $Cluster -and (Test-XmipRollAlive -Recorded $recorded)) {
             $recorded.Id
@@ -169,7 +167,7 @@ function Test-XmipRollAlive {
         [pscustomobject] $Recorded
     )
 
-    $process = Get-Process -Id $Recorded.Id -ErrorAction SilentlyContinue
+    $process = Get-Process -Id $Recorded.Id -ErrorAction Ignore
 
     if ($null -eq $process -or
         (Get-XmipSystemTestImageKind -Name $process.ProcessName) -ne 'Roll' -or
@@ -209,7 +207,7 @@ function Remove-XmipSystemTestStaleRecord {
         .PARAMETER Cluster
             The cluster being started.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -220,12 +218,11 @@ function Remove-XmipSystemTestStaleRecord {
     )
 
     foreach ($recorded in @(Get-XmipRollRecord -Path $Path)) {
-        [string] $rolledAs = [string](
-            Get-TomlValue -Node $recorded.Record -Name 'cluster' -Default ''
-        )
+        [string] $rolledAs = Get-TomlValue -Node $recorded.Record -Name 'cluster' -Default ''
 
-        if ($rolledAs -eq $Cluster -and -not (Test-XmipRollAlive -Recorded $recorded)) {
-            Remove-Item -LiteralPath $recorded.File -Force
+        if ($rolledAs -eq $Cluster -and -not (Test-XmipRollAlive -Recorded $recorded) -and
+            $PSCmdlet.ShouldProcess($recorded.File, 'Delete the ended roll''s record')) {
+            Remove-Item -LiteralPath $recorded.File -Force -Confirm:$false
         }
     }
 }

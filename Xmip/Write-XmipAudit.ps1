@@ -65,6 +65,12 @@ function Write-XmipAudit {
 
         .PARAMETER ErrorRecord
             The failure itself: recorded as a Failure with its exception.
+
+        .PARAMETER Built
+            Recorded only through an operator module already built here
+            (Test-XmipOperatorModuleAtHand), building nothing; where none is,
+            it says so as a warning. For an act whose work runs on another
+            computer, which builds there and records the work there.
     #>
     [CmdletBinding(DefaultParameterSetName = 'Act')]
     [OutputType([void])]
@@ -87,7 +93,10 @@ function Write-XmipAudit {
         [System.Collections.IDictionary] $Property = @{},
 
         [Parameter(Mandatory, ParameterSetName = 'Failure')]
-        [System.Management.Automation.ErrorRecord] $ErrorRecord
+        [System.Management.Automation.ErrorRecord] $ErrorRecord,
+
+        [Parameter()]
+        [switch] $Built
     )
 
     # Under -WhatIf nothing was done, so nothing is recorded but a failure.
@@ -97,9 +106,17 @@ function Write-XmipAudit {
 
     try {
         Initialize-XmipAudit
+
+        if ($Built -and -not (Test-XmipOperatorModuleAtHand)) {
+            Write-Warning -Message ("'$Action' is not recorded on this computer: its work " +
+                'runs on another, which records it, and nothing is built here to record it.')
+            return
+        }
+
         Import-XmipOperatorModule
     }
     catch {
+        # Any failure to reach the audit is said, and never fails what it records.
         Write-Warning -Message ("Xmip audit could not be reached, so '$Action' is not recorded: " +
             $_.Exception.Message)
         return
@@ -109,7 +126,6 @@ function Write-XmipAudit {
     $said = [Xmip.Surface.ProgramAudit]::Properties($Property)
 
     $audit = [Xmip.Surface.ProgramAudit]::new('Xmip', $null)
-
 
     if ($PSCmdlet.ParameterSetName -eq 'Failure') {
         if ($null -ne $ErrorRecord.InvocationInfo) {

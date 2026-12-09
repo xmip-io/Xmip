@@ -49,66 +49,67 @@ BeforeAll {
 
     # Every crate and the packages it names, by package where a key renames
     # one: what a build links.
-    $script:Crate = & (Get-Module -Name Xmip) {
-        param([string] $Root)
+    [object[]] $script:Crate = @(& (Get-Module -Name Xmip) {
+            param([string] $Root)
 
-        [string[]] $tables = @('dependencies', 'dev-dependencies', 'build-dependencies')
+            [string[]] $tables = @('dependencies', 'dev-dependencies', 'build-dependencies')
 
-        [scriptblock] $named = {
-            param($Table)
+            [scriptblock] $named = {
+                param($Table)
 
-            foreach ($key in @(Get-TomlKey -Node $Table)) {
-                $entry = Get-TomlValue -Node $Table -Name $key
-                [string] $package = $key
+                foreach ($key in @(Get-TomlKey -Node $Table)) {
+                    $entry = Get-TomlValue -Node $Table -Name $key
+                    [string] $package = $key
 
-                if ($entry -isnot [string]) {
-                    $package = [string] (Get-TomlValue -Node $entry -Name 'package' -Default $key)
-                }
-
-                $package
-            }
-        }
-
-        [string[]] $manifests = @(
-            Join-Path -Path $Root -ChildPath 'Cargo.toml'
-            Get-XmipEstateRepository -Root $Root |
-                Where-Object { $_.Mounted } |
-                ForEach-Object { Join-Path -Path $Root -ChildPath $_.Mount, 'Cargo.toml' }
-        )
-
-        foreach ($manifest in $manifests) {
-            if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) {
-                continue
-            }
-
-            $toml = Read-XmipToml -Path $manifest
-            $package = Get-TomlValue -Node $toml -Name 'package'
-            $targets = Get-TomlValue -Node $toml -Name 'target'
-
-            [string[]] $uses = @(
-                foreach ($table in $tables) {
-                    & $named (Get-TomlValue -Node $toml -Name $table)
-
-                    foreach ($target in @(Get-TomlKey -Node $targets)) {
-                        $specific = Get-TomlValue -Node $targets -Name $target
-                        & $named (Get-TomlValue -Node $specific -Name $table)
+                    if ($entry -isnot [string]) {
+                        $package =
+                        [string] (Get-TomlValue -Node $entry -Name 'package' -Default $key)
                     }
+
+                    $package
                 }
+            }
+
+            [string[]] $manifests = @(
+                Join-Path -Path $Root -ChildPath 'Cargo.toml'
+                Get-XmipEstateRepository -Root $Root |
+                    Where-Object -Property Mounted |
+                    ForEach-Object { Join-Path -Path $Root -ChildPath $_.Mount, 'Cargo.toml' }
             )
 
-            [PSCustomObject] @{
-                Name = [string] (Get-TomlValue -Node $package -Name 'name' -Default $manifest)
-                Uses = [string[]] @($uses | Sort-Object -Unique)
+            foreach ($manifest in $manifests) {
+                if (-not (Test-Path -LiteralPath $manifest -PathType Leaf)) {
+                    continue
+                }
+
+                $toml = Read-XmipToml -Path $manifest
+                $package = Get-TomlValue -Node $toml -Name 'package'
+                $targets = Get-TomlValue -Node $toml -Name 'target'
+
+                [string[]] $uses = @(
+                    foreach ($table in $tables) {
+                        & $named (Get-TomlValue -Node $toml -Name $table)
+
+                        foreach ($target in @(Get-TomlKey -Node $targets)) {
+                            $specific = Get-TomlValue -Node $targets -Name $target
+                            & $named (Get-TomlValue -Node $specific -Name $table)
+                        }
+                    }
+                )
+
+                [pscustomobject]@{
+                    Name = [string] (Get-TomlValue -Node $package -Name 'name' -Default $manifest)
+                    Uses = [string[]] @($uses | Sort-Object -Unique)
+                }
             }
-        }
-    } $script:Root
+        } $script:Root)
 }
 
 Describe 'A third-party backend is linked by the one crate that owns it' {
     It 'reads most of the estate, so the check is not passing on nothing' {
-        @($script:Crate).Count | Should -BeGreaterThan 100
+        $script:Crate.Count | Should-BeGreaterThan 100
         @($script:Crate | Where-Object { $_.Name -eq 'xmip-core-library-codec' }).Count |
-            Should -Be 1
+            Should-Be 1
     }
 
     It 'finds each backend named only where it is allowed' {
@@ -131,19 +132,24 @@ Describe 'A third-party backend is linked by the one crate that owns it' {
             }
         )
 
-        $stray | Should -BeNullOrEmpty -Because (
+        $stray | Should-BeCollection -Count 0 -Because (
             "a second reader beside the estate's one (ADR-0044, amendment 2026-11-13):`n" +
             ($stray -join "`n")
         )
     }
 
     It 'finds each allowed crate still naming its backend, so the list stays true' {
+        # Each crate by its name, looked up in the loop below; the first of a
+        # name wins, as the list holds them.
+        [hashtable] $byName = @{}
+        foreach ($one in $script:Crate) {
+            $byName[$one.Name] ??= $one
+        }
+
         [string[]] $gone = @(
             foreach ($backend in $script:Backend.Keys) {
                 foreach ($allowed in @($script:Backend[$backend])) {
-                    [PSCustomObject] $crate = $script:Crate |
-                        Where-Object { $_.Name -eq $allowed } |
-                        Select-Object -First 1
+                    $crate = $byName[$allowed]
 
                     if ($null -eq $crate -or $backend -notin $crate.Uses) {
                         "$allowed no longer names $backend"
@@ -152,6 +158,6 @@ Describe 'A third-party backend is linked by the one crate that owns it' {
             }
         )
 
-        $gone | Should -BeNullOrEmpty -Because ($gone -join "`n")
+        $gone | Should-BeCollection -Count 0 -Because ($gone -join "`n")
     }
 }

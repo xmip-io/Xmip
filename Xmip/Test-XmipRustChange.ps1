@@ -1,5 +1,3 @@
-using namespace System.Collections.Generic
-
 <#
 .SYNOPSIS
     The landing's Rust part: the estate's one workspace verified against a
@@ -83,9 +81,9 @@ function Test-XmipRustChange {
         [switch] $Alone
     )
 
-    [string[]] $crates = if ($Alone) { @($Module) } else { @($Module) + '.' }
-    [string[]] $member = @('.') + @(Get-XmipWorkspaceMember -Root $RepositoryRoot |
-            ForEach-Object { $_.Folder })
+    [string[]] $crates = ($Alone) ? @($Module) : (@($Module) + '.')
+    [string[]] $member = @('.') + @(
+        Get-XmipWorkspaceMember -Root $RepositoryRoot | ForEach-Object -Process { $_.Folder })
 
     # Each member named by its package: what cargo names is read back to the
     # crate's folder by it.
@@ -104,13 +102,14 @@ function Test-XmipRustChange {
         RepositoryRoot = $RepositoryRoot; Package = $package; Together = $together
         Consumer = [bool] $Consumer; Alone = [bool] $Alone
     }
-    [List[pscustomobject]] $steps = [List[pscustomobject]]::new()
-    $steps.AddRange([pscustomobject[]] @(Get-XmipRustStep @plan))
+    [pscustomobject[]] $steps = @(
+        Get-XmipRustStep @plan
 
-    foreach ($name in @($crates | Where-Object { $_ -notin $together })) {
-        [hashtable] $crate = @{ RepositoryRoot = $RepositoryRoot; Name = $name }
-        $steps.AddRange([pscustomobject[]] @(Get-XmipCrateStep @crate -Member ($name -in $member)))
-    }
+        foreach ($name in @($crates | Where-Object { $_ -notin $together })) {
+            [hashtable] $crate = @{ RepositoryRoot = $RepositoryRoot; Name = $name }
+            Get-XmipCrateStep @crate -Member ($name -in $member)
+        }
+    )
 
     foreach ($step in $steps) {
         Write-Host -Object "   $($step.Name)..." -ForegroundColor DarkGray
@@ -178,7 +177,7 @@ function Get-XmipRustStep {
                 Join-Path -Path $RepositoryRoot -ChildPath "$_/Cargo.toml")
         } | ForEach-Object { '-p', $Package[$_] }
     )
-    [string[]] $lint = @(if ($Consumer) { '--workspace' } else { $every })
+    [string[]] $lint = ($Consumer) ? @('--workspace') : $every
 
     # Xmip.Internal runs every crate's every test and lint, so a failure
     # names all that fail; a landing stops at the first.
@@ -297,7 +296,7 @@ function Test-XmipDeclaredFeature {
         return $false
     }
 
-    @($Matches[1] -split "`n" | Where-Object {
+    return @($Matches[1] -split "`n" | Where-Object {
             $_ -match '^\s*([A-Za-z0-9_-]+)\s*=' -and $Matches[1] -ne 'default'
         }).Count -gt 0
 }

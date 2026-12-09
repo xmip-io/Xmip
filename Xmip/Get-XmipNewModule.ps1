@@ -70,19 +70,24 @@ function Get-XmipNewModule {
         $mounted[$entry.Repository] = $entry.Path
     }
 
+    # Each declared repository by its name, the first where two share one:
+    # looked up once per candidate rather than searched for.
+    [hashtable] $byName = @{}
+
+    foreach ($entry in $repository) {
+        $byName[[string] $entry.name] ??= $entry
+    }
+
     foreach ($folder in $candidate) {
-        [object] $named = $repository | Where-Object { $_.name -eq $folder.Package }
+        [object] $named = $byName[$folder.Package]
 
         if ($null -eq $named) {
             continue
         }
 
         [pscustomobject] $mount = Get-XmipMountPath -Repository $named -Declared $declared
-        [string] $full = $mount.Mount
-
-        if ('' -ne $mount.Owner) {
-            $full = "$($mounted[$mount.Owner])/$($mount.Mount)"
-        }
+        [string] $full = '' -ne $mount.Owner ?
+        "$($mounted[$mount.Owner])/$($mount.Mount)" : $mount.Mount
 
         if ($full -eq $folder.Path) {
             Write-Output -InputObject $folder.Path
@@ -119,6 +124,7 @@ function Find-XmipNewModuleCandidate {
 
     # Each folder looked in, with the package its technology gets: the
     # submodule's repository name and a hyphen, or empty for any xmip package.
+    # A list of pairs, which an assigned loop's output would unroll.
     [List[string[]]] $parent = [List[string[]]]::new()
 
     foreach ($entry in $Submodule) {
@@ -164,12 +170,8 @@ function Find-XmipNewModuleCandidate {
 
             [hashtable] $read = @{ RepositoryRoot = $root; Module = $path }
             [string] $package = (Read-XmipModuleManifest @read).Package
-            [bool] $placed = if ('' -eq $pair[1]) {
-                $package -like 'xmip-*'
-            }
-            else {
-                $package -eq "$($pair[1])$leaf"
-            }
+            [bool] $placed = '' -eq $pair[1] ? $package -like 'xmip-*' :
+            $package -eq "$($pair[1])$leaf"
 
             if ($placed) {
                 [pscustomobject] @{ Path = $path; Package = $package }
@@ -207,11 +209,9 @@ function Get-XmipChildFolder {
         return [string[]] @()
     }
 
-    [List[string]] $folder = [List[string]]::new()
-
-    foreach ($full in [System.IO.Directory]::GetDirectories($at)) {
-        $folder.Add("$Path/$([System.IO.Path]::GetFileName($full))")
-    }
-
-    return $folder.ToArray()
+    return [string[]] @(
+        foreach ($full in [System.IO.Directory]::GetDirectories($at)) {
+            "$Path/$([System.IO.Path]::GetFileName($full))"
+        }
+    )
 }

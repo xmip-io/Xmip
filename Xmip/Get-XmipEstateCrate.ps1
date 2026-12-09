@@ -27,26 +27,26 @@ function Get-XmipEstateCrate {
     # editor's, an assistant's worktree) and holds none of the estate's.
     [string] $root = [System.IO.Path]::GetFullPath($RepositoryRoot)
 
-    Find-XmipFile -Path $root -Filter 'Cargo.toml' |
-        Where-Object {
-            -not [System.IO.Path]::GetRelativePath($root, $_.FullName).StartsWith('.')
-        } |
-        ForEach-Object {
-            [string] $text = Get-Content -LiteralPath $_.FullName -Raw
-
-            if ($text -notmatch '(?ms)^\[package\][^\[]*?^name\s*=\s*"(xmip[^"]+)"') {
-                return
-            }
-
-            [string] $crate = $Matches[1]
-
-            if (-not $seen.Add($crate)) {
-                return
-            }
-
-            [pscustomobject]@{
-                Name      = $crate
-                Directory = $_.DirectoryName -replace '\\', '/'
-            }
+    foreach ($manifest in Find-XmipFile -Path $root -Filter 'Cargo.toml') {
+        if ([System.IO.Path]::GetRelativePath($root, $manifest.FullName).StartsWith('.')) {
+            continue
         }
+
+        [string] $text = Get-Content -LiteralPath $manifest.FullName -Raw
+
+        if ($text -notmatch '(?ms)^\[package\][^\[]*?^name\s*=\s*"(xmip[^"]+)"') {
+            continue
+        }
+
+        [string] $crate = $Matches[1]
+
+        if (-not $seen.Add($crate)) {
+            continue
+        }
+
+        [pscustomobject]@{
+            Name      = $crate
+            Directory = $manifest.DirectoryName -replace '\\', '/'
+        }
+    }
 }

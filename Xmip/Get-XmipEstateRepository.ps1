@@ -68,23 +68,12 @@ function Get-XmipEstateRepository {
     }
 
     foreach ($entry in ($manifest.repositories | Sort-Object -Property name)) {
-        [string] $parent = ''
-
-        if ($entry.architecturalDomain -eq 'Technology') {
-            $parent = [string] $entry.dependencies[0]
-        }
-
-        [string] $leaf = [string] $entry.name
-
-        if (-not [string]::IsNullOrEmpty($parent)) {
-            $leaf = $entry.name.Substring($parent.Length + 1)
-        }
-
-        [string] $mount = ''
-
-        if ($composed.ContainsKey($entry.name)) {
-            $mount = [string] $composed[$entry.name]
-        }
+        [string] $parent = $entry.architecturalDomain -eq 'Technology' ?
+        [string] $entry.dependencies[0] : ''
+        [string] $leaf = $parent -ne '' ?
+        $entry.name.Substring($parent.Length + 1) : [string] $entry.name
+        # Not composed here: no key, and the lookup answers nothing, an empty mount.
+        [string] $mount = $composed[$entry.name]
 
         [PSCustomObject] @{
             PSTypeName = 'Xmip.EstateRepository'

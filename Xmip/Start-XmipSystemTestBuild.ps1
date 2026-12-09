@@ -34,6 +34,9 @@ function Start-XmipSystemTestBuild {
             roll will publish, or empty when that is not known yet.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Start-XmipSystemTestRoll asks Start-XmipTest''s ShouldProcess before it.')]
     [OutputType([int])]
     param(
         [Parameter(Mandatory)]
@@ -93,6 +96,9 @@ function New-XmipSystemTestBuildCommand {
             The handed-over start's path.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds the text of a script in memory; it runs nothing.')]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
@@ -133,6 +139,9 @@ function New-XmipSystemTestBuildRecord {
             When the build's process started.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds a record in memory; its caller writes it.')]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param(
         [Parameter(Mandatory)]
@@ -220,10 +229,12 @@ function Complete-XmipSystemTestBuild {
         }
 
         [int] $roll = Start-XmipSystemTestRollProcess -Start $start
-        Remove-Item -LiteralPath $Record -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $Record -Force -ErrorAction Ignore
         Write-Verbose -Message "built; cluster $($start.Cluster) rolls as pid $roll"
     }
     catch {
+        # Any failure, whatever its type, is the build's verdict: written into
+        # its record, since no console waits for this pwsh.
         [string] $fault = $_.Exception.Message
 
         # A build that failed once it made containers takes them away, a
@@ -234,11 +245,12 @@ function Complete-XmipSystemTestBuild {
                 Remove-XmipSystemTestContainer @made -Confirm:$false
             }
             catch {
+                # Any failure here is said after the build's own.
                 $fault += " The containers were not taken away: $($_.Exception.Message)"
             }
         }
 
-        [datetime] $began = (Get-Process -Id $PID).StartTime
+        [datetime] $began = [System.Diagnostics.Process]::GetCurrentProcess().StartTime
         $written = New-XmipSystemTestBuildRecord -Start $start -Id $PID -Started $began
         $written.state = 'FAILED'
         $written.fault = $fault

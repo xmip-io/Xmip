@@ -14,7 +14,7 @@ BeforeAll {
     [string] $script:Repository = Join-Path -Path $TestDrive -ChildPath 'repository'
     $null = New-Item -ItemType Directory -Path $script:Repository
 
-    & (Get-Module Xmip) {
+    & (Get-Module -Name Xmip) {
         param($At)
 
         $null = Invoke-XmipGit -At $At -Arguments @('init', '--quiet')
@@ -23,34 +23,34 @@ BeforeAll {
 
 Describe 'Invoke-XmipGit' {
     It 'returns what git wrote to standard output' {
-        $said = & (Get-Module Xmip) {
+        $said = & (Get-Module -Name Xmip) {
             param($At)
 
             Invoke-XmipGit -At $At -Arguments @('rev-parse', '--is-inside-work-tree')
         } $script:Repository
 
-        $said | Should -Be 'true'
+        $said | Should-Be 'true'
     }
 
     It 'throws on a failure, naming the command and where it ran' {
         {
-            & (Get-Module Xmip) {
+            & (Get-Module -Name Xmip) {
                 param($At)
 
                 Invoke-XmipGit -At $At -Arguments @('rev-parse', '--verify', 'no-such-ref')
             } $script:Repository
-        } | Should -Throw -ExpectedMessage "*git rev-parse --verify no-such-ref in*failed*"
+        } | Should-Throw -ExceptionMessage '*git rev-parse --verify no-such-ref in*failed*'
     }
 
     It 'answers a question with -Test and throws nothing' {
-        $answers = & (Get-Module Xmip) {
+        $answers = & (Get-Module -Name Xmip) {
             param($At)
 
             Invoke-XmipGit -At $At -Arguments @('rev-parse', '--verify', 'no-such-ref') -Test
             Invoke-XmipGit -At $At -Arguments @('rev-parse', '--is-inside-work-tree') -Test
         } $script:Repository
 
-        $answers | Should -Be @($false, $true)
+        $answers | Should-BeCollection @($false, $true)
     }
 
     It 'hands git its standard input, and takes an exit code that is an answer' {
@@ -59,24 +59,26 @@ Describe 'Invoke-XmipGit' {
         Set-Content -LiteralPath (
             Join-Path -Path $script:Repository -ChildPath '.gitignore') -Value '*.log'
 
-        $said = & (Get-Module Xmip) {
+        $said = & (Get-Module -Name Xmip) {
             param($At)
 
             # PowerShell ends what it hands git with this system's line end.
             [hashtable] $ask = @{ At = $At; Arguments = @('check-ignore', '--stdin') }
             Invoke-XmipGit @ask -Given "a.log`nb.txt" -Answer 0, 1
             Invoke-XmipGit @ask -Given 'b.txt' -Answer 0, 1
-            { Invoke-XmipGit @ask -Given 'b.txt' } | Should -Throw -ExpectedMessage '*failed*'
+            # Should-Throw returns the error it caught; this block's output is the answer.
+            $null =
+            { Invoke-XmipGit @ask -Given 'b.txt' } | Should-Throw -ExceptionMessage '*failed*'
         } $script:Repository
 
-        $said | Should -Be @('a.log')
+        $said | Should-BeCollection @('a.log')
     }
 
     It 'is the only place the module runs git' {
         [string] $module = Join-Path -Path $script:Root -ChildPath 'Xmip'
         [string[]] $callers = @(
             Get-ChildItem -Path $module -Recurse -Include '*.ps1', '*.psm1' |
-                Where-Object Name -ne 'Invoke-XmipGit.ps1' |
+                Where-Object -Property Name -NE -Value 'Invoke-XmipGit.ps1' |
                 ForEach-Object {
                     [string] $file = $_.Name
                     $ast = [System.Management.Automation.Language.Parser]::ParseFile(
@@ -86,13 +88,13 @@ Describe 'Invoke-XmipGit' {
                             param($node)
 
                             $node -is [System.Management.Automation.Language.CommandAst] -and
-                                $node.GetCommandName() -eq 'git'
+                            $node.GetCommandName() -eq 'git'
                         }, $true) |
                         ForEach-Object { "${file}:$($_.Extent.StartLineNumber)" }
-                }
+                    }
         )
 
-        $callers | Should -BeNullOrEmpty -Because 'git runs through Invoke-XmipGit'
+        $callers | Should-BeCollection -Count 0 -Because 'git runs through Invoke-XmipGit'
     }
 }
 
@@ -103,7 +105,7 @@ Describe 'What git says of a repository, read once' {
         [string] $script:Origin = Join-Path -Path $TestDrive -ChildPath 'origin.git'
         [string] $script:Clone = Join-Path -Path $TestDrive -ChildPath 'clone'
 
-        & (Get-Module Xmip) {
+        & (Get-Module -Name Xmip) {
             param($Origin, $Clone)
 
             $null = Invoke-XmipGit -Arguments @('init', '--bare', '--quiet', '-b', 'main', $Origin)
@@ -124,22 +126,22 @@ Describe 'What git says of a repository, read once' {
         Set-Content -LiteralPath (
             Join-Path -Path $script:Clone -ChildPath 'first.txt') -Value 'first'
 
-        $landed = & (Get-Module Xmip) {
+        $landed = & (Get-Module -Name Xmip) {
             param($At)
 
             @(Submit-XmipRepositoryChange -At $At -Message 'First' 6>$null)
             @(Submit-XmipRepositoryChange -At $At -Message 'Nothing' 6>$null).Count
         } $script:Clone
 
-        $landed[0].Path | Should -Be 'first.txt'
-        $landed[0].Gitlink | Should -BeFalse
-        $landed[-1] | Should -Be 0
+        $landed[0].Path | Should-Be 'first.txt'
+        $landed[0].Gitlink | Should-BeFalse
+        $landed[-1] | Should-Be 0
 
-        & (Get-Module Xmip) {
+        & (Get-Module -Name Xmip) {
             param($Origin)
 
             Invoke-XmipGit -At $Origin -Arguments @('log', '-1', '--format=%s', 'main')
-        } $script:Origin | Should -Be 'First'
+        } $script:Origin | Should-Be 'First'
     }
 
     It 'reads the branch, its upstream, how far ahead and every changed path' {
@@ -148,7 +150,7 @@ Describe 'What git says of a repository, read once' {
         Set-Content -LiteralPath (
             Join-Path -Path $script:Clone -ChildPath 'new file.txt') -Value 'new'
 
-        $status = & (Get-Module Xmip) {
+        $status = & (Get-Module -Name Xmip) {
             param($At)
 
             $null = Invoke-XmipGit -At $At -Arguments @('commit', '--quiet', '-am', 'Ahead')
@@ -156,22 +158,22 @@ Describe 'What git says of a repository, read once' {
             Get-XmipRepositoryStatus -At $At
         } $script:Clone
 
-        $status.Branch | Should -Be 'main'
-        $status.Detached | Should -BeFalse
-        $status.HasUpstream | Should -BeTrue
-        $status.AheadBy | Should -Be 1
-        $status.BehindBy | Should -Be 0
-        $status.Changed | Should -Be 1
-        $status.Untracked | Should -Be 1
+        $status.Branch | Should-Be 'main'
+        $status.Detached | Should-BeFalse
+        $status.HasUpstream | Should-BeTrue
+        $status.AheadBy | Should-Be 1
+        $status.BehindBy | Should-Be 0
+        $status.Changed | Should-Be 1
+        $status.Untracked | Should-Be 1
         @($status.Entry | ForEach-Object { "$($_.State)|$($_.Path)" }) |
-            Should -Be @(' M|first.txt', '??|new file.txt')
+            Should-BeCollection @(' M|first.txt', '??|new file.txt')
     }
 
     It 'counts a detached HEAD''s commits against origin''s main' {
         # 2026-10-28, at root 2cee9d4: a module clones detached, git gives no
         # ahead count for a detached HEAD, and test/core/system-test' pinned
         # commit read as 0 ahead, so Publish-XmipUnpushed never pushed it.
-        $status = & (Get-Module Xmip) {
+        $status = & (Get-Module -Name Xmip) {
             param($At)
 
             $null = Invoke-XmipGit -At $At -Arguments @('checkout', '--quiet', '-f', 'main')
@@ -182,10 +184,10 @@ Describe 'What git says of a repository, read once' {
             Get-XmipRepositoryStatus -At $At
         } $script:Clone
 
-        $status.Detached | Should -BeTrue
-        $status.HasUpstream | Should -BeFalse
-        $status.AheadBy | Should -Be 1
-        $status.BehindBy | Should -Be 0
+        $status.Detached | Should-BeTrue
+        $status.HasUpstream | Should-BeFalse
+        $status.AheadBy | Should-Be 1
+        $status.BehindBy | Should-Be 0
     }
 }
 
@@ -207,14 +209,16 @@ Describe 'What a working tree mounts, read once' {
             '    url = https://github.com/example/xmip-core-transport-file'
         )
 
-        $mounted = & (Get-Module Xmip) {
+        $mounted = & (Get-Module -Name Xmip) {
             param($Root)
 
             @(Get-XmipSubmodule -Root $Root -Recurse)
         } $tree
 
-        @($mounted.Path) | Should -Be @('module/core/transport', 'module/core/transport/file')
-        @($mounted.Repository) | Should -Be @('xmip-core-transport', 'xmip-core-transport-file')
-        $mounted[0].Name | Should -Be 'modules/transport'
+        @($mounted.Path) |
+            Should-BeCollection @('module/core/transport', 'module/core/transport/file')
+        @($mounted.Repository) |
+            Should-BeCollection @('xmip-core-transport', 'xmip-core-transport-file')
+        $mounted[0].Name | Should-Be 'modules/transport'
     }
 }

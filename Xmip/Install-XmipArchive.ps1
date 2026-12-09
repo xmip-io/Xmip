@@ -49,11 +49,13 @@ function Get-XmipArchiveTool {
     $tool = Get-TomlValue -Node $archives -Name $Name -Default $null
 
     if ($null -eq $tool) {
-        throw "$script:XmipPrerequisiteName declares no [archive.$Name]."
+        throw [System.ArgumentException]::new(
+            "$script:XmipPrerequisiteName declares no [archive.$Name].")
     }
 
-    [string] $architecture =
-        [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLower()
+    [System.Runtime.InteropServices.Architecture] $machine =
+    [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+    [string] $architecture = $machine.ToString().ToLowerInvariant()
     [string] $platform = "$(Get-XmipOperatingSystem)-$architecture"
     $asset = Get-TomlValue -Node $tool -Name $platform -Default $null
     [string] $version = [string](Get-TomlValue -Node $tool -Name 'version')
@@ -71,8 +73,8 @@ function Get-XmipArchiveTool {
         Platform   = $platform
         Optional   = [bool](Get-TomlValue -Node $tool -Name 'optional' -Default $false)
         Role       = [string](Get-TomlValue -Node $tool -Name 'role')
-        Url        = if ($asset) { [string](Get-TomlValue -Node $asset -Name 'url') } else { '' }
-        Sha256     = if ($asset) { [string](Get-TomlValue -Node $asset -Name 'sha256') } else { '' }
+        Url        = $asset ? [string](Get-TomlValue -Node $asset -Name 'url') : ''
+        Sha256     = $asset ? [string](Get-TomlValue -Node $asset -Name 'sha256') : ''
         Directory  = $directory
         Executable = $executable
         Present    = $executable -ne '' -and [System.IO.File]::Exists($executable)
@@ -105,6 +107,8 @@ function Install-XmipArchive {
         .PARAMETER Caller
             Install-XmipPrerequisite itself, for ShouldProcess.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+        Justification = 'Asks the caller''s ShouldProcess (-Caller): one -WhatIf for the run')]
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(
@@ -201,18 +205,20 @@ function Expand-XmipArchiveTool {
         [string] $digest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
 
         if ($digest -ne $Tool.Sha256) {
-            throw ("REFUSED: $($Tool.Url) has SHA-256 $($digest.ToLower()), and " +
-                "$script:XmipPrerequisiteName states $($Tool.Sha256); nothing was unpacked.")
+            throw [System.IO.InvalidDataException]::new("REFUSED: $($Tool.Url) has SHA-256 " +
+                "$($digest.ToLowerInvariant()), and $script:XmipPrerequisiteName states " +
+                "$($Tool.Sha256); nothing was unpacked.")
         }
 
         Expand-XmipTarball -Path $archive -Destination $Tool.Directory -Name $archive
     }
     finally {
-        Remove-Item -LiteralPath $archive -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $archive -Force -ErrorAction Ignore
     }
 
     if (-not [System.IO.File]::Exists($Tool.Executable)) {
-        throw "The archive unpacked, and $($Tool.Executable) is not in it."
+        throw [System.IO.FileNotFoundException]::new(
+            "The archive unpacked, and $($Tool.Executable) is not in it.", $Tool.Executable)
     }
 }
 
@@ -267,6 +273,7 @@ function Expand-XmipTarball {
     & tar @argument
 
     if ($LASTEXITCODE -ne 0) {
-        throw "tar could not unpack $Name (exit $LASTEXITCODE)."
+        throw [System.InvalidOperationException]::new(
+            "tar could not unpack $Name (exit $LASTEXITCODE).")
     }
 }

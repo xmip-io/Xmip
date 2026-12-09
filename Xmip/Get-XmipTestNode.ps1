@@ -88,13 +88,10 @@ function ConvertTo-XmipTestNode {
         [hashtable] $Declared
     )
 
-    [hashtable] $known = if ($null -ne $Declared) {
-        $Declared
-    }
-    else {
-        Read-XmipProcessDeclaration
-    }
-    $parent = try { $Process.Parent } catch { $null }
+    [hashtable] $known = $Declared ?? (Read-XmipProcessDeclaration)
+    # A parent this session cannot read, or one gone, gives $null from its
+    # getter: no parent, tested rather than caught.
+    $parent = $Process.Parent
 
     # Even clusters are spawned as processes (the owner, 2026-09-19): the
     # cluster is the node's parent and the roll is the cluster's, so the roll
@@ -104,7 +101,7 @@ function ConvertTo-XmipTestNode {
     # this machine calls a parent by the file's current name, so rebuilding the
     # binaries under a running roll renamed every parent, no node had a roll,
     # and Stop-XmipTest left three of them running (2026-09-19).
-    [int] $above = if ($null -ne $parent) { $parent.Id } else { 0 }
+    [int] $above = $null -ne $parent ? $parent.Id : 0
 
     # Judged by which of the three the name is, never by the whole name: since
     # 2026-09-20 a process carries its cluster, so
@@ -114,8 +111,8 @@ function ConvertTo-XmipTestNode {
     [string] $named = Resolve-XmipProcessName -Id $above -Declared $known
 
     if ((Get-XmipSystemTestImageKind -Name $named) -eq 'Cluster') {
-        $parent = try { $parent.Parent } catch { $null }
-        $above = if ($null -ne $parent) { $parent.Id } else { 0 }
+        $parent = ${parent}?.Parent
+        $above = $null -ne $parent ? $parent.Id : 0
         $named = Resolve-XmipProcessName -Id $above -Declared $known
     }
 
@@ -138,8 +135,8 @@ function ConvertTo-XmipTestNode {
                 Where-Object { $_ -ne '' }
         )
         Rounds     = [int](Get-TomlValue -Node $said -Name 'rounds' -Default 0)
-        Interval   = if ($interval) { [timespan]::FromMilliseconds([int] $interval) } else { $null }
-        Parent     = if ($ofRoll) { $above } else { $null }
+        Interval   = $interval ? [timespan]::FromMilliseconds([int] $interval) : $null
+        Parent     = $ofRoll ? $above : $null
         Location   = [string](Get-TomlValue -Node $said -Name 'location' -Default '')
         Shared     = Get-TomlValue -Node $said -Name 'shared'
         Snapshot   = Get-TomlValue -Node $said -Name 'snapshot'

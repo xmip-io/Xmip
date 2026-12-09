@@ -140,10 +140,10 @@ function Assert-XmipModulePresent {
         'verified or landed:'
         $missing | ForEach-Object { "  $_" }
         ('Check each out (git submodule update --init --recursive), or unmount it on ' +
-            'purpose, then run again.')
+        'purpose, then run again.')
     )
 
-    throw ($said -join "`n")
+    throw [System.InvalidOperationException]::new($said -join "`n")
 }
 
 
@@ -180,7 +180,8 @@ function Resolve-XmipRewind {
         [string] $plain = $name.Replace('\', '/').Trim('/')
 
         if ($declared -notcontains $plain) {
-            throw ("REFUSED: -Rewind names $name, which is no module .gitmodules declares; " +
+            throw [System.ArgumentException]::new(
+                "REFUSED: -Rewind names $name, which is no module .gitmodules declares; " +
                 'nothing was verified or landed.')
         }
 
@@ -220,30 +221,28 @@ function Assert-XmipPinRepair {
         [object] $Root
     )
 
+    [string] $origin = "refs/remotes/origin/$script:XmipMainBranch"
+    [bool] $ahead = $null -ne $Root -and $Root.AheadBy -gt 0
+    [string[]] $known = @('rev-parse', '--verify', '--quiet', $origin)
     [string[]] $said = @(
         $Move | Where-Object { -not $_.OnOrigin } | ForEach-Object {
             "  $($_.Module) is at $($_.Head), which is not on its origin's main"
         }
-    )
-    [string] $origin = "refs/remotes/origin/$script:XmipMainBranch"
-    [bool] $ahead = $null -ne $Root -and $Root.AheadBy -gt 0
-    [string[]] $known = @('rev-parse', '--verify', '--quiet', $origin)
 
-    if ($ahead -and (Invoke-XmipGit -At $RepositoryRoot -Arguments $known -Test)) {
-        [string[]] $asked = @('diff', '--name-only', '--ignore-submodules=all', $origin, 'HEAD')
+        if ($ahead -and (Invoke-XmipGit -At $RepositoryRoot -Arguments $known -Test)) {
+            [string[]] $asked = @('diff', '--name-only', '--ignore-submodules=all', $origin, 'HEAD')
 
-        $said += @(
             Invoke-XmipGit -At $RepositoryRoot -Arguments $asked | ForEach-Object {
                 "  the platform repository's commits not on origin change $_"
             }
-        )
-    }
+        }
+    )
 
     if ($said.Count -eq 0) {
         return
     }
 
-    throw ((@(
+    throw [System.InvalidOperationException]::new((@(
                 'REFUSED. -Pin moves gitlinks to commits origin has and pushes nothing else,'
                 'and these are not that; nothing was pinned:'
             ) + $said + @(
@@ -310,9 +309,7 @@ function Assert-XmipCommitSet {
     [string[]] $moved = @($Move | ForEach-Object -Process { $_.Module })
 
     foreach ($name in @($Changed) + @($Unpushed) + $moved) {
-        Get-XmipModuleHolder -Module $name -Declared $declared | ForEach-Object {
-            $null = $commit.Add($_)
-        }
+        $commit.UnionWith([string[]] @(Get-XmipModuleHolder -Module $name -Declared $declared))
     }
 
     foreach ($name in $commit) {
@@ -326,7 +323,7 @@ function Assert-XmipCommitSet {
     )
 
     if ($behind.Count -gt 0) {
-        throw ((@(
+        throw [System.InvalidOperationException]::new((@(
                     'REFUSED. Behind origin, where this landing would commit and push; nothing'
                     'was verified or landed:'
                 ) + $behind + @('Pull each first, then run again.')) -join "`n")

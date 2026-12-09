@@ -31,14 +31,14 @@ Describe 'ADR-0075: the developer packages share one version' {
 
     It 'declares the one version once, and each package takes it' {
         Get-ProjectText -Relative 'Directory.Build.props' |
-            Should -Match '<XmipPackageVersion>\d+\.\d+\.\d+[^<]*</XmipPackageVersion>'
+            Should-MatchString '<XmipPackageVersion>\d+\.\d+\.\d+[^<]*</XmipPackageVersion>'
 
         [string[]] $packages = @(
             'Xmip.Module/Xmip.Module.csproj', 'Xmip.Templates/Xmip.Templates.csproj'
         )
         foreach ($package in $packages) {
             Get-ProjectText -Relative $package |
-                Should -Match '<Version>\$\(XmipPackageVersion\)</Version>' -Because $package
+                Should-MatchString '<Version>\$\(XmipPackageVersion\)</Version>' -Because $package
         }
     }
 
@@ -46,9 +46,9 @@ Describe 'ADR-0075: the developer packages share one version' {
         [string] $module = 'Xmip.Templates/content/xmip-module/XmipModule1/XmipModule1.csproj'
 
         [string] $reference =
-            '<PackageReference Include="Xmip\.Module" Version="XMIP_MODULE_VERSION" />'
-        Get-ProjectText -Relative $module | Should -Match $reference
+        '<PackageReference Include="Xmip\.Module" Version="XMIP_MODULE_VERSION" />'
+        Get-ProjectText -Relative $module | Should-MatchString $reference
         Get-ProjectText -Relative 'Xmip.Templates/Xmip.Templates.csproj' |
-            Should -Match "Replace\('XMIP_MODULE_VERSION', '\`$\(Version\)'\)"
+            Should-MatchString 'Replace\(''XMIP_MODULE_VERSION'', ''\$\(Version\)''\)'
     }
 }

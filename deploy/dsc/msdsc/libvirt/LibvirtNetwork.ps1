@@ -36,7 +36,7 @@ function Get-LibvirtNetworkFinding {
     }
     [string] $have = Get-LibvirtNetworkSummary -Xml ([xml] $found)
     [string] $want = Get-LibvirtNetworkSummary -Xml ([xml] (
-        Get-LibvirtNetworkDefinition -Instance $Instance))
+            Get-LibvirtNetworkDefinition -Instance $Instance))
     if ($have -ne $want) {
         Write-Output -InputObject "${name}: its definition is not the environment's."
     }
@@ -69,12 +69,12 @@ function Get-LibvirtNetworkSummary {
         "forward $(@($network.SelectNodes('forward/@mode') | ForEach-Object { $_.Value }))"
         "bridge $($network.SelectSingleNode('bridge/@name').Value)"
         "ip $($network.SelectSingleNode('ip/@address').Value)/" +
-            "$($network.SelectSingleNode('ip/@prefix').Value)"
+        "$($network.SelectSingleNode('ip/@prefix').Value)"
     )
     [string[]] $hosts = @(
         foreach ($entry in @($network.SelectNodes('ip/dhcp/host'))) {
             "dhcp $($entry.GetAttribute('mac').ToLowerInvariant()) " +
-                "$($entry.GetAttribute('ip')) $($entry.GetAttribute('name'))"
+            "$($entry.GetAttribute('ip')) $($entry.GetAttribute('name'))"
         }
         foreach ($entry in @($network.SelectNodes('dns/host'))) {
             foreach ($hostName in @($entry.SelectNodes('hostname'))) {
@@ -169,7 +169,8 @@ function Set-LibvirtPool {
         return
     }
     if ($finding -match 'not a directory pool') {
-        throw "REFUSED: $($finding -match 'not a directory pool'); it is not moved."
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $($finding -match 'not a directory pool'); it is not moved.")
     }
     if ($finding -match 'no such pool') {
         Invoke-VirshDefinition -Command 'pool-define' -Definition (

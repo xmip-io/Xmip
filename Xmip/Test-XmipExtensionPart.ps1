@@ -33,23 +33,18 @@ function Test-XmipExtensionPart {
             Builds the VS Code extension, its language server and the runtime
             library the server loads, and asks the server to initialize and
             to validate the Reference Environment through that library;
-            returns what it found in words, or throws why not.
-
-        .PARAMETER Run
-            The run, from New-XmipReferenceCheckState. Nothing of this part outlives
-            it, so nothing is launched into it.
+            returns what it found in words, or throws why not. Nothing of it
+            outlives the run, so it takes no run to launch into.
     #>
     [CmdletBinding()]
     [OutputType([string])]
-    param(
-        [Parameter(Mandatory)]
-        [System.Collections.IDictionary] $Run
-    )
+    param()
 
     $built = Build-XmipService -Extension VsCode -ErrorAction Stop | Select-Object -Last 1
 
     if ($null -eq $built -or -not (Test-Path -LiteralPath $built.Path -PathType Leaf)) {
-        throw 'Build-XmipService -Extension VsCode wrote no VSIX.'
+        throw [System.InvalidOperationException]::new(
+            'Build-XmipService -Extension VsCode wrote no VSIX.')
     }
 
     $layout = Get-XmipSystemTestLayout
@@ -57,7 +52,8 @@ function Test-XmipExtensionPart {
     [string] $library = Build-XmipRuntimeLibrary -Root $layout.Root -Fresh
 
     if (-not (Test-Path -LiteralPath $library -PathType Leaf)) {
-        throw "xmip-core-operate's runtime library built, and is not at $library."
+        throw [System.IO.FileNotFoundException]::new(
+            "xmip-core-operate's runtime library built, and is not at $library.", $library)
     }
 
     [hashtable] $asking = @{
@@ -89,15 +85,17 @@ function Build-XmipLanguageServer {
 
     if (-not $built.Passed) {
         [string] $first = @($built.Said | Where-Object { $_ -match '^error' }) +
-            @($built.Said) | Select-Object -First 1
+        @($built.Said) | Select-Object -First 1
 
-        throw "xmip-lsp did not build: $first"
+        throw [System.InvalidOperationException]::new("xmip-lsp did not build: $first")
     }
 
     [string] $server = Get-XmipCargoExecutable -Said $built.Said -Name 'xmip-lsp'
 
     if ($server -eq '' -or -not (Test-Path -LiteralPath $server -PathType Leaf)) {
-        throw "xmip-lsp built, and cargo names no executable of it that is there ('$server')."
+        throw [System.IO.FileNotFoundException]::new(
+            "xmip-lsp built, and cargo names no executable of it that is there ('$server').",
+            $server)
     }
 
     return $server

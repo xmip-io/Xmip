@@ -39,10 +39,11 @@ function Assert-XmipTestComputerAnswer {
     [string] $said = (@($Answer.Err) + @($Answer.Out | Select-Object -Last 3)) -join ' '
 
     if ($said -match '^\s*REFUSED') {
-        throw $said.Trim()
+        throw [System.InvalidOperationException]::new($said.Trim())
     }
 
-    throw "FAILED. $($Computer.Name) could not $Doing (exit $($Answer.Code)): $said"
+    throw [System.InvalidOperationException]::new(
+        "FAILED. $($Computer.Name) could not $Doing (exit $($Answer.Code)): $said")
 }
 
 
@@ -85,5 +86,8 @@ function Read-XmipTestComputerAnswer {
 
     [string] $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($sent))
 
-    return [System.Management.Automation.PSSerializer]::Deserialize($text)
+    # Assigned first: ConvertFrom-CliXml writes a list as one object, and the
+    # return enumerates it as the deserializer's own return did.
+    [object] $back = ConvertFrom-CliXml -InputObject $text
+    return $back
 }

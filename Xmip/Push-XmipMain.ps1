@@ -51,7 +51,8 @@ function Assert-XmipLandable {
     [string] $branch = Get-XmipCurrentBranch -At $At
 
     if ($branch -ne '' -and $branch -ne $script:XmipMainBranch) {
-        throw ("REFUSED: $At is on the branch $branch, and a landing commits and pushes " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $At is on the branch $branch, and a landing commits and pushes " +
             "$script:XmipMainBranch. Switch it to $script:XmipMainBranch, or merge the " +
             'branch first; nothing was verified or landed.')
     }
@@ -69,7 +70,8 @@ function Assert-XmipLandable {
     [string] $head = (@(Invoke-XmipGit -At $At -Arguments @('rev-parse', 'HEAD')) -join '').Trim()
 
     if ((Get-XmipMainCommit -At $At) -ne $head) {
-        throw ("REFUSED: $At holds commits not on origin on a detached head, " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $At holds commits not on origin on a detached head, " +
             "$($head.Substring(0, 7)), and they are not on its $($script:XmipMainBranch): only " +
             "$script:XmipMainBranch is pushed. If they belong there, git -C $At checkout -B " +
             "$script:XmipMainBranch; nothing was verified or landed.")
@@ -159,7 +161,8 @@ function Assert-XmipMainKept {
     [string[]] $lost = @(Invoke-XmipGit -At $At -Arguments $asked)
 
     if ($lost.Count -gt 0) {
-        throw ("REFUSED: $At is on a detached head, and its local $script:XmipMainBranch " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $At is on a detached head, and its local $script:XmipMainBranch " +
             "holds $($lost.Count) commit(s) neither at the head nor on origin, the newest " +
             "$($lost[0].Substring(0, 7)). Putting $script:XmipMainBranch at the head would " +
             'drop them. Push or move them first; nothing was landed.')
@@ -229,9 +232,10 @@ function Push-XmipMain {
     [string] $branch = Get-XmipCurrentBranch -At $At
 
     if ($branch -ne $script:XmipMainBranch) {
-        [string] $on = if ($branch -eq '') { 'a detached head' } else { "the branch $branch" }
+        [string] $on = ($branch -eq '') ? 'a detached head' : "the branch $branch"
 
-        throw ("REFUSED: $At is on $on, and only $script:XmipMainBranch is pushed to " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $At is on $on, and only $script:XmipMainBranch is pushed to " +
             "origin's $script:XmipMainBranch; nothing was pushed.")
     }
 
@@ -246,7 +250,8 @@ function Push-XmipMain {
     [string] $remote = ($said -split '\s+')[0]
 
     if ($remote -ne $local) {
-        throw ("FAILED: $At pushed, and origin's $script:XmipMainBranch is " +
+        throw [System.InvalidOperationException]::new(
+            "FAILED: $At pushed, and origin's $script:XmipMainBranch is " +
             "'$remote', not this commit, $local.")
     }
 }

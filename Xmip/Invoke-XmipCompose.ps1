@@ -16,7 +16,8 @@
 function Invoke-XmipCompose {
     # Short on purpose: the plan is computed at file scope, so this only
     # performs it. ShouldProcess is why it cannot move out with the rest.
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         $Manifest,
@@ -42,6 +43,15 @@ function Invoke-XmipCompose {
         [string[]] $arguments = @('submodule', 'add', '--', $url, $item.Mount)
 
         $null = Invoke-XmipGit -At $root -Arguments $arguments
+
+        # The root's git status leaves the dirt inside a mount to
+        # Get-XmipStatus: walking every mount took thirty seconds, and posh-git
+        # runs that status on every prompt (2026-09-15). git submodule add
+        # names the mount by its path.
+        [string] $ignore = "submodule.$($item.Mount).ignore"
+        [string[]] $dirty = @('config', '--file', '.gitmodules', $ignore, 'dirty')
+        $null = Invoke-XmipGit -At $root -Arguments $dirty
+        $null = Invoke-XmipGit -At $root -Arguments @('add', '.gitmodules')
         Write-Host -Object "COMPOSED: $($item.Mount)"
         $added++
     }
@@ -57,7 +67,8 @@ function Invoke-XmipCompose {
         }
 
         # A rename refused is refused whole, so the rest can still move; the
-        # summary says how many did not.
+        # summary says how many did not. Every failure is caught on purpose:
+        # whatever stops one move, git or a refusal, is that move's alone.
         try {
             Move-XmipSubmodule -Root $root -From $item.From -To $item.Mount
         }
@@ -77,8 +88,8 @@ function Invoke-XmipCompose {
     }
 
     [string] $summary =
-        'Compose: {0} added, {1} moved, {2} refused, {3} already mounted, {4} waiting' -f
-        $added, $moved, $refused, $plan.mounted, $plan.waiting
+    'Compose: {0} added, {1} moved, {2} refused, {3} already mounted, {4} waiting' -f
+    $added, $moved, $refused, $plan.mounted, $plan.waiting
 
     Write-XmipStep -Message $summary
 

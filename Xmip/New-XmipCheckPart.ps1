@@ -30,6 +30,9 @@ function New-XmipCheckPart {
         .PARAMETER Reason
             What the part found, in words.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType('Xmip.CheckPart')]
     param(
@@ -105,6 +108,7 @@ function Confirm-XmipCheckPart {
     Write-XmipReferenceCheckRecord -Run $Run
     Write-Host -Object "== $Name"
 
+    # Whatever the check throws is the part's FAILED, in the check's own words.
     $part = try {
         New-XmipCheckPart -Name $Name -State 'OK' -Reason ([string] (& $Check))
     }

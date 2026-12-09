@@ -44,7 +44,8 @@ function Get-XmipContainerTool {
     [string] $family = if ($IsWindows) { 'Windows' } elseif ($IsLinux) { 'Linux' } else { '' }
 
     if ($family -eq '') {
-        throw ('REFUSED: running as containers takes WSL containers on Windows or Podman on ' +
+        throw [System.PlatformNotSupportedException]::new(
+            'REFUSED: running as containers takes WSL containers on Windows or Podman on ' +
             'Linux, and this host is neither.')
     }
 
@@ -53,7 +54,8 @@ function Get-XmipContainerTool {
         Select-Object -First 1
 
     if ($null -eq $found) {
-        throw ("REFUSED: running as containers on $family takes $($known.Tool), which this " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: running as containers on $family takes $($known.Tool), which this " +
             "host has not: $($known.Install).")
     }
 
@@ -113,7 +115,8 @@ function Invoke-XmipContainerTool {
             return
         }
 
-        throw "FAILED: $named $($Argument[0]) exited $LASTEXITCODE`: $words"
+        throw [System.InvalidOperationException]::new(
+            "FAILED: $named $($Argument[0]) exited $LASTEXITCODE`: $words")
     }
 
     return $said
@@ -199,7 +202,8 @@ function Get-XmipContainerAddress {
     $networks = @(ConvertFrom-Json -InputObject ($said -join "`n"))[0].NetworkSettings.Networks
     [string] $address = $networks.$Network.IPAddress
     if ($address -eq '') {
-        throw "FAILED: the container $Container has no address on $Network."
+        throw [System.InvalidOperationException]::new(
+            "FAILED: the container $Container has no address on $Network.")
     }
     return $address
 }
@@ -220,6 +224,8 @@ function Get-XmipFreePort {
         [int] $Count
     )
 
+    # Each listener is held until all are found, and each is stopped even where one
+    # fails to start: a list the finally reads, not an assigned loop.
     [Collections.Generic.List[Net.Sockets.TcpListener]] $held = @()
     try {
         for ([int] $one = 0; $one -lt $Count; $one++) {
@@ -269,7 +275,8 @@ function Get-XmipContainerImage {
     [string] $image = Get-TomlValue -Node $container -Name 'image' -Default ''
 
     if ($image.Trim() -eq '') {
-        throw ("REFUSED: $File names no image a container runs: [environment.container] " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $File names no image a container runs: [environment.container] " +
             'image, a Linux image the container tool pulls where it has none.')
     }
 
@@ -304,22 +311,27 @@ function Get-XmipContainerBuild {
     )
 
     [hashtable] $built = Get-XmipBuiltProgram -Estate $Estate -Family Linux
-    [string] $where = if ($IsWindows) { ' in the WSL guest' } else { '' }
+    [string] $where = $IsWindows ? ' in the WSL guest' : ''
     [string] $how = "$($built.Build)$where"
 
     if (-not (Test-Path -LiteralPath $built.Service -PathType Leaf)) {
-        throw "REFUSED: a container runs $($built.Service), which is not there: $how."
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED: a container runs $($built.Service), which is not there: $how.",
+            $built.Service)
     }
 
     if (-not (Test-Path -LiteralPath $built.FarEnd -PathType Leaf)) {
-        throw ("REFUSED: a far end's container runs $($built.FarEnd), which is not there: " +
-            'the System Tests'' xmip-system-test-external built for Linux beside it.')
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED: a far end's container runs $($built.FarEnd), which is not there: " +
+            'the System Tests'' xmip-system-test-external built for Linux beside it.',
+            $built.FarEnd)
     }
 
     [bool] $modules = @(Get-TomlValue -Node $Content -Name 'modules' -Default @()).Count -gt 0
 
     if ($modules -and -not (Test-Path -LiteralPath $built.Modules -PathType Container)) {
-        throw ("REFUSED: the cluster file's [[modules]] name module libraries, which a " +
+        throw [System.IO.DirectoryNotFoundException]::new(
+            "REFUSED: the cluster file's [[modules]] name module libraries, which a " +
             "container is given from $($built.Modules), which is not there: their libraries " +
             'built for Linux.')
     }

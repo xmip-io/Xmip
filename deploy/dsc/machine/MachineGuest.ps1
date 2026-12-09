@@ -16,7 +16,7 @@ function Get-MachineDynamicMemory {
     memory is static, as it is where the instance says none.
     #>
     [CmdletBinding()]
-    [OutputType([Collections.IDictionary])]
+    [OutputType([Collections.IDictionary], [hashtable])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance

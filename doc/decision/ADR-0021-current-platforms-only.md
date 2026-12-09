@@ -660,6 +660,34 @@ builds compile aws-lc's C for the target, which only MSVC's tools do.
 CONTRIBUTING); the raise, each changelog read and the checks are the
 assistant's, at the coordinator's order, 2026-12-02.
 
+## Amendment, 2026-12-09: the PowerShell tools, and the module's floor stated once
+
+The rule of 2026-11-02 applied to the PowerShell tools on 2026-12-09:
+
+| | Xmip requires | Source |
+| --- | --- | --- |
+| Pester | 6.3.0, with `Should.DisableV5`: only the `Should-*` assertions run | PowerShell Gallery |
+| PSScriptAnalyzer | 1.25.0 for the landing's finding check | PowerShell Gallery |
+| PSScriptAnalyzer, Format Document | 1.24.0, the version the VS Code PowerShell extension bundles | ms-vscode.powershell 2025.4.0 |
+
+**The format check runs the editor's analyzer, not the newest.** A file is
+formatted by the editor, so the check that refuses an unformatted file has to
+format as the editor does; it moves when the extension's bundled version
+moves. Both checks read `PSScriptAnalyzerSettings.psd1` at the root
+(`doc/governance/powershell-style.md`, section 6).
+
+**A module states its floor once,** in its manifest: `PowerShellVersion` and
+`CompatiblePSEditions` in `Xmip/Xmip.psd1` and in the operator module's
+`Xmip.PowerShell.psd1`. PowerShell refuses to import a module below them, by
+name and version, so the corollary's refusal holds. A file the module
+dot-sources carries no `#requires` of its own, which would state the same
+floor a second time. A script run on its own, a test file, a DSC script or
+`prepare.ps1`, keeps its `#requires` lines: they are its refusal.
+
+**Provenance.** The rule is the owner's (amendment 2026-11-02); the versions
+read from the gallery and the extension's package, and the checks, are the
+assistant's, at the coordinator's order, 2026-12-09.
+
 ## Alternatives considered
 
 **Support the previous major of each platform.** The conventional choice, and

@@ -89,7 +89,8 @@ function Get-XmipProcess {
 
     [hashtable] $declared = Read-XmipProcessDeclaration -Path $Path
 
-    [object[]] $running = @(Get-Process -Name $script:XmipProcessName -ErrorAction SilentlyContinue)
+    # None running is an answer, not a failure.
+    [object[]] $running = @(Get-Process -Name $script:XmipProcessName -ErrorAction Ignore)
 
     foreach ($process in $running) {
         if ($process.ProcessName -notlike $Name) {
@@ -103,14 +104,15 @@ function Get-XmipProcess {
             continue
         }
 
-        # An elevated process shows no start time to a session that is not.
-        $started = try { $process.StartTime } catch { $null }
+        # An elevated process shows no start time to a session that is not:
+        # its getter gives $null, tested by whoever reads Started.
+        $started = $process.StartTime
 
         [PSCustomObject]@{
             PSTypeName  = 'Xmip.Process'
             Name        = $process.ProcessName
             Id          = $process.Id
-            Purpose     = if ($stated) { (Get-Culture).TextInfo.ToTitleCase($stated) } else { '' }
+            Purpose     = $stated ? (Get-Culture).TextInfo.ToTitleCase($stated) : ''
             Description = Get-XmipProcessDescription -Process $process -Said $said
             Location    = [string](Get-TomlValue -Node $said -Name 'location' -Default '')
             Snapshot    = [string](Get-TomlValue -Node $said -Name 'snapshot' -Default '')
@@ -151,8 +153,9 @@ function Get-XmipProcessDescription {
     }
 
     # A process another user runs, or an elevated one seen from a session
-    # that is not, shows no module: it says nothing.
-    try { [string] $Process.MainModule.FileVersionInfo.FileDescription } catch { '' }
+    # that is not, shows no module, its getter $null: it says nothing.
+    $module = $Process.MainModule
+    return [string] ${module}?.FileVersionInfo?.FileDescription
 }
 
 function Read-XmipProcessDeclaration {
@@ -190,7 +193,8 @@ function Read-XmipProcessDeclaration {
     [hashtable] $byId = @{}
 
     foreach ($standing in [Xmip.Surface.ProcessDeclaration]::Standing($Path).Processes) {
-        $alive = Get-Process -Id $standing.Pid -ErrorAction SilentlyContinue
+        # A process that is gone is an answer, not a failure.
+        $alive = Get-Process -Id $standing.Pid -ErrorAction Ignore
 
         if ($null -eq $alive -or -not (Test-XmipProcessName -Name $alive.ProcessName)) {
             # One the runtime could not remove is dropped by the next listing.

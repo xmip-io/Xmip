@@ -142,13 +142,13 @@ function New-XmipSystemTestImage {
 
     Copy-XmipSystemTestImage -Source $layout.Roll -Image $roll
     Copy-XmipSystemTestImage -Source $layout.Cluster -Image (
-        Join-Path -Path $area -ChildPath (Split-Path -Leaf $layout.Cluster))
+        Join-Path -Path $area -ChildPath (Split-Path -Path $layout.Cluster -Leaf))
     Copy-XmipSystemTestImage -Source $layout.Node -Image (
-        Join-Path -Path $area -ChildPath (Split-Path -Leaf $layout.Node))
+        Join-Path -Path $area -ChildPath (Split-Path -Path $layout.Node -Leaf))
     # The far ends' program, beside the roll's image, where the roll finds it
     # and links an image of it for each far end it starts.
     Copy-XmipSystemTestImage -Source $layout.External -Image (
-        Join-Path -Path $area -ChildPath (Split-Path -Leaf $layout.External))
+        Join-Path -Path $area -ChildPath (Split-Path -Path $layout.External -Leaf))
 
     # The libraries built as the crate's examples, the Work Process units the
     # run places beside each node that opens one, in an examples folder beside
@@ -158,7 +158,7 @@ function New-XmipSystemTestImage {
     [string] $units = Join-Path -Path $area -ChildPath 'examples'
     $null = New-Item -ItemType Directory -Path $units -Force
     [hashtable] $examples = @{
-        LiteralPath = $layout.Examples; File = $true; ErrorAction = 'SilentlyContinue'
+        LiteralPath = $layout.Examples; File = $true; ErrorAction = 'Ignore'
     }
     [object[]] $built = @(Get-ChildItem @examples |
             Where-Object { $_.Extension -in '.dll', '.so', '.dylib' })
@@ -195,7 +195,8 @@ function Copy-XmipSystemTestImage {
     )
 
     if (-not (Test-Path -LiteralPath $Source)) {
-        throw "REFUSED: $Source is not built; there is nothing to link an image to."
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED: $Source is not built; there is nothing to link an image to.", $Source)
     }
 
     # Every failure to link, another volume or a file system without links,
@@ -239,14 +240,14 @@ function Remove-XmipSystemTestImage {
 
     # Removed one by one, so an image still held open leaves the rest gone
     # rather than stopping the sweep at the first file that will not go.
-    foreach ($file in @(Get-ChildItem -LiteralPath $area -File -ErrorAction SilentlyContinue)) {
-        Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue
+    foreach ($file in @(Get-ChildItem -LiteralPath $area -File -ErrorAction Ignore)) {
+        Remove-Item -LiteralPath $file.FullName -Force -ErrorAction Ignore
     }
 
     # Recurse, so a folder with anything left in it is removed rather than
     # asked about: the question failed a non-interactive session outright
     # (2026-09-25). A file still held open stays, and so does its folder.
-    Remove-Item -LiteralPath $area -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $area -Recurse -Force -Confirm:$false -ErrorAction Ignore
 }
 
 function Test-XmipSystemTestOwnImage {

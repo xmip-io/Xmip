@@ -34,6 +34,8 @@
     Style: doc/governance/powershell-style.md
 #>
 
+using namespace System.Collections.Generic
+
 
 function Test-XmipReferenceCheck {
     <#
@@ -150,7 +152,7 @@ function Invoke-XmipReferenceCheck {
         }
         elseif ($name -eq 'Desktop' -and -not $IsWindows) {
             ('Not tried: the Desktop operations app is built for Windows alone; a run ' +
-                'started on Windows checks it.')
+            'started on Windows checks it.')
         }
 
         if ($skipped) {
@@ -171,7 +173,7 @@ function Invoke-XmipReferenceCheck {
 
     if ('Extension' -in $Check) {
         $null = Confirm-XmipCheckPart -Run $Run -Name 'Extension' -Check {
-            Invoke-XmipAtIdle -Script { Test-XmipExtensionPart -Run $Run }
+            Invoke-XmipAtIdle -Script { Test-XmipExtensionPart }
         }
     }
 }
@@ -221,6 +223,9 @@ function New-XmipReferenceCheckState {
             When the run's process started.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds a run in memory; its callers write its record.')]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param(
         [Parameter(Mandatory)]
@@ -272,7 +277,7 @@ function New-XmipReferenceCheckState {
             web = 0; desktop = 0; desktop_started = ''; desktop_program = ''; document = ''
             source = ''
         }
-        parts    = [System.Collections.Generic.List[object]]::new()
+        parts    = [List[object]]::new()
     }
 }
 
@@ -344,7 +349,7 @@ function Complete-XmipReferenceCheck {
     )
 
     if ($Broke -ne '') {
-        [string] $where = if ($Run['doing'] -ne '') { $Run['doing'] } else { 'run' }
+        [string] $where = ($Run['doing'] -ne '') ? $Run['doing'] : 'run'
         Add-XmipCheckPart -Run $Run -Part (
             New-XmipCheckPart -Name $where -State 'FAILED' -Reason "the run broke off: $Broke")
     }
@@ -356,25 +361,22 @@ function Complete-XmipReferenceCheck {
     [int] $passed = @($parts | Where-Object { $_.State -eq 'OK' }).Count
     [int] $failed = @($parts | Where-Object { $_.State -eq 'FAILED' }).Count
     [int] $skipped = $parts.Count - $passed - $failed
-    [string] $verdict = if ($failed -eq 0) { 'OK' } else { 'FAILED' }
+    [string] $verdict = ($failed -eq 0) ? 'OK' : 'FAILED'
 
     $Run['doing'] = ''
     $Run['state'] = $verdict
     $Run['finished'] = [datetime]::UtcNow.ToString('o')
     Write-XmipReferenceCheckRecord -Run $Run
 
-    [string] $tally = "$passed of $($parts.Count) parts OK"
-
-    if ($skipped -gt 0) {
-        $tally += ", $skipped SKIPPED"
-    }
+    [string] $tally = "$passed of $($parts.Count) parts OK" +
+    (($skipped -gt 0) ? ", $skipped SKIPPED" : '')
 
     Write-Host -Object "$verdict. The checks over $($Run['cluster']): $tally."
 
     [hashtable] $audited = @{
         Action   = 'Test-XmipReferenceCheck'
         Phase    = 'Finished'
-        Severity = if ($verdict -eq 'OK') { 'Information' } else { 'Error' }
+        Severity = ($verdict -eq 'OK') ? 'Information' : 'Error'
         Message  = "$verdict, $tally"
         Property = @{
             Cluster = $Run['cluster']

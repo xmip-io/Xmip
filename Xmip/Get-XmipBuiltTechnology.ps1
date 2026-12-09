@@ -64,7 +64,7 @@ function Get-XmipBuiltTechnology {
         }
     )
 
-    return @($built | Sort-Object -Property Name)
+    return $built | Sort-Object -Property Name
 }
 
 

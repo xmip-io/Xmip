@@ -57,22 +57,19 @@ function Get-EnvironmentSliced {
     [string[]] $argument = @(
         '--configuration', $Instance.configuration, '--node', $Instance.node,
         '--cluster', $Instance.cluster, '--authority', $Instance.authority
-    )
-
-    if ($Instance.Contains('bind') -and $Instance.bind) {
-        $argument += @('--bind', $Instance.bind, '--nodes', $Instance.nodes)
-        # The far ends push to each Receive Location, listening on its node.
-        if ($Instance.Contains('listen') -and $Instance.listen) {
-            $argument += '--listen'
+        if ($Instance.Contains('bind') -and $Instance.bind) {
+            '--bind', $Instance.bind, '--nodes', $Instance.nodes
+            # The far ends push to each Receive Location, listening on its node.
+            if ($Instance.Contains('listen') -and $Instance.listen) {
+                '--listen'
+            }
         }
-    }
-
-    # Who operates the nodes, listed among each slice's [operate] operators.
-    if ($Instance.Contains('operators') -and $Instance.operators) {
-        $argument += @('--operators', $Instance.operators)
-    }
-
-    $argument += '--slice'
+        # Who operates the nodes, listed among each slice's [operate] operators.
+        if ($Instance.Contains('operators') -and $Instance.operators) {
+            '--operators', $Instance.operators
+        }
+        '--slice'
+    )
 
     return ((Invoke-DscProgram -Program $Instance.program -Argument $argument) -join "`n") + "`n"
 }
@@ -84,13 +81,13 @@ function Get-EnvironmentSliceFile {
     node.xmip and authority/authority.pem in the instance's into folder.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
-    return @(
+    Write-Output -InputObject @(
         (Join-Path -Path $Instance.into -ChildPath 'node.xmip'),
         (Join-Path -Path $Instance.into -ChildPath 'authority/authority.pem')
     )
@@ -116,13 +113,13 @@ function Get-EnvironmentSlice {
     [string] $certificate = $files[1]
     [string] $anchor = Join-Path -Path $Instance.authority -ChildPath 'authority.pem'
     [bool] $placed = (Test-Path -LiteralPath $slice -PathType Leaf) -and
-        (Test-Path -LiteralPath $certificate -PathType Leaf)
+    (Test-Path -LiteralPath $certificate -PathType Leaf)
     $state._exist = $false
 
     if ($placed) {
         [string] $have = Get-EnvironmentSignedText -Slice ([IO.File]::ReadAllText($slice))
         [string] $fresh =
-            Get-EnvironmentSignedText -Slice (Get-EnvironmentSliced -Instance $Instance)
+        Get-EnvironmentSignedText -Slice (Get-EnvironmentSliced -Instance $Instance)
         [bool] $same = [IO.File]::ReadAllText($certificate) -ceq [IO.File]::ReadAllText($anchor)
         $state._exist = $same -and ($have -ceq $fresh)
     }
@@ -137,6 +134,7 @@ function Set-EnvironmentSlice {
     instance's folder, for Xmip.Environment/Machine to ship.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
@@ -156,10 +154,10 @@ function Set-EnvironmentSlice {
     # signed text is the one there is kept, signature and all, so the node
     # is shipped the same bytes and never restarted for a new signature.
     [bool] $kept = (Test-Path -LiteralPath $slice -PathType Leaf) -and
-        (Test-Path -LiteralPath $certificate -PathType Leaf) -and
-        ((Get-EnvironmentSignedText -Slice ([IO.File]::ReadAllText($slice))) -ceq
-            (Get-EnvironmentSignedText -Slice $sliced)) -and
-        ([IO.File]::ReadAllText($certificate) -ceq [IO.File]::ReadAllText($anchor))
+    (Test-Path -LiteralPath $certificate -PathType Leaf) -and
+    ((Get-EnvironmentSignedText -Slice ([IO.File]::ReadAllText($slice))) -ceq
+    (Get-EnvironmentSignedText -Slice $sliced)) -and
+    ([IO.File]::ReadAllText($certificate) -ceq [IO.File]::ReadAllText($anchor))
     if ($kept) {
         return
     }

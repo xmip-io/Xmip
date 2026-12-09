@@ -98,6 +98,11 @@ function Get-XmipHistory {
         return
     }
 
+    # The bound is made once, and only where it is given: an unset $Since is
+    # DateTime's least, which no offset east of UTC can stand for.
+    [bool] $bounded = $PSBoundParameters.ContainsKey('Since')
+    [DateTimeOffset] $from = $bounded ? [DateTimeOffset]::new($Since) : [DateTimeOffset]::MinValue
+
     foreach ($point in $points) {
         [string] $kind = [Xmip.Surface.English]::Kind($point.Counted)
 
@@ -105,8 +110,7 @@ function Get-XmipHistory {
             continue
         }
 
-        if ($PSBoundParameters.ContainsKey('Since') -and
-            $point.Observed -lt [DateTimeOffset]::new($Since)) {
+        if ($bounded -and $point.Observed -lt $from) {
             continue
         }
 

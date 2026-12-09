@@ -169,26 +169,27 @@ function Find-XmipFileBelow {
     $Directory.GetFiles($Filter) | Sort-Object -Property Name
 
     # A directory's projects are listed only where it has a child called bin,
-    # so a directory without one is read once.
-    [System.IO.DirectoryInfo[]] $children = @(
-        $Directory.GetDirectories() |
-            Where-Object { $_.Name -notin $script:XmipSourceSkip } |
-            Where-Object {
-                $_.Name -ne $script:XmipDotnetOutput -or
-                    $Directory.GetFiles($script:XmipDotnetProject).Count -eq 0
-            } |
-            Where-Object {
-                $Filter -ne $script:XmipDotnetProject -or
-                    -not [System.IO.Directory]::Exists(
-                        (Join-Path -Path $_.FullName -ChildPath $script:XmipTemplateConfig))
-            } |
-            Where-Object { -not $_.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) } |
-            Where-Object {
-                -not [System.IO.File]::Exists((
-                    Join-Path -Path $_.FullName -ChildPath $script:XmipCacheTag))
-            } |
-            Sort-Object -Property Name
+    # so a directory without one is read once. One loop over the children, not
+    # five pipelines: the walk enters every directory of the estate.
+    [System.IO.DirectoryInfo[]] $kept = @(
+        foreach ($child in $Directory.GetDirectories()) {
+            [string] $full = $child.FullName
+            [string] $config = [System.IO.Path]::Join($full, $script:XmipTemplateConfig)
+            [bool] $template = $Filter -eq $script:XmipDotnetProject -and
+            [System.IO.Directory]::Exists($config)
+            [bool] $pruned = $child.Name -in $script:XmipSourceSkip -or
+            ($child.Name -eq $script:XmipDotnetOutput -and
+            $Directory.GetFiles($script:XmipDotnetProject).Count -gt 0) -or
+            $template -or
+            $child.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) -or
+            [System.IO.File]::Exists([System.IO.Path]::Join($full, $script:XmipCacheTag))
+
+            if (-not $pruned) {
+                $child
+            }
+        }
     )
+    [System.IO.DirectoryInfo[]] $children = @($kept | Sort-Object -Property Name)
 
     foreach ($child in $children) {
         Find-XmipFileBelow -Directory $child -Filter $Filter
@@ -260,25 +261,25 @@ function Get-XmipSourceFile {
         return
     }
 
-    Find-XmipFile -Path $tree -Filter '*' |
-        Where-Object { $script:XmipSourceLanguage.ContainsKey($_.Extension) } |
-        Where-Object {
-            [string] $said = $script:XmipSourceLanguage[$_.Extension]
-            $said -in $wanted
-        } |
-        ForEach-Object {
-            [string[]] $line = @(Get-Content -LiteralPath $_.FullName)
-            [string] $said = $script:XmipSourceLanguage[$_.Extension]
+    # Every file of the estate: one loop, and each read in one .NET call.
+    foreach ($file in Find-XmipFile -Path $tree -Filter '*') {
+        # An extension no language writes looks up nothing, which no language is.
+        [string] $said = $script:XmipSourceLanguage[$file.Extension]
 
-            [int] $code = Measure-XmipSourceCode -Line $line -Language $said -Name $_.Name
-
-            [PSCustomObject]@{
-                PSTypeName = 'Xmip.SourceFile'
-                Path       = [IO.Path]::GetRelativePath($Root, $_.FullName) -replace '\\', '/'
-                Language   = $said
-                Code       = $code
-                Tests      = $line.Count - $code
-                Total      = $line.Count
-            }
+        if ($said -notin $wanted) {
+            continue
         }
+
+        [string[]] $line = [System.IO.File]::ReadAllLines($file.FullName)
+        [int] $code = Measure-XmipSourceCode -Line $line -Language $said -Name $file.Name
+
+        [PSCustomObject]@{
+            PSTypeName = 'Xmip.SourceFile'
+            Path       = [IO.Path]::GetRelativePath($Root, $file.FullName) -replace '\\', '/'
+            Language   = $said
+            Code       = $code
+            Tests      = $line.Count - $code
+            Total      = $line.Count
+        }
+    }
 }

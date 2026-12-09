@@ -83,7 +83,9 @@ function Test-XmipCodeChange {
                 'diff', 'HEAD', '-U0', '--no-renames', '--', $file) |
                 Where-Object { $_ -match '^[+-]' -and $_ -notmatch '^(\+\+\+|---) ' } |
                 ForEach-Object { $_.Substring(1).Trim() } |
-                Where-Object { $_ -ne '' -and -not $_.StartsWith($comment) }
+                Where-Object {
+                    $_ -ne '' -and -not $_.StartsWith($comment, [StringComparison]::Ordinal)
+                }
         )
 
         if ($changed.Count -gt 0) {
@@ -91,5 +93,5 @@ function Test-XmipCodeChange {
         }
     }
 
-    $false
+    return $false
 }

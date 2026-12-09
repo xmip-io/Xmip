@@ -38,6 +38,8 @@ function Test-XmipRollAct {
     # Where the roll's nodes keep their local endpoints on Linux and macOS.
     Initialize-XmipRuntimeDirectory
 
+    # SilentlyContinue, not Ignore: Ignore would leave -ErrorVariable empty,
+    # and the refusal is said in the words the error carries.
     [hashtable] $asked = @{
         Local         = $Node.Endpoint
         Scope         = $Node.Scope
@@ -50,10 +52,10 @@ function Test-XmipRollAct {
     $operation = @(Resume-XmipScope @asked) | Select-Object -First 1
 
     if ($null -eq $operation) {
-        [string] $why = if ($failure) { $failure[0].Exception.Message } else { 'no answer' }
+        [string] $why = ($failure) ? $failure[0].Exception.Message : 'no answer'
 
-        throw ("a resume of $($Node.Scope) pressed over $($Node.Endpoint) was refused: " +
-            $why)
+        throw [System.InvalidOperationException]::new(
+            "a resume of $($Node.Scope) pressed over $($Node.Endpoint) was refused: " + $why)
     }
 
     return ("a resume of $($Node.Scope) pressed over $($Node.Endpoint) came back " +

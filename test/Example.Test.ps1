@@ -1,4 +1,5 @@
 #requires -PSEdition Core
+using namespace System.Collections.Generic
 
 <#
     A test instead of a promise: what a document shows a reader to copy is
@@ -42,7 +43,7 @@ BeforeAll {
     [string] $usage = Join-Path -Path $script:Root -ChildPath 'module/core/operation/cli/src/usage'
     [string[]] $parts = foreach ($part in 'commands', 'nouns', 'surfaces', 'reports') {
         [string] $source =
-            Get-Content -LiteralPath (Join-Path -Path $usage -ChildPath "$part.rs") -Raw
+        Get-Content -LiteralPath (Join-Path -Path $usage -ChildPath "$part.rs") -Raw
         [int] $opening = $source.IndexOf('"') + 1
         [int] $closing = $source.LastIndexOf('"')
         $source.Substring($opening, $closing - $opening)
@@ -52,49 +53,45 @@ BeforeAll {
 
 Describe 'A complete configuration a document shows is one the runtime would start' {
     BeforeAll {
-        [System.Collections.Generic.List[PSCustomObject]] $marked =
-            [System.Collections.Generic.List[PSCustomObject]]::new()
+        [pscustomobject[]] $script:Marked = @(
+            foreach ($document in $script:Document) {
+                [string] $path = Join-Path -Path $script:Root -ChildPath $document
+                [string[]] $lines = [System.IO.File]::ReadAllLines($path)
+                [bool] $inside = $false
+                [int] $start = 0
+                # The block read so far, emptied at each opening fence.
+                [List[string]] $block = [List[string]]::new()
 
-        foreach ($document in $script:Document) {
-            [string[]] $lines =
-                @(Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $document))
-            [bool] $inside = $false
-            [int] $start = 0
-            [System.Collections.Generic.List[string]] $block =
-                [System.Collections.Generic.List[string]]::new()
+                for ([int] $at = 0; $at -lt $lines.Count; $at++) {
+                    [string] $line = $lines[$at]
 
-            for ([int] $at = 0; $at -lt $lines.Count; $at++) {
-                [string] $line = $lines[$at]
-
-                if (-not $inside -and $line -match '^\s*```toml\s*$') {
-                    $inside = $true
-                    $start = $at + 1
-                    $block.Clear()
-                    continue
-                }
-
-                if ($inside -and $line -match '^\s*```\s*$') {
-                    $inside = $false
-                    [string[]] $text = @($block | ForEach-Object { $_ })
-
-                    if ($text.Count -gt 0 -and
-                        $text[0].Trim() -match '^#\s*a complete (node|cluster) file\s*$') {
-                        $marked.Add([PSCustomObject] @{
-                            Where = "${document}:$start"
-                            Text  = ($text -join "`n")
-                        })
+                    if (-not $inside -and $line -match '^\s*```toml\s*$') {
+                        $inside = $true
+                        $start = $at + 1
+                        $block.Clear()
+                        continue
                     }
 
-                    continue
-                }
+                    if ($inside -and $line -match '^\s*```\s*$') {
+                        $inside = $false
 
-                if ($inside) {
-                    $block.Add($line)
+                        if ($block.Count -gt 0 -and
+                            $block[0].Trim() -match '^#\s*a complete (node|cluster) file\s*$') {
+                            [pscustomobject]@{
+                                Where = "${document}:$start"
+                                Text  = ($block -join "`n")
+                            }
+                        }
+
+                        continue
+                    }
+
+                    if ($inside) {
+                        $block.Add($line)
+                    }
                 }
             }
-        }
-
-        [PSCustomObject[]] $script:Marked = $marked.ToArray()
+        )
 
         # The runtime this estate built, where cargo builds: a landing builds
         # it before anything is tested, and a machine none built it on builds
@@ -105,12 +102,12 @@ Describe 'A complete configuration a document shows is one the runtime would sta
     }
 
     It 'marks some, so the rule has something to hold' {
-        $script:Marked.Count | Should -BeGreaterOrEqual 2 -Because (
+        $script:Marked.Count | Should-BeGreaterThanOrEqual 2 -Because (
             'node-configuration.md marks its minimal shape and its store as complete')
     }
 
     It 'is valid by the runtime''s own verdict' {
-        $script:Runtime | Should -Exist -Because (
+        Test-Path -LiteralPath $script:Runtime | Should-BeTrue -Because (
             'the runtime judges a configuration; build it: ' +
             'cargo build in module/core/operation/operate')
 
@@ -122,7 +119,7 @@ Describe 'A complete configuration a document shows is one the runtime would sta
 
         [string[]] $refused = @(
             InModuleScope Xmip -Parameters $given {
-                param([PSCustomObject[]] $Marked, [string] $Runtime, [string] $Area)
+                param([pscustomobject[]] $Marked, [string] $Runtime, [string] $Area)
 
                 Import-XmipOperatorModule
 
@@ -142,7 +139,7 @@ Describe 'A complete configuration a document shows is one the runtime would sta
             }
         )
 
-        $refused | Should -BeNullOrEmpty -Because (
+        $refused | Should-BeCollection -Count 0 -Because (
             "a block marked complete is copied as it is:`n$($refused -join "`n")")
     }
 }
@@ -168,7 +165,7 @@ Describe 'A xmip line a document shows is one the command line takes' {
         # Every option the usage names, and which of them take a value.
         [string[]] $script:Option = @(
             [regex]::Matches($script:Usage, '--[a-z][a-z-]*') |
-                ForEach-Object { $_.Value } |
+                ForEach-Object -MemberName Value |
                 Sort-Object -Unique
         )
         [string[]] $script:Valued = @(
@@ -177,56 +174,52 @@ Describe 'A xmip line a document shows is one the command line takes' {
                 Sort-Object -Unique
         )
 
-        [System.Collections.Generic.List[PSCustomObject]] $shown =
-            [System.Collections.Generic.List[PSCustomObject]]::new()
+        [pscustomobject[]] $script:Shown = @(
+            foreach ($document in $script:Document) {
+                [string] $path = Join-Path -Path $script:Root -ChildPath $document
+                [string[]] $lines = [System.IO.File]::ReadAllLines($path)
+                [bool] $fenced = $false
 
-        foreach ($document in $script:Document) {
-            [string[]] $lines =
-                @(Get-Content -LiteralPath (Join-Path -Path $script:Root -ChildPath $document))
-            [bool] $fenced = $false
+                for ([int] $at = 0; $at -lt $lines.Count; $at++) {
+                    [string] $line = $lines[$at]
 
-            for ([int] $at = 0; $at -lt $lines.Count; $at++) {
-                [string] $line = $lines[$at]
-
-                if ($line -match '^\s*```') {
-                    $fenced = -not $fenced
-                    continue
-                }
-
-                # The command, lower case, then a command word; the Xmip Service
-                # in prose and a binding's `xmip = ...` example are not it.
-                [string[]] $said = @(
-                    if ($fenced -and $line -cmatch '^\s*(?:\$ )?(xmip [a-z][a-z-]*\b.*)$') {
-                        $Matches[1]
+                    if ($line -match '^\s*```') {
+                        $fenced = -not $fenced
+                        continue
                     }
-                    elseif (-not $fenced) {
-                        [regex]::Matches($line, '`(xmip [a-z][a-z-]*\b[^`]*)`') |
-                            ForEach-Object { $_.Groups[1].Value }
-                    }
-                )
 
-                foreach ($one in $said) {
-                    # What follows two spaces or a comment is the line's prose.
-                    [string] $command = ($one -split '\s{2,}|\s#')[0].Trim()
-                    $shown.Add([PSCustomObject] @{
-                        Where  = "${document}:$($at + 1)"
-                        Line   = $command
-                        Fenced = $fenced
-                    })
+                    # The command, lower case, then a command word; the Xmip Service
+                    # in prose and a binding's `xmip = ...` example are not it.
+                    [string[]] $said = @(
+                        if ($fenced -and $line -cmatch '^\s*(?:\$ )?(xmip [a-z][a-z-]*\b.*)$') {
+                            $Matches[1]
+                        }
+                        elseif (-not $fenced) {
+                            [regex]::Matches($line, '`(xmip [a-z][a-z-]*\b[^`]*)`') |
+                                ForEach-Object { $_.Groups[1].Value }
+                        }
+                    )
+
+                    foreach ($one in $said) {
+                        # What follows two spaces or a comment is the line's prose.
+                        [pscustomobject]@{
+                            Where  = "${document}:$($at + 1)"
+                            Line   = ($one -split '\s{2,}|\s#')[0].Trim()
+                            Fenced = $fenced
+                        }
+                    }
                 }
             }
-        }
-
-        [PSCustomObject[]] $script:Shown = $shown.ToArray()
+        )
     }
 
     It 'reads the usage it holds the documents to' {
-        $script:Required.Count | Should -BeGreaterThan 10
-        $script:Required['validate'] | Should -Be 1
+        $script:Required.Count | Should-BeGreaterThan 10
+        $script:Required['validate'] | Should-Be 1
         [string] $rule = '--act names an action of the type of the objects the line lists'
-        $script:Usage | Should -Match $rule
+        $script:Usage | Should-MatchString $rule
         [string] $because = 'the documents show the command line'
-        $script:Shown.Count | Should -BeGreaterThan 10 -Because $because
+        $script:Shown.Count | Should-BeGreaterThan 10 -Because $because
     }
 
     It 'names a command the usage lists and its arguments' {
@@ -236,8 +229,9 @@ Describe 'A xmip line a document shows is one the command line takes' {
                 [string] $line = $example.Line -replace '<[^>]+>', '<x>'
                 [string[]] $token = @($line -split '\s+' | Select-Object -Skip 1)
                 [string] $command = ''
-                [string[]] $argument = @()
-                [string[]] $passed = @()
+                # Two collections from one walk of the tokens.
+                [List[string]] $argument = [List[string]]::new()
+                [List[string]] $passed = [List[string]]::new()
 
                 for ([int] $at = 0; $at -lt $token.Count; $at++) {
                     [string] $word = $token[$at]
@@ -248,9 +242,7 @@ Describe 'A xmip line a document shows is one the command line takes' {
 
                     if ($word.StartsWith('--')) {
                         # `--local|--remote` shows a choice of two.
-                        foreach ($option in ($word -split '\|')) {
-                            $passed += $option
-                        }
+                        $passed.AddRange([string[]] ($word -split '\|'))
 
                         if ($word -in $script:Valued) {
                             $at++
@@ -263,7 +255,7 @@ Describe 'A xmip line a document shows is one the command line takes' {
                         $command = $word
                     }
                     else {
-                        $argument += $word
+                        $argument.Add($word)
                     }
                 }
 
@@ -296,7 +288,7 @@ Describe 'A xmip line a document shows is one the command line takes' {
             }
         )
 
-        $wrong | Should -BeNullOrEmpty -Because (
+        $wrong | Should-BeCollection -Count 0 -Because (
             "the command line refuses these as written:`n$($wrong -join "`n")")
     }
 }

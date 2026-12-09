@@ -53,6 +53,9 @@ function New-XmipTestStatus {
             test computer it runs on, null for this one. A name not given is
             null.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType('Xmip.TestStatus')]
     param(
@@ -78,7 +81,7 @@ function New-XmipTestStatus {
 
     foreach ($name in $Property.Keys) {
         if ($name -notin $rest) {
-            throw "Xmip.TestStatus has no property '$name'."
+            throw [System.ArgumentException]::new("Xmip.TestStatus has no property '$name'.")
         }
     }
 

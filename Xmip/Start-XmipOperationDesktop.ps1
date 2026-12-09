@@ -69,16 +69,13 @@ function Start-XmipOperationDesktop {
     )
 
     if (-not $IsWindows) {
-        throw ('REFUSED. The Desktop operations app is built for Windows alone, as every ' +
+        throw [System.PlatformNotSupportedException]::new(
+            'REFUSED. The Desktop operations app is built for Windows alone, as every ' +
             'build is for now; this machine is not Windows.')
     }
 
     [string[]] $reads = @($Local) + @($Snapshot)
-    [string] $over = 'over its own gui.toml'
-
-    if ($reads.Count -gt 0) {
-        $over = "over $($reads -join ', ')"
-    }
+    [string] $over = ($reads.Count -gt 0) ? "over $($reads -join ', ')" : 'over its own gui.toml'
 
     if (-not $PSCmdlet.ShouldProcess('the Desktop operations app', "Build and start $over")) {
         return
@@ -125,7 +122,7 @@ function Start-XmipOperationDesktop {
         Program    = $program
         Document   = $document.Deployed
         Source     = $document.Source
-        Directory  = $(if ($Roll) { 'tester' } else { '' })
+        Directory  = $Roll ? 'tester' : ''
         Local      = @($Local)
         Snapshot   = @($Snapshot)
         StartTime  = $process.StartTime
@@ -191,21 +188,19 @@ function Build-XmipOperationDesktop {
 
     if (-not $built.Passed) {
         [string] $first = @($said | Where-Object { $_ -match '\berror\b' }) +
-            @($said) | Select-Object -First 1
+        @($said) | Select-Object -First 1
 
-        throw "the Desktop operations app did not build: $first"
+        throw [System.InvalidOperationException]::new(
+            "the Desktop operations app did not build: $first")
     }
 
     [string] $target = Select-XmipBuiltTarget -Said $said
-    [string] $program = ''
-
-    if ($target -ne '') {
-        $program = [System.IO.Path]::ChangeExtension($target, '.exe')
-    }
+    [string] $program = ($target -ne '') ? [System.IO.Path]::ChangeExtension($target, '.exe') : ''
 
     if ($target -eq '' -or -not (Test-Path -LiteralPath $program -PathType Leaf)) {
-        throw ("the Desktop operations app built, and dotnet named no program that is " +
-            "there ('$program'); it said: $($said -join ' | ')")
+        throw [System.IO.FileNotFoundException]::new(
+            'the Desktop operations app built, and dotnet named no program that is ' +
+            "there ('$program'); it said: $($said -join ' | ')", $program)
     }
 
     [hashtable] $stamp = @{ Project = $Project; Program = $program; Started = $started }
@@ -241,12 +236,12 @@ function Select-XmipBuiltTarget {
     [string[]] $paths = @(
         $Said | ForEach-Object { "$_".Trim() } | Where-Object {
             $_.EndsWith('.dll', [System.StringComparison]::OrdinalIgnoreCase) -and
-                [System.IO.Path]::IsPathFullyQualified($_) -and
-                (Test-Path -LiteralPath $_ -PathType Leaf)
+            [System.IO.Path]::IsPathFullyQualified($_) -and
+            (Test-Path -LiteralPath $_ -PathType Leaf)
         }
     )
 
-    return $(if ($paths.Count -gt 0) { $paths[-1] } else { '' })
+    return ($paths.Count -gt 0) ? $paths[-1] : ''
 }
 
 
@@ -306,7 +301,8 @@ function Set-XmipOperationDesktopDocument {
     )
 
     if (Test-XmipSamePath -Left $Source -Right $Deployed) {
-        throw ("REFUSED. $Deployed is the source gui.toml; the start writes the deployed " +
+        throw [System.ArgumentException]::new(
+            "REFUSED. $Deployed is the source gui.toml; the start writes the deployed " +
             'copy beside the program, never the source.')
     }
 

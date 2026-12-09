@@ -53,6 +53,9 @@ function Start-XmipEstateSuite {
             the whole suite, and Test-XmipWholeSuite is where that is decided.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Start-XmipPesterSuite asks Start-XmipTest''s ShouldProcess before it.')]
     [OutputType('Xmip.TestStatus')]
     param(
         [Parameter()]
@@ -102,7 +105,7 @@ function Start-XmipEstateSuite {
 
     Write-XmipEstateStart @run -Id $process.Id -Started $process.StartTime
 
-    [string] $what = if ($named.Count -gt 0) { $named -join ', ' } else { 'every file' }
+    [string] $what = ($named.Count -gt 0) ? ($named -join ', ') : 'every file'
     Write-Host -Object ("Started $($run.Suite) ($what of $($run.Path)) as pid $($process.Id), " +
         "in its own pwsh, detached. Log: $($run.Log). Get-XmipTestStatus says how it " +
         "stands, Get-XmipTestResult -Suite $($run.Suite) what failed, and Stop-XmipTest " +
@@ -141,6 +144,9 @@ function New-XmipEstateCommand {
             The run's log.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds the text of a script in memory; it runs nothing.')]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
@@ -187,7 +193,7 @@ function New-XmipEstateCommand {
         '$fault = '''''
         'try { $result = Invoke-Pester -Configuration $configuration }'
         'catch { $fault = "$_" }'
-        'Get-Module -Name Xmip -All | Remove-Module -Force -ErrorAction SilentlyContinue'
+        'Get-Module -Name Xmip -All | Remove-Module -Force -ErrorAction Ignore'
         "Import-Module -Name $manifest -Force"
         '& (Get-Module -Name Xmip | Select-Object -First 1) {'
         '    param($Run, $Result, $Fault)'
@@ -317,7 +323,7 @@ function Remove-XmipRunFinished {
 
         foreach ($left in @($ended.Record, $ended.Log, $err)) {
             if (-not [string]::IsNullOrWhiteSpace($left)) {
-                Remove-Item -LiteralPath $left -Force -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath $left -Force -ErrorAction Ignore
             }
         }
     }

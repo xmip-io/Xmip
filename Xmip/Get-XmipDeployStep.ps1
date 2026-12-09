@@ -58,9 +58,9 @@ function Get-XmipDeployStep {
     [string] $environment = Join-Path -Path $Estate -ChildPath 'deploy/dsc/msdsc/environment'
     [hashtable] $reach = @{
         linuxAccount = $Read.Common.linuxAccount
-        secretPath = $Read.Common.secretPath
-        keyPath = $State.Key
-        knownHosts = $State.KnownHosts
+        secretPath   = $Read.Common.secretPath
+        keyPath      = $State.Key
+        knownHosts   = $State.KnownHosts
     }
     # The domain's controller before the names, which go into the zone its
     # DNS server holds, and each member after; each restarts, so it is set
@@ -68,38 +68,42 @@ function Get-XmipDeployStep {
     [string] $domain = Join-Path -Path $environment -ChildPath 'domain.dsc.yaml'
     if ($null -ne $Read.Domain) {
         @{
-            Name = "domain-$($Read.Domain.controller.name)"
+            Name     = "domain-$($Read.Domain.controller.name)"
             Document = $domain
-            Value = @{ common = $reach; machine = $Read.Domain.controller
-                domain = $Read.Domain.name; controller = $true }
-            Install = $true
+            Value    = @{ common = $reach; machine = $Read.Domain.controller
+                domain = $Read.Domain.name; controller = $true
+            }
+            Install  = $true
         }
     }
     # The network's way out through its gateway machine, once a controller
     # it is runs its DNS server, which then listens on the network alone.
     if ($null -ne $Read.Gateway) {
         @{
-            Name = 'gateway'
+            Name     = 'gateway'
             Document = Join-Path -Path $environment -ChildPath 'gateway.dsc.yaml'
-            Value = @{ common = $reach; machine = $Read.Gateway.machine
-                prefix = $Read.Common.network.prefix; domain = $Read.Common.domainName }
+            Value    = @{ common = $reach; machine = $Read.Gateway.machine
+                prefix = $Read.Common.network.prefix; domain = $Read.Common.domainName
+            }
         }
     }
     if ($null -ne $Read.NameServer -and $Read.Names.Count -gt 0) {
         @{
-            Name = 'names'
+            Name     = 'names'
             Document = Join-Path -Path $environment -ChildPath 'names.dsc.yaml'
-            Value = @{ common = $reach; server = $Read.NameServer
-                zone = $Read.Common.domainName; records = $Read.Names; tools = $Read.Tools }
+            Value    = @{ common = $reach; server = $Read.NameServer
+                zone = $Read.Common.domainName; records = $Read.Names; tools = $Read.Tools
+            }
         }
     }
     foreach ($member in @($Read.Domain | Where-Object { $_ } | ForEach-Object { $_.members })) {
         @{
-            Name = "domain-$($member.name)"
+            Name     = "domain-$($member.name)"
             Document = $domain
-            Value = @{ common = $reach; machine = $member; domain = $Read.Domain.name
-                controller = $false }
-            Install = $true
+            Value    = @{ common = $reach; machine = $member; domain = $Read.Domain.name
+                controller = $false
+            }
+            Install  = $true
         }
     }
     # Each of the System Tests' far ends on its machine, its program placed
@@ -108,10 +112,11 @@ function Get-XmipDeployStep {
     $reached['identity'] = $Read.Identity
     foreach ($far in @($Read.FarEnds)) {
         @{
-            Name = $far.name
+            Name     = $far.name
             Document = Join-Path -Path $environment -ChildPath 'far-end.dsc.yaml'
-            Value = @{ common = $reached; programs = $Read.Programs; tools = $Read.Tools
-                name = $far.name; machine = $far.machine }
+            Value    = @{ common = $reached; programs = $Read.Programs; tools = $Read.Tools
+                name = $far.name; machine = $far.machine
+            }
         }
     }
     if ($Read.Nodes.Count -eq 0) {
@@ -131,22 +136,22 @@ function Get-XmipDeployStep {
     }
     foreach ($node in $Read.Nodes) {
         @{
-            Name = $node.node
+            Name     = $node.node
             Document = Join-Path -Path $environment -ChildPath 'machine.dsc.yaml'
-            Value = @{
-                common = $given
+            Value    = @{
+                common   = $given
                 packages = $Read.Node.packages
-                tools = $Read.Tools
-                placed = $Read.Placed
-                node = $node.node
-                machine = $node.machine
+                tools    = $Read.Tools
+                placed   = $Read.Placed
+                node     = $node.node
+                machine  = $node.machine
             }
         }
     }
     @{
-        Name = 'started'
+        Name     = 'started'
         Document = Join-Path -Path $environment -ChildPath 'started.dsc.yaml'
-        Value = @{ common = $reach; nodes = $Read.Nodes }
+        Value    = @{ common = $reach; nodes = $Read.Nodes }
     }
 }
 
@@ -173,10 +178,8 @@ function Get-XmipDeployMachine {
         [hashtable] $value = $machine.Clone()
         $value['technology'] = $Read.Technology
         $value['sshPublicKeyPath'] = "$($State.Key).pub"
-        $value['hostKeyPath'] = if ($State.HostKey.ContainsKey($machine['name'])) {
-            $State.HostKey[$machine['name']]
-        }
-        else { '' }
+        $value['hostKeyPath'] = $State.HostKey.ContainsKey($machine['name']) ?
+        $State.HostKey[$machine['name']] : ''
         $value
     }
 }

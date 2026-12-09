@@ -1,3 +1,5 @@
+using namespace System.Collections.Generic
+
 # The operator module this session loaded for the estate's own use, once.
 [System.Management.Automation.PSModuleInfo] $script:XmipOperatorModule = $null
 
@@ -42,7 +44,7 @@ function Get-XmipOperatorModuleKey {
 
     [System.IO.FileInfo[]] $file = Get-XmipOperatorModuleInput -Root $Root
     [string] $listing = (@($file.FullName) -join "`n") + "`n" +
-        (@($file.Length) -join "`n") + "`n" + (@($file.LastWriteTimeUtc.Ticks) -join "`n")
+    (@($file.Length) -join "`n") + "`n" + (@($file.LastWriteTimeUtc.Ticks) -join "`n")
     [byte[]] $hash = [System.Security.Cryptography.SHA256]::HashData(
         [System.Text.Encoding]::UTF8.GetBytes($listing))
 
@@ -76,10 +78,8 @@ function Get-XmipOperatorModuleInput {
         [string] $Root
     )
 
-    [System.Collections.Generic.List[System.IO.FileInfo]] $found =
-        [System.Collections.Generic.List[System.IO.FileInfo]]::new()
-    [System.Collections.Generic.Stack[System.IO.DirectoryInfo]] $pending =
-        [System.Collections.Generic.Stack[System.IO.DirectoryInfo]]::new()
+    [List[System.IO.FileInfo]] $found = [List[System.IO.FileInfo]]::new()
+    [Stack[System.IO.DirectoryInfo]] $pending = [Stack[System.IO.DirectoryInfo]]::new()
 
     foreach ($source in $script:XmipOperatorModuleSource) {
         [string] $path = [System.IO.Path]::Combine($Root, $source)
@@ -114,7 +114,7 @@ function Get-XmipOperatorModuleInput {
         $found.AddRange($built.GetFiles('*xmip_core_operate.*'))
     }
 
-    return [System.IO.FileInfo[]] $found
+    Write-Output -InputObject $found
 }
 
 function Test-XmipOperatorModuleBuild {
@@ -175,20 +175,14 @@ function Import-XmipOperatorModule {
     # Import-Module Xmip -Force forgets the module but not its assembly: .NET
     # never unloads one, and a second of the same name is refused (the owner's
     # console, 2026-09-29). The one already in the process is imported again.
-    # A loop, not a pipeline: a new session pays twenty milliseconds for the
-    # first Where-Object.
-    foreach ($loaded in [System.AppDomain]::CurrentDomain.GetAssemblies()) {
-        if ($loaded.GetName().Name -eq 'Xmip.PowerShell') {
-            $script:XmipOperatorModule = Import-Module -Assembly $loaded -PassThru -ErrorAction Stop
-            break
-        }
-    }
+    [System.Reflection.Assembly] $loaded = Get-XmipOperatorAssemblyLoaded
 
-    if ($null -eq $script:XmipOperatorModule) {
+    if ($null -ne $loaded) {
+        $script:XmipOperatorModule = Import-Module -Assembly $loaded -PassThru -ErrorAction Stop
+    }
+    else {
         [string] $root = Get-XmipRepositoryRoot
-        [string] $built = (Get-XmipEstateLayout -Root $root).Operator
-        [string] $output = Join-Path -Path $built -ChildPath (
-            Get-XmipOperatorModuleKey -Root $root)
+        [string] $output = Get-XmipOperatorModuleOutput -Root $root
 
         if (-not (Test-XmipOperatorModuleBuild -Directory $output)) {
             Build-XmipOperatorModule -Root $root -Output $output
@@ -201,191 +195,65 @@ function Import-XmipOperatorModule {
     Import-XmipOperatorAssembly -Module $script:XmipOperatorModule
 }
 
-function Set-XmipOperatorModuleRoot {
+function Test-XmipOperatorModuleAtHand {
     <#
         .SYNOPSIS
-            Points the built module's document at the estate root from where
-            the build lies.
+            True when Import-XmipOperatorModule builds nothing: the operator
+            module is in this session or in this process, or a finished build
+            of the tree as it is now is there. Builds nothing itself.
 
         .DESCRIPTION
-            powershell.toml as shipped reaches the estate root from the
-            project's bin/Debug/net11.0, nine levels up, and its Snapshot is
-            relative to the module's directory. A build under
-            .local-work/operator/<key> lies three levels down, so the shipped
-            path climbed past the root: Get-XmipHealth read
-            D:\.local-work\system-test (2026-10-20). The climb is written again
-            for where this build lies; the rest of the path is the
-            document's own.
+            For what must not build here: a run on a test computer builds there
+            and records its start there (Write-XmipAudit -Built).
     #>
     [CmdletBinding()]
-    [OutputType([void])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Directory,
+    [OutputType([bool])]
+    param()
 
+    if ($null -ne $script:XmipOperatorModule -or $null -ne (Get-XmipOperatorAssemblyLoaded)) {
+        return $true
+    }
+
+    [string] $output = Get-XmipOperatorModuleOutput -Root (Get-XmipRepositoryRoot)
+
+    return Test-XmipOperatorModuleBuild -Directory $output
+}
+
+function Get-XmipOperatorAssemblyLoaded {
+    <#
+        .SYNOPSIS
+            The operator module's assembly where this process has loaded it,
+            else nothing.
+
+        .DESCRIPTION
+            A loop, not a pipeline: a new session pays twenty milliseconds for
+            the first Where-Object.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.Reflection.Assembly])]
+    param()
+
+    foreach ($loaded in [System.AppDomain]::CurrentDomain.GetAssemblies()) {
+        if ($loaded.GetName().Name -eq 'Xmip.PowerShell') {
+            return $loaded
+        }
+    }
+}
+
+function Get-XmipOperatorModuleOutput {
+    <#
+        .SYNOPSIS
+            Where the operator module of the tree as it is now is built:
+            .local-work/operator/<key> (Get-XmipOperatorModuleKey).
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
         [Parameter(Mandatory)]
         [string] $Root
     )
 
-    [string] $document = Join-Path -Path $Directory -ChildPath 'powershell.toml'
+    [string] $built = (Get-XmipEstateLayout -Root $Root).Operator
 
-    if (-not (Test-Path -LiteralPath $document -PathType Leaf)) {
-        return
-    }
-
-    [string] $relative = [System.IO.Path]::GetRelativePath($Directory, $Root)
-    [int] $depth = @($relative -split '[\\/]' | Where-Object { $_ -eq '..' }).Count
-    [string] $climb = '../' * $depth
-    [string] $text = [System.IO.File]::ReadAllText($document)
-    [string] $pointed = [regex]::Replace(
-        $text, '(?m)^(Snapshot\s*=\s*")(\.\./)+', "`${1}$climb")
-    [System.IO.File]::WriteAllText($document, $pointed)
-}
-
-function Build-XmipOperatorModule {
-    <#
-        .SYNOPSIS
-            Builds the operator module into Output, whole or not at all, and
-            removes the builds of earlier keys no session holds.
-
-        .DESCRIPTION
-            Built into a directory of its own beside Output and moved into
-            place when done, so a build stopped half way is never taken for a
-            finished one, and two sessions building at once both end with one.
-            The runtime library it copies is built first where none is
-            (Build-XmipRuntimeLibrary); one built then is a new input, so the
-            next session builds the operator module once more.
-    #>
-    [CmdletBinding()]
-    [OutputType([void])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Root,
-
-        [Parameter(Mandatory)]
-        [string] $Output
-    )
-
-    [string] $project = Join-Path -Path $Root -ChildPath (
-        'module/core/operation/powershell/src/Xmip.PowerShell/Xmip.PowerShell.csproj')
-
-    if (-not (Get-Command -Name 'dotnet' -ErrorAction SilentlyContinue)) {
-        throw ('Xmip reads capabilities and snapshots through the operator module, which ' +
-            'needs dotnet to build: Install-XmipPrerequisite -Role developer -Install.')
-    }
-
-    # The runtime library it copies, built first where no landing built one.
-    $null = Build-XmipRuntimeLibrary -Root $Root
-
-    [string] $id =[System.Guid]::NewGuid().ToString('n').Substring(0, 8)
-    [string] $staging = "$Output.build-$id"
-    [string[]] $building = @(
-        'build', $project, '--output', $staging, '--verbosity', 'quiet', '--nologo'
-    )
-    [pscustomobject] $built = Invoke-XmipTool -Tool dotnet -Argument $building -Output Keep
-    [string[]] $said = $built.Said
-
-    if (-not $built.Passed) {
-        Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
-        throw ("The operator module did not build, and Xmip reads capabilities and " +
-            "snapshots through it. Run: dotnet build $project`n$($said -join "`n")")
-    }
-
-    Set-XmipOperatorModuleRoot -Directory $staging -Root $Root
-
-    try {
-        [System.IO.Directory]::Move($staging, $Output)
-    }
-    catch [System.IO.IOException] {
-        Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
-
-        # Another session finished the same key first; its build is this one.
-        if (-not (Test-XmipOperatorModuleBuild -Directory $Output)) {
-            throw
-        }
-    }
-
-    Remove-XmipOperatorModuleBuild -Keep $Output
-}
-
-function Test-XmipOperatorModuleHeld {
-    <#
-        .SYNOPSIS
-            True when a process holds the build's binary module open, as a
-            session that imported it does.
-    #>
-    [CmdletBinding()]
-    [OutputType([bool])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Directory
-    )
-
-    [string] $binary = Join-Path -Path $Directory -ChildPath 'Xmip.PowerShell.dll'
-
-    if (-not [System.IO.File]::Exists($binary)) {
-        return $false
-    }
-
-    # Held is what a sharing violation says; no API asks it without opening.
-    try {
-        [System.IO.FileStream] $alone = [System.IO.File]::Open(
-            $binary, 'Open', 'ReadWrite', 'None')
-        $alone.Dispose()
-
-        return $false
-    }
-    catch [System.IO.IOException], [System.UnauthorizedAccessException] {
-        return $true
-    }
-}
-
-function Remove-XmipOperatorModuleBuild {
-    <#
-        .SYNOPSIS
-            Removes every build of the operator module beside Keep that no
-            session holds; one a session has loaded stays, whole.
-
-        .DESCRIPTION
-            A build whose binary module some process holds open is a session's
-            and stays, since that session still loads the assemblies beside it
-            as it needs them; a later build removes it once it is free. A free
-            one is renamed out of its key before it is removed, so one that
-            cannot be removed entirely is never left under its key missing
-            files. A build still in progress (.build-) is another session's
-            and is left alone.
-    #>
-    [CmdletBinding()]
-    [OutputType([void])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Keep
-    )
-
-    foreach ($old in @(Get-ChildItem -LiteralPath (Split-Path -Path $Keep -Parent) -Directory)) {
-        [string] $gone = $old.FullName
-
-        if ($old.Name -eq (Split-Path -Path $Keep -Leaf) -or $old.Name -like '*.build-*') {
-            continue
-        }
-
-        if ($old.Name -notlike '*.gone-*') {
-            if (Test-XmipOperatorModuleHeld -Directory $old.FullName) {
-                continue
-            }
-
-            [string] $id = [System.Guid]::NewGuid().ToString('n').Substring(0, 8)
-            $gone = "$($old.FullName).gone-$id"
-
-            # A build a session took up since it was asked stays, as a held one does.
-            try {
-                [System.IO.Directory]::Move($old.FullName, $gone)
-            }
-            catch [System.IO.IOException], [System.UnauthorizedAccessException] {
-                continue
-            }
-        }
-
-        Remove-Item -LiteralPath $gone -Recurse -Force -ErrorAction SilentlyContinue
-    }
+    return Join-Path -Path $built -ChildPath (Get-XmipOperatorModuleKey -Root $Root)
 }

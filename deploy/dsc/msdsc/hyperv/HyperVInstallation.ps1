@@ -5,6 +5,10 @@
 # loaded into the VM's two DVD drives, the VM started, and once the guest
 # answers from its disk both drives emptied, the medium deleted and the
 # machine recorded installed, so it is never installed again.
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+    Justification = 'Windows only by design: Hyper-V is Windows''s')]
+param()
+
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
@@ -24,10 +28,10 @@ function Test-HyperVGuestInstalled {
 
     if ($Instance['image'].family -eq 'Windows') {
         [hashtable] $direct = @{
-            VMName = $Instance['name']
-            Credential = Import-Clixml -LiteralPath $Instance['secretPath']
+            VMName      = $Instance['name']
+            Credential  = Read-MachineSecret -Path $Instance['secretPath']
             ScriptBlock = { $true }
-            ErrorAction = 'SilentlyContinue'
+            ErrorAction = 'Ignore'
         }
         return [bool] (Invoke-Command @direct)
     }
@@ -71,7 +75,7 @@ function Start-HyperVInstallation {
     Checks the ISO against its SHA-256, writes the answer medium, loads both
     into the VM's DVD drives and starts it.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -81,7 +85,11 @@ function Start-HyperVInstallation {
     [string] $iso = $Instance['image'].path
     [string] $hash = (Get-FileHash -LiteralPath $iso -Algorithm SHA256).Hash
     if ($hash -ne $Instance['image'].sha256) {
-        throw "REFUSED: $iso has SHA-256 $hash, not $($Instance['image'].sha256)."
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $iso has SHA-256 $hash, not $($Instance['image'].sha256).")
+    }
+    if (-not $PSCmdlet.ShouldProcess($Instance['name'], 'Load its media and start it')) {
+        return
     }
     [string] $answer = Get-HyperVMachineFile -Instance $Instance -Name 'answer.iso'
     New-HyperVAnswerMedium -Instance $Instance -Path $answer -Confirm:$false
@@ -112,13 +120,13 @@ function Complete-HyperVInstallation {
     )
 
     [object[]] $loaded = @(Get-VMDvdDrive -VMName $Instance['name'] |
-        Where-Object { -not [string]::IsNullOrEmpty($_.Path) })
+            Where-Object { -not [string]::IsNullOrEmpty($_.Path) })
     foreach ($drive in $loaded) {
         [hashtable] $eject = @{
-            VMName = $Instance['name']
-            ControllerNumber = $drive.ControllerNumber
+            VMName             = $Instance['name']
+            ControllerNumber   = $drive.ControllerNumber
             ControllerLocation = $drive.ControllerLocation
-            Path = $null
+            Path               = $null
         }
         Set-VMDvdDrive @eject
     }

@@ -59,18 +59,19 @@ function Invoke-XmipDeployStep {
     $json | Add-Content -LiteralPath $trace
     [int] $seconds = ([datetime]::UtcNow - $begun).TotalSeconds
     [string[]] $errors = @(Get-Content -LiteralPath $trace -Tail 200 |
-        Where-Object { $_ -match 'ERROR' } | Select-Object -Last 3)
+            Where-Object { $_ -match 'ERROR' } | Select-Object -Last 3)
     # Every template's resources answer what is not there yet as absent, so a
     # dsc that fails is refused, tested or set.
     if ($exit -ne 0) {
-        throw "REFUSED: $($Step.Name): dsc $Operation exit $exit. $($errors -join ' ') ($trace)"
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $($Step.Name): dsc $Operation exit $exit. $($errors -join ' ') ($trace)")
     }
     [object[]] $results = @(($json | ConvertFrom-Json -AsHashtable)['results'])
     [object[]] $differ = @($results | Where-Object { -not $_['result']['inDesiredState'] })
     return @{
-        Step = $Step.Name
+        Step           = $Step.Name
         InDesiredState = $differ.Count -eq 0
-        Seconds = $seconds
+        Seconds        = $seconds
     }
 }
 
@@ -102,8 +103,8 @@ function Write-XmipDeployLine {
 
     [datetime] $now = [datetime]::UtcNow
     [timespan] $elapsed = $now - $Started
-    [string] $state = if ($Result.InDesiredState) { 'in its desired state' }
-    else { 'not yet in its desired state' }
+    [string] $state = $Result.InDesiredState ? 'in its desired state' :
+    'not yet in its desired state'
     # The departure, expected and actual, is the command's start; the arrival
     # is estimated at the pace so far. A round of waiting has no estimate.
     [string] $departure = $Started.ToLocalTime().ToString('HH:mm')
@@ -117,7 +118,7 @@ function Write-XmipDeployLine {
         $total = ($elapsed + $remaining).ToString('h\:mm\:ss')
         $eta = $now.Add($remaining).ToLocalTime().ToString('HH:mm')
     }
-    [string] $place = if ($Index -ge 0) { "step $($Index + 1) of $Count" } else { 'waiting' }
+    [string] $place = ($Index -ge 0) ? "step $($Index + 1) of $Count" : 'waiting'
     # A middle dot between the fields, written by its code point.
     [string] $dot = " $([char] 0x00B7) "
     [string] $times = @(

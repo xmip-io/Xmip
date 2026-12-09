@@ -75,7 +75,7 @@ function Start-XmipTestNode {
         [hashtable] $NodeCapability,
 
         [Parameter()]
-        [ValidateRange(0, [int]::MaxValue)]
+        [ValidateRange('NonNegative')]
         [int] $Rounds = 0,
 
         [Parameter()]
@@ -104,7 +104,7 @@ function Start-XmipTestNode {
     [string[]] $capable = @(if ($NodeCapability) { $NodeCapability.Keys })
     Assert-XmipNodeName -Nodes $Nodes -NodeCapability $capable
 
-    [string[]] $running = @(Get-XmipTestNode | ForEach-Object { $_.Name })
+    [string[]] $running = @(Get-XmipTestNode | ForEach-Object -Process { $_.Name })
     [string[]] $taken = @($Nodes | Where-Object { $_ -in $running })
 
     if ($taken.Count -gt 0) {
@@ -115,7 +115,7 @@ function Start-XmipTestNode {
     [string[]] $entries = @(Get-XmipNodeCapabilityEntry -Capability (
             Join-XmipNodeCapability -Nodes $Nodes -NodeCapability $NodeCapability -Declared @{}
         ))
-    [string] $declared = if ($entries.Count -gt 0) { " ($($entries -join ', '))" }
+    [string] $declared = ($entries.Count -gt 0) ? " ($($entries -join ', '))" : ''
     [string] $what = "Start $($Stress.ToLowerInvariant()) node(s) $($Nodes -join ', ')$declared"
 
     if (-not $PSCmdlet.ShouldProcess("emulated nodes in $Path", $what)) {
@@ -126,13 +126,17 @@ function Start-XmipTestNode {
     $null = New-Item -ItemType Directory -Path $Path, $Shared -Force
     Remove-Item -LiteralPath (Join-Path -Path $Shared -ChildPath 'stop') -Force -ErrorAction Ignore
 
+    # What it starts audits where the tooling does (ADR-0062).
+    Initialize-XmipAudit
+    Initialize-XmipRuntimeDirectory
+
     foreach ($nodeName in $Nodes) {
         [bool] $stated = $null -ne $NodeCapability -and $NodeCapability.ContainsKey($nodeName)
         [string[]] $words = @(
             if ($stated) { ConvertTo-XmipNodeCapability -Capability $NodeCapability[$nodeName] }
         )
 
-        $launch = @{
+        [hashtable] $launch = @{
             FilePath               = $binary
             WorkingDirectory       = $Path
             PassThru               = $true
@@ -145,18 +149,13 @@ function Start-XmipTestNode {
                 '--rounds', "$Rounds"
                 '--snapshot', (Join-Path -Path $Path -ChildPath "$nodeName.xmip")
                 '--interval-ms', "$([int] $Interval.TotalMilliseconds)"
+
+                # A node declaring none is told nothing: it declares nothing, offline.
+                if ($words.Count -gt 0) { '--capabilities', ($words -join '+') }
             )
         }
 
-        # A node declaring none is told nothing: it declares nothing, offline.
-        if ($words.Count -gt 0) {
-            $launch.ArgumentList += @('--capabilities', ($words -join '+'))
-        }
-
-        # What it starts audits where the tooling does (ADR-0062).
-        Initialize-XmipAudit
-        Initialize-XmipRuntimeDirectory
-        $process = Start-XmipHiddenProcess -Launch $launch
+        [System.Diagnostics.Process] $process = Start-XmipHiddenProcess -Launch $launch
         Write-Verbose -Message "started node $nodeName as pid $($process.Id)"
 
         if ($PassThru) {

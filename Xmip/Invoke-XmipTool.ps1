@@ -24,8 +24,9 @@
 [int] $script:XmipCeiling = 12
 
 # The landing's parts side by side (Invoke-XmipLandingPart): the Rust part
-# compiles and takes most; .NET and Pester build little and mostly wait.
-[hashtable] $script:XmipShare = @{ Rust = 8; '.NET' = 2; Pester = 2 }
+# compiles and takes most; .NET and Pester build little and mostly wait;
+# PowerShell's analyzer runs on one thread.
+[hashtable] $script:XmipShare = @{ Rust = 7; '.NET' = 2; Pester = 2; PowerShell = 1 }
 
 # No .NET build server outlives the build that started it: MSBuild's nodes
 # are not kept for reuse, MSBuild's own server is not started, and the
@@ -85,16 +86,17 @@ function Invoke-XmipTool {
         [string] $Prefix = ''
     )
 
-    [string[]] $given = @($Argument)
-    [string] $subcommand = if ($given.Count -gt 0) { $given[0] } else { '' }
+    [string] $subcommand = ($Argument.Count -gt 0) ? $Argument[0] : ''
 
     [string[]] $parallel = @('build', 'test', 'publish', 'pack', 'restore')
     [int] $jobs = Get-XmipToolParallel
-
-    if ($Tool -eq 'dotnet' -and $subcommand -in $parallel -and
-        -not @($given | Where-Object { $_ -like '-m:*' })) {
-        $given += "-m:$jobs"
-    }
+    # MSBuild's nodes, for a dotnet that builds and was not told how many.
+    [bool] $nodes = $Tool -eq 'dotnet' -and $subcommand -in $parallel -and
+    @($Argument -like '-m:*').Count -eq 0
+    [string[]] $given = @(
+        $Argument
+        if ($nodes) { "-m:$jobs" }
+    )
 
     [hashtable] $before = @{}
     [string[]] $kept = @('CARGO_BUILD_JOBS', 'RUST_TEST_THREADS') + @($script:XmipBuildServer.Keys)
@@ -145,7 +147,7 @@ function Invoke-XmipTool {
     finally {
         # One that was absent is removed: PowerShell hands a .NET method an
         # empty string for $null, which Linux keeps as a variable set empty
-        # (pluto, 2026-12-06).
+        # (a Linux test computer, 2026-12-06).
         foreach ($name in $before.Keys) {
             if ($null -eq $before[$name]) {
                 Remove-Item -LiteralPath "Env:$name" -ErrorAction Ignore
@@ -193,6 +195,7 @@ function Stop-XmipToolRun {
             rustup, and the cargo beneath it.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [datetime] $Since

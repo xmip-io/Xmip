@@ -28,11 +28,7 @@ function Test-NodeRegistered {
         [string] $Node
     )
 
-    if ($IsWindows) {
-        return $null -ne (Get-Service -Name "xmip-$Node" -ErrorAction SilentlyContinue)
-    }
-
-    return Test-Path -LiteralPath "/etc/systemd/system/xmip-$Node.service"
+    return Test-NodeServiceRegistered -Name "xmip-$Node"
 }
 
 function Get-NodePackageDigest {
@@ -49,7 +45,9 @@ function Get-NodePackageDigest {
         [string] $Path = ''
     )
 
-    [string[]] $query = if ($Path) { @('-qp', $Path) } else { @('-q', 'xmip') }
+    [string[]] $query = $Path ? @('-qp', $Path) : @('-q', 'xmip')
+    # rpm's exit code is the answer: 1 where the package is not installed.
+    $PSNativeCommandUseErrorActionPreference = $false
     [string[]] $said = @(& rpm @query --queryformat '%{SHA256HEADER}' 2>$null)
     if ($LASTEXITCODE -ne 0) {
         return ''
@@ -74,7 +72,7 @@ function Test-NodePackage {
         return $false
     }
 
-    if (-not (Test-NodeModules -Instance $Instance)) {
+    if (-not (Test-NodeModuleLibrary -Instance $Instance)) {
         return $false
     }
 
@@ -111,8 +109,7 @@ function Test-NodeArchiveInstalled {
     }
     $zip = [System.IO.Compression.ZipFile]::OpenRead($Path)
     try {
-        $entry = $zip.Entries | Where-Object { $_.FullName -eq 'xmip/bin/xmip-service.exe' } |
-            Select-Object -First 1
+        $entry = $zip.GetEntry('xmip/bin/xmip-service.exe')
         if ($null -eq $entry) {
             return $false
         }
@@ -165,12 +162,13 @@ function Get-NodeModulesPath {
         return $null
     }
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        throw "REFUSED: the module libraries $path the node names are not there."
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED: the module libraries $path the node names are not there.", $path)
     }
     return $path
 }
 
-function Test-NodeModules {
+function Test-NodeModuleLibrary {
     <#
     .SYNOPSIS
     Whether every module library the zip -Instance.modules holds lies in the
@@ -181,6 +179,8 @@ function Test-NodeModules {
     #>
     [CmdletBinding()]
     [OutputType([bool])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: the branch behind $IsWindows')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
@@ -256,7 +256,7 @@ function Get-NodeNamesBlock {
     param()
 
     [string] $path = Get-NodeHostsPath
-    [string[]] $lines = @(Get-Content -LiteralPath $path -ErrorAction SilentlyContinue)
+    [string[]] $lines = @(Get-Content -LiteralPath $path -ErrorAction Ignore)
     [int] $begin = [array]::IndexOf($lines, $script:NodeNamesBegin)
     [int] $end = [array]::IndexOf($lines, $script:NodeNamesEnd)
     if ($begin -lt 0 -or $end -le $begin) {
@@ -271,7 +271,8 @@ function Set-NodeNamesBlock {
     The hosts file's Xmip block written to hold -Instance.names, every other
     line of the file kept as it is; nothing where it names none.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
@@ -282,7 +283,10 @@ function Set-NodeNamesBlock {
         return
     }
     [string] $path = Get-NodeHostsPath
-    [string[]] $lines = @(Get-Content -LiteralPath $path -ErrorAction SilentlyContinue)
+    if (-not $PSCmdlet.ShouldProcess($path, 'Write the cluster''s nodes')) {
+        return
+    }
+    [string[]] $lines = @(Get-Content -LiteralPath $path -ErrorAction Ignore)
     [int] $begin = [array]::IndexOf($lines, $script:NodeNamesBegin)
     [int] $end = [array]::IndexOf($lines, $script:NodeNamesEnd)
     [bool] $held = $begin -ge 0 -and $end -gt $begin
@@ -292,11 +296,11 @@ function Set-NodeNamesBlock {
             }
         })
     [string[]] $written = $kept + $script:NodeNamesBegin + ($wanted -split "`n") +
-        $script:NodeNamesEnd
+    $script:NodeNamesEnd
     Set-Content -LiteralPath $path -Value $written
 }
 
-function Install-NodeModules {
+function Install-NodeModuleLibrary {
     <#
     .SYNOPSIS
     The module libraries of the zip -Instance.modules unpacked into the
@@ -304,6 +308,7 @@ function Install-NodeModules {
     amendment 2026-11-21); nothing where it names none.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
@@ -344,6 +349,7 @@ function Expand-NodeZip {
     (2026-11-21, the Hyper-V environment's first Storage node).
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [string] $Path,
@@ -371,6 +377,7 @@ function Install-NodePackage {
     restarted again (ADR-0056, amendment 2026-11-24).
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
@@ -389,7 +396,7 @@ function Install-NodePackage {
     # 2026-11-24).
     [bool] $ran = Test-NodeServiceActive -Name "xmip-$($Instance.node)"
     Stop-NodeService -Name "xmip-$($Instance.node)" -Confirm:$false
-    Install-NodeModules -Instance $Instance
+    Install-NodeModuleLibrary -Instance $Instance
     Set-NodeNamesBlock -Instance $Instance
     Install-NodeBuild -Instance $Instance
     if ($ran) {
@@ -406,6 +413,7 @@ function Install-NodeBuild {
     build or installed.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance

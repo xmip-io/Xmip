@@ -19,6 +19,8 @@ function Get-HyperVUplinkFinding {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: Hyper-V is Windows''s')]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyString()]
@@ -29,7 +31,7 @@ function Get-HyperVUplinkFinding {
         return
     }
     [string[]] $types = @(Get-VMSwitch | Where-Object { $_.Name -eq $Name } |
-        ForEach-Object { "$($_.SwitchType)" })
+            ForEach-Object { "$($_.SwitchType)" })
     if (($types -join ',') -eq 'External') {
         return
     }

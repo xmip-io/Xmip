@@ -9,6 +9,10 @@
 # (HyperVInstallation.ps1). A machine that is not there is found absent,
 # never refused. Its folder's files, its MAC and its drives' places are
 # deploy/dsc/machine's (HyperVDefinition.ps1).
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+    Justification = 'Windows only by design: Hyper-V is Windows''s')]
+param()
+
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
@@ -54,10 +58,12 @@ function Get-HyperVMachineState {
     }
     [string] $installation = Get-HyperVInstallationState -Instance $Instance -Vm $vm
     [bool] $running = "$($vm.State)" -eq 'Running'
-    [string[]] $findings = @(Get-HyperVHardwareFinding -Instance $Instance -Vm $vm)
-    if ($installation -ne 'Done' -or -not $running) {
-        $findings += "${name}: $installation, running $running."
-    }
+    [string[]] $findings = @(
+        Get-HyperVHardwareFinding -Instance $Instance -Vm $vm
+        if ($installation -ne 'Done' -or -not $running) {
+            "${name}: $installation, running $running."
+        }
+    )
     return @{
         _exist = $true; installation = $installation; running = $running
         findings = $findings
@@ -88,12 +94,12 @@ function New-HyperVMachine {
         $null = New-VHD -Path $disk -SizeBytes ([long] $Instance['diskGB'] * 1GB) -Dynamic
     }
     [hashtable] $vm = @{
-        Name = $name
-        Generation = 2
+        Name               = $name
+        Generation         = 2
         MemoryStartupBytes = [long] $Instance['memoryGB'] * 1GB
-        VHDPath = $disk
-        SwitchName = $Instance['network'].name
-        Path = $Instance['root']
+        VHDPath            = $disk
+        SwitchName         = $Instance['network'].name
+        Path               = $Instance['root']
     }
     $null = New-VM @vm
 }

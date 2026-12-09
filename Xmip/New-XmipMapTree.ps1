@@ -39,6 +39,9 @@ function New-XmipMapBranch {
         .PARAMETER Indent
             What every line of this subtree begins with, drawn by the caller.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
@@ -52,37 +55,38 @@ function New-XmipMapBranch {
 
     [PSCustomObject[]] $child = @(
         $Node.Child.Values | Sort-Object -Property @{ Expression = 'Code'; Descending = $true },
-                                                   @{ Expression = 'Name'; Descending = $false }
+        @{ Expression = 'Name'; Descending = $false }
     )
 
-    [string[]] $line = @()
+    [string[]] $line = @(
+        for ([int] $index = 0; $index -lt $child.Count; $index++) {
+            [bool] $last = ($index -eq $child.Count - 1) -and ($Node.Absent.Count -eq 0)
+            [string] $elbow = $last ? '└── ' : '├── '
+            [string] $under = $Indent + ($last ? '    ' : '│   ')
 
-    for ([int] $index = 0; $index -lt $child.Count; $index++) {
-        [bool] $last = ($index -eq $child.Count - 1) -and ($Node.Absent.Count -eq 0)
-        [string] $elbow = if ($last) { '└── ' } else { '├── ' }
-        [string] $under = $Indent + $(if ($last) { '    ' } else { '│   ' })
+            # A directory of the working tree carries no count and says so with a
+            # trailing slash, the way the owner drew it: `platform/` is a place,
+            # `runtime` is a repository.
+            [string] $said = $child[$index].Name
 
-        # A directory of the working tree carries no count and says so with a
-        # trailing slash, the way the owner drew it: `platform/` is a place,
-        # `runtime` is a repository.
-        [string] $said = $child[$index].Name
+            if ($null -eq $child[$index].Code) {
+                $said = "$said/"
+            }
 
-        if ($null -eq $child[$index].Code) {
-            $said = "$said/"
+            [hashtable] $drawn = @{
+                Name     = $Indent + $elbow + $said
+                Code     = $child[$index].Code
+                Language = $child[$index].Language
+            }
+
+            Format-XmipTreeName @drawn
+            New-XmipMapBranch -Node $child[$index] -Indent $under
         }
 
-        [hashtable] $drawn = @{
-            Name     = $Indent + $elbow + $said
-            Code     = $child[$index].Code
-            Language = $child[$index].Language
-        }
+        New-XmipMapAbsent -Absent $Node.Absent -Indent $Indent
+    )
 
-        $line += Format-XmipTreeName @drawn
-
-        $line += New-XmipMapBranch -Node $child[$index] -Indent $under
-    }
-
-    return ($line + (New-XmipMapAbsent -Absent $Node.Absent -Indent $Indent))
+    return [string[]] $line
 }
 
 
@@ -135,7 +139,7 @@ function Format-XmipTreeName {
     }
 
     return $Name + (' ' * $pad) + [string] $Code +
-        (Format-XmipTreeLanguage -Language $Language)
+    (Format-XmipTreeLanguage -Language $Language)
 }
 
 
@@ -200,6 +204,9 @@ function New-XmipMapAbsent {
         .PARAMETER Indent
             The subtree's indent, which these lines share with its children.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
@@ -213,7 +220,7 @@ function New-XmipMapAbsent {
     )
 
     if ($Absent.Count -eq 0) {
-        return @()
+        return
     }
 
     [string] $lead = "$Indent    declared, not built $($Absent.Count)"
@@ -249,6 +256,9 @@ function New-XmipMapTree {
         .PARAMETER Source
             Every source file, from `Get-XmipSourceFile`.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
@@ -263,19 +273,14 @@ function New-XmipMapTree {
     [PSCustomObject[]] $mounted = @($Repository | Where-Object { $_.Mounted })
 
     [hashtable] $weight = Get-XmipMapWeight -Source $Source -Mount @(
-        $mounted | ForEach-Object { $_.Mount }
+        $mounted | ForEach-Object -Process { $_.Mount }
     )
 
     [PSCustomObject] $root = New-XmipMapNode -Name ''
     [hashtable] $placed = @{}
 
     foreach ($entry in ($mounted | Sort-Object -Property Mount)) {
-        [hashtable] $code = $null
-
-        if ($weight.ContainsKey($entry.Mount)) {
-            $code = $weight[$entry.Mount]
-        }
-
+        [hashtable] $code = $weight.ContainsKey($entry.Mount) ? $weight[$entry.Mount] : $null
         $placed[$entry.Name] = Add-XmipMapMount -Root $root -Mount $entry.Mount -Code $code
     }
 
@@ -298,7 +303,7 @@ function New-XmipMapTree {
     return @(
         '## The tree'
         ''
-    ) + (New-XmipMapTreeWords -Repository $Repository -Sum $sum) + @(
+    ) + (New-XmipMapTreeWord -Repository $Repository -Sum $sum) + @(
         '```text'
     ) + (New-XmipMapBranch -Node $root -Indent '') + @(
         '```'
@@ -307,7 +312,7 @@ function New-XmipMapTree {
 }
 
 
-function New-XmipMapTreeWords {
+function New-XmipMapTreeWord {
     <#
         .SYNOPSIS
             What the tree's numbers mean, said before the tree rather than
@@ -319,6 +324,9 @@ function New-XmipMapTreeWords {
         .PARAMETER Sum
             Every counted line, added up.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
@@ -356,11 +364,12 @@ function New-XmipMapTreeWords {
         [string] $absent + ' of them and they hold no source to count.'
     )
 
-    [string[]] $line = @()
+    [string[]] $line = @(
+        foreach ($text in $said) {
+            Format-XmipMapLine -Text $text -Indent ''
+            ''
+        }
+    )
 
-    foreach ($text in $said) {
-        $line += (Format-XmipMapLine -Text $text -Indent '') + ''
-    }
-
-    return $line
+    return [string[]] $line
 }

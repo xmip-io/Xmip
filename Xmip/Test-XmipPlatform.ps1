@@ -55,7 +55,7 @@ function Test-XmipPlatform {
     & pwsh -NoProfile -Command $run -args $manifest, $tests 2>&1 |
         ForEach-Object { Write-Host -Object $_ }
 
-    $LASTEXITCODE -eq 0
+    return $LASTEXITCODE -eq 0
 }
 
 
@@ -70,6 +70,10 @@ function Test-XmipPlatform {
     tells Pester its extension here rather than bending its files to the
     tool (the owner's ruling, 2026-09-11). Every run goes through this, so
     nothing discovers a different set.
+
+    Pester 5's `Should -Be` is switched off: every test asserts with Pester
+    6's `Should-*` commands, and an old form fails rather than slipping back
+    in (powershell-style.md 5a; ADR-0021, amendment 2026-12-09).
 #>
 function Get-XmipPesterConfiguration {
     [CmdletBinding()]
@@ -85,6 +89,7 @@ function Get-XmipPesterConfiguration {
     $configuration.Run.TestExtension = '.Test.ps1'
     $configuration.Run.PassThru = $true
     $configuration.Output.Verbosity = 'None'
+    $configuration.Should.DisableV5 = $true
 
     return $configuration
 }

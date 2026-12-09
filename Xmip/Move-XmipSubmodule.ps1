@@ -64,7 +64,7 @@ function Repair-XmipSubmoduleLink {
         [string[]] $inFile = @('config', '--file', $modules, '--rename-section') + $section
         $null = Invoke-XmipGit -At $Root -Arguments $inFile
         $null =
-            Invoke-XmipGit -At $Root -Arguments (@('config', '--rename-section') + $section) -Test
+        Invoke-XmipGit -At $Root -Arguments (@('config', '--rename-section') + $section) -Test
     }
 
     Repair-XmipGitPointer -Root $Root -Path $To
@@ -153,14 +153,13 @@ function Repair-XmipGitPointer {
     [string] $up = '../' * ($Path.Split('/').Count)
     Set-Content -LiteralPath $pointer -Value "gitdir: $up$inner"
 
-    [string] $configuration = Join-Path -Path $Root -ChildPath $inner, 'config'
+    [string] $configuration = Join-Path -Path $Root -ChildPath $inner -AdditionalChildPath 'config'
 
     if (Test-Path -LiteralPath $configuration -PathType Leaf) {
         [string] $held = Get-Content -LiteralPath $configuration -Raw
         [string] $back = '../' * ($inner.Split('/').Count)
 
-        $held = $held -replace 'worktree = [^
-]*', "worktree = $back$Path"
+        $held = $held -replace 'worktree = [^\n]*', "worktree = $back$Path"
         Set-Content -LiteralPath $configuration -Value $held -NoNewline
     }
 }
@@ -211,7 +210,7 @@ function Move-XmipSubmodule {
 
     # git mv will not make the level module/core/ the day the provider enters
     # the path.
-    [string] $parent = Split-Path -Parent (Join-Path -Path $Root -ChildPath $To)
+    [string] $parent = Split-Path -Path (Join-Path -Path $Root -ChildPath $To) -Parent
 
     if (-not (Test-Path -LiteralPath $parent -PathType Container)) {
         $null = New-Item -ItemType Directory -Path $parent -Force
@@ -233,7 +232,7 @@ function Move-XmipSubmodule {
         # Refused by the filesystem, not by git: rename it in two steps and
         # let git read the result.
         [string] $beside =
-            Join-Path -Path $Root -ChildPath ".xmip-move-$([IO.Path]::GetRandomFileName())"
+        Join-Path -Path $Root -ChildPath ".xmip-move-$([IO.Path]::GetRandomFileName())"
 
         # A rename, never Move-Item: refused a directory rename, Move-Item
         # moves file by file and stops at the first held one, leaving the

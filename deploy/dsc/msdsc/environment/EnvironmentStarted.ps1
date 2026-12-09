@@ -35,11 +35,11 @@ function Get-EnvironmentNodeReach {
     )
 
     return @{
-        name = $Node.machine.name
-        address = $Node.machine.address
-        family = $Node.machine.family
-        login = $Instance.login
-        keyPath = $Instance.keyPath
+        name       = $Node.machine.name
+        address    = $Node.machine.address
+        family     = $Node.machine.family
+        login      = $Instance.login
+        keyPath    = $Instance.keyPath
         knownHosts = $Instance.knownHosts
         secretPath = $Instance.secretPath
     }
@@ -54,6 +54,8 @@ function Get-EnvironmentNodeService {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows machine over its session')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Reach,
@@ -66,17 +68,15 @@ function Get-EnvironmentNodeService {
     # needing no WinRM port; its status is made words there, since it
     # arrives here as the enumeration's number, 4 for Running (2026-11-21).
     if ($Reach.family -eq 'Windows') {
-        try {
-            $session = New-EnvironmentSession -Instance $Reach -ErrorAction Stop
-        }
-        catch {
+        $session = Open-EnvironmentDomainSession -Instance $Reach
+        if ($null -eq $session) {
             return 'unreachable'
         }
         try {
             [hashtable] $asked = @{ Session = $session; ArgumentList = "xmip-$Node" }
             return [string] (Invoke-EnvironmentCommand @asked -ScriptBlock {
                     param($Name)
-                    [string] (Get-Service -Name $Name -ErrorAction SilentlyContinue).Status
+                    [string] (Get-Service -Name $Name -ErrorAction Ignore).Status
                 })
         }
         finally {
@@ -99,6 +99,9 @@ function Start-EnvironmentNodeService {
     forgotten first, so systemd starts it again.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows machine over its session')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Reach,
@@ -115,7 +118,7 @@ function Start-EnvironmentNodeService {
         try {
             Invoke-EnvironmentCommand -Session $session -ArgumentList "xmip-$Node" -ScriptBlock {
                 param($Name)
-                Start-Service -Name $Name -ErrorAction SilentlyContinue
+                Start-Service -Name $Name -ErrorAction Ignore
             }
         }
         finally {
@@ -167,13 +170,13 @@ function Set-EnvironmentStarted {
     )
 
     [datetime] $until = [datetime]::UtcNow.AddSeconds([int] $Instance.window)
+    [string[]] $leave = @('active', 'activating', 'Running', 'unreachable')
     do {
         [hashtable] $state = Get-EnvironmentStarted -Instance $Instance
         if ($state._exist -or -not $PSCmdlet.ShouldProcess('the nodes', 'Start together')) {
             return $state
         }
         foreach ($node in @($Instance.nodes)) {
-            [string[]] $leave = @('active', 'activating', 'Running', 'unreachable')
             if ($state.services[$node.node] -notin $leave) {
                 [hashtable] $reach = Get-EnvironmentNodeReach -Instance $Instance -Node $node
                 Start-EnvironmentNodeService -Reach $reach -Node $node.node -Confirm:$false

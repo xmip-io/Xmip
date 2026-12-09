@@ -92,7 +92,7 @@ function Invoke-XmipTestComputer {
     [hashtable] $made = @{ Command = $Command; Parameter = $Parameter; Prepare = [bool] $Start }
     [string] $script = New-XmipTestComputerCommand @made
     [string] $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script))
-    [string] $asked = if ($Start) { 'start' } else { 'observe' }
+    [string] $asked = $Start ? 'start' : 'observe'
     $answer = Invoke-XmipTestComputerShell -Computer $Computer -Asked $asked -Given $encoded
 
     if ($AllowAbsent -and $answer.Code -eq $script:XmipTestComputerAbsent) {
@@ -114,6 +114,9 @@ function New-XmipTestComputerCommand {
             Makes the copy ready to build first, for a start
             (Install-XmipTestComputerLibrary).
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds a script''s text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
@@ -127,12 +130,13 @@ function New-XmipTestComputerCommand {
         [switch] $Prepare
     )
 
+    # The CliXml commands (7.5) on both sides: the computer imports the
+    # estate's module, whose floor is 7.7 (Xmip.psd1).
     [string] $given = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(
-            [System.Management.Automation.PSSerializer]::Serialize($Parameter)))
+            (ConvertTo-CliXml -InputObject $Parameter)))
     [string] $marker = ConvertTo-XmipLiteral -Text $script:XmipTestComputerAnswer
-    [string] $ready = if ($Prepare) {
-        '    & (Get-Module -Name Xmip) { Install-XmipTestComputerLibrary -Confirm:$false }'
-    }
+    [string] $ready = $Prepare ?
+    '    & (Get-Module -Name Xmip) { Install-XmipTestComputerLibrary -Confirm:$false }' : ''
 
     return @(
         '$ErrorActionPreference = ''Stop'''
@@ -142,10 +146,10 @@ function New-XmipTestComputerCommand {
         '    Import-Module -Name ./Xmip/Xmip.psd1 3>$null'
         '    $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('
         "        '$given'))"
-        '    $given = [System.Management.Automation.PSSerializer]::Deserialize($text)'
+        '    $given = ConvertFrom-CliXml -InputObject $text'
         $ready
         "    `$said = @(& '$Command' @given)"
-        '    $sent = [System.Management.Automation.PSSerializer]::Serialize($said, 4)'
+        '    $sent = ConvertTo-CliXml -InputObject $said -Depth 4'
         "    $marker + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(`$sent))"
         '}'
         'catch {'
@@ -208,7 +212,7 @@ function Invoke-XmipTestComputerShell {
         "exec pwsh -NoProfile -NonInteractive -Command '$command' < /dev/null")
     # No option after `--`, whatever the account or the host begins with.
     [string[]] $argument = @(Get-XmipTestComputerOption -Computer $Computer) + '--' +
-        "$($Computer.User)@$($Computer.Host)" + $remote
+    "$($Computer.User)@$($Computer.Host)" + $remote
 
     [System.Collections.Generic.List[string]] $out = @()
     [System.Collections.Generic.List[string]] $err = @()
@@ -252,5 +256,5 @@ function Get-XmipTestComputerOption {
         [pscustomobject] $Computer
     )
 
-    return @('-i', $Computer.Key, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10')
+    return [string[]] @('-i', $Computer.Key, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10')
 }

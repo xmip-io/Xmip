@@ -112,10 +112,6 @@ function Get-XmipTestResult {
         [string] $Suite = $script:XmipReferenceEnvironmentSuite,
 
         [Parameter()]
-        [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestComputerChoice -Word $args[0] } $args[2]
-        })]
         [ValidateNotNullOrWhiteSpace()]
         [string] $ComputerName
     )
@@ -175,14 +171,14 @@ function Get-XmipTestResult {
     }
 
     if (-not $Worst) {
-        $checked
+        Write-Output -InputObject $checked
     }
 
     # -Path is the estate's record directory only when the estate alone was
     # asked for; beside the roll it is the snapshot's. Xmip.Internal
     # records its runs there too.
     foreach ($one in @($matched | Where-Object { $_.Kind -in 'pester', 'internal' })) {
-        [string] $area = if ($rolls) { '' } else { $Path }
+        [string] $area = $rolls ? '' : $Path
         Get-XmipEstateResult -Path $area -Test $Test -Worst:$Worst -Suite $one.Name
     }
 
@@ -198,11 +194,8 @@ function Get-XmipTestResult {
     # ended, and for its one cluster's where no record names one.
     if (Test-Path -LiteralPath $Path -PathType Container) {
         [string] $latest = Get-XmipLatestRollSnapshot -Path $Path
-        $Path = if ($latest -ne '') {
-            $latest
-        } else {
-            Resolve-XmipClusterFile -Directory $Path -Kind 'snapshot'
-        }
+        $Path = ($latest -ne '') ? $latest :
+        (Resolve-XmipClusterFile -Directory $Path -Kind 'snapshot')
     }
 
     # A run of the Extension check alone rolls nothing and publishes none.
@@ -337,9 +330,9 @@ function ConvertTo-XmipTestResult {
     }
 
     [bool] $staged = $node -ne '' -and $segments.Count -ge 1 -and
-        [Xmip.Surface.ScopeTree]::Stages.Contains($segments[0])
-    [string] $stage = if ($staged) { $segments[0] } else { '' }
-    [string] $location = if ($staged -and $segments.Count -ge 2) { $segments[1] } else { '' }
+    [Xmip.Surface.ScopeTree]::Stages.Contains($segments[0])
+    [string] $stage = $staged ? $segments[0] : ''
+    [string] $location = ($staged -and $segments.Count -ge 2) ? $segments[1] : ''
     [string] $test = ''
 
     if ($node -ne '' -and $Real -contains $node) {
@@ -350,7 +343,7 @@ function ConvertTo-XmipTestResult {
         # (ADR-0028, amendment 2026-11-11). Neither the test's name nor its
         # leaf is written here, so a rename on either side moves nothing.
         [bool] $verdict = $staged -and $segments.Count -ge 3 -and $Tests.Count -eq 1 -and
-            $stage -eq [Xmip.Surface.ScopeTree]::Stages[0]
+        $stage -eq [Xmip.Surface.ScopeTree]::Stages[0]
 
         if (-not $verdict) {
             return
@@ -369,19 +362,19 @@ function ConvertTo-XmipTestResult {
         $location = ''
     }
 
-    [string] $scenario = if ($segments.Count -ge 1) { $segments[0] } else { '' }
+    [string] $scenario = ($segments.Count -ge 1) ? $segments[0] : ''
     [bool] $paired = $test -eq '' -and $scenario -ne ''
 
     return [PSCustomObject]@{
         PSTypeName = 'Xmip.TestResult'
         Suite      = $script:XmipReferenceEnvironmentSuite
-        Test       = if ($test -ne '') { $test } else { ConvertTo-XmipTestName -Scenario $scenario }
+        Test       = ($test -ne '') ? $test : (ConvertTo-XmipTestName -Scenario $scenario)
         Scenario   = $scenario
         Node       = $node
         Stage      = $stage
         Location   = $location
-        Transport  = if ($paired -and $segments.Count -ge 2) { $segments[1] } else { '' }
-        Contract   = if ($paired) { @($segments | Select-Object -Skip 2) -join '/' } else { '' }
+        Transport  = ($paired -and $segments.Count -ge 2) ? $segments[1] : ''
+        Contract   = $paired ? (@($segments | Select-Object -Skip 2) -join '/') : ''
         State      = [Xmip.Surface.English]::Mood($Record.State)
         Severity   = [int] $Record.Severity
         Evidence   = $Record.Evidence

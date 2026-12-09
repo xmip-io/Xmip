@@ -38,7 +38,7 @@ function Get-XmipProfileName {
     [string] $directory = Join-Path -Path $Root -ChildPath "$script:XmipProfileDirectory/$Kind"
     [object[]] $file = @(Get-ChildItem -LiteralPath $directory -Filter '*.toml' -File)
 
-    return @($file.BaseName | Sort-Object)
+    return [string[]] @($file.BaseName | Sort-Object)
 }
 
 
@@ -65,11 +65,12 @@ function Get-XmipProfile {
     [string[]] $known = @(Get-XmipProfileName -Root $Root -Kind $Kind)
 
     if ($Name -cnotin $known) {
-        throw "REFUSED: there is no $Kind called '$Name'; the ${Kind}s are $($known -join ', ')."
+        throw [System.ArgumentException]::new(
+            "REFUSED: there is no $Kind called '$Name'; the ${Kind}s are $($known -join ', ').")
     }
 
     return (Read-XmipToml -Path (
-        Join-Path -Path $Root -ChildPath "$script:XmipProfileDirectory/$Kind/$Name.toml"))
+            Join-Path -Path $Root -ChildPath "$script:XmipProfileDirectory/$Kind/$Name.toml"))
 }
 
 

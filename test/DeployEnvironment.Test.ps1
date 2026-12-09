@@ -1,5 +1,7 @@
 #requires -PSEdition Core
 
+using namespace System.Collections.Generic
+
 <#
     Deploy-XmipEnvironment (Xmip/Deploy-XmipEnvironment.ps1) without a
     hypervisor: what the one cluster file makes of both technologies
@@ -52,6 +54,14 @@
     Style: doc/governance/powershell-style.md
 #>
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '',
+    Justification = 'The ansible-playbook stub is found as a program is, in the global scope')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseApprovedVerbs', '',
+    Justification = 'ansible-playbook stands in for the program of that name')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+    Justification = 'An answer takes the step, operation and round by position, used or not')]
+param()
+
 BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
@@ -60,6 +70,9 @@ BeforeAll {
     # The Reference Environment with what its machines need given, in a
     # folder of its own; -Linux all AlmaLinux, as any host makes it.
     function New-Environment {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Makes a test environment under the test folder alone')]
         param(
             [string] $Technology = 'msdsc',
             [switch] $Linux
@@ -83,6 +96,8 @@ BeforeAll {
     # stand-in, each step answered by -Answer, given the step, the operation,
     # its round and -Value; the steps asked, in order.
     function Invoke-Deploy {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSupportsShouldProcess', '',
+            Justification = 'Passes -WhatIf to Deploy-XmipEnvironment in the module; asks nothing')]
         param(
             [hashtable] $Environment,
             [scriptblock] $Answer = {
@@ -94,10 +109,11 @@ BeforeAll {
         )
 
         [hashtable] $given = @{ Environment = $Environment; Answer = $Answer; Value = $Value
-            WhatIf = $WhatIf.IsPresent }
+            WhatIf = $WhatIf.IsPresent
+        }
         return @(InModuleScope Xmip -Parameters $given {
                 param($Environment, $Answer, $Value, $WhatIf)
-                $script:Called = [Collections.Generic.List[string]]::new()
+                $script:Called = [List[string]]::new()
                 $script:Rounds = @{}
                 $script:Facts = $Environment.Facts
                 $script:Answer = $Answer
@@ -165,23 +181,25 @@ Describe 'The cluster file''s environment' {
         $made = New-Environment -Technology 'ansible'
         $made.Hypervisor = 'nothing'
         { Read-XmipTestEnvironment -Environment $made -Run ([string] $TestDrive) } |
-            Should -Throw '*ansible has no template*nothing*'
+            Should-Throw -ExceptionMessage '*ansible has no template*nothing*'
     }
 
     It 'refuses the Windows machines on a Linux host, naming why' {
         $made = New-XmipTestEnvironment -Folder (
             Join-Path -Path $TestDrive -ChildPath 'linux') -Hypervisor 'libvirt'
+        [string] $refused = '*no Windows machine yet, XMIP-DC01*third amendment of 2026-11-22*'
         { Read-XmipTestEnvironment -Environment $made -Run ([string] $TestDrive) } |
-            Should -Throw '*no Windows machine yet, XMIP-DC01*third amendment of 2026-11-22*'
+            Should-Throw -ExceptionMessage $refused
     }
 
     It 'refuses Ansible on Windows, naming the WSL command with the host''s kind' -Skip:(
         -not $IsWindows) {
         $made = New-Environment -Technology 'ansible'
         [hashtable] $asked = @{ Path = $made.File
-            Technology = 'ansible'; WindowsHost = 'host'; WhatIf = $true }
+            Technology = 'ansible'; WindowsHost = 'host'; WhatIf = $true
+        }
         { Deploy-XmipEnvironment @asked } |
-            Should -Throw (
+            Should-Throw -ExceptionMessage (
                 '*wsl.exe -- pwsh*-Technology ansible -Hypervisor hyperv -WindowsHost host*')
     }
 
@@ -192,7 +210,7 @@ Describe 'The cluster file''s environment' {
             Mock Test-XmipDeployElevated { $false }
             Mock Lock-XmipDeployState { throw 'the state is not to be reached' }
             { Deploy-XmipEnvironment -Path $File -WhatIf } |
-                Should -Throw '*elevated Xmip PowerShell Console*'
+                Should-Throw -ExceptionMessage '*elevated Xmip PowerShell Console*'
         }
     }
 
@@ -200,7 +218,7 @@ Describe 'The cluster file''s environment' {
         $made = New-Environment -Linux
         [string[]] $calls = @(InModuleScope Xmip -Parameters @{ Made = $made } {
                 param($Made)
-                $script:Called = [Collections.Generic.List[string]]::new()
+                $script:Called = [List[string]]::new()
                 $script:Facts = $Made.Facts
                 $script:Hypervisor = $Made.Hypervisor
                 Mock Get-XmipDeployHypervisor { $script:Hypervisor }
@@ -219,9 +237,11 @@ Describe 'The cluster file''s environment' {
                 }
                 [IO.FileStream] $first = Lock-XmipDeployState -Folder $TestDrive
                 try {
-                    { Deploy-XmipEnvironment -Path $Made.File -WhatIf } |
-                        Should -Throw 'REFUSED: another run of this environment holds*run.lock*'
-                    $script:Called.Count | Should -Be 0
+                    # Pester 6 hands the error on; this block's output is the steps alone.
+                    [string] $held = 'REFUSED: another run of this environment holds*run.lock*'
+                    $null = { Deploy-XmipEnvironment -Path $Made.File -WhatIf } |
+                        Should-Throw -ExceptionMessage $held
+                    $script:Called.Count | Should-Be 0
                 }
                 finally {
                     $first.Dispose()
@@ -232,7 +252,7 @@ Describe 'The cluster file''s environment' {
                 $script:Called
             })
         # Each step once, every one in its desired state.
-        $calls.Count | Should -Be @(Get-XmipTestDeployStep -Environment $made -Run (
+        $calls.Count | Should-Be @(Get-XmipTestDeployStep -Environment $made -Run (
                 [string] $TestDrive)).Count
     }
 }
@@ -251,11 +271,11 @@ Describe 'msdsc' {
         [hashtable[]] $steps = @(Get-XmipTestDeployStep -Environment $made -Run (
                 [string] $TestDrive))
         [string[]] $expected = @(foreach ($step in $steps) {
-                [int] $rounds = if ($step.ContainsKey('Install')) { 3 } else { 1 }
+                [int] $rounds = $step.ContainsKey('Install') ? 3 : 1
                 @(1..$rounds | ForEach-Object { "$($step.Name) set" })
             })
-        @($calls | Where-Object { $_ -like 'XMIP-* set' }) | Should -Not -BeNullOrEmpty
-        $calls | Should -Be $expected
+        @($calls | Where-Object { $_ -like 'XMIP-* set' }) | Should-NotBeNull
+        $calls | Should-BeCollection $expected
     }
 
     It 'tests a node again once every node is started, and fails one that still differs' {
@@ -269,19 +289,21 @@ Describe 'msdsc' {
             @{ Step = $Step.Name; InDesiredState = $done; Seconds = 0 }
         }
         [string[]] $calls = @(Invoke-Deploy -Environment $made -Answer $answer -Value @{
-                Running = $running; Settled = $true })
-        $calls[-2..-1] | Should -Be @('started set', "$running test")
+                Running = $running; Settled = $true
+            })
+        $calls[-2..-1] | Should-BeCollection @('started set', "$running test")
         { Invoke-Deploy -Environment $made -Answer $answer -Value @{
-                Running = $running; Settled = $false } } |
-            Should -Throw "*not in their desired state after set: $running*"
+                Running = $running; Settled = $false
+            } } |
+            Should-Throw -ExceptionMessage "*not in their desired state after set: $running*"
     }
 
     It 'records what a run that applied made, and nothing for a run that only tests' {
         $made = New-Environment -Linux
         [string] $record = Join-Path -Path $TestDrive -ChildPath 'deployed.toml'
-        Remove-Item -LiteralPath $record -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $record -ErrorAction Ignore
         $null = Invoke-Deploy -Environment $made -WhatIf
-        Test-Path -LiteralPath $record | Should -BeFalse
+        Test-Path -LiteralPath $record | Should-BeFalse
         $null = Invoke-Deploy -Environment $made
         [hashtable] $read = Read-XmipTestEnvironment -Environment $made -Run ([string] $TestDrive)
         $deployed = InModuleScope Xmip -Parameters @{ Cluster = $script:Cluster } {
@@ -289,12 +311,13 @@ Describe 'msdsc' {
             Mock Get-XmipDeployStateFolder { [string] $TestDrive }
             Read-XmipDeployedEnvironment -Cluster $Cluster
         }
-        $deployed.Cluster | Should -Be $script:Cluster
-        $deployed.File | Should -Be $made.File
-        $deployed.Sha256 | Should -Be (Get-FileHash -LiteralPath $made.File).Hash.ToLowerInvariant()
-        @($deployed.Nodes.Keys) | Should -Be @($read.Nodes | ForEach-Object { $_.node })
-        $deployed.Nodes[$read.Nodes[0].node] | Should -Be $read.Nodes[0].machine.address
-        @($deployed.FarEnds.Keys) | Should -Be @($read.FarEnds | ForEach-Object { $_.name })
+        $deployed.Cluster | Should-Be $script:Cluster
+        $deployed.File | Should-Be $made.File
+        $deployed.Sha256 | Should-Be (Get-FileHash -LiteralPath $made.File).Hash.ToLowerInvariant()
+        @($deployed.Nodes.Keys) | Should-BeCollection @($read.Nodes | ForEach-Object { $_.node })
+        $deployed.Nodes[$read.Nodes[0].node] | Should-Be $read.Nodes[0].machine.address
+        @($deployed.FarEnds.Keys) |
+            Should-BeCollection @($read.FarEnds | ForEach-Object { $_.name })
     }
 
     It 'gives each node its machine, every placed node and its family''s package' {
@@ -303,30 +326,30 @@ Describe 'msdsc' {
         [hashtable[]] $steps = @(Get-XmipTestDeployStep -Environment $made -Run (
                 [string] $TestDrive))
         [hashtable[]] $nodes = @($steps | Where-Object { $_.Value.ContainsKey('node') })
-        @($nodes | ForEach-Object { $_.Name }) | Should -Be $placed
+        @($nodes | ForEach-Object { $_.Name }) | Should-BeCollection $placed
         [Collections.IDictionary] $declared = (
             Read-XmipTestYaml -Path $nodes[0].Document).parameters
         foreach ($name in $declared.Keys) {
             if (-not $declared[$name].Contains('defaultValue')) {
-                $nodes[0].Value.ContainsKey($name) | Should -BeTrue -Because $name
+                $nodes[0].Value.ContainsKey($name) | Should-BeTrue -Because $name
             }
         }
         [hashtable] $linux = @($nodes | Where-Object { $_.Value.machine.family -eq 'Linux' })[0]
-        $linux.Value.placed | Should -Be ($placed -join ',')
-        $linux.Value.machine.name | Should -Be "XMIP-$($linux.Name)"
-        $linux.Value.packages.Linux.file | Should -Be 'xmip.rpm'
-        $linux.Value.tools.Linux.pwsh.sha256 | Should -Be 'ab'
-        $linux.Value.common.knownHosts | Should -Be 'known_hosts'
+        $linux.Value.placed | Should-Be ($placed -join ',')
+        $linux.Value.machine.name | Should-Be "XMIP-$($linux.Name)"
+        $linux.Value.packages.Linux.file | Should-Be 'xmip.rpm'
+        $linux.Value.tools.Linux.pwsh.sha256 | Should-Be 'ab'
+        $linux.Value.common.knownHosts | Should-Be 'known_hosts'
     }
 
     It 'starts every node together last, since none accepts work before its Storage' {
         $made = New-Environment
         [hashtable[]] $steps = @(Get-XmipTestDeployStep -Environment $made -Run (
                 [string] $TestDrive))
-        $steps[-1].Name | Should -Be 'started'
+        $steps[-1].Name | Should-Be 'started'
         @($steps[-1].Value.nodes | ForEach-Object { $_.node }) |
-            Should -Be @(Get-PlacedNode -Environment $made)
-        $steps[-1].Value.common.keyPath | Should -Be 'key'
+            Should-BeCollection @(Get-PlacedNode -Environment $made)
+        $steps[-1].Value.common.keyPath | Should-Be 'key'
     }
 
     It 'gives every hypervisor''s machine document what the answer medium reads, on <_>' -ForEach @(
@@ -342,15 +365,15 @@ Describe 'msdsc' {
         [hashtable[]] $machines = @(Get-XmipTestDeployStep -Environment $made -Run (
                 [string] $TestDrive) | Where-Object { $_.Value.ContainsKey('image') })
         @($machines | Where-Object { $_.Value['image'].family -eq 'Linux' }).Count |
-            Should -BeGreaterThan 0
+            Should-BeGreaterThan 0
         $document = Read-XmipTestYaml -Path $machines[0].Document
         [Collections.IDictionary] $passed = @($document.resources)[0].properties
         foreach ($name in $answered) {
-            $document.parameters.Contains($name) | Should -BeTrue -Because "it declares $name"
-            $passed[$name] | Should -Be "[parameters('$name')]" -Because "it passes $name"
-            $machines[0].Value.ContainsKey($name) | Should -BeTrue -Because "the step gives $name"
+            $document.parameters.Contains($name) | Should-BeTrue -Because "it declares $name"
+            $passed[$name] | Should-Be "[parameters('$name')]" -Because "it passes $name"
+            $machines[0].Value.ContainsKey($name) | Should-BeTrue -Because "the step gives $name"
         }
-        $machines[0].Value.description | Should -BeLike "* $($machines[0].Name.Substring(5)) $(
+        $machines[0].Value.description | Should-BeLikeString "* $($machines[0].Name.Substring(5)) $(
             [char] 0x00B7) *"
     }
 
@@ -365,32 +388,33 @@ Describe 'msdsc' {
                 $_.Name -ne $controller } | ForEach-Object { "domain-$($_.Name)" })
         [int] $promoted = [array]::IndexOf($names, "domain-$controller")
         [int] $named = [array]::IndexOf($names, 'names')
-        $promoted | Should -BeGreaterThan ([array]::IndexOf($names, $controller))
-        $named | Should -BeGreaterThan $promoted
-        $members | Should -Not -BeNullOrEmpty
+        $promoted | Should-BeGreaterThan ([array]::IndexOf($names, $controller))
+        $named | Should-BeGreaterThan $promoted
+        $members | Should-NotBeNull
         foreach ($member in $members) {
-            [array]::IndexOf($names, $member) | Should -BeGreaterThan $named
+            [array]::IndexOf($names, $member) | Should-BeGreaterThan $named
             $step = $steps | Where-Object { $_.Name -eq $member }
-            $step.Value.controller | Should -BeFalse
-            $step.ContainsKey('Install') | Should -BeTrue -Because 'a join restarts the machine'
+            $step.Value.controller | Should-BeFalse
+            $step.ContainsKey('Install') | Should-BeTrue -Because 'a join restarts the machine'
         }
         ($steps | Where-Object { $_.Name -eq 'names' }).Value.tools.Windows.Keys |
-            Sort-Object | Should -Be @('dsc', 'pwsh')
+            Sort-Object | Should-BeCollection @('dsc', 'pwsh')
     }
 
     It 'gives the names to a DNS server only where one of the machines is it' {
         # No domain controller: the host answers the names, and no step gives them.
         [string[]] $without = @(Get-XmipTestDeployStep -Environment (New-Environment -Linux) -Run (
                 [string] $TestDrive) | ForEach-Object { $_.Name })
-        $without | Should -Not -Contain 'names'
+        $without | Should-NotContainCollection 'names'
         $made = New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'names')
         [hashtable] $read = Read-XmipTestEnvironment -Environment $made -Run ([string] $TestDrive)
         [hashtable] $names = @(Get-XmipTestDeployStep -Environment $made -Run (
                 [string] $TestDrive) | Where-Object { $_.Name -eq 'names' })[0]
         [string] $controller = $made.Content['environment']['domain_controller']
-        $names.Value.server.name | Should -Be "XMIP-$controller"
-        $names.Value.server.address | Should -Be $read.Common.network.dnsServer
-        @($names.Value.records | ForEach-Object { $_.name }) | Should -Contain $read.Nodes[-1].node
+        $names.Value.server.name | Should-Be "XMIP-$controller"
+        $names.Value.server.address | Should-Be $read.Common.network.dnsServer
+        @($names.Value.records | ForEach-Object { $_.name }) |
+            Should-ContainCollection $read.Nodes[-1].node
     }
 }
 
@@ -403,18 +427,19 @@ Describe 'Ansible' {
         [Collections.IDictionary] $nodes = $inventory.xmip_nodes.hosts
         [string[]] $mapped = @(Get-XmipTestDeployStep -Environment $made -Run (
                 $made.Folder) | Where-Object { $_.Value.ContainsKey('node') } |
-            ForEach-Object { "$($_.Value.machine.name) $($_.Name)" })
+                ForEach-Object { "$($_.Value.machine.name) $($_.Name)" })
         # In the steps' order, the order the nodes play runs them in.
         [string] $text = Get-Content -LiteralPath $path -Raw
         [string[]] $order = @([regex]::Matches($text.Substring($text.IndexOf('xmip_nodes:')),
                 '(?m)^\s+(XMIP-[\w-]+):\s*$') | ForEach-Object { $_.Groups[1].Value })
-        @($order | ForEach-Object { "$_ $($nodes[$_].xmip_node_name)" }) | Should -Be $mapped
+        @($order | ForEach-Object { "$_ $($nodes[$_].xmip_node_name)" }) |
+            Should-BeCollection $mapped
         $inventory.linux.vars.ansible_ssh_common_args |
-            Should -Be '-o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes'
-        $inventory.linux.vars.ansible_python_interpreter | Should -Be '/usr/bin/python3'
-        $inventory.xmip_hypervisor_host.hosts.localhost.ansible_connection | Should -Be 'local'
+            Should-Be '-o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes'
+        $inventory.linux.vars.ansible_python_interpreter | Should-Be '/usr/bin/python3'
+        $inventory.xmip_hypervisor_host.hosts.localhost.ansible_connection | Should-Be 'local'
         # No domain controller: no machine is the network's DNS server.
-        @($inventory.xmip_name_server.hosts.Keys) | Should -BeNullOrEmpty
+        @($inventory.xmip_name_server.hosts.Keys) | Should-BeCollection -Count 0
     }
 
     It 'reaches a Hyper-V host over WinRM, and the domain controller is the name server' {
@@ -424,26 +449,26 @@ Describe 'Ansible' {
         [string] $path = Write-XmipTestInventory -Environment $made -Run $made.Folder
         $inventory = (Read-XmipTestYaml -Path $path).all.children
         $inventory.xmip_hypervisor_host.hosts[$made.Facts.WindowsHost].ansible_connection |
-            Should -Be 'winrm'
+            Should-Be 'winrm'
         @($inventory.xmip_name_server.hosts.Keys) |
-            Should -Be @("XMIP-$($made.Content['environment']['domain_controller'])")
+            Should-BeCollection @("XMIP-$($made.Content['environment']['domain_controller'])")
     }
 
     It 'reads a machine''s facts through ansible_facts, never as top-level variables' {
         # ansible-core 2.24 no longer injects facts as variables; what is left
         # is how a machine is reached and Ansible's own.
         [string] $own = '^ansible_(facts|host|port|user|connection|password|' +
-            '(pwsh|python)_interpreter|winrm_\w+|ssh_\w+|become\w*|check_mode)$'
+        '(pwsh|python)_interpreter|winrm_\w+|ssh_\w+|become\w*|check_mode)$'
         [string] $ansible = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/ansible'
         [string[]] $found = @(Get-ChildItem -LiteralPath $ansible -Recurse -File -Filter '*.yml' |
-            Select-String -Pattern '\bansible_\w+' -AllMatches | ForEach-Object {
-                foreach ($match in $_.Matches) {
-                    if ($match.Value -notmatch $own) {
-                        "$($_.Path):$($_.LineNumber) $($match.Value)"
+                Select-String -Pattern '\bansible_\w+' -AllMatches | ForEach-Object {
+                    foreach ($match in $_.Matches) {
+                        if ($match.Value -notmatch $own) {
+                            "$($_.Path):$($_.LineNumber) $($match.Value)"
+                        }
                     }
-                }
-            })
-        $found | Should -BeNullOrEmpty
+                })
+        $found | Should-BeCollection -Count 0
     }
 
     It 'answers each host''s recap from the playbook, and refuses a run that fails' {
@@ -465,14 +490,14 @@ Describe 'Ansible' {
             $global:XmipTestExit = 0
             [object[]] $hosts = @(& $run)
             $global:XmipTestExit = 2
-            $run | Should -Throw 'REFUSED: ansible-playbook exit 2*'
+            $run | Should-Throw -ExceptionMessage 'REFUSED: ansible-playbook exit 2*'
         }
         finally {
             # The global function itself: a scope in a provider path names none.
             Remove-Item -Path 'Function:\ansible-playbook'
         }
         @($hosts | ForEach-Object { "$($_.Host) $($_.Changed) $($_.InDesiredState)" }) |
-            Should -Be @('localhost 1 True', 'XMIP-IN01 0 False')
+            Should-BeCollection @('localhost 1 True', 'XMIP-IN01 0 False')
     }
 
     It 'answers a host a check would change, or not reach, not in its desired state' {
@@ -487,10 +512,12 @@ Describe 'Ansible' {
         }
         try {
             [object[]] $hosts = @(InModuleScope Xmip -Parameters @{
-                    Log = [string] $TestDrive; Estate = $script:Root } {
+                    Log = [string] $TestDrive; Estate = $script:Root
+                } {
                     param($Log, $Estate)
                     [hashtable] $asked = @{ Inventory = 'inventory.yml'; Estate = $Estate
-                        Log = $Log; Named = @('XMIP-APP03', 'XMIP-APP04', 'XMIP-IN01') }
+                        Log = $Log; Named = @('XMIP-APP03', 'XMIP-APP04', 'XMIP-IN01')
+                    }
                     Invoke-XmipDeployPlaybook @asked -Check 6> $null
                 })
         }
@@ -499,7 +526,7 @@ Describe 'Ansible' {
         }
         # XMIP-APP04 never came: a play run a host at a time stops at one unreached.
         @($hosts | ForEach-Object { "$($_.Host) $($_.Unreachable) $($_.InDesiredState)" }) |
-            Should -Be @('localhost 0 False', 'XMIP-IN01 1 False', 'XMIP-APP03 0 True',
+            Should-BeCollection @('localhost 0 False', 'XMIP-IN01 1 False', 'XMIP-APP03 0 True',
                 'XMIP-APP04 1 False')
     }
 
@@ -519,7 +546,7 @@ Describe 'Ansible' {
                     }
                     [Collections.IDictionary] $asked = $task[$module]
                     [bool] $reads = $task.Contains('changed_when') -and
-                        $false -eq $task['changed_when']
+                    $false -eq $task['changed_when']
                     [bool] $told = $task.Contains('check_mode') -and $false -eq $task['check_mode']
                     [bool] $says = $asked.Contains('removes') -or $asked.Contains('creates')
                     if (($reads -and -not $told) -or (-not $reads -and -not $says)) {
@@ -527,7 +554,7 @@ Describe 'Ansible' {
                     }
                 }
             })
-        $found | Should -BeNullOrEmpty
+        $found | Should-BeCollection -Count 0
     }
 
     It 'makes the node''s firewalld service permanent alone, then asks the running one, reloads' {
@@ -535,25 +562,26 @@ Describe 'Ansible' {
                     'deploy/dsc/ansible/roles/xmip_node/tasks/linux.yml')))
         [string[]] $names = @($tasks | ForEach-Object { $_['name'] })
         # firewalld refuses a service made permanent and enabled at once.
-        @($tasks | Where-Object { $_.Contains('ansible.posix.firewalld') -and
-                $_['ansible.posix.firewalld'].Contains('immediate') }) | Should -BeNullOrEmpty
+        [object[]] $atOnce = @($tasks | Where-Object { $_.Contains('ansible.posix.firewalld') -and
+                $_['ansible.posix.firewalld'].Contains('immediate') })
+        $atOnce | Should-BeCollection -Count 0
         [int] $zone = [Array]::IndexOf($names, 'The node''s firewalld service in the zone')
         [int] $asked = [Array]::IndexOf($names,
             'Whether the running firewall holds the node''s service')
         [int] $reloaded = [Array]::IndexOf($names,
             'The firewall reloaded, so it runs as it is kept')
-        $tasks[$zone]['ansible.posix.firewalld'].permanent | Should -BeTrue
-        $asked | Should -BeGreaterThan $zone
-        $reloaded | Should -BeGreaterThan $asked
-        $tasks[$reloaded]['when'] | Should -Be 'xmip_firewall_running.rc != 0'
+        $tasks[$zone]['ansible.posix.firewalld'].permanent | Should-BeTrue
+        $asked | Should-BeGreaterThan $zone
+        $reloaded | Should-BeGreaterThan $asked
+        $tasks[$reloaded]['when'] | Should-Be 'xmip_firewall_running.rc != 0'
         # A build made again under one version: the headers compared first.
         [int] $headers = [Array]::IndexOf($names,
             'The headers of the package installed and of the one shipped')
         [int] $upgrade = [Array]::IndexOf($names,
             'The package shipped installed over another build, which runs xmip-service --install')
-        $headers | Should -BeGreaterThan -1
-        $upgrade | Should -BeGreaterThan $headers
-        $tasks[$upgrade]['when'] | Should -BeLike '*xmip_header.results*'
+        $headers | Should-BeGreaterThan -1
+        $upgrade | Should-BeGreaterThan $headers
+        $tasks[$upgrade]['when'] | Should-BeLikeString '*xmip_header.results*'
     }
 
     It 'starts the network and the pool with the host in a task of its own, as libvirt says' {
@@ -569,11 +597,11 @@ Describe 'Ansible' {
                     }
                 }
             })
-        $both | Should -BeNullOrEmpty
+        $both | Should-BeCollection -Count 0
         @($tasks | Where-Object { $_.Contains('community.libvirt.virt_net') -and
-                $_['community.libvirt.virt_net'].autostart }).Count | Should -Be 1
+                $_['community.libvirt.virt_net'].autostart }).Count | Should-Be 1
         @($tasks | Where-Object { $_.Contains('community.libvirt.virt_pool') -and
-                $_['community.libvirt.virt_pool'].autostart }).Count | Should -Be 1
+                $_['community.libvirt.virt_pool'].autostart }).Count | Should-Be 1
     }
 
     It 'stages in a folder of its own, never the one Microsoft DSC''s template stages in' {
@@ -583,17 +611,17 @@ Describe 'Ansible' {
                     'deploy/dsc/ansible/roles/xmip_node/defaults/main.yml'))).xmip_staging
         foreach ($family in 'Windows', 'Linux') {
             $staging.Contains((Get-EnvironmentStaging -Family $family)) |
-                Should -BeFalse -Because "msdsc stages a $family machine's files there"
+                Should-BeFalse -Because "msdsc stages a $family machine's files there"
         }
     }
 
     It 'never trusts a libvirt machine''s record without its technology: one place answers it' {
         [string] $machine = Get-Content -Raw -LiteralPath (Join-Path -Path $script:Root -ChildPath (
                 'deploy/dsc/ansible/roles/xmip_machine/tasks/libvirt-machine.yml'))
-        $machine | Should -Match "xmip_definition \+ \['State'\]"
-        $machine | Should -Not -Match 'virsh'
+        $machine | Should-MatchString "xmip_definition \+ \['State'\]"
+        $machine | Should-NotMatchString 'virsh'
         # Under --check a domain not defined yet is not started.
-        $machine | Should -Match (
+        $machine | Should-MatchString (
             'when: not ansible_check_mode or \(xmip_record.stdout \| from_json\).defined')
     }
 
@@ -601,15 +629,15 @@ Describe 'Ansible' {
         # 2026-11-24: the Hyper-V press was written twice, so changing Space to
         # Enter the day before took two edits (ADR-0015, amendment 2026-11-24).
         [string] $machine =
-            Join-Path -Path $script:Root -ChildPath 'deploy/dsc/machine/HyperVBootKey.ps1'
+        Join-Path -Path $script:Root -ChildPath 'deploy/dsc/machine/HyperVBootKey.ps1'
         [string] $tasks = Get-Content -Raw -LiteralPath (Join-Path -Path $script:Root -ChildPath (
                 'deploy/dsc/ansible/roles/xmip_machine/tasks/hyperv-machine.yml'))
 
-        $tasks | Should -Match "xmip_boot_key: .+/HyperVBootKey\.ps1"
-        $tasks | Should -Match 'Send-HyperVBootKey -Name \$Name'
+        $tasks | Should-MatchString 'xmip_boot_key: .+/HyperVBootKey\.ps1'
+        $tasks | Should-MatchString 'Send-HyperVBootKey -Name \$Name'
         Get-Content -Raw -LiteralPath (Join-Path -Path $script:Root -ChildPath (
                 'deploy/dsc/msdsc/hyperv/HyperVResource.ps1')) |
-            Should -Match 'machine/HyperVBootKey\.ps1'
+            Should-MatchString 'machine/HyperVBootKey\.ps1'
         [string[]] $pressing = @(
             Get-ChildItem -LiteralPath (
                 Join-Path -Path $script:Root -ChildPath 'deploy/dsc') -Recurse -File |
@@ -617,23 +645,23 @@ Describe 'Ansible' {
                 Select-String -Pattern 'Msvm_Keyboard' -List |
                 ForEach-Object { [System.IO.Path]::GetFileName($_.Path) }
         )
-        $pressing | Should -Be @('HyperVBootKey.ps1')
+        $pressing | Should-BeCollection @('HyperVBootKey.ps1')
         # Ansible runs it on the host in Windows PowerShell.
-        Get-Content -Raw -LiteralPath $machine | Should -Not -Match '#requires'
+        Get-Content -Raw -LiteralPath $machine | Should-NotMatchString '#requires'
     }
 
     It 'writes no network, pool, domain or kickstart in any task: the machine folder does' {
         [string] $ansible = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/ansible'
         [string[]] $found = @(Get-ChildItem -LiteralPath $ansible -Recurse -File -Filter '*.yml' |
-            Select-String -Pattern '<domain|<network|<pool|%post|%packages' |
-            ForEach-Object { "$($_.Path):$($_.LineNumber)" })
-        $found | Should -BeNullOrEmpty
+                Select-String -Pattern '<domain|<network|<pool|%post|%packages' |
+                ForEach-Object { "$($_.Path):$($_.LineNumber)" })
+        $found | Should-BeCollection -Count 0
     }
 }
 
 Describe 'The private state' {
     BeforeEach {
-        if ($null -eq (Get-Command -Name ssh-keygen -ErrorAction SilentlyContinue)) {
+        if ($null -eq (Get-Command -Name ssh-keygen -ErrorAction Ignore)) {
             Set-ItResult -Skipped -Because 'ssh-keygen (OpenSSH) is not on PATH'
         }
     }
@@ -648,22 +676,22 @@ Describe 'The private state' {
         [hashtable] $read = Read-XmipTestEnvironment -Environment $made -Run $folder
         [object[]] $linux = @($read.Machines | Where-Object { $_['image'].family -eq 'Linux' })
         @($state.HostKey.Keys | Sort-Object) |
-            Should -Be @($linux | ForEach-Object { $_['name'] } | Sort-Object)
+            Should-BeCollection @($linux | ForEach-Object { $_['name'] } | Sort-Object)
         [string[]] $known = @(Get-Content -LiteralPath $state.KnownHosts)
         foreach ($index in 0, 2) {
-            $known[$index] | Should -BeLike (
+            $known[$index] | Should-BeLikeString (
                 "$($linux[$index]['name']),$($linux[$index]['address']) ssh-ed25519 *")
         }
         # The environment's own key, with no passphrase, so a run needs no one.
-        Get-Content -LiteralPath "$($state.Key).pub" | Should -BeLike "ssh-ed25519 * xmip-$(
+        Get-Content -LiteralPath "$($state.Key).pub" | Should-BeLikeString "ssh-ed25519 * xmip-$(
             $read.Name)"
-        & ssh-keygen -y -P '' -f $state.Key | Should -BeLike 'ssh-ed25519 *'
+        & ssh-keygen -y -P '' -f $state.Key | Should-BeLikeString 'ssh-ed25519 *'
         if (-not $IsWindows) {
             [IO.File]::GetUnixFileMode($state.Key) |
-                Should -Be ([IO.UnixFileMode] 'UserRead, UserWrite')
+                Should-Be ([IO.UnixFileMode] 'UserRead, UserWrite')
         }
         Get-Content -LiteralPath "$($twice[1].Key).pub" |
-            Should -Be (Get-Content -LiteralPath "$($state.Key).pub") -Because 'a key is kept'
+            Should-Be (Get-Content -LiteralPath "$($state.Key).pub") -Because 'a key is kept'
     }
 
     It 'makes the Windows machines'' Administrator secret once, encrypted for this account' -Skip:(
@@ -673,17 +701,18 @@ Describe 'The private state' {
         $null = Initialize-State -Environment $made -Folder $folder
         [byte[]] $first = [IO.File]::ReadAllBytes($made.Facts.Secret)
         $null = Initialize-State -Environment $made -Folder $folder
-        [IO.File]::ReadAllBytes($made.Facts.Secret) | Should -Be $first -Because 'it is made once'
+        [Convert]::ToHexString([IO.File]::ReadAllBytes($made.Facts.Secret)) |
+            Should-Be ([Convert]::ToHexString($first)) -Because 'it is made once'
         [pscredential] $secret = Import-Clixml -LiteralPath $made.Facts.Secret
-        $secret.UserName | Should -Be 'Administrator'
+        $secret.UserName | Should-Be 'Administrator'
         [string] $password = $secret.GetNetworkCredential().Password
-        $password.Length | Should -Be 24
+        $password.Length | Should-Be 24
         foreach ($kind in '[A-Z]', '[a-z]', '[0-9]', '[^A-Za-z0-9]') {
-            $password | Should -Match $kind
+            $password | Should-MatchString $kind
         }
         # What every template reads it by: encrypted, so refused nowhere on Windows.
         . (Join-Path -Path $script:Root -ChildPath 'deploy/dsc/machine/MachineSecret.ps1')
-        (Read-MachineSecret -Path $made.Facts.Secret).UserName | Should -Be 'Administrator'
+        (Read-MachineSecret -Path $made.Facts.Secret).UserName | Should-Be 'Administrator'
     }
 
     It 'keeps the state on Linux out of the clone, and on Windows in the run folder' {
@@ -692,11 +721,11 @@ Describe 'The private state' {
             Get-XmipDeployStateFolder -Name $Cluster -Run 'run'
         } $script:Cluster
         if ($IsWindows) {
-            $folder | Should -Be (Join-Path -Path 'run' -ChildPath 'state')
+            $folder | Should-Be (Join-Path -Path 'run' -ChildPath 'state')
         }
         else {
-            $folder | Should -BeLike "*/xmip/deploy/$script:Cluster"
-            $folder | Should -Not -BeLike 'run*'
+            $folder | Should-BeLikeString "*/xmip/deploy/$script:Cluster"
+            $folder | Should-NotBeLikeString 'run*'
         }
     }
 
@@ -705,14 +734,14 @@ Describe 'The private state' {
         [string] $folder = Join-Path -Path $made.Folder -ChildPath 'state'
         # Tested only, by ansible: nothing recorded, so msdsc may still make it.
         $null = Initialize-State -Environment $made -Folder $folder -Technology 'ansible'
-        Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath 'technology') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath 'technology') | Should-BeFalse
         $null = Initialize-State -Environment $made -Folder $folder -Record
         Get-Content -LiteralPath (Join-Path -Path $folder -ChildPath 'technology') |
-            Should -Be 'msdsc'
+            Should-Be 'msdsc'
         { Initialize-State -Environment $made -Folder $folder -Technology 'ansible' } |
-            Should -Throw 'REFUSED: * was made by msdsc, not ansible*never a mix*'
+            Should-Throw -ExceptionMessage 'REFUSED: * was made by msdsc, not ansible*never a mix*'
         Initialize-State -Environment $made -Folder $folder -Record |
-            ForEach-Object { $_.Folder } | Should -Be $folder
+            ForEach-Object { $_.Folder } | Should-Be $folder
     }
 
     It 'refuses a second run before it writes the state: known_hosts keeps its bytes' {
@@ -732,12 +761,13 @@ Describe 'The private state' {
             [IO.FileStream] $running = Lock-XmipDeployState -Folder $Folder
             try {
                 { Deploy-XmipEnvironment -Path $Made.File -WhatIf } |
-                    Should -Throw 'REFUSED: another run of this environment holds*'
+                    Should-Throw -ExceptionMessage 'REFUSED: another run of this environment holds*'
             }
             finally {
                 $running.Dispose()
             }
         }
-        [IO.File]::ReadAllBytes($known) | Should -Be $before
+        [Convert]::ToHexString([IO.File]::ReadAllBytes($known)) |
+            Should-Be ([Convert]::ToHexString($before))
     }
 }

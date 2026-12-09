@@ -59,15 +59,25 @@ function ConvertTo-XmipBadgePart {
             [bool] $closed = $said.Contains('closed') -and $said['closed']
             ConvertTo-XmipBadgeSegment -Point @($said['line']) -Closed:$closed -Half $half
         }
-        elseif ($said.Contains('ring')) { , [double[]] (@(1) + @($said['ring']) + @($half)) }
-        elseif ($said.Contains('dot')) { , [double[]] (@(2) + @($said['dot'])) }
-        elseif ($said.Contains('oval')) { , [double[]] (@(3) + @($said['oval']) + @($half)) }
+        elseif ($said.Contains('ring')) {
+            Write-Output -NoEnumerate -InputObject ([double[]] (@(1) + @($said['ring']) + @($half)))
+        }
+        elseif ($said.Contains('dot')) {
+            Write-Output -NoEnumerate -InputObject ([double[]] (@(2) + @($said['dot'])))
+        }
+        elseif ($said.Contains('oval')) {
+            Write-Output -NoEnumerate -InputObject ([double[]] (@(3) + @($said['oval']) + @($half)))
+        }
         elseif ($said.Contains('fill')) {
             [object[]] $corner = @($said['fill'])
             [double[][]] $edge = @(ConvertTo-XmipBadgeSegment -Point $corner -Closed -Half 0)
-            , [double[]] (@(4, $edge.Count) + @($edge | ForEach-Object { $_[1..5] }))
+            [double[]] $filled = @(4, $edge.Count) + @($edge | ForEach-Object { $_[1..5] })
+            Write-Output -NoEnumerate -InputObject $filled
         }
-        else { throw "REFUSED: a badge's shape is a line, ring, dot, oval or fill: $($said.Keys)" }
+        else {
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: a badge's shape is a line, ring, dot, oval or fill: $($said.Keys)")
+        }
     }
 }
 
@@ -87,14 +97,15 @@ function ConvertTo-XmipBadgeSegment {
         [double] $Half
     )
 
-    [int] $ends = if ($Closed) { $Point.Count } else { $Point.Count - 1 }
+    [int] $ends = $Closed ? $Point.Count : $Point.Count - 1
     for ([int] $at = 0; $at -lt $ends; $at++) {
         [object[]] $from = $Point[$at]
         [object[]] $to = $Point[($at + 1) % $Point.Count]
         [double] $alongX = [double] $to[0] - [double] $from[0]
         [double] $alongY = [double] $to[1] - [double] $from[1]
         [double] $square = [Math]::Max($alongX * $alongX + $alongY * $alongY, 1e-12)
-        , [double[]] @(0, $from[0], $from[1], $alongX, $alongY, (1 / $square), $Half)
+        [double[]] $segment = @(0, $from[0], $from[1], $alongX, $alongY, (1 / $square), $Half)
+        Write-Output -NoEnumerate -InputObject $segment
     }
 }
 
@@ -126,39 +137,50 @@ function Get-XmipBadgeDistance {
             [double] $x = $U[$at] - $shape[1]
             [double] $y = $V[$at] - $shape[2]
             [double] $far = 9.0
-            if ($kind -eq 0) {
-                [double] $t = [Math]::Clamp(($x * $shape[3] + $y * $shape[4]) * $shape[5], 0.0, 1.0)
-                [double] $offX = $x - $t * $shape[3]
-                [double] $offY = $y - $t * $shape[4]
-                $far = [Math]::Sqrt($offX * $offX + $offY * $offY) - $shape[6]
-            }
-            elseif ($kind -eq 1) {
-                $far = [Math]::Abs([Math]::Sqrt($x * $x + $y * $y) - $shape[3]) - $shape[4]
-            }
-            elseif ($kind -eq 2) { $far = [Math]::Sqrt($x * $x + $y * $y) - $shape[3] }
-            elseif ($kind -eq 3) {
-                [double] $across = $x * $x / ($shape[3] * $shape[3])
-                [double] $scaled = [Math]::Sqrt($across + $y * $y / ($shape[4] * $shape[4]))
-                $far = [Math]::Abs($scaled - 1) * [Math]::Min($shape[3], $shape[4]) - $shape[5]
-            }
-            else {
-                [int] $sides = 0
-                for ([int] $edge = 2; $edge -lt $shape.Length; $edge += 5) {
-                    [double] $x = $U[$at] - $shape[$edge]
-                    [double] $y = $V[$at] - $shape[$edge + 1]
-                    [double] $along = $x * $shape[$edge + 2] + $y * $shape[$edge + 3]
-                    [double] $t = [Math]::Clamp($along * $shape[$edge + 4], 0.0, 1.0)
-                    [double] $offX = $x - $t * $shape[$edge + 2]
-                    [double] $offY = $y - $t * $shape[$edge + 3]
-                    $far = [Math]::Min($far, [Math]::Sqrt($offX * $offX + $offY * $offY))
-                    $sides += [Math]::Sign($shape[$edge + 2] * $y - $shape[$edge + 3] * $x)
+            # A switch, not if and elseif: measured on pwsh 7.7, 300,000 rounds
+            # take 2.7 s against 4.4 s.
+            switch ($kind) {
+                0 {
+                    [double] $along = ($x * $shape[3] + $y * $shape[4]) * $shape[5]
+                    [double] $t = [Math]::Clamp($along, 0.0, 1.0)
+                    [double] $offX = $x - $t * $shape[3]
+                    [double] $offY = $y - $t * $shape[4]
+                    $far = [Math]::Sqrt($offX * $offX + $offY * $offY) - $shape[6]
+                    break
                 }
-                if ([Math]::Abs($sides) -eq $shape[1]) { $far = -$far }
+                1 {
+                    $far = [Math]::Abs([Math]::Sqrt($x * $x + $y * $y) - $shape[3]) - $shape[4]
+                    break
+                }
+                2 {
+                    $far = [Math]::Sqrt($x * $x + $y * $y) - $shape[3]
+                    break
+                }
+                3 {
+                    [double] $across = $x * $x / ($shape[3] * $shape[3])
+                    [double] $scaled = [Math]::Sqrt($across + $y * $y / ($shape[4] * $shape[4]))
+                    $far = [Math]::Abs($scaled - 1) * [Math]::Min($shape[3], $shape[4]) - $shape[5]
+                    break
+                }
+                default {
+                    [int] $sides = 0
+                    for ([int] $edge = 2; $edge -lt $shape.Length; $edge += 5) {
+                        [double] $x = $U[$at] - $shape[$edge]
+                        [double] $y = $V[$at] - $shape[$edge + 1]
+                        [double] $along = $x * $shape[$edge + 2] + $y * $shape[$edge + 3]
+                        [double] $t = [Math]::Clamp($along * $shape[$edge + 4], 0.0, 1.0)
+                        [double] $offX = $x - $t * $shape[$edge + 2]
+                        [double] $offY = $y - $t * $shape[$edge + 3]
+                        $far = [Math]::Min($far, [Math]::Sqrt($offX * $offX + $offY * $offY))
+                        $sides += [Math]::Sign($shape[$edge + 2] * $y - $shape[$edge + 3] * $x)
+                    }
+                    if ([Math]::Abs($sides) -eq $shape[1]) { $far = - $far }
+                }
             }
             if ($far -lt $near[$at]) { $near[$at] = $far }
         }
     }
-    , $near
+    Write-Output -NoEnumerate -InputObject $near
 }
 
 function Add-XmipIconBadge {

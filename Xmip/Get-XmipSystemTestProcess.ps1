@@ -57,7 +57,8 @@ function Get-XmipSystemTestProcess {
     [System.Collections.Generic.List[int]] $found = @()
     [bool] $byKind = $PSBoundParameters.ContainsKey('Kind')
 
-    foreach ($process in @(Get-Process -Name $Name -ErrorAction SilentlyContinue)) {
+    # None running by the name is an answer, not a failure.
+    foreach ($process in @(Get-Process -Name $Name -ErrorAction Ignore)) {
         if ($byKind -and (Get-XmipSystemTestImageKind -Name $process.ProcessName) -ne $Kind) {
             continue
         }
@@ -82,7 +83,7 @@ function Get-XmipSystemTestProcess {
             continue
         }
 
-        $process = Get-Process -Id ([int] $id) -ErrorAction SilentlyContinue
+        $process = Get-Process -Id ([int] $id) -ErrorAction Ignore
 
         if ($null -eq $process) {
             continue
@@ -129,20 +130,15 @@ function Test-XmipSystemTestBinary {
         [hashtable] $Declared
     )
 
-    if ($null -eq $Declared) {
-        $Declared = Read-XmipProcessDeclaration
-    }
-
+    $Declared ??= Read-XmipProcessDeclaration
     $said = $Declared[$Process.Id]
 
-    [string] $started = if ($null -ne $said -and $said.Contains('path')) {
-        [string] $said['path']
-    }
-    else {
-        ''
-    }
+    # Nothing declared, or no path in it: an empty path.
+    [string] $started = ${said}?['path']
 
-    [string] $image = try { $Process.Path } catch { '' }
+    # An elevated process shows no image to a session that is not: its getter
+    # gives $null, an empty image, tested rather than caught.
+    [string] $image = $Process.Path
 
     # A process running one of the System Tests' own per-instance images is the
     # System Tests', and nothing about it disagrees: the image is not the built
@@ -315,7 +311,8 @@ function Resolve-XmipProcessName {
         return [string] $Declared[$Id]['name']
     }
 
-    $process = Get-Process -Id $Id -ErrorAction SilentlyContinue
+    # A process that has gone is an answer, not a failure.
+    $process = Get-Process -Id $Id -ErrorAction Ignore
 
     if ($null -eq $process) {
         return ''

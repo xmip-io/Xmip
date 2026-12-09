@@ -1,3 +1,5 @@
+using namespace System.Collections.Generic
+
 function Start-XmipOperationWeb {
     <#
         .SYNOPSIS
@@ -187,6 +189,9 @@ function Start-XmipOperationWeb {
             $snapshot = (Get-XmipTestStatus | Select-Object -First 1).Snapshot
             Start-XmipOperationWeb -Url https://0.0.0.0:5443 -Snapshot $snapshot @tls
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSShouldProcess', '',
+        Justification = 'The web host''s or the Desktop app''s starter asks; -WhatIf reaches it.')]
     [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Web')]
     [OutputType('Xmip.Web', ParameterSetName = 'Web')]
     [OutputType('Xmip.Desktop', ParameterSetName = 'Desktop')]
@@ -240,8 +245,9 @@ function Start-XmipOperationWeb {
     # found 5087 held (the owner's console, 2026-09-20). So the pipeline is
     # gathered here and the host is started once, in end.
     begin {
-        $following = [System.Collections.Generic.List[string]]::new()
-        $reaching = [System.Collections.Generic.List[string]]::new()
+        # Lists, since each object on the pipeline adds to them.
+        [List[string]] $following = [List[string]]::new()
+        [List[string]] $reaching = [List[string]]::new()
     }
 
     process {
@@ -301,18 +307,15 @@ function Start-XmipOperationWeb {
         # says so, and says how (the owner's console, twice, 2026-09-19).
         if ($reads.Count -eq 0) {
             [string] $ours = $script:XmipReferenceEnvironmentSuite
-            [string] $rolling = (Get-XmipTestStatus |
-                    Where-Object { $_.Suite -eq $ours -and $_.Kind -eq 'roll' } |
-                    ForEach-Object -Process { $_.Cluster }) -join ', '
+            [string] $rolling = Get-XmipTestStatus |
+                Where-Object { $_.Suite -eq $ours -and $_.Kind -eq 'roll' } |
+                Join-String -Property Cluster -Separator ', '
 
-            [string] $follow = 'Get-XmipTestStatus | Start-XmipOperationWeb'
-
-            if ($Desktop) {
-                $follow += ' -Desktop'
-            }
+            [string] $follow = 'Get-XmipTestStatus | Start-XmipOperationWeb' +
+            ($Desktop ? ' -Desktop' : '')
 
             if ($rolling) {
-                Write-Warning -Message ("No -Snapshot: this host reads its own gui.toml and will " +
+                Write-Warning -Message ('No -Snapshot: this host reads its own gui.toml and will ' +
                     "not show the roll $rolling. To follow it: $follow")
             }
         }

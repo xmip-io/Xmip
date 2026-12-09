@@ -73,7 +73,7 @@ function Publish-XmipUnpushed {
         Switch-XmipMain -At $path
         Push-XmipMain -At $path
 
-        Write-Output -InputObject $name
+        $name
     }
 }
 
@@ -116,7 +116,7 @@ function Submit-XmipModule {
     )
 
     foreach ($name in $Module) {
-        $path = Join-Path -Path $RepositoryRoot -ChildPath $name
+        [string] $path = Join-Path -Path $RepositoryRoot -ChildPath $name
 
         # Before ShouldProcess, deliberately. Twice — 2026-08-29 and again the
         # next morning — a run froze between cargo's last line and 'staging',
@@ -151,7 +151,7 @@ function Submit-XmipModule {
             continue
         }
 
-        Write-Host -Object "   OK, landed" -ForegroundColor Green
+        Write-Host -Object '   OK, landed' -ForegroundColor Green
         $name
     }
 }
@@ -220,7 +220,7 @@ function Submit-XmipRepositoryChange {
             not descending from its pin.
     #>
     [CmdletBinding()]
-    [OutputType([string])]
+    [OutputType([PSObject[]])]
     param(
         [Parameter(Mandatory)]
         [string] $At,
@@ -261,8 +261,9 @@ function Submit-XmipRepositoryChange {
     Assert-XmipStagedPin -At $At -Rewind $Rewind -Path $only
 
     [string[]] $asked = @('diff', '--cached', '--name-only', '--') + $only
-    [string[]] $gitlink = @(Get-XmipStagedGitlink -At $At -Path $only | ForEach-Object { $_.Path })
-    [object[]] $staged = @(
+    [string[]] $gitlink = @(
+        Get-XmipStagedGitlink -At $At -Path $only | ForEach-Object -Process { $_.Path })
+    [PSObject[]] $staged = @(
         Invoke-XmipGit -At $At -Arguments $asked |
             ForEach-Object { [pscustomobject] @{ Path = $_; Gitlink = $gitlink -contains $_ } }
     )
@@ -280,12 +281,10 @@ function Submit-XmipRepositoryChange {
     Switch-XmipMain -At $At
 
     Write-Host -Object '   committing...' -ForegroundColor DarkGray
-    [string[]] $commit = @('commit', '-m', $subject, '--quiet')
-
-    if ($only.Count -gt 0) {
-        $commit += @('--only', '--') + $only
-    }
-
+    [string[]] $commit = @(
+        'commit', '-m', $subject, '--quiet'
+        if ($only.Count -gt 0) { '--only', '--'; $only }
+    )
     $null = Invoke-XmipGit -At $At -Arguments $commit
 
     if ($null -ne $Verified) {
@@ -295,7 +294,7 @@ function Submit-XmipRepositoryChange {
     Write-Host -Object '   pushing to origin...' -ForegroundColor DarkGray
     Push-XmipMain -At $At
 
-    return $staged
+    return [PSObject[]] $staged
 }
 
 
@@ -337,15 +336,15 @@ function Add-XmipStagedChange {
         return [string[]] $Path
     }
 
-    [string[]] $asked = @('add', '-A')
-
-    if ($Stage -eq 'Files') {
-        # Its nested modules land after it, and their gitlinks move at the pin.
-        $asked += @('--', '.') + @(
+    # With Files, its nested modules land after it, and their gitlinks move at
+    # the pin.
+    [string[]] $asked = @(
+        'add', '-A'
+        if ($Stage -eq 'Files') {
+            '--', '.'
             Get-XmipSubmodule -Root $At | ForEach-Object { ":(exclude)$($_.Path)" }
-        )
-    }
-
+        }
+    )
     $null = Invoke-XmipGit -At $At -Arguments $asked
 
     return [string[]] @()
@@ -390,8 +389,8 @@ function Resolve-XmipCommitSubject {
         return $Message
     }
 
-    $pins = @($Staged | Where-Object { $_.Gitlink })
-    $noun = if ($pins.Count -eq 1) { 'module' } else { 'modules' }
+    [object[]] $pins = @($Staged | Where-Object { $_.Gitlink })
+    [string] $noun = ($pins.Count -eq 1) ? 'module' : 'modules'
 
     return "Pin $($pins.Count) $noun"
 }

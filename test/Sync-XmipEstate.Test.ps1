@@ -11,7 +11,7 @@ BeforeAll {
 
     # Read once: every test below asks the same manifest.
     $script:Manifest =
-        Get-XmipManifest -Path (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
+    Get-XmipManifest -Path (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
     # Where every repository of the estate lives on GitHub, said once.
     [string] $script:Owner = [string] $script:Manifest.owner
     [string] $script:OwnerUrl = 'https://github\.com/' + [regex]::Escape($script:Owner) + '/'
@@ -29,25 +29,25 @@ BeforeAll {
 
 Describe 'The manifest' {
     It 'is TOML, and the estate expands from it' {
-        @($script:Manifest.repositories).Count | Should -BeGreaterThan 200
+        @($script:Manifest.repositories).Count | Should-BeGreaterThan 200
     }
 
     It 'names every repository from its position in the tree' {
         # The path is the name: dots become hyphens and nothing else happens.
         @($script:Manifest.repositories | Where-Object { $_.name -notlike 'xmip-*' }).Count |
-            Should -Be 0
+            Should-Be 0
     }
 
     It 'gives every repository a domain, a role and a maturity' {
         foreach ($property in 'architecturalDomain', 'repositoryRole', 'maturity') {
             @($script:Manifest.repositories | Where-Object { -not $_.$property }).Count |
-                Should -Be 0 -Because "every repository needs $property"
+                Should-Be 0 -Because "every repository needs $property"
         }
     }
 
     It 'has no duplicate repository names' {
         $names = @($script:Manifest.repositories.name)
-        $names.Count | Should -Be (@($names | Sort-Object -Unique).Count)
+        $names.Count | Should-Be (@($names | Sort-Object -Unique).Count)
     }
 
     It 'refuses a repository that states no maturity rather than inheriting one' {
@@ -66,23 +66,24 @@ Describe 'The manifest' {
             'description = "Says nothing of how far it is."'
         )
 
-        { Get-XmipManifest -Path $path } | Should -Throw '*xmip-core-transport states no maturity*'
+        { Get-XmipManifest -Path $path } |
+            Should-Throw -ExceptionMessage '*xmip-core-transport states no maturity*'
     }
 }
 
 Describe 'Sync-XmipEstate' {
     It 'has no -Apply: an operation switch means do it, -WhatIf means do not' {
-        $script =
-            Get-Content (Join-Path -Path $script:ModuleRoot -ChildPath 'Sync-XmipEstate.ps1') -Raw
-        $script | Should -Not -Match '\$Apply'
-        $script | Should -Match '\[switch\] \$Create'
-        $script | Should -Match '\[switch\] \$Configure'
+        [string] $script = Get-Content -Raw -LiteralPath (
+            Join-Path -Path $script:ModuleRoot -ChildPath 'Sync-XmipEstate.ps1')
+        $script | Should-NotMatchString '\$Apply'
+        $script | Should-MatchString '\[switch\] \$Create'
+        $script | Should-MatchString '\[switch\] \$Configure'
     }
 
     It 'supports ShouldProcess, which is what -WhatIf rides on' {
-        $script =
-            Get-Content (Join-Path -Path $script:ModuleRoot -ChildPath 'Sync-XmipEstate.ps1') -Raw
-        $script | Should -Match 'SupportsShouldProcess'
+        [string] $script = Get-Content -Raw -LiteralPath (
+            Join-Path -Path $script:ModuleRoot -ChildPath 'Sync-XmipEstate.ps1')
+        $script | Should-MatchString 'SupportsShouldProcess'
     }
 
     It 'can create one named repository instead of the whole estate' {
@@ -91,20 +92,21 @@ Describe 'Sync-XmipEstate' {
         # xmip-core-transport-file could be created without its 200 siblings.
         # -Only, not -Name: the loop-variable gate refused -Name on sight.
         (Get-Command -Name Sync-XmipEstate).Parameters.Keys |
-            Should -Contain 'Only' -Because 'creating one repository must not require creating all'
+            Should-ContainCollection 'Only' -Because (
+                'creating one repository must not require creating all')
     }
 
     It 'never issues a DELETE, however the estate drifts' {
-        $script =
-            Get-Content (Join-Path -Path $script:ModuleRoot -ChildPath 'Sync-XmipEstate.ps1') -Raw
+        [string] $script = Get-Content -Raw -LiteralPath (
+            Join-Path -Path $script:ModuleRoot -ChildPath 'Sync-XmipEstate.ps1')
         # The call site, not the ValidateSet. Invoke-XmipGitHubApi declares DELETE as
         # a legal verb so the helper stays general; what must never appear is
         # anything actually invoking it. Matching the declaration was the first
         # version of this test and it failed on its own scaffolding.
         [string] $never = 'Sync-XmipEstate reconciles; it does not remove repositories'
 
-        $script | Should -Not -Match 'Invoke-XmipGitHubApi\s+DELETE' -Because $never
-        $script | Should -Not -Match 'Method\s*=\s*.DELETE.' -Because 'nor by hand'
+        $script | Should-NotMatchString 'Invoke-XmipGitHubApi\s+DELETE' -Because $never
+        $script | Should-NotMatchString 'Method\s*=\s*.DELETE.' -Because 'nor by hand'
     }
 
     It 'does not use remote-tracking submodule updates' {
@@ -115,17 +117,18 @@ Describe 'Sync-XmipEstate' {
         [string] $because = 'ADR-0016: parents pin commits, they do not track a branch'
 
         foreach ($file in 'Sync-XmipEstate.ps1', 'Sync-XmipRepository.ps1') {
-            $script = Get-Content (Join-Path -Path $script:ModuleRoot -ChildPath $file) -Raw
+            [string] $script = Get-Content -Raw -LiteralPath (
+                Join-Path -Path $script:ModuleRoot -ChildPath $file)
 
-            $script | Should -Not -Match "'--remote'" -Because $because
-            $script | Should -Not -Match '"--remote"' -Because $because
+            $script | Should-NotMatchString "'--remote'" -Because $because
+            $script | Should-NotMatchString '"--remote"' -Because $because
         }
     }
 }
 
 Describe 'The module is the entry point' {
     It 'exports both commands and the reader' {
-        $exported = (Get-Module Xmip).ExportedFunctions.Keys
+        $exported = (Get-Module -Name Xmip).ExportedFunctions.Keys
 
         [string[]] $required = @(
             'Sync-XmipEstate'
@@ -135,7 +138,7 @@ Describe 'The module is the entry point' {
         )
 
         foreach ($name in $required) {
-            $exported | Should -Contain $name
+            $exported | Should-ContainCollection $name
         }
     }
 
@@ -143,7 +146,7 @@ Describe 'The module is the entry point' {
         # Until 2026-12-09 each of its files carried #requires as well, a
         # floor 200 times over for one import, and a file is dot-sourced by
         # Xmip.psm1 alone (powershell-style.md 5a).
-        $script:ModuleManifest.PowerShellVersion | Should -Match '^\d+\.\d+\.\d+$'
+        $script:ModuleManifest.PowerShellVersion | Should-MatchString '^\d+\.\d+\.\d+$'
         [string[]] $kinds = '*.ps1', '*.psm1'
         [string[]] $stated = @(
             Get-ChildItem -LiteralPath $script:ModuleRoot -File -Include $kinds -Recurse |
@@ -151,7 +154,7 @@ Describe 'The module is the entry point' {
                 ForEach-Object { "$($_.Path):$($_.LineNumber)" }
         )
 
-        $stated | Should -BeNullOrEmpty -Because 'Xmip.psd1 states the floor, once'
+        $stated | Should-BeCollection -Count 0 -Because 'Xmip.psd1 states the floor, once'
     }
 }
 
@@ -166,7 +169,7 @@ Describe 'ADR-0021: current platforms only, enforced' {
     It 'declares a minimum for every platform the ADR names' {
         foreach ($name in 'powershell', 'dotnet', 'pester', 'git') {
             [string]$script:Prereq.prerequisite.$name.minimum |
-                Should -Not -BeNullOrEmpty -Because "ADR-0021 makes $name a floor, not a preference"
+                Should-NotBeEmptyString -Because "ADR-0021 makes $name a floor, not a preference"
         }
     }
 
@@ -181,15 +184,15 @@ Describe 'ADR-0021: current platforms only, enforced' {
         foreach ($name in 'java', 'python') {
             [string] $because = "$name builds only what uses it, never the core"
 
-            $script:Prereq.prerequisite.$name.optional | Should -BeTrue -Because $because
+            $script:Prereq.prerequisite.$name.optional | Should-BeTrue -Because $because
         }
 
-        $script:Prereq.prerequisite.Contains('c') | Should -BeFalse -Because (
+        $script:Prereq.prerequisite.Contains('c') | Should-BeFalse -Because (
             'C and C++ build with the compiler Rust requires, prerequisite.linker')
 
-        $script:Prereq.archive.typescript.optional | Should -BeTrue -Because (
+        $script:Prereq.archive.typescript.optional | Should-BeTrue -Because (
             'TypeScript builds only the extension''s shell')
-        $script:Prereq.prerequisite.Contains('node') | Should -BeFalse -Because (
+        $script:Prereq.prerequisite.Contains('node') | Should-BeFalse -Because (
             'Node.js is never installed on a developer''s machine; it lives in the CI')
     }
 
@@ -199,7 +202,7 @@ Describe 'ADR-0021: current platforms only, enforced' {
         # documents said 7.6, one said 7.6.3, and an example printed 7.6.5.
         [string] $declared = [string]$script:Prereq.prerequisite.powershell.minimum
 
-        $script:ModuleManifest.PowerShellVersion | Should -Be $declared -Because (
+        $script:ModuleManifest.PowerShellVersion | Should-Be $declared -Because (
             'Xmip.psd1 must state the same floor as prerequisite.toml')
     }
 
@@ -221,7 +224,7 @@ Describe 'ADR-0021: current platforms only, enforced' {
                 }
         )
 
-        $older.Count | Should -Be 0 -Because ($older -join "`n")
+        $older.Count | Should-Be 0 -Because ($older -join "`n")
     }
 
     It 'tracks the stable channel in the root''s toolchain file, the estate''s one' {
@@ -244,16 +247,17 @@ Describe 'ADR-0021: current platforms only, enforced' {
 
         [string] $root = Get-Content -LiteralPath $toolchain -Raw
 
-        $root | Should -Match '(?m)^channel\s*=\s*"stable"' -Because (
+        $root | Should-MatchString '(?m)^channel\s*=\s*"stable"' -Because (
             'ADR-0021 forbids a pinned toolchain')
-        $other | Should -BeNullOrEmpty -Because 'the root''s toolchain file is the estate''s one'
+        $other | Should-BeCollection -Count 0 -Because (
+            'the root''s toolchain file is the estate''s one')
     }
 
     It 'declares the Core edition in the module''s manifest' {
         # Core is the edition PowerShell 7 reports. The requirement is positive
         # — this edition — rather than a statement about any other product.
         # ADR-0021 covers what it consequently rules out.
-        @($script:ModuleManifest.CompatiblePSEditions) | Should -Be @('Core')
+        @($script:ModuleManifest.CompatiblePSEditions) | Should-BeCollection @('Core')
     }
 
     It 'reads whether the channel a toolchain file names is current' {
@@ -265,7 +269,7 @@ Describe 'ADR-0021: current platforms only, enforced' {
             # One string: a `+` at the end of a line inside an array literal
             # starts another element rather than continuing this one.
             [string] $available = "$toolchain - update available: " +
-                '1.94.1 (e408947bf 2026-03-25) -> 1.98.1 (48a229cea 2026-09-01)'
+            '1.94.1 (e408947bf 2026-03-25) -> 1.98.1 (48a229cea 2026-09-01)'
             [string[]] $behind = @('rustup - up to date : 1.29.1', $available)
 
             $old = Read-XmipRustCheck -Said $behind -Toolchain $toolchain
@@ -275,12 +279,12 @@ Describe 'ADR-0021: current platforms only, enforced' {
             $quiet = @('rustup - up to date : 1.29.1')
             $silent = Read-XmipRustCheck -Said $quiet -Toolchain $toolchain
 
-            $old.Current | Should -Be '1.94.1'
-            $old.Latest | Should -Be '1.98.1'
-            $old.Unverifiable | Should -BeFalse
-            $current.Current | Should -Be '1.98.1'
-            $current.Latest | Should -BeNullOrEmpty
-            $silent.Unverifiable | Should -BeTrue
+            $old.Current | Should-Be '1.94.1'
+            $old.Latest | Should-Be '1.98.1'
+            $old.Unverifiable | Should-BeFalse
+            $current.Current | Should-Be '1.98.1'
+            $current.Latest | Should-BeEmptyString
+            $silent.Unverifiable | Should-BeTrue
         }
     }
 
@@ -296,11 +300,11 @@ Describe 'ADR-0021: current platforms only, enforced' {
             $said
         }
 
-        $judged['dsc 3.4.0-preview.2'] | Should -BeFalse
-        $judged['dsc 3.4.0-preview.3'] | Should -BeTrue
-        $judged['dsc 3.4.0-preview.10'] | Should -BeTrue
-        $judged['dsc 3.4.0'] | Should -BeTrue
-        $judged['dsc 3.3.0'] | Should -BeFalse
+        $judged['dsc 3.4.0-preview.2'] | Should-BeFalse
+        $judged['dsc 3.4.0-preview.3'] | Should-BeTrue
+        $judged['dsc 3.4.0-preview.10'] | Should-BeTrue
+        $judged['dsc 3.4.0'] | Should-BeTrue
+        $judged['dsc 3.3.0'] | Should-BeFalse
     }
 
     It 'holds a release floor above every preview of that release' {
@@ -316,20 +320,22 @@ Describe 'ADR-0021: current platforms only, enforced' {
             $said
         }
 
-        $judged['11.0.100-rc.3.26522.148'] | Should -BeFalse
-        $judged['11.0.100'] | Should -BeTrue
-        $judged['11.0.101'] | Should -BeTrue
-        $judged['11.0.99'] | Should -BeFalse
-        $judged['git version 2.56.0.windows.1'] | Should -BeTrue
+        $judged['11.0.100-rc.3.26522.148'] | Should-BeFalse
+        $judged['11.0.100'] | Should-BeTrue
+        $judged['11.0.101'] | Should-BeTrue
+        $judged['11.0.99'] | Should-BeFalse
+        $judged['git version 2.56.0.windows.1'] | Should-BeTrue
     }
 
     It 'fails rather than reports when a floor is not met' {
-        $script = Get-Content (
-            Join-Path -Path $script:ModuleRoot -ChildPath 'Install-XmipPrerequisite.ps1') -Raw
+        [string] $script = Get-Content -Raw -LiteralPath (
+            Join-Path -Path $script:ModuleRoot -ChildPath 'Install-XmipPrerequisite.ps1')
         $script |
-            Should -Match 'Write-Error' -Because 'an unmet floor must be an error, not a warning'
+            Should-MatchString 'Write-Error' -Because (
+                'an unmet floor must be an error, not a warning')
         $script |
-            Should -Match "'outdated'" -Because 'a version below the floor needs its own status'
+            Should-MatchString "'outdated'" -Because (
+                'a version below the floor needs its own status')
     }
 }
 
@@ -347,16 +353,16 @@ Describe 'The estate is more than its modules' {
         # templates as unexpected.
         $templates = $script:Template
 
-        $templates | Should -Not -BeNullOrEmpty
-        $templates.Keys | Should -Contain 'rust'
-        $templates.Keys | Should -Contain 'dotnet'
+        $templates | Should-NotBeNull
+        $templates.Keys | Should-ContainCollection 'rust'
+        $templates.Keys | Should-ContainCollection 'dotnet'
     }
 
     It 'names every template as owner/name' {
         foreach ($language in $script:Template.Keys) {
             [string] $name = $script:Template.$language
 
-            $name | Should -Match '^[^/]+/[^/]+$' -Because "$language must be owner/name"
+            $name | Should-MatchString '^[^/]+/[^/]+$' -Because "$language must be owner/name"
         }
     }
 
@@ -373,7 +379,29 @@ Describe 'The estate is more than its modules' {
                 ForEach-Object { "$($_.Path): $($_.Url)" }
         )
 
-        $elsewhere | Should -BeNullOrEmpty -Because "the owner is $script:Owner"
+        $elsewhere | Should-BeCollection -Count 0 -Because "the owner is $script:Owner"
+    }
+
+    It 'tracks no branch in a mount, and leaves the dirt inside each to Get-XmipStatus' {
+        # ADR-0016: a parent pins a commit and tracks no branch. The root's
+        # git status skips the dirt inside each mount, which took thirty
+        # seconds to walk on every prompt (2026-09-15); Invoke-XmipCompose
+        # says so as it mounts, and 26 mounts added since had gone without.
+        [string] $file = Join-Path -Path $script:Root -ChildPath '.gitmodules'
+        [string[]] $mount = @(
+            git config --file $file --get-regexp '^submodule\..*\.path$' |
+                ForEach-Object { ($_ -split ' ', 2)[0] -replace '\.path$' }
+        )
+        [string[]] $ignoring = @(
+            git config --file $file --get-regexp '^submodule\..*\.ignore$' |
+                Where-Object { $_ -match ' dirty$' } |
+                ForEach-Object { ($_ -split ' ', 2)[0] -replace '\.ignore$' }
+        )
+        [string[]] $branch = @(git config --file $file --get-regexp '^submodule\..*\.branch$')
+
+        $mount.Count | Should-BeGreaterThan 60
+        $branch | Should-BeCollection -Count 0 -Because 'a parent pins a commit'
+        $mount | Where-Object { $_ -notin $ignoring } | Should-BeCollection -Count 0
     }
 
     It 'gives every repository a mount point of its own' {
@@ -393,7 +421,7 @@ Describe 'The estate is more than its modules' {
         # tree. This is the guarantee.
         $manifest = $script:Manifest
 
-        $mounts = & (Get-Module Xmip) {
+        $mounts = & (Get-Module -Name Xmip) {
             param($Repositories, $Declared)
 
             foreach ($repository in $Repositories) {
@@ -406,13 +434,12 @@ Describe 'The estate is more than its modules' {
             }
         } $manifest.repositories @($manifest.repositories.name)
 
-        $shared = @($mounts | Group-Object At | Where-Object Count -gt 1)
+        $shared = @($mounts | Group-Object -Property At | Where-Object -Property Count -GT -Value 1)
 
-        [string] $detail = (
-            $shared | ForEach-Object { "$($_.Name): $($_.Group.Name -join ', ')" }
-        ) -join "`n"
+        [string] $detail = $shared |
+            Join-String -Separator "`n" -Property { "$($_.Name): $($_.Group.Name -join ', ')" }
 
-        $shared.Count | Should -Be 0 -Because "two repositories cannot share one mount:`n$detail"
+        $shared.Count | Should-Be 0 -Because "two repositories cannot share one mount:`n$detail"
     }
 
     It 'leaves a provider other than core a subtree of its own' {
@@ -421,7 +448,7 @@ Describe 'The estate is more than its modules' {
         # provider, everything else does, provider before purpose. Read as one
         # rule, foundation went under core; the owner, 2026-09-24: *Do you think
         # core is not needed to start Xmip?* Both halves are held here.
-        $mount = & (Get-Module Xmip) {
+        $mount = & (Get-Module -Name Xmip) {
             param($Repositories)
 
             [string[]] $declared = @('xmip-example-transport')
@@ -442,19 +469,19 @@ Describe 'The estate is more than its modules' {
             [pscustomobject]@{ name = 'xmip-core-runtime'; architecturalDomain = 'Platform' }
         )
 
-        $mount[0].At | Should -Be 'module/core/capability/transport'
-        $mount[1].At | Should -Be 'module/example/capability/transport'
-        $mount[2].In | Should -Be 'xmip-example-transport'
-        $mount[2].At | Should -Be 'kafka'
-        $mount[3].At | Should -Be 'module/foundation/node'
-        $mount[4].At | Should -Be 'module/platform/runtime'
+        $mount[0].At | Should-Be 'module/core/capability/transport'
+        $mount[1].At | Should-Be 'module/example/capability/transport'
+        $mount[2].In | Should-Be 'xmip-example-transport'
+        $mount[2].At | Should-Be 'kafka'
+        $mount[3].At | Should-Be 'module/foundation/node'
+        $mount[4].At | Should-Be 'module/platform/runtime'
     }
 
     It 'mounts an Example at example/<leaf> by its domain, owned by no module it names' {
         # ADR-0016, amendment 2026-11-28: an example is no part of Xmip and no
         # module, so its name beginning with xmip-core-contract makes it no
         # technology of the contract capability.
-        $mount = & (Get-Module Xmip) {
+        $mount = & (Get-Module -Name Xmip) {
             param($Repositories)
 
             [string[]] $declared = @('xmip-core-contract', 'xmip-core-contract-c_cpp')
@@ -467,10 +494,10 @@ Describe 'The estate is more than its modules' {
             [pscustomobject]@{ name = 'xmip-core-contract-csv'; architecturalDomain = 'Technology' }
         )
 
-        $mount[0].Owner | Should -BeNullOrEmpty
-        $mount[0].Mount | Should -Be 'example/contract-c_cpp'
-        $mount[1].Owner | Should -Be 'xmip-core-contract'
-        $mount[1].Mount | Should -Be 'csv'
+        $mount[0].Owner | Should-BeEmptyString
+        $mount[0].Mount | Should-Be 'example/contract-c_cpp'
+        $mount[1].Owner | Should-Be 'xmip-core-contract'
+        $mount[1].Mount | Should-Be 'csv'
     }
 
     It 'admits an underscore joining two words in a name''s segment, and no other new mark' {
@@ -495,10 +522,11 @@ Describe 'The estate is more than its modules' {
                 [scriptblock] $judged = { Assert-XmipRepositoryEntry @asked }
 
                 if ($name -eq 'xmip-core-contract-c_cpp') {
-                    $judged | Should -Not -Throw
+                    # An entry that must pass is called: an error fails the test.
+                    & $judged
                 }
                 else {
-                    $judged | Should -Throw "Invalid repository name: $name"
+                    $judged | Should-Throw -ExceptionMessage "Invalid repository name: $name"
                 }
             }
         }
@@ -512,11 +540,11 @@ Describe 'The estate is more than its modules' {
         # test/<provider>/; a template belongs to no provider and stays at
         # template/<language>, and an example, no module, at example/<leaf>
         # (ADR-0016, amendment 2026-11-28).
+        [string] $shape = '^(module/(foundation|platform)/[a-z0-9-]+|' +
+        'module/(?!foundation/|platform/)[a-z0-9]+/[a-z]+/[a-z0-9-]+|' +
+        'test/[a-z0-9]+/[a-z0-9-]+|template/[a-z]+|example/[a-z0-9_-]+|sdk)$'
         foreach ($at in @($script:Submodule | ForEach-Object { $_.Path })) {
-            [string] $shape = '^(module/(foundation|platform)/[a-z0-9-]+|' +
-                'module/(?!foundation/|platform/)[a-z0-9]+/[a-z]+/[a-z0-9-]+|' +
-                'test/[a-z0-9]+/[a-z0-9-]+|template/[a-z]+|example/[a-z0-9_-]+|sdk)$'
-            $at | Should -Match $shape -Because "$at is where a submodule mounts"
+            $at | Should-MatchString $shape -Because "$at is where a submodule mounts"
         }
     }
 
@@ -531,7 +559,8 @@ Describe 'The estate is more than its modules' {
 
         foreach ($name in $script:Mounted) {
             $declared |
-                Should -Contain $name -Because "$name is checked out and nothing declares it"
+                Should-ContainCollection $name -Because (
+                    "$name is checked out and nothing declares it")
         }
     }
 }
@@ -544,7 +573,7 @@ Describe 'What the manifest tells GitHub' {
                 Where-Object { "$($_.description)".Length -gt 350 } |
                 ForEach-Object { "$($_.name) ($("$($_.description)".Length))" })
 
-        $long | Should -BeNullOrEmpty
+        $long | Should-BeCollection -Count 0
     }
 }
 
@@ -558,8 +587,8 @@ Describe 'Whether GitHub has a repository' {
             Mock Invoke-XmipGitHubApi { [pscustomobject]@{ name = 'xmip-renamed' } }
             [hashtable] $asked = @{ Owner = 'example'; GitHub = @{ Token = 'token' } }
 
-            (Test-XmipGitHubRepository @asked -Name 'xmip-old').Exists | Should -BeFalse
-            (Test-XmipGitHubRepository @asked -Name 'xmip-renamed').Exists | Should -BeTrue
+            (Test-XmipGitHubRepository @asked -Name 'xmip-old').Exists | Should-BeFalse
+            (Test-XmipGitHubRepository @asked -Name 'xmip-renamed').Exists | Should-BeTrue
         }
     }
 }
@@ -582,11 +611,11 @@ Describe 'Listing the owner''s repositories' {
                 GitHub   = @{ Token = 'token' }
             }
 
-            @(Get-XmipGitHubRepository @asked).name | Should -Be @('xmip-one')
-            Should -Invoke Invoke-XmipGitHubApi -Times 1 -Exactly -ParameterFilter {
+            @(Get-XmipGitHubRepository @asked).name | Should-BeCollection @('xmip-one')
+            Should-Invoke Invoke-XmipGitHubApi -Times 1 -Exactly -ParameterFilter {
                 $Path -eq '/orgs/example/repos?per_page=100&type=all&page=1'
             }
-            Should -Invoke Invoke-XmipGitHubApi -Times 0 -Exactly -ParameterFilter {
+            Should-NotInvoke Invoke-XmipGitHubApi -ParameterFilter {
                 $Path -like '/user/repos*'
             }
         }
@@ -604,7 +633,7 @@ Describe 'Listing the owner''s repositories' {
             }
 
             $null = Get-XmipGitHubRepository @asked
-            Should -Invoke Invoke-XmipGitHubApi -Times 1 -Exactly -ParameterFilter {
+            Should-Invoke Invoke-XmipGitHubApi -Times 1 -Exactly -ParameterFilter {
                 $Path -eq '/user/repos?per_page=100&affiliation=owner&page=1'
             }
         }
@@ -632,11 +661,13 @@ Describe 'Configuring repositories' {
             [hashtable] $estate = @{ Manifest = $manifest; Report = $report; GitHub = $github }
 
             Set-XmipRepository @estate -Only 'xmip-b'
-            Should -Invoke Invoke-XmipGitHubApi -Times 1 -Exactly
-            $report.operations.configured | Should -Be 1
+            Should-Invoke Invoke-XmipGitHubApi -Times 1 -Exactly
+            $report.operations.configured | Should-Be 1
 
-            { Set-XmipRepository @estate -Only 'xmip-z' } | Should -Throw '*not declared*'
-            { Set-XmipRepository @estate } | Should -Throw '*350 characters*xmip-long*'
+            { Set-XmipRepository @estate -Only 'xmip-z' } |
+                Should-Throw -ExceptionMessage '*not declared*'
+            { Set-XmipRepository @estate } |
+                Should-Throw -ExceptionMessage '*350 characters*xmip-long*'
         }
     }
 }
@@ -674,8 +705,8 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
     }
 
     It 'lists every crate on disk as a member, and nothing else' {
-        $script:Plan.Member.Count | Should -BeGreaterThan 200
-        $script:Members | Should -Be @($script:Plan.Member) -Because $script:Run
+        $script:Plan.Member.Count | Should-BeGreaterThan 200
+        $script:Members | Should-BeCollection @($script:Plan.Member) -Because $script:Run
     }
 
     It 'names no estate crate by a git source in any member, and patches none' {
@@ -689,11 +720,11 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
             }
         )
 
-        $named | Should -BeNullOrEmpty -Because (
+        $named | Should-BeCollection -Count 0 -Because (
             "an estate crate is taken from the root's [workspace.dependencies]; $script:Run")
         Get-Content -LiteralPath $script:Manifest -Raw |
-            Should -Not -Match ('(?m)^\[patch\."' + $script:OwnerUrl)
-        @($script:Plan.Edge).Count | Should -Be 0 -Because $script:Run
+            Should-NotMatchString ('(?m)^\[patch\."' + $script:OwnerUrl)
+        @($script:Plan.Edge).Count | Should-Be 0 -Because $script:Run
     }
 
     It 'says each crate''s repository where architecture.toml''s owner keeps it' {
@@ -710,7 +741,7 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
             }
         )
 
-        $elsewhere | Should -BeNullOrEmpty -Because "the owner is $script:Owner"
+        $elsewhere | Should-BeCollection -Count 0 -Because "the owner is $script:Owner"
     }
 
     It 'holds one entry for each key members name an estate crate by, at its mount' {
@@ -734,8 +765,8 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
             }
         )
 
-        $planned.Count | Should -BeGreaterThan 300
-        $held | Should -Be $planned -Because $script:Run
+        $planned.Count | Should-BeGreaterThan 300
+        $held | Should-BeCollection $planned -Because $script:Run
     }
 
     It 'gives each estate entry the path its package is mounted at, and one package a key' {
@@ -753,14 +784,14 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
                 if ($script:Mounted.ContainsKey($key.Package) -and
                     $script:Mounted[$key.Package] -cne $key.Path) {
                     "$($key.Key): $($key.Path), and .gitmodules mounts it at " +
-                        $script:Mounted[$key.Package]
+                    $script:Mounted[$key.Package]
                 }
             }
         )
         [string[]] $keys = @($script:Plan.Dependency | ForEach-Object { $_.Key })
 
-        $wrong | Should -BeNullOrEmpty
-        $keys.Count | Should -Be @($keys | Sort-Object -Unique -CaseSensitive).Count
+        $wrong | Should-BeCollection -Count 0
+        $keys.Count | Should-Be (@($keys | Sort-Object -Unique -CaseSensitive).Count)
     }
 }
 
@@ -777,7 +808,7 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
                 '[workspace]', 'members = [', ']', '', '[package]', 'name = "xmip"', '',
                 '[dependencies]'
                 ('a = { package = "xmip-core-a", ' + $source + 'a", branch = "main", ' +
-                    'default-features = false, features = ["x"] }')
+                'default-features = false, features = ["x"] }')
                 'serde = "1"', '', '# The estate crates, patched.'
                 '[patch."https://github.com/xmip-io/xmip-core-a"]'
                 'xmip-core-a = { path = "module/foundation/a" }'
@@ -788,7 +819,7 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
             'module/foundation/b/Cargo.toml' = @(
                 '[package]', 'name = "xmip-core-b"', '', '[dependencies]'
                 ('a = { package = "xmip-core-a", ' + $source + 'a", branch = "main", ' +
-                    'optional = true }  # kept')
+                'optional = true }  # kept')
             )
             'module/foundation/c/Cargo.toml' = @(
                 '[package]', 'name = "xmip-core-c"', '', '[dependencies]'
@@ -800,7 +831,7 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
 
         foreach ($file in $files.Keys) {
             [string] $path = Join-Path -Path $script:Estate -ChildPath $file
-            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force
+            $null = New-Item -ItemType Directory -Path (Split-Path -Path $path -Parent) -Force
             Set-Content -LiteralPath $path -Value $files[$file]
         }
 
@@ -820,21 +851,22 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
     It 'writes the root''s members and one entry a key, at its folder, and no [patch]' {
         [string[]] $root = @(& $script:Read 'Cargo.toml')
 
-        $root | Should -Contain '    "module/foundation/c",'
-        $root | Should -Contain 'a = { package = "xmip-core-a", path = "module/foundation/a" }'
-        $root | Should -Contain 'xmip-core-b = { path = "module/foundation/b" }'
+        $root | Should-ContainCollection '    "module/foundation/c",'
+        $root |
+            Should-ContainCollection 'a = { package = "xmip-core-a", path = "module/foundation/a" }'
+        $root | Should-ContainCollection 'xmip-core-b = { path = "module/foundation/b" }'
         [string] $off = 'default-features = false'
-        $root | Should -Contain "a = { workspace = true, $off, features = [`"x`"] }"
-        $root | Should -Contain 'serde = "1"'
-        ($root -join "`n") | Should -Not -Match '\[patch|patched'
+        $root | Should-ContainCollection "a = { workspace = true, $off, features = [`"x`"] }"
+        $root | Should-ContainCollection 'serde = "1"'
+        ($root -join "`n") | Should-NotMatchString '\[patch|patched'
     }
 
     It 'keeps each member''s optional, features, default features and comment' {
         & $script:Read 'module/foundation/b/Cargo.toml' |
-            Should -Contain 'a = { workspace = true, optional = true }  # kept'
+            Should-ContainCollection 'a = { workspace = true, optional = true }  # kept'
         [string[]] $c = @(& $script:Read 'module/foundation/c/Cargo.toml')
-        $c | Should -Contain 'xmip-core-b = { workspace = true }'
-        $c | Should -Contain 'a = { workspace = true, features = ["test-support"] }'
+        $c | Should-ContainCollection 'xmip-core-b = { workspace = true }'
+        $c | Should-ContainCollection 'a = { workspace = true, features = ["test-support"] }'
     }
 
     It 'writes nothing on a second run' {
@@ -849,10 +881,10 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
             Mock Write-Host { }
             Mock Write-XmipStep { }
             Update-XmipWorkspace -RepositoryRoot $Root
-            Should -Invoke Write-XmipStep -Times 0 -Exactly
+            Should-NotInvoke Write-XmipStep
         }
 
-        @(& $hashed) | Should -Be $before
+        @(& $hashed) | Should-BeCollection $before
     }
 
     It 'refuses a key that names two packages, naming where' {
@@ -860,20 +892,22 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
         foreach ($leaf in 'a', 'b', 'c') {
             [string] $at = Join-Path -Path $clash -ChildPath "module/foundation/$leaf"
             $null = New-Item -ItemType Directory -Path $at -Force
-            [string[]] $text = @('[package]', "name = `"xmip-core-$leaf`"", '[dependencies]')
-            if ($leaf -ne 'a') {
-                [string] $other = if ($leaf -eq 'b') { 'a' } else { 'b' }
-                $text += "shape = { package = `"xmip-core-$other`", git = `"x`" }"
-            }
+            [string[]] $text = @(
+                '[package]', "name = `"xmip-core-$leaf`"", '[dependencies]'
+                if ($leaf -ne 'a') {
+                    [string] $other = ($leaf -eq 'b') ? 'a' : 'b'
+                    "shape = { package = `"xmip-core-$other`", git = `"x`" }"
+                }
+            )
             Set-Content -LiteralPath (Join-Path -Path $at -ChildPath 'Cargo.toml') -Value $text
         }
         Set-Content -LiteralPath (
             Join-Path -Path $clash -ChildPath 'Cargo.toml') -Value '[package]', 'name = "xmip"'
 
         InModuleScope Xmip -Parameters @{ Root = $clash } {
-            param($Root)
+            # $Root is a -Parameters entry, which Pester makes this block's variable.
             { Get-XmipWorkspacePlan -RepositoryRoot $Root } |
-                Should -Throw -ExpectedMessage '*key shape names xmip-core-a in*xmip-core-b in*'
+                Should-Throw -ExceptionMessage '*key shape names xmip-core-a in*xmip-core-b in*'
         }
     }
 }

@@ -1,15 +1,28 @@
 <#
 .SYNOPSIS
     One file written where its bytes differ, said so: what the estate makes
-    or copies from one source, the brand's (Write-XmipBrand) and each
-    module's workflow (Write-XmipWorkflow).
+    or copies from one source, the brand's (Write-XmipBrand) and what each
+    module keeps from its template (Write-XmipWorkflow).
 
     Style: doc/governance/powershell-style.md
 #>
 
 function Write-XmipChangedFile {
-    # One file written where its bytes differ, said so.
+    <#
+        .SYNOPSIS
+            One file written where its bytes differ, said so.
+
+        .PARAMETER Path
+            The file.
+
+        .PARAMETER Content
+            Its bytes as they should be.
+
+        .PARAMETER What
+            What the file is, as the line that says it was written names it.
+    #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [string] $Path,
@@ -17,7 +30,6 @@ function Write-XmipChangedFile {
         [Parameter(Mandatory)]
         [byte[]] $Content,
 
-        # What the file is, as the line that says it was written names it.
         [Parameter(Mandatory)]
         [string] $What
     )
@@ -28,7 +40,7 @@ function Write-XmipChangedFile {
     }
 
     if ($PSCmdlet.ShouldProcess($Path, "Write the $($What.ToLowerInvariant())")) {
-        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path)
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $Path -Parent)
         [System.IO.File]::WriteAllBytes($Path, $Content)
         Write-XmipStep -Message "${What}: $Path"
     }

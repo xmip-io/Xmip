@@ -34,11 +34,11 @@ function Get-EnvironmentNameAddress {
         ZoneName    = $Zone
         Name        = $Name
         RRType      = 'A'
-        ErrorAction = 'SilentlyContinue'
+        ErrorAction = 'Ignore'
     }
 
-    return @(Get-DnsServerResourceRecord @asked |
-            ForEach-Object { $_.RecordData.IPv4Address.IPAddressToString } | Sort-Object)
+    Get-DnsServerResourceRecord @asked |
+        ForEach-Object { $_.RecordData.IPv4Address.IPAddressToString } | Sort-Object
 }
 
 function Get-EnvironmentName {
@@ -55,11 +55,11 @@ function Get-EnvironmentName {
     )
 
     [hashtable] $state = $Instance.Clone()
-    $state._exist = $null -ne (Get-DnsServerZone -Name $Instance.zone -ErrorAction SilentlyContinue)
+    $state._exist = $null -ne (Get-DnsServerZone -Name $Instance.zone -ErrorAction Ignore)
 
     foreach ($record in @($Instance.records)) {
         [string] $have =
-            (Get-EnvironmentNameAddress -Zone $Instance.zone -Name $record.name) -join ','
+        (Get-EnvironmentNameAddress -Zone $Instance.zone -Name $record.name) -join ','
         [string] $want = (@($record.addresses) | Sort-Object) -join ','
         $state._exist = $state._exist -and $have -eq $want
     }
@@ -74,6 +74,7 @@ function Set-EnvironmentName {
     each name exactly its addresses.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
@@ -85,7 +86,7 @@ function Set-EnvironmentName {
         return
     }
 
-    if ($null -eq (Get-DnsServerZone -Name $zone -ErrorAction SilentlyContinue)) {
+    if ($null -eq (Get-DnsServerZone -Name $zone -ErrorAction Ignore)) {
         Add-DnsServerPrimaryZone -Name $zone -ZoneFile "$zone.dns"
     }
 
