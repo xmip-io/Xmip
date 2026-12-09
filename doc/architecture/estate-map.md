@@ -565,7 +565,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 460278 lines of production
+Where each repository mounts and what it holds: 461899 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -843,14 +843,14 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54182  C# 33588 · Rust 20594
-│   │       ├── cli                            12783
-│   │       ├── gui                            10025
+│   │       ├── operate                        54486  C# 33741 · Rust 20745
+│   │       ├── cli                            12979
+│   │       ├── gui                            10086
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9369
+│   │       ├── observe                         9477
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      4020  C# 4020 · PowerShell 0
+│   │       ├── powershell                      4031  C# 4031 · PowerShell 0
 │   │       ├── report                          3659
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
@@ -900,8 +900,8 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57885
-│       ├── persist                            26762
+│       ├── runtime                            58400
+│       ├── persist                            27188
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1

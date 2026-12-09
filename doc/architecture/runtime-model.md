@@ -3154,6 +3154,27 @@ click on the name, state, started or duration heading sorting them, the
 identifier only breaking a tie (ADR-0066, amendment 2026-12-08; the owner:
 *The instances, sorted by id does not help*).
 
+**Built 2026-12-09: an Instance says its path, and a Receive Location and a
+Send Location list Instances** (ADR-0066, amendment 2026-12-09; open
+problem 445). The owner, 2026-12-08: *jumps between processes or nodes is
+instructive. The number presented now is uninformative*, the number being
+an Instance's count of turns. Each step a Message takes is kept as a hop in
+the Ledger's Journey Hop table, in the write that takes it: received at a
+Receive Location, work-processed by a Work Process, sent through a Send
+Location of a Send Port, each naming the node that took it and when. A sent
+hop names the Send Location that sent it after any failover, and its Send
+Port beside it: failover picks the Location, and the operator asks where it
+went. A step taken again, a send retried or a turn after a Retry, is one
+hop at its latest. An Instance's path is every hop of each Message its
+history names, oldest first, shown by its nodes' names, `RX1 › WP1 › TX3`,
+each hop in words in its tooltip: `sent by Billing through BillingHttps on
+TX3`. The count of turns stays inside the runtime as its write guard. Each
+Message a Receive Location received is an Instance of it, and each Journey
+a Send Location sent or tried is an Instance of it, headed by that Location
+(the owner: *more like Receive, Send (location) and then guid*), its Send
+Port named in its path; every surface chooses Instances by kind
+(`xmip_operate.h` sections 28 and 29).
+
 **Decided, not built:** the `settings` a Work Process gives its unit; unit
 calls through the standard units' registry (a node calls none yet, and a call
 throws `no-unit`); human tasks (open problem 54).

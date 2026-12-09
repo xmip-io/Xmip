@@ -57,7 +57,8 @@ of December. So let's say the 10th of December. So hold me back.*
   was recommended the same day and waits for the owner.
 - **An Instance's path** (445; the owner, 2026-12-08). Every surface shows
   the hops an Instance's Messages took, node to node, in place of its count
-  of turns; about 15 hours.
+  of turns, and a Receive Location's and a Send Location's Instances; built
+  2026-12-09 (ADR-0066, amendment 2026-12-09).
 - **Whom to ask** (446; the owner, 2026-12-08). Every Receive Location,
   Send Port and Party may name a Contact, a person or a group, from the
   directory or by name and address; about a day.
@@ -240,8 +241,7 @@ from BizTalk.
   group
 - **444.** Where no directory is present, no TOML directory file signs the
   current user in; asked of the owner 2026-12-08: before the demo or after
-- **445.** An Instance shows how many turns it took, never the path its
-  Messages took
+
 - **446.** No Receive Location, Send Port or Party names whom to ask
 - **447.** A Location names its own secret instead of its Party
 - **448.** The System Tests' authority may sign for any name, and a tester trusts it

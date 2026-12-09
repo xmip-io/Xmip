@@ -8592,42 +8592,6 @@ the roll injects then the only ones these leaves show.
 
 Size: medium, about a day.
 
-## 445. An Instance shows how many turns it took, never the path its Messages took
-
-**At GA:** required. A BizTalk operator follows an orchestration
-instance's messages through the ports and hosts that handled them; an Xmip
-operator is shown a count of turns that says nothing of where its work
-went.
-
-The owner, 2026-12-08, on the Instances view: *It has to be more
-instructive for the operator, jumps between processes or nodes is
-instructive. The number presented now is uninformative* — the number being
-an Instance's turns. Today an Instance's history entry holds a time, what
-happened, the Message and the Journey (`process`'s `Handled`), and reaches
-the surfaces with the count of turns through observe's
-`work_process_instance` and `xmip_operate.h` section 29
-(`xmip_instances_v1`). No node is recorded: a Journey keeps its Receive
-Location, its Receive Port and its Send Port, and none of its entries a
-node (`journey`'s `lib.rs` and `received.rs`).
-
-Needed: *turns* leaves every surface and stays inside the runtime as the
-write guard; an Instance shows its path instead — for each Message it
-handled, the hops: received (Receive Location, Receive Port, node, time),
-work-processed (node, Work Process, time) and published (its destination;
-the sending node and time read when one Instance is opened, through
-persist's `JourneysAfter`). The list shows a compact path such as
-RX1 › WP1 › TX3, the whole path in its tooltip; the detail shows each hop,
-each a link. In surface order:
-
-1. Runtime and persist: the hops kept with each history entry.
-2. Observe, operate and the ABI: the hops in `xmip_instances_v1`, the
-   count of turns out of it.
-3. The command line (`cli`'s `instance.rs`), PowerShell
-   (`InstanceCommands.cs`) and the GUI (`InstanceTable`, `InstanceDetail`).
-4. `runtime-model.md` section 22 and an ADR-0066 amendment.
-
-Size: medium, about 15 hours.
-
 ## 446. No Receive Location, Send Port or Party names whom to ask
 
 **At GA:** required. Finding out who has the answers about an endpoint is a
@@ -11811,3 +11775,52 @@ Found 2026-11-25 building the switch: the owner, *System Tests tests the
 internals, Systems Tests tests how nodes interact*, and both suites stayed,
 each taking `-Process`, `-VirtualMachine` or `-Container`; but nothing
 differed in what the roll ran, only the suite's name in records and status.
+
+## 445. An Instance shows how many turns it took, never the path its Messages took — **Resolved**
+
+*Resolved 2026-12-09:* each step a Message takes is kept as a hop in the
+Ledger's Journey Hop table, in the write that takes it: received at a
+Receive Location, work-processed by a Work Process, sent through a Send
+Location of a Send Port, each naming the node that took it, the Definition
+and when, a sent hop the Send Location that sent it after any failover and
+its Send Port beside it (`persist::storage::hop`). Each Instance says its
+path, every hop of the Messages its history names, oldest first
+(`runtime::work_step::path`), and a Receive Location and a Send Location
+list Instances of their own, each headed by its Location
+(`runtime::work_step::located`). `operate::surface::instance_path` says
+each hop in words and the path by its nodes' names, `RX1 › WP1 › TX3`; the
+count of turns left `xmip_operate.h` section 29 and every surface, and
+`xmip instances`, `Get-XmipInstance` and the Instances view show the path
+with its tooltip and choose Instances by kind (ADR-0066, amendment
+2026-12-09; `runtime-model.md` section 22). Held by the runtime's ledger
+suite (`work_instances`: an order's path, each delivery received at its
+Location, then work-processed; `send_claim`: the hop of a send that failed
+over names the Location that sent it and its Send Port), and by the tests
+of operate, the command line, PowerShell and the GUI.
+
+Found 2026-12-08: the owner, on the Instances view: *It has to be more
+instructive for the operator, jumps between processes or nodes is
+instructive. The number presented now is uninformative* — the number being
+an Instance's turns. Today an Instance's history entry holds a time, what
+happened, the Message and the Journey (`process`'s `Handled`), and reaches
+the surfaces with the count of turns through observe's
+`work_process_instance` and `xmip_operate.h` section 29
+(`xmip_instances_v1`). No node is recorded: a Journey keeps its Receive
+Location, its Receive Port and its Send Port, and none of its entries a
+node (`journey`'s `lib.rs` and `received.rs`).
+
+Needed: *turns* leaves every surface and stays inside the runtime as the
+write guard; an Instance shows its path instead — for each Message it
+handled, the hops: received (Receive Location, Receive Port, node, time),
+work-processed (node, Work Process, time) and published (its destination;
+the sending node and time read when one Instance is opened, through
+persist's `JourneysAfter`). The list shows a compact path such as
+RX1 › WP1 › TX3, the whole path in its tooltip; the detail shows each hop,
+each a link. In surface order:
+
+1. Runtime and persist: the hops kept with each history entry.
+2. Observe, operate and the ABI: the hops in `xmip_instances_v1`, the
+   count of turns out of it.
+3. The command line (`cli`'s `instance.rs`), PowerShell
+   (`InstanceCommands.cs`) and the GUI (`InstanceTable`, `InstanceDetail`).
+4. `runtime-model.md` section 22 and an ADR-0066 amendment.

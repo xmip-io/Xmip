@@ -1654,7 +1654,8 @@ that started it, and nothing in the heading said what it was a run of.
 - **Kinds.** A Work Process's Instances are the ones kept today, so its
   kind is the one built. A Receive Location's and a Send Location's
   Instances, which the owner names, take the same heading when the runtime
-  keeps them (open problem 445), their kind added to `InstanceKind`.
+  keeps them (open problem 445), their kind added to `InstanceKind`; kept
+  since 2026-12-09 (amendment 2026-12-09).
 
 Who decided what. The owner's: the kind and the name before the
 identifier. The assistant's, for the owner to change: the middle dot, the
@@ -1695,3 +1696,62 @@ sorts, the identifier last. The assistant's, for the owner to change: the
 stop at the last Message handled, a word ascending and a time greatest
 first, one table across Work Processes with a node column, and
 `-Order ascending|descending` in PowerShell.
+
+## Amendment, 2026-12-09: an Instance says its path, and a Receive Location and a Send Location list Instances
+
+**Provenance.** The owner, 2026-12-08, of the Instances view: *It has to be
+more instructive for the operator, jumps between processes or nodes is
+instructive. The number presented now is uninformative*, the number being an
+Instance's count of turns (open problem 445); and of its heading: *more like
+Receive, Send (location) and then guid*. The wording below is the worker's,
+for the owner to strike.
+
+- **A hop for each step a Message takes.** Received at a Receive Location,
+  work-processed by a Work Process, sent through a Send Location of a Send
+  Port: each step is kept as a hop in the Ledger's Journey Hop table
+  (`journey_hop`, `persist::storage::hop`), in the write that takes the
+  step (the Publication, the turn's hand-on, the send's hand-on), naming the
+  node that took it, the Definition, the Message, its Journey and when. A
+  hop is named from its Message or Journey and its step, so a step taken
+  again (a send retried or failed over, a turn after a Retry) is one hop,
+  at its latest.
+- **A sent hop names its Send Location and its Send Port.** Its Definition
+  is the Send Location the Message went out through, the one that sent it
+  after any failover, and `port` its Send Port. Why the Location: failover
+  picks the Location, and the operator asks where it went.
+- **An Instance's path.** Each Instance says its path: every hop of each
+  Message its history names, oldest first (`runtime::work_step::path`). A
+  node reads it with the Instance, and again once a scan while the Instance
+  runs or waits and for a minute after it stopped, since a Send Location on
+  another node may still send what it made. The count of turns leaves every
+  surface; the runtime keeps it as its write guard.
+- **A Receive Location's and a Send Location's Instances.** Each Message a
+  Receive Location received is an Instance of it, identified by the Message;
+  each Journey a Send Location sent or tried is an Instance of it,
+  identified by the Journey, in the state its Journey is. A Send Location's
+  Instance is headed by that Location, `Send Location BillingHttps · 0198…`,
+  its Send Port named in its path and in the heading's tooltip. They are
+  read from the Journey Hop table by Definition
+  (`runtime::work_step::located`), and a node publishes the newest of each
+  Location it runs beside its Work Processes'.
+- **Said once.** `operate::surface::instance_path` says each hop in words,
+  `received at OrdersIn on RX1`, `work-processed by OrderInParts on WP1`,
+  `sent by Billing through BillingHttps on TX3`, and the path by its nodes'
+  names, `RX1 › WP1 › TX3`, each hop's words its tooltip;
+  `operate::surface::instance_heading` heads each kind. `xmip_operate.h`
+  section 28 takes a `kind`, and section 29 carries `kind` and `kind_name`
+  on each list, and `path` (each hop with its `port` and `said`),
+  `path_shown` and `path_title` on each Instance; `turns` is gone.
+- **Each surface.** `xmip instances` takes `--kind` and shows the path; the
+  Instance opened lists each hop. `Get-XmipInstance` takes `-Kind` and shows
+  `PathShown`, its title `PathTitle`. The Instances view on the web, the
+  desktop and the phone shows the path column with its tooltip and each hop
+  of the Instance opened, and each section's kind chooses that kind. No act
+  is added to a view: an act on an Instance is its type's.
+
+Who decided what. The owner's: the path in place of the count of turns,
+the nodes and the processes in it, and the Receive Location and the Send
+Location as kinds, each headed by its Location. The assistant's, for the
+owner to change: the Journey Hop table, a step taken again as one hop, the
+minute a stopped Instance's path is read again, the Send Port beside the
+Send Location on a sent hop, the separator `›` and the words of each hop.
