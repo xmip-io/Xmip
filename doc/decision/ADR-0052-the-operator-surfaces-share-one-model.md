@@ -3625,7 +3625,9 @@ they would be taken, and each press was refused in the snapshot's words.
 On the Monitor, the node rows' Pause and Resume stood in a grid column of no
 width, and the page dropped what every Pause and Resume came to, so a press
 said nothing. The owner's rule of the same day placed the action model
-(clause 3).
+(clause 3), and his decisions of the same day settled what an act asked
+anyway over a snapshot comes to, what an Observer sees and the Audit's last
+kind check (clauses 1, 2 and 4).
 
 1. **A surface says whether it takes acts, before one is asked.**
    `operate::surface::OperatorSurface::declines` says why a surface declines
@@ -3636,17 +3638,24 @@ said nothing. The owner's rule of the same day placed the action model
    `IOperatorSurface.Declines`. A surface reads this capability, never its
    kind or its name: the action bar greys every act in those words and a
    press asks nothing; the command line's preview says *Nothing is taken
-   here* with them and offers no `--yes`; `Invoke-XmipAction` says them
-   first as a warning, `-WhatIf` included. Every act is still shown, as
-   clause 6 of the amendment above has it, and one taken anyway is declined
-   per object as before.
+   here* with them and offers no `--yes`. An act asked anyway — `--yes`,
+   `-Confirm:$false` — is refused once, up front, in those words, and
+   nothing is sent: the command line says `REFUSED:` and why, and
+   `Invoke-XmipAction` writes one error, `XmipActionDeclined`, whose target
+   is every object piped in, asking no confirmation; under `-WhatIf` it says
+   them as a warning. Every act is still shown, greyed, as clause 6 of the
+   amendment above has it (the owner's decision, 2026-12-09: greyed with the
+   snapshot's words, not hidden).
 2. **The Monitor's Pause and Resume say what they came to.** They stay the
    operator boundary's (clause 8 above). Each says what it does as its
    tooltip and is asked through the one gate; what it came to is said above
    the rows of its section, a refusal in red, in the one line every view
    says an act's answer in (`ActAnswer`). A node's row gives the act the
-   column a row needing attention does. Over a surface that declines every
-   act, each is greyed in its words.
+   column a row needing attention does. Every role sees them, greyed with
+   why by the one rule the action bar greys by (`ActSaid.Greyed`): over a
+   surface that declines every act in its words, for an Observer in the
+   gate's, and a greyed press asks nothing. Until then an Observer was shown
+   none.
 3. **The action model is a repository of its own, `xmip-core-action`**
    (the owner, 2026-12-09: *Prefer repos, modules instead of baking things
    into an existing module or repo where functionality, enums or objects
@@ -3658,10 +3667,20 @@ said nothing. The owner's rule of the same day placed the action model
    nothing. What a node publishes implements the trait where it is
    declared, in `xmip-core-observe`. Every crate that read these through
    `observe` reads them from `action`, with no re-export left behind.
+4. **Where a surface's cluster runs is a capability too.**
+   `IOperatorSurface.Elsewhere` says, in words, where the cluster a surface
+   reads runs where that is another machine — `RemoteOperator` names the
+   address it reaches — and is empty otherwise, the gate passing it
+   through. The Audit reads it to say that the cluster's audit stays there
+   and that what it shows is this machine's; until then it asked whether
+   its surface was a `RemoteOperator`, the last kind check of the operator
+   surfaces.
 
 Tested: operate's snapshot standing and its ABI, the command line's
-preview over a snapshot, the .NET surfaces' `Declines` through the gate,
-the GUI's action bar over a snapshot in the Dead Message Queue, the
-Monitor's answer and its greyed acts, the stylesheet's act column,
-`Invoke-XmipAction`'s warning, and the action model's own tests in its
-repository.
+preview over a snapshot and its `--yes` refused once with nothing sent,
+the .NET surfaces' `Declines` and `Elsewhere` through the gate, the GUI's
+action bar over a snapshot in the Dead Message Queue, the Monitor's answer
+and its acts greyed over a snapshot and for an Observer, the Audit's words
+for a cluster on another machine, the stylesheet's act column,
+`Invoke-XmipAction`'s warning under `-WhatIf` and its one refusal under
+`-Confirm:$false`, and the action model's own tests in its repository.
