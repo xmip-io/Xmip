@@ -177,7 +177,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **375.** The cluster's own ACME and provisioning slip at their edges
 - **378.** net's HTTP reads a cut message as whole, keeps a closed
   connection
-- **379.** SSH key exchange takes an all-zero X25519 shared secret
 - **380.** Work that grows with the square of its input
 - **381.** A secret quoted in an error, a record or a Debug form
 - **384.** The web host relays a browser's certificate unchecked for
