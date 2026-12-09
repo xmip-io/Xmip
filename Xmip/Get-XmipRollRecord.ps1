@@ -119,11 +119,16 @@ function Get-XmipRollClusterFile {
             The cluster file the roll publishing the first of these snapshots
             was started with, as its run record names it (cluster_file): the
             run's own, written under the roll area from the Reference
-            Environment (Write-XmipTestCluster). Empty where no record in the
-            area names one of them, as for a roll started by hand.
+            Environment (Write-XmipTestCluster). Else the one the roll whose
+            node is at the first of these local endpoints was started with.
+            Empty where no record in the area names one of them, as for a
+            roll started by hand.
 
         .PARAMETER Snapshot
             The snapshots, in the order the operator named them.
+
+        .PARAMETER Local
+            The local endpoints, in the order the operator named them.
 
         .PARAMETER Path
             The roll area; the System Tests' unless given.
@@ -134,6 +139,10 @@ function Get-XmipRollClusterFile {
         [Parameter(Mandatory = $true)]
         [AllowEmptyCollection()]
         [string[]] $Snapshot,
+
+        [Parameter(Mandatory = $false)]
+        [AllowEmptyCollection()]
+        [string[]] $Local = @(),
 
         [Parameter(Mandatory = $false)]
         [string] $Path = (Get-XmipSystemTestLayout).Area
@@ -152,5 +161,108 @@ function Get-XmipRollClusterFile {
         }
     }
 
+    if ($Local.Count -eq 0) {
+        return ''
+    }
+
+    [object[]] $nodes = @(Get-XmipRollNode -Path $Path)
+
+    foreach ($endpoint in $Local) {
+        foreach ($node in $nodes) {
+            if ($node.Endpoint -eq $endpoint) {
+                return $node.ClusterFile
+            }
+        }
+    }
+
     return ''
+}
+
+
+function Get-XmipRollNode {
+    <#
+        .SYNOPSIS
+            Each node of every roll whose run record is in a roll area, as
+            its run started it: Cluster, the name its cluster file declares;
+            Node; Scope, xmip:///<cluster>/node/<node>; Endpoint, the local
+            endpoint the run gives it (Get-XmipSystemTestEndpoint); Roles,
+            the roles it declares, by the runtime's own parse
+            (ConvertTo-XmipNodeRole); Snapshot, what its roll publishes; and
+            ClusterFile, the roll's own cluster file. Nothing of a record
+            that names no cluster file there.
+
+        .PARAMETER Path
+            The roll area; the System Tests' unless given.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $false)]
+        [string] $Path = (Get-XmipSystemTestLayout).Area
+    )
+
+    foreach ($read in @(Get-XmipRollRecord -Path $Path)) {
+        [string] $file = Get-TomlValue -Node $read.Record -Name 'cluster_file' -Default ''
+
+        if ($file -eq '' -or -not (Test-Path -LiteralPath $file -PathType Leaf)) {
+            continue
+        }
+
+        [string] $published = Get-TomlValue -Node $read.Record -Name 'snapshot' -Default ''
+        $rolled = Read-XmipTestCluster -Path $file
+
+        foreach ($node in $rolled.Nodes) {
+            [string] $declares = ConvertTo-XmipNodeRole -Role $rolled.Role[$node]
+
+            [pscustomobject] @{
+                Cluster     = $rolled.Name
+                Node        = $node
+                Scope       = "$($rolled.Scope)/node/$node"
+                Endpoint    = Get-XmipSystemTestEndpoint -Cluster $rolled.Name -Node $node
+                Roles       = [string[]] @($declares -split ',' | Where-Object { $_ -ne '' })
+                Snapshot    = $published
+                ClusterFile = $file
+            }
+        }
+    }
+}
+
+
+function Get-XmipRollMonitoringNode {
+    <#
+        .SYNOPSIS
+            The node of the roll publishing a snapshot that declares the
+            monitoring role, which gathers its cluster's view (ADR-0027
+            decision 8): found by the role it declares, never by its name.
+            Throws where the roll's file declares none, or more than one.
+
+        .PARAMETER Snapshot
+            The roll's snapshot.
+
+        .PARAMETER Path
+            The roll area; the System Tests' unless given.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Snapshot,
+
+        [Parameter(Mandatory = $false)]
+        [string] $Path = (Get-XmipSystemTestLayout).Area
+    )
+
+    [object[]] $monitoring = @(
+        Get-XmipRollNode -Path $Path | Where-Object {
+            (Test-XmipSamePath -Left $_.Snapshot -Right $Snapshot) -and
+            $_.Roles -ccontains 'monitoring'
+        }
+    )
+
+    if ($monitoring.Count -ne 1) {
+        throw ("the roll publishing $Snapshot declares $($monitoring.Count) nodes with the " +
+            'monitoring role in its cluster file; its Desktop and Web follow the one that does')
+    }
+
+    return $monitoring[0]
 }

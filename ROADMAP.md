@@ -265,6 +265,9 @@ from BizTalk.
 - **456.** No node is added to a machine that exists, or from the extension
 - **457.** No node is removed: out of the cluster's file, uninstalled and
   archived
+- **458.** A Receive Location cannot name the Party it takes without
+  narrowing its authentication; decided, a word that names without
+  narrowing, built in the round after the demo blockers
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an

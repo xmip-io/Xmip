@@ -58,7 +58,10 @@ function Receive-XmipTestComputerEstate {
         Remove-XmipMirrorGone -Mirror $mirror -Gone $gone
 
         if ($packed.Exists -and $packed.Length -gt 0) {
-            & tar -xf $packed.FullName -C $mirror | Out-Host
+            # -m: each file gets the time it was received. Kept, a file edited
+            # before a build there but sent after it looked older than that
+            # build's output, and cargo kept the stale build (2026-12-09).
+            & tar -xmf $packed.FullName -C $mirror | Out-Host
 
             if ($LASTEXITCODE -ne 0) {
                 return $LASTEXITCODE
