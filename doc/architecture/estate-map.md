@@ -565,7 +565,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 461838 lines of production
+Where each repository mounts and what it holds: 462383 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -843,11 +843,11 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54439  C# 33762 · Rust 20677
+│   │       ├── operate                        54496  C# 33810 · Rust 20686
 │   │       ├── cli                            12856
 │   │       ├── gui                            10025
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9379
+│   │       ├── observe                         9687
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
 │   │       ├── powershell                      4691  C# 4309 · PowerShell 382
@@ -900,17 +900,17 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            58434
+│       ├── runtime                            58482
 │       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6556
+│       ├── configure                           6667
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        19760
+        ├── system-test                        19781
         └── module                                83
 ```
 
