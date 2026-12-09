@@ -107,7 +107,7 @@ BeforeAll {
 
     # `#![allow(unsafe_code)]`, `#[allow(unsafe_code)]`, and the multi-line
     # form with a reason.
-    $script:Lowering = '#!?\[\s*allow\(\s*unsafe_code'
+    $script:Lowering = '#!?\[\s*(allow|expect)\(\s*unsafe_code'
 }
 
 Describe 'Unsafe code lives only in the files the estate lists' {
