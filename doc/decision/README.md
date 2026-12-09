@@ -1115,6 +1115,7 @@ You have a word. This gives you the decision that governs it.
 | a contract version | [A contract holds well-formedness always and conformance when named](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md) |
 | a definition has no verb | [Foundation is a noun; Platform is a lifecycle](ADR-0058-foundation-is-a-noun-platform-is-a-lifecycle.md) |
 | a leaf's mood does not propagate | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
+| a Report the runtime reads | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | ABI-friendly trait | [A vtable is a promise; only a loader is a saving](ADR-0057-a-vtable-is-a-promise-only-a-loader-is-a-saving.md) |
 | ABI, C header, `xmip_module.h` | [The module boundary](ADR-0012-module-boundary.md) |
 | ABI, the interface into Xmip | [The operator surfaces](ADR-0014-operator-surfaces.md) |
@@ -1174,6 +1175,7 @@ You have a word. This gives you the decision that governs it.
 | Delay-load, eager and delayed Modules | [When a Module loads](ADR-0025-when-a-module-loads.md) |
 | Delegation, constrained and unconstrained | [Identity classes and runtime isolation](ADR-0022-identity-classes-and-runtime-isolation.md) |
 | dependency injection | [Every dependency is a trait, handed in](ADR-0068-every-dependency-is-a-trait-handed-in.md) |
+| Dependency Report, an Application's connections and gaps | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | designer | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
 | Development node | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | directory file | [Security roles versus Actor capabilities](ADR-0009-security-roles-vs-actor-capabilities.md) |
@@ -1269,6 +1271,7 @@ You have a word. This gives you the decision that governs it.
 | Observer, a read-only role | [Security roles versus Actor capabilities](ADR-0009-security-roles-vs-actor-capabilities.md) |
 | offered choice | [Bad input is refused at the door](ADR-0055-bad-input-is-refused-at-the-door.md) |
 | Offline | [Offline is the default](ADR-0045-offline-is-the-default.md) |
+| one shape for every opened Report | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | online capability | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | online, the switch | [Offline is the default](ADR-0045-offline-is-the-default.md) |
 | operate | [A node has one address](ADR-0067-a-node-has-one-address.md) |
@@ -1318,6 +1321,7 @@ You have a word. This gives you the decision that governs it.
 | Remote operation, WinRM, SSH | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | Replay | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
 | requirement | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md), [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| Resilience Report, single points of failure | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | resilience technology | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | Retention | [Xmip retains and archives, it does not delete](ADR-0040-xmip-retains-and-archives-it-does-not-delete.md) |
 | Retention window | [Observation has history](ADR-0029-observation-has-history.md) |
@@ -1332,6 +1336,7 @@ You have a word. This gives you the decision that governs it.
 | SDK | [A provider builds against the capabilities; the SDK simulates](ADR-0061-a-provider-builds-against-the-sdk.md) |
 | second link | [A node has one address](ADR-0067-a-node-has-one-address.md) |
 | secure scheme on a receive riding on HTTP | [Certificates on Receive and Send](ADR-0033-certificates-on-receive-and-send.md) |
+| Security Report, identity contexts per node | [Identity classes and runtime isolation](ADR-0022-identity-classes-and-runtime-isolation.md) |
 | Security roles | [Security roles versus Actor capabilities](ADR-0009-security-roles-vs-actor-capabilities.md) |
 | Send Location target, destination::OWN | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
 | Send Location, Send Port | [Send-side identity inheritance](ADR-0006-send-side-identity-inheritance.md) |
