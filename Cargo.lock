@@ -7468,6 +7468,8 @@ dependencies = [
  "xmip-core",
  "xmip-core-abi",
  "xmip-core-configure",
+ "xmip-core-library-codec",
+ "xmip-core-observe",
 ]
 
 [[package]]
