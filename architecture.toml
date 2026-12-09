@@ -1458,7 +1458,11 @@ dependency = ["xmip-core-library-codec"]
   # binds a Location's far end through configure's placed::Gate, which the
   # firewall implements, so configure never names it.
   [xmip.core.firewall]
-  description = "The firewall an environment declares between a cluster and its Parties' far ends, a file of its own beside the cluster's file: each opening a Node capability with its direction, ends, protocol and path or port, held to the cluster's file, and every crossing each node makes, open, closed or not declared, which the System Tests enforce as local processes, Deploy-XmipEnvironment writes as the machines' own firewall rules and the Firewall Report presents (ADR-0028 and ADR-0072, amendments 2026-12-08 and 2026-12-09)."
+  # Enforced by the System Tests as local processes, written by
+  # Deploy-XmipEnvironment as the machines' own firewall rules and presented
+  # by the Firewall Report (ADR-0028 and ADR-0072, amendments 2026-12-08 and
+  # 2026-12-09).
+  description = "The firewall an environment declares between a cluster and its Parties' far ends, a file beside the cluster's file: each opening a Node capability with its direction, ends, protocol and path or port, held to the cluster's file, and every crossing each node makes, open, closed or not declared (ADR-0072)."
   architecturalDomain = "Operation"
   repositoryRole = "operational-capability"
   maturity = "scaffolded"
