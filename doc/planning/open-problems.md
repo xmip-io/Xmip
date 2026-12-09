@@ -7987,9 +7987,13 @@ Found 2026-12-06 by the estate code review:
 - `RuntimeEventSubscriptions.Act`, which acts on an Event subscription for
   a named who, is called by its tests alone; problem 67 holds the act's
   missing role check.
-- The report capability's `ReportRecord` and `ReportDataSink`
-  (`module/core/operation/report/src/lib.rs`, lines 33 to 44) are
-  implemented by its own test alone.
+
+The operation redo deleted on 2026-12-09 what it proved unneeded by a
+build and a test without it: the report
+capability's `ReportRecord` and `ReportDataSink`, which only its own test
+implemented; action's `ReceiveLocationObject` and `CrossingObject`; the
+command line's `Json::decimal`, `Json::raw` and their helper; observe's
+`History::health_since`; and the System Tests' `Step::RECEIVE`.
 
 The crates no node links are held where their work is: the Logic
 technologies, Matter among them, by problem 319; the bulkhead and circuit
@@ -9145,12 +9149,252 @@ round after the demo blockers land.
 
 Size: small, a day with its designer and documents.
 
+## 510. The command line and the language server answer three edges wrongly
+
+**At GA:** after GA. Each is an edge an operator rarely meets: an argument
+that is not UTF-8, a build that writes beside its output, and a version
+asked of the language server.
+
+Found 2026-12-09 by the operation redo:
+
+- `xmip` reads its line with `std::env::args()`
+  (`module/core/operation/cli/src/main.rs:21`), which panics on an argument
+  that is not UTF-8, where the line could be refused in words.
+- The command line's build writes its document beside the target folder,
+  outside `OUT_DIR` (`module/core/operation/cli/build.rs`), which cargo
+  asks a build script never to do.
+- The language server answers `--version` as a failure to start
+  (`module/core/operation/gui/vscode/.src/main.rs:197`,
+  `Unstarted::Version`): the version is said on standard error, audited as
+  a failed `start`, and the process exits 2.
+
+Needed: the line read with `std::env::args_os()` and a word for an argument
+that is not UTF-8; the document written into `OUT_DIR` and copied by the
+step that installs it; `--version` said on standard output with exit 0 and
+no failure audited; a test of each.
+
+Size: small, half a day.
+
+## 511. The operating library loses or blurs the words of a refusal
+
+**At GA:** after GA. The refusal still reaches the operator as a status;
+what is lost is why, which an operator reading a surface misses and a
+moving user meets only where a node's queue or certificate is broken.
+
+Found 2026-12-09 by the operation redo, under
+`module/core/operation/operate/src/ffi`:
+
+- `dead_message.rs:74` drops each pickup's read error (`.ok()` in a
+  `filter_map`): a node whose queue does not read is left out of the list
+  without a word.
+- `remote/act.rs` (`xmip_secret_v1`, `xmip_secrets_v1`) chooses its status
+  from the outcome the node answered before its words are read.
+- `secure_listener/session.rs` loses an error's words on read and write;
+  the header gives them no room.
+- A certificate that does not read is `XMIP_E_IO` at serve (`served.rs`)
+  and `XMIP_E_INVALID` at remote open, as the header says of each.
+- The runtime's `declared::standing` answers an empty list for a folder it
+  cannot read (`module/platform/runtime/src/declared.rs`), the platform's
+  to change.
+
+Needed: a field or a status for a pickup that did not read; the status
+chosen from the words; room in the header for a session's words; one
+status for a certificate that does not read; a test of each.
+
+Size: small, a day with the header.
+
+## 512. The operating library reads twice, and its header leaves two promises unsaid
+
+**At GA:** after GA. Each costs time or a reader's certainty, never a
+failure a moving user meets.
+
+Found 2026-12-09 by the operation redo, under
+`module/core/operation/operate`:
+
+- `surface::asked` (`src/surface.rs:313`) reads its JSON twice.
+- `InstanceQuery::apply` (`src/surface/instance_query.rs:96`) runs
+  `ordered` again for lists already ordered.
+- The table's context is reborrowed `&mut` on each call
+  (`src/ffi/table.rs`): the header's section 5 says what a call lends is
+  valid until the next call, not that calls on one table are serial.
+- The order of the keys in operate's JSON depends on the build:
+  `cedar-policy-core` turns on `serde_json`'s `preserve_order`, so operate
+  writes keys in insertion order where cedar is in the graph and sorted
+  where it is not.
+
+Needed: one read of the asked JSON; `apply` taking what is ordered; the
+header saying calls on one table are serial; one key order written
+whatever the graph holds; a test of each.
+
+Size: small, half a day.
+
+## 513. The System Tests fall back to the system's temporary directory
+
+**At GA:** after GA. It is the System Tests' own folder, never a node's;
+a moving user never meets it.
+
+Found 2026-12-09 by the operation redo: `publish_area`
+(`test/core/system-test/src/environment.rs:307`) falls back to
+`std::env::temp_dir` where no area is named, which `rust-style.md` 5f
+allows only in `bin/roll.rs`; and `test/Rust.Style.Test.ps1`, which looks
+for `temp_dir(`, never sees `temp_dir` passed as a function value.
+`Start-XmipTest` relies on the fallback when no area is named, so the
+redo kept it, said with an `#[expect]` whose reason records it.
+
+Needed: `Start-XmipTest` naming the area always, the fallback gone, and
+the style test finding `temp_dir` however it is named.
+
+Size: small, two hours.
+
+## 514. Ctrl+C ends a command-line follow over a listener only at the node's next turn
+
+**At GA:** after GA. The follow ends within a second either way; a moving
+user meets a pause, never a failure.
+
+Found 2026-12-09 by the operation redo: a follow's stop is now a raise
+that wakes every wait on it at once (`operate::surface::stopped`), but a
+listener's follow waits on the node itself for up to a turn, a second
+(`module/core/operation/operate/src/surface/listener/follow.rs`,
+`TURN`). The operating library ends that wait at once through
+`ListenerSurface::end`; Ctrl+C in `xmip --follow` raises the stop alone,
+so the follow hears it at the end of the node's turn.
+
+Needed: the stop's raise reaching the listener's node wait, so Ctrl+C ends
+a follow over a listener at once; a test timing it.
+
+Size: small, two hours.
+
 ---
 
 # Resolved
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 500. A secret printed in a Debug form, or copied out of its keeping — **Resolved**
+
+*Resolved 2026-12-09* (the operation redo), problem 381's kind: the SQL
+archive's `Server` and the Cloud Storage archive show a `Debug` written by
+hand, the password `<secret>` where one is set and the bearer token never
+(`module/core/operation/archive/.src/sql.rs`,
+`module/core/operation/archive/google-cloud-storage/src/lib.rs`); the
+System Tests' far-end `User` shows its account and its Send Port only
+(`test/core/system-test/src/external/serving.rs`); and the drop box's far
+ends keep their key in `Zeroizing` (`test/core/system-test/src/drop_box/far_ends.rs`).
+
+Found 2026-12-09 by the operation redo:
+
+- The SQL archive's `Server` derived `Debug`, printing the database
+  password in any `{:?}` of it and of a `SqlArchive`.
+- The Cloud Storage archive had no `Debug`; a derived one would have
+  printed its token.
+- The System Tests' `User` derived `Debug`, printing the password.
+- The drop box's far ends copied their key out of `Zeroizing` into a plain
+  `String`.
+
+## 501. A failure written over the last good file, or lost without a word — **Resolved**
+
+*Resolved 2026-12-09* (the operation redo): observe's `to_toml`
+(`publication.rs`, `curve.rs`, `recent.rs`) answers `Result`, and
+`Publication::write` returns its error, so every publisher — operate, the
+runtime and the System Tests — audits it or returns it and the last good
+file stays; the audit keeper tells the operating system's log when keeping
+a record panicked (`module/core/operation/audit/src/keeper.rs`); the
+command line's build says a failed copy as a cargo warning
+(`module/core/operation/cli/build.rs`); and the System Tests report each
+thread that panicked, the heartbeat's included, and audit the far ends'
+end as the failure `far-ends` (`test/core/system-test/src/roll.rs`).
+
+Found 2026-12-09 by the operation redo:
+
+- `to_toml` wrote an empty text where serialization failed
+  (`unwrap_or_default()`), and `Publication::write` put it over the last
+  good file; the System Tests' `node_toml` dropped the hand-overs the same
+  way.
+- A record whose keeping panicked was lost in silence
+  (`keeper.rs:88`, `let _ = catch_unwind`).
+- The command line's build lost a failed copy of its document without a
+  word (`build.rs:43`).
+- Five thread panics in the System Tests were dropped unread, a heartbeat
+  that panicked in `bin/node.rs` was never said, and two tests hid a failed
+  write behind `.ok()` (`tests/spawned/liveness.rs`, `nodes.rs`).
+
+## 502. A reader that panicked, or refused what it could read — **Resolved**
+
+*Resolved 2026-12-09* (the operation redo): the audit reader takes an
+identifier's first characters by bytes it has checked, held by a test with
+a multi-byte character among them
+(`module/core/operation/audit/src/audit_lookup.rs`); the audit store and
+the System Tests' database read through a poisoned lock (`xcore::lock::Locked`).
+
+Found 2026-12-09 by the operation redo:
+
+- `audit_lookup.rs:54` sliced `&hex[..12]` by byte after taking thirteen
+  characters, so an identifier with a multi-byte character among its first
+  thirteen (`aaaaaaaaaaaé7`) panicked the reader.
+- `audit_store.rs` refused every read after a panic poisoned its index
+  lock ("the audit reader's index was poisoned").
+- The System Tests' `held_row` failed on a poisoned lock
+  (`test/core/system-test/src/database.rs`).
+
+## 503. A follow that looked again and again, a lock held through slow work, a drop that waited — **Resolved**
+
+*Resolved 2026-12-09* (the operation redo): a follow's stop is an
+`xcore::wake::Revision` raised once, which wakes every wait on it at once
+(`OperatorSurface::watch`, `operate::surface::stopped`); a snapshot's
+follow waits on that stop, woken by the operating system's watch of its
+directory and settled on it too
+(`module/core/operation/operate/src/surface/snapshot_watch.rs`); the
+operating library's surface counts what its follow told with a
+`Revision` in place of its own count and condition variable
+(`src/ffi/surface.rs`); Ctrl+C in `xmip --follow` raises the stop, through
+a pipe on Unix since a signal handler may take no lock
+(`module/core/operation/cli/src/system/interrupt.rs`); a listener's follow
+refused for good rests until its end; and in the System Tests a lock is
+let go before a measure or a directory read, a drop only signals and a
+`stop` waits, and a stop both kills and waits.
+
+Found 2026-12-09 by the operation redo:
+
+- Every follow looked at its stop every 50 ms (the default watch), 100 ms
+  (a snapshot's and a listener's with no node), so ending a follow waited
+  up to a look and an idle follow woke ten to twenty times a second
+  (`module/core/operation/operate/src/surface.rs:188`, found by the
+  performance hunt).
+- A listener's follow refused for good (`node.follow` answering `Err`)
+  asked again at once, spinning a core until its stop
+  (`surface/listener/follow.rs:43`).
+- The System Tests' `headroom.rs` held its lock through a two-second
+  measure and `carried/spot.rs` through a directory read; five drops waited
+  (joins, a ten-second wait, a kill and wait); and `cluster/spawned.rs`
+  skipped the wait where the kill failed for a process already gone.
+
+## 504. Words that said what had not happened, and checks that no longer held — **Resolved**
+
+*Resolved 2026-12-09* (the operation redo).
+
+Found 2026-12-09 by the operation redo, each fixed:
+
+- A far end that had ended was said to have "said nothing within 5s"
+  (`test/core/system-test/src/external.rs`, `dropped`); it says
+  "{name} has ended".
+- A refusal of the real identification gate read as "no identity was
+  presented" (`test/core/system-test/src/identity/gates.rs`); it has its
+  own words.
+- The operating library's listen answered `XMIP_E_CAPACITY` with no words
+  (`src/ffi/event/hub.rs`); it says why.
+- The OTLP and Prometheus tests' lists of figures stopped at eighteen when
+  observe added `latency_us`, `stored_bytes` and `growth_bytes_per_hour`, so
+  both failed; the Prometheus counts read `FIGURES.len()`.
+- The library's entry point on Windows expected a `non_snake_case` lint
+  the compiler never raises on a foreign-ABI `no_mangle` function
+  (rust-lang/rust issue 31924), so a Windows build with warnings denied
+  stopped on the unfulfilled expectation (`src/ffi/resident.rs`).
+- The System Tests read the time outside `xcore::Clock`
+  (`src/drop_box.rs`, rule 5e), a doc paragraph described a function no
+  longer there (`src/stress.rs`), and the designer's tests named a Party
+  by the word kept for those who invest in Xmip (`design/offered.rs`,
+  `references.rs`, `view_edit.rs`); it is `example`.
 
 
 
