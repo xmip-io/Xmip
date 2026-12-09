@@ -7483,6 +7483,7 @@ name = "xmip-core-report-capacity"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "xmip-core-configure",
  "xmip-core-node",
  "xmip-core-observe",
  "xmip-core-report",
@@ -7515,6 +7516,7 @@ name = "xmip-core-report-throughput"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "xmip-core-configure",
  "xmip-core-node",
  "xmip-core-observe",
  "xmip-core-report",

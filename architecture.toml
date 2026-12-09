@@ -1426,7 +1426,7 @@ dependency = ["xmip-core-library-codec"]
     specification = "Prometheus text-based exposition format 0.0.4"
 
   [xmip.core.report]
-  description = "Reportable Xmip data and report production functionality, and the Quests that probe for it: the opening every Report answers through — the list's seam, each Report quick or taking longer by what it holds (ADR-0072, amendment 2026-11-10), each opened answering one shape, the Installation a Report reads and the one reading of what a running node publishes — the Quest seam and the Regulation Quest, which takes GDPR, PDL, the CLOUD Act, e-Evidence, the Data Act or the AI Act (ADR-0072, amendment 2026-12-08). Each Report section 25 reads itself is a module of its own beneath it, and it depends on none (amendment 2026-12-09)."
+  description = "Reportable Xmip data and report production: the opening every Report answers through, the list's seam, the one shape an opened Report answers, the Installation a Report reads, and the Quest seam with the Regulation Quest (ADR-0072). Each Report it reads itself is a module of its own beneath it, and it depends on none."
   architecturalDomain = "Operation"
   repositoryRole = "operational-capability"
   maturity = "scaffolded"
