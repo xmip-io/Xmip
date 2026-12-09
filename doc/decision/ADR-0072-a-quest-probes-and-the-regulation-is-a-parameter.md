@@ -256,8 +256,8 @@ and quicker*; and, the list below put to him, *Agreed, go ahead.*
 | Dead Message Queue (DMQ) | Report | Yes: `xmip_dead_messages_v1` |
 | Throughput and latency | Report | Not yet: the nodes measure it |
 | Capacity | Report | Not yet |
-| Expiring certificates and secrets | Report | Not yet |
-| Parties | Report | Not yet: no reader presents them; the Topology draws them |
+| Expiring certificates and secrets | Report | Yes: read by section 25 itself (amendment 2026-12-09) |
+| Parties | Report | Yes: read by section 25 itself (amendment 2026-12-09) |
 | Regulation | Probing report | Yes: this record's Quest |
 | Firewall | Probing report | Not yet |
 | Security | Probing report | Not yet: takes in ADR-0022 clause 5's identity and isolation |
@@ -358,7 +358,9 @@ probed; and the view asks the runtime again only when the address moves.
    or another severity, changes the audit record and Xmip Storage, and is
    his decision.
 2. **Expiring certificates and secrets** is listed as not yet available;
-   the record that builds it sets who may open it.
+   the record that builds it sets who may open it. Settled by the
+   amendment of 2026-12-09, which builds it: whoever may read the node's
+   configuration and the certificates it names.
 3. **One noun for every Report.** `Get-XmipAudit`, `xmip audit` and the
    Audit view stay where they are, and the Audit Report opens at them.
    Whether they fold into `Get-XmipReport`, fewer cmdlets, is his call.
@@ -798,6 +800,50 @@ cluster's file, `Xmip:ClusterConfiguration`, opens Reports on it, as the
 desktop opens them on the file it edits (`ReportHosting.Named`); one that
 names none lists every Report and says where one opens.
 
+### The Parties Report
+
+Read by section 25 itself (`parties.rs`): a row per Party the node's
+configuration declares, in the order `[[parties]]` gives them, its detail
+its identities — each mechanism, what it is for and its value, a secret by
+its name and never its value — and its state how the node reaches it:
+*received from and sent to*, *received from*, *sent to*, *not used here*.
+In full: its identifier, each Receive Location that takes it
+(`accept.party`), each Send Location that presents its `send` identities —
+named on the Location, its Send Port or its Send Port Group, as
+`configure::presenting::presents` reads it, the one reading a node starts
+by — and each identity. The Locations are the node's own and those the
+Applications it binds put on it (`quest::bound`, `configure::bind`); where
+what it binds does not read, the Report is refused in the words a node
+starting by it is refused in.
+
+### The Expiring certificates and secrets Report
+
+Read by section 25 itself (`expiring.rs`; ADR-0034): a row per certificate
+the node presents — `[operate]`'s, `[provision.receive]`'s, `[storage]`'s,
+named by the one reading its health takes
+(`running::certificate_standing::named`) — read by the runtime as it opens
+the Report, relative to the node's folder: a node's own file's, or, for a
+cluster's file, the node's folder beside it where there is one, as a slice
+is delivered (`<node>/node.xmip`). Its state is
+`provision::renewal::Standing`'s word: *expired*, *renewal due* from two
+thirds of its life, *current*; one that does not read is *unread*, with
+why and the setting to correct. A certificate due or expired carries the
+action that renews it, `xmip certificate`. Then a row per secret the
+configuration names — a Location's, a Party's `send` identity's,
+`[storage.database]`'s password — once each, by its name: Xmip records no
+end for a secret, so its state is *no end recorded* and its action says to
+record the end with whoever issued it and to set it again with `xmip
+secret <name> --set`. The tally is in that order, what needs doing first.
+`Installation::certificates` is the seam: whoever composes reads the
+files, and the Report reads none. Who may open it, left open when it was
+listed: whoever may read the node's configuration and the certificates it
+names, the account the surface runs as. It says of a certificate its
+subject, serial, dates and path, and of a secret its name, never a key or
+a secret's value, so it shows no one what the files do not already.
+
 Who decided what. The owner's: the aim, above. The assistant's, for the
 owner to change: `Data::Read` and the word *read*; the shape and its words
-*detail* and *full*; each outside action's words; the web host's key.
+*detail* and *full*; each outside action's words; the web host's key; each
+Report's states, rows and words; reading a cluster's file's certificates
+in the node's folder beside it; who may open the Expiring certificates and
+secrets Report.

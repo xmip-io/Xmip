@@ -417,6 +417,25 @@ desktop's `cluster.xmip` and the one a web host's `gui.toml` names. Nothing
 composes it from a running node yet, and every transport declares nothing of
 its wire yet, so every Location is a gap. Records: ADR-0072.
 
+#### `reports-read`
+
+**Reports the runtime reads: Parties, and Expiring certificates and secrets.**
+`xmip-core-report` holds the Reports of data that already exists and no view
+presents, which section 25 reads itself (`Data::Read`), each answering the one
+shape every opened Report answers (`Sheet`; ADR-0072, amendment 2026-12-09):
+the Parties Report (`parties.rs`), each Party a node's configuration declares,
+how the node reaches it — a Receive Location taking it, a Send Location
+presenting its send identities, as `configure::presenting::presents` reads it
+— and its identities, a secret by its name and never its value; and the
+Expiring certificates and secrets Report (`expiring.rs`), each certificate the
+node presents, read by the runtime where its configuration names it, with the
+standing `provision::renewal::Standing` says, and each secret the
+configuration names, for which Xmip records no end. The runtime's library
+opens them through `xmip_report_v1`, auditing each as `report.read`, and every
+surface lists and opens them: `xmip report`, `Get-XmipReport` and the GUI's
+Reports view on the desktop and on a web host whose `gui.toml` names a
+cluster's file. Records: ADR-0072 (amendment 2026-12-09), ADR-0034, ADR-0019.
+
 #### `resilience-guards`
 
 **The six resilience guards.** Retry, timeout, circuit breaker, rate limit,
@@ -566,7 +585,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 461703 lines of production
+Where each repository mounts and what it holds: 462040 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -845,13 +864,13 @@ hold no source to count.
 │   │   │   └── file                             515
 │   │   └── operation/
 │   │       ├── operate                        54212  C# 33618 · Rust 20594
-│   │       ├── cli                            12794
-│   │       ├── gui                            10097
+│   │       ├── cli                            12848
+│   │       ├── gui                            10128
 │   │       │   └── vscode                      3423
 │   │       ├── observe                         9369
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── report                          4947
+│   │       ├── report                          5018
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
 │   │       ├── powershell                      4022  C# 4022 · PowerShell 0
@@ -901,7 +920,7 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57907
+│       ├── runtime                            58088
 │       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
