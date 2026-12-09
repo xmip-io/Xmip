@@ -245,10 +245,14 @@ from BizTalk.
 - **446.** No Receive Location, Send Port or Party names whom to ask
 - **447.** A Location names its own secret instead of its Party
 - **448.** The System Tests' authority may sign for any name, and a tester trusts it
+- **453.** Xmip conformant as a product: the Cyber Resilience Act's duties;
+  first the owner's answer, a manufacturer's or a steward's
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
-SBOM with the signed release (problem 280).
+SBOM with the signed release (problem 280). What the Cyber Resilience Act
+asks of Xmip as a product, its reporting duties among them, is gathered in
+problem 453 since 2026-12-08.
 
 The phases' meaning, from 2026-09-23:
 
@@ -376,7 +380,10 @@ code 7 and says nothing in a host that is not interactive. By the Mac's
 round: 441, `Install-XmipPrerequisite` on Ubuntu 24.04 installs a git below
 the floor; 442, RoundTrip's rounds over one in-process bus take each other's
 frames. By the suite fold of 2026-12-08: 449, the Desktop check cannot
-follow a roll on another computer.
+follow a roll on another computer. By the regulations round of
+2026-12-08: 450, no Location, Party or node says whose jurisdiction it is
+under; 451, no Location says that it reaches an AI system or carries its
+output; 452, no Stream says the personal or patient data it carries.
 
 ## 5. Vision
 

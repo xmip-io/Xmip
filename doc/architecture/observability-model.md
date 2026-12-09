@@ -245,7 +245,8 @@ list on every installation and both not yet available. Which Reports there
 are, which are available, and how each is derived, is
 `module/core/operation/report/doc/reports.md`. Every
 Quest probes an installation handed to it and changes nothing; the first is
-the Regulation Quest, its regulation a parameter and GDPR the first, and
+the Regulation Quest, its regulation a parameter — GDPR, PDL, the CLOUD
+Act, e-Evidence, the Data Act and the AI Act (amendment 2026-12-08) — and
 the Regulation Report presents what it probes: evidence and gaps per
 requirement, never a verdict (ADR-0072;
 [built, not in the assembled service](estate-map.md#regulation-quest)).
