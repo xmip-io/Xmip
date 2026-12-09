@@ -9,8 +9,9 @@
     Firewall Report read: each opening is a capability its node declares,
     each node declaring a firewall's capability has an opening of it, and
     each Location requiring one crosses an opening of it at its own path.
-    configure::firewall's Firewall::agrees refuses the same, as a run
-    starts; this fails the change that lets the two drift apart. The decks
+    Firewall::agrees of xmip-core-firewall (ADR-0072, amendment
+    2026-12-09) refuses the same, as a run starts; this fails the change
+    that lets the two drift apart. The decks
     draw the same wiring, each far end joined to the nodes it reaches by a
     connector glued to both: slide 1 of the Reference Environment deck and
     slide 7 of the overview, which copies it; this fails a drawing that

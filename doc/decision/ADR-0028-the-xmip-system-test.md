@@ -2672,7 +2672,8 @@ below; the details marked as the assistant's are for the owner to strike.
    node meets it, from and to, the protocol and the path or port. It is the
    one source of the enforcement as local processes, of the machines'
    firewall rules and of the Firewall Report's declared rows, read by one
-   reader, `configure::firewall`.
+   reader, the module `xmip-core-firewall` (ADR-0072, amendment
+   2026-12-09).
 3. **Each opening is a Node capability, named by its content.**
    `firewall-party-a` to `firewall-party-e` and `firewall-erp`, beside the
    kept `online` and `erp-direct`; each node declares the ones it is opened

@@ -265,8 +265,8 @@ record = ["ADR-0072"]
 [implementation.firewall-quest]
 name = "The Firewall Quest: every crossing open or closed, and what Xmip attempted"
 state = "built"
-note = "`xmip-core-configure`'s `firewall` reads an environment's firewall, a file of its own beside the cluster's file, named in `[environment] firewall`, each opening a Node capability with its direction, ends, protocol and path or port, and refuses a cluster file and a firewall that disagree. `xmip-core-report` holds the Firewall Quest, listed as the Firewall Report: a row per crossing every node of the cluster makes, its operate and Storage listeners and each Location placed on it, open, closed or not declared as the firewall says, with what the nodes attempted across it, and each row refused, undeclared, unused, used, closed, not declared or not counted, at two levels, every answer naming its columns. The runtime counts each send as its transport is tried, refused where `transport::refusal` met a refusal on its way, and each Stream as it arrives (`runtime::crossed`), carries the counts in Xmip Storage's `crossing` table with the commits a node makes anyway, and publishes them (`observe::Crossing`); the runtime's library composes the crossings from a cluster's `cluster.xmip` and the firewall beside it and the publication a surface hands in, through `xmip_operate.h` section 25, and every surface opens it: `xmip report`, `Get-XmipReport` and the Reports view. The System Tests' far ends enforce the Reference Environment's firewall as local processes and try every refused pair in a run's first round, and the fault every fifty seconds makes one Send Port's folder unwritable for ten, so refused rows appear on processes; `xmip-service --openings` gives Deploy-XmipEnvironment the same openings as the machines' firewall rules. An inbound attempt a machine's firewall drops is counted nowhere yet (open problem 454)."
-record = ["ADR-0028 (amendment 2026-12-08)", "ADR-0072 (amendment 2026-12-08)"]
+note = "`xmip-core-firewall`, a module of its own since 2026-12-09 (the owner: \"Prefer repos, modules instead of baking things into an existing module or repo where functionality, enums or objects does not belong.\"), reads an environment's firewall, a file of its own beside the cluster's file, named in `[environment] firewall`, each opening a Node capability with its direction, ends, protocol and path or port, and refuses a cluster file and a firewall that disagree; `xmip-core-configure` places each Location behind it through the `placed::Gate` seam the firewall implements, and never names it. `xmip-core-report` holds the Firewall Quest, listed as the Firewall Report: a row per crossing every node of the cluster makes, its operate and Storage listeners and each Location placed on it, open, closed or not declared as the firewall says, with what the nodes attempted across it, and each row refused, undeclared, unused, used, closed, not declared or not counted, at two levels, every answer naming its columns. The runtime counts each send as its transport is tried, refused where `transport::refusal` met a refusal on its way, and each Stream as it arrives (`runtime::crossed`), carries the counts in Xmip Storage's `crossing` table with the commits a node makes anyway, and publishes them (`observe::Crossing`); the runtime's library composes the crossings from a cluster's `cluster.xmip` and the firewall beside it and the publication a surface hands in, through `xmip_operate.h` section 25, and every surface opens it: `xmip report`, `Get-XmipReport` and the Reports view. The System Tests' far ends enforce the Reference Environment's firewall as local processes and try every refused pair in a run's first round, and the fault every fifty seconds makes one Send Port's folder unwritable for ten, so refused rows appear on processes; `xmip-service --openings` gives Deploy-XmipEnvironment the same openings as the machines' firewall rules. An inbound attempt a machine's firewall drops is counted nowhere yet (open problem 454)."
+record = ["ADR-0028 (amendment 2026-12-08)", "ADR-0072 (amendments 2026-12-08 and 2026-12-09)"]
 
 [implementation.embedded-storage]
 name = "A node as its own embedded Storage node"
@@ -1431,10 +1431,12 @@ dependency = ["xmip-core-library-codec"]
   repositoryRole = "operational-capability"
   maturity = "scaffolded"
   # xmip-core-abi: a quick Report's reader named by its xmip_operate.h
-  # entrypoint, and each kind by its number in section 25. xmip-core-observe:
-  # what the nodes attempted across the firewall, as they publish it;
-  # xmip-core-library-codec: when a crossing was last attempted, in UTC.
-  dependency = ["xmip-core", "xmip-core-abi", "xmip-core-configure", "xmip-core-library-codec", "xmip-core-observe"]
+  # entrypoint, and each kind by its number in section 25.
+  # xmip-core-firewall: every crossing the Firewall Quest presents.
+  # xmip-core-observe: what the nodes attempted across the firewall, as they
+  # publish it; xmip-core-library-codec: when a crossing was last attempted,
+  # in UTC.
+  dependency = ["xmip-core", "xmip-core-abi", "xmip-core-configure", "xmip-core-firewall", "xmip-core-library-codec", "xmip-core-observe"]
     [xmip.core.report.csv]
     maturity = "reserved"
     [xmip.core.report.html]
@@ -1447,6 +1449,20 @@ dependency = ["xmip-core-library-codec"]
     maturity = "reserved"
     [xmip.core.report.sql]
     maturity = "reserved"
+
+  # A module of its own since 2026-12-09, moved out of xmip-core-configure:
+  # the firewall stands in for the network's own and is no part of Xmip's
+  # configuration (the owner, 2026-12-09: "Prefer repos, modules instead of
+  # baking things into an existing module or repo where functionality, enums
+  # or objects does not belong"). Placement reads the Node capabilities and
+  # binds a Location's far end through configure's placed::Gate, which the
+  # firewall implements, so configure never names it.
+  [xmip.core.firewall]
+  description = "The firewall an environment declares between a cluster and its Parties' far ends, a file of its own beside the cluster's file: each opening a Node capability with its direction, ends, protocol and path or port, held to the cluster's file, and every crossing each node makes, open, closed or not declared, which the System Tests enforce as local processes, Deploy-XmipEnvironment writes as the machines' own firewall rules and the Firewall Report presents (ADR-0028 and ADR-0072, amendments 2026-12-08 and 2026-12-09)."
+  architecturalDomain = "Operation"
+  repositoryRole = "operational-capability"
+  maturity = "scaffolded"
+  dependency = ["xmip-core-configure", "xmip-core-node"]
 
   # Diagnosis's one home in the estate (ADR-0058, amendment 2026-09-22:
   # "diagnosis code shall be moved to it if there are any"), mounted again
@@ -1676,6 +1692,10 @@ dependency = ["xmip-core-library-codec"]
       # A test's Subscription written as its filter's expression, behind
       # test-support alone (`fixture::subscription`).
       "xmip-core-expression",
+      # The direction each attempt across the firewall crosses in, and the
+      # crossings the Firewall Report sets the counts beside (ADR-0072,
+      # amendments 2026-12-08 and 2026-12-09).
+      "xmip-core-firewall",
       "xmip-core-identify",
       "xmip-core-journey",
       "xmip-core-library-codec",
@@ -2202,6 +2222,9 @@ dependency = ["xmip-core-library-codec"]
       "xmip-core-contract-wsdl",
       "xmip-core-contract-xml-schema",
       "xmip-core-event",
+      # The reference environment's firewall, enforced on the processes it
+      # spawns (`external/firewall.rs`; ADR-0072, amendment 2026-12-09).
+      "xmip-core-firewall",
       "xmip-core-identify",
       "xmip-core-journey",
       "xmip-core-library-codec",

@@ -757,7 +757,8 @@ Regulation Report; the attempts on processes and on machines alike.
    makes, inbound first — its operate listener, its Storage listener where
    it keeps Xmip Storage, and each Receive Location placed on it — then
    each operate listener and Storage node it reaches and each Send Port
-   placed on it (`configure::firewall::every_crossing`). What it probes
+   placed on it (`every_crossing` of `xmip-core-firewall`; amendment
+   2026-12-09). What it probes
    beyond the configuration, the crossings, the firewall and what the
    nodes attempted, is handed in on `Installation`, composed by the runtime
    from the cluster's file, the firewall's file it names beside it, and
@@ -826,3 +827,43 @@ of clause 7; the seven state words and their order; *not counted* for the
 crossings inside the cluster; two levels; and `columns` in every answer.
 Left open: an inbound attempt the machine's firewall drops never reaches
 a node, so it is the firewall's log to read (open problem 454).
+
+## Amendment, 2026-12-09: the firewall is a module of its own
+
+**Provenance.** The owner, 2026-12-09: *Prefer repos, modules instead of
+baking things into an existing module or repo where functionality, enums or
+objects does not belong*; and later the same day, *Let the rules go. As
+long as Xmip works on 2026-12-16*, with the coordinator's word that a thing
+sitting where it does not belong moves to the module where it belongs,
+created without waiting.
+
+1. **`xmip-core-firewall`, mounted at `module/core/operation/firewall`.**
+   The firewall an environment declares is no configuration of Xmip's: no
+   node is given it, and it stands in for the network's own (ADR-0028,
+   amendment 2026-12-08, clause 2). Its reader, its openings and their
+   directions, places and ends, `agrees`, `tried`, `let_through` and every
+   crossing a node makes moved out of `xmip-core-configure`, where they had
+   been written on 2026-12-08, into this module of its own, an operational
+   capability beside `xmip-core-report`, which presents it.
+2. **Configure never names it.** Placement binds each Location to the far
+   end an opening names (ADR-0028, amendment 2026-12-08, clause 4) through
+   a seam in configure, `placed::Gate`: the far end a placement is opened
+   to, or none. The firewall implements it; `placed::at_far_ends` and
+   `placed::far_ends::bound` take any gate or none, and their own test
+   gives one of its own.
+3. **Who reads it.** The runtime, for the direction each attempt crosses in
+   and the crossings its library composes (`runtime::crossed`,
+   `report::composed`); `xmip-core-report`, for the Firewall Quest; the
+   System Tests, for the far ends' enforcement and the trial of every
+   refused pair; and the root's `xmip-service`, for the slice step's
+   binding and `--openings`. Each names it under the workspace key
+   `xfirewall`, the root as `xmip-firewall`, as the x-prefixed keys do
+   where a package's name would clash with a module's (ADR-0005, amendment
+   2026-11-28).
+
+Who decided what. The owner's: a thing goes to the module where it
+belongs. The assistant's, for the owner to strike: the module's name and
+mount, and the seam's name. Left open: the repository
+`xmip-io/xmip-core-firewall` is to be created from the template on
+GitHub, which the owner does; the module's history begins on the
+template's tree, so its branch lands on the repository as created.

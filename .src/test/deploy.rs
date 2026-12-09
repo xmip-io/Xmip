@@ -210,14 +210,16 @@ fn every_node_configuration_deploy_writes_is_the_one_the_runtime_reads() {
     // Location the file designs is placed on one of them.
     assert!(source(DEFAULTS).contains("'--bind', xmip_far_end, '--nodes'"));
     let beside = Path::new(env!("CARGO_MANIFEST_DIR")).join(SYSTEM_TEST);
-    let firewall = xmip_configure::firewall::beside(&cluster, &beside)
+    let firewall = xmip_firewall::beside(&cluster, &beside)
         .unwrap_or_else(|problem| panic!("{SYSTEM_TEST}'s firewall: {problem}"));
     let bound = xmip_configure::placed::at_far_ends(
         &cluster,
         &nodes,
         &receivers(&cluster),
         true,
-        firewall.as_ref(),
+        firewall
+            .as_ref()
+            .map(|one| one as &dyn xmip_configure::placed::Gate),
     )
     .expect("places over every node");
     let mut placed = 0;

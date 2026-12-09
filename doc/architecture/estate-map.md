@@ -1,6 +1,6 @@
 # The Xmip estate
 
-341 repositories are declared and 297 of them are
+342 repositories are declared and 298 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -33,17 +33,17 @@ the estate tree, and are counted nowhere below.
 | Foundation | 9 | 9 | 0 |
 | Library | 1 | 0 | 1 |
 | Capability | 25 | 25 | 0 |
-| Operation | 11 | 10 | 1 |
+| Operation | 12 | 11 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
 | Technology | 287 | 245 | 42 |
-| **Total** | 341 | 297 | 44 |
+| **Total** | 342 | 298 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 297 | 297 | 0 |
+| scaffolded | 298 | 298 | 0 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -398,10 +398,14 @@ due. Open problem 27. Records: ADR-0034 (amendments 2026-10-15 and
 #### `firewall-quest`
 
 **The Firewall Quest: every crossing open or closed, and what Xmip
-attempted.** `xmip-core-configure`'s `firewall` reads an environment's
-firewall, a file of its own beside the cluster's file, named in `[environment]
-firewall`, each opening a Node capability with its direction, ends, protocol
-and path or port, and refuses a cluster file and a firewall that disagree.
+attempted.** `xmip-core-firewall`, a module of its own since 2026-12-09 (the
+owner: "Prefer repos, modules instead of baking things into an existing module
+or repo where functionality, enums or objects does not belong."), reads an
+environment's firewall, a file of its own beside the cluster's file, named in
+`[environment] firewall`, each opening a Node capability with its direction,
+ends, protocol and path or port, and refuses a cluster file and a firewall
+that disagree; `xmip-core-configure` places each Location behind it through
+the `placed::Gate` seam the firewall implements, and never names it.
 `xmip-core-report` holds the Firewall Quest, listed as the Firewall Report: a
 row per crossing every node of the cluster makes, its operate and Storage
 listeners and each Location placed on it, open, closed or not declared as the
@@ -421,7 +425,8 @@ seconds makes one Send Port's folder unwritable for ten, so refused rows
 appear on processes; `xmip-service --openings` gives Deploy-XmipEnvironment
 the same openings as the machines' firewall rules. An inbound attempt a
 machine's firewall drops is counted nowhere yet (open problem 454). Records:
-ADR-0028 (amendment 2026-12-08), ADR-0072 (amendment 2026-12-08).
+ADR-0028 (amendment 2026-12-08), ADR-0072 (amendments 2026-12-08 and
+2026-12-09).
 
 #### `regulation-quest`
 
@@ -593,7 +598,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 465089 lines of production
+Where each repository mounts and what it holds: 465141 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -900,6 +905,7 @@ hold no source to count.
 │   │       │   ├── mariadb                      101
 │   │       │   ├── postgresql                    62
 │   │       │   └── mssql                         59
+│   │       ├── firewall                         650
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
@@ -928,13 +934,13 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            58630
+│       ├── runtime                            58631
 │       ├── persist                            27504
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           7184
+│       ├── configure                           6585
 │       └── cluster                             5218
 └── test/
     └── core/
@@ -1155,6 +1161,7 @@ Running and governing Xmip.
 | `xmip-core-cli` | scaffolded | `module/core/operation/cli` | — |
 | `xmip-core-declaration` | scaffolded | `module/core/operation/declaration` | — |
 | `xmip-core-diagnose` | scaffolded | `module/core/operation/diagnose` | — |
+| `xmip-core-firewall` | scaffolded | `module/core/operation/firewall` | — |
 | `xmip-core-gui` | scaffolded | `module/core/operation/gui` | 1 |
 | `xmip-core-observe` | scaffolded | `module/core/operation/observe` | 2 |
 | `xmip-core-operate` | scaffolded | `module/core/operation/operate` | — |

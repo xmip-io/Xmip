@@ -5334,6 +5334,7 @@ dependencies = [
  "xmip-core-contract",
  "xmip-core-demote",
  "xmip-core-event",
+ "xmip-core-firewall",
  "xmip-core-identify",
  "xmip-core-identify-api-key",
  "xmip-core-identify-certificate",
@@ -6544,6 +6545,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "xmip-core-firewall"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "toml",
+ "xmip-core-configure",
+ "xmip-core-node",
+]
+
+[[package]]
 name = "xmip-core-gui-vscode"
 version = "0.1.0"
 dependencies = [
@@ -7468,6 +7479,7 @@ dependencies = [
  "xmip-core",
  "xmip-core-abi",
  "xmip-core-configure",
+ "xmip-core-firewall",
  "xmip-core-library-codec",
  "xmip-core-observe",
 ]
@@ -7659,6 +7671,7 @@ dependencies = [
  "xmip-core-context",
  "xmip-core-event",
  "xmip-core-expression",
+ "xmip-core-firewall",
  "xmip-core-identify",
  "xmip-core-journey",
  "xmip-core-library-codec",
@@ -7825,6 +7838,7 @@ dependencies = [
  "xmip-core-contract-wsdl",
  "xmip-core-contract-xml-schema",
  "xmip-core-event",
+ "xmip-core-firewall",
  "xmip-core-identify",
  "xmip-core-journey",
  "xmip-core-library-codec",

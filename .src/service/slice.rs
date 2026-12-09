@@ -28,7 +28,8 @@
 use std::process::ExitCode;
 
 use xmip_audit::program_audit::ProgramAudit;
-use xmip_configure::firewall::Firewall;
+use xmip_configure::placed::Gate;
+use xmip_firewall::Firewall;
 use xmip_runtime::registration::REFUSED;
 
 use crate::arguments::{Arguments, Mode};
@@ -81,7 +82,7 @@ pub(crate) fn bound(arguments: &Arguments) -> Result<(String, Option<Firewall>),
         return Ok((cluster, None));
     }
     let path = std::path::Path::new(&arguments.configuration);
-    let firewall = xmip_configure::firewall::beside(&cluster, path)?;
+    let firewall = xmip_firewall::beside(&cluster, path)?;
     if arguments.bind.is_empty() {
         return Ok((cluster, firewall));
     }
@@ -90,7 +91,7 @@ pub(crate) fn bound(arguments: &Arguments) -> Result<(String, Option<Firewall>),
         &arguments.nodes,
         &arguments.bind,
         arguments.listen,
-        firewall.as_ref(),
+        firewall.as_ref().map(|one| one as &dyn Gate),
     )?;
     Ok((bound, firewall))
 }

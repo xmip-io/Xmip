@@ -22,8 +22,8 @@ use std::process::ExitCode;
 
 use xmip_audit::program_audit::ProgramAudit;
 use xmip_configure::XmipConfigurationDocument;
-use xmip_configure::firewall::{Direction, Firewall, Opening, Place};
 use xmip_configure::placed::{Placed, Placement};
+use xmip_firewall::{Direction, Firewall, Opening, Place};
 use xmip_runtime::linked::LinkedTransport;
 use xmip_runtime::registration::REFUSED;
 use xmip_transport::Carrier;
