@@ -3879,5 +3879,5 @@ door ask with the specific type's ActionId, never a scope's.*
 Who decided what. The coordinator's, after the owner's ruling: the five
 types, and the one implementation. The assistant's, for the owner to
 change: the type read by place in observe, where what a node publishes
-gets its type, and the numbers 10 to 12 for a node, a stage and a Work
-Process.
+gets its type, and the numbers 10 to 12 for a node, a stage and a
+Work Process.
