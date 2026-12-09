@@ -4,16 +4,10 @@ BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
     $script:ModuleRoot = Join-Path -Path $script:Root -ChildPath 'Xmip'
 
-    # Every file that can be dot-sourced or invoked directly, and so must carry
-    # its own #requires. Named once because three tests walk the same list.
-    [string[]] $script:EntryPoints = @(
-        'Xmip.psm1'
-        'Sync-XmipEstate.ps1'
-        'Sync-XmipRepository.ps1'
-        'Install-XmipPrerequisite.ps1'
-        'Install-XmipModule.ps1'
-        'Publish-XmipChange.ps1'
-    )
+    # The module's manifest, which states its floor and its edition once:
+    # Import-Module reads it before any file of the module runs.
+    [hashtable] $script:ModuleManifest = Import-PowerShellDataFile -LiteralPath (
+        Join-Path -Path $script:ModuleRoot -ChildPath 'Xmip.psd1')
 
     # Read once: every test below asks the same manifest.
     $script:Manifest =
@@ -145,13 +139,19 @@ Describe 'The module is the entry point' {
         }
     }
 
-    It 'declares Core and the floor on every entry point' {
-        foreach ($file in $script:EntryPoints) {
-            $head = (Get-Content (
-                Join-Path -Path $script:ModuleRoot -ChildPath $file) -TotalCount 3) -join "`n"
-            $head | Should -Match '#requires -PSEdition Core'
-            $head | Should -Match '#requires -Version \d+\.\d+\.\d+'
-        }
+    It 'states its floor in its manifest, and no file of it states one' {
+        # Until 2026-12-09 each of its files carried #requires as well, a
+        # floor 200 times over for one import, and a file is dot-sourced by
+        # Xmip.psm1 alone (powershell-style.md 5a).
+        $script:ModuleManifest.PowerShellVersion | Should -Match '^\d+\.\d+\.\d+$'
+        [string[]] $kinds = '*.ps1', '*.psm1'
+        [string[]] $stated = @(
+            Get-ChildItem -LiteralPath $script:ModuleRoot -File -Include $kinds -Recurse |
+                Select-String -Pattern '^#requires\b' -List |
+                ForEach-Object { "$($_.Path):$($_.LineNumber)" }
+        )
+
+        $stated | Should -BeNullOrEmpty -Because 'Xmip.psd1 states the floor, once'
     }
 }
 
@@ -193,20 +193,14 @@ Describe 'ADR-0021: current platforms only, enforced' {
             'Node.js is never installed on a developer''s machine; it lives in the CI')
     }
 
-    It 'keeps the manifest floor and the #requires floor in step' {
+    It 'keeps the module''s floor and prerequisite.toml''s in step' {
         # The one that drifts silently: prerequisite.toml says 7.6.7 while an
         # entry point still says 7.6, and nothing notices. On 2026-08-27 three
         # documents said 7.6, one said 7.6.3, and an example printed 7.6.5.
-        $declared = [string]$script:Prereq.prerequisite.powershell.minimum
+        [string] $declared = [string]$script:Prereq.prerequisite.powershell.minimum
 
-        foreach ($file in $script:EntryPoints) {
-            $head = (Get-Content (
-                Join-Path -Path $script:ModuleRoot -ChildPath $file) -TotalCount 3) -join "`n"
-            [string] $because = "$file must state the same floor as prerequisite.toml"
-
-            $head |
-                Should -Match ([regex]::Escape("#requires -Version $declared")) -Because $because
-        }
+        $script:ModuleManifest.PowerShellVersion | Should -Be $declared -Because (
+            'Xmip.psd1 must state the same floor as prerequisite.toml')
     }
 
     It 'gives every script in the estate that floor, never an older one' {
@@ -255,15 +249,11 @@ Describe 'ADR-0021: current platforms only, enforced' {
         $other | Should -BeNullOrEmpty -Because 'the root''s toolchain file is the estate''s one'
     }
 
-    It 'declares the Core edition on every entry point' {
+    It 'declares the Core edition in the module''s manifest' {
         # Core is the edition PowerShell 7 reports. The requirement is positive
         # — this edition — rather than a statement about any other product.
         # ADR-0021 covers what it consequently rules out.
-        foreach ($file in $script:EntryPoints) {
-            $head = (Get-Content (
-                Join-Path -Path $script:ModuleRoot -ChildPath $file) -TotalCount 3) -join "`n"
-            $head | Should -Match '#requires -PSEdition Core'
-        }
+        @($script:ModuleManifest.CompatiblePSEditions) | Should -Be @('Core')
     }
 
     It 'reads whether the channel a toolchain file names is current' {

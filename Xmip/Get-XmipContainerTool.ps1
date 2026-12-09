@@ -72,6 +72,10 @@ function Invoke-XmipContainerTool {
 
         .PARAMETER Argument
             Everything after the tool's name: its verb first.
+
+        .PARAMETER Test
+            A question whose no may be the exit code: answers nothing, rather
+            than throwing, where the tool exits otherwise than 0.
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -80,9 +84,15 @@ function Invoke-XmipContainerTool {
         [string] $Tool,
 
         [Parameter(Mandatory)]
-        [string[]] $Argument
+        [string[]] $Argument,
+
+        [Parameter()]
+        [switch] $Test
     )
 
+    # The exit code is read here, so the failure says what the tool said
+    # (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
     # wsl's tools write UTF-16 unless told otherwise; podman reads nothing of it.
     [string] $was = $env:WSL_UTF8
     $env:WSL_UTF8 = '1'
@@ -97,6 +107,12 @@ function Invoke-XmipContainerTool {
     if ($LASTEXITCODE -ne 0) {
         [string] $words = @($said | Where-Object { $_.Trim() -ne '' }) -join ' '
         [string] $named = Split-Path -Path $Tool -Leaf
+
+        if ($Test) {
+            Write-Verbose -Message "$named $($Argument -join ' ') exited $LASTEXITCODE`: $words"
+            return
+        }
+
         throw "FAILED: $named $($Argument[0]) exited $LASTEXITCODE`: $words"
     }
 
@@ -128,13 +144,9 @@ function Test-XmipContainerThere {
         [string[]] $Argument
     )
 
-    try {
-        [string[]] $said = @(Invoke-XmipContainerTool -Tool $Tool -Argument $Argument)
-    }
-    catch {
-        Write-Verbose -Message "$($Argument -join ' '): $($_.Exception.Message)"
-        return $false
-    }
+    # Not there is an answer, an exit code or an empty array: tested, never
+    # caught (powershell-style.md 5a).
+    [string[]] $said = @(Invoke-XmipContainerTool -Tool $Tool -Argument $Argument -Test)
 
     # The array begins at the first line that opens one; words before it
     # are the tool's own.
@@ -144,13 +156,14 @@ function Test-XmipContainerThere {
         return $false
     }
     [string] $array = $said[$from..($said.Count - 1)] -join "`n"
-    try {
-        $found = ConvertFrom-Json -InputObject $array -NoEnumerate
-    }
-    catch {
-        Write-Verbose -Message "$($Argument -join ' '): $($_.Exception.Message)"
+
+    # Words that only look like an array are no answer: tested, not caught.
+    if (-not (Test-Json -Json $array -ErrorAction Ignore)) {
+        Write-Verbose -Message "$($Argument -join ' '): no JSON array in what it said"
         return $false
     }
+
+    $found = ConvertFrom-Json -InputObject $array -NoEnumerate
     return @($found).Count -gt 0
 }
 

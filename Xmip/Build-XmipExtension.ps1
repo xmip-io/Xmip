@@ -135,25 +135,21 @@ function Restore-XmipExtensionPackage {
         try {
             Invoke-WebRequest -Uri $entry['resolved'] -OutFile $tarball
             [string] $algorithm, [string] $expected = $entry['integrity'] -split '-', 2
-            [byte[]] $bytes = [System.IO.File]::ReadAllBytes($tarball)
-            [byte[]] $hash = switch ($algorithm) {
-                'sha512' { [System.Security.Cryptography.SHA512]::HashData($bytes) }
-                'sha1' { [System.Security.Cryptography.SHA1]::HashData($bytes) }
-                default { throw "REFUSED: $at states integrity of $algorithm, which is not read." }
+            if ($algorithm -notin 'sha512', 'sha1') {
+                throw "REFUSED: $at states integrity of $algorithm, which is not read."
             }
 
-            if ([Convert]::ToBase64String($hash) -ne $expected) {
+            # Hashed as it is read, never held whole (powershell-style.md 5a).
+            [string] $hex = (Get-FileHash -LiteralPath $tarball -Algorithm $algorithm).Hash
+
+            if ([Convert]::ToBase64String([Convert]::FromHexString($hex)) -ne $expected) {
                 throw ("REFUSED: $($entry['resolved']) is not the package the lock states; " +
                     'nothing was unpacked.')
             }
 
             Remove-Item -LiteralPath $into -Recurse -Force -ErrorAction SilentlyContinue
             $null = New-Item -ItemType Directory -Path $into -Force
-            & tar -xzf $tarball -C $into --strip-components=1
-
-            if ($LASTEXITCODE -ne 0) {
-                throw "tar could not unpack $at (exit $LASTEXITCODE)."
-            }
+            Expand-XmipTarball -Path $tarball -Destination $into -Name $at -Strip 1
         }
         finally {
             Remove-Item -LiteralPath $tarball -Force -ErrorAction SilentlyContinue
@@ -190,6 +186,9 @@ function Invoke-XmipExtensionCompile {
         throw ("REFUSED: TypeScript's native compiler $($tsc.Version) is not at " +
             "$($tsc.Executable): Install-XmipPrerequisite -Install -IncludeOptional")
     }
+
+    # tsc's exit code is read below (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
 
     foreach ($project in @($Extension, (Join-Path -Path $Extension -ChildPath 'webview'))) {
         & $tsc.Executable -p $project 2>&1 | Out-Host

@@ -213,6 +213,8 @@ function Invoke-XmipTestComputerShell {
     [System.Collections.Generic.List[string]] $out = @()
     [System.Collections.Generic.List[string]] $err = @()
     [bool] $show = $Asked -in 'start', 'observe'
+    # The exit code is returned as Code, an answer (powershell-style.md 5a).
+    $PSNativeCommandUseErrorActionPreference = $false
 
     # What a cmdlet says there is shown as it says it, all but its answer and
     # any control character, which this console would obey: a title, a link,

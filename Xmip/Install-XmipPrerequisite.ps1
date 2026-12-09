@@ -25,7 +25,7 @@
     elevated installers is the thing an estate blocks.
 
     PowerShell itself is the one prerequisite Xmip cannot install for you: this
-    module is written in it, and #requires above states the floor.
+    module is written in it, and Xmip.psd1 states the floor.
 
 .EXAMPLE
     Import-Module -Name ./Xmip/Xmip.psd1
@@ -66,7 +66,14 @@ function Install-XmipPrerequisite {
         }
         if ($PSCmdlet.ShouldProcess('PSToml', 'Install from the PowerShell Gallery')) {
             Write-Host -Object 'INSTALL: PSToml (required to read the manifest)'
-            Install-Module -Name PSToml -Scope CurrentUser -Force -AcceptLicense
+            [hashtable] $toml = @{
+                Name            = 'PSToml'
+                Repository      = 'PSGallery'
+                Scope           = 'CurrentUser'
+                TrustRepository = $true
+                AcceptLicense   = $true
+            }
+            Install-PSResource @toml
         }
         else {
             Write-Warning -Message 'PSToml is missing. Nothing further can be read without it.'
@@ -206,18 +213,19 @@ function Install-XmipPrerequisite {
             elseif ($PSCmdlet.ShouldProcess($id, 'Install from the PowerShell Gallery')) {
                 Write-Host -Object "INSTALL: $name"
 
-                # SkipPublisherCheck because Windows ships a Microsoft-signed
-                # Pester 3 whose publisher differs from the gallery's, and the
-                # install is refused without it.
+                # The gallery named and trusted for this install, so nothing
+                # prompts. PSResourceGet checks no publisher, so the
+                # Microsoft-signed Pester 3 Windows ships no longer refuses
+                # it, as it refused Install-Module without SkipPublisherCheck.
                 [hashtable] $fromGallery = @{
-                    Name                = $id
-                    Scope               = 'CurrentUser'
-                    Force               = $true
-                    AcceptLicense       = $true
-                    SkipPublisherCheck  = $true
+                    Name            = $id
+                    Repository      = 'PSGallery'
+                    Scope           = 'CurrentUser'
+                    TrustRepository = $true
+                    AcceptLicense   = $true
                 }
 
-                Install-Module @fromGallery
+                Install-PSResource @fromGallery
                 Add-XmipPrerequisiteResult -Name $name -Status 'installed' -Detail 'psgallery'
             }
             else {
@@ -300,63 +308,36 @@ function Install-XmipPrerequisite {
         }
         if ($PSCmdlet.ShouldProcess($name, $line)) {
             Write-Host -Object "INSTALL: $name"
-            & $manager @arguments
-            Add-XmipPrerequisiteResult -Name $name -Status 'installed' -Detail $line
+            # The exit code is the install's verdict: one that failed is a
+            # line that blocks, and the rest still install (powershell-style.md
+            # 5a). Until 2026-12-09 it went unread and was reported installed.
+            $PSNativeCommandUseErrorActionPreference = $false
+            & $manager @arguments | Out-Host
+
+            if ($LASTEXITCODE -eq 0) {
+                Add-XmipPrerequisiteResult -Name $name -Status 'installed' -Detail $line
+            }
+            else {
+                [string] $failed = "$line exited $LASTEXITCODE"
+                Write-Warning -Message "FAILED: $name, $failed"
+                Add-XmipPrerequisiteResult -Name $name -Status 'failed' -Detail $failed
+            }
         }
         else { Add-XmipPrerequisiteResult -Name $name -Status 'would-install' -Detail $line }
     }
 
-    # Rust components are a second step: rustup installs the toolchain, and the
-    # components come from rustup rather than from any package manager.
-    $rust = Get-TomlValue -Node $prerequisites -Name 'rust' -Default $null
-    if ($rust -and $roles.Contains([string](Get-TomlValue -Node $rust -Name 'role')) -and
-        (Get-Command rustup -ErrorAction SilentlyContinue)) {
-        # The channel, current. The estate's rust-toolchain.toml names the
-        # stable channel, and rustup resolves that to whatever stable it last
-        # installed: on 2026-09-22 this machine built on March's 1.94.1 while
-        # stable was 1.98.1, and nothing said so. ADR-0021 is latest stable,
-        # so an old one is outdated exactly as a version below a floor is.
-        [string] $channel = [string](Get-TomlValue -Node $rust -Name 'channel' -Default '')
-
-        if ($channel) {
-            $state = Get-XmipRustChannel -Channel $channel
-
-            if ($state.Unverifiable) {
-                Write-Warning -Message ("UNVERIFIABLE: rustup could not say whether " +
-                    "$($state.Toolchain) is current.")
-            }
-            elseif ($state.Latest) {
-                Write-Warning -Message ("OUTDATED: $($state.Toolchain) is $($state.Current); " +
-                    "$channel is $($state.Latest). ADR-0021.")
-                [string] $behind = "$($state.Current) < $($state.Latest)"
-                [string] $rust = "rust ($channel)"
-                Add-XmipPrerequisiteResult -Name $rust -Status 'outdated' -Detail $behind
-
-                if ($Install -and $PSCmdlet.ShouldProcess($state.Toolchain, 'rustup update')) {
-                    Write-Host -Object "INSTALL: $($state.Toolchain) $($state.Latest)"
-                    rustup update $channel | Out-Host
-                }
-            }
-            else {
-                Write-Host -Object "PRESENT: rust ($channel)  ($($state.Current))"
-            }
-        }
-
-        foreach ($component in @(Get-TomlValue -Node $rust -Name 'component' -Default @())) {
-            if (-not $Install) {
-                Write-Host -Object "COMPONENT: $component (rustup component add $component)"
-                continue
-            }
-            if ($PSCmdlet.ShouldProcess("rustup component $component", 'rustup component add')) {
-                Write-Host -Object "COMPONENT: $component"
-                rustup component add $component | Out-Host
-            }
-        }
+    # The Rust toolchain's channel and components, a second step: rustup
+    # installs the toolchain, and the components come from rustup rather than
+    # from any package manager (Install-XmipRustToolchain.ps1). Then the event
+    # source the audit fallback writes under (ADR-0062), the RocksDB library
+    # every build under the root links (.cargo/config.toml), and the archived
+    # tools (Install-XmipArchive.ps1).
+    [hashtable] $rust = @{
+        Rust    = Get-TomlValue -Node $prerequisites -Name 'rust' -Default $null
+        Role    = @($roles)
+        Install = $Install
+        Caller  = $PSCmdlet
     }
-
-    # The event source the audit fallback writes under (ADR-0062), the RocksDB
-    # library every build under the root links (.cargo/config.toml), and the
-    # archived tools (Install-XmipArchive.ps1).
     [hashtable] $source = @{
         Manifest     = $manifest
         ManifestPath = $ManifestPath
@@ -365,10 +346,13 @@ function Install-XmipPrerequisite {
         Caller       = $PSCmdlet
     }
 
-    foreach ($said in @(Install-XmipEventSource @source; Install-XmipNativeLibrary @source;
-            Install-XmipArchive @source -IncludeOptional:$IncludeOptional)) {
-        $results.Add($said)
-    }
+    [object[]] $stepped = @(
+        Install-XmipRustToolchain @rust
+        Install-XmipEventSource @source
+        Install-XmipNativeLibrary @source
+        Install-XmipArchive @source -IncludeOptional:$IncludeOptional
+    )
+    $results.AddRange($stepped)
 
     Write-Host -Object ''
     $summary = $results | Group-Object status | ForEach-Object { "$($_.Name)=$($_.Count)" }
@@ -380,7 +364,8 @@ function Install-XmipPrerequisite {
     # returning success would make the floor advisory, which is exactly what
     # ADR-0021 rejects: the caller, and CI, must be able to tell from the
     # outcome and not from reading the output.
-    $blocking = @($results | Where-Object { $_.status -in 'outdated', 'missing', 'unavailable' })
+    [string[]] $unmet = 'outdated', 'missing', 'unavailable', 'failed'
+    $blocking = @($results | Where-Object { $_.status -in $unmet })
     if ($blocking) {
         $detail = ($blocking | ForEach-Object { "$($_.name) ($($_.status))" }) -join ', '
         [string] $refusal = "Xmip prerequisites are not satisfied: $detail. " +

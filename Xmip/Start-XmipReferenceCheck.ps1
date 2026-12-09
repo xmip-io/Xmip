@@ -260,10 +260,12 @@ function Write-XmipReferenceCheckStart {
     }
     $state = New-XmipReferenceCheckState @began
 
+    # The run's own record, written first, is the one refusal NoClobber gives,
+    # an IOException; any other is the write's failure and goes on up.
     try {
         Write-XmipReferenceCheckRecord -Run $state -NoClobber
     }
-    catch {
+    catch [System.IO.IOException] {
         if (-not (Test-Path -LiteralPath $Run.Record)) {
             throw
         }

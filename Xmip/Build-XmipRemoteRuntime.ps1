@@ -321,6 +321,9 @@ function Build-XmipRemoteRuntime {
         Remove-Item -LiteralPath $bundle.Output -Recurse -Force -ErrorAction SilentlyContinue
         [string] $tool = $bundle.Command
         [string[]] $argument = $bundle.Argument
+        # The exit code is read below, once the tool's lines are shown
+        # (powershell-style.md 5a). This scope alone.
+        $PSNativeCommandUseErrorActionPreference = $false
         & $tool @argument 2>&1 | ForEach-Object { Write-Host -Object "     $tool| $_" }
 
         if ($LASTEXITCODE -ne 0) {

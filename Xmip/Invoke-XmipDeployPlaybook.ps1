@@ -70,6 +70,8 @@ function Invoke-XmipDeployPlaybook {
         [hashtable] $at = @{ Index = $play.Index; Count = $count; Started = $started }
         Write-XmipDeployLine -Step @{ Name = $play.Name } -Result $result @at
     }
+    # The exit code is read with the recap, an answer (powershell-style.md 5a).
+    $PSNativeCommandUseErrorActionPreference = $false
     [string] $color = $env:ANSIBLE_NOCOLOR
     $env:ANSIBLE_NOCOLOR = '1'
     try {

@@ -58,6 +58,8 @@ function Receive-XmipTestComputerEstate {
             # -m: each file gets the time it was received. Kept, a file edited
             # before a build there but sent after it looked older than that
             # build's output, and cargo kept the stale build (2026-12-09).
+            # tar's exit code is answered, not thrown (powershell-style.md 5a).
+            $PSNativeCommandUseErrorActionPreference = $false
             & tar -xmf $packed.FullName -C $mirror | Out-Host
 
             if ($LASTEXITCODE -ne 0) {

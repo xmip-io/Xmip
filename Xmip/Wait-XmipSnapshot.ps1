@@ -52,7 +52,7 @@ function Wait-XmipSnapshot {
     }
 
     [object] $rolling = Get-XmipTestStatus |
-        Where-Object { $_.Snapshot -and ([IO.Path]::GetFullPath($_.Snapshot) -eq $Path) } |
+        Where-Object { Test-XmipSamePath -Left ([string] $_.Snapshot) -Right $Path } |
         Select-Object -First 1
 
     if (-not $rolling) {

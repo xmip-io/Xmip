@@ -144,6 +144,12 @@ function Get-XmipSystemTestBuildProgress {
 
     [string] $text = ''
 
+    # A log not written yet is an answer, tested; one the build holds
+    # otherwise than shared is the one failure caught, by its type.
+    if ([string]::IsNullOrEmpty($Log) -or -not [System.IO.File]::Exists($Log)) {
+        return 'building'
+    }
+
     try {
         [System.IO.FileStream] $stream = [System.IO.FileStream]::new(
             $Log, 'Open', 'Read', 'ReadWrite')
@@ -156,7 +162,7 @@ function Get-XmipSystemTestBuildProgress {
             $reader.Dispose()
         }
     }
-    catch {
+    catch [System.IO.IOException], [System.UnauthorizedAccessException] {
         return 'building'
     }
 

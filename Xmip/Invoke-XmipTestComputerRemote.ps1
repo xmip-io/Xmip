@@ -71,8 +71,12 @@ function Invoke-XmipTestComputerRemote {
         [string] $Encoded
     )
 
+    # What Xmip.psm1 sets for the module, set here, where the functions sent
+    # as text run without it, so each behaves as it does in the module
+    # (powershell-style.md 5a).
     Set-StrictMode -Version 3.0
     $ErrorActionPreference = 'Stop'
+    $PSNativeCommandUseErrorActionPreference = $true
     [hashtable] $asked = [Management.Automation.PSSerializer]::Deserialize(
         [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Encoded)))
     $asked.Folder = [IO.Path]::Combine($HOME, $asked.Folder)

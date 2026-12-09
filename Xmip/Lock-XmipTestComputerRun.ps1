@@ -100,6 +100,8 @@ function Copy-XmipTestComputerTree {
     [string[]] $argument = @('-a', '--delete') + @($kept | ForEach-Object { "--filter=P $_" }) +
         "$(Join-Path -Path $Folder -ChildPath 'mirror')/" + "$tree/"
     $null = New-Item -ItemType Directory -Path $tree -Force
+    # rsync's exit code is answered, not thrown (powershell-style.md 5a).
+    $PSNativeCommandUseErrorActionPreference = $false
     & rsync @argument > (Join-Path -Path $Folder -ChildPath 'rsync.log')
 
     if ($LASTEXITCODE -ne 0) {

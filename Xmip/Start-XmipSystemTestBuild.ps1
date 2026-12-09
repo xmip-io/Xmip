@@ -57,10 +57,17 @@ function Start-XmipSystemTestBuild {
     [hashtable] $began = @{ Start = $Start; Id = $process.Id; Started = $process.StartTime }
     $written = New-XmipSystemTestBuildRecord @began
 
+    # The build's own record, written first, is the one refusal NoClobber
+    # gives; any other is the write's failure and goes on up, as the estate
+    # run's and the Reference Check's do.
     try {
         Write-XmipToml -Path $record -Value $written -NoClobber
     }
-    catch {
+    catch [System.IO.IOException] {
+        if (-not (Test-Path -LiteralPath $record)) {
+            throw
+        }
+
         Write-Verbose -Message (
             "the build wrote $record before its start was recorded; its own stands")
     }

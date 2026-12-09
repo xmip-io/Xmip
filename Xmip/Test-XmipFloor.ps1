@@ -36,8 +36,10 @@ function Test-XmipCommand([string] $Probe) {
     if (-not $Probe) { return $null }
     $name = ($Probe -split '\s+')[0]
     if (-not (Get-Command $name -ErrorAction SilentlyContinue)) { return $null }
+    # What it says is the answer, whatever its exit code (powershell-style.md 5a).
+    $PSNativeCommandUseErrorActionPreference = $false
     try { return (& $name --version 2>$null | Select-Object -First 1) }
-    catch { return 'present' }
+    catch [System.Management.Automation.ApplicationFailedException] { return 'present' }
 }
 
 function Get-XmipReportedVersion {
@@ -73,12 +75,14 @@ function Get-XmipReportedVersion {
         return $null
     }
 
-    try {
-        return [version]::Parse($match.Value)
+    # Five parts, or a part past Int32, is no version: tested, not caught.
+    [version] $version = $null
+
+    if ([version]::TryParse($match.Value, [ref] $version)) {
+        return $version
     }
-    catch {
-        return $null
-    }
+
+    return $null
 }
 
 function Test-XmipFloor {
@@ -265,11 +269,16 @@ function Get-XmipGalleryModule {
         Sort-Object -Property Version -Descending |
         Select-Object -First 1 -ExpandProperty Version
     [string] $latest = ''
+    # The gallery named: PSResourceGet asks every registered repository in
+    # turn otherwise. Silence, offline or a name it lacks, is an answer
+    # tested here, not an error caught (powershell-style.md 5a).
+    $released = Find-PSResource -Name $Id -Repository PSGallery -ErrorAction Ignore |
+        Select-Object -First 1
 
-    try {
-        $latest = [string](Find-Module -Name $Id -ErrorAction Stop).Version
+    if ($null -ne $released) {
+        $latest = [string] $released.Version
     }
-    catch {
+    else {
         Write-Host -Object "    the gallery did not answer; $Id is judged by its declared floor"
     }
 
@@ -278,78 +287,4 @@ function Get-XmipGalleryModule {
         Newest = $newest
         Latest = $latest
     }
-}
-
-function Read-XmipRustCheck {
-    <#
-        What `rustup check` said about one toolchain: what it is and what is
-        current. Its lines, rather than the command, so the reading is
-        testable without a network.
-
-            stable-x86_64-pc-windows-msvc - update available: 1.94.1 (…) -> 1.98.1 (…)
-            stable-x86_64-pc-windows-msvc - up to date: 1.98.1 (…)
-
-        Latest is empty where the toolchain is current, and Unverifiable is
-        true where rustup said nothing about it.
-    #>
-    [CmdletBinding()]
-    [OutputType([pscustomobject])]
-    param(
-        [Parameter(Mandatory)]
-        [AllowEmptyCollection()]
-        [string[]] $Said,
-
-        [Parameter(Mandatory)]
-        [string] $Toolchain
-    )
-
-    # Select-Object, not [0]: indexing an empty array is an error under
-    # Set-StrictMode, and rustup says nothing about a toolchain it does not
-    # know.
-    [string] $line = $Said | Where-Object { $_ -like "$Toolchain - *" } | Select-Object -First 1
-    [string] $current = ''
-    [string] $latest = ''
-
-    if ($line -match 'update available: (\S+) .*-> (\S+)') {
-        $current = $Matches[1]
-        $latest = $Matches[2]
-    }
-    elseif ($line -match 'up to date: (\S+)') {
-        $current = $Matches[1]
-    }
-
-    [pscustomobject]@{
-        Toolchain    = $Toolchain
-        Current      = $current
-        Latest       = $latest
-        Unverifiable = '' -eq $current
-    }
-}
-
-function Get-XmipRustChannel {
-    <#
-        Whether the toolchain a channel names is the channel's current
-        release. ADR-0021 says Rust is latest stable, and rust-toolchain.toml
-        says `channel = "stable"`, but rustup resolves that to whatever stable
-        it last installed: on 2026-09-22 this machine's stable was 1.94.1 of
-        March while stable was 1.98.1, and nothing said so.
-
-        Asks `rustup check`, which asks the network.
-    #>
-    [CmdletBinding()]
-    [OutputType([pscustomobject])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Channel
-    )
-
-    # `rustup default` names the host's toolchain: stable-x86_64-pc-windows-msvc.
-    [string] $default = ((@(rustup default 2>$null) -join ' ') -split '\s+')[0]
-    [string] $toolchain = if ($default -like "$Channel-*") { $default } else { $Channel }
-
-    # Its exit code is no verdict: rustup check exits 100 where an update is
-    # available. The line for the toolchain is what says.
-    [string[]] $said = @(rustup check 2>&1 | ForEach-Object { [string] $_ })
-
-    Read-XmipRustCheck -Said $said -Toolchain $toolchain
 }

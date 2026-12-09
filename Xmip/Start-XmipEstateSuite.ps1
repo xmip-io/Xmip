@@ -274,10 +274,12 @@ function Write-XmipEstateStart {
         log     = $Log
     }
 
+    # The run's own record, written first, is the one refusal NoClobber gives,
+    # an IOException; any other is the write's failure and goes on up.
     try {
         Write-XmipToml -Path $Record -Value $written -NoClobber
     }
-    catch {
+    catch [System.IO.IOException] {
         if (-not (Test-Path -LiteralPath $Record)) {
             throw
         }

@@ -177,6 +177,9 @@ function Get-XmipListeningPort {
         [string] $Configuration
     )
 
+    # The exit code is read here, so the failure says what the program said
+    # (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
     [string[]] $said = @(& $Program --configuration $Configuration --listening 2>&1 |
             ForEach-Object { "$_" })
     if ($LASTEXITCODE -ne 0) {

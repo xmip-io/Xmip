@@ -184,11 +184,11 @@ function Test-XmipRollAlive {
     }
 
     # A roll another session started elevated may not show this one when it
-    # began; its kind and binary already vouch for it.
-    try {
-        [datetime] $began = $process.StartTime
-    }
-    catch {
+    # began; its kind and binary already vouch for it. PowerShell answers a
+    # property it cannot read with $null, never an error: tested, not caught.
+    $began = $process.StartTime
+
+    if ($null -eq $began) {
         return $true
     }
 

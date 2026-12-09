@@ -296,7 +296,7 @@ function Build-XmipOperatorModule {
     try {
         [System.IO.Directory]::Move($staging, $Output)
     }
-    catch {
+    catch [System.IO.IOException] {
         Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
 
         # Another session finished the same key first; its build is this one.
@@ -327,6 +327,7 @@ function Test-XmipOperatorModuleHeld {
         return $false
     }
 
+    # Held is what a sharing violation says; no API asks it without opening.
     try {
         [System.IO.FileStream] $alone = [System.IO.File]::Open(
             $binary, 'Open', 'ReadWrite', 'None')
@@ -334,7 +335,7 @@ function Test-XmipOperatorModuleHeld {
 
         return $false
     }
-    catch {
+    catch [System.IO.IOException], [System.UnauthorizedAccessException] {
         return $true
     }
 }
@@ -376,10 +377,11 @@ function Remove-XmipOperatorModuleBuild {
             [string] $id = [System.Guid]::NewGuid().ToString('n').Substring(0, 8)
             $gone = "$($old.FullName).gone-$id"
 
+            # A build a session took up since it was asked stays, as a held one does.
             try {
                 [System.IO.Directory]::Move($old.FullName, $gone)
             }
-            catch {
+            catch [System.IO.IOException], [System.UnauthorizedAccessException] {
                 continue
             }
         }

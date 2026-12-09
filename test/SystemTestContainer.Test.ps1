@@ -237,7 +237,10 @@ Describe 'The containers a run makes and takes away' {
             Test-XmipContainerThere -Tool 'tool' -Argument 'network', 'inspect', 'Xmip-there' |
                 Should -BeTrue
 
-            Mock Invoke-XmipContainerTool { throw 'FAILED: tool inspect exited 125: no such' }
+            # podman's exit 125 is a no, asked with -Test, which answers it
+            # with nothing rather than an error caught (powershell-style.md 5a).
+            Mock Invoke-XmipContainerTool { } -ParameterFilter { $Test }
+            Mock Invoke-XmipContainerTool { throw 'asked without -Test' }
             Test-XmipContainerThere -Tool 'tool' -Argument 'inspect', 'gone' | Should -BeFalse
         }
     }

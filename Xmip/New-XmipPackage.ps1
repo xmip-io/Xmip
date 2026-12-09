@@ -336,6 +336,9 @@ function New-XmipLinuxPackage {
     try {
         [string[]] $nfpm = @('package', '--config', 'nfpm.yaml', '--packager', $Kind, '--target',
             $package)
+        # The exit code is read below, once nfpm's lines are shown
+        # (powershell-style.md 5a). This scope alone.
+        $PSNativeCommandUseErrorActionPreference = $false
         [string[]] $said = @(& nfpm @nfpm 2>&1)
         $said | ForEach-Object { Write-Host -Object "      nfpm| $_" }
         if ($LASTEXITCODE -ne 0) {

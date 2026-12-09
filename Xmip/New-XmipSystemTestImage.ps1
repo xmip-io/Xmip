@@ -198,8 +198,10 @@ function Copy-XmipSystemTestImage {
         throw "REFUSED: $Source is not built; there is nothing to link an image to."
     }
 
+    # Every failure to link, another volume or a file system without links,
+    # is answered alike, by a copy, and said why.
     try {
-        $null = New-Item -ItemType HardLink -Path $Image -Target $Source -ErrorAction Stop
+        $null = New-Item -ItemType HardLink -Path $Image -Target $Source
         Write-Verbose -Message "linked $Image to $Source"
     }
     catch {
@@ -270,18 +272,18 @@ function Test-XmipSystemTestOwnImage {
         return $false
     }
 
-    [string] $area = (Get-XmipSystemTestLayout).Image
-
-    try {
-        [string] $full = [System.IO.Path]::GetFullPath($Path)
-        [string] $root = [System.IO.Path]::GetFullPath($area).TrimEnd('\', '/')
-    }
-    catch {
+    # A NUL is the one thing GetFullPath refuses: tested, not caught.
+    if ($Path.Contains([char] 0)) {
         return $false
     }
 
-    return $full.StartsWith("$root$([System.IO.Path]::DirectorySeparatorChar)",
-        [System.StringComparison]::OrdinalIgnoreCase)
+    [string] $area = (Get-XmipSystemTestLayout).Image
+    [string] $full = [System.IO.Path]::GetFullPath($Path)
+    [string] $root = [System.IO.Path]::GetFullPath($area).TrimEnd('\', '/')
+    # Case counts where Test-XmipSamePath counts it: on Linux alone.
+    [System.StringComparison] $case = $IsLinux ? 'Ordinal' : 'OrdinalIgnoreCase'
+
+    return $full.StartsWith("$root$([System.IO.Path]::DirectorySeparatorChar)", $case)
 }
 
 function Get-XmipSystemTestImageKind {

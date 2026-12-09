@@ -282,6 +282,14 @@ function Publish-XmipChange {
     [string[]] $verified = @($checked.Verified)
 
     if ($checked.Failed) {
+        # An error the command goes on after, to return what it did: through
+        # $PSCmdlet, so $? is false, and under 'Continue' unless the caller
+        # asked -ErrorAction Stop (powershell-style.md 5a).
+        $ErrorActionPreference = 'Continue'
+        $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new($checked.Stopped), 'XmipLandingStopped',
+                [System.Management.Automation.ErrorCategory]::InvalidResult, $checked.Failed))
+
         return [PSCustomObject]@{
             PSTypeName = 'Xmip.Change'
             Landed     = @()

@@ -97,6 +97,9 @@ function Send-XmipTestComputerDifference {
         [string] $changed = Join-Path -Path $Computer.State -ChildPath 'changed.txt'
         Write-XmipLineFeedFile -Path $changed -Line $difference.Changed
         Push-Location -LiteralPath $Root
+        # The exit code is read below, so the failure says what tar said
+        # (powershell-style.md 5a). This scope alone.
+        $PSNativeCommandUseErrorActionPreference = $false
 
         try {
             [string] $said = (& tar -cf $packed -T $changed 2>&1) -join ' '
@@ -216,6 +219,9 @@ function Copy-XmipTestComputerFile {
     [string[]] $argument = @(Get-XmipTestComputerOption -Computer $Computer) + '-q' + '--' +
         $Name + "$($Computer.User)@$($Computer.Host):$($Computer.Folder)/"
     Push-Location -LiteralPath $Computer.State
+    # The exit code is read below, so the failure says what scp said
+    # (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
 
     try {
         [string] $said = (& scp @argument 2>&1) -join ' '

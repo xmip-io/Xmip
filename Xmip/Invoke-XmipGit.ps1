@@ -69,6 +69,9 @@ function Invoke-XmipGit {
         [int[]] $Answer = @(0)
     )
 
+    # The exit code is read here, against -Answer, so the failure names the
+    # command and what git said (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
     [string[]] $where = if ('' -ne $At) { @('-C', $At) } else { @() }
     [object[]] $said = @(
         if ($PSBoundParameters.ContainsKey('Given')) { $Given | & git @where @Arguments 2>&1 }

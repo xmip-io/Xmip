@@ -79,11 +79,12 @@ function Install-XmipEventSource {
         [bool] $registered = $false
 
         # Asked unelevated about a source that is not there, EventLog searches
-        # the Security log too and is refused; that is "not registered".
+        # the Security log too and is refused; that is "not registered", and
+        # no API asks it otherwise, so that refusal alone is caught.
         try {
             $registered = [System.Diagnostics.EventLog]::SourceExists($sourceName)
         }
-        catch {
+        catch [System.Security.SecurityException] {
             $registered = $false
         }
 

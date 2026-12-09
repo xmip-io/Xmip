@@ -11,7 +11,8 @@ function Test-XmipChangeTree {
             failed (Failed, the first failure's module, or its part: Rust,
             .NET, Pester; empty when nothing failed) and every failure
             (Failure, each crate or project and test with the words that say
-            why, its part and the part's log). Nothing is pushed here.
+            why, its part and the part's log), and, where a landing stopped,
+            Stopped, the sentence that says so. Nothing is pushed here.
 
             The estate is one Cargo workspace (ADR-0016, amendment
             2026-11-20), so every crate already builds against every working
@@ -310,10 +311,12 @@ function Test-XmipChangeTree {
                 Property = @{ Module = $failed; Subject = $Message }
             }
             Write-XmipAudit @stoppedAt
-            Write-Error -Message $stopped -ErrorAction Continue
 
+            # Publish-XmipChange, the command that stops, reports Stopped as
+            # its error; written here until 2026-12-09, it left $? true.
             return [pscustomobject]@{
                 Verified = @(); Skipped = $skipped.ToArray(); Failed = $failed; Failure = $failure
+                Stopped  = $stopped
             }
         }
     }

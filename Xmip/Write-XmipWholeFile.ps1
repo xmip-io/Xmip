@@ -25,6 +25,12 @@ function Write-XmipWholeFile {
             2026-10-22). A move over a file a reader holds open for that
             instant is asked again.
 
+            -WhatIf writes nothing, the text beside the file nor the move:
+            until 2026-12-09 Out-File honored it and the .NET move that
+            followed did not, and failed on the file never written. Its
+            callers ask before they write, so it asks no confirmation of its
+            own (ConfirmImpact None) and -Confirm prompts once.
+
         .PARAMETER Path
             The file.
 
@@ -34,7 +40,7 @@ function Write-XmipWholeFile {
         .PARAMETER NoClobber
             Refuse a file that is already there.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -49,13 +55,20 @@ function Write-XmipWholeFile {
     )
 
     [string] $full = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
+
+    if (-not $PSCmdlet.ShouldProcess($full, 'Write whole')) {
+        return
+    }
+
     [string] $beside = "$full.$([System.Guid]::NewGuid().ToString('n')).new"
 
+    # Asked once, above, for the write and the move together.
     [hashtable] $written = @{
         InputObject = $Text
         LiteralPath = $beside
         Encoding    = 'utf8'
-        ErrorAction = 'Stop'
+        WhatIf      = $false
+        Confirm     = $false
     }
 
     Out-File @written
@@ -80,8 +93,9 @@ function Write-XmipWholeFile {
             }
         }
     }
-    catch {
-        Remove-Item -LiteralPath $beside -Force -ErrorAction SilentlyContinue
-        throw
+    finally {
+        # Gone once moved; what a failed move left is removed. File.Delete
+        # throws nothing for a file that is not there.
+        [System.IO.File]::Delete($beside)
     }
 }

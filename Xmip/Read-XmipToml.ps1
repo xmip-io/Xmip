@@ -157,10 +157,17 @@ function Import-XmipToml {
     [OutputType([void])]
     param()
 
-    try {
-        Import-Module -Name PSToml -ErrorAction Stop
+    # Loaded is the usual answer, asked first: Import-Module of a module
+    # already loaded took 10 ms a call, Get-Module 0.1 (2026-12-09). Absent is
+    # the one failure caught, by its type, and said how to mend.
+    if ($null -ne (Get-Module -Name PSToml)) {
+        return
     }
-    catch {
+
+    try {
+        Import-Module -Name PSToml
+    }
+    catch [System.IO.FileNotFoundException] {
         throw ('Reading or writing TOML needs PSToml. ' +
             'Run Install-XmipPrerequisite -Role developer -Install.')
     }

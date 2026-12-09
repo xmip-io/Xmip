@@ -37,6 +37,8 @@ function Invoke-XmipDeployStep {
     [string] $trace = Join-Path -Path $Log -ChildPath 'run.log'
     [datetime] $begun = [datetime]::UtcNow
     "== $($begun.ToString('o')) $Operation $($Step.Name)" | Add-Content -LiteralPath $trace
+    # dsc's exit code is the step's verdict, an answer (powershell-style.md 5a).
+    $PSNativeCommandUseErrorActionPreference = $false
     # The template's own resources are found on PATH, beside its documents.
     [string] $path = $env:PATH
     $env:PATH = (Split-Path -Path $Step.Document -Parent) + [IO.Path]::PathSeparator + $path

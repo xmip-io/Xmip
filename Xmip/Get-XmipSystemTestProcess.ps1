@@ -248,6 +248,11 @@ function Test-XmipSamePath {
         .SYNOPSIS
             Whether two paths name one file. Neither being empty is not a
             match, and a path this session cannot resolve is not one either.
+
+        .DESCRIPTION
+            Case counts on Linux, where two files may differ in it alone, and
+            not on Windows or macOS, whose file systems ignore it. Until
+            2026-12-09 it was ignored everywhere.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
@@ -265,12 +270,15 @@ function Test-XmipSamePath {
         return $false
     }
 
-    try {
-        return [System.IO.Path]::GetFullPath($Left) -ieq [System.IO.Path]::GetFullPath($Right)
-    }
-    catch {
+    # A NUL is the one thing GetFullPath refuses: tested, not caught.
+    if ($Left.Contains([char] 0) -or $Right.Contains([char] 0)) {
         return $false
     }
+
+    [System.StringComparison] $case = $IsLinux ? 'Ordinal' : 'OrdinalIgnoreCase'
+
+    return [string]::Equals(
+        [System.IO.Path]::GetFullPath($Left), [System.IO.Path]::GetFullPath($Right), $case)
 }
 
 function Resolve-XmipProcessName {

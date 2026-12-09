@@ -228,6 +228,9 @@ function New-XmipDeployKey {
     )
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        # The exit code is read here, so the refusal says what ssh-keygen
+        # said (powershell-style.md 5a). This scope alone.
+        $PSNativeCommandUseErrorActionPreference = $false
         [string[]] $made = @(& ssh-keygen -q -t ed25519 -N '' -C $Comment -f $Path 2>&1)
         if ($LASTEXITCODE -ne 0) {
             throw "REFUSED: ssh-keygen could not make the key $Path`: $made"

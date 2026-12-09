@@ -22,10 +22,16 @@ function Import-XmipYaml {
     [OutputType([void])]
     param()
 
-    try {
-        Import-Module -Name powershell-yaml -ErrorAction Stop
+    # Loaded is the usual answer, asked first, as Import-XmipToml asks it;
+    # absent is the one failure caught, by its type, and said how to mend.
+    if ($null -ne (Get-Module -Name powershell-yaml)) {
+        return
     }
-    catch {
+
+    try {
+        Import-Module -Name powershell-yaml
+    }
+    catch [System.IO.FileNotFoundException] {
         throw ('Reading or writing YAML needs powershell-yaml. ' +
             'Run Install-XmipPrerequisite -Role operator -Install.')
     }

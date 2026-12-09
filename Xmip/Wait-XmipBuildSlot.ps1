@@ -128,22 +128,33 @@ function Get-XmipBuildSlotHolder {
         foreach ($number in 1..$Slots) {
             [string] $record = Join-Path -Path $SlotFolder -ChildPath "slot$number.holder"
             [string] $who = 'held'
+            [string[]] $field = @()
 
-            try {
-                [string[]] $field = [IO.File]::ReadAllText($record).Split("`t")
-                [DateTimeOffset] $since = [DateTimeOffset]::Parse($field[1],
-                    [Globalization.CultureInfo]::InvariantCulture)
-                [Diagnostics.Process] $process = Get-Process -Id ([int] $field[0]) -ErrorAction Stop
-
-                if ($process.StartTime -le $since.LocalDateTime) {
-                    [TimeSpan] $held = [DateTimeOffset]::Now - $since
-                    [object[]] $told = @(
-                        $process.Id, [Math]::Floor($held.TotalHours), $held, $field[2])
-                    $who = '{0}, {1:00}:{2:mm\:ss}, {3}' -f $told
+            # A slot with no record, or one whose record names a process that
+            # has ended, is an expected answer and is tested; only a record
+            # removed or locked between the test and the read is caught.
+            if ([IO.File]::Exists($record)) {
+                try {
+                    $field = [IO.File]::ReadAllText($record).Split("`t")
+                }
+                catch [System.IO.IOException], [System.UnauthorizedAccessException] {
+                    Write-Verbose -Message "slot$number says nothing of who holds it: $_"
                 }
             }
-            catch {
-                Write-Verbose -Message "slot$number says nothing of who holds it: $_"
+
+            [int] $id = 0
+            [DateTimeOffset] $since = [DateTimeOffset]::MinValue
+            [Diagnostics.Process] $process = $null
+            if ($field.Count -ge 3 -and [int]::TryParse($field[0], [ref] $id) -and
+                [DateTimeOffset]::TryParse($field[1], [Globalization.CultureInfo]::InvariantCulture,
+                    [Globalization.DateTimeStyles]::None, [ref] $since)) {
+                $process = Get-Process -Id $id -ErrorAction Ignore
+            }
+
+            if ($null -ne $process -and $process.StartTime -le $since.LocalDateTime) {
+                [TimeSpan] $held = [DateTimeOffset]::Now - $since
+                [object[]] $told = @($process.Id, [Math]::Floor($held.TotalHours), $held, $field[2])
+                $who = '{0}, {1:00}:{2:mm\:ss}, {3}' -f $told
             }
 
             " slot$number, $who;"

@@ -116,7 +116,10 @@ function Invoke-XmipTool {
     # manager (ADR-0014, amendment 2026-11-15).
     Initialize-XmipRuntimeDirectory
 
-    # Every line is kept whatever is shown, so a failure is read from them.
+    # Every line is kept whatever is shown, so a failure is read from them,
+    # and the exit code is the verdict returned: an answer, not an error
+    # (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
     [System.Collections.Generic.List[string]] $said = @()
     [string] $hung = ''
     [datetime] $started = Get-Date
@@ -196,13 +199,14 @@ function Stop-XmipToolRun {
     )
 
     foreach ($process in @(Get-Process)) {
-        try {
-            if ($process.Parent.Id -ne $PID -or $process.StartTime -lt $Since) {
-                continue
-            }
-        }
-        catch {
-            # Another user's process, or one that has already ended.
+        # Another user's process, or one that has already ended, has no
+        # parent or start this session reads: PowerShell answers such a
+        # property with $null, tested here, never an error caught.
+        $parent = $process.Parent
+        $started = $process.StartTime
+
+        if ($null -eq $parent -or $null -eq $started -or $parent.Id -ne $PID -or
+            $started -lt $Since) {
             continue
         }
 
