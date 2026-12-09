@@ -263,10 +263,11 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
 
     It 'applies the network, then each machine, with every parameter declared' {
         $script:Steps[0].Name | Should -Be 'network'
-        # The owner's node plan of 2026-11-22: 21 machines, the Mac aside.
+        # The owner's node plan of 2026-11-22 plus the three proxies of ADR-0078:
+        # 24 machines, the Mac aside.
         @($script:Steps | Select-Object -Skip 1 | ForEach-Object { $_.Name }) |
             Should -Be @($script:Read.Machines | ForEach-Object { $_['name'] })
-        $script:Steps.Count | Should -Be 22
+        $script:Steps.Count | Should -Be 25
         foreach ($step in $script:Steps) {
             [Collections.IDictionary] $declared = (
                 Read-XmipTestYaml -Path $step.Document).parameters

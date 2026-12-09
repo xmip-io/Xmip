@@ -249,3 +249,6 @@
 [submodule "module/core/operation/firewall"]
 	path = module/core/operation/firewall
 	url = https://github.com/xmip-io/xmip-core-firewall.git
+[submodule "module/core/operation/proxy"]
+	path = module/core/operation/proxy
+	url = https://github.com/xmip-io/xmip-core-proxy.git

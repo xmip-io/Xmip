@@ -575,12 +575,13 @@ Describe 'The System Tests'' cluster file' {
         [string[]] $addresses = @($script:Machine | ForEach-Object { $_.address })
         [string[]] $macs = @($addresses | ForEach-Object {
             Get-MachineMacAddress -Address $_ -Prefix $script:HyperVMacPrefix })
-        # The owner's node plan of 2026-11-22: 21 machines, the Mac aside.
-        $script:Machine.Count | Should -Be 21
+        # The owner's node plan of 2026-11-22 plus the three proxies of ADR-0078:
+        # 24 machines, the Mac aside.
+        $script:Machine.Count | Should -Be 24
         @($script:Machine | ForEach-Object { $_.name } | Sort-Object -Unique).Count |
-            Should -Be 21
-        @($addresses | Sort-Object -Unique).Count | Should -Be 21
-        @($macs | Sort-Object -Unique).Count | Should -Be 21
+            Should -Be 24
+        @($addresses | Sort-Object -Unique).Count | Should -Be 24
+        @($macs | Sort-Object -Unique).Count | Should -Be 24
         [string] $prefix = $script:Read.Common.network.prefix
         [string] $mask = Get-MachineNetmask -PrefixLength ([int] ($prefix -replace '^.*/', ''))
         [uint32] $want = ([ipaddress] ($prefix -replace '/.*$')).Address

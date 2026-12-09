@@ -37,8 +37,9 @@ account Hyper-V does not let manage VMs, is an error.
 
 The `[environment]` table of the Reference Environment, which
 `Deploy-XmipEnvironment` reads (`deploy/dsc/README.md`, *The environment
-table*), describes the 21 machines of the owner's node plan of 2026-11-22:
-the machines of their own, the far ends and every node of the file, OP1 on
+table*), describes 24 machines, the 21 of the owner's node plan of
+2026-11-22 and the three proxies of ADR-0078: the machines of their own,
+the far ends, the proxies and every node of the file, OP1 on
 the plan's operator machine (ADR-0028, amendment 2026-11-25). Windows Server is Server Core, Linux is installed minimal but
 on the one developer machine with a desktop. Memory is what a machine
 starts with and, dynamic, the least and the most Hyper-V gives it, the most
@@ -58,6 +59,9 @@ addresses are given:
 | XMIP-EXTRX1 | Windows Server 2025 | a far end that receives, external RX1 | 1, 0.5-2 GiB | 1 | 64 GiB |
 | XMIP-EXTRX2 | AlmaLinux 10 | a far end that receives, external RX2 | 2, 0.5-2 GiB | 1 | 32 GiB |
 | XMIP-EXTRX3 | Windows Server 2025 | a far end that receives, external RX3 | 1, 0.5-2 GiB | 1 | 64 GiB |
+| XMIP-PRX1 | AlmaLinux 10 | a forward proxy far end, HTTP CONNECT (Squid) | 2, 0.5-3 GiB | 2 | 32 GiB |
+| XMIP-PRX2 | AlmaLinux 10 | a forward proxy far end, SOCKS5 (Dante) | 2, 0.5-3 GiB | 2 | 32 GiB |
+| XMIP-RPX1 | AlmaLinux 10 | a reverse proxy far end in front of RX1 (HAProxy) | 2, 0.5-3 GiB | 2 | 32 GiB |
 | XMIP-RX1 | AlmaLinux 10 | Xmip node RX1, receiving | 2, 0.5-3 GiB | 2 | 32 GiB |
 | XMIP-RX2 | Windows Server 2025 | Xmip node RX2, receiving | 1, 0.5-3 GiB | 2 | 64 GiB |
 | XMIP-RX3 | AlmaLinux 10 | Xmip node RX3, receiving | 2, 0.5-3 GiB | 2 | 32 GiB |

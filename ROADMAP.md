@@ -201,6 +201,7 @@ every module pluggable, and no Message lost or held when a node stops.
 - **434.** A Peppol Send Location finds an access point only in its own
   directory
 - **477.** Reaches outside the transports dial directly
+- **478.** The Proxy Quest probes a crossing at its protocol's port
 
 ### D. What a buyer checks
 

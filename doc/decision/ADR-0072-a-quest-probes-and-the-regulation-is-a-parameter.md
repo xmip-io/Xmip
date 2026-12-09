@@ -867,3 +867,33 @@ mount, and the seam's name. Left open: the repository
 `xmip-io/xmip-core-firewall` is to be created from the template on
 GitHub, which the owner does; the module's history begins on the
 template's tree, so its branch lands on the repository as created.
+
+## Amendment, 2026-12-09: the Proxy Quest
+
+**Provenance.** The owner, 2026-12-09: *Firewall reporting is crucial.
+Another report adjacent to firewall is Proxy*; *Xmip may reach, but
+firewall and proxy settings make the rules for reach of Xmip*; *Reach or
+accept*. Relayed by the coordinator; the decision is ADR-0078's.
+
+1. **A twelfth Report, Proxy, a Probing report beside Firewall.** Its
+   Quest, `ProxyQuest` (`proxy.rs` in `xmip-core-report`), takes no
+   parameter and reads at the Firewall Report's two levels over the same
+   crossings (`xfirewall::crossings`): each judged within the proxy
+   settings, reach or accept, and each one through a proxy probed through
+   it (ADR-0078 clause 5). The list is twelve where the amendment of
+   2026-11-12 made it eleven; `Reports::standard()` sets Proxy after
+   Firewall, and every surface lists and opens it from the one catalog.
+2. **The settings are the infrastructure's.** The Quest judges each
+   crossing within the stand-in file the cluster's file names in
+   `[environment] proxy` and each node's own `[proxy]`
+   (`xmip-core-proxy`), handed in by whoever composes the installation
+   (ADR-0068): the runtime's `report::composed`, which probes each proxy
+   from where it runs, within three seconds a probe.
+3. **Not mandatory.** The Firewall Report and the Security Report stay
+   the two mandatory ones; the Proxy Report is listed on every
+   installation all the same, as every Report is.
+
+Who decided what. The owner's: a Proxy Report beside the Firewall Report,
+and the words *reach or accept*. The assistant's, for the owner to strike:
+its place after Firewall in the list, its columns, its verdicts' and
+probes' words, and that it is not mandatory.

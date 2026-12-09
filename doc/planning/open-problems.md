@@ -8971,6 +8971,22 @@ and the SQL clients reach through `net::reach`; the LDAP directory
 client and the ACME client still call `net::connect`. Each is a crossing
 and moves to `net::reach`, its tests with it. Size: small, half a day.
 
+## 478. The Proxy Quest probes a crossing at its protocol's port
+
+**At GA:** required. A Send Port whose far end listens on a port of its
+own, an SFTP server on 2222, is probed through its proxy at the
+protocol's port, and the Report shows the tunnel refused where the
+crossing is open.
+
+Filed 2026-12-09 with ADR-0078 (numbered provisionally). A crossing
+carries its place, a path or a port (`xfirewall::Place`), and an outbound
+crossing to a far end carries its path, so the probe opens its tunnel at
+the port a crossing names or else at its protocol's own (`xproxy::port`).
+Needed: the crossing carries the far end's port from the Location's
+address, read where the firewall's crossings are made
+(`xfirewall::every_crossing`), and the probe uses it. Size: small, two
+hours.
+
 # Decided in a record, not built
 
 Recorded 2026-12-06, when the register became the one place for what is

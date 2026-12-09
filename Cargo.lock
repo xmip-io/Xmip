@@ -7475,6 +7475,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "xmip-core-proxy"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "toml",
+ "xmip-core-configure",
+ "xmip-core-firewall",
+ "xmip-core-library-net",
+ "xmip-core-library-proxy",
+ "xmip-core-library-tls",
+]
+
+[[package]]
 name = "xmip-core-receive"
 version = "0.1.0"
 dependencies = [
@@ -7494,6 +7507,7 @@ dependencies = [
  "xmip-core-firewall",
  "xmip-core-library-codec",
  "xmip-core-observe",
+ "xmip-core-proxy",
 ]
 
 [[package]]
@@ -7703,6 +7717,7 @@ dependencies = [
  "xmip-core-process",
  "xmip-core-process-bpmn",
  "xmip-core-provision",
+ "xmip-core-proxy",
  "xmip-core-receive",
  "xmip-core-report",
  "xmip-core-resilience",
@@ -7859,6 +7874,7 @@ dependencies = [
  "xmip-core-library-mariadb",
  "xmip-core-library-net",
  "xmip-core-library-postgresql",
+ "xmip-core-library-proxy",
  "xmip-core-library-sql",
  "xmip-core-library-tls",
  "xmip-core-message",
@@ -7874,6 +7890,7 @@ dependencies = [
  "xmip-core-process-bpmn",
  "xmip-core-provision",
  "xmip-core-provision-self-signed",
+ "xmip-core-proxy",
  "xmip-core-retain",
  "xmip-core-route",
  "xmip-core-route-content",

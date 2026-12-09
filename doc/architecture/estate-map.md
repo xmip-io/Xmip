@@ -1,6 +1,6 @@
 # The Xmip estate
 
-342 repositories are declared and 298 of them are
+344 repositories are declared and 300 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -33,17 +33,17 @@ the estate tree, and are counted nowhere below.
 | Foundation | 9 | 9 | 0 |
 | Library | 1 | 0 | 1 |
 | Capability | 25 | 25 | 0 |
-| Operation | 12 | 11 | 1 |
+| Operation | 13 | 12 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 287 | 245 | 42 |
-| **Total** | 342 | 298 | 44 |
+| Technology | 288 | 246 | 42 |
+| **Total** | 344 | 300 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 298 | 298 | 0 |
+| scaffolded | 300 | 300 | 0 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -428,6 +428,34 @@ machine's firewall drops is counted nowhere yet (open problem 454). Records:
 ADR-0028 (amendment 2026-12-08), ADR-0072 (amendments 2026-12-08 and
 2026-12-09).
 
+#### `proxy-quest`
+
+**Reach or accept: every crossing within the proxy settings, and the Proxy
+Quest.** `xmip-core-library-proxy` reads the proxy settings a node reaches
+within, the node's `[proxy] reach`, then the environment's `HTTPS_PROXY`,
+`ALL_PROXY` and `NO_PROXY`, then the platform's own, and opens every TCP
+transport's connection through an HTTP CONNECT or a SOCKS5 tunnel or past it,
+the login a secret Xmip holds, Xmip's own TLS to the far end inside the tunnel
+(`net::reach`); a Receive Location reads the far end a trusted proxy tells, by
+the Forwarded header where TLS ends at the proxy or the PROXY protocol v2
+where it ends at Xmip (`net::front`, `[[proxy.trusted]]`). `xmip-core-proxy`,
+a module of its own (the owner, 2026-12-09: "Prefer repos, modules instead of
+baking things into an existing module or repo where functionality, enums or
+objects does not belong."), reads the stand-in a cluster's file names in
+`[environment] proxy` and judges every crossing `xmip-core-firewall` lists
+within it and each node's own `[proxy]`: reached through, blocked, bypassing,
+not through its proxy or reached directly; accepted through a trusted proxy,
+from an untrusted one or directly; a trusted proxy unused. `xmip-core-report`
+holds the Proxy Quest, listed as the Proxy Report beside the Firewall Report,
+each crossing through a proxy probed through it by the runtime's library, the
+far end's certificate its own or an inspecting proxy's, and every surface
+opens it: `xmip report Proxy`, `Get-XmipReport -Name Proxy` and the Reports
+view. The System Tests run the Reference Environment's forward proxies as
+processes and probe every crossing through them in a run's first round;
+Deploy-XmipEnvironment sets the machines' settings and deploys the proxies. A
+crossing does not carry its far end's port, so a probe asks for its protocol's
+(open problem 478). Records: ADR-0078, ADR-0072 (amendment 2026-12-09).
+
 #### `regulation-quest`
 
 **The Regulation Quest: a regulation's evidence and gaps.** `xmip-core-report`
@@ -598,7 +626,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 465139 lines of production
+Where each repository mounts and what it holds: 470445 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -628,7 +656,7 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      12288
+│   │   │   ├── transport                      12306
 │   │   │   │   ├── kafka                       3833
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2936
@@ -762,7 +790,7 @@ hold no source to count.
 │   │   │   ├── expression                      2111
 │   │   │   ├── identify                        1609
 │   │   │   │   ├── saml                         395
-│   │   │   │   ├── ip                           246
+│   │   │   │   ├── ip                           251
 │   │   │   │   ├── api-key                      226
 │   │   │   │   ├── dns                          208
 │   │   │   │   ├── username                     169
@@ -864,29 +892,30 @@ hold no source to count.
 │   │   │   │       aws-s3  azure-blob  file  google-cloud-storage  sql
 │   │   │   └── migrate                            8
 │   │   ├── library/
-│   │   │   ├── net                            10363
+│   │   │   ├── net                            10551
 │   │   │   ├── codec                           6948
 │   │   │   ├── tls                             4910
 │   │   │   ├── ssh                             2769
-│   │   │   ├── mariadb                         1939
+│   │   │   ├── proxy                           2655
+│   │   │   ├── mariadb                         1941
 │   │   │   ├── sql                             1304
 │   │   │   ├── ntlm                             995
-│   │   │   ├── postgresql                       963
+│   │   │   ├── postgresql                       965
 │   │   │   ├── jose                             881
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
 │   │       ├── operate                        54558  C# 33886 · Rust 20672
-│   │       ├── cli                            12980
+│   │       ├── cli                            12988
 │   │       ├── gui                            10129
 │   │       │   └── vscode                      3423
 │   │       ├── observe                         9503
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── report                          4495
+│   │       ├── report                          5071
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
-│   │       ├── powershell                      4050  C# 4050 · PowerShell 0
+│   │       ├── powershell                      4054  C# 4054 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
 │   │       │   ├── windows-event-log            173
@@ -905,6 +934,7 @@ hold no source to count.
 │   │       │   ├── mariadb                      101
 │   │       │   ├── postgresql                    62
 │   │       │   └── mssql                         59
+│   │       ├── proxy                            826
 │   │       ├── firewall                         648
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
@@ -934,17 +964,17 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            58631
+│       ├── runtime                            58955
 │       ├── persist                            27504
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6585
+│       ├── configure                           6849
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        20687
+        ├── system-test                        21121
         └── module                                83
 ```
 
@@ -982,15 +1012,15 @@ What capabilities are built out of.
 
 | Repository | Maturity | Mount | Technologies |
 | --- | --- | --- | ---: |
-| `xmip-core-library` | reserved | not mounted | 11 |
+| `xmip-core-library` | reserved | not mounted | 12 |
 
-### `xmip-core-library`, 11 technologies
+### `xmip-core-library`, 12 technologies
 
 The parent is not composed here, so what it composes cannot be read; every
 technology below is declared only.
 
-- **scaffolded**, 11 — asn1, codec, file, jose, mariadb, net, ntlm,
-  postgresql, sql, ssh, tls
+- **scaffolded**, 12 — asn1, codec, file, jose, mariadb, net, ntlm,
+  postgresql, proxy, sql, ssh, tls
 
 ---
 
@@ -1166,6 +1196,7 @@ Running and governing Xmip.
 | `xmip-core-observe` | scaffolded | `module/core/operation/observe` | 2 |
 | `xmip-core-operate` | scaffolded | `module/core/operation/operate` | — |
 | `xmip-core-powershell` | scaffolded | `module/core/operation/powershell` | — |
+| `xmip-core-proxy` | scaffolded | `module/core/operation/proxy` | — |
 | `xmip-core-report` | scaffolded | `module/core/operation/report` | 6 |
 | `xmip-core-test` | reserved | not mounted | 2 |
 

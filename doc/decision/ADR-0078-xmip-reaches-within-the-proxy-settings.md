@@ -201,6 +201,9 @@ ends in the cluster file's `[environment]`, deployed by
 - The PROXY protocol v1, the text form (open problem 476).
 - The reaches outside the transports — the LDAP directory, OAuth2
   introspection, OPA, ACME — still dial directly (open problem 477).
+- The Quest's probe opens its tunnel at the port a crossing names or its
+  protocol's own; a crossing does not yet carry its far end's port (open
+  problem 478).
 
 ## Built
 
@@ -208,7 +211,16 @@ ends in the cluster file's `[environment]`, deployed by
 `xmip-core-library-proxy`, `net` (`reach`, `front`), the transport
 capability's socket, the MariaDB and PostgreSQL clients, configure's
 `[proxy]`, the runtime's `proxied`, and the ip identifier. Clause 5 is
-built as `xmip-core-proxy` and the Proxy Quest.
+built as `xmip-core-proxy` and the Proxy Quest, on every surface from the
+one catalog. The Reference Environment's file puts the Send Ports of its
+nodes through `PRX1`, an HTTP CONNECT proxy, and `PRX2`, a SOCKS5 proxy,
+and accepts `RX1`'s Receive Location through `RPX1`, a reverse proxy
+writing the PROXY protocol v2. The System Tests start `PRX1` and `PRX2`
+as processes and record the first round's probes through them; `RPX1`
+runs in an Xmip environment. Where a trusted proxy's name does not
+resolve, the node trusts no address in its stead, and the Receive
+Location accepts its far ends directly, as it does in a run on one
+computer.
 
 ## Provenance
 
