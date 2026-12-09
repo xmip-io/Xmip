@@ -2349,8 +2349,8 @@ dead and ungated. .NET's binding of `xmip_event_subscription_act_v1`
 and PowerShell's `-Who` (`SecretCommands.cs`, lines 87 to 93, and five
 other cmdlet files) say they name who acts as the node's audit records
 it, where a node reached over its listener acts as, and audits, the
-caller its listener proved (`runtime/src/plane/served.rs`, lines 340
-and 351 to 384), and reads no name an act carries. Needed besides: the
+caller its listener proved (`runtime/src/plane/served/acts.rs`, lines 76
+and 88 to 127), and reads no name an act carries. Needed besides: the
 table's `pause` and `resume` deleted, or gated as every act at a node's
 door is; and `--who` and `-Who` deleted, with their help.
 
@@ -6404,10 +6404,10 @@ Found 2026-12-06 by the estate code review:
 - Four joins sleep 200 µs at a time until a thread `is_finished`, bounded
   at a second: `module/platform/runtime/src/plane/monitoring.rs`, lines
   137 to 140; `plane/workers.rs`, lines 111 to 114; `plane/remote.rs`,
-  lines 377 to 384; `plane/listener/accepting.rs`, line 71.
+  lines 320 to 327; `plane/listener/accepting.rs`, line 71.
 - Every operate connection reads with a 50 ms timeout to see its listener
   stop (`runtime/src/plane/call.rs`, line 15, `WATCH`; `plane/served.rs`,
-  lines 79 and 107; `plane/line.rs`, lines 169 and 259); problem 100
+  lines 80 and 108; `plane/line.rs`, lines 169 and 259); problem 100
   records the same watch for a standby Storage node alone.
 - The held work's loop looks every 50 ms whether the node stops
   (`runtime/src/held_work.rs`, lines 37 and 46 to 48), which problem 335

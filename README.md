@@ -762,7 +762,7 @@ was taken, and declares the file, so the operation surfaces open over it:
 ```powershell
 Get-XmipProcess -Name 'xmip-service*' | Start-XmipOperationWeb
 Start-XmipOperationWeb -Snapshot /opt/xmip/data/snapshot.xmip
-xmip subscriptions --local xmip-TX1 --location xmip:///CL1/node/TX1 --name onward --pause
+xmip subscriptions --local xmip-TX1 --location xmip:///CL1/node/TX1 --name onward --act pause --yes
 ```
 
 When the node stops, the file says it stopped.

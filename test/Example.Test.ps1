@@ -37,9 +37,11 @@ BeforeAll {
             Where-Object { Test-Path -LiteralPath (Join-Path $script:Root $_) }
     )
 
-    # The usage text's three parts, each a raw string in its own file.
+    # The usage text's four parts, each a raw string in its own file, in the
+    # order `usage::text` joins them: the lists of objects and their --act
+    # have their own since 2026-12-09.
     [string] $usage = Join-Path $script:Root 'module/core/operation/cli/src/usage'
-    [string[]] $parts = foreach ($part in 'commands', 'surfaces', 'reports') {
+    [string[]] $parts = foreach ($part in 'commands', 'nouns', 'surfaces', 'reports') {
         [string] $source = Get-Content -LiteralPath (Join-Path $usage "$part.rs") -Raw
         [int] $opening = $source.IndexOf('"') + 1
         [int] $closing = $source.LastIndexOf('"')

@@ -2260,9 +2260,10 @@ and an act asked of a node that is not running is taken as it starts,
 never expiring. Start, Pause, Continue and Stop on one Message's travel
 are not built. Since 2026-12-09 Resume and Dismiss are the Journey's
 actions, declared once on its type (`xmip-core-action`, ADR-0052, amendment
-2026-12-09): a surface asks them of every Journey selected in one call per
-node, each carrying the state it was found in, and the node refuses one
-that is no longer Failed, nothing done.
+2026-12-09; [built, in the assembled service](estate-map.md#object-actions)):
+a surface asks them of every Journey selected in one call per node, each
+carrying the state it was found in, and the node refuses one that is no
+longer Failed, nothing done.
 
 ## 14. Replay
 
