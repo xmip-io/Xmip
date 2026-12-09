@@ -48,7 +48,7 @@ function Get-XmipCheckRun {
 function ConvertTo-XmipCheckRun {
     <#
         .SYNOPSIS
-            One record of the checks as an Xmip.TestStatus: State running, OK or
+            One record of the checks as a Xmip.TestStatus: State running, OK or
             FAILED, and Tally the part it is on or how many were OK.
 
         .DESCRIPTION
@@ -180,7 +180,7 @@ function Get-XmipCheckResult {
 function New-XmipCheckResult {
     <#
         .SYNOPSIS
-            One part of a run of the checks as an Xmip.TestResult, the shape
+            One part of a run of the checks as a Xmip.TestResult, the shape
             Get-XmipTestResult returns for every suite.
 
         .PARAMETER Run

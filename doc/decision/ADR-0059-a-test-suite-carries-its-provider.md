@@ -717,7 +717,7 @@ owner to strike.
   does not trust, is refused saying how to sign it: as its provider, a
   detached signature over the file in the file's name with `.p7s` added.
   Its suite is not there.
-- **A third party naming an `Xmip.*` suite.** A declaration whose provider
+- **A third party naming a `Xmip.*` suite.** A declaration whose provider
   is `Xmip`, or `core`, Xmip's provider in ADR-0011, is refused saying to
   name the provider who publishes the suite, as `<Provider>.Xmip.<Purpose>`.
   One whose purpose is `ReferenceEnvironment`, `Core` or `Internal` is

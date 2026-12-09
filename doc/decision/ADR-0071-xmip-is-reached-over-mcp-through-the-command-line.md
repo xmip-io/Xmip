@@ -21,7 +21,7 @@
 **`xmip mcp` is a Model Context Protocol server: a mode of the command
 line, not a new program, and the fifth way into the operator boundary. Its
 tools are the command line's read commands and nothing else; its resources
-are the scopes, each an Xmip URI, read as an operator drills. It reads only,
+are the scopes, each a Xmip URI, read as an operator drills. It reads only,
 and every answer is audited as the command it is.**
 
 ## Context
@@ -41,7 +41,7 @@ another surface, and a surface reaches another node over gRPC at its operate
 listener (amendments 2026-10-12, 2026-10-13 and 2026-11-17). ADR-0027: what
 crosses the operator boundary is health, measurement,
 reports and configuration read and validated, every answer with its scope,
-and a scope is an Xmip URI on one tree. ADR-0009: the roles are Observer,
+and a scope is a Xmip URI on one tree. ADR-0009: the roles are Observer,
 Operator and Developer, and the Observer watches and does not act. An MCP
 resource is named by a URI, so the scope tree is already a set of resources.
 

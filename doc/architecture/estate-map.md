@@ -513,11 +513,16 @@ record kept apart. Records: audit-record.md, Performance.
 #### `configuration-delivery`
 
 **Delivering a slice to its node, its acceptance, and restarting only what
-changed.** No Xmip path puts a slice on another node: the desktop delivers
-only to the node it starts, a node answers no accepted or refused, and a save
-is not versioned, watched for drift or applied by restarting only the threads
-or Host Services that changed. Open problem 31. Records: ADR-0031 (amendments
-2026-10-05).
+changed.** No Xmip path puts a slice on another node: the desktop writes each
+node's signed slice into a folder, an export, and starts only its own node
+from it; a node answers no sender accepted or refused; and a save is not
+versioned or applied by restarting only the threads or Host Services that
+changed. Drift is seen: every node says which save it runs and is Stressed
+where its peers run another (ADR-0031, amendment 2026-11-13). Decided
+2026-12-09: the surface where the cluster's authority is held sends each node
+its signed slice at its operate listener, over mutual TLS from a person's
+operator certificate. Open problem 31. Records: ADR-0031 (amendments
+2026-10-05, 2026-11-13 and 2026-12-09), ADR-0078 (clause 5).
 
 #### `database-server`
 
@@ -533,13 +538,35 @@ since no Storage node connects to any kind yet. Records: ADR-0015 (amendments
 2026-10-01 and 2026-10-20), ADR-0070 (amendments 2026-10-10 and 2026-10-12),
 deployment-model.md section 7.
 
+#### `first-node-install`
+
+**The first node from one package and the command line's `install`.** No
+`install` on the command line and no module `xmip-core-install`: a newcomer
+builds from source, or unpacks the archive and runs `xmip-service --install`,
+which signs with an authority kept beside the node's configuration; the
+cluster's authority is kept in three places; no MSIX, winget, apt, dnf or brew
+package installs Xmip; no installing account is made the first Administrator;
+and no install puts the VS Code extension in place. Open problems 454, 455 and
+42. Records: ADR-0078 (clauses 1, 4 and 7), ADR-0015 (amendment 2026-12-09),
+ADR-0031 (amendment 2026-12-09).
+
 #### `host-subprocess`
 
-**An Xmip Host Subprocess, named for its parent.** Nothing spawns an Xmip Host
+**A Xmip Host Subprocess, named for its parent.** Nothing spawns a Xmip Host
 Subprocess: a node runs its one in-process Host Service and refuses a Module
 that needs another (`xmip-core-runtime`'s `startup.rs`), so no process is
 named for its parent plus a dash and a short readable word. Records: ADR-0018
 (amendment 2026-10-06), ADR-0053 (amendment 2026-10-06).
+
+#### `node-adding`
+
+**A node added to a machine that exists, and removed, from the extension.** A
+node is added only to a virtual machine `Deploy-XmipEnvironment` makes on
+Hyper-V or libvirt: no template reaches a machine that exists by its address
+and a login, the extension adds no node, and nothing takes a node out of
+`cluster.xmip`, uninstalls it, revokes its certificate and archives what it
+held. Open problems 456 and 457. Records: ADR-0078 (clauses 3 and 6), ADR-0015
+(amendment 2026-12-09).
 
 #### `node-listeners`
 
@@ -585,7 +612,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 466823 lines of production
+Where each repository mounts and what it holds: 466819 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -616,7 +643,7 @@ hold no source to count.
 │   ├── core/
 │   │   ├── capability/
 │   │   │   ├── transport                      12202
-│   │   │   │   ├── kafka                       3833
+│   │   │   │   ├── kafka                       3829
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2936
 │   │   │   │   ├── http                        2681

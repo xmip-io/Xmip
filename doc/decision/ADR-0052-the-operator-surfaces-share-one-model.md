@@ -3162,7 +3162,7 @@ carries.
 The owner, 2026-12-05, of the Topology: *The major messaging takes place
 from external TXs handled by Xmip going to external RXs*; *The DSs are a
 support service to Xmip*; *I do not mind the DS nodes being there. It is
-just not the focus an Xmip user wants. Xmip in center and its RX, EX and
+just not the focus a Xmip user wants. Xmip in center and its RX, EX and
 TXs*; and *Check around, work has been done*, pointing at the Reference
 Environment map he agreed the same day, the first slide of
 `asset/brand/presentation/Xmip-reference-environment.pptx`. The map is the

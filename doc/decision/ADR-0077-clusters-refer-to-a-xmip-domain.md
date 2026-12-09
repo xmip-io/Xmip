@@ -1,4 +1,4 @@
-# ADR-0077: Clusters refer to an Xmip domain
+# ADR-0077: Clusters refer to a Xmip domain
 
 - Status: Proposed
 - Date: 2026-12-05
@@ -17,20 +17,20 @@
 
 - Theme: Identity and security
 - Subject: The Xmip domain outside the clusters, and who may do what through it
-- Name: Clusters refer to an Xmip domain
+- Name: Clusters refer to a Xmip domain
 - Order: 16
 - Concepts: Xmip domain; Xmip subdomain; Administrator; grant; shared resource; change authority
 
-**An Xmip domain stands outside the clusters, and many clusters refer to
+**A Xmip domain stands outside the clusters, and many clusters refer to
 it; a cluster refers to one. It is incorporated by the organization's
 directory service, such as Active Directory or eDirectory, and in it one
 declares which persons hold which role, and that carries to the clusters,
 their nodes and services. A person holds Observer, Operator and Developer
-independently, each declared domain-wide or for an Xmip subdomain: a
+independently, each declared domain-wide or for a Xmip subdomain: a
 cluster marked HR is HR's work, and a role within HR touches nothing else.
 An Administrator can do everything from where it is granted down. Nothing
-stands above an Xmip domain, which is named by a DNS name its organization
-holds and written in an Xmip URI's host. Grants go to directory groups
+stands above a Xmip domain, which is named by a DNS name its organization
+holds and written in a Xmip URI's host. Grants go to directory groups
 first and only add. A shared resource has one owning Xmip domain; others
 are granted its use. A change is an ITIL change: a Developer proposes it, a
 change authority other than its proposer authorizes it, the deploy makes it
@@ -110,25 +110,25 @@ groups; OpenFGA's relationships.
 
 The word is always **Xmip domain**, never *domain* alone (ADR-0035): not
 Storage's data domains, a directory's domain or the network's DNS domain.
-Nothing stands above an Xmip domain: domain-wide is the widest any role
+Nothing stands above a Xmip domain: domain-wide is the widest any role
 reaches. The top of ADR-0027's scope tree, the *installation*, becomes the
 Xmip domain; where the code calls one cluster *one Xmip installation*
 (`cluster::Member`), it means a cluster and says so as it is built.
 
-### 2. An Xmip domain stands outside the clusters
+### 2. A Xmip domain stands outside the clusters
 
-An Xmip domain is not a cluster and holds none: it runs nothing and has no
+A Xmip domain is not a cluster and holds none: it runs nothing and has no
 node of its own. Many clusters refer to it and use it; a cluster refers to
 one Xmip domain. The smallest Xmip, one node, is one cluster referring to
 one Xmip domain and never says either. ADR-0007's Communication Domain
 contains its Actors and ADR-0008 places a cluster inside a larger domain;
-an Xmip domain contains nothing, so both are amended as this is accepted.
+a Xmip domain contains nothing, so both are amended as this is accepted.
 
 ### 3. Named by a DNS name, written in the URI's host
 
-An Xmip domain is named by a DNS name its organization holds,
+A Xmip domain is named by a DNS name its organization holds,
 `finance.example.com`, so two organizations' domains never collide without
-a registry of Xmip's own. It is written in an Xmip URI's host, where
+a registry of Xmip's own. It is written in a Xmip URI's host, where
 [RFC 3986, section 3.2.2](https://www.rfc-editor.org/rfc/rfc3986#section-3.2.2)
 puts a registered name: `xmip://finance.example.com/CRE/node/RX1`. The path
 is read by position as it is today, so no reading of `xmip:///<cluster>`
@@ -150,9 +150,9 @@ That carries to the clusters that refer to it, the clusters plural, and to
 their nodes and services: nobody is granted again cluster by cluster, and
 a cluster added later is covered as it refers to the Xmip domain.
 
-### 5. A role domain-wide or for an Xmip subdomain
+### 5. A role domain-wide or for a Xmip subdomain
 
-A role is declared domain-wide or for an **Xmip subdomain**. A cluster is
+A role is declared domain-wide or for a **Xmip subdomain**. A cluster is
 marked with its subdomain, HR, and the work done on its nodes is HR's. A
 role declared domain-wide reaches every cluster that refers to the Xmip
 domain; a role declared for HR reaches every cluster marked HR, their nodes
@@ -164,7 +164,7 @@ subdomain.
 
 ### 6. Grants go to groups first, and only add
 
-A grant names a role, who holds it and its reach: domain-wide or an
+A grant names a role, who holds it and its reach: domain-wide or a
 Xmip subdomain. Grants only add: nothing takes away what
 another grant gives, as in
 [Rancher](https://documentation.suse.com/cloudnative/rancher-manager/latest/en/rancher-admin/users/authn-and-authz/manage-role-based-access-control-rbac/cluster-and-project-roles.html)
@@ -196,7 +196,7 @@ who pauses the shared database server is refused.
 
 Following [ITIL (Version 5)](https://www.peoplecert.org/itil-version-5-explained)'s
 Change Enablement: a Developer **proposes** a change — a node, a cluster or
-an Xmip Application drawn or edited (ROADMAP, *The graphical cluster
+a Xmip Application drawn or edited (ROADMAP, *The graphical cluster
 designer*); a **change authority**, a group the Xmip domain or the cluster
 names, **authorizes** it, never its own proposer; the deploy **makes** it
 (Deployment Management; DSC); and Quests **verify** it (ADR-0072), what was
@@ -215,7 +215,7 @@ then give up their own.
 ### 10. Configuration: the Xmip domain's own file
 
 A cluster keeps its one TOML file for both test levels (ADR-0028), which
-names the Xmip domain it refers to. An Xmip domain has a file of its own,
+names the Xmip domain it refers to. A Xmip domain has a file of its own,
 `<domain>.xmip`: each role's rights, who holds each role and for which
 subdomain, the subdomain each cluster is marked with, its change
 authority, the resources it owns and the use it grants, and its trust in
@@ -227,7 +227,7 @@ three gates in the order they run: `identify`, `authenticate`, `authorize`
 
 ### 11. Incorporated by a directory service
 
-An Xmip domain is incorporated by the organization's directory service,
+A Xmip domain is incorporated by the organization's directory service,
 such as
 [Active Directory](https://learn.microsoft.com/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview)
 or [OpenText eDirectory](https://www.netiq.com/documentation/edirectory/):
@@ -262,7 +262,7 @@ Where no directory is present: the amendment of 2026-12-08 below.
   cluster, by its short name with the rest in its tooltip, in the surface
   order: ABI, CLI, PowerShell, then the Desktop, the web and the phone, and
   VS Code.
-- **The Reference Environment** refers to an Xmip domain, and a second
+- **The Reference Environment** refers to a Xmip domain, and a second
   cluster referring to the same one is how the tests prove a role's rights
   carried through the clusters, a subdomain that keeps an HR person out of a
   cluster marked otherwise, and a shared resource; two clusters rolled at
@@ -303,7 +303,7 @@ owner rejected it. Roles cut into each level and Xmip domains sharing
 resources are the owner's too. The combination — role-based access control
 with scopes, Rancher's and Azure's grants reaching down, AWS's caps and
 shared resources, directory groups by SCIM — is the assistant's
-comparison, which the owner chose: *So a combination it is*. Naming an
+comparison, which the owner chose: *So a combination it is*. Naming a
 Xmip domain by a DNS name and writing it in the URI's host, the cap (dropped
 after), the change authority and standard changes from
 ITIL, the first grant, and the Xmip domain's own file are the assistant's
@@ -312,7 +312,7 @@ open to his striking.
 
 Walked through with the owner the same day, point by point:
 
-- Clause 3, an Xmip domain named by a DNS name in the URI's host: *Yes*.
+- Clause 3, a Xmip domain named by a DNS name in the URI's host: *Yes*.
 - Clauses 2 and 4, restated to him as a cluster referring to one Xmip
   domain, the Xmip domain setting each role's rights, and a person who
   holds a role having its rights in every cluster that refers to it: *Yes*.
@@ -324,11 +324,11 @@ Walked through with the owner the same day, point by point:
   the work done on nodes in the cluster marked as HR*; and *An HR person
   may not touch Ordering or Store, Web Store*. The cap, the
   assistant's, went to Not decided; his model holds without it.
-- Clause 11, the owner unasked: *An Xmip domain would be incorporated by a
+- Clause 11, the owner unasked: *A Xmip domain would be incorporated by a
   directory service like Active Directory or eDirectory*. Reaching it
   through the authentication modules and LDAP is the assistant's. Asked
   where *HR-Admins are Operators within HR* is written: *Group belongings.
-  You are an Xmip HR Observer, belonging to that group. I can be a part of
+  You are a Xmip HR Observer, belonging to that group. I can be a part of
   the Xmip HR Operator group as well. The group hierarchy is a different
   thing*. Naming a group by the directory's identifier, never reading its
   name, is the assistant's.
@@ -345,13 +345,13 @@ Walked through with the owner the same day, point by point:
   central Xmip IAA functionality*, then, on its order: *The order is
   wrong, but yes*; *Change the order first, then we can go on: Identify,
   Authenticate, Authorize*.
-- Grants for Xmip as a whole, asked whether an Xmip-wide role is a
+- Grants for Xmip as a whole, asked whether a Xmip-wide role is a
   directory group with no subdomain: *You could be a domain-wide
   Developer, Operator or Observer. Another person might just have
   operating rights for the subdomain HR*. His word *subdomain* replaced
   the assistant's *mark*, qualified *Xmip subdomain* as ADR-0035 has it.
 - Then, on the widest reach: *Well there should be domain-wide Admins,
-  Developers, Operators and Observers*, so nothing stands above an Xmip
+  Developers, Operators and Observers*, so nothing stands above a Xmip
   domain and the Xmip level went. The assistant read the Admin as one who
   administers the Xmip domain alone; the owner: *Administrator, belonging
   to group Administrators, can do everything from here down*. The first

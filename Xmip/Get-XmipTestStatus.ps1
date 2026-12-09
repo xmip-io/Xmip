@@ -171,7 +171,7 @@ function Get-XmipTestStatus {
 function ConvertTo-XmipRollStatus {
     <#
         .SYNOPSIS
-            One roll as an Xmip.TestStatus: running, or ended and listed from
+            One roll as a Xmip.TestStatus: running, or ended and listed from
             the record it left, its worst result in words from the snapshot
             it published.
 

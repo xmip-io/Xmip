@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-    The winget manifest of an Xmip MSI, generated from the MSI itself and
+    The winget manifest of a Xmip MSI, generated from the MSI itself and
     never kept by hand (ADR-0015 clause 2, amendment 2026-10-13).
 
 .DESCRIPTION

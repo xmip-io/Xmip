@@ -6,7 +6,7 @@
     held to what Xmip itself accepts.
 
     A documentation review of 2026-10-06 found a "minimal configuration" that
-    was not TOML at all and an `xmip subscriptions` pause the command
+    was not TOML at all and a `xmip subscriptions` pause the command
     line refuses for want of `--location`. Both had been read as true for
     weeks, because nothing read them but people.
 
@@ -146,7 +146,7 @@ Describe 'A complete configuration a document shows is one the runtime would sta
     }
 }
 
-Describe 'An xmip line a document shows is one the command line takes' {
+Describe 'A xmip line a document shows is one the command line takes' {
     BeforeAll {
         # The usage's command list: `xmip <command> <required> [optional]`,
         # then two spaces and what it does, or the description on the next line.
