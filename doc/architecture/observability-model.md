@@ -246,7 +246,11 @@ auditor need them before they know to ask: the Firewall Report and the
 Security Report, identity and isolation (ADR-0022 clause 5), both in the
 list on every installation and both not yet available. Which Reports there
 are, which are available, and how each is derived, is
-`module/core/operation/report/doc/reports.md`. Every
+`module/core/operation/report/doc/reports.md`. Those whose data no view
+presents — Parties, Expiring certificates and secrets, Throughput and
+latency, and Capacity — are read by section 25 itself, each a module of
+its own beneath `xmip-core-report` (ADR-0072, amendment 2026-12-09;
+[built, not in the assembled service](estate-map.md#reports-read)). Every
 Quest probes an installation handed to it and changes nothing; the first is
 the Regulation Quest, its regulation a parameter — GDPR, PDL, the CLOUD
 Act, e-Evidence, the Data Act and the AI Act (amendment 2026-12-08) — and

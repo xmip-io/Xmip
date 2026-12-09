@@ -1008,6 +1008,13 @@ owner to change.
 - **A failed Message's Send Port is read from its scope's artifacts.**
   `port_at` names the Send Port a scope is at or beneath; a scope on
   Receive or Work Process lists no failed Message of a Send Port.
+- **A Report reads a row's stage from its kind.** The Throughput and
+  latency Report and the Capacity Report (ADR-0072, amendment 2026-12-09)
+  take a row where a published scope ends at a Receive Location, a
+  Subscription or a Send Port, its stage that kind's and its name decoded
+  (`report::published::Scope::staged`); a Party's link measures its count
+  and latency at each endpoint's own scope, a whole stage beneath each kind
+  where it begins (`topology::party::measured`).
 - **The System Tests' readings take the kind configured at their stage.**
   A transport's verdict stands at `<node>/ReceiveLocation/<transport>/<contract>`,
   `<node>/Subscription/…` or `<node>/SendPort/…`, and a test run at the
