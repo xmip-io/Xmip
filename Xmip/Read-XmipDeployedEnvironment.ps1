@@ -26,9 +26,9 @@ function Read-XmipDeployedEnvironment {
             cluster's environment on this host, deployed.toml in its private
             state: the cluster file's path and SHA-256, the technology, the
             hypervisor, the folder of the operator certificate the cluster's
-            authority signed, and each node's and far end's virtual machine
-            and address; $null where no environment of the cluster is
-            deployed here.
+            authority signed, and each node's, far end's and proxy's virtual
+            machine address, Nodes, FarEnds and Proxies; $null where no
+            environment of the cluster is deployed here.
 
         .DESCRIPTION
             What Start-XmipTest -VirtualMachine runs by: it never makes or
@@ -58,7 +58,8 @@ function Read-XmipDeployedEnvironment {
     foreach ($key in $named.Keys) {
         $deployed[$key] = [string] (Get-TomlValue -Node $read -Name $named[$key] -Default '')
     }
-    foreach ($table in @(@('nodes', 'Nodes'), @('far_ends', 'FarEnds'))) {
+    [object[]] $tables = @(@('nodes', 'Nodes'), @('far_ends', 'FarEnds'), @('proxies', 'Proxies'))
+    foreach ($table in $tables) {
         [Collections.Specialized.OrderedDictionary] $each = [ordered] @{}
         $given = Get-TomlValue -Node $read -Name $table[0] -Default $null
         foreach ($name in @(Get-TomlKey -Node $given)) {
@@ -100,6 +101,12 @@ function Write-XmipDeployedEnvironment {
     foreach ($far in @($Read.FarEnds)) {
         $farEnds[$far.name] = $far.machine.address
     }
+    # Each proxy at its machine's address, where a person reaches it; the
+    # roll is told the nodes and the far ends alone (ADR-0078).
+    [Collections.Specialized.OrderedDictionary] $proxies = [ordered] @{}
+    foreach ($proxy in @($Read['Proxies'] | Where-Object { $_ })) {
+        $proxies[$proxy.name] = $proxy.machine.address
+    }
     [Collections.Specialized.OrderedDictionary] $deployed = [ordered] @{
         cluster    = $Read.Cluster
         file       = $Read.File
@@ -109,6 +116,7 @@ function Write-XmipDeployedEnvironment {
         operator   = [string] $State['Operator']
         nodes      = $nodes
         far_ends   = $farEnds
+        proxies    = $proxies
     }
     Write-XmipToml -Path (Join-Path $State.Folder 'deployed.toml') -Value $deployed
 }

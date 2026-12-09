@@ -1,0 +1,126 @@
+$schema: https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json
+type: Xmip.Node/Proxy
+version: '0.1.0'
+description: >-
+  On a proxy's machine, an AlmaLinux machine of the environment's own: its
+  proxy's packages installed from the distribution's repositories, its
+  configuration in place, the SELinux booleans it needs on, its ports opened
+  alone and its service running and started with the machine (ADR-0078).
+tags:
+  - Xmip
+get:
+  executable: pwsh
+  args:
+    - -NoLogo
+    - -NonInteractive
+    - -NoProfile
+    - -File
+    - ./node.resource.ps1
+    - -Kind
+    - Proxy
+    - -Operation
+    - get
+  input: stdin
+  requireSecurityContext: elevated
+test:
+  executable: pwsh
+  args:
+    - -NoLogo
+    - -NonInteractive
+    - -NoProfile
+    - -File
+    - ./node.resource.ps1
+    - -Kind
+    - Proxy
+    - -Operation
+    - test
+  input: stdin
+  requireSecurityContext: elevated
+  return: state
+set:
+  executable: pwsh
+  args:
+    - -NoLogo
+    - -NonInteractive
+    - -NoProfile
+    - -File
+    - ./node.resource.ps1
+    - -Kind
+    - Proxy
+    - -Operation
+    - set
+  input: stdin
+  requireSecurityContext: elevated
+  implementsPretest: true
+  return: state
+exitCodes:
+  '0': Success
+  '1': Error
+schema: !embedded
+    $schema: https://json-schema.org/draft/2020-12/schema
+    type: object
+    required:
+      - name
+      - packages
+      - service
+      - path
+      - configuration
+      - ports
+    properties:
+      name:
+        description: >-
+          The proxy, as the cluster file's [environment.far_ends] proxies
+          names it; its firewalld service is xmip-<name>.
+        type: string
+      packages:
+        description: 'The AlmaLinux packages it is.'
+        type: array
+        items:
+          type: string
+      repository:
+        description: >-
+          The package that brings the repository they come from, installed
+          first; empty where AlmaLinux's own hold them.
+        type: string
+      service:
+        description: 'Its systemd unit.'
+        type: string
+      path:
+        description: 'Its configuration file.'
+        type: string
+      configuration:
+        description: >-
+          That file's text, as Deploy-XmipEnvironment wrote it from the proxy
+          settings.
+        type: string
+      ports:
+        description: 'What it listens on, each 3128/tcp or a range, 7480-7579/tcp.'
+        type: array
+        items:
+          type: string
+      booleans:
+        description: 'The SELinux booleans it needs on.'
+        type: array
+        items:
+          type: string
+      installed:
+        readOnly: true
+        type: boolean
+      configured:
+        readOnly: true
+        type: boolean
+      booleansOn:
+        readOnly: true
+        type: boolean
+      opened:
+        readOnly: true
+        type: boolean
+      running:
+        readOnly: true
+        type: boolean
+      _exist:
+        type: boolean
+        readOnly: true
+      _inDesiredState:
+        type: boolean
+        readOnly: true

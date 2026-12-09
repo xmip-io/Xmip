@@ -84,6 +84,10 @@ BeforeAll {
         # measure with, and the one counting allocator every test of bounded
         # memory installs (`xcore::held`), the runtime's Ledger tests' too.
         'module/foundation/core/src/system.rs'                 = 'ADR-0050, amendment 2026-10-17'
+        # WinHTTP's machine-wide proxy setting, read from the registry with
+        # RegGetValueW: the platform's word on which proxy a node reaches
+        # through.
+        'module/core/library/proxy/src/system.rs'              = 'ADR-0078'
     }
 
     # The crate a file belongs to: the nearest directory above it with a

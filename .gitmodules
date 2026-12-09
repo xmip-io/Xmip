@@ -205,6 +205,9 @@
 [submodule "module/core/library/postgresql"]
 	path = module/core/library/postgresql
 	url = https://github.com/xmip-io/xmip-core-library-postgresql.git
+[submodule "module/core/library/proxy"]
+	path = module/core/library/proxy
+	url = https://github.com/xmip-io/xmip-core-library-proxy.git
 [submodule "module/core/capability/schedule"]
 	path = module/core/capability/schedule
 	url = https://github.com/xmip-io/xmip-core-schedule.git

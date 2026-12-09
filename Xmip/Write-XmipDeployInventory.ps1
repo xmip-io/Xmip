@@ -21,8 +21,10 @@ function Write-XmipDeployInventory {
               checked strictly; Windows over WinRM as its Administrator,
               PowerShell 7 its interpreter.
             - xmip_nodes: each machine that runs a node, its node, its
-              certificate's folder and its package, in the order the file
-              lists them, with what every node is given.
+              certificate's folder, its package and its proxy settings, in
+              the order the file lists them, with what every node is given.
+            - xmip_proxies: each proxy's machine, the proxy and what it runs
+              (Add-XmipDeployProxy; ADR-0078).
             - xmip_name_server: the machine at the network's DNS server,
               where one of the machines is.
             - xmip_gateway: the network's gateway machine, where the file
@@ -137,6 +139,7 @@ function Write-XmipDeployInventory {
             xmip_node_name = $node.node
             xmip_identity = Join-Path $Read.Node.identity $node.node
             xmip_package = $Read.Node.packages[$node.machine.family].path
+            xmip_proxy_setting = $Read.ProxySetting[$node.node]
         }
         $package = $Read.Node.packages[$node.machine.family]
         [string] $modules = Get-TomlValue -Node $package -Name 'modules' -Default ''
@@ -153,8 +156,16 @@ function Write-XmipDeployInventory {
             xmip_far_end = $Read.Node.farEnd
             xmip_listen = $Read.Node.listen
             xmip_operators = $Read.Node.operators
+            xmip_proxy_setting_script = Join-Path $Estate (
+                'deploy/dsc/msdsc/environment/NodeProxySetting.ps1')
         }
     }
+    [Collections.Specialized.OrderedDictionary] $proxies = [ordered] @{}
+    foreach ($proxy in @($Read['Proxies'] | Where-Object { $_ })) {
+        $proxies[$proxy.machine.name] = @{
+            xmip_proxy_name = $proxy.name; xmip_proxy_software = $proxy.software }
+    }
+    $children['xmip_proxies'] = @{ hosts = $proxies }
     $children['xmip_name_server'] = @{
         hosts = if ($null -ne $Read.NameServer) { @{ $Read.NameServer.name = @{} } } else { @{} }
     }

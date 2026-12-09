@@ -22,8 +22,9 @@
       with every resource replaced by Microsoft.DSC.Debug/Echo: the names
       are given every node machine's address, each node machine is given its
       node's files and values and the environment's known_hosts, each node
-      the receivers of [environment.far_ends], each far end its program, and
-      every node the file declares is mapped to a machine of its own.
+      the receivers of [environment.far_ends], each far end its program,
+      each proxy what it runs (test/DeployProxy.Test.ps1 holds the rest),
+      and every node the file declares is mapped to a machine of its own.
     - An AlmaLinux machine is reached over OpenSSH with the environment's
       key and known_hosts, checked strictly, and DSC is brought to it only
       from a tarball whose SHA-256 is the one named.
@@ -48,6 +49,7 @@ BeforeAll {
     [string] $script:Template = Join-Path $script:Root 'deploy/dsc/msdsc/environment'
     foreach ($part in 'Program.ps1', 'NodeMachine.ps1', 'NodeFile.ps1', 'NodeOpening.ps1',
         'NodeAccess.ps1', 'NodePackage.ps1', 'NodeProgram.ps1', 'NodeService.ps1',
+        'NodeProxy.ps1', 'NodeProxySetting.ps1',
         'EnvironmentSsh.ps1',
         'EnvironmentMachine.ps1',
         'EnvironmentSlice.ps1', 'EnvironmentDomain.ps1') {
@@ -57,30 +59,8 @@ BeforeAll {
     [string] $script:NoDsc = 'dsc (Microsoft DSC v3) is not on PATH; README.md installs it'
     [string[]] $script:Document = @('machine.dsc.yaml', 'names.dsc.yaml', 'node.dsc.yaml',
         'name.dsc.yaml', 'domain.dsc.yaml', 'gateway.dsc.yaml', 'started.dsc.yaml',
-        'far-end.dsc.yaml', 'far-end-program.dsc.yaml')
-
-    # A copy of a document, in YAML, whose every instance is an Echo of its
-    # type and properties, its condition kept, so evaluating it changes
-    # nothing.
-    function Write-EchoDocument {
-        param(
-            [Parameter(Mandatory = $true)]
-            [string] $Name
-        )
-
-        [hashtable] $document = Read-XmipTestYaml -Path (Join-Path $script:Template $Name)
-        $document.Remove('directives')
-        $document.resources = @($document.resources | ForEach-Object {
-            [hashtable] $output = @{ type = $_.type; properties = $_.properties }
-            [hashtable] $echo = @{ name = $_.name; type = 'Microsoft.DSC.Debug/Echo'
-                properties = @{ output = $output } }
-            if ($_.Contains('condition')) {
-                $echo.condition = $_.condition
-            }
-            $echo
-        })
-        Write-XmipTestYaml -Path (Join-Path $TestDrive $Name) -Value $document
-    }
+        'far-end.dsc.yaml', 'far-end-program.dsc.yaml', 'proxy.dsc.yaml',
+        'proxy-software.dsc.yaml')
 
     # The Reference Environment on Hyper-V as Deploy-XmipEnvironment
     # applies it: its steps of this folder, the names and each node, each
@@ -100,7 +80,7 @@ BeforeAll {
 
     function Invoke-EchoEnvironment {
         foreach ($name in $script:Document) {
-            Write-EchoDocument -Name $name
+            Write-XmipTestEchoDocument -Path (Join-Path $script:Template $name) -Folder $TestDrive
         }
         [hashtable] $result = @{}
         foreach ($step in $script:Steps) {
@@ -195,14 +175,16 @@ Describe 'The documents' {
 
     It 'parses <_> as YAML' -ForEach @('machine.dsc.yaml', 'names.dsc.yaml', 'node.dsc.yaml',
         'name.dsc.yaml', 'domain.dsc.yaml', 'gateway.dsc.yaml', 'started.dsc.yaml',
-        'far-end.dsc.yaml', 'far-end-program.dsc.yaml') {
+        'far-end.dsc.yaml', 'far-end-program.dsc.yaml', 'proxy.dsc.yaml',
+        'proxy-software.dsc.yaml') {
         $script:Parsed[$_] | Should -Not -BeNullOrEmpty
     }
 
     It 'declares in <_> every parameter it uses, and uses every one' -ForEach @(
         'machine.dsc.yaml', 'names.dsc.yaml', 'node.dsc.yaml', 'name.dsc.yaml',
         'domain.dsc.yaml', 'gateway.dsc.yaml', 'started.dsc.yaml',
-        'far-end.dsc.yaml', 'far-end-program.dsc.yaml') {
+        'far-end.dsc.yaml', 'far-end-program.dsc.yaml', 'proxy.dsc.yaml',
+        'proxy-software.dsc.yaml') {
         [string] $text = Get-Content -LiteralPath (Join-Path $script:Template $_) -Raw
         [string[]] $used = @(@([regex]::Matches($text, "parameters\('(\w+)'\)") |
             ForEach-Object { $_.Groups[1].Value }) + 'staging' | Sort-Object -Unique)
@@ -214,14 +196,16 @@ Describe 'The documents' {
     It 'requires DSC''s floor or newer in <_>' -ForEach @('machine.dsc.yaml',
         'names.dsc.yaml', 'node.dsc.yaml', 'name.dsc.yaml', 'domain.dsc.yaml',
         'gateway.dsc.yaml', 'started.dsc.yaml',
-        'far-end.dsc.yaml', 'far-end-program.dsc.yaml') {
+        'far-end.dsc.yaml', 'far-end-program.dsc.yaml', 'proxy.dsc.yaml',
+        'proxy-software.dsc.yaml') {
         $script:Parsed[$_].directives.version | Should -Be "^$(Get-XmipTestFloor -Name 'dsc')"
     }
 
     It 'leaves elevation in <_> to each resource, never the whole document' -ForEach @(
         'machine.dsc.yaml', 'names.dsc.yaml', 'node.dsc.yaml', 'name.dsc.yaml',
         'domain.dsc.yaml', 'gateway.dsc.yaml', 'started.dsc.yaml',
-        'far-end.dsc.yaml', 'far-end-program.dsc.yaml') {
+        'far-end.dsc.yaml', 'far-end-program.dsc.yaml', 'proxy.dsc.yaml',
+        'proxy-software.dsc.yaml') {
         $script:Parsed[$_].directives.Contains('securityContext') | Should -BeFalse
     }
 
@@ -239,6 +223,8 @@ Describe 'The documents' {
         @{ Type = 'Xmip.Node/Service'; Elevated = @('set') }
         @{ Type = 'Xmip.Node/Slice'; Elevated = @('get', 'set', 'test') }
         @{ Type = 'Xmip.Node/Program'; Elevated = @('get', 'set', 'test') }
+        @{ Type = 'Xmip.Node/Proxy'; Elevated = @('get', 'set', 'test') }
+        @{ Type = 'Xmip.Node/ProxySetting'; Elevated = @('get', 'set', 'test') }
     ) {
         [string] $file = ($Type -replace '^Xmip\.', 'xmip-' -replace '/', '-').ToLowerInvariant()
         [hashtable] $manifest = Read-XmipTestYaml -Path (
@@ -273,7 +259,8 @@ Describe 'The documents' {
             'Xmip.Environment/Machine', 'Xmip.Environment/Name',
             'Xmip.Environment/Slice', 'Xmip.Environment/Started',
             'Xmip.Node/Account', 'Xmip.Node/File', 'Xmip.Node/Opening', 'Xmip.Node/Package',
-            'Xmip.Node/Program', 'Xmip.Node/Service', 'Xmip.Node/Slice')
+            'Xmip.Node/Program', 'Xmip.Node/Proxy', 'Xmip.Node/ProxySetting',
+            'Xmip.Node/Service', 'Xmip.Node/Slice')
     }
 }
 
@@ -364,6 +351,26 @@ Describe 'The System Tests'' cluster file' {
             $machine.parameters.name | Should -Be $name
             $machine.files['node.key'] | Should -BeLike "*$name*node.key"
             $machine.files.Keys | Should -Contain $machine.parameters.program
+        }
+    }
+
+    It 'gives each proxy its machine and what it runs, and no file' {
+        # ADR-0078: the far ends [environment.far_ends] proxies lists, each
+        # running what the proxy settings beside the file say.
+        [string[]] $proxies = @($script:Made.Content['environment']['far_ends']['proxies'] |
+                Where-Object { $_ })
+        if ($proxies.Count -eq 0) {
+            Set-ItResult -Skipped -Because 'the Reference Environment names no proxy'
+        }
+        foreach ($name in $proxies) {
+            [hashtable] $machine = $script:Evaluated[$name]
+            [hashtable] $read = @($script:Read.Proxies | Where-Object { $_.name -eq $name })[0]
+            $machine.name | Should -Be "XMIP-$name"
+            $machine.family | Should -Be 'Linux'
+            $machine.document | Should -Be 'proxy-software.dsc.yaml'
+            $machine.files.Count | Should -Be 0
+            $machine.parameters.name | Should -Be $name
+            $machine.parameters.software.configuration | Should -Be $read.software.configuration
         }
     }
 }

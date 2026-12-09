@@ -9,11 +9,12 @@
     - The cluster file's [environment] (ADR-0015, amendment 2026-11-25):
       gateway names a Windows machine of the environment, and the host facts
       the uplink, the switch or bridge its second adapter is on. Each machine
-      whose node declares online is given the gateway machine's address as
-      its gateway; the gateway machine none on the network, and the uplink;
-      every other machine no uplink, and the host no NAT. Refused: a name
-      that is no Windows machine. Left out, the host is the way out, through
-      its NAT where a node is online. The uplink is the one given, else the
+      whose node declares online, and each proxy's (ADR-0078), is given the
+      gateway machine's address as its gateway; the gateway machine none on
+      the network, and the uplink; every other machine no uplink, and the
+      host no NAT. Refused: a name that is no Windows machine. Left out, the
+      host is the way out, through its NAT where a node is online or a proxy
+      listed. The uplink is the one given, else the
       host's one, refused in words where it has none or several.
     - msdsc applies gateway.dsc.yaml after the domain's controller and
       before the names; Ansible's inventory names the gateway machine in
@@ -47,7 +48,8 @@ BeforeAll {
 
     # The Reference Environment, each key of its [environment] -Change
     # names set as given, or removed where given $null; with -Offline no
-    # node declares online.
+    # node declares online and no proxy is listed, a proxy's machine
+    # reaching past the network too (ADR-0078).
     function New-Environment {
         param(
             [hashtable] $Change = @{},
@@ -66,6 +68,10 @@ BeforeAll {
                 $table[$key] = $Change[$key]
             }
         }
+        if ($Offline) {
+            $table.Remove('proxy')
+            $table['far_ends'].Remove('proxies')
+        }
         foreach ($node in @($made.Content['nodes'].Values | Where-Object { $Offline })) {
             $node['capabilities'] = @($node['capabilities'] | Where-Object {
                     $_ -and $_ -ne 'online' })
@@ -80,14 +86,18 @@ BeforeAll {
         return Read-XmipTestEnvironment -Environment $Made -Run $Made.Folder
     }
 
-    # The machines of the nodes that declare online, the ones that reach
-    # past the network.
+    # The machines that reach past the network, in address order: each
+    # proxy's, which installs from the repositories (ADR-0078), and each of a
+    # node that declares online.
     function Get-OnlineMachine {
         param([hashtable] $Made)
 
         $nodes = $Made.Content['nodes']
-        return @($nodes.Keys | Where-Object { 'online' -in @($nodes[$_]['capabilities']) } |
-                ForEach-Object { "XMIP-$_" })
+        [string[]] $proxies = @($Made.Content['environment']['far_ends']['proxies'] |
+                Where-Object { $_ })
+        [string[]] $online = @($nodes.Keys | Where-Object {
+                'online' -in @($nodes[$_]['capabilities']) })
+        return @(@($proxies) + @($online) | ForEach-Object { "XMIP-$_" })
     }
 
     # A gateway machine held in memory: its network's adapter and its
@@ -321,7 +331,7 @@ AfterAll {
 }
 
 Describe 'The cluster file''s environment' {
-    It 'gives each machine whose node declares online the gateway machine''s address' {
+    It 'gives each machine whose node declares online, and a proxy''s, the gateway''s address' {
         [hashtable] $made = New-Environment
         [hashtable] $read = Read-Environment -Made $made
         [string] $gateway = "XMIP-$($made.Content['environment']['gateway'])"
@@ -341,7 +351,7 @@ Describe 'The cluster file''s environment' {
         }
     }
 
-    It 'leaves the host the way out of each online node''s machine where no gateway is named' {
+    It 'leaves the host the way out of each online machine where no gateway is named' {
         [hashtable] $made = New-Environment -Change @{ gateway = $null }
         [hashtable] $read = Read-Environment -Made $made
         $read.Gateway | Should -BeNullOrEmpty
@@ -355,8 +365,8 @@ Describe 'The cluster file''s environment' {
         @{ Because = 'a gateway is named'; Change = @{}; Offline = $false; Nat = $false }
         @{ Because = 'no gateway is named and a node is online'; Change = @{ gateway = $null }
             Offline = $false; Nat = $true }
-        @{ Because = 'no node is online'; Change = @{ gateway = $null }; Offline = $true
-            Nat = $false }
+        @{ Because = 'no node is online and no proxy is listed'; Change = @{ gateway = $null }
+            Offline = $true; Nat = $false }
     ) {
         [hashtable] $read = Read-Environment -Made (New-Environment -Change $Change -Offline:(
                 $Offline))

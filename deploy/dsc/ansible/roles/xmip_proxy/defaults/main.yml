@@ -1,0 +1,22 @@
+---
+# One proxy of the environment on its machine, an AlmaLinux machine of the
+# environment's own (README.md; ADR-0078). Deploy-XmipEnvironment's
+# inventory gives both values, from the proxy settings the cluster file's
+# [environment] proxy names.
+#
+# The proxy, as the cluster file's [environment.far_ends] proxies names it.
+xmip_proxy_name: ""
+# What it runs, as Add-XmipDeployProxy wrote it, the same Microsoft DSC's
+# Xmip.Node/Proxy is given: packages, the AlmaLinux packages it is;
+# repository, the package that brings the repository they come from, empty
+# where AlmaLinux's own hold them; service, its systemd unit; path and
+# configuration, its configuration file and that file's text; ports, what
+# it listens on; booleans, the SELinux booleans it needs on.
+xmip_proxy_software:
+  packages: []
+  repository: ""
+  service: ""
+  path: ""
+  configuration: ""
+  ports: []
+  booleans: []

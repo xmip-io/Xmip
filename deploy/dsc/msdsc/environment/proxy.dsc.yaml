@@ -1,0 +1,55 @@
+# One proxy of the environment on a machine of its own, from this host:
+# proxy-software.dsc.yaml applied on its machine, given what the proxy runs
+# as Deploy-XmipEnvironment wrote it from the proxy settings the cluster
+# file's [environment] proxy names (Add-XmipDeployProxy; ADR-0078, clause
+# 7). Deploy-XmipEnvironment applies it once for each proxy
+# [environment.far_ends] proxies lists, after the far ends and before the
+# nodes that reach through it or are reached through it (README.md).
+$schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
+directives:
+  version: ^3.4.0-preview.3
+parameters:
+  common:
+    type: object
+    description: >-
+      What every machine is reached with: secretPath, keyPath, knownHosts
+      and linuxAccount.
+  tools:
+    type: object
+    description: >-
+      Per family, each tool DSC is brought to the machine with, its tarball's
+      path and SHA-256: pwsh and dsc, tarballs for Linux, zips for Windows.
+  name:
+    type: string
+    description: >-
+      The proxy, as the cluster file's [environment.far_ends] proxies names
+      it.
+  machine:
+    type: object
+    description: >-
+      The machine the proxy runs on, its name, address and family, an
+      AlmaLinux machine.
+  software:
+    type: object
+    description: >-
+      What the proxy runs, as Add-XmipDeployProxy wrote it: packages,
+      repository, service, path, configuration, ports and booleans.
+resources:
+  - name: Proxy machine
+    type: Xmip.Environment/Machine
+    requireVersion: ^0.1
+    properties:
+      name: "[parameters('machine').name]"
+      address: "[parameters('machine').address]"
+      family: "[parameters('machine').family]"
+      login: "[parameters('common').linuxAccount]"
+      secretPath: "[parameters('common').secretPath]"
+      keyPath: "[parameters('common').keyPath]"
+      knownHosts: "[parameters('common').knownHosts]"
+      tools: "[parameters('tools')[parameters('machine').family]]"
+      document: proxy-software.dsc.yaml
+      files: {}
+      parameters: >-
+        [createObject(
+        'name', parameters('name'),
+        'software', parameters('software'))]

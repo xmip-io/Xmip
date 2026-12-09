@@ -7,9 +7,10 @@
     get why there is a need for two files?*), without a hypervisor:
 
     - Resolve-XmipDeployMachine: one virtual machine for each node, each far
-      end and each machine of its own, named XMIP-<name>, in the order their
-      addresses are given; sized by its own table, else the default, else
-      the built-in; given the way out where its node declares online; and
+      end, each proxy and each machine of its own, named XMIP-<name>, in the
+      order their addresses are given; sized by its own table, else the
+      default, else the built-in; given the way out where its node declares
+      online, and a proxy's always (ADR-0078); and
       described in one line by its role, from what the file declares, and its
       operating system, in its image's own words (the owner, 2026-11-25:
       "I want it to state Role and OS type"). Refused: a machine with no
@@ -99,17 +100,23 @@ Describe 'The machines a cluster file''s environment makes' {
         [string[]] $script:Nodes = @($script:Content['nodes'].Keys)
         [string[]] $script:FarEnds = @($script:Environment['far_ends']['senders']) +
             @($script:Environment['far_ends']['receivers'])
+        # The proxies, far ends of their own after the receivers (ADR-0078).
+        [string[]] $script:Proxies = @($script:Environment['far_ends']['proxies'] |
+                Where-Object { $_ })
     }
 
     It 'makes one for each node, each far end and each machine of its own, in address order' {
         [string[]] $own = @($script:Environment['machines'].Keys | Where-Object {
-                $_ -notin $script:Nodes -and $_ -notin $script:FarEnds })
+                $_ -notin $script:Nodes -and $_ -notin $script:FarEnds -and
+                $_ -notin $script:Proxies })
         @($script:Machines | ForEach-Object { $_.name }) |
-            Should -Be @($own + $script:FarEnds + $script:Nodes)
+            Should -Be @($own + $script:FarEnds + $script:Proxies + $script:Nodes)
         @($script:Machines | ForEach-Object { $_.machine }) |
             Should -Be @($script:Machines | ForEach-Object { "XMIP-$($_.name)" })
         @($script:Machines | Where-Object { $_.kind -eq 'far end' }).Count |
             Should -Be $script:FarEnds.Count
+        @($script:Machines | Where-Object { $_.kind -eq 'proxy' }).Count |
+            Should -Be $script:Proxies.Count
     }
 
     It 'sizes each by its own table, else the default, key by key' {
@@ -124,12 +131,14 @@ Describe 'The machines a cluster file''s environment makes' {
         }
     }
 
-    It 'gives the way out only to the machine of a node that declares online' {
+    It 'gives the way out only to the machine of a node that declares online, and a proxy''s' {
         [string[]] $online = @($script:Nodes | Where-Object {
                 @($script:Content['nodes'][$_]['capabilities']) -contains 'online' })
         $online | Should -Not -BeNullOrEmpty
+        # A proxy installs its software from the distribution's repositories,
+        # and is the way its nodes reach beyond it.
         @($script:Machines | Where-Object { $_.online } | ForEach-Object { $_.name }) |
-            Should -Be $online
+            Should -Be @($script:Proxies + $online)
     }
 
     It 'describes each by its role and operating system, in one line' {

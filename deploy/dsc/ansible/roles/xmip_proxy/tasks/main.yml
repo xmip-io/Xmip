@@ -1,0 +1,68 @@
+---
+# One proxy of the environment on its machine, an AlmaLinux machine of the
+# environment's own (ADR-0078, clause 7): Squid for an HTTP CONNECT proxy,
+# Dante's sockd for a SOCKS5 one, HAProxy for a reverse proxy, from the
+# distribution's repositories, Dante's from EPEL's; its configuration as
+# Deploy-XmipEnvironment wrote it from the proxy settings
+# (Add-XmipDeployProxy), the same text Microsoft DSC's Xmip.Node/Proxy
+# places; the SELinux booleans it needs on; firewalld's service
+# xmip-<proxy> holding exactly the ports it listens on; and its service
+# running and started with the machine. A proxy is no node and no far end
+# of the System Tests: it takes no slice, package, certificate or program of
+# Xmip's.
+
+- name: Refuse a proxy left without what it runs
+  ansible.builtin.assert:
+    that:
+      - xmip_proxy_name | length > 0
+      - xmip_proxy_software.service | length > 0
+    fail_msg: >-
+      REFUSED: xmip_proxy_name and xmip_proxy_software name the proxy and what
+      it runs, as Deploy-XmipEnvironment's inventory gives them.
+
+- name: The repository its packages come from
+  ansible.builtin.dnf:
+    name: "{{ xmip_proxy_software.repository }}"
+    state: present
+  when: xmip_proxy_software.repository | length > 0
+  become: true
+
+- name: Its packages
+  ansible.builtin.dnf:
+    name: "{{ xmip_proxy_software.packages }}"
+    state: present
+  become: true
+
+- name: Its configuration, as Deploy-XmipEnvironment wrote it
+  ansible.builtin.copy:
+    content: "{{ xmip_proxy_software.configuration }}"
+    dest: "{{ xmip_proxy_software.path }}"
+    mode: '0644'
+  notify: Restart the proxy
+  become: true
+
+# HAProxy listens on the ports a Receive Location may listen on and Squid
+# tunnels to the far ends' own, which their SELinux policies refuse until
+# these are on; kept on as the machine starts again.
+- name: The SELinux booleans it needs on
+  ansible.posix.seboolean:
+    name: "{{ item }}"
+    state: true
+    persistent: true
+  loop: "{{ xmip_proxy_software.booleans }}"
+  when: ansible_facts['selinux']['status'] == 'enabled'
+  become: true
+
+- name: Its firewalld service, holding exactly the ports it listens on
+  ansible.builtin.import_role:
+    name: xmip_opening
+  vars:
+    xmip_opening_service: "xmip-{{ xmip_proxy_name }}"
+    xmip_opening_ports: "{{ xmip_proxy_software.ports }}"
+
+- name: Its service running and started with the machine
+  ansible.builtin.systemd_service:
+    name: "{{ xmip_proxy_software.service }}"
+    enabled: true
+    state: started
+  become: true

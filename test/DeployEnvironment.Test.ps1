@@ -403,10 +403,12 @@ Describe 'Ansible' {
         [string[]] $mapped = @(Get-XmipTestDeployStep -Environment $made -Run (
                 $made.Folder) | Where-Object { $_.Value.ContainsKey('node') } |
             ForEach-Object { "$($_.Value.machine.name) $($_.Name)" })
-        # In the steps' order, the order the nodes play runs them in.
+        # In the steps' order, the order the nodes play runs them in; the
+        # groups written after it, xmip_proxies among them, are not its.
         [string] $text = Get-Content -LiteralPath $path -Raw
         [string[]] $order = @([regex]::Matches($text.Substring($text.IndexOf('xmip_nodes:')),
-                '(?m)^\s+(XMIP-[\w-]+):\s*$') | ForEach-Object { $_.Groups[1].Value })
+                '(?m)^\s+(XMIP-[\w-]+):\s*$') | ForEach-Object { $_.Groups[1].Value } |
+                Where-Object { $nodes.Contains($_) })
         @($order | ForEach-Object { "$_ $($nodes[$_].xmip_node_name)" }) | Should -Be $mapped
         $inventory.linux.vars.ansible_ssh_common_args |
             Should -Be '-o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes'
@@ -529,21 +531,31 @@ Describe 'Ansible' {
     }
 
     It 'makes the node''s firewalld service permanent alone, then asks the running one, reloads' {
+        # One opening for a node's machine and a proxy's (ADR-0078).
+        [object[]] $opening = @(Get-AnsibleTask -Path (Join-Path $script:Root (
+                    'deploy/dsc/ansible/roles/xmip_opening/tasks/main.yml')))
+        [string[]] $named = @($opening | ForEach-Object { $_['name'] })
+        # firewalld refuses a service made permanent and enabled at once.
+        @($opening | Where-Object { $_.Contains('ansible.posix.firewalld') -and
+                $_['ansible.posix.firewalld'].Contains('immediate') }) | Should -BeNullOrEmpty
+        [int] $zone = [Array]::IndexOf($named, 'The firewalld service in the zone')
+        [int] $asked = [Array]::IndexOf($named, 'Whether the running firewall holds the service')
+        [int] $reloaded = [Array]::IndexOf($named,
+            'The firewall reloaded, so it runs as it is kept')
+        $opening[$zone]['ansible.posix.firewalld'].permanent | Should -BeTrue
+        $asked | Should -BeGreaterThan $zone
+        $reloaded | Should -BeGreaterThan $asked
+        $opening[$reloaded]['when'] | Should -Be 'xmip_firewall_running.rc != 0'
+        foreach ($role in 'xmip_node/tasks/linux.yml', 'xmip_proxy/tasks/main.yml') {
+            [object[]] $imported = @(Get-AnsibleTask -Path (Join-Path $script:Root (
+                        "deploy/dsc/ansible/roles/$role")) | Where-Object {
+                    $_.Contains('ansible.builtin.import_role') })
+            $imported.Count | Should -Be 1 -Because "$role opens its ports by xmip_opening"
+            $imported[0]['ansible.builtin.import_role'].name | Should -Be 'xmip_opening'
+        }
         [object[]] $tasks = @(Get-AnsibleTask -Path (Join-Path $script:Root (
                     'deploy/dsc/ansible/roles/xmip_node/tasks/linux.yml')))
         [string[]] $names = @($tasks | ForEach-Object { $_['name'] })
-        # firewalld refuses a service made permanent and enabled at once.
-        @($tasks | Where-Object { $_.Contains('ansible.posix.firewalld') -and
-                $_['ansible.posix.firewalld'].Contains('immediate') }) | Should -BeNullOrEmpty
-        [int] $zone = [Array]::IndexOf($names, 'The node''s firewalld service in the zone')
-        [int] $asked = [Array]::IndexOf($names,
-            'Whether the running firewall holds the node''s service')
-        [int] $reloaded = [Array]::IndexOf($names,
-            'The firewall reloaded, so it runs as it is kept')
-        $tasks[$zone]['ansible.posix.firewalld'].permanent | Should -BeTrue
-        $asked | Should -BeGreaterThan $zone
-        $reloaded | Should -BeGreaterThan $asked
-        $tasks[$reloaded]['when'] | Should -Be 'xmip_firewall_running.rc != 0'
         # A build made again under one version: the headers compared first.
         [int] $headers = [Array]::IndexOf($names,
             'The headers of the package installed and of the one shipped')

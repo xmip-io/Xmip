@@ -33,12 +33,6 @@
   become: true
   listen: Restart the Xmip node
 
-- name: Reload the firewall
-  ansible.builtin.command:
-    argv: [firewall-cmd, --reload]
-  changed_when: true
-  become: true
-
 # A node this run restarted, one that ran before it, is waited for until it
 # is ready before the next host is deployed: environment.yml deploys the
 # nodes one host at a time, each host's handlers run before the next, so the

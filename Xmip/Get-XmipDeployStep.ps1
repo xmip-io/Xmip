@@ -11,9 +11,9 @@ function Get-XmipDeployStep {
             gateway machine where it names one, the names
             where one of the machines is the environment's DNS server, each
             other Windows machine joined to the domain, each of the
-            System Tests' far ends on its machine, then each node on its
-            machine, the Storage nodes first, and last every node started
-            together.
+            System Tests' far ends on its machine, each proxy on its machine,
+            then each node on its machine, given its proxy settings, the
+            Storage nodes first, and last every node started together.
 
         .DESCRIPTION
             A machine's step is marked Install: the command applies it until
@@ -114,6 +114,17 @@ function Get-XmipDeployStep {
                 name = $far.name; machine = $far.machine }
         }
     }
+    # Each proxy on its machine, before the nodes that reach through it or
+    # are reached through it, what it runs written from the proxy settings
+    # (Add-XmipDeployProxy; ADR-0078).
+    foreach ($proxy in @($Read['Proxies'] | Where-Object { $_ })) {
+        @{
+            Name = $proxy.name
+            Document = Join-Path $environment 'proxy.dsc.yaml'
+            Value = @{ common = $reach; tools = $Read.Tools; name = $proxy.name
+                machine = $proxy.machine; software = $proxy.software }
+        }
+    }
     if ($Read.Nodes.Count -eq 0) {
         return
     }
@@ -140,6 +151,7 @@ function Get-XmipDeployStep {
                 placed = $Read.Placed
                 node = $node.node
                 machine = $node.machine
+                proxy = $Read.ProxySetting[$node.node]
             }
         }
     }

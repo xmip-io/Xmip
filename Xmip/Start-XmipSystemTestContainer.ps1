@@ -84,7 +84,11 @@ function Start-XmipSystemTestContainer {
 
     # Every node and far end the file names, none of the machines of their
     # own: Xmip Storage first, which every other node reaches, then the
-    # file's order, as an environment installs them.
+    # file's order, as an environment installs them. No proxy either: each
+    # container runs one of Xmip's programs from the one image, where a proxy
+    # is the infrastructure's own software, Squid, Dante or HAProxy, on a
+    # machine of its own, and ADR-0078, clause 7, proves the proxies in
+    # processes and on an environment's machines, not in containers.
     [hashtable[]] $listed = @(Resolve-XmipDeployMachine -Cluster $content)
     [hashtable[]] $farEnds = @($listed | Where-Object { $_.kind -eq 'far end' })
     [hashtable[]] $nodes = @(@($listed | Where-Object { $_.kind -eq 'node' -and $_.storage }) +

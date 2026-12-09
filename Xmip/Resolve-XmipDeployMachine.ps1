@@ -16,8 +16,8 @@ function Resolve-XmipDeployMachine {
             Every virtual machine a cluster file's [environment] makes, in the
             order its addresses are given: the machines of their own that run
             no node and no far end, in the file's order, then the far ends,
-            senders then receivers, then the nodes in the file's order. Pure:
-            it reads the file alone.
+            senders, receivers, then proxies, then the nodes in the file's
+            order. Pure: it reads the file alone.
 
         .DESCRIPTION
             One virtual machine for each node and far end, and each other name
@@ -27,8 +27,10 @@ function Resolve-XmipDeployMachine {
             built-in defaults, key by key, dynamic_memory whole; runs the
             image its os names; reaches past the network where its node
             declares the Node capability online (ADR-0056, amendment
-            2026-11-24); and says in one line its role, from what the file
-            declares, and its operating system, in its image's own words:
+            2026-11-24), and where it is a proxy, which installs its software
+            from AlmaLinux's repositories and is the way its nodes reach
+            beyond it (ADR-0078); and says in one line its role, from what the
+            file declares, and its operating system, in its image's own words:
             its description, which Hyper-V keeps as the VM's notes and
             libvirt as the domain's description (the owner, 2026-11-25:
             "When you set up virtual machines, there is a description field.
@@ -36,18 +38,27 @@ function Resolve-XmipDeployMachine {
 
             Refused in words: a machine with no os, an os no
             [environment.images] names, a far end named as a node or twice,
-            and a Windows machine whose name is longer than its NetBIOS name
-            may be.
+            a Windows machine whose name is longer than its NetBIOS name
+            may be, and a proxy's machine that is not Linux.
 
         .PARAMETER Cluster
             The cluster file, as Read-XmipToml reads it.
+
+        .PARAMETER Proxy
+            The proxy settings, Read-XmipDeployProxy's, which say whether a
+            proxy is a forward or a reverse one; without them a proxy is
+            described as a proxy alone.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory)]
         [AllowNull()]
-        $Cluster
+        $Cluster,
+
+        [Parameter()]
+        [AllowNull()]
+        [hashtable] $Proxy = $null
     )
 
     $environment = Get-TomlValue -Node $Cluster -Name 'environment' -Default $null
@@ -56,7 +67,7 @@ function Resolve-XmipDeployMachine {
     $own = Get-TomlValue -Node $environment -Name 'machines' -Default $null
     [string[]] $nodeNames = @(Get-TomlKey -Node $nodes)
     [Collections.Specialized.OrderedDictionary] $farKind = [ordered] @{}
-    foreach ($side in @(@('senders', 'Sender'), @('receivers', 'Receiver'))) {
+    foreach ($side in @(@('senders', 'Sender'), @('receivers', 'Receiver'), @('proxies', ''))) {
         foreach ($name in @(Get-TomlValue -Node $farEnds -Name $side[0] -Default @())) {
             if ($farKind.Contains($name) -or $name -in $nodeNames) {
                 throw ("REFUSED: [environment.far_ends] names $name twice, or as a node: " +
@@ -71,7 +82,13 @@ function Resolve-XmipDeployMachine {
         $listed.Add(@{ name = $name; kind = 'machine' })
     }
     foreach ($name in $farKind.Keys) {
-        $listed.Add(@{ name = $name; kind = 'far end'; role = "$($farKind[$name]) far end" })
+        if ($farKind[$name]) {
+            $listed.Add(@{ name = $name; kind = 'far end'; role = "$($farKind[$name]) far end" })
+        }
+        else {
+            $listed.Add(@{ name = $name; kind = 'proxy'
+                    role = Get-XmipDeployProxyRole -Name $name -Proxy $Proxy })
+        }
     }
     foreach ($name in $nodeNames) {
         $declared = Get-TomlValue -Node $nodes -Name $name
@@ -116,8 +133,14 @@ function Resolve-XmipDeployMachine {
             throw ("REFUSED: $($machine.machine) is longer than the $most characters a " +
                 'Windows computer''s name may be.')
         }
+        if ($machine.kind -eq 'proxy' -and $machine.family -ne 'Linux') {
+            throw ("REFUSED: the proxy $($machine.name) runs $($machine.os), where a proxy's " +
+                'machine is AlmaLinux: HAProxy and Dante build for no Windows, and Squid''s ' +
+                'Windows build is a third party''s. Give it os in its ' +
+                "[environment.machines.$($machine.name)].")
+        }
         if ($machine.kind -ne 'node') {
-            $machine['online'] = $false
+            $machine['online'] = $machine.kind -eq 'proxy'
             $machine['storage'] = $false
         }
         if ($machine.kind -eq 'machine') {
@@ -163,6 +186,32 @@ function Get-XmipDeployPurpose {
         return 'Machine'
     }
     return Join-XmipDeployWord -Word $is
+}
+
+function Get-XmipDeployProxyRole {
+    <#
+        .SYNOPSIS
+            A proxy's role in words: a forward or a reverse proxy far end, as
+            the proxy settings describe it; a proxy far end without them.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Name,
+
+        [Parameter()]
+        [AllowNull()]
+        [hashtable] $Proxy = $null
+    )
+
+    if ($null -eq $Proxy -or -not $Proxy.Proxies.Contains($Name)) {
+        return 'Proxy far end'
+    }
+    if ($Proxy.Proxies[$Name].kind -eq 'reverse') {
+        return 'Reverse proxy far end'
+    }
+    return 'Forward proxy far end'
 }
 
 function Join-XmipDeployWord {

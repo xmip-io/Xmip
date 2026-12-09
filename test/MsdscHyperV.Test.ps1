@@ -79,30 +79,11 @@ BeforeAll {
         return Read-XmipTestYaml -Path (Join-Path $script:Template "$file.dsc.resource.yaml")
     }
 
-    # A copy of a document, in YAML, whose every instance is an Echo of its
-    # properties, so evaluating it changes nothing.
-    function Write-EchoDocument {
-        param(
-            [Parameter(Mandatory = $true)]
-            [string] $Name
-        )
-
-        [hashtable] $document = Read-XmipTestYaml -Path (Join-Path $script:Template $Name)
-        # The network's elevated security context is the real run's; an Echo needs none.
-        $document.Remove('directives')
-        $document.resources = @(foreach ($instance in $document.resources) {
-            [hashtable] $output = @{ type = $instance.type; properties = $instance.properties }
-            @{ name = $instance.name; type = 'Microsoft.DSC.Debug/Echo'
-                properties = @{ output = $output } }
-        })
-        Write-XmipTestYaml -Path (Join-Path $TestDrive $Name) -Value $document
-    }
-
     # Each step of the cluster file evaluated by DSC as Echoes, with the
     # parameters its document declares: each step's Echo results by name.
     function Invoke-EchoEnvironment {
         foreach ($name in $script:Document) {
-            Write-EchoDocument -Name $name
+            Write-XmipTestEchoDocument -Path (Join-Path $script:Template $name) -Folder $TestDrive
         }
         [hashtable] $result = @{}
         foreach ($step in $script:Steps) {
@@ -549,17 +530,21 @@ Describe 'The System Tests'' cluster file' {
         }
     }
 
-    It 'gives the machine of each node that declares online a gateway, and every other none' {
-        # RX1 and TX3 alone reach past the network in the file, through the gateway
-        # machine, the domain controller (the owner, 2026-11-24: "A good
-        # choice would be the DC"); the host keeps its address on the switch.
+    It 'gives a gateway to the machine of each node that declares online and each proxy''s' {
+        # RX1 and TX3 alone of the nodes reach past the network in the file,
+        # through the gateway machine, the domain controller (the owner,
+        # 2026-11-24: "A good choice would be the DC"), and each proxy's
+        # machine, which installs from the repositories (ADR-0078), its
+        # address before the nodes'; the host keeps its address on the switch.
         $nodes = $script:Made.Content['nodes']
         [string[]] $online = @($nodes.Keys | Where-Object {
                 'online' -in @($nodes[$_]['capabilities']) } | ForEach-Object { "XMIP-$_" })
         $online | Should -Not -BeNullOrEmpty
+        [string[]] $proxies = @($script:Made.Content['environment']['far_ends']['proxies'] |
+                Where-Object { $_ } | ForEach-Object { "XMIP-$_" })
         [string[]] $out = @($script:Machine | Where-Object { $_.network.gateway } |
             ForEach-Object { $_.name })
-        $out | Should -Be $online
+        $out | Should -Be @($proxies + $online)
         @($script:Machine | Where-Object { $_.network.gateway } |
             ForEach-Object { $_.network.gateway } | Sort-Object -Unique) |
             Should -Be @($script:Read.Gateway.machine.address)

@@ -196,6 +196,7 @@ every module pluggable, and no Message lost or held when a node stops.
   validated on receive
 - **434.** A Peppol Send Location finds an access point only in its own
   directory
+- **477.** Reaches outside the transports dial directly
 
 ### D. What a buyer checks
 

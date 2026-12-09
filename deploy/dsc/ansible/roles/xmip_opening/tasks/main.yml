@@ -1,0 +1,85 @@
+---
+# A firewalld service of the machine's own holds exactly the ports it is
+# given, so an opening no longer listened on is closed with it: the node's
+# (xmip_node, tasks/linux.yml) and a proxy's (xmip_proxy), one home for
+# both, as Microsoft DSC's Set-NodeOpening is (NodeOpening.ps1). Asked
+# first: a service not there yet holds none, and is made.
+
+- name: Refuse an opening left without its service
+  ansible.builtin.assert:
+    that:
+      - xmip_opening_service | length > 0
+    fail_msg: >-
+      REFUSED: xmip_opening_service names the firewalld service, xmip-<node>
+      or xmip-<proxy>, the role that imports this gives it.
+
+- name: The ports the firewalld service holds
+  ansible.builtin.command:
+    argv: [firewall-cmd, --permanent, "--service={{ xmip_opening_service }}", --get-ports]
+  register: xmip_opened
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  become: true
+
+- name: The firewalld service, where there is none
+  ansible.builtin.command:
+    argv: [firewall-cmd, --permanent, "--new-service={{ xmip_opening_service }}"]
+    removes: "{{ xmip_firewall_cmd }}"
+  when: xmip_opened.rc != 0
+  become: true
+
+- name: Close what is no longer listened on
+  ansible.builtin.command:
+    argv:
+      - firewall-cmd
+      - --permanent
+      - "--service={{ xmip_opening_service }}"
+      - "--remove-port={{ item }}"
+    removes: "{{ xmip_firewall_cmd }}"
+  loop: "{{ xmip_held_ports | difference(xmip_opening_ports) }}"
+  notify: Reload the firewall
+  become: true
+
+- name: Open what is listened on
+  ansible.builtin.command:
+    argv:
+      - firewall-cmd
+      - --permanent
+      - "--service={{ xmip_opening_service }}"
+      - "--add-port={{ item }}"
+    removes: "{{ xmip_firewall_cmd }}"
+  loop: "{{ xmip_opening_ports | difference(xmip_held_ports) }}"
+  notify: Reload the firewall
+  become: true
+
+# Permanent alone: firewalld refuses a service made permanent and enabled at
+# once (INVALID_SERVICE), and the running firewall knows one made permanent
+# only once it is reloaded, as the handler does. Under --check a service not
+# there yet is not in the zone either, which its making above already says.
+- name: The firewalld service in the zone
+  ansible.posix.firewalld:
+    service: "{{ xmip_opening_service }}"
+    permanent: true
+    state: enabled
+  when: not (ansible_check_mode and xmip_opened.rc != 0)
+  notify: Reload the firewall
+  become: true
+
+# A run that stopped before its handlers left the service kept and not
+# running: the running firewall is asked, and reloaded where it lacks it.
+- name: Whether the running firewall holds the service
+  ansible.builtin.command:
+    argv: [firewall-cmd, "--query-service={{ xmip_opening_service }}"]
+  register: xmip_firewall_running
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  become: true
+
+- name: The firewall reloaded, so it runs as it is kept
+  ansible.builtin.command:
+    argv: [firewall-cmd, --reload]
+    removes: "{{ xmip_firewall_cmd }}"
+  when: xmip_firewall_running.rc != 0
+  become: true

@@ -161,6 +161,44 @@
   notify: Restart the Xmip node
   become: true
 
+# The node's proxy settings as the infrastructure sets them, the environment
+# of its service, a systemd drop-in, before the package whose install starts
+# it, so it starts reaching as they say, and none where it is given none
+# (ADR-0078). systemd reads a drop-in changed once it is told; the node, as
+# it starts again.
+- name: The folder of the node's service's drop-ins
+  ansible.builtin.file:
+    path: "/etc/systemd/system/xmip-{{ xmip_node_name }}.service.d"
+    state: directory
+    mode: '0755'
+  when: xmip_proxy_setting.dropIn | length > 0
+  become: true
+
+- name: The node's proxy settings, a drop-in of its service
+  ansible.builtin.copy:
+    content: "{{ xmip_proxy_setting.dropIn }}"
+    dest: "/etc/systemd/system/xmip-{{ xmip_node_name }}.service.d/proxy.conf"
+    mode: '0644'
+  when: xmip_proxy_setting.dropIn | length > 0
+  register: xmip_proxy_placed
+  notify: Restart the Xmip node
+  become: true
+
+- name: No proxy settings where the node is given none
+  ansible.builtin.file:
+    path: "/etc/systemd/system/xmip-{{ xmip_node_name }}.service.d/proxy.conf"
+    state: absent
+  when: xmip_proxy_setting.dropIn | length == 0
+  register: xmip_proxy_removed
+  notify: Restart the Xmip node
+  become: true
+
+- name: systemd told of the node's proxy settings
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: xmip_proxy_placed is changed or xmip_proxy_removed is changed
+  become: true
+
 # Under --check nothing is changed and every step says what it would change:
 # what only reads runs (check_mode: false), and a command that changes names
 # the file it needs in `removes`, which is how the command module says, under
@@ -247,70 +285,14 @@
   become: true
 
 # A firewalld service of the node's own holds exactly those ports, so an
-# opening the configuration no longer listens on is closed with it. Asked
-# first: a service not there yet holds none, and is made.
-- name: The ports the node's firewalld service holds
-  ansible.builtin.command:
-    argv: [firewall-cmd, --permanent, "--service=xmip-{{ xmip_node_name }}", --get-ports]
-  register: xmip_opened
-  changed_when: false
-  failed_when: false
-  check_mode: false
-  become: true
-
-- name: The node's firewalld service, where it has none
-  ansible.builtin.command:
-    argv: [firewall-cmd, --permanent, "--new-service=xmip-{{ xmip_node_name }}"]
-    removes: "{{ xmip_firewall_cmd }}"
-  when: xmip_opened.rc != 0
-  become: true
-
-- name: Close what the configuration no longer listens on
-  ansible.builtin.command:
-    argv: [firewall-cmd, --permanent, "--service=xmip-{{ xmip_node_name }}", "--remove-port={{ item }}"]
-    removes: "{{ xmip_firewall_cmd }}"
-  loop: "{{ xmip_held_ports | difference(xmip_listened_ports) }}"
-  notify: Reload the firewall
-  become: true
-
-- name: Open what it listens on
-  ansible.builtin.command:
-    argv: [firewall-cmd, --permanent, "--service=xmip-{{ xmip_node_name }}", "--add-port={{ item }}"]
-    removes: "{{ xmip_firewall_cmd }}"
-  loop: "{{ xmip_listened_ports | difference(xmip_held_ports) }}"
-  notify: Reload the firewall
-  become: true
-
-# Permanent alone: firewalld refuses a service made permanent and enabled at
-# once (INVALID_SERVICE), and the running firewall knows one made permanent
-# only once it is reloaded, as the handler does. Under --check a service not
-# there yet is not in the zone either, which its making above already says.
-- name: The node's firewalld service in the zone
-  ansible.posix.firewalld:
-    service: "xmip-{{ xmip_node_name }}"
-    permanent: true
-    state: enabled
-  when: not (ansible_check_mode and xmip_opened.rc != 0)
-  notify: Reload the firewall
-  become: true
-
-# A run that stopped before its handlers left the service kept and not
-# running: the running firewall is asked, and reloaded where it lacks it.
-- name: Whether the running firewall holds the node's service
-  ansible.builtin.command:
-    argv: [firewall-cmd, "--query-service=xmip-{{ xmip_node_name }}"]
-  register: xmip_firewall_running
-  changed_when: false
-  failed_when: false
-  check_mode: false
-  become: true
-
-- name: The firewall reloaded, so it runs as it is kept
-  ansible.builtin.command:
-    argv: [firewall-cmd, --reload]
-    removes: "{{ xmip_firewall_cmd }}"
-  when: xmip_firewall_running.rc != 0
-  become: true
+# opening the configuration no longer listens on is closed with it: the
+# role every machine's opening is (xmip_opening), a proxy's too.
+- name: The node's firewalld service, holding exactly those ports
+  ansible.builtin.import_role:
+    name: xmip_opening
+  vars:
+    xmip_opening_service: "xmip-{{ xmip_node_name }}"
+    xmip_opening_ports: "{{ xmip_listened_ports }}"
 
 # Started with the machine; started now by started.yml, with every node of
 # the environment together, since none accepts work before its Xmip Storage.

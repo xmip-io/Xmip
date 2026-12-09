@@ -9,7 +9,8 @@ function Add-XmipDeployGateway {
             through, where its [environment] names gateway: Gateway, that
             machine's name, address and family, and the uplink its second
             adapter is on; nothing where it names none, the host's own NAT
-            then the way out of every machine whose node is online.
+            then the way out of every machine whose node is online and of
+            each proxy's (ADR-0078).
 
         .DESCRIPTION
             The gateway is a Windows machine of the environment, the domain's
@@ -19,8 +20,9 @@ function Add-XmipDeployGateway {
             prefix out of a second adapter on the uplink, the switch or bridge
             onto the owner's network, behind his firewall (the same day: "The
             DC would be behind my firewall"), which the host facts found
-            (Get-XmipDeployUplink). Each machine whose node declares online is
-            given its address as its gateway in place of the host's; the
+            (Get-XmipDeployUplink). Each machine whose node declares online,
+            and each proxy's, is given its address as its gateway in place of
+            the host's; the
             gateway machine is given none on the network, its way out the
             uplink's. Every machine's network and the network's own say
             uplink, empty where the machine has no second adapter.

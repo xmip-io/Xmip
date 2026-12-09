@@ -1,6 +1,6 @@
 # What Xmip has decided
 
-Seventy-four decisions, read as one document.
+Seventy-five decisions, read as one document.
 
 **Generated from the records by `New-XmipDecisionIndex`.** Every summary
 below is the `## In brief` section of the record it links to, so the two
@@ -252,6 +252,27 @@ Where a Work Process, or the Pub/Sub configuration, changed between when the
 Journey stopped and its Replay or Retry, its Message is a Dead Message.**
 
 → [A Journey whose circumstances changed is a Dead Message, in full](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md)
+
+### Which proxy a node reaches through, whom it accepts through, and the Report that says so for every crossing
+
+**The infrastructure's proxy settings make the rules for Xmip's reach: the
+node's `[proxy]` where IT names a proxy there, else the environment's
+`HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, else the
+platform's own setting, the first naming a proxy deciding. Every crossing a
+node's transports dial goes through `net::reach`, which tunnels through
+that proxy by HTTP CONNECT or SOCKS5 or lets a bypassed far end past it,
+and never around it; TLS to the far end stays Xmip's own, end to end. A
+proxy's login is a secret Xmip holds. The reverse proxies and load
+balancers trusted in front of a node's Receive Locations are declared
+once, each with how it tells whom a connection is for — the PROXY protocol
+v2, `Forwarded` or `X-Forwarded-For` — and where TLS ends. The Proxy Quest
+sets the settings beside every crossing, reach or accept: each outbound
+crossing reached through a proxy, blocked, bypassing it or reached
+directly, each inbound one accepted through a trusted proxy or not, and
+probes the proxy, the tunnel and the certificate the far end shows through
+it.**
+
+→ [Xmip reaches within the proxy settings, and accepts through the proxies it trusts, in full](ADR-0078-xmip-reaches-within-the-proxy-settings.md) — **still Proposed**
 
 ---
 
@@ -1144,6 +1165,7 @@ You have a word. This gives you the decision that governs it.
 | Blazor, .NET, the GUI | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | Budget, what a node holds beside its pools | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | build time | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
+| bypass | [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0078-xmip-reaches-within-the-proxy-settings.md) |
 | capacity | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
 | capacity advice | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
 | capacity request | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
@@ -1222,6 +1244,7 @@ You have a word. This gives you the decision that governs it.
 | identifier | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
 | Identity context, co-residency | [Identity classes and runtime isolation](ADR-0022-identity-classes-and-runtime-isolation.md) |
 | Identity technology | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
+| inspecting proxy | [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0078-xmip-reaches-within-the-proxy-settings.md) |
 | installing offline | [Offline is the default](ADR-0045-offline-is-the-default.md) |
 | Integration | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
 | interface | [Every dependency is a trait, handed in](ADR-0068-every-dependency-is-a-trait-handed-in.md) |
@@ -1302,12 +1325,15 @@ You have a word. This gives you the decision that governs it.
 | provider | [A provider builds against the capabilities; the SDK simulates](ADR-0061-a-provider-builds-against-the-sdk.md), [Every dependency is a trait, handed in](ADR-0068-every-dependency-is-a-trait-handed-in.md) |
 | Provider before purpose | [Submodule composition](ADR-0016-submodule-composition.md) |
 | Provisioning, usage | [Certificate provisioning versus usage](ADR-0034-certificate-provisioning-versus-usage.md) |
+| PROXY protocol | [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0078-xmip-reaches-within-the-proxy-settings.md) |
+| proxy settings | [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0078-xmip-reaches-within-the-proxy-settings.md) |
 | Publication chain, depth, ceiling | [Bounding a publication chain](ADR-0026-bounding-a-publication-chain.md) |
 | Publication, Subscription matching | [The Journey model](ADR-0013-journey-model.md) |
 | purpose, test, runtime | [Every System Process Xmip owns says whose it is](ADR-0053-every-system-process-xmip-owns-says-whose-it-is.md) |
 | qualification | [Overloaded words stay qualified](ADR-0035-overloaded-words-stay-qualified.md) |
 | qualified suite name | [A test suite carries its provider](ADR-0059-a-test-suite-carries-its-provider.md) |
 | Quest | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| reach or accept | [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0078-xmip-reaches-within-the-proxy-settings.md) |
 | read only, the Observer's reach | [Xmip is reached over MCP through the command line](ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md) |
 | Receive Location, Receive Port | [Entities as Actors](ADR-0008-xmip-entities-as-actors.md), [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md) |
 | Refactoring freely, pre-alpha | [Pre-alpha refactor discipline](ADR-0005-pre-alpha-refactor-discipline.md) |
@@ -1346,6 +1372,7 @@ You have a word. This gives you the decision that governs it.
 | simulator | [A provider builds against the capabilities; the SDK simulates](ADR-0061-a-provider-builds-against-the-sdk.md) |
 | Source | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
 | source, deployment | [Certificate provisioning versus usage](ADR-0034-certificate-provisioning-versus-usage.md) |
+| stand-in | [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0078-xmip-reaches-within-the-proxy-settings.md) |
 | Storage role, Xmip Storage | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | Stream digest | [An audit record holds what it audits](ADR-0070-an-audit-record-holds-what-it-audits.md) |
 | Stream-first | [Runtime flow](ADR-0003-runtime-flow.md) |
@@ -1379,6 +1406,7 @@ You have a word. This gives you the decision that governs it.
 | the one adapter | [A transport brings its own far end](ADR-0051-a-transport-brings-its-own-far-end.md) |
 | the operating system's log | [Every Xmip tool audits](ADR-0062-every-xmip-tool-audits.md) |
 | the prefix | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
+| the Proxy Quest | [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0078-xmip-reaches-within-the-proxy-settings.md) |
 | the Regulation Quest | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the scope tree | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | the surface is chosen, never guessed | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
@@ -1392,6 +1420,8 @@ You have a word. This gives you the decision that governs it.
 | translation | [Languages beyond American English are an opportunity](ADR-0073-languages-beyond-american-english-are-an-opportunity.md) |
 | Transport, direction-neutral | [Contract and transport boundaries](ADR-0010-contract-transport-repository-boundaries.md) |
 | Transport, JSON | [Configuration is TOML; JSON is transport](ADR-0031-configuration-is-toml-json-is-transport.md) |
+| trusted proxy | [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0078-xmip-reaches-within-the-proxy-settings.md) |
+| tunnel | [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0078-xmip-reaches-within-the-proxy-settings.md) |
 | turned away, a caller | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | User principal name, UPN | [A principal name is read one way](ADR-0054-a-principal-name-is-read-one-way.md) |
 | Version floors, channels | [Current platforms only](ADR-0021-current-platforms-only.md) |
@@ -1508,3 +1538,4 @@ is nowhere else.
 | [0075](ADR-0075-packages-for-developers.md) | Packages for developers | |
 | [0076](ADR-0076-capacity-is-explained-and-requested-never-taken.md) | Capacity is explained and requested, never taken | |
 | [0077](ADR-0077-clusters-refer-to-an-xmip-domain.md) | Clusters refer to an Xmip domain | **Proposed** |
+| [0078](ADR-0078-xmip-reaches-within-the-proxy-settings.md) | Xmip reaches within the proxy settings, and accepts through the proxies it trusts | **Proposed** |

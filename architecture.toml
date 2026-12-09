@@ -2022,7 +2022,7 @@ dependency = ["xmip-core-library-codec"]
 
 
   [xmip.core.library.net]
-  description = "Network primitives the capabilities share, one copy of each: an address, a URI's authority, path and endpoint, a network in prefix notation, a MAC address, the one TCP connect, a line-oriented head, HTTP/1.1 and HTTP/2 with HPACK, both halves, the one named pipe, Linux's IEEE 802.15.4 socket, and JSON-RPC 2.0, both framings."
+  description = "Network primitives the capabilities share, one copy of each: an address, a URI's authority, path and endpoint, a network in prefix notation, a MAC address, the one TCP connect and the one reach of a crossing, within the proxy settings a node lends, with whom an accepted connection is for behind a proxy it trusts, a line-oriented head, HTTP/1.1 and HTTP/2 with HPACK, both halves, the one named pipe, Linux's IEEE 802.15.4 socket, and JSON-RPC 2.0, both framings."
   architecturalDomain = "Library"
   repositoryRole = "common-architecture"
   maturity = "scaffolded"
@@ -2046,6 +2046,15 @@ dependency = ["xmip-core-library-codec"]
   maturity = "scaffolded"
   dependency = ["xmip-core-library-codec", "xmip-core-library-net", "xmip-core-library-sql"]
   mount = "module/core/library/postgresql"
+
+
+  [xmip.core.library.proxy]
+  description = "Proxies, both ways: a crossing reached through an HTTP CONNECT or SOCKS5 proxy within the infrastructure's proxy settings, read from the node's configuration, the environment and the platform, and what a trusted reverse proxy in front of a node says by the PROXY protocol v2."
+  architecturalDomain = "Library"
+  repositoryRole = "common-architecture"
+  maturity = "scaffolded"
+  dependency = ["xmip-core-library-codec", "xmip-core-library-net", "xmip-core-library-tls"]
+  mount = "module/core/library/proxy"
 
 
   [xmip.core.library.sql]

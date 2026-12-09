@@ -6,7 +6,8 @@
     make it so, on Windows and on Linux. Dot-sourced by node.resource.ps1
     and by test/MsdscEnvironment.Test.ps1. The files, the openings, the
     package and the node's service are NodeFile.ps1's, NodeOpening.ps1's,
-    NodePackage.ps1's and NodeService.ps1's.
+    NodePackage.ps1's and NodeService.ps1's; a proxy's machine
+    NodeProxy.ps1's, and a node's proxy settings NodeProxySetting.ps1's.
 
     Style: doc/governance/powershell-style.md
 #>
@@ -75,6 +76,12 @@ function Get-NodeMachineState {
         'Program' {
             $state = Get-NodeProgramState -Instance $Instance
         }
+        'Proxy' {
+            $state = Get-NodeProxyState -Instance $Instance
+        }
+        'ProxySetting' {
+            $state = Get-NodeProxySettingState -Instance $Instance
+        }
     }
 
     return $state
@@ -135,6 +142,12 @@ function Set-NodeMachineState {
         }
         'Program' {
             Install-NodeProgram -Instance $Instance
+        }
+        'Proxy' {
+            Set-NodeProxy -Instance $Instance
+        }
+        'ProxySetting' {
+            Set-NodeProxySetting -Instance $Instance
         }
     }
 }

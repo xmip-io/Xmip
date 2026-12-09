@@ -2,7 +2,8 @@
 # its slice, node.xmip, as the machine deploying the environment sliced and
 # signed it, writable by its account and the administrators alone (ADR-0031,
 # amendment 2026-11-06, point 4), with the certificate of the authority
-# that signed it, its certificate from the cluster's own authority, the estate's package, which
+# that signed it, its certificate from the cluster's own authority, its proxy
+# settings as the infrastructure sets them (ADR-0078), the estate's package, which
 # installs and starts its service, the firewall openings its configuration
 # listens on, and its service running, restarted once and waited for once
 # after the last step that changes what it runs (ADR-0056, amendment
@@ -67,6 +68,17 @@ parameters:
       what it runs is done, before the next node is deployed (ADR-0056,
       amendments 2026-11-23 and 2026-11-24).
     defaultValue: 180
+  proxy:
+    type: object
+    description: >-
+      The node's proxy settings as the infrastructure sets them (ADR-0078):
+      dropIn, its service's systemd drop-in on AlmaLinux; server and bypass,
+      WinHTTP's machine setting on Windows; each empty where it is given
+      none.
+    defaultValue:
+      dropIn: ''
+      server: ''
+      bypass: ''
 resources:
   - name: Account
     type: Xmip.Node/Account
@@ -114,6 +126,19 @@ resources:
       private: false
       node: "[parameters('node')]"
       configuration: "[parameters('layout').configuration]"
+  # Before the package, whose install starts the node, so it starts reaching
+  # as the infrastructure says; changed while it runs, it is restarted by
+  # its Service step (ADR-0078).
+  - name: Proxy settings
+    type: Xmip.Node/ProxySetting
+    requireVersion: ^0.1
+    properties:
+      node: "[parameters('node')]"
+      family: "[parameters('family')]"
+      configuration: "[parameters('layout').configuration]"
+      dropIn: "[parameters('proxy').dropIn]"
+      server: "[parameters('proxy').server]"
+      bypass: "[parameters('proxy').bypass]"
   - name: Package
     type: Xmip.Node/Package
     requireVersion: ^0.1
@@ -121,6 +146,7 @@ resources:
       - "[resourceId('Xmip.Node/Slice', 'Slice')]"
       - "[resourceId('Xmip.Node/File', 'Key')]"
       - "[resourceId('Xmip.Node/File', 'Anchors')]"
+      - "[resourceId('Xmip.Node/ProxySetting', 'Proxy settings')]"
     properties:
       path: "[path(parameters('staging'), 'files', parameters('package'))]"
       node: "[parameters('node')]"

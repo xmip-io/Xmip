@@ -29,6 +29,12 @@
       of them asked it, and a node this deploy restarted waited for once
       until it is ready, as xmip-service --readiness says, before the next
       node is deployed (ADR-0056, amendment 2026-11-24).
+    - ProxySetting: the node's proxy settings as the infrastructure sets
+      them (ADR-0078): a systemd drop-in of its service on AlmaLinux,
+      WinHTTP's machine setting on Windows; none where it is given none.
+    - Proxy: on a proxy's machine, an AlmaLinux machine of the environment's
+      own, its proxy installed, configured, opened and running (ADR-0078,
+      clause 7).
 
     Every rule about the node is xmip-service's; this only asks it and puts
     files where it reads them.
@@ -39,7 +45,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Account', 'File', 'Package', 'Slice', 'Opening', 'Service', 'Program')]
+    [ValidateSet('Account', 'File', 'Package', 'Slice', 'Opening', 'Service', 'Program', 'Proxy',
+        'ProxySetting')]
     [string] $Kind,
 
     [Parameter(Mandatory = $true)]
@@ -51,7 +58,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 [string[]] $parts = @('Program.ps1', 'NodeMachine.ps1', 'NodeFile.ps1', 'NodeOpening.ps1',
-    'NodeAccess.ps1', 'NodePackage.ps1', 'NodeProgram.ps1', 'NodeService.ps1')
+    'NodeAccess.ps1', 'NodePackage.ps1', 'NodeProgram.ps1', 'NodeService.ps1', 'NodeProxy.ps1',
+    'NodeProxySetting.ps1')
 
 foreach ($part in $parts) {
     . (Join-Path -Path $PSScriptRoot -ChildPath $part)

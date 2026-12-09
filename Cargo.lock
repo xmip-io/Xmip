@@ -6160,6 +6160,7 @@ dependencies = [
  "xmip-core-contract",
  "xmip-core-demote",
  "xmip-core-library-net",
+ "xmip-core-library-proxy",
  "xmip-core-node",
  "xmip-core-prepare",
  "xmip-core-process",
@@ -6852,6 +6853,17 @@ dependencies = [
  "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-library-sql",
+]
+
+[[package]]
+name = "xmip-core-library-proxy"
+version = "0.1.0"
+dependencies = [
+ "windows-sys 0.101.0",
+ "xmip-core-library-codec",
+ "xmip-core-library-net",
+ "xmip-core-library-tls",
+ "zeroize",
 ]
 
 [[package]]
@@ -7662,6 +7674,7 @@ dependencies = [
  "xmip-core-library-codec",
  "xmip-core-library-file",
  "xmip-core-library-net",
+ "xmip-core-library-proxy",
  "xmip-core-library-tls",
  "xmip-core-message",
  "xmip-core-node",

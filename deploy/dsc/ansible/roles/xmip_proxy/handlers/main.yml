@@ -1,0 +1,8 @@
+---
+# A proxy reads its configuration as it starts: one changed while it runs is
+# restarted once, after every task.
+- name: Restart the proxy
+  ansible.builtin.systemd_service:
+    name: "{{ xmip_proxy_software.service }}"
+    state: restarted
+  become: true

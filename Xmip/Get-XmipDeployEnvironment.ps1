@@ -14,7 +14,9 @@ function Get-XmipDeployEnvironment {
             One file says what an environment is: the cluster file, its nodes
             and, in [environment], its far ends, machines, network and images
             (ADR-0015, amendment 2026-11-25; the owner, 2026-11-25: *I still
-            don't get why there is a need for two files?*). Resolve-XmipDeployMachine
+            don't get why there is a need for two files?*), and beside it the
+            proxy settings its [environment] proxy names, which stand in for
+            the infrastructure's (ADR-0078, Read-XmipDeployProxy). Resolve-XmipDeployMachine
             lists its machines, one for each node and far end and each machine
             of its own, in the order their addresses are given: the host takes
             the network's first address, the machines the next. The host
@@ -92,7 +94,8 @@ function Get-XmipDeployEnvironment {
     }
     $environment = Get-TomlValue -Node $Cluster -Name 'environment' -Default $null
     $images = Get-TomlValue -Node $environment -Name 'images' -Default $null
-    [hashtable[]] $listed = @(Resolve-XmipDeployMachine -Cluster $Cluster)
+    $proxy = Read-XmipDeployProxy -Cluster $Cluster -File $File
+    [hashtable[]] $listed = @(Resolve-XmipDeployMachine -Cluster $Cluster -Proxy $proxy)
     [string[]] $windows = @($listed | Where-Object { $_.family -eq 'Windows' } |
             ForEach-Object { $_.machine })
     if ($Hypervisor -eq 'libvirt' -and $windows.Count -gt 0) {
@@ -190,6 +193,7 @@ function Get-XmipDeployEnvironment {
             $Run) -Read $read
     }
     Add-XmipDeployFarEnd -Read $read -Facts $Facts
+    Add-XmipDeployProxy -Read $read -Proxy $proxy
     return $read
 }
 
@@ -296,10 +300,11 @@ function New-XmipDeployModuleArchive {
 function Get-XmipDeployName {
     <#
         .SYNOPSIS
-            The names the environment adds to its machines' own: each node
-            and each far end at its machine's address, found by its own name
-            (ADR-0028, amendment 2026-11-22), and the cluster at every
-            address that runs one of its nodes.
+            The names the environment adds to its machines' own: each node,
+            each far end and each proxy at its machine's address, found by
+            its own name (ADR-0028, amendment 2026-11-22), a proxy by the
+            name the nodes' proxy settings give it (ADR-0078), and the
+            cluster at every address that runs one of its nodes.
 
         .PARAMETER Listed
             The machines, Resolve-XmipDeployMachine's, each with its address.

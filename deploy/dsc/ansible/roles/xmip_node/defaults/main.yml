@@ -71,11 +71,21 @@ xmip_ready_window: 180
 # Where the package is copied before it is installed: Ansible's own, never
 # the folder Microsoft DSC's template stages in.
 xmip_staging: "{{ 'C:\\ProgramData\\Xmip\\ansible' if ansible_facts['os_family'] == 'Windows' else '/var/tmp/xmip-ansible' }}"
-# firewalld's command on an AlmaLinux machine, and the ports the node's
-# configuration listens on and its firewalld service holds (tasks/linux.yml).
-xmip_firewall_cmd: /usr/bin/firewall-cmd
+# The ports the node's configuration listens on, which its firewalld service
+# holds on an AlmaLinux machine (tasks/linux.yml, the role xmip_opening).
 xmip_listened_ports: "{{ xmip_listening.stdout_lines | map('split') | map('first') | list }}"
-xmip_held_ports: "{{ xmip_opened.stdout.split() if xmip_opened.rc == 0 else [] }}"
+# The node's proxy settings as the infrastructure sets them (ADR-0078), as
+# Deploy-XmipEnvironment's inventory gives them from the proxy settings the
+# cluster file names: dropIn, its service's systemd drop-in on AlmaLinux;
+# server and bypass, WinHTTP's machine setting on Windows; each empty where
+# it is given none, so a node given none has neither.
+xmip_proxy_setting:
+  dropIn: ""
+  server: ""
+  bypass: ""
+# deploy/dsc/msdsc/environment/NodeProxySetting.ps1 on the controller, the
+# one script both technologies set WinHTTP's machine setting by.
+xmip_proxy_setting_script: ""
 
 # The site the package is built from (ADR-0015, amendment 2026-10-01):
 # Build-XmipService -Site builds its xmip-service with what the site's

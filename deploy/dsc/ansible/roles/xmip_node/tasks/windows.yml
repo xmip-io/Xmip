@@ -119,6 +119,28 @@
   diff: false
   notify: Restart the Xmip node
 
+# The node's proxy settings as the infrastructure sets them, WinHTTP's
+# machine setting, before the package whose install starts it, so it starts
+# reaching as they say, and reset to reaching directly where it is given
+# none (ADR-0078). What it is, is NodeProxySetting.ps1's, the one script
+# both technologies run, read on the controller and handed whole as
+# win_powershell's script; under --check it reads and says whether it would
+# change.
+- name: The node's proxy settings, WinHTTP's machine setting
+  ansible.windows.win_powershell:
+    parameters:
+      Server: "{{ xmip_proxy_setting.server }}"
+      Bypass: "{{ xmip_proxy_setting.bypass }}"
+    script: |
+      [CmdletBinding(SupportsShouldProcess)]
+      param([string] $Server, [string] $Bypass)
+      {{ lookup('ansible.builtin.file', xmip_proxy_setting_script) }}
+      $Ansible.Changed = -not (Test-NodeWinHttp -Server $Server -Bypass $Bypass)
+      if ($Ansible.Changed -and $PSCmdlet.ShouldProcess('WinHTTP', 'Set the proxy')) {
+          Set-NodeWinHttp -Server $Server -Bypass $Bypass -Confirm:$false
+      }
+  notify: Restart the Xmip node
+
 - name: The package, copied to the machine
   ansible.windows.win_copy:
     src: "{{ xmip_package }}"

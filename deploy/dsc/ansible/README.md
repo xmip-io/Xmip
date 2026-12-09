@@ -24,11 +24,13 @@ run folder, generated and never configuration, and runs the playbook.
 
 | File | Is |
 | --- | --- |
-| `environment.yml` | the playbook: the machines, the way out through the gateway machine, the names on the DNS server, every node, one machine at a time, then every node started together |
+| `environment.yml` | the playbook: the machines, the way out through the gateway machine, the names on the DNS server, each proxy on its machine, every node, one machine at a time, then every node started together |
 | `roles/xmip_machine` | the machines on their hypervisor, one installation at a time: `tasks/libvirt.yml` on a Linux host, `tasks/hyperv.yml` on a Windows one |
 | `roles/xmip_gateway` | on the network's gateway machine, where the cluster file's `[environment]` names a `gateway`: network address translation (NAT) out of its uplink, which is kept out of the domain, `deploy/dsc/machine/WindowsGateway.ps1` handed whole to `win_powershell` |
 | `roles/xmip_name` | on the DNS server, a Windows DNS server: the zone, and an A record for the cluster and for each node |
 | `roles/xmip_node` | one node on its machine: `tasks/windows.yml` and `tasks/linux.yml`, the same steps on each system |
+| `roles/xmip_proxy` | one proxy on its AlmaLinux machine, where the cluster file's `[environment]` names a `proxy` file: Squid, Dante or HAProxy, its configuration, its SELinux boolean, its firewall opening and its service (`deploy/dsc/README.md`, *Proxies*) |
+| `roles/xmip_opening` | a firewalld service of the machine's own, `xmip-<node>` or `xmip-<proxy>`, holding exactly the ports it is given: imported by `xmip_node` on AlmaLinux and by `xmip_proxy` |
 
 The role `xmip_machine` makes on libvirt, through `community.libvirt`
 (`virt_net`, `virt_pool`, `virt`), the network with NAT whose Dynamic Host
@@ -92,9 +94,19 @@ amendment 2026-11-22); a firewall opening
 for exactly the ports `xmip-service --listening` says, and none it no
 longer does — none for the far end, which a node reaches and never serves —
 kept by firewalld and reloaded, and reloaded too where the running firewall
-lacks it, as a run that stopped before its handlers leaves it; its
+lacks it, as a run that stopped before its handlers leaves it (the role
+`xmip_opening`, which a proxy's machine is opened by too); its
 certificate, key and anchors from the cluster's own authority into
-`config/tls`, the key private; the estate's package, told `XMIP_NODE`,
+`config/tls`, the key private; its proxy settings, `xmip_proxy_setting`,
+the ones the cluster file's file of proxy settings writes for it (ADR-0078,
+clause 1): on AlmaLinux the systemd drop-in of its service,
+`/etc/systemd/system/xmip-<node>.service.d/proxy.conf`, removed where it is
+given none, systemd reloaded after either; on Windows WinHTTP's machine
+setting, by the functions Microsoft DSC's `Xmip.Node/ProxySetting` runs,
+`deploy/dsc/msdsc/environment/NodeProxySetting.ps1`, read on the controller
+and handed whole to `win_powershell`, which under `--check` says whether it
+would change; either given before the package, so the node's first start
+reads it, and restarting a node that ran; the estate's package, told `XMIP_NODE`,
 `XMIP_CLUSTER` and `XMIP_ACCOUNT`, whose `xmip-service --install` lays the
 node out by its slice and registers and starts the service as that account,
 installed over another build of the same version where the installed
@@ -132,6 +144,20 @@ the node's account, group root, mode 0640; on Windows inheriting nothing,
 SYSTEM and the administrators in full control and the node's account with
 Modify, set once the package has registered the service its virtual account
 exists with.
+
+The role `xmip_proxy` gives each proxy's machine, where the cluster file's
+`[environment]` names a `proxy` file (ADR-0078; the owner, 2026-12-09:
+*Xmip may reach, but firewall and proxy settings make the rules for reach
+of Xmip.*), before any node is deployed: the repository its packages come
+from, where one is named, `epel-release` for Dante; its packages, `squid`,
+`dante-server` or `haproxy`; its configuration as `Deploy-XmipEnvironment`
+wrote it, the same text Microsoft DSC's `Xmip.Node/Proxy` places,
+restarting the proxy where it changed; the SELinux boolean it needs, where
+SELinux is enabled; its firewalld service, `xmip-<proxy>`, through
+`xmip_opening`; and its service enabled and started. The inventory's
+`xmip_proxies` names each proxy's machine, with `xmip_proxy_name` and
+`xmip_proxy_software`. What each proxy is, and why, is
+`deploy/dsc/README.md`'s *Proxies*.
 
 ansible-core, at least the release `prerequisite.toml`'s
 `[prerequisite.ansible]` names, runs the Windows modules in PowerShell 7 where
@@ -219,12 +245,18 @@ as the msdsc steps do, reaches each AlmaLinux machine strictly, that no
 task writes a network, pool, domain or kickstart of its own, that every
 read runs under `--check` and every command that changes says it would,
 that firewalld's service is made permanent alone and the running firewall
-asked and reloaded after it, that the package's headers are compared
+asked and reloaded after it, in `xmip_opening`, which the node's and the
+proxy's roles each import once, that the package's headers are compared
 before it is upgraded, and that a recap that would change or was not
 reached answers not in its desired state; `test/DeployGateway.Test.ps1`
 that the inventory names the gateway machine in `xmip_gateway`, played
 after the machines and before the names, and that the scripts handed to
 `win_powershell` are the ones Microsoft DSC's resources run;
+`test/DeployProxy.Test.ps1` that the inventory names each proxy's machine
+in `xmip_proxies` with what it runs, and each node's proxy settings in
+`xmip_proxy_setting`, that the proxies are played after the names and
+before the nodes, and that the WinHTTP script handed to `win_powershell` is
+`NodeProxySetting.ps1`, the one `Xmip.Node/ProxySetting` runs;
 `test/DeployMachine.Test.ps1`
 holds the installation's steps both technologies share; the root
 crate's `cargo test --test deploy` holds that the role asks `xmip-service`

@@ -3,10 +3,11 @@
 # the machines made on the host their hypervisor runs on, one installation
 # at a time; the network's way out through its gateway machine, where the
 # environment names one; the names of the cluster and its nodes on the DNS
-# server, where the environment has one; then each node on its machine,
-# Windows and AlmaLinux alike, one machine at a time, the Storage nodes
-# first. Deploy-XmipEnvironment writes the inventory from the cluster file's
-# [environment]:
+# server, where the environment has one; each proxy on its machine, as the
+# proxy settings the cluster file names say (ADR-0078); then each node on
+# its machine, given its proxy settings, Windows and AlmaLinux alike, one
+# machine at a time, the Storage nodes first. Deploy-XmipEnvironment writes
+# the inventory from the cluster file's [environment]:
 # which node runs on which machine is the environment's, never
 # cluster.xmip's (ADR-0028 and ADR-0015, amendments 2026-10-21).
 
@@ -27,6 +28,13 @@
   gather_facts: false
   roles:
     - xmip_name
+
+# Before the nodes that reach through them or are reached through them;
+# their facts gathered, which say whether SELinux asks the booleans.
+- name: The environment's proxies
+  hosts: xmip_proxies
+  roles:
+    - xmip_proxy
 
 - name: The Xmip nodes
   hosts: xmip_nodes

@@ -4,7 +4,8 @@
 <#
     The firewall openings of a node machine (node.resource.ps1, kind
     Opening): exactly the ports xmip-service --listening says the node's
-    configuration listens on.
+    configuration listens on; and of a proxy's machine (kind Proxy), the
+    ports its proxy listens on.
 
     Style: doc/governance/powershell-style.md
 #>
@@ -76,22 +77,71 @@ function Set-NodeOpened {
         [hashtable] $Instance
     )
 
-    [string] $node = $Instance.node
-    [string[]] $wanted = @(Get-NodeListening -Instance $Instance)
+    Set-NodeOpening -Node $Instance.node -Port @(Get-NodeListening -Instance $Instance)
+}
 
-    if (-not $PSCmdlet.ShouldProcess("xmip-$node", "Open $($wanted -join ', ')")) {
+function Test-NodeOpening {
+    <#
+    .SYNOPSIS
+    Whether exactly -Port is opened for -Node, as Set-NodeOpening opens it:
+    on Linux the running firewall holding its service too, which the set
+    reloads it with. A proxy's machine asks it (NodeProxy.ps1).
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Node,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [string[]] $Port
+    )
+
+    [string] $wanted = @($Port | Sort-Object -Unique) -join ','
+    if ((@(Get-NodeOpened -Node $Node) -join ',') -ne $wanted) {
+        return $false
+    }
+    if ($IsWindows -or $wanted -eq '') {
+        return $true
+    }
+    & firewall-cmd "--query-service=xmip-$Node" *> $null
+    return $LASTEXITCODE -eq 0
+}
+
+function Set-NodeOpening {
+    <#
+    .SYNOPSIS
+    Open exactly -Port for -Node, each 7401/tcp or a range, 7480-7579/tcp,
+    and close every other opening it had: inbound rules named
+    xmip-<node>-* on Windows, firewalld's service xmip-<node> on Linux,
+    reloaded.
+    #>
+    [CmdletBinding(SupportsShouldProcess = $true)]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Node,
+
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [string[]] $Port
+    )
+
+    [string[]] $wanted = @($Port)
+
+    if (-not $PSCmdlet.ShouldProcess("xmip-$Node", "Open $($wanted -join ', ')")) {
         return
     }
 
     if ($IsWindows) {
-        Get-NetFirewallRule -Name "xmip-$node-*" -ErrorAction SilentlyContinue |
+        Get-NetFirewallRule -Name "xmip-$Node-*" -ErrorAction SilentlyContinue |
             Remove-NetFirewallRule
 
-        foreach ($port in $wanted) {
-            [string] $number, [string] $protocol = $port -split '/'
+        foreach ($each in $wanted) {
+            [string] $number, [string] $protocol = $each -split '/'
             [hashtable] $rule = @{
-                Name        = "xmip-$node-$number-$protocol"
-                DisplayName = "Xmip node $node, $port"
+                Name        = "xmip-$Node-$number-$protocol"
+                DisplayName = "Xmip node $Node, $each"
                 Direction   = 'Inbound'
                 Action      = 'Allow'
                 Protocol    = $protocol.ToUpperInvariant()
@@ -103,7 +153,7 @@ function Set-NodeOpened {
         return
     }
 
-    [string] $service = "xmip-$node"
+    [string] $service = "xmip-$Node"
 
     [string[]] $services = @(Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
             '--permanent', '--get-services'))
@@ -113,14 +163,14 @@ function Set-NodeOpened {
             '--permanent', "--new-service=$service") | Out-Null
     }
 
-    foreach ($port in @(Get-NodeOpened -Node $node)) {
+    foreach ($each in @(Get-NodeOpened -Node $Node)) {
         Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', "--service=$service", "--remove-port=$port") | Out-Null
+            '--permanent', "--service=$service", "--remove-port=$each") | Out-Null
     }
 
-    foreach ($port in $wanted) {
+    foreach ($each in $wanted) {
         Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', "--service=$service", "--add-port=$port") | Out-Null
+            '--permanent', "--service=$service", "--add-port=$each") | Out-Null
     }
 
     Invoke-DscProgram -Program 'firewall-cmd' -Argument @(

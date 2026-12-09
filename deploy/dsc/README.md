@@ -38,13 +38,14 @@ and the host's facts are the command's defaults (*The command*, below).
 
 | Key | Is |
 | --- | --- |
-| `network` | optional, `"<prefix>/<length>"`: the machines' network. Left out, the command picks a free private /24 on the host and keeps it in the environment's state. The host takes the range's first address, then the machines in order: the `[environment.machines]` entries that run no node and no far end, in the file's order, then the far ends, senders then receivers, then the nodes, in the file's order |
+| `network` | optional, `"<prefix>/<length>"`: the machines' network. Left out, the command picks a free private /24 on the host and keeps it in the environment's state. The host takes the range's first address, then the machines in order: the `[environment.machines]` entries that run no node, no far end and no proxy, in the file's order, then the far ends, senders then receivers, then the proxies, in the order `proxies` lists them, then the nodes, in the file's order |
 | `domain` | the machines' Domain Name System (DNS) domain, `xmip.test` where left out |
 | `domain_controller` | optional: a Windows machine of the environment made the first domain controller of a new Active Directory forest of `domain` and the network's DNS server; every other Windows machine is joined to it, each restarted. AlmaLinux machines are not joined. Without one, the host answers the machines' names |
-| `gateway` | optional: a Windows machine of the environment that is the network's way out in the host's place, network address translation (NAT) on it out of a second adapter on the host's uplink — on Hyper-V an external switch onto one of the host's adapters, on libvirt a bridge of the host's — behind the owner's firewall (*The way out*, below); it is given no gateway on the network. Refused: a name that is no Windows machine of the environment. Left out, the host's own NAT is the way out where any node is online, and the network is isolated otherwise: a network has one way out |
+| `gateway` | optional: a Windows machine of the environment that is the network's way out in the host's place, network address translation (NAT) on it out of a second adapter on the host's uplink — on Hyper-V an external switch onto one of the host's adapters, on libvirt a bridge of the host's — behind the owner's firewall (*The way out*, below); it is given no gateway on the network. Refused: a name that is no Windows machine of the environment. Left out, the host's own NAT is the way out where any node is online or any proxy is listed, and the network is isolated otherwise: a network has one way out |
+| `proxy` | optional: the file of proxy settings beside the cluster file, the stand-in for the settings the infrastructure gives each machine (ADR-0078; *Proxies*, below). No node is given it. Refused: `proxies` listed with no file named, and a file not there |
 | `[environment.machine]` | every virtual machine's defaults, the keys below: `os`, `cpu`, `memory_gb`, `dynamic_memory` and `disk_gb`. Built in: `cpu` 2, `memory_gb` 2 and `disk_gb` 64; no `os` |
-| `[environment.machines.<name>]` | the same keys. For a node or a far end of that name: its machine, where it differs from the defaults. Any other name is a machine of its own that runs no node and no far end, such as the domain controller, the file storage or a person's machine, and needs an `os`; it may say a `purpose`, which its description gives where it is neither the domain controller nor the gateway |
-| `[environment.far_ends]` | `senders = [...]` and `receivers = [...]`: the far ends of the System Tests and the Systems Tests, each run on a virtual machine of its own as the service `xmip-<name>` (msdsc's `far-end.dsc.yaml`). Each Receive Location listens over the Hypertext Transfer Protocol (HTTP) on its own node, where the senders push to it, and each Send Port puts over the Secure Shell (SSH) File Transfer Protocol (SFTP) on the receiver of its turn, in the order `receivers` lists them (ADR-0028, amendment 2026-11-22) |
+| `[environment.machines.<name>]` | the same keys. For a node, a far end or a proxy of that name: its machine, where it differs from the defaults. Any other name is a machine of its own that runs no node, no far end and no proxy, such as the domain controller, the file storage or a person's machine, and needs an `os`; it may say a `purpose`, which its description gives where it is neither the domain controller nor the gateway |
+| `[environment.far_ends]` | `senders = [...]` and `receivers = [...]`: the far ends of the System Tests and the Systems Tests, each run on a virtual machine of its own as the service `xmip-<name>` (msdsc's `far-end.dsc.yaml`). Each Receive Location listens over the Hypertext Transfer Protocol (HTTP) on its own node, where the senders push to it, and each Send Port puts over the Secure Shell (SSH) File Transfer Protocol (SFTP) on the receiver of its turn, in the order `receivers` lists them (ADR-0028, amendment 2026-11-22). `proxies = [...]`: the proxies the `proxy` file describes, each run on an AlmaLinux machine of its own (*Proxies*, below). A name is listed once, in one list, and never as a node |
 | `[environment.images.<os>]` | an installation image an `os` names: `name`, the system in plain words, which each machine's description gives; `sha256`, by which the command finds the image in the image folder, never by a path; `family`, `Windows` or `Linux`; `edition`, a Windows image's `NAME` in its `sources\install.wim`; `secureBootTemplate`, `tpm` and `environment`, below |
 | `os` | on a machine: the name of the image it is installed from |
 | `cpu`, `disk_gb` | on a machine: its virtual processors, and its disk in GiB |
@@ -56,16 +57,20 @@ and the host's facts are the command's defaults (*The command*, below).
 the node RX1, XMIP-DC01 for the entry DC01. The network, the switch and the
 pool are `Xmip-<cluster>`. A node's machine reaches past the network where
 the node declares the Node capability `online` (ADR-0056, amendment
-2026-11-24), and is installed with the way out as its gateway; a far end's
+2026-11-24), and is installed with the way out as its gateway; so is a
+proxy's machine, which installs its software from AlmaLinux's
+repositories and is the way its nodes reach past it. A far end's
 machine and a machine of its own do not, and are installed with no
 gateway, reaching the network alone, the host on it included. Each
 machine's description field, Hyper-V's Notes and libvirt's
 `<description>`, states its role and its operating system in one line:
 the role from what the cluster file declares — a node's roles, a far end's
-side, the domain controller or the gateway, and for any other machine of
-its own its `purpose` — and the system from its image's `name`: *Receiving
-node RX1 · AlmaLinux 10*, *Sender far end EXTTX1 · AlmaLinux 10*, *Domain
-controller and gateway DC01 ·* and its image's name (the owner, 2026-11-25:
+side, a proxy's direction, the domain controller or the gateway, and for
+any other machine of its own its `purpose` — and the system from its
+image's `name`: *Receiving node RX1 · AlmaLinux 10*, *Sender far end
+EXTTX1 · AlmaLinux 10*, *Forward proxy far end PRX1 · AlmaLinux 10*,
+*Reverse proxy far end RPX1 · AlmaLinux 10*, *Domain controller and
+gateway DC01 ·* and its image's name (the owner, 2026-11-25:
 *When you set up virtual machines, there is a description field. I want it
 to state Role and OS type*).
 
@@ -135,13 +140,111 @@ domain, each by Microsoft's own setting, every one in
   per host ([Set up a NAT
   network](https://learn.microsoft.com/windows-server/virtualization/hyper-v/setup-nat-network)).
 
-The machine of each node that declares the Node capability `online` is
-given the gateway's address as its gateway, every other none. The step runs after
+The machine of each node that declares the Node capability `online`, and
+each proxy's, is given the gateway's address as its gateway, every other
+none. The step runs after
 the domain's controller, whose DNS server it settles, and before the names.
 Not yet run on a machine (open problem 182): whether Netlogon registers the
 uplink's address again in its hourly registration, which each later run
 then finds and removes, and whether Routing and Remote Access's NAT passes
 the replies the inbound rule lets through; the first Hyper-V run shows.
+
+## Proxies
+
+The owner, 2026-12-09: *Xmip may reach, but firewall and proxy settings
+make the rules for reach of Xmip.* On machines a node reads its proxy
+settings as it starts, from the environment of its service and from
+WinHTTP's machine setting on Windows, as every other service on the machine
+does (ADR-0078, clause 1). Where the cluster file's `[environment]` names a
+`proxy` file, the environment runs the proxies that file describes, each
+on an AlmaLinux machine of its own, and gives each node's machine the
+settings the file writes for it (ADR-0078, clauses 5 and 7). The file
+stands in for what the infrastructure sets, so it is not Xmip's
+configuration: no node is given it, and the Proxy Report reads the same
+file (`xmip-core-proxy`). The Reference Environment's is
+`test/core/system-test/configuration/reference-environment-proxy.toml`;
+its form:
+
+```toml
+[nodes.TX3]                       # each node's settings, the environment's names
+https_proxy = "http://PRX1:3128"  # http_proxy, https_proxy, all_proxy, no_proxy
+
+[[forward]]
+name = "PRX1"                     # the host the settings name it by
+refuses = ["EXTRX3"]              # the far ends it bars, none where left out
+
+[[reverse]]
+name = "RPX1"
+in_front_of = ["RX1"]             # the nodes it stands in front of
+tells = "proxy-protocol"          # or forwarded, or x-forwarded-for
+```
+
+`[environment.far_ends] proxies` lists the proxies the environment runs,
+and each is described once, a forward proxy by the URLs naming it: an
+`http://` URL, or one with no scheme, an HTTP CONNECT proxy, and a
+`socks5://` one a SOCKS5 proxy, each on the URL's port. What each runs,
+from AlmaLinux 10's own repositories and, for Dante, Extra Packages for
+Enterprise Linux (EPEL) 10, whose repository the package `epel-release`
+from AlmaLinux's `extras` brings (as of 2026-12-09:
+[AppStream](https://repo.almalinux.org/almalinux/10/AppStream/x86_64/os/Packages/)
+has Squid 6.10 and HAProxy 3.0.5, and
+[EPEL 10](https://packages.fedoraproject.org/pkgs/dante/dante-server/) has
+dante-server 1.4.4; neither HAProxy nor Dante builds for Windows, and
+Squid's Windows build is a third party's, so a proxy's machine on Windows is
+refused):
+
+| Proxy | Runs | Listens on | Lets through |
+| --- | --- | --- | --- |
+| HTTP CONNECT | Squid, `squid`, `/etc/squid/squid.conf` | the URL's port | a CONNECT alone, from the environment's network to a far end's port, 22, 80, 443 or 7422; nothing cached; a name with no dot looked up in the environment's domain |
+| SOCKS5 | Dante, `dante-server`'s `sockd`, `/etc/sockd.conf` | the URL's port | a CONNECT alone, from the environment's network to the same ports, out from its machine's address, no login |
+| reverse | HAProxy, `haproxy`, `/etc/haproxy/haproxy.cfg` | 7480 to 7579 | each connection to the same port of a node it stands in front of |
+
+A forward proxy denies each far end its `refuses` names by the far end's
+name, by that name in the environment's domain and by its machine's
+address, before it allows anything. A Receive Location listens on a port
+of its own from 7480 (`xmip-service --slice --listen`), and which ports
+are a node's is known only on the node's machine (`xmip-service
+--listening`), so a reverse proxy listens on the hundred ports from 7480
+and hands each connection to the same port of the node, its server lines
+naming no port; where that node refuses it, the next one it stands in front
+of takes it (`option redispatch`). It tells as `tells` says: the PROXY
+protocol v2 over TCP (`send-proxy-v2`), or a `Forwarded` (`option
+forwarded`) or `X-Forwarded-For` (`option forwardfor`) header over HTTP.
+HAProxy ends no TLS here, so a header is written only to a Receive
+Location over plain HTTP; the PROXY protocol is written before Xmip's own
+handshake, and the node trusts it only from a proxy its `[[proxy.trusted]]`
+names (ADR-0078, clause 4).
+
+Each proxy's machine is given the way out, since it installs from the
+repositories, its firewalld service `xmip-<proxy>` opening what it listens
+on and nothing else (the one rule a node's opening is held by), and the
+SELinux boolean its software needs to reach ports that are not its own:
+`squid_connect_any` and `haproxy_connect_any`. Its service is enabled and
+started, and restarted where its configuration changed.
+
+A node's settings go to its machine by its family: on AlmaLinux a systemd
+drop-in of its service, `/etc/systemd/system/xmip-<node>.service.d/proxy.conf`,
+each setting in lower and upper case, removed where it is given none; on
+Windows WinHTTP's machine setting, by `netsh winhttp set proxy`, each
+setting as it says it: `all_proxy` as `host:port`, `https_proxy` as
+`https=host:port`, `http_proxy` as `http=host:port`, a SOCKS5 proxy as
+`socks=host:port`, and `no_proxy`'s entries as the bypass list, reset where
+it is given none. Either is given before the node's package, so the node's
+first start reads it, and a change restarts the node.
+
+Refused in words before anything is made: `proxies` listed with no `proxy`
+file, or a file not there; a proxy listed that the file does not describe,
+or describes twice; a forward proxy no node's setting names, or names as
+two kinds or ports; a setting naming a proxy `proxies` does not list, a
+node the cluster file does not declare, a setting the environment has no
+name for, a scheme other than `http://` and `socks5://`, text that is no
+proxy's URL, and a URL with a login, the refusal never repeating it; a reverse proxy in front of
+no node of the cluster, or telling in a way it does not know; and a proxy
+named twice, as a far end or as a node, or on a machine that is not
+AlmaLinux. A run in containers (`Start-XmipTest -Container`) runs no proxy:
+each container runs one of Xmip's programs from the one image, and
+ADR-0078, clause 7, proves the proxies in processes and on an
+environment's machines.
 
 ## The command
 
@@ -240,8 +343,10 @@ not:
 - The authority, `operator.xmip`, the certificates and the Windows
   machines' secret, above.
 - `deployed.toml`, which a run that applies writes: the cluster file's path
-  and SHA-256, the technology, the hypervisor, and each node's and far
-  end's machine and address. `Start-XmipTest -VirtualMachine` reads it, for
+  and SHA-256, the technology, the hypervisor, and each node's, far end's
+  and proxy's machine address, under `nodes`, `far_ends` and `proxies`; a
+  run is told the nodes and the far ends, and a person reaches a proxy at
+  its address. `Start-XmipTest -VirtualMachine` reads it, for
   the System Tests and the Systems Tests alike, the run's node list from it
   and its operator certificate from `operator/`, resolving no name, and
   refuses a cluster file that changed since (ADR-0028, amendment
@@ -251,6 +356,10 @@ not:
   `.local-work/package/<version>/`, and slices each node with
   `Set-EnvironmentSlice` (`msdsc/environment/EnvironmentSlice.ps1`) as a
   machine's slice is made (ADR-0028, the second amendment of 2026-11-25).
+  It runs no proxy: each container runs one of Xmip's programs from the
+  one image, where a proxy is the infrastructure's own software on a
+  machine of its own, and ADR-0078, clause 7, proves the proxies in
+  processes and on an environment's machines.
 
 The keys are kept as long as the folder is: a person reaches a machine with
 `ssh -i <state>/ssh/id_ed25519 -o UserKnownHostsFile=<state>/known_hosts
@@ -264,11 +373,14 @@ one, `msdsc/environment/gateway.dsc.yaml`, after the domain's controller;
 the names, where one of the machines is the network's DNS server; each far
 end on its machine, senders then receivers,
 `msdsc/environment/far-end.dsc.yaml`, its program placed and registered as
-its service by its own `--install`; then each
-node on its machine in the order the file declares them —
+its service by its own `--install`; each proxy on its machine, in the
+order `proxies` lists them, `msdsc/environment/proxy.dsc.yaml`, which
+brings DSC to the machine and applies `proxy-software.dsc.yaml` there;
+then each node on its machine in the order the file declares them —
 `msdsc/environment/machine.dsc.yaml`, which slices and signs the node's
 configuration here, brings DSC to the machine and applies `node.dsc.yaml`
-there — and last every node started together, `started.dsc.yaml`: a node
+there, the node's proxy settings given before its package — and last
+every node started together, `started.dsc.yaml`: a node
 refuses to accept work until its cluster's Xmip Storage answers, and a
 Storage node until every Storage node the cluster lists does (ADR-0056,
 amendment 2026-11-08), so none of them starts alone, one machine after
@@ -284,9 +396,10 @@ once `dsc` has run.
 
 **ansible** writes `inventory.yml` and runs `ansible/environment.yml`: the
 machines, one installation at a time, the way out through the gateway
-machine (the role `xmip_gateway`), the names, the nodes, one machine at
-a time, and last every node started together, as msdsc does; its role for
-a far end's machine is not written. Each step of
+machine (the role `xmip_gateway`), the names, the proxies (the role
+`xmip_proxy`), the nodes, one machine at a time, each given its proxy
+settings, and last every node started together, as msdsc does; its role
+for a far end's machine is not written. Each step of
 a libvirt machine's installation is `machine/LibvirtInstallation.ps1`'s,
 the code msdsc's machine resource runs, asked through `machine.ps1`. A node
 machine's package is staged in Ansible's own folder,
@@ -375,9 +488,9 @@ Xmip PowerShell Console; every other step runs in an ordinary one.
    machine, in the image folder (the same section).
 4. **E** Once, where the cluster file names a `gateway`: the uplink (the
    same section).
-5. **E** The machines, the far ends and the nodes, in one command, one
-   machine installed at a time, then each far end and each node on its
-   machine (*The command*, above). The environment's authority, every
+5. **E** The machines, the far ends, the proxies and the nodes, in one
+   command, one machine installed at a time, then each far end, each proxy
+   and each node on its machine (*The command* and *Proxies*, above). The environment's authority, every
    node's and far end's certificate, your operator certificate, the Windows
    machines' Administrator secret and the AlmaLinux machines' keys are the
    command's own: it makes each in the environment's private state where

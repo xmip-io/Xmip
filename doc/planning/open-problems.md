@@ -8852,6 +8852,100 @@ and declaration, the Article 14 procedure — written once, beside
 
 Size: large, a week of records once the first question is answered.
 
+## 470. Xmip speaks no TLS to a proxy itself
+
+**At GA:** after GA. A proxy a BizTalk Server or MuleSoft user names is
+almost always `http://`, the tunnel inside it carrying the far end's TLS;
+an `https://` proxy is refused in words until this is built.
+
+Filed 2026-12-09 with ADR-0078 (numbered provisionally). `[proxy] reach`
+and `HTTPS_PROXY` naming an `https://` proxy are refused as the node
+starts (`proxy::Kind::of`). Needed: Xmip's own TLS to the proxy, the
+tunnel's TLS to the far end inside it, and the proxy's certificate held
+to the node's anchors. Size: medium, a day.
+
+## 471. No proxy auto-configuration: PAC files and WPAD
+
+**At GA:** after GA. A server's proxy is set statically by IT (WinHTTP,
+the environment); a PAC file is a desktop's, and a node that cannot read
+one reaches through the static setting, which the Proxy Report shows.
+
+Filed 2026-12-09 with ADR-0078 (numbered provisionally). WinHTTP's
+auto-detect flag and a PAC URL in its setting are read as no proxy, and
+so is macOS's `ProxyAutoConfigEnable`. A PAC file is JavaScript, and
+evaluating it is an engine Xmip does not carry. Options: (A) read the
+common PAC forms — a `FindProxyForURL` returning one `PROXY` for every
+host but a `shExpMatch`/`isInNet` list — without an engine; (B) ask the
+platform (WinHTTP's `WinHttpGetProxyForUrl`) on Windows alone. Lean: B on
+Windows, A elsewhere. Size: medium, two days.
+
+## 472. A proxy login by Negotiate or NTLM
+
+**At GA:** after GA. A proxy asking a Windows login of a service is met
+by a proxy exception for its machine account in most estates; Basic and
+SOCKS5's user and password are built.
+
+Filed 2026-12-09 with ADR-0078 (numbered provisionally). A `407` asking
+`Negotiate` or `NTLM` is refused naming the proxy. Needed: the CONNECT
+handshake in two rounds, `xmip-core-library-ntlm`'s messages and the
+Kerberos mechanism's ticket, held to one connection. Size: medium, two
+days.
+
+## 473. Datagrams through a SOCKS5 proxy
+
+**At GA:** after GA. The UDP transports (syslog, SNMP, CoAP) reach a far
+end on the network they are on; no BizTalk Server adapter tunnels UDP.
+
+Filed 2026-12-09 with ADR-0078 (numbered provisionally). SOCKS5's UDP
+ASSOCIATE (RFC 1928 section 7) would carry them; `net::reach` is TCP's.
+Size: small, half a day, once a datagram seam exists in `net`.
+
+## 474. A node does not publish its own reach
+
+**At GA:** after GA. The Proxy Report probes from where it is composed;
+what each node met reaching through its proxy is in its audit, not yet in
+the Report.
+
+Filed 2026-12-09 with ADR-0078 (numbered provisionally). The Firewall
+Report counts what the nodes attempted from their publication
+(`observe::Crossing`); a node could publish, beside each attempt, the
+route it took (through, bypassing, direct) and who said it (node,
+environment, platform), so the Proxy Report sets the node's own reach
+beside the infrastructure's settings. Size: medium, a day.
+
+## 475. macOS's proxy setting is read by `scutil`
+
+**At GA:** after GA. A macOS node is a developer's; the setting read is
+the same one SystemConfiguration answers.
+
+Filed 2026-12-09 with ADR-0078 (numbered provisionally). The proxy
+library runs `/usr/sbin/scutil --proxy` and reads its print
+(`proxy::platform::scutil`). SystemConfiguration's
+`SCDynamicStoreCopyProxies` answers the same without a process, and needs
+an unsafe file of its own (ADR-0050). Size: small, half a day on the Mac.
+
+## 476. The PROXY protocol v1, its text form
+
+**At GA:** after GA. HAProxy, NGINX, Azure's and AWS's load balancers all
+write v2; v1 is an older HAProxy's.
+
+Filed 2026-12-09 with ADR-0078 (numbered provisionally). A trusted proxy
+writing `PROXY TCP4 …` is refused as one whose header is not there. Size:
+small, an hour.
+
+## 477. Reaches outside the transports dial directly
+
+**At GA:** required. A node behind a proxy whose LDAP directory, OAuth2
+introspection, OPA or ACME authority is outside the network reaches none
+of them, where a BizTalk Server or MuleSoft user's integration reaches its
+far ends.
+
+Filed 2026-12-09 with ADR-0078 (numbered provisionally). The transports
+and the SQL clients reach through `net::reach`; the LDAP directory
+(`channel.rs`), OAuth2 token introspection (`introspection.rs`), the OPA
+client and the ACME client still call `net::connect`. Each is a crossing
+and moves to `net::reach`, its tests with it. Size: small, half a day.
+
 # Decided in a record, not built
 
 Recorded 2026-12-06, when the register became the one place for what is

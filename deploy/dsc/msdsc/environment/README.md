@@ -41,8 +41,8 @@ Machine (KVM) alike; each machine's system is the file's
 Storage nodes the file lists, DS1 and DS2, run on machines of their own:
 neither serves until both answer (ADR-0056, amendment 2026-11-08). A
 machine's address is the network's, the nodes after the machines of their
-own and the far ends, in the file's order (ADR-0015, amendment
-2026-11-25).
+own, the far ends and the proxies, in the file's order (ADR-0015, amendment
+2026-11-25; ADR-0078).
 
 ## What each machine is given
 
@@ -100,6 +100,25 @@ end is no node: it takes no slice, package or account of its own. The names
 step gives its name the machine's address, and the roll reaches it at the
 address `deployed.toml` gives it.
 
+**Each proxy's machine** (`proxy-software.dsc.yaml`, from the host's
+`proxy.dsc.yaml`), for each proxy `[environment.far_ends] proxies` lists,
+as the file of proxy settings its `[environment] proxy` names describes it
+(ADR-0078, clause 7; the owner, 2026-12-09: *Xmip may reach, but firewall
+and proxy settings make the rules for reach of Xmip.*): Squid for an HTTP
+CONNECT proxy, Dante's `sockd` for a SOCKS5 one and HAProxy for a reverse
+one, each configuration written by `Deploy-XmipEnvironment` from that file
+(`deploy/dsc/README.md`, *Proxies*). `Xmip.Node/Proxy` installs the
+repository package first where one is named, `epel-release` for Dante,
+then the proxy's packages, each with `dnf` only where `rpm` finds it
+missing; writes its configuration where it differs; turns its SELinux
+boolean on, where SELinux is enabled; opens exactly its ports in the
+firewalld service `xmip-<proxy>`, by the one rule a node's opening is set
+by (`Set-NodeOpening`); and enables and starts its service, restarting a
+running one whose configuration changed. It is in its desired state where
+each of those is: installed, configured, its booleans on, opened and
+running. The proxy is no node: it takes no slice, certificate or account
+of Xmip's, and no file is sent to its machine.
+
 **Each node machine** (`node.dsc.yaml`), in this order:
 
 1. its account: on AlmaLinux the system account `xmip`, made here; on
@@ -108,7 +127,7 @@ address `deployed.toml` gives it.
 2. its slice, `node.xmip`, in the package's config folder, and the
    authority's certificate in `authority/authority.pem` beside it, as they
    were shipped; a node that runs and whose file changed is left to its
-   Service step to restart (6). `node.xmip` is the node's alone to
+   Service step to restart (7). `node.xmip` is the node's alone to
    write (ADR-0031, amendment 2026-11-06, point 4): on Windows it inherits
    nothing, SYSTEM and the administrators hold it in full and the node's
    account may modify it, the virtual account's security identifier computed as Windows
@@ -126,7 +145,18 @@ address `deployed.toml` gives it.
    `tls/node.pem`, `tls/node.key` and `tls/anchors.pem`, as the file's
    `[operate]` names them, the key private; one placed while the node runs
    is left to its Service step to restart;
-4. the estate's package, the portable archive (the Windows Installer
+4. its proxy settings, the ones the file of proxy settings writes for it
+   (ADR-0078, clause 1; `Xmip.Node/ProxySetting`, `NodeProxySetting.ps1`):
+   on AlmaLinux the systemd drop-in of its service,
+   `/etc/systemd/system/xmip-<node>.service.d/proxy.conf`, each setting in
+   lower and upper case, removed where it is given none, systemd reloaded
+   after either; on Windows WinHTTP's machine setting, the one a Windows
+   service reaches by, read from the registry as the node reads it and set
+   by `netsh winhttp set proxy`, or `netsh winhttp reset proxy` where it is
+   given none. Given before the package, so the node's first start reads
+   them; a change to a node that runs is left to its Service step to
+   restart;
+5. the estate's package, the portable archive (the Windows Installer
    package once it is built) or
    the `.rpm`, told the node, the cluster
    and the account, whose `xmip-service --install` lays the node out by the
@@ -134,10 +164,10 @@ address `deployed.toml` gives it.
    registers and starts the node's service as that account. A node that ran
    before is restarted by that install after every file above was placed,
    and left to its Service step to wait for, not to restart again;
-5. a firewall opening for exactly the ports `xmip-service --listening` says
+6. a firewall opening for exactly the ports `xmip-service --listening` says
    its configuration listens on, and none it no longer does — none for the
    far end, which a node reaches and never serves;
-6. its service running and started with the machine, `Xmip.Node/Service`,
+7. its service running and started with the machine, `Xmip.Node/Service`,
    after every step that changes what it runs: one step that changed what
    a running node runs leaves `deploy.pending` in its configuration folder,
    `restart` or, from the package, `ready`; this step restarts a node left
@@ -181,7 +211,9 @@ alike. The Windows PowerShell adapter is used nowhere here.
 | the slice in place on the node | `Xmip.Node/Slice` |
 | the firewall | `Xmip.Node/Opening` |
 | the service | `Xmip.Node/Service` |
+| a node's proxy settings, a systemd drop-in or WinHTTP's machine setting | `Xmip.Node/ProxySetting` |
 | a far end's program, placed and registered as its service by its own `--install` | `Xmip.Node/Program` |
+| a proxy: its packages, configuration, SELinux boolean, firewall opening and service | `Xmip.Node/Proxy` |
 | the names | `Xmip.Environment/Name` |
 | the Active Directory domain, its controller promoted and each other Windows machine joined | `Xmip.Environment/Domain` |
 | the network's way out, network address translation (NAT) on its gateway machine out of its uplink, which is kept out of the domain | `Xmip.Environment/Gateway` |
@@ -228,8 +260,9 @@ document requires that release of DSC, and each resource `^0.1`.
 No document asks for elevation as a whole: each resource's manifest states
 `requireSecurityContext: elevated` on exactly the methods that need
 administrator rights — every method of `Xmip.Environment/Name`,
-`Xmip.Node/File`, `Xmip.Node/Opening` and `Xmip.Node/Slice`, which read
-what only an administrator may, and the set of `Xmip.Node/Account`,
+`Xmip.Node/File`, `Xmip.Node/Opening`, `Xmip.Node/Slice`, `Xmip.Node/Proxy`
+and `Xmip.Node/ProxySetting`, which read what only an administrator may,
+and the set of `Xmip.Node/Account`,
 `Xmip.Node/Package` and `Xmip.Node/Service`; `Xmip.Environment/Machine`,
 `Xmip.Environment/Slice`, `Xmip.Environment/Domain`,
 `Xmip.Environment/Gateway` and `Xmip.Environment/Started` run unelevated on
@@ -286,7 +319,9 @@ upgrade.
 | `started.dsc.yaml` | every node started together, from the host |
 | `far-end.dsc.yaml` | one of the System Tests' far ends, from the host: `far-end-program.dsc.yaml` applied on its machine |
 | `far-end-program.dsc.yaml` | one far end, on its machine: its certificate, its program placed and registered, its firewall opening and its service |
-| `node.resource.ps1`, `NodeMachine.ps1`, `NodeFile.ps1`, `NodeOpening.ps1`, `NodeAccess.ps1`, `NodePackage.ps1`, `NodeProgram.ps1`, `NodeService.ps1` | the `Xmip.Node` resources |
+| `proxy.dsc.yaml` | one proxy, from the host: `proxy-software.dsc.yaml` applied on its machine |
+| `proxy-software.dsc.yaml` | one proxy, on its machine: what it runs, `Xmip.Node/Proxy` |
+| `node.resource.ps1`, `NodeMachine.ps1`, `NodeFile.ps1`, `NodeOpening.ps1`, `NodeAccess.ps1`, `NodePackage.ps1`, `NodeProgram.ps1`, `NodeService.ps1`, `NodeProxy.ps1`, `NodeProxySetting.ps1` | the `Xmip.Node` resources; `NodeProxySetting.ps1`'s WinHTTP functions are the ones Ansible's `xmip_node` role runs too |
 | `environment.resource.ps1`, `EnvironmentMachine.ps1`, `EnvironmentSsh.ps1`, `EnvironmentSlice.ps1`, `EnvironmentName.ps1`, `EnvironmentDomain.ps1`, `EnvironmentGateway.ps1`, `EnvironmentStarted.ps1` | the `Xmip.Environment` resources |
 | `*.dsc.resource.yaml` | their manifests, YAML as every configuration here: JSON is what the resources speak, never what a person writes (the owner, 2026-11-02); the embedded schema tagged `!embedded`, the form DSC's YAML reader takes |
 
@@ -326,7 +361,8 @@ once (`deploy/dsc/README.md`, *Before the first run*).
 to the `domain_controller` where the table names one, `gateway.dsc.yaml` to
 its `gateway` where it names one, `names.dsc.yaml` where one of the
 machines is the DNS server, `domain.dsc.yaml` to each other Windows machine
-where there is a domain, `far-end.dsc.yaml` once for each far end, then
+where there is a domain, `far-end.dsc.yaml` once for each far end,
+`proxy.dsc.yaml` once for each proxy, then
 `machine.dsc.yaml` once for each node in the order the file declares them,
 and last `started.dsc.yaml`, with
 this folder on `PATH` so DSC finds its resources. A node refuses to accept
@@ -406,7 +442,14 @@ commands stubbed, the slice asked with `--bind` and `--nodes`.
 `test/DeployGateway.Test.ps1` holds the gateway machine: the file's reading
 and its refusals, the step's place, and `WindowsGateway.ps1` with every
 Windows command a stub over a machine held in memory, a fresh one found
-differing in each rule, made so and then found as it is. The root's
+differing in each rule, made so and then found as it is.
+`test/DeployProxy.Test.ps1` holds the proxies: the file of proxy settings
+read and each refusal, each proxy's machine and its place in the address
+order, the Squid, Dante and HAProxy configurations, each node's drop-in
+and WinHTTP setting, the steps' and plays' order, `proxy.dsc.yaml`,
+`proxy-software.dsc.yaml` and `node.dsc.yaml` evaluated by DSC with every
+resource an echo, and `Xmip.Node/Proxy` and `Xmip.Node/ProxySetting` with
+every program they run a stand-in. The root's
 `cargo test --test deploy` holds that every node's slice, its Locations
 placed and bound to the far ends, reads as `xmip-service` reads it, and that
 every Location the file designs is placed on one of them. The machines

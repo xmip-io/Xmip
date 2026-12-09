@@ -26,6 +26,8 @@
     nodes, as files of the test's own; Read-XmipTestEnvironment,
     Get-XmipTestDeployStep and Write-XmipTestInventory are what
     Deploy-XmipEnvironment reads, applies and writes of it.
+    Write-XmipTestEchoDocument is a DSC document with every instance an
+    Echo, which DSC evaluates and nothing runs.
 
     Not a test file: Pester is told its extension, .Test.ps1, and this is not
     one.
@@ -72,6 +74,39 @@ function Write-XmipTestYaml {
         param($Path, $Value)
         Write-XmipYaml -Path $Path -Value $Value
     } $Path $Value
+}
+
+function Write-XmipTestEchoDocument {
+    <#
+        .SYNOPSIS
+        A copy of the DSC document -Path in -Folder, under its own name, in
+        YAML, whose every instance is an Echo of its type and properties, its
+        condition kept, so evaluating it says what DSC makes of the
+        document's expressions and changes nothing. Its directives are left
+        out: an elevated security context is the real run's alone.
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Path,
+
+        [Parameter(Mandatory = $true)]
+        [string] $Folder
+    )
+
+    [hashtable] $document = Read-XmipTestYaml -Path $Path
+    $document.Remove('directives')
+    $document.resources = @(foreach ($instance in $document.resources) {
+            [hashtable] $output = @{ type = $instance.type; properties = $instance.properties }
+            [hashtable] $echo = @{ name = $instance.name; type = 'Microsoft.DSC.Debug/Echo'
+                properties = @{ output = $output } }
+            if ($instance.Contains('condition')) {
+                $echo.condition = $instance.condition
+            }
+            $echo
+        })
+    Write-XmipTestYaml -Path (Join-Path $Folder (Split-Path -Path $Path -Leaf)) -Value $document
 }
 
 function Get-XmipTestCluster {
@@ -189,6 +224,13 @@ function New-XmipTestEnvironment {
     [string] $file = Join-Path $Folder 'cluster.xmip'
     & (Get-Module -Name Xmip) { param($Path, $Value) Write-XmipToml -Path $Path -Value $Value } (
         $file) $content
+    # The proxy settings it names, beside it, where Read-XmipDeployProxy
+    # reads them (ADR-0078).
+    [string] $proxy = [string] $content['environment']['proxy']
+    if ($proxy) {
+        Copy-Item -LiteralPath (Join-Path (Split-Path -Path $source -Parent) $proxy) -Destination (
+            Join-Path $Folder $proxy)
+    }
     [hashtable] $images = @{}
     foreach ($os in @($content['environment']['images'].Keys)) {
         $images[$os] = Join-Path $Folder 'image.iso'

@@ -6,9 +6,9 @@ function Deploy-XmipEnvironment {
     <#
         .SYNOPSIS
             Makes a cluster's environment from its cluster file: a virtual
-            machine for each node, each far end and each machine of its own
-            its [environment] names, and the Xmip node each runs, with
-            Microsoft DSC v3 or Ansible, never a mix.
+            machine for each node, each far end, each proxy and each machine
+            of its own its [environment] names, and the Xmip node each runs,
+            with Microsoft DSC v3 or Ansible, never a mix.
 
         .DESCRIPTION
             One file says what an environment is: the cluster file, its nodes
@@ -29,8 +29,10 @@ function Deploy-XmipEnvironment {
             run is refused while one runs, -WhatIf too. msdsc applies each
             document on its own: the network; each machine, one installation
             at a time; the domain; the way out; the names; each far end; each
-            node, its configuration sliced and signed here; and last every
-            node started together. ansible writes inventory.yml and runs
+            proxy, as the proxy settings the cluster file names say
+            (ADR-0078); each node, its configuration sliced and signed here,
+            given its proxy settings; and last every node started together.
+            ansible writes inventory.yml and runs
             deploy/dsc/ansible/environment.yml; its controller does not run
             on Windows, so there it is refused, naming the WSL command, which
             carries -Hypervisor hyperv and -WindowsHost. A run that applies
@@ -170,9 +172,11 @@ function Deploy-XmipEnvironment {
             # A Windows host or machine is logged on to with a password no file holds.
             [bool] $windows = $kind -eq 'hyperv' -or @($read.Machines |
                     Where-Object { $_['image'].family -eq 'Windows' }).Count -gt 0
-            # The machines a play goes to: each that runs a node, and the DNS server.
+            # The machines a play goes to: each that runs a node, the DNS
+            # server, and each proxy's (ADR-0078).
             [string[]] $named = @($read.Nodes | ForEach-Object { $_.machine.name }) + @(
-                $read.NameServer | Where-Object { $_ } | ForEach-Object { $_.name })
+                $read.NameServer | Where-Object { $_ } | ForEach-Object { $_.name }) + @(
+                $read['Proxies'] | Where-Object { $_ } | ForEach-Object { $_.machine.name })
             [hashtable] $played = @{ Inventory = $inventory; Estate = $estate; Log = $log
                 Named = $named }
             [object[]] $hosts = @(Invoke-XmipDeployPlaybook @played -Check:(-not $apply) -AskPass:(
