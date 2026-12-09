@@ -11,6 +11,8 @@ Set-StrictMode -Version Latest
 [string[]] $script:XmipOperatorModuleSource = @(
     'module/core/operation/powershell/global.json'
     'module/core/operation/powershell/src/Xmip.PowerShell'
+    # What writes the module's help after it builds (New-CmdletHelp.ps1).
+    'module/core/operation/powershell/build'
     'module/foundation/abi/dotnet/Directory.Build.props'
     'module/foundation/abi/dotnet/global.json'
     'module/foundation/abi/dotnet/Xmip.Abi'

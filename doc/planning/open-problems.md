@@ -2193,9 +2193,11 @@ the same day (ADR-0052, amendment 2026-11-13, the cluster's nodes related
 and stood by role). Who acted is answered since 2026-11-13: an act asked
 at a node's door is written to Xmip Storage with who asked, the relay they
 came through and the door, and audited so at the node that takes it, and
-the roll carries no act (ADR-0014, amendment 2026-11-13). Left: a Party per
-Location, named by what its configuration says it takes (problem 33), so
-from and to start and end at that Party and not at the one facing the
+the roll carries no act (ADR-0014, amendment 2026-11-13). The Party a Send
+Port names is drawn by its name, and from and to end at it, since
+2026-12-09 (ADR-0052, amendment 2026-12-09). Left: a Party per Receive
+Location, named by what its configuration says it takes (problems 33 and
+458), so from and to start at that Party and not at the one facing the
 node.
 
 ## 63. The board and the Topology measure a rate in two places
@@ -7949,19 +7951,21 @@ Size: small, a day.
 ## 398. A pause admitted at a scope is audited as Execute though declined
 
 **At GA:** after GA. The audit says an operator paused a scope that was
-never paused; nothing runs differently, and the record misleads only once
-a surface pauses scopes, which none does today.
+never paused; nothing runs differently, and the record misleads only where
+a surface declines the pause: a snapshot, or a scope above every node.
 
 Found 2026-12-06 by the estate code review: the surfaces' gate audits a
 pause or a resume of a scope it admits at Execute, before the act
 (`module/core/operation/operate/dotnet/Xmip.Surface/GatedOperator.cs`,
-`Control`, lines 273 to 281, and `Admits`, lines 293 to 321), and every
-surface behind it declines the act: a snapshot cannot be paused
-(`module/core/operation/operate/src/surface/snapshot.rs`, line 206), and a
-node's operate listener takes no pause of a scope (`listener.rs`, line
-381). The decline comes back as the act's answer and is audited nowhere.
-Needed: the act audited for what came of it, a decline as a Failure with
-its reason, as the gate audits a refusal.
+`Control`, lines 273 to 281, and `Admits`, lines 293 to 321), and a
+snapshot behind it declines the act: a snapshot cannot be paused
+(`module/core/operation/operate/src/surface/snapshot.rs`, line 206). The
+decline comes back as the act's answer and is audited nowhere. Since
+2026-12-09 a node's operate listener takes a scope's pause at its door and
+the owning node audits what came of it, a refusal among them (ADR-0014,
+amendment 2026-12-09); a scope above every node is still declined before
+any door, audited nowhere. Needed: the act audited for what came of it, a
+decline as a Failure with its reason, as the gate audits a refusal.
 
 Size: small, half a day.
 
@@ -9058,6 +9062,39 @@ uninstall Xmip from the node's machine, its drain waited for; the node's
 certificate is revoked at the authority; and what the node held, its
 configuration, data and audit, is archived, deleting nothing. Not built:
 all of it. Waits on problems 31 and 456.
+
+## 458. A Receive Location cannot name the Party it takes without narrowing its authentication
+
+**At GA:** required. The Topology, the Monitor and every from and to name
+the Party sending into a node by its place on the map, *TX-Party 1*,
+beside Receive Locations whose names say *from Party-C*: an audience sees
+two names for one Party.
+
+Found 2026-12-09 by the survey of the operator surfaces before the demo.
+The send side is built: a Send Port, a Send Port Group or a Send Location
+names the Party it delivers to with `party` (ADR-0019 clause 3, amendment
+2026-12-03), and a running node draws that Party by its name in
+`[[parties]]` over the Ports it is delivered to over, the numbered *RX-Party*
+only over what no Party is named for (`observe::topology::party::facing`;
+ADR-0052, amendment 2026-12-09); the Reference Environment's Send Ports name
+theirs. The receive side has no such word. A Receive Location's
+`accept.party` names the Parties it takes, and the gate refuses at
+authentication an identity that resolves to another Party or to none
+(ADR-0019, amendment 2026-10-19). The Reference Environment's Locations
+take a file drop's `circumstance` identity, which resolves to no Party, so
+naming the Party there would refuse every Stream.
+
+Decided 2026-12-09, the owner: (c), *Go* (ADR-0052, amendment 2026-12-09,
+*the Party a Send Port delivers to, by its name*). A Receive Location, and
+its Receive Port, gets a word naming the Party it is received from, read by
+the drawing and every surface and by no gate, beside `accept.party`, which
+keeps narrowing: one new key, no identity to configure, and two words where
+a Location both names and narrows its Party, which the designer keeps in
+step. `accept.party` read by the drawing, each Party given an identity per
+transport, stays the stricter form a Location may add. Not built: in a
+round after the demo blockers land.
+
+Size: small, a day with its designer and documents.
 
 ---
 

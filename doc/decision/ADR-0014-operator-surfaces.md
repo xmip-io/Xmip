@@ -1638,3 +1638,62 @@ this one keeps Node.js and npm there too.
 - **A test holds it.** `test/JavaScript.Test.ps1` fails on a tracked `.js`,
   `.mjs` or `.cjs` file anywhere, on TypeScript or an npm manifest outside
   the extension, and on a tracked command that starts Node.js or npm.
+
+## Amendment, 2026-12-09: a node takes a scope's pause and resume at its door
+
+The owner, 2026-12-08: *Right now we have to make the CLI, PowerShell and
+Operation in Desktop and Web to work and be presentable.* A scope's pause
+was declined by every surface that reached a node: the node's operate
+listener took the acts on what it publishes, not a scope's pause, so
+`xmip pause`, `Suspend-XmipScope` and the GUIs' Pause said REFUSED of every
+node. The amendment of 2026-10-13 had already placed it (ADR-0052, that
+day's amendment: *a scope's pause … every node the act concerns honors it
+from there*); this builds it.
+
+- **Each its own type's, at the door.** A node, a stage, a Receive
+  Location, a Work Process and a Send Port each declare Pause and Resume, an
+  act (`action::HELD`; ADR-0052, amendment 2026-12-09, *an action belongs
+  to the type of an object*); a scope is no type. The target is the scope's
+  Xmip URI, and which of the five it is is read by its place beneath its
+  node, once (`observe::held`). A pause or resume is asked at a node's door
+  with that type's own action, as a Subscription's is, written to Xmip
+  Storage, taken by the act watch of the node the scope is on and applied
+  by the one apply (`applied::apply`), which hands each of the five to the
+  one scope pause, audited under its type (`node.pause`,
+  `send-port.resume`); answered *taken*, *asked* or *refused* (amendment
+  2026-11-13). A scope asked as another type than it is, or above every
+  node — the cluster — is refused in words, nothing done: each node beneath
+  it, or a scope beneath one, is paused.
+- **A paused scope takes no new work.** What can be paused is what takes
+  work on the node: the node, its receive, send or process stage, or a
+  Receive Location, Send Port or Work Process it runs; any other scope is
+  refused in words. A Receive Location held asks its transport for nothing,
+  so what arrives stays at its far end; a Send Port held claims nothing, so
+  what is bound for it waits durable and unclaimed in its queue in the
+  Ledger; a Work Process held takes no turn. What each carries already is
+  carried to its end. A resume lets each go on at once: a Location's rest
+  ends, and the send and Work Process steps read their queues. Each step
+  asks its own node's pause, handed to it as the node starts, never one
+  found by a name. `runtime::scope_pause::ScopePause`.
+- **Operator state, kept.** What is paused — the scope, by whom, since
+  when — is one record of the node's in the administration database,
+  written before the act is said to be done and read back as the node
+  starts, so a pause survives a restart (`deployment-model.md` section 7).
+  Xmip Storage not taking it changes nothing and says FAILED.
+- **Paused is a mood** (ADR-0052 clause 4): the node publishes the scope
+  paused, and each one taking work that a pause holds, `Paused`, its
+  evidence saying who paused what.
+- **Every surface.** `xmip_surface_control_v1` answers `outcome` beside
+  `applied` and `result` (section 28.3's `XMIP_ACTED_*`) and takes the
+  caller as every act does; `ScopeOperation.Outcome` in .NET and `outcome`
+  in the command line's `--json`. The command line prints `OK.` or
+  `ASKED.` and exits 0, and `REFUSED.` with the node's reason on stderr,
+  exit 1; `Suspend-XmipScope` and `Resume-XmipScope` emit the operation,
+  Asked with a warning, and a refusal is an error. A snapshot still
+  declines both.
+
+Provenance: the owner's words of 2026-12-08, and the amendment of
+2026-10-13; the five types' own Pause and Resume, one scope pause holding
+them all, the coordinator's, after the owner's ruling of 2026-12-09 that an
+action belongs to the type of an object; the record, what a paused scope
+holds and the refusals are the assistant's, decided while building.

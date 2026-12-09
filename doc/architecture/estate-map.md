@@ -612,7 +612,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 466829 lines of production
+Where each repository mounts and what it holds: 469267 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -890,14 +890,14 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        55568  C# 34423 · Rust 21145
-│   │       ├── cli                            13819
-│   │       ├── gui                            11245
+│   │       ├── operate                        55928  C# 34669 · Rust 21259
+│   │       ├── cli                            13895
+│   │       ├── gui                            11253
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9455
+│   │       ├── observe                         9826
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      3942  C# 3942 · PowerShell 0
+│   │       ├── powershell                      4629  C# 4247 · PowerShell 382
 │   │       ├── report                          3673
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
@@ -919,7 +919,7 @@ hold no source to count.
 │   │       │   ├── mariadb                      101
 │   │       │   ├── postgresql                    62
 │   │       │   └── mssql                         59
-│   │       ├── action                          1026
+│   │       ├── action                          1127
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
@@ -941,24 +941,24 @@ hold no source to count.
 │   │   │   ├── text                              59
 │   │   │   ├── edi-tradacoms                     56
 │   │   │   └── binary                            38
-│   │   ├── node                                1955
+│   │   ├── node                                1984
 │   │   ├── event                               1392
 │   │   ├── context                             1149
 │   │   ├── journey                              751
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            58794
+│       ├── runtime                            59468
 │       ├── persist                            27218
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6562
+│       ├── configure                           6673
 │       └── cluster                             5230
 └── test/
     └── core/
-        ├── system-test                        19821
+        ├── system-test                        19842
         └── module                                83
 ```
 

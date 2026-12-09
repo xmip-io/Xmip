@@ -1751,7 +1751,8 @@ problem 33).*
   act concerns honors it from there, so a node that is replaced or restarts
   finds what was decided. `deployment-model.md` section 7 already has it:
   *operator state: what is paused, by whom and when — every node honors a
-  pause*.
+  pause*. A scope's pause is built so on 2026-12-09 (ADR-0014, that day's
+  amendment).
 - **Reading stays live**: a surface reads and follows a node over gRPC
   (note of 2026-10-12; ADR-0014, amendment 2026-10-13).
 - **No order file**: `xmip_order_v1`, `.src/service/orders.rs` and the
@@ -3491,6 +3492,109 @@ legend staying at the foot. The assistant's, for the owner to change:
 it, the wide view filling the window rather than the legend fixed over the
 canvas, and the meanings' words.
 
+## Amendment, 2026-12-09: from and to only where a scope carries traffic
+
+**Amends the amendment of 2026-11-11, *from and to on every observation*.**
+
+**Provenance.** The survey of the operator surfaces before the demo of
+2026-12-16 found the from and to wrong or arbitrary beneath a node: every
+capability, certificate, configuration and membership row of a receiving
+node repeated the node's own *from TX-Party 1 over file → to …*; a Storage
+node and every leaf beneath it said *from* the operational node *to* its
+standby; a pressure leaf said one Party in one call and another in the
+next. `IOperatorSurface.FromTo` and the runtime's `ends` gave a scope the
+from and to of the nearest drawn thing above it, and a node's from and to
+counted every line drawn to it, the operational and monitoring relations
+and a Storage node's copy among them. The owner, 2026-12-09: *Let the
+rules go. As long as Xmip works on 2026-12-16*, and the survey's fix taken:
+from and to only where the scope carries traffic.
+
+- **What carries traffic says it.** A Receive Location, a Subscription and
+  a Send Port, and what is beneath one, keep the path of 2026-11-11. A
+  node's from and to count only the lines that carry Messages: a Party's,
+  a hand-over through Xmip Storage, a write into a Storage node
+  (`Relation::Traffic`, `HandsWorkTo`, `WritesInto`); a node operating or
+  monitoring another, and a Storage node copying to its standby, carry none
+  of the integration's work and are left out. Each side is said in the
+  order of its words, so every reading of one drawing says it alike.
+- **What carries none says none.** `FromTo::beneath`, observe's, says
+  whether what is beneath a scope has its from and to: true for a Receive
+  Location, a Subscription and a Send Port; false for a node. A scope has
+  its own where it is drawn, else the nearest drawn thing's above it only
+  where that one's `beneath` holds; so a node's capability, certificate,
+  configuration, membership, pressure and stage say no from or to. The flag
+  crosses section 8 as `beneath` in `xmip_publication_from_to_v1`'s JSON;
+  the runtime's `OperatorSurface::ends` and `IOperatorSurface.FromTo`
+  honor it alike, and every surface — the CLI's `health`, `list` and
+  `show`, PowerShell's `Get-XmipHealth` and `Get-XmipScope`, the GUI's rows
+  and the Topology inspector — reads one of the two.
+
+Tested in observe (`topology::from_to`: a node's operating, monitoring and
+copying lines left out, `beneath` on a Location and off a node and its
+leaves, one order however the lines were drawn), the runtime
+(`surface::snapshot`: a row's own, its Location's, and none beneath a node)
+and `Xmip.Surface.Test` (`FromToTest`: the node's own and none beneath it).
+
+Who decided what. The survey's and the owner's: from and to only where a
+scope carries traffic. The assistant's, for the owner to change: which
+relations carry Messages, and the order of each side by its words.
+
+## Amendment, 2026-12-09: the Party a Send Port delivers to, by its name
+
+**Amends the amendment of 2026-11-13, *one Party per node facing
+outside*.**
+
+**Provenance.** The same survey: *The CRE declares its Parties (Party-A …
+Party-E, the ERP) in [[parties]], but the Topology, the Monitor and every
+From/To call them by drawing position, TX-Party 1 to 4 and RX-Party 1 to 4,
+beside Locations named 'Goods receipts from Party-C'. An audience sees two
+names for one Party.* The send side can say which Party it delivers to with
+a key it already has; the receive side could not without a design of the
+owner's, chosen the same day (open problem 458). Decided for the demo of
+2026-12-16 under the
+owner's *Let the rules go*: the send side now, the receive side recorded.
+
+- **A Send Port names the Party it delivers to with the `party` it has.**
+  The Party a Send Location, its Send Port or their Send Port Group names
+  (ADR-0019 clause 3, amendment 2026-12-03) is the Party it delivers to,
+  whoever presents — its own secret included.
+  `configure::presenting::delivers_to` reads it by the presenting chain,
+  past the Location's own secret; `ports_delivering` reads every Send Port
+  of the Applications the same way. A Party so named holds a `send`
+  identity as before; the Reference Environment's Parties each hold one,
+  and its Send Ports to Party-A, Party-B, Party-D and Party-E name them.
+- **A node draws that Party by its name.** `party::facing` draws each named
+  Party as `party/receiving/<name>` over the endpoints delivered to it, one
+  box however many nodes and drawings reach it, and the numbered RX-Party
+  facing the node over the endpoints left; none where none is left. The
+  runtime reads the pairs at start (`Running::delivered`), the System
+  Tests' roll from the shipped configuration (`Parties::delivered`).
+- **A Party link says which endpoints it runs over.** `TopologyLink::over`
+  lists a running node's endpoints the link runs over where it runs over
+  some of its stage's and not all; empty, every one. A Send Port's from and
+  to say the Party over its own Port, never every Party its stage delivers
+  to (`from_to`).
+- **The receive side keeps its numbered Party.** A Receive Location names
+  the Parties it takes only by narrowing its authentication (`accept.party`;
+  ADR-0018, amendment 2026-09-30), so each node receiving keeps its
+  TX-Party for now. The owner chose, the same day, a word that names a
+  Location's Party without narrowing, read by the drawing and every
+  surface and by no gate, beside `accept.party` (*Go*; open problem 458,
+  decided and not built).
+
+Tested in configure (`presenting`: a Location delivers to the Party a level
+names past its own secret, and every Send Port of an Application read so),
+observe (`topology::party`: a named Party drawn by its name and the
+numbered one over the rest; `topology::from_to`: a Port's to is its own
+Party), and the runtime (`publication::drawn`: a running node draws the
+Party its Send Port names, and the rest numbered).
+
+Who decided what. The survey's: one name for one Party. The coordinator's,
+under the owner's *Let the rules go*: the send side by the existing key
+now, the receive side to the owner. The owner's: the receive side's word
+that names without narrowing. The assistant's, for the owner to change:
+the Party read past a Location's own secret, the `over` list on a Party
+link, and the Reference Environment's send identities.
 
 ## Amendment, 2026-12-09: an action belongs to the type of an object
 
@@ -3731,3 +3835,52 @@ compiler's words. The assistant's, for the owner to change: the refusal said
 outside the audit, a smaller share kept, and a `-Fresh` build, a library
 there and other systems left as they were.
 
+## Amendment, 2026-12-09: what takes work is paused and resumed as its own type
+
+**Amends that day's amendment, *an action belongs to the type of an object*.**
+
+**Provenance.** The coordinator, 2026-12-09, merging the round that took a
+scope's pause at a node's door (ADR-0014, that day's amendment) with the
+action model: *Actions belong to the type of the object (the owner's
+ruling of 12-09), and 'scope' is no type: it would be a generic catch-all
+keyed by URI. Instead: each real type declares Pause and Resume as an
+available ActionKind::Act — Node, Stage, Receive Location, Send Port and
+Work Process; for Send Port and Receive Location replace 'not yet
+available' with that. The runtime keeps one implementation, ScopePause,
+and applied.rs routes each of those types' Pause and Resume to it, so the
+code is placed once. Surface.Control, xmip_surface_control_v1 and the
+door ask with the specific type's ActionId, never a scope's.*
+
+1. **Five types take Pause and Resume, an act.** A Send Port and a Receive
+   Location, *not yet available* until now, and three types added — a
+   node, a stage (receive, process or send) and a Work Process — each
+   declare Pause, where it is not paused, and Resume, where it is: taken
+   at the door of the node that runs it, which holds it and everything
+   beneath it, so it takes no new work (`action::HELD`). The table of
+   that day's amendment reads:
+
+   | Type | Actions | Kind |
+   | --- | --- | --- |
+   | Node, Stage, Receive Location, Work Process, Send Port | Pause, Resume | act |
+
+2. **Which type a scope is, read once.** A scope is no type; what takes
+   work at it is, by its place beneath its node: the node itself, one of
+   its stages, or a Receive Location, Work Process or Send Port in its
+   stage (`observe::held`). Its place is its kind (ADR-0027, that day's
+   amendment *the stage segments are replaced by kind and name*): a stage
+   is held at a kind bare beneath the node, where the stage begins, such
+   as `<node>/SendPort`. Every surface's pause and resume of a scope —
+   `xmip_surface_control_v1`, `Suspend-XmipScope`, a GUI's Pause — is
+   asked at the node's door with that type's own action; a scope that is
+   none of the five is refused in words before any node is asked.
+3. **One pause holds them all.** The runtime's apply hands each of the
+   five types' acts to the node's one scope pause
+   (`runtime::scope_pause::ScopePause`), which refuses a scope asked as
+   another type than it is, and audits the act under its type:
+   `node.pause`, `stage.resume`, `send-port.pause`.
+
+Who decided what. The coordinator's, after the owner's ruling: the five
+types, and the one implementation. The assistant's, for the owner to
+change: the type read by place in observe, where what a node publishes
+gets its type, and the numbers 10 to 12 for a node, a stage and a
+Work Process.

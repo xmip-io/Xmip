@@ -4,17 +4,20 @@
 <#
 .SYNOPSIS
     The Desktop check over a Reference Environment roll: the Desktop operations app
-    started over the roll's snapshot as an operator starts it, told the
-    System Tests' tester directory, and up for a minute.
+    started over the roll's monitoring node at its local endpoint as an
+    operator starts it, told the System Tests' tester directory, up for a
+    minute, and an act pressed over that node taken.
 
 .DESCRIPTION
     The app is started by Start-XmipOperationWeb -Desktop, the one start an
     operator and the demo's run sheet use too: it builds the app, writes the
     gui.toml deployed beside its executable from the source the build
-    deploys it from — the roll's snapshot its one cluster, and Directory =
-    "tester", so the user the app runs as acts with every role, as the demo
-    shows Retry, Dismiss, Replay and Pause from it — and starts it, audited
-    (ADR-0028, amendments 2026-11-10, 2026-11-11 and 2026-12-05). The stop
+    deploys it from — the roll's node that declares the monitoring role, at
+    its local endpoint, its one cluster, since a snapshot is never acted on,
+    and Directory = "tester", so the user the app runs as acts with every
+    role, as the demo shows Retry, Dismiss, Replay and Pause from it — and
+    starts it, audited (ADR-0028, amendments 2026-11-10, 2026-11-11,
+    2026-12-05 and 2026-12-09). The stop
     part gives the deployed copy back as the build deploys it. The app is
     the Windows build alone, as every build is for now (ADR-0014, amendment
     2026-11-02).
@@ -25,22 +28,25 @@
     both hosts declare by (SurfaceChoice.Declared; ADR-0028, amendment
     2026-11-21). With a path it cannot read it says so on its page and stays
     up (gui.toml), so the declaration says what it opened, not that every
-    read of it succeeded.
+    read of it succeeded. An act is then pressed over the node it follows,
+    through Xmip.Surface, the library it acts through, and must be Taken or
+    Asked (Test-XmipRollAct).
 
     Style: doc/governance/powershell-style.md
 #>
 
 
-# How long the app must stay up over the snapshot to be said OK.
+# How long the app must stay up over the roll to be said OK.
 [timespan] $script:XmipDesktopPartUp = [timespan]::FromMinutes(1)
 
 
 function Test-XmipDesktopPart {
     <#
         .SYNOPSIS
-            Starts the Desktop operations app over the run's snapshot with
-            Start-XmipOperationWeb -Desktop and watches it stay up; returns
-            what it found in words, or throws why not.
+            Starts the Desktop operations app over the run's monitoring node
+            with Start-XmipOperationWeb -Desktop, watches it stay up and
+            presses an act over that node; returns what it found in words, or
+            throws why not.
 
         .PARAMETER Run
             The run, from New-XmipReferenceCheckState: its snapshot, and where the app
@@ -53,9 +59,10 @@ function Test-XmipDesktopPart {
         [System.Collections.IDictionary] $Run
     )
 
+    $monitoring = Get-XmipRollMonitoringNode -Snapshot $Run['snapshot']
     [hashtable] $asked = @{
         Desktop     = $true
-        Snapshot    = @($Run['snapshot'])
+        Local       = @($monitoring.Endpoint)
         PassThru    = $true
         ErrorAction = 'Stop'
     }
@@ -93,15 +100,17 @@ function Test-XmipDesktopPart {
 
     [string] $read = Get-XmipDesktopPartRead -Process $app.Process
 
-    if ($read -ne $Run['snapshot']) {
+    if ($read -ne $monitoring.Endpoint) {
         throw ("the app, pid $($app.Id), declares it reads '$read', not the roll's " +
-            "snapshot $($Run['snapshot']) that $($app.Document) names")
+            "monitoring node at $($monitoring.Endpoint) that $($app.Document) names")
     }
 
+    [string] $acted = Test-XmipRollAct -Node $monitoring
+
     return ("built and started by Start-XmipOperationWeb -Desktop as pid $($app.Id), " +
-        "$($app.Document) naming $($Run['snapshot']) and the System Tests' tester " +
+        "$($app.Document) naming $($monitoring.Endpoint) and the System Tests' tester " +
         'directory, so the user it runs as acts with every role; it stayed up for ' +
-        "$($script:XmipDesktopPartUp) and declares it reads that snapshot")
+        "$($script:XmipDesktopPartUp) and declares it reads that node; $acted")
 }
 
 

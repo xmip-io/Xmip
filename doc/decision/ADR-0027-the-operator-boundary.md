@@ -995,10 +995,16 @@ owner to change.
   Subscription or Port counted (the runtime's `drawn::counts`); a Receive
   Location's own count stands where it is published, beneath its Receive
   Port.
-- **A stage's pause.** What may be paused is still read from the stage:
-  what sits on Receive or Send. A whole stage of a node is paused at each
-  scope where it begins, `<node>/ReceivePort` and `<node>/ReceiveLocation`
-  for all it receives; one Port with its Locations at its own scope.
+- **A stage's pause.** What takes Pause and Resume is the five types of
+  ADR-0052's amendment of that day, *what takes work is paused and resumed
+  as its own type*, each read from its kind (`observe::held`). A stage is
+  held whole at any one scope where it begins, a kind bare beneath its
+  node: `<node>/SendPort` holds every Send Port, Send Port Group and Send
+  Location of the node, `<node>/ReceiveLocation` all it receives, the
+  Locations beneath a Port too (`node::Scope::whole_stage`,
+  `Scope::holds`). A Receive Location, a Work Process and a Send Port are
+  held at their own scopes of kind and name; the runtime finds each by its
+  scope, never by its name alone (`ScopePause::received_at`).
 - **A failed Message's Send Port is read from its scope's artifacts.**
   `port_at` names the Send Port a scope is at or beneath; a scope on
   Receive or Work Process lists no failed Message of a Send Port.
