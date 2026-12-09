@@ -5,10 +5,11 @@
     doc/governance/rust-style.md states the rules. This file is what makes them
     rules rather than preferences.
 
-    Only one thing is gated: how long a file's production code is. Function
-    length is clippy's job and is a warning there, for the reason
-    powershell-style.md section 6 records — a length gate produced sixteen
-    waivers and caught nothing, four times consecutively.
+    Only one length is gated: how long a file's production code is. Function
+    length is gated nowhere, for the reason powershell-style.md section 6
+    records — a length gate produced sixteen waivers and caught nothing, four
+    times consecutively. What clippy holds with the compiler's view of the
+    code (rust-style.md section 4) is not searched for here.
 
     Findings are objects, so a failure can be grouped and sorted rather than
     read as a wall of text:
@@ -80,16 +81,6 @@ Describe 'Rust style, section 5: a file is named for what it defines' {
         $stutter.Count | Should -Be 0 -Because "these repeat their crate:`n$detail"
     }
 
-    It 'uses no mod.rs' {
-        # http.rs beside http/, not http/mod.rs. Five tabs called mod.rs is
-        # what the 2018 form exists to stop.
-        $legacy = @($script:Named | Where-Object { $_.Name -eq 'mod' })
-
-        [string] $detail = ($legacy | ForEach-Object { $_.Path }) -join "`n"
-
-        $legacy.Count | Should -Be 0 -Because "these use the pre-2018 form:`n$detail"
-    }
-
     It 'reports every name used by more than one file' {
         # Not an assertion, and deliberately not one. Section 5 permits a repeat
         # when the subject is the same — xmip_core::direction and
@@ -136,89 +127,64 @@ Describe 'Rust style, section 2: tests are measured separately' {
     }
 }
 
-Describe 'Rust style, section 5f: a test''s temporary folder is file::temporary::Folder' {
+Describe 'Rust style, sections 5e and 5f: the wall clock and a test''s folder each in one place' {
     BeforeAll {
         <#
-            2026-11-19: 179 calls to std::env::temp_dir() in 143 files built a
-            test's folder by hand, named by the process, left behind when a
-            test failed, and nine contract crates never removed theirs (ADR-0021,
-            amendment 2026-11-19). A test's folder is file::temporary::Folder's,
-            in the Library xmip-core-library-file, as a Foundation crate opens no
-            file (ADR-0058 clause 1): named at random, made only where nothing
-            is, removed when dropped.
+            The wall clock is read by xcore::SystemClock alone (ADR-0068,
+            amendment 2026-11-14): until then sixteen files read it each their
+            own way. A test's folder is file::temporary::Folder's (ADR-0021,
+            amendment 2026-11-19): until then 179 calls to std::env::temp_dir()
+            in 143 files built one by hand, left behind when a test failed.
 
-            Each entry is a file's count of calls to temp_dir(), and why it
-            makes them. A file not listed makes none, and a listed file makes
-            exactly its count.
+            clippy.toml names std::time::SystemTime::now and std::env::temp_dir
+            under disallowed-methods, so clippy refuses every call by its path,
+            through any alias, a test's too. These are the files that may lower
+            it with #[expect(clippy::disallowed_methods, reason = "...")], and
+            why; a file not listed lowers it nowhere.
         #>
-        $script:TemporaryDirectoryAllowed = @{
+        $script:DisallowedAllowed = @(
+            # SystemClock, the estate's one wall-clock reading.
+            'module/foundation/core/src/clock.rs'
             # The guard: its folder is made there, and its test asserts where.
-            'module/core/library/file/src/temporary.rs'               = 2
+            'module/core/library/file/src/temporary.rs'
             # A named endpoint's path on Unix, and the test that asserts it.
-            'module/core/library/net/src/pipe.rs'                     = 2
+            'module/core/library/net/src/pipe.rs'
             # The runtime's default folder for declarations, <temp>/xmip/process,
             # which test/XmipProcess.Test.ps1 asserts.
-            'module/platform/runtime/src/declared.rs'                 = 1
+            'module/platform/runtime/src/declared.rs'
             # The language server's copies of the runtime it loads, their sweep,
             # and the test that plants one where the sweep looks.
-            'module/core/operation/gui/vscode/.src/runtime.rs'        = 3
+            'module/core/operation/gui/vscode/.src/runtime.rs'
             # Names the shared place a test must not write its configuration
             # in; it makes nothing there.
-            'module/platform/runtime/src/fixture/signed.rs'           = 1
+            'module/platform/runtime/src/fixture/signed.rs'
             # The far end's address (ADR-0051), as a port is for a network
             # transport.
-            'module/core/capability/transport/unix-socket/src/lib.rs' = 1
+            'module/core/capability/transport/unix-socket/src/lib.rs'
             # The System Tests roll's own working folder, named for its cluster
             # so a second cluster beside it neither wipes nor shares it: a
             # program, not a test, built without test-support.
-            'test/core/system-test/src/bin/roll.rs'                    = 1
-        }
+            'test/core/system-test/src/bin/roll.rs'
+        )
 
-        # A call, not a word in a comment.
-        [string] $script:TemporaryDirectory = '\btemp_dir\s*\('
+        # The lint lowered, inner or outer, over lines.
+        [string] $script:DisallowedLowering =
+            '#!?\[\s*(allow|expect)\(\s*clippy::disallowed_methods'
     }
 
-    It 'calls temp_dir() nowhere but where it is allowed' {
-        [object[]] $calls = @(
-            foreach ($file in $script:Files) {
-                [string] $full = Join-Path $script:Root $file.Path
-                [string[]] $line = @(Get-Content -LiteralPath $full)
-
-                for ([int] $index = 0; $index -lt $line.Count; $index++) {
-                    [string] $code = $line[$index]
-
-                    if (-not $code.TrimStart().StartsWith('//') -and
-                        $code -match $script:TemporaryDirectory) {
-                        [PSCustomObject]@{ Path = $file.Path; Line = $index + 1 }
-                    }
-                }
-            }
+    It 'lowers clippy::disallowed_methods nowhere but where it is allowed' {
+        [string[]] $found = @(
+            $script:Files | Where-Object {
+                (Get-Content -LiteralPath (Join-Path $script:Root $_.Path) -Raw) -match
+                    $script:DisallowedLowering
+            } | ForEach-Object { $_.Path }
         )
+        [string[]] $stranger = @($found | Where-Object { $_ -notin $script:DisallowedAllowed })
+        [string[]] $stale = @($script:DisallowedAllowed | Where-Object { $_ -notin $found })
 
-        [string[]] $named = @(
-            @($calls.Path) + @($script:TemporaryDirectoryAllowed.Keys) | Sort-Object -Unique
-        )
-
-        [string[]] $wrong = @(
-            foreach ($name in $named) {
-                [object[]] $made = @($calls | Where-Object { $_.Path -eq $name })
-                [int] $allowed = 0
-
-                if ($script:TemporaryDirectoryAllowed.ContainsKey($name)) {
-                    $allowed = $script:TemporaryDirectoryAllowed[$name]
-                }
-
-                if ($made.Count -ne $allowed) {
-                    "$name makes $($made.Count) where $allowed is allowed, at " +
-                        ($made.Line -join ', ')
-                }
-            }
-        )
-
-        $wrong.Count | Should -Be 0 -Because (
-            "file::temporary::Folder instead, from xmip-core-library-file's test-support:`n" +
-            ($wrong -join "`n")
-        )
+        $stranger | Should -BeNullOrEmpty -Because (
+            'the wall clock is xcore::Clock''s, and a test''s folder file::temporary::Folder''s')
+        $stale | Should -BeNullOrEmpty -Because 'the list says what is true'
     }
 }
 
@@ -336,10 +302,10 @@ Describe 'ADR-0021: one edition, and the manifest knows which' {
 }
 
 Describe 'ADR-0016: a crate takes what every crate shares from the root' {
-    # Amendment 2026-11-27: a package value or a lint every crate says alike
-    # is said once, in the root's [workspace.package] and [workspace.lints];
-    # a crate writes its own only where it differs. One equal to the root's
-    # is a copy.
+    # Amendment 2026-11-27: a package value every crate says alike is said
+    # once, in the root's [workspace.package]; a crate writes its own only
+    # where it differs, and one equal to the root's is a copy. The lints are
+    # the root's [workspace.lints] alone, which every crate takes.
     BeforeAll {
         function Get-XmipTestTableLine {
             # Each value line of the tables a pattern matches, as `table: line`,
@@ -369,29 +335,39 @@ Describe 'ADR-0016: a crate takes what every crate shares from the root' {
         )
     }
 
-    It 'holds no package value or lint table a crate shares with the root' {
-        [string] $lints = ($script:Shared -like 'lints*' | Sort-Object) -join "`n"
+    It 'holds no package value a crate shares with the root' {
         [string[]] $copied = @(
             foreach ($folder in $script:Member) {
                 [string] $path = Join-Path (Join-Path $script:Root $folder) 'Cargo.toml'
-                [string[]] $own = @(Get-XmipTestTableLine -Path $path -Table '^(package|lints)')
+                [string[]] $own = @(Get-XmipTestTableLine -Path $path -Table '^package')
 
-                [string[]] $same = @(
-                    $own -like 'package: *' | Where-Object { $_ -in $script:Shared }
-                )
-
-                foreach ($line in $same) {
+                foreach ($line in @($own | Where-Object { $_ -in $script:Shared })) {
                     "$folder says $($line.Substring(9)), the root's"
-                }
-
-                if ((($own -like 'lints*' | Sort-Object) -join "`n") -eq $lints) {
-                    "$folder says the root's lints"
                 }
             }
         )
 
-        $script:Shared | Should -Contain 'lints.rust: unsafe_code = "forbid"'
-        $copied | Should -BeNullOrEmpty -Because (
-            'a crate takes them with `version.workspace = true` and `[lints] workspace = true`')
+        $copied | Should -BeNullOrEmpty -Because 'a crate takes them with `version.workspace = true`'
+    }
+
+    It 'gives every crate the workspace''s lints, and none a table of its own' {
+        # Amendment of 2026-12-09 (rust-style.md section 4): a table of a
+        # crate's own replaced the workspace's whole, and 37 crates ran
+        # without pedantic, unwrap_used and the missing_*_doc lints. A crate
+        # crossing a C interface lowers unsafe_code in its boundary file
+        # (test/Unsafe.Test.ps1), never in its manifest.
+        [string[]] $own = @(
+            foreach ($folder in @('.') + $script:Member) {
+                [string] $path = Join-Path (Join-Path $script:Root $folder) 'Cargo.toml'
+                [string[]] $lints = @(Get-XmipTestTableLine -Path $path -Table '^lints')
+
+                if (($lints -join "`n") -ne 'lints: workspace = true') {
+                    "$folder says $($lints -join '; ')"
+                }
+            }
+        )
+
+        $script:Shared | Should -Contain 'lints.rust: unsafe_code = "deny"'
+        $own | Should -BeNullOrEmpty -Because 'a crate takes them with `[lints] workspace = true`'
     }
 }

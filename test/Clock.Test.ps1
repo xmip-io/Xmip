@@ -3,14 +3,11 @@
 
 <#
     One clock (ADR-0068, amendment 2026-11-14): every wall-clock reading in
-    the estate's production code is `xcore::Clock`'s, and the one production
-    Clock, `xcore::SystemClock` in module/foundation/core/src/clock.rs, holds
-    the one `SystemTime::now()`. Until 2026-11-14 sixteen files read the
-    operating system's clock each its own way — a claimed name, a signature's
-    date, a file's write time, an archived item's moment — and a library,
-    `codec::civil`, read it too, under a calendar that should only convert.
-    A moment is a parameter everywhere below the reading: a test pins the
-    moment, or hands in a Clock of its own.
+    the estate is `xcore::Clock`'s, and the one production Clock,
+    `xcore::SystemClock` in module/foundation/core/src/clock.rs, holds the one
+    `SystemTime::now()`. clippy holds that, by `disallowed-methods` in
+    clippy.toml, and test/Rust.Style.Test.ps1 where it may be lowered
+    (rust-style.md section 5e); this file holds the monotonic clock.
 
     The monotonic clock (ADR-0068, amendment 2026-11-15): a decision counts
     its span on the monotonic reading of the Clock it was handed, so a test
@@ -32,9 +29,6 @@ BeforeAll {
 
     # The one production Clock.
     [string] $script:Clock = 'module/foundation/core/src/clock.rs'
-
-    # A reading of the operating system's wall clock.
-    [string] $script:Reading = '\bSystemTime::now\s*\('
 
     # A reading of the operating system's monotonic clock: a call, or the
     # function handed on, as SystemClock's origin is.
@@ -142,7 +136,6 @@ BeforeAll {
         }
     }
 
-    $script:Found = [System.Collections.Generic.List[string]]::new()
     $script:Counted = [System.Collections.Generic.List[string]]::new()
     $script:Held = @{}
 
@@ -154,9 +147,6 @@ BeforeAll {
 
         [string] $full = Join-Path $script:Root $file.Path
         [string[]] $line = @(Get-Content -LiteralPath $full -TotalCount $file.Code)
-        $script:Found.AddRange([string[]] @(
-                Find-XmipClockReading -Path $file.Path -Line $line -Pattern $script:Reading
-            ))
         $script:Counted.AddRange([string[]] @(
                 Find-XmipClockReading -Path $file.Path -Line $line -Pattern $script:Monotonic
             ))
@@ -169,44 +159,14 @@ BeforeAll {
     }
 }
 
-Describe 'The estate reads the wall clock in one place' {
-    It 'reads SystemTime::now() in no production code but xcore::SystemClock' {
-        [string] $detail = $script:Found -join "`n"
-
-        $script:Found.Count | Should -Be 0 -Because (
-            "a wall-clock reading is xcore::Clock's: call SystemClock, or the " +
-            "Clock handed in, and pass the moment down:`n$detail"
-        )
-    }
-
-    It 'holds the one reading in the one production Clock' {
-        [string] $full = Join-Path $script:Root $script:Clock
-        [string[]] $line = @(Get-Content -LiteralPath $full)
-
-        @(Find-XmipClockReading -Path $script:Clock -Line $line -Pattern $script:Reading).Count |
-            Should -Be 1 -Because 'SystemClock reads the operating system''s clock once'
-    }
-
-    It 'finds a reading when there is one, so the gate is not silent by accident' {
-        [string[]] $sample = @(
-            'let now = std::time::SystemTime::now();'
-            '    amz_date(SystemTime::now())'
-            '// SystemTime::now() in a comment is no reading'
-            'let started = Instant::now();'
-            'let at = SystemClock.unix_seconds();'
-        )
-        [string] $path = 'module/x/src/lib.rs'
-
-        @(Find-XmipClockReading -Path $path -Line $sample -Pattern $script:Reading) |
-            Should -Be @("${path}:1", "${path}:2")
+Describe 'A decision reads the Clock it was handed, not the monotonic clock' {
+    It 'tells a test''s own file from production code' {
         'module/x/tests/measured/main.rs' | Should -Match $script:TestOwn
         'module/x/.src/fixture/crowd.rs' | Should -Match $script:TestOwn
         'module/x/src/storage/commit/tests.rs' | Should -Match $script:TestOwn
         'module/x/src/contest.rs' | Should -Not -Match $script:TestOwn
     }
-}
 
-Describe 'A decision reads the Clock it was handed, not the monotonic clock' {
     It 'reads no Instant in a file whose decisions read the Clock' {
         [string[]] $missing = @(
             $script:Decides | Where-Object { -not $script:Held.ContainsKey($_) }
