@@ -1,6 +1,6 @@
 # What Xmip has decided
 
-Seventy-four decisions, read as one document.
+Seventy-five decisions, read as one document.
 
 **Generated from the records by `New-XmipDecisionIndex`.** Every summary
 below is the `## In brief` section of the record it links to, so the two
@@ -762,8 +762,9 @@ another node, and a snapshot is never acted on (amendment 2026-11-13).
 
 ### Packaging and distribution
 
-Packaging covers the node; Modules are out of scope. MSI via WiX, published
-through winget, on Windows. `.deb` and `.rpm` on Linux. An OCI image every
+Packaging covers the node; Modules are out of scope. MSIX, published
+through winget, on Windows, where clause 2 had an MSI via WiX (amendment
+2026-12-09). `.deb` and `.rpm` on Linux. An OCI image every
 release. A portable archive for people who want no installer at all. x86-64 and
 arm64 on both — **arm64 is not optional**, because the edge target, an IoT
 gateway or a Raspberry Pi, requires it. What a package is built with is its
@@ -772,7 +773,8 @@ turned into a build by `Build-XmipService` (amendments 2026-10-01 and
 2026-10-19), every built technology built and tested, archive targets
 among them: the site chooses them (amendment 2026-10-20). macOS gets a `.pkg` with a
 launchd daemon, and every package installs by running
-`xmip-service --install`; the Windows packages are built on Windows and the
+`xmip-service --install`, `xmip install` once ADR-0078 is built; the
+Windows packages are built on Windows and the
 `.rpm` on Linux, the macOS `.pkg` not yet (amendments 2026-10-13 and
 2026-11-11). Every package carries `xmip`, the command line, and puts it
 on `PATH` where it has an installer (amendment 2026-11-19). Every database records its schema version, and a
@@ -1060,6 +1062,30 @@ never adds a node, a machine or a resource itself.**
 
 → [Capacity is explained and requested, never taken, in full](ADR-0076-capacity-is-explained-and-requested-never-taken.md)
 
+### How a newcomer takes Xmip from nothing to a cluster
+
+**A newcomer takes Xmip from nothing to a cluster with one automated
+install, and then VS Code. On the operator's or developer's own machine,
+one package per system — MSIX through winget on Windows, deb and rpm
+repositories on Linux, brew on macOS — runs `xmip install`, which creates
+the cluster's authority in one place, the operator's account, makes the
+installing account the first Administrator, writes a starter
+`cluster.xmip`, signs the first node's slice, registers and starts the
+service, and installs the VS Code extension where VS Code is present. Then
+the extension takes over: it opens that `cluster.xmip`, Forgiving Floating
+Predictive Design designs it, and a node is added by naming a machine that
+exists or a hypervisor, which the deploy templates install Xmip on.
+Slicing and signing happen only where the authority is held. A node is
+sent its slice and the authority's certificate, never the cluster's file,
+over its operate listener in mutual TLS from an operator certificate; it
+checks the slice, restarts only what changed and answers, and keeps the
+last good slice. Rollback is signing the older file again under a new
+serial. One module, `xmip-core-install`, holds the install once behind the
+C ABI, and the packages, the command line, PowerShell and the extension
+call it.**
+
+→ [From nothing to a Xmip cluster, in full](ADR-0078-from-nothing-to-a-xmip-cluster.md)
+
 ---
 
 ## 6. How the work is done
@@ -1131,6 +1157,7 @@ You have a word. This gives you the decision that governs it.
 | Actionable | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | Activity, recent items | [Recent activity](ADR-0032-recent-activity.md) |
 | Actor | [The Communication Domain model](ADR-0007-communication-domain-model.md), [Entities as Actors](ADR-0008-xmip-entities-as-actors.md) |
+| adding a node, existing machine | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Administrator | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Alignment, misalignment | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md) |
 | alive | [A node has one address](ADR-0067-a-node-has-one-address.md) |
@@ -1189,6 +1216,7 @@ You have a word. This gives you the decision that governs it.
 | directory of many usages | [A crate that hosts technologies keeps its source in `.src`](ADR-0049-a-crate-that-hosts-technologies-keeps-its-source-in-dot-src.md) |
 | Dismiss, Dismissed | [The Journey model](ADR-0013-journey-model.md) |
 | Disposition | [The Journey model](ADR-0013-journey-model.md) |
+| distribution, signed slice | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Documentation, one document per subject | [The documentation structure](ADR-0020-documentation-structure.md) |
 | door, an operator's act's | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | dotnet new template | [Packages for developers](ADR-0075-packages-for-developers.md) |
@@ -1212,6 +1240,7 @@ You have a word. This gives you the decision that governs it.
 | far end | [A transport brings its own far end](ADR-0051-a-transport-brings-its-own-far-end.md) |
 | feature capability | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | Fine, Paused, Working, Stressed, Exhausted, Done | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
+| first node, `xmip install` | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | gap | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | garbage collection | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
 | gate | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
@@ -1262,6 +1291,7 @@ You have a word. This gives you the decision that governs it.
 | Mount, declared versus computed | [The System Tests are optional scaffolding](ADR-0036-system-test-is-optional-scaffolding.md) |
 | mounted repository | [The estate map is generated](ADR-0060-the-estate-map-is-generated.md) |
 | MSI, winget, deb, rpm, OCI, pkg, launchd | [Packaging and distribution](ADR-0015-packaging.md) |
+| MSIX | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Naming, external versus internal | [Prefix external names, not internal ones](ADR-0030-prefix-external-names.md) |
 | Naming, modules and repositories | [Module and repository naming](ADR-0011-module-naming.md) |
 | Naming, overloaded words | [Overloaded words stay qualified](ADR-0035-overloaded-words-stay-qualified.md) |
@@ -1325,12 +1355,14 @@ You have a word. This gives you the decision that governs it.
 | Regulated, enterprise, standard profiles | [Identity classes and runtime isolation](ADR-0022-identity-classes-and-runtime-isolation.md) |
 | regulation | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Remote operation, WinRM, SSH | [The operator surfaces](ADR-0014-operator-surfaces.md) |
+| removing a node | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Replay | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
 | requirement | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md), [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | resilience technology | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | Retention | [Xmip retains and archives, it does not delete](ADR-0040-xmip-retains-and-archives-it-does-not-delete.md) |
 | Retention window | [Observation has history](ADR-0029-observation-has-history.md) |
 | Retry | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
+| rollback, last good slice | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Rotation | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | route technology | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
 | runtime capability | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
@@ -1416,6 +1448,7 @@ You have a word. This gives you the decision that governs it.
 | Xmip URI as a resource | [Xmip is reached over MCP through the command line](ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md) |
 | Xmip URI, scope | [The operator boundary](ADR-0027-the-operator-boundary.md) |
 | xmip- | [Every System Process Xmip owns says whose it is](ADR-0053-every-system-process-xmip-owns-says-whose-it-is.md) |
+| xmip-core-install | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Xmip.Core, Xmip.Internal, test computer | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | Xmip.Module | [Packages for developers](ADR-0075-packages-for-developers.md) |
 | Xmip.ReferenceEnvironment, the checks over a roll, Coverage | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
@@ -1517,3 +1550,4 @@ is nowhere else.
 | [0075](ADR-0075-packages-for-developers.md) | Packages for developers | |
 | [0076](ADR-0076-capacity-is-explained-and-requested-never-taken.md) | Capacity is explained and requested, never taken | |
 | [0077](ADR-0077-clusters-refer-to-a-xmip-domain.md) | Clusters refer to a Xmip domain | **Proposed** |
+| [0078](ADR-0078-from-nothing-to-a-xmip-cluster.md) | From nothing to a Xmip cluster | |

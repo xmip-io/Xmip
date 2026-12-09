@@ -639,9 +639,12 @@ backend for .NET MAUI, a preview, are its other targets
 The environment templates put a cluster's nodes on machines of their own,
 Windows and AlmaLinux alike, in either technology — both cover both
 systems, and Ansible is kept for familiarity and the project's support (the
-owner, 2026-10-21): on each node machine its account, `cluster.xmip`, its
-certificate from the cluster's own authority (`xmip certificate --node`),
-the package, its slice bound to the far ends, each far end on a virtual
+owner, 2026-10-21): on each node machine its account, its certificate from
+the cluster's own authority (`xmip certificate --node`), the package, its
+slice bound to the far ends, sliced and signed on the machine the
+environment is deployed from and given with the authority's certificate,
+never `cluster.xmip` (ADR-0031, amendments 2026-11-06 and 2026-12-09;
+ADR-0078 clause 4), each far end on a virtual
 machine of its own, the firewall openings its configuration listens on, and
 its service (ADR-0015, amendment 2026-10-21; ADR-0028, amendments
 2026-11-22 and 2026-11-25). Every rule about the node is `xmip-service`'s

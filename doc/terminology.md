@@ -631,6 +631,16 @@ OK has not reached any node but the one the desktop starts
 (`module/platform/configure/doc/cluster-configuration.md`, *Saving is not
 delivering*; ADR-0031, amendments 2026-10-05; open problem 31).
 
+Slicing, and signing each slice, happen only where the cluster's authority
+is held, the operator's account; **a node never slices**, and is given its
+slice and the authority's certificate, never `cluster.xmip` (ADR-0078
+clause 4; ADR-0031, amendment 2026-12-09). Writing each node's signed slice
+into a folder, as the Operation Desktop's save does, is an **export**, never
+delivery: a person or a template carries the folder. **Delivery** is a
+signed slice sent to a node's operate listener over mutual TLS from a
+person's operator certificate, which the node checks, activates by
+restarting only what changed, and answers (ADR-0078 clause 5).
+
 A node holds three things of its slices, never one for another (ADR-0031,
 amendment 2026-11-12): its **candidate**, the `node.xmip` it was given and
 never writes; its **pin**, what it trusts the next slice by, the highest

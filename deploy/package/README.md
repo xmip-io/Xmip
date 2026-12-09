@@ -27,6 +27,21 @@ which stops the service, waits for the drain and removes it; configuration,
 `cli.toml`, data, audit and logs stay (ADR-0040). No package keeps its own
 copy of the layout, the starter, `cli.toml` or the registration.
 
+**Decided 2026-12-09, not built** (ADR-0078; ADR-0015, amendment
+2026-12-09; [decided, not built](../../doc/architecture/estate-map.md#first-node-install)):
+every package runs `xmip install` in place of that command, from one
+module, `xmip-core-install`, behind the C ABI. It keeps the cluster's
+authority in the installing person's own Xmip folder, makes that account
+the first Administrator, writes the starter `cluster.xmip` in a folder of
+the person's own rather than `config/`, signs the node's slice and places
+it with the authority's certificate, registers and starts the service, and
+installs the VS Code extension where VS Code is present. On Windows the
+package is an MSIX published through winget, in place of the MSI below,
+whose files go when the MSIX lands; on Linux the `.deb` and the `.rpm` are
+published in Xmip's apt and dnf repositories; on macOS a brew formula.
+Where a package runs no code as it installs, as MSIX does not, the person
+types `xmip install` once. Open problems 454, 455 and 42.
+
 | folder | package | status |
 | --- | --- | --- |
 | `windows/` | a Windows Installer package (MSI) per architecture (x64, arm64), WiX Toolset 7, and its winget manifest | **written, not built**: WiX 7 refuses to build until its end-user license agreement (EULA) is accepted (below) |

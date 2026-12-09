@@ -73,6 +73,12 @@ of December. So let's say the 10th of December. So hold me back.*
   action bar in both GUIs, `Invoke-XmipAction`, `--act` and `--yes`, and
   Retry folded into Resume. A wide change: it lands when the owner takes
   it, by the rule above.
+- **From nothing to a Xmip cluster** (ADR-0078; the owner, 2026-12-09: *It
+  should be automated, as installable as it can get. Then VS Code and the
+  Xmip Extensions takes over*). First the install module, `xmip install`,
+  the authority in one place and the packages (454, 455, 42); then a slice
+  delivered over the operate listener (31); then nodes added to machines
+  that exist and removed (456, 457).
 
 ## 3. To GA: what a BizTalk or MuleSoft user needs
 
@@ -252,6 +258,11 @@ from BizTalk.
 - **448.** The System Tests' authority may sign for any name, and a tester trusts it
 - **453.** Xmip conformant as a product: the Cyber Resilience Act's duties;
   first the owner's answer, a manufacturer's or a steward's
+- **454.** No `xmip install`: the first node takes a build and three commands
+- **455.** The cluster's authority is kept in three places
+- **456.** No node is added to a machine that exists, or from the extension
+- **457.** No node is removed: out of the cluster's file, uninstalled and
+  archived
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an

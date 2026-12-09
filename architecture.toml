@@ -301,8 +301,20 @@ record = ["ADR-0031 (amendments 2026-10-01, 2026-10-05, 2026-11-06, 2026-11-12, 
 [implementation.configuration-delivery]
 name = "Delivering a slice to its node, its acceptance, and restarting only what changed"
 state = "decided"
-note = "No Xmip path puts a slice on another node: the desktop delivers only to the node it starts, a node answers no accepted or refused, and a save is not versioned, watched for drift or applied by restarting only the threads or Host Services that changed. Open problem 31."
-record = ["ADR-0031 (amendments 2026-10-05)"]
+note = "No Xmip path puts a slice on another node: the desktop writes each node's signed slice into a folder, an export, and starts only its own node from it; a node answers no sender accepted or refused; and a save is not versioned or applied by restarting only the threads or Host Services that changed. Drift is seen: every node says which save it runs and is Stressed where its peers run another (ADR-0031, amendment 2026-11-13). Decided 2026-12-09: the surface where the cluster's authority is held sends each node its signed slice at its operate listener, over mutual TLS from a person's operator certificate. Open problem 31."
+record = ["ADR-0031 (amendments 2026-10-05, 2026-11-13 and 2026-12-09)", "ADR-0078 (clause 5)"]
+
+[implementation.first-node-install]
+name = "The first node from one package and `xmip install`"
+state = "decided"
+note = "No `xmip install` and no module `xmip-core-install`: a newcomer builds from source, or unpacks the archive and runs `xmip-service --install`, which signs with an authority kept beside the node's configuration; the cluster's authority is kept in three places; no MSIX, winget, apt, dnf or brew package installs Xmip; no installing account is made the first Administrator; and no install puts the VS Code extension in place. Open problems 454, 455 and 42."
+record = ["ADR-0078 (clauses 1, 4 and 7)", "ADR-0015 (amendment 2026-12-09)", "ADR-0031 (amendment 2026-12-09)"]
+
+[implementation.node-adding]
+name = "A node added to a machine that exists, and removed, from the extension"
+state = "decided"
+note = "A node is added only to a virtual machine `Deploy-XmipEnvironment` makes on Hyper-V or libvirt: no template reaches a machine that exists by its address and a login, the extension adds no node, and nothing takes a node out of `cluster.xmip`, uninstalls it, revokes its certificate and archives what it held. Open problems 456 and 457."
+record = ["ADR-0078 (clauses 3 and 6)", "ADR-0015 (amendment 2026-12-09)"]
 
 [implementation.artifact-scope]
 name = "A reading names its artifact by kind and name"

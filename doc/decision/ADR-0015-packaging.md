@@ -12,8 +12,9 @@ Accepted. Implementation follows in separate reviewed changes.
 - Order: 2
 - Concepts: arm64, embedded, IoT; MSI, winget, deb, rpm, OCI, pkg, launchd; target, site; archive target; schema version, upgrade; environment template, environment table
 
-Packaging covers the node; Modules are out of scope. MSI via WiX, published
-through winget, on Windows. `.deb` and `.rpm` on Linux. An OCI image every
+Packaging covers the node; Modules are out of scope. MSIX, published
+through winget, on Windows, where clause 2 had an MSI via WiX (amendment
+2026-12-09). `.deb` and `.rpm` on Linux. An OCI image every
 release. A portable archive for people who want no installer at all. x86-64 and
 arm64 on both — **arm64 is not optional**, because the edge target, an IoT
 gateway or a Raspberry Pi, requires it. What a package is built with is its
@@ -22,7 +23,8 @@ turned into a build by `Build-XmipService` (amendments 2026-10-01 and
 2026-10-19), every built technology built and tested, archive targets
 among them: the site chooses them (amendment 2026-10-20). macOS gets a `.pkg` with a
 launchd daemon, and every package installs by running
-`xmip-service --install`; the Windows packages are built on Windows and the
+`xmip-service --install`, `xmip install` once ADR-0078 is built; the
+Windows packages are built on Windows and the
 `.rpm` on Linux, the macOS `.pkg` not yet (amendments 2026-10-13 and
 2026-11-11). Every package carries `xmip`, the command line, and puts it
 on `PATH` where it has an installer (amendment 2026-11-19). Every database records its schema version, and a
@@ -2368,3 +2370,36 @@ Sending*, and *Sort it out all over files and code* (ADR-0056, amendment
 
 Proved by `test/Deploy.Test.ps1`, which resolves every site and refuses a
 role no profile has.
+
+## Amendment, 2026-12-09: MSIX through winget on Windows, and a machine that exists is a target
+
+ADR-0078 takes Xmip from nothing to a cluster with one automated install
+(the owner, 2026-12-09: *It should be automated, as installable as it can
+get*), and two things here change with it.
+
+- **Windows is packaged as MSIX, published through winget**, in place of
+  clause 2's MSI built with WiX. PowerShell 7.7 took that route, its MSI
+  retired
+  ([the PowerShell team, 2026-04-10](https://devblogs.microsoft.com/powershell/powershell-msi-deprecation/)),
+  and the MSI is blocked on WiX 7's license (the amendment of 2026-10-13).
+  Clause 8's reason, the sandbox, does not hold for a full trust package,
+  which runs outside the app container
+  ([Microsoft Learn](https://learn.microsoft.com/windows/msix/desktop/desktop-to-uwp-behind-the-scenes)).
+  What MSIX may not do is carry the Xmip Service as Xmip registers it: a
+  packaged service is named in the package's manifest and runs as one of
+  three accounts, and MSIX runs no code as it installs (ADR-0078, *Not
+  decided*). Open problem 42 proves it on Windows and on Server Core before
+  the MSI's files go. Linux is packaged as deb and rpm from Xmip's own
+  signed apt and dnf repositories, macOS through brew; every package runs
+  `xmip install` (ADR-0078 clause 1).
+- **A machine that exists is a target**, a physical one or a virtual
+  machine any hypervisor made, reached by its address and a login over SSH
+  or WinRM, the first kind of target beside the virtual machines the
+  templates make (ADR-0078 clause 3; open problem 456). The amendment of
+  2026-12-05 called *a Hyper-V or VMware machine or a physical one* all the
+  same to Xmip while no template reached either: a physical machine is
+  reached this way, and a template making VMware's machines stays open
+  problem 326.
+
+**Provenance.** The owner's, 2026-12-09, through ADR-0078; the wording is
+the worker's, for the owner to strike.

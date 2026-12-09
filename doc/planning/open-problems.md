@@ -792,9 +792,11 @@ cluster TOML file is sliced into node TOML files and shipped to each node on
 save.* The Operation Desktop slices on save through `xmip_cluster_slices_v1`
 and writes each slice to `<SliceDirectory>/<node>/node.xmip`; only its
 own node, `gui.toml`'s `Node`, counts as shipped, and every other node
-shows *sliced, not shipped*. Desired state slices on the node itself
-(`xmip-service --slice --cluster`; the environment templates of ADR-0015,
-amendment 2026-10-21). Missing: an operate-plane act that places a
+shows *sliced, not shipped*; writing a slice to a folder is an export, never
+delivery (ADR-0078, *What this settles*). Desired state slices and signs on
+the deploying machine, where the cluster's authority is held, and ships the
+slice with the authority's certificate, never the cluster's file (ADR-0031,
+amendments 2026-11-06 and 2026-12-09). Missing: an operate-plane act that places a
 node's configuration through the node's listener over Xmip's TLS,
 authorized by role and audited — the operate listener it would ride is
 built (ADR-0067, built 2026-10-12: reads, a follow and the operator's acts;
@@ -804,6 +806,16 @@ desktop.
 **Decided 2026-10-05** (ADR-0031, amendment): the Xmip Service on the
 editor's machine pushes each slice to the node's Xmip Service over gRPC on
 TCP; the node validates and answers.
+
+**Decided 2026-12-09** (ADR-0078 clause 5), in place of the relay: the
+surface where the cluster's authority is held sends each node its signed
+slice at its operate listener, over mutual TLS from a person's operator
+certificate, as an act of a role that may make the change; the node checks
+it, restarts only the threads and Host Services whose configuration changed,
+answers accepted or refused, and keeps its last good slice. Rollback is
+signing the older file again under a new serial. A member's address comes
+from the cluster's membership, a new node's from where it was added (problem
+456). Built second, after problems 454 and 455.
 
 ## 32. Every dependency is a trait, handed in — where the estate breaks it
 
@@ -1594,7 +1606,7 @@ What remains:
 ## 42. The setup packages are written and not yet built
 
 **At GA:** required. A BizTalk user installs from Microsoft's signed setup,
-while Xmip has no MSI or winget package, no macOS package, a .deb installed
+while Xmip has no MSIX or winget package, no macOS package, a .deb installed
 nowhere and nothing signed.
 
 The owner, 2026-10-13: *Leave it as a quest for later, but it has to be
@@ -1602,8 +1614,17 @@ done.* `xmip-service --install` and the portable archive are built and run on
 Windows (ADR-0015, amendment 2026-10-13). What remains, each needed before a
 release:
 
-- **The Windows MSI and its winget manifest.** WiX 7 builds nothing until its
-  Open Source Maintenance Fee terms are accepted — the owner's decision.
+- **The Windows MSIX and its winget manifest** (ADR-0015, amendment
+  2026-12-09; ADR-0078 clause 1), in place of the MSI, which WiX 7 builds
+  only once its Open Source Maintenance Fee terms are accepted. Proven first:
+  that a packaged service under MSIX's fixed name and its three accounts —
+  local system, local service, network service — carries the Xmip Service,
+  that the package installs on Server Core, and that `xmip install` writes
+  the person's own Xmip folder outside MSIX's virtualized application data.
+  The MSI's files in `deploy/package/windows` go when the MSIX lands.
+- **The Linux repositories and brew** (ADR-0015, amendment 2026-12-09): the
+  `.deb` and the `.rpm` published in a repository each, so that `apt` and
+  `dnf` install and update Xmip, and a brew formula on macOS.
 - **The Linux `.deb` and the macOS `.pkg`**: the `.rpm` is built on Linux
   and was installed on AlmaLinux 10.2 by both environment templates on
   2026-11-11, the systemd branch of `install.rs` compiled for the first time
@@ -9003,6 +9024,86 @@ Asked of the owner 2026-12-08: build before the demo of 2026-12-18 or
 after.
 
 Size: medium, about two days once the questions are answered.
+
+## 454. No `xmip install`: the first node takes a build and three commands
+
+**At GA:** required. A BizTalk user runs one setup and a Mule user one
+download; a Xmip newcomer builds from source, or unpacks the archive and
+runs `xmip-service --install`, then edits and signs on their own.
+
+Decided 2026-12-09 (ADR-0078 clauses 1 and 7): one package per system runs
+`xmip install`, which creates the cluster's authority in the person's own
+Xmip folder, makes the installing account the first Administrator with an
+operator certificate, writes a starter `cluster.xmip` in a folder of the
+person's own, signs the first node's slice and places it with the
+authority's certificate, registers and starts the service, writes
+`cli.toml`, and installs the VS Code extension where VS Code is present.
+The logic is one module, `xmip-core-install`, behind the C ABI, mounted
+among the operation modules as its first code lands (ADR-0078 clause 7);
+its callers are
+the packages, `xmip install`, `Install-Xmip` and the extension's
+`xmip-lsp`, in the surface order.
+
+Not built: no module, no command, no cmdlet; `xmip-service --install`
+(`.src/service/install.rs`) does the layout and the service and signs with
+an authority beside the node's configuration (`signed::signed_beside`).
+Needed: the module and its four callers, then `xmip-service --install` and
+`--uninstall` deleted with every use. The first Administrator waits on
+problems 324 and 444; the packages are problem 42; the authority's one
+place is problem 455.
+
+## 455. The cluster's authority is kept in three places
+
+**At GA:** required. A BizTalk group keeps its master secret on one server;
+a Xmip cluster's signing authority may sit beside a one-node install's
+configuration, in the account's own Xmip folder, or in an environment's
+private state, and a slice signed in one place is refused by a node that
+pinned another.
+
+Decided 2026-12-09 (ADR-0078 clauses 1 and 4; ADR-0031, amendment
+2026-12-09): slicing, signing and issuing a node's certificate happen only
+where the authority is held, `authority/<cluster>` in the operator's own
+Xmip folder (`signed::own_authority`). Not built: `xmip-service --install`
+keeps one beside the node's configuration (`signed::signed_beside`), and
+`Deploy-XmipEnvironment` keeps one in the environment's private state
+(`deploy/dsc/README.md`). Needed: both moved to the account's own, and
+`signed_beside` deleted with every use. Open (ADR-0078, *Not decided*):
+where the key is for a node that serves the authority over ACME (ADR-0034,
+amendment 2026-10-22).
+
+## 456. No node is added to a machine that exists, or from the extension
+
+**At GA:** required. BizTalk's configuration joins a server to a group,
+and Mule's Runtime Manager registers a server it is given; a Xmip node is
+added only to a virtual machine `Deploy-XmipEnvironment` makes on Hyper-V
+or libvirt.
+
+Decided 2026-12-09 (ADR-0078 clause 3; ADR-0015, amendment 2026-12-09):
+in the extension a node is resolved by naming where it runs — a machine
+that exists, physical or made by any hypervisor, by its address and a
+login over the Secure Shell or Windows Remote Management, or a hypervisor
+whose machine the templates make — and the deploy templates, Microsoft DSC
+v3 or Ansible, install the package, give the node its slice, the
+authority's certificate and its node certificate, and start it. Existing
+machines are the first kind of target. A machine's address and login are
+kept with the authority, never in `cluster.xmip`. Not built: no template
+reaches a machine that exists, and the extension adds no node. A template
+that makes VMware's machines stays problem 326. Open (ADR-0078, *Not
+decided*): how a login's secret is held between runs.
+
+## 457. No node is removed: out of the cluster's file, uninstalled and archived
+
+**At GA:** required. BizTalk's configuration takes a server out of its
+group; a Xmip node is only stopped, `xmip-service --uninstall` removing the
+service and nothing else (ADR-0040).
+
+Decided 2026-12-09 (ADR-0078 clause 6): the extension takes the node out
+of `cluster.xmip` and distributes the new slices to the rest, a Storage
+node handing over first (ADR-0056, amendment 2026-11-23); the templates
+uninstall Xmip from the node's machine, its drain waited for; the node's
+certificate is revoked at the authority; and what the node held, its
+configuration, data and audit, is archived, deleting nothing. Not built:
+all of it. Waits on problems 31 and 456.
 
 ---
 

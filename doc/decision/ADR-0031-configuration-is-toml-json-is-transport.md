@@ -1321,3 +1321,46 @@ the `[tuning]` keys, and each key's cost and gain measured and documented.
 the list, roadmap*; asked which of the options, *Do it*, both. The word
 `favor`, its two values, which key `resources` moves and why no other are
 the assistant's, measured 2026-12-06, for the owner to overrule.
+
+## Amendment, 2026-12-09: slices are signed where the authority is held, and delivered over the operate listener
+
+ADR-0078 takes Xmip from nothing to a cluster (the owner, 2026-12-09: *I
+like it, From nothing to a Xmip cluster*), and settles five readings of
+this record the estate's documents disagreed on. Nothing above is
+rewritten; each earlier amendment reads as narrowed here.
+
+1. **Slicing and signing happen only where the cluster's authority is
+   held**, the operator's account (ADR-0078 clauses 1 and 4). The
+   amendment of 2026-11-06 had desired state slice on the machine an
+   environment is deployed from, never on a node, and that is every
+   writer's rule now. The authority's three places — beside a one-node
+   install's configuration, the account's own folder (the first amendment
+   of 2026-11-25) and an environment's private state — become the account's
+   own folder alone, as `xmip-core-install` is built (open problem 455).
+2. **A node is sent its slice and the authority's certificate, never
+   `cluster.xmip`**, as the amendments of 2026-11-06 and 2026-11-07 said.
+3. **Rollback is signing the older file again under a new serial**, as
+   point 5 of the amendment of 2026-11-12 says. Point 2 of the amendment of
+   2026-10-05, *a save is previewed, versioned, confirmed, watched and
+   restarts only what changed*, is narrowed to it: a node keeps its last
+   good slice as its active configuration, its recovery, and a slice it
+   held before is never placed back.
+4. **Writing slices into a folder is an export, never delivery.** The
+   Operation Desktop's save of the amendments of 2026-10-05 and 2026-11-06
+   writes each node's signed slice with the authority's certificate beside
+   it into its folder, which a person or a template carries. Delivery is
+   ADR-0078 clause 5's alone: a signed slice accepted at a node's operate
+   listener, over mutual TLS from a person's operator certificate; the
+   node checks it, restarts only what changed and answers. That surface
+   sends to each node itself, in place of the Xmip Service beside the
+   editor relaying it (the amendment of 2026-10-05, *the Xmip Service
+   beside the editor ships the slices*). Open problem 31.
+5. **Drift is seen.** Point 4 of the amendment of 2026-10-05 is built by
+   the amendment of 2026-11-13: every node says which save it runs and is
+   Stressed where its peers run another.
+
+**Provenance.** The owner's requirement and acceptance, 2026-12-09, are
+ADR-0078's; reading the five places against the code — both templates
+slice on the deploying machine, and a node given its slice gets no
+cluster's file beside it (`.src/service/install.rs`) — is the worker's,
+for the owner to strike.
