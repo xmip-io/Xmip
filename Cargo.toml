@@ -267,6 +267,10 @@ members = [
     "module/core/operation/observe/prometheus",
     "module/core/operation/operate",
     "module/core/operation/report",
+    "module/core/operation/report/capacity",
+    "module/core/operation/report/expiring",
+    "module/core/operation/report/parties",
+    "module/core/operation/report/throughput",
     "module/foundation/abi",
     "module/foundation/context",
     "module/foundation/core",
@@ -1207,6 +1211,10 @@ receive = { package = "xmip-core-receive", path = "module/core/capability/receiv
 regex = { package = "xmip-core-contract-regex", path = "module/core/capability/contract/regex" }
 regex_path = { package = "xmip-core-path-regex", path = "module/core/capability/path/regex" }
 report = { package = "xmip-core-report", path = "module/core/operation/report" }
+report-capacity = { package = "xmip-core-report-capacity", path = "module/core/operation/report/capacity" }
+report-expiring = { package = "xmip-core-report-expiring", path = "module/core/operation/report/expiring" }
+report-parties = { package = "xmip-core-report-parties", path = "module/core/operation/report/parties" }
+report-throughput = { package = "xmip-core-report-throughput", path = "module/core/operation/report/throughput" }
 resilience = { package = "xmip-core-resilience", path = "module/core/capability/resilience" }
 retain = { package = "xmip-core-retain", path = "module/core/capability/retain" }
 retry = { package = "xmip-core-resilience-retry", path = "module/core/capability/resilience/retry" }

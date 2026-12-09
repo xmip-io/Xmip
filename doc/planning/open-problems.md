@@ -8743,8 +8743,9 @@ Size: medium, about a day.
 ## 450. No Location, Party or node says whose jurisdiction it is under
 
 **At GA:** after GA. The Regulation Quest shows where Messages are sent as a
-gap not yet available in Xmip, and an installation answers it outside Xmip
-meanwhile.
+gap whose action is outside Xmip: record, for each Send Location, who runs
+its destination and under which jurisdiction, from the agreement with that
+Party (ADR-0072, amendment 2026-12-09).
 
 Found 2026-12-08 adding the CLOUD Act, e-Evidence and the Data Act to the
 Regulation Quest (ADR-0072, amendment 2026-12-08). Each asks who may order
