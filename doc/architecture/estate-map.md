@@ -537,14 +537,15 @@ deployment-model.md section 7.
 
 #### `first-node-install`
 
-**The first node from one package and `xmip install`.** No `xmip install` and
-no module `xmip-core-install`: a newcomer builds from source, or unpacks the
-archive and runs `xmip-service --install`, which signs with an authority kept
-beside the node's configuration; the cluster's authority is kept in three
-places; no MSIX, winget, apt, dnf or brew package installs Xmip; no installing
-account is made the first Administrator; and no install puts the VS Code
-extension in place. Open problems 454, 455 and 42. Records: ADR-0078 (clauses
-1, 4 and 7), ADR-0015 (amendment 2026-12-09), ADR-0031 (amendment 2026-12-09).
+**The first node from one package and the command line's `install`.** No
+`install` on the command line and no module `xmip-core-install`: a newcomer
+builds from source, or unpacks the archive and runs `xmip-service --install`,
+which signs with an authority kept beside the node's configuration; the
+cluster's authority is kept in three places; no MSIX, winget, apt, dnf or brew
+package installs Xmip; no installing account is made the first Administrator;
+and no install puts the VS Code extension in place. Open problems 454, 455 and
+42. Records: ADR-0078 (clauses 1, 4 and 7), ADR-0015 (amendment 2026-12-09),
+ADR-0031 (amendment 2026-12-09).
 
 #### `host-subprocess`
 

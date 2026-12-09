@@ -1619,7 +1619,8 @@ release:
   only once its Open Source Maintenance Fee terms are accepted. Proven first:
   that a packaged service under MSIX's fixed name and its three accounts —
   local system, local service, network service — carries the Xmip Service,
-  that the package installs on Server Core, and that `xmip install` writes
+  that the package installs on Server Core, and that the command line's
+  `install` writes
   the person's own Xmip folder outside MSIX's virtualized application data.
   The MSI's files in `deploy/package/windows` go when the MSIX lands.
 - **The Linux repositories and brew** (ADR-0015, amendment 2026-12-09): the
@@ -9025,14 +9026,15 @@ after.
 
 Size: medium, about two days once the questions are answered.
 
-## 454. No `xmip install`: the first node takes a build and three commands
+## 454. No install in one step: the first node takes a build and three commands
 
 **At GA:** required. A BizTalk user runs one setup and a Mule user one
 download; a Xmip newcomer builds from source, or unpacks the archive and
 runs `xmip-service --install`, then edits and signs on their own.
 
 Decided 2026-12-09 (ADR-0078 clauses 1 and 7): one package per system runs
-`xmip install`, which creates the cluster's authority in the person's own
+the command line's `install`, which creates the cluster's authority in the
+person's own
 Xmip folder, makes the installing account the first Administrator with an
 operator certificate, writes a starter `cluster.xmip` in a folder of the
 person's own, signs the first node's slice and places it with the
@@ -9041,7 +9043,7 @@ authority's certificate, registers and starts the service, writes
 The logic is one module, `xmip-core-install`, behind the C ABI, mounted
 among the operation modules as its first code lands (ADR-0078 clause 7);
 its callers are
-the packages, `xmip install`, `Install-Xmip` and the extension's
+the packages, the command line's `install`, `Install-Xmip` and the extension's
 `xmip-lsp`, in the surface order.
 
 Not built: no module, no command, no cmdlet; `xmip-service --install`

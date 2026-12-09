@@ -29,7 +29,7 @@ copy of the layout, the starter, `cli.toml` or the registration.
 
 **Decided 2026-12-09, not built** (ADR-0078; ADR-0015, amendment
 2026-12-09; [decided, not built](../../doc/architecture/estate-map.md#first-node-install)):
-every package runs `xmip install` in place of that command, from one
+every package runs the command line's `install` in place of that command, from one
 module, `xmip-core-install`, behind the C ABI. It keeps the cluster's
 authority in the installing person's own Xmip folder, makes that account
 the first Administrator, writes the starter `cluster.xmip` in a folder of
@@ -40,7 +40,7 @@ package is an MSIX published through winget, in place of the MSI below,
 whose files go when the MSIX lands; on Linux the `.deb` and the `.rpm` are
 published in Xmip's apt and dnf repositories; on macOS a brew formula.
 Where a package runs no code as it installs, as MSIX does not, the person
-types `xmip install` once. Open problems 454, 455 and 42.
+runs the command line's `install` once. Open problems 454, 455 and 42.
 
 | folder | package | status |
 | --- | --- | --- |

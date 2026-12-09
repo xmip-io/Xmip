@@ -522,7 +522,7 @@ refused in words (open problem 22).
 [decided, not built](estate-map.md#first-node-install). One package per
 system — MSIX through winget on Windows in place of the MSI (ADR-0015,
 amendment 2026-12-09), `.deb` and `.rpm` from Xmip's apt and dnf
-repositories, brew on macOS — runs `xmip install`, one module,
+repositories, brew on macOS — runs the command line's `install`, one module,
 `xmip-core-install`, behind the C ABI, which takes over from
 `xmip-service --install` and `--uninstall`. It creates the cluster's
 authority in the installing person's own Xmip folder, the one place it is
