@@ -1,6 +1,6 @@
 # The Xmip estate
 
-346 repositories are declared and 298 of them are
+346 repositories are declared and 302 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -36,14 +36,14 @@ the estate tree, and are counted nowhere below.
 | Operation | 12 | 11 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 291 | 245 | 46 |
-| **Total** | 346 | 298 | 48 |
+| Technology | 291 | 249 | 42 |
+| **Total** | 346 | 302 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 302 | 298 | 4 |
+| scaffolded | 302 | 302 | 0 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -643,7 +643,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 469537 lines of production
+Where each repository mounts and what it holds: 469541 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -660,7 +660,7 @@ is Rust and the exception is what a reader needs told. One total hid that the
 largest repository in the estate is almost all C# (the owner, 2026-09-21).
 
 A name under `declared, not built` is declared by the manifest and mounted
-nowhere — work not begun, not work unmounted. There are 48 of them and they
+nowhere — work not begun, not work unmounted. There are 44 of them and they
 hold no source to count.
 
 ```text
@@ -925,14 +925,17 @@ hold no source to count.
 │   │       ├── cli                            13631
 │   │       ├── gui                            11191
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9733
+│   │       ├── observe                         9737
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── report                          5796
-│   │       │       declared, not built 10
-│   │       │       capacity  csv  expiring  html  json  parties  pdf
-│   │       │       prometheus  sql  throughput
 │   │       ├── powershell                      4613  C# 4231 · PowerShell 382
+│   │       ├── report                          4212
+│   │       │   ├── parties                      467
+│   │       │   ├── expiring                     452
+│   │       │   ├── capacity                     345
+│   │       │   ├── throughput                   320
+│   │       │       declared, not built 6
+│   │       │       csv  html  json  pdf  prometheus  sql
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
 │   │       │   ├── windows-event-log            173
@@ -1245,10 +1248,10 @@ All 2 composed in `module/core/operation/observe`.
 
 ### `xmip-core-report`, 10 technologies
 
-Declared, and none composed: `module/core/operation/report` has no
-`.gitmodules`.
+4 of 10 composed in `module/core/operation/report`; a name marked `*` is one
+the parent does not compose.
 
-- **reserved**, 6 — csv, html, json, pdf, prometheus, sql
+- **reserved**, 6 — csv*, html*, json*, pdf*, prometheus*, sql*
 - **scaffolded**, 4 — capacity, expiring, parties, throughput
 
 ### `xmip-core-test`, 2 technologies
