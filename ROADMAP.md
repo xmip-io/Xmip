@@ -383,7 +383,9 @@ frames. By the suite fold of 2026-12-08: 449, the Desktop check cannot
 follow a roll on another computer. By the regulations round of
 2026-12-08: 450, no Location, Party or node says whose jurisdiction it is
 under; 451, no Location says that it reaches an AI system or carries its
-output; 452, no Stream says the personal or patient data it carries.
+output; 452, no Stream says the personal or patient data it carries. By
+the firewall round of 2026-12-08: 454, an inbound attempt the machine's
+firewall drops is counted nowhere.
 
 ## 5. Vision
 

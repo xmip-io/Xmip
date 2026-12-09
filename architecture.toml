@@ -1431,8 +1431,10 @@ dependency = ["xmip-core-library-codec"]
   repositoryRole = "operational-capability"
   maturity = "scaffolded"
   # xmip-core-abi: a quick Report's reader named by its xmip_operate.h
-  # entrypoint, and each kind by its number in section 25.
-  dependency = ["xmip-core", "xmip-core-abi", "xmip-core-configure"]
+  # entrypoint, and each kind by its number in section 25. xmip-core-observe:
+  # what the nodes attempted across the firewall, as they publish it;
+  # xmip-core-library-codec: when a crossing was last attempted, in UTC.
+  dependency = ["xmip-core", "xmip-core-abi", "xmip-core-configure", "xmip-core-library-codec", "xmip-core-observe"]
     [xmip.core.report.csv]
     maturity = "reserved"
     [xmip.core.report.html]
