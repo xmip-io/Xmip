@@ -818,11 +818,14 @@ Quest and the Firewall Report are built, each reading a cluster's
    `xmip-core-report-security` and
    `xmip-core-report-application-dependency`, the last named for its rows
    since `dependency` is the key architecture.toml lists a module's
-   dependencies under. The runtime holds the three after the standard
-   list. Each holds its rows and words alone; what it presents is read by
-   configure, the one reader of a cluster's file, and evaluated where the
-   rule is: `placed::running` (where each piece of
-   work runs, bound by hand or placed, with the work no node takes),
+   dependencies under. A platform service depends on no technology, so
+   `xmip-core-operate`, the library every surface loads, carries the three
+   into the runtime's list after the standard list, as it carries every
+   technology's declaration into the catalogue (ADR-0064, amendment
+   2026-11-26). Each holds its rows and words alone; what it presents is
+   read by configure, the one reader of a cluster's file, and evaluated
+   where the rule is: `placed::running` (where each piece of work runs,
+   bound by hand or placed, with the work no node takes),
    `redundancy` (how many of each part stand), `residence` (the identity
    contexts each node's work runs under) and `dependency` (each
    Application's connections and gaps); ADR-0022's clauses 3 and 4 by

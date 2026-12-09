@@ -409,9 +409,11 @@ identity context with its class and work and ADR-0022's clauses 3 and 4
 evaluated on them by `xcore::Residency` (`configure::residence`);
 `xmip-core-report-application-dependency` a row per Xmip Application, each
 connection and every gap with the action closing it (`configure::dependency`);
-where each piece of work runs is `configure::placed::running`'s. The runtime
-holds the three after the standard list and opens them as every Report,
-through `xmip_operate.h` section 25, handing in the cluster's file and
+where each piece of work runs is `configure::placed::running`'s.
+`xmip-core-operate`, the library every surface loads, carries the three into
+the runtime's list after the standard list (`operate::report`), since a
+platform service depends on no technology, and the runtime opens them as every
+Report, through `xmip_operate.h` section 25, handing in the cluster's file and
 `authenticate::mechanism::declared()`; a row per integration waits on open
 problem 64, and what only a running cluster answers on the probe of a running
 node. Records: ADR-0072 (amendment 2026-12-09), ADR-0022 (amendment
@@ -590,7 +592,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 463534 lines of production
+Where each repository mounts and what it holds: 463562 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -868,14 +870,14 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54212  C# 33618 · Rust 20594
-│   │       ├── cli                            12833
+│   │       ├── operate                        54251  C# 33618 · Rust 20633
+│   │       ├── cli                            12838
 │   │       ├── gui                            10144
 │   │       │   └── vscode                      3423
 │   │       ├── observe                         9369
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── report                          4192
+│   │       ├── report                          4193
 │   │       │   ├── resilience                   480
 │   │       │   ├── security                     286
 │   │       │   ├── application-dependency       285
@@ -928,7 +930,7 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            58001
+│       ├── runtime                            57984
 │       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288

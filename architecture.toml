@@ -265,7 +265,7 @@ record = ["ADR-0072"]
 [implementation.cluster-quests]
 name = "The Resilience, Security and Dependency Quests: a cluster's file read whole"
 state = "built"
-note = "Three Reports of a cluster's `cluster.xmip` read whole, each a module of its own under `xmip-core-report` (the owner, 2026-12-09: modules instead of baking things into a module where they do not belong) and each through configure's one reading of the file and `report::whole`: `xmip-core-report-resilience` a row per part, each role, Xmip Storage, its standbys' lag and each piece of work, a part only one node stands for a gap (`configure::redundancy`); `xmip-core-report-security` a row per node, each identity context with its class and work and ADR-0022's clauses 3 and 4 evaluated on them by `xcore::Residency` (`configure::residence`); `xmip-core-report-application-dependency` a row per Xmip Application, each connection and every gap with the action closing it (`configure::dependency`); where each piece of work runs is `configure::placed::running`'s. The runtime holds the three after the standard list and opens them as every Report, through `xmip_operate.h` section 25, handing in the cluster's file and `authenticate::mechanism::declared()`; a row per integration waits on open problem 64, and what only a running cluster answers on the probe of a running node."
+note = "Three Reports of a cluster's `cluster.xmip` read whole, each a module of its own under `xmip-core-report` (the owner, 2026-12-09: modules instead of baking things into a module where they do not belong) and each through configure's one reading of the file and `report::whole`: `xmip-core-report-resilience` a row per part, each role, Xmip Storage, its standbys' lag and each piece of work, a part only one node stands for a gap (`configure::redundancy`); `xmip-core-report-security` a row per node, each identity context with its class and work and ADR-0022's clauses 3 and 4 evaluated on them by `xcore::Residency` (`configure::residence`); `xmip-core-report-application-dependency` a row per Xmip Application, each connection and every gap with the action closing it (`configure::dependency`); where each piece of work runs is `configure::placed::running`'s. `xmip-core-operate`, the library every surface loads, carries the three into the runtime's list after the standard list (`operate::report`), since a platform service depends on no technology, and the runtime opens them as every Report, through `xmip_operate.h` section 25, handing in the cluster's file and `authenticate::mechanism::declared()`; a row per integration waits on open problem 64, and what only a running cluster answers on the probe of a running node."
 record = ["ADR-0072 (amendment 2026-12-09)", "ADR-0022 (amendment 2026-12-09)", "ADR-0056 (amendment 2026-11-08)"]
 
 [implementation.embedded-storage]
@@ -1661,7 +1661,7 @@ dependency = ["xmip-core-library-codec"]
   # What each Cargo feature carries (ADR-0014, amendment 2026-10-14: the
   # phone follows nodes remotely and runs none).
   features = [
-      "node (default): the running node — start, message path, Ledger, Xmip Storage, the service and its registration, persist, secret, the transports a program links, the node's side of the operate plane (listener and board), a person's request signed and every Report listed and a Quest probing a node's configuration (xmip-core-report) or a cluster's file whole (xmip-core-report-application-dependency, xmip-core-report-resilience, xmip-core-report-security), which xmip-core-operate exports; includes remote",
+      "node (default): the running node — start, message path, Ledger, Xmip Storage, the service and its registration, persist, secret, the transports a program links, the node's side of the operate plane (listener and board), a person's request signed and every Report listed and a Quest probing a node's configuration (xmip-core-report) or a cluster's file whole, the Reports a program carries in, which xmip-core-operate exports; includes remote",
       "remote: a surface following nodes over their operate listener and running none, the phone's build (--no-default-features --features remote) — plane::remote with the operate plane's call, local endpoint and role, which xmip-core-operate's remote build exports",
       "loader: the host opening a module's library (xmip_module.h) and the one probe of what a library declares, judged as a node judges it, which xmip-core-operate exports as xmip_module_probe_v1",
       "dynamic-loading: a node opening the modules its configuration starts, a contract module and a Work Process unit (section 13); includes node and loader",
@@ -1712,12 +1712,6 @@ dependency = ["xmip-core-library-codec"]
       # Every Report in one list, and a Quest probing a node's configuration
       # the runtime composes (ADR-0072, amendment 2026-11-10).
       "xmip-core-report",
-      # The Reports reading a cluster's file whole, each a module of its own
-      # the runtime holds after the standard list (ADR-0072, amendment
-      # 2026-12-09).
-      "xmip-core-report-application-dependency",
-      "xmip-core-report-resilience",
-      "xmip-core-report-security",
       # The guards a Send Port's tries are judged by; the retry guard
       # itself is handed in by the program (ADR-0048, amendment 2026-11-14).
       "xmip-core-resilience",
@@ -1799,7 +1793,7 @@ dependency = ["xmip-core-library-codec"]
   # What each Cargo feature carries (ADR-0014, amendment 2026-10-14: the
   # phone follows nodes remotely and runs none).
   features = [
-      "node (default): every export of xmip_operate.h — sections 1, 5, 6 and 10 to 16, section 17's serve exports, section 19's signing, sections 21 to 26, a module library probed through the runtime's loader among them — over the runtime's node build, and the designer (design), and every technology's declaration xmip-core-declaration gathers, carried into the runtime's catalogue before sections 6 and 12 read it (catalogue); includes remote",
+      "node (default): every export of xmip_operate.h — sections 1, 5, 6 and 10 to 16, section 17's serve exports, section 19's signing, sections 21 to 26, a module library probed through the runtime's loader among them — over the runtime's node build, and the designer (design), and every technology's declaration xmip-core-declaration gathers, carried into the runtime's catalogue before sections 6 and 12 read it (catalogue), and the Security, Resilience and Dependency Reports, carried into the runtime's list before section 25 reads it (report); includes remote",
       "remote: the phone's build (--no-default-features --features remote) over the runtime's plane::remote — sections 7, 8, 9 and the four publication lists of sections 11, 14, 15 and 16, section 18, section 17's client exports, section 19's request and section 27, a configuration document read by configure",
   ]
   architecturalDomain = "Operation"
@@ -1833,6 +1827,12 @@ dependency = ["xmip-core-library-codec"]
       "xmip-core-observe",
       "xmip-core-persist",
       "xmip-core-provision",
+      # Xmip's own Reports reading a cluster's file whole, each a module of
+      # its own: the runtime depends on no technology, so the surfaces'
+      # library carries them into its list (ADR-0072, amendment 2026-12-09).
+      "xmip-core-report-application-dependency",
+      "xmip-core-report-resilience",
+      "xmip-core-report-security",
       "xmip-core-route",
       # The node and the surface the exports answer for; the runtime never
       # depends on this repository (ADR-0058, amendment 2026-11-16).
