@@ -266,6 +266,9 @@ members = [
     "module/core/operation/observe/prometheus",
     "module/core/operation/operate",
     "module/core/operation/report",
+    "module/core/operation/report/application-dependency",
+    "module/core/operation/report/resilience",
+    "module/core/operation/report/security",
     "module/foundation/abi",
     "module/foundation/context",
     "module/foundation/core",
@@ -1205,6 +1208,9 @@ receive = { package = "xmip-core-receive", path = "module/core/capability/receiv
 regex = { package = "xmip-core-contract-regex", path = "module/core/capability/contract/regex" }
 regex_path = { package = "xmip-core-path-regex", path = "module/core/capability/path/regex" }
 report = { package = "xmip-core-report", path = "module/core/operation/report" }
+report_application_dependency = { package = "xmip-core-report-application-dependency", path = "module/core/operation/report/application-dependency" }
+report_resilience = { package = "xmip-core-report-resilience", path = "module/core/operation/report/resilience" }
+report_security = { package = "xmip-core-report-security", path = "module/core/operation/report/security" }
 resilience = { package = "xmip-core-resilience", path = "module/core/capability/resilience" }
 retain = { package = "xmip-core-retain", path = "module/core/capability/retain" }
 retry = { package = "xmip-core-resilience-retry", path = "module/core/capability/resilience/retry" }

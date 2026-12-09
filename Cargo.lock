@@ -7471,6 +7471,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "xmip-core-report-application-dependency"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-resilience"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-security"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-report",
+]
+
+[[package]]
 name = "xmip-core-resilience"
 version = "0.1.0"
 dependencies = [
@@ -7677,6 +7704,9 @@ dependencies = [
  "xmip-core-provision",
  "xmip-core-receive",
  "xmip-core-report",
+ "xmip-core-report-application-dependency",
+ "xmip-core-report-resilience",
+ "xmip-core-report-security",
  "xmip-core-resilience",
  "xmip-core-resilience-retry",
  "xmip-core-route",

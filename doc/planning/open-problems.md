@@ -2252,8 +2252,8 @@ waits on the integration itself.
 Dependency Report reads a cluster's file whole, a row per Xmip
 Application, through configure's one walk (`dependency::of`), each
 connection said and each gap with its action — a design its node refuses,
-work no node takes, a step no Subscription routes to, a module a Work
-Process's node is not given, a Party that presents nothing. Open still:
+work no node takes, a step no Subscription routes to, a module the node of
+a Work Process is not given, a Party that presents nothing. Open still:
 the row per integration, which waits on problem 64; what only a running
 cluster answers — a node that runs, what it holds, the Dead Message Queue,
 a filter nothing satisfies — which waits on the probe of a running node;

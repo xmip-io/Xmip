@@ -17,7 +17,7 @@
 - Subject: What a Quest is, and how the Regulation Report presents what the Regulation Quest finds: a regulation's evidence and gaps
 - Name: A Quest probes, and the regulation is a parameter
 - Order: 22
-- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict; a Report the runtime reads; one shape for every opened Report
+- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict; a Report the runtime reads; one shape for every opened Report; the Resilience Report, a single point of failure; the Dependency Report; a cluster's file read whole
 
 **A Quest probes an installation handed to it and returns what it found,
 the data a Report presents; it changes nothing it probes. The first is the
@@ -812,10 +812,16 @@ The three Quests the amendment of 2026-11-12 listed beside the Regulation
 Quest and the Firewall Report are built, each reading a cluster's
 `cluster.xmip` whole:
 
-1. **A Report presents; the reading is where its concern lives.**
-   `xmip-core-report` holds each Report's rows and words alone; what it
-   presents is read by configure, the one reader of a cluster's file, and
-   evaluated where the rule is: `placed::running` (where each piece of
+1. **A Report presents; the reading is where its concern lives.** Each is
+   a module of its own nested in `xmip-core-report`, which keeps the
+   shared opening: `xmip-core-report-resilience`,
+   `xmip-core-report-security` and
+   `xmip-core-report-application-dependency`, the last named for its rows
+   since `dependency` is the key architecture.toml lists a module's
+   dependencies under. The runtime holds the three after the standard
+   list. Each holds its rows and words alone; what it presents is read by
+   configure, the one reader of a cluster's file, and evaluated where the
+   rule is: `placed::running` (where each piece of
    work runs, bound by hand or placed, with the work no node takes),
    `redundancy` (how many of each part stand), `residence` (the identity
    contexts each node's work runs under) and `dependency` (each
@@ -828,8 +834,9 @@ Quest and the Firewall Report are built, each reading a cluster's
    in the file `open` read, where it is a cluster's, and
    `authenticate::mechanism::declared()`. A node's own document holds no
    cluster, and the three refuse it, naming the cluster's file to open.
-3. **Resilience**: a row per role, one for Xmip Storage, one for its
-   standbys' lag and one per piece of work. A part only one node stands
+3. **The Resilience Report**, every single point of failure: a row per
+   role, one for Xmip Storage, one for its standbys' lag and one per piece
+   of work. A part only one node stands
    for, or none, is a gap, with the action declaring the role or the Node
    capability on a second node. Xmip Storage is a gap while a primary that
    vanishes is waited for, never replaced, until a witness is built
@@ -838,12 +845,14 @@ Quest and the Firewall Report are built, each reading a cluster's
    Location has failed its retries, and evidence where it fails over to
    the next, losing nothing. A standby's lag is measured by the running
    primary, so the row says where every surface shows it.
-4. **Security**: a row per node, its contexts' classes the detail: each
-   context with its class and its work, clause 3 and clause 4 evaluated on
+4. **The Security Report**: a row per node, its contexts' classes the
+   detail: each context with its class and its work, clause 3 and clause 4
+   evaluated on
    them, and the work whose context the file does not say (ADR-0022,
    amendment of this date).
-5. **Dependency**: a row per Xmip Application, the integrations it
-   groups, until the integration is the file's unit (open problem 64);
+5. **The Dependency Report**: a row per Xmip Application, the
+   integrations it groups, until the integration is the file's unit (open
+   problem 64);
    what it connects counted, each connection said, and each gap with the
    action closing it: a design its node refuses, work no node takes, a
    step no Subscription routes to, a module a Work Process's node is not
@@ -864,6 +873,6 @@ Quest and the Firewall Report are built, each reading a cluster's
 Who decided what. The owner's: the three built, and the placement. The
 assistant's, for the owner to change: the rows of each, a part one node
 stands for counted a gap, a Send Port without failover counted a gap, work
-placed counted a Security gap, filters left to the running cluster, and a
+placed counted a Security gap, filters left to the running cluster, a
 cluster's file opened for one of its nodes even where the Report reads it
-whole.
+whole, and the Dependency Report's module named for its rows.

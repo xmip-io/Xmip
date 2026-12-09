@@ -1,6 +1,6 @@
 # The Xmip estate
 
-341 repositories are declared and 297 of them are
+344 repositories are declared and 300 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -36,14 +36,14 @@ the estate tree, and are counted nowhere below.
 | Operation | 11 | 10 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 287 | 245 | 42 |
-| **Total** | 341 | 297 | 44 |
+| Technology | 290 | 248 | 42 |
+| **Total** | 344 | 300 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 297 | 297 | 0 |
+| scaffolded | 300 | 300 | 0 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -398,20 +398,24 @@ due. Open problem 27. Records: ADR-0034 (amendments 2026-10-15 and
 #### `cluster-quests`
 
 **The Resilience, Security and Dependency Quests: a cluster's file read
-whole.** `xmip-core-report` presents three Reports of a cluster's
-`cluster.xmip` read whole, each through configure's one reading of it:
-Resilience a row per role, Xmip Storage, its standbys' lag and each piece of
-work, a part only one node stands for a gap (`configure::redundancy`);
-Security a row per node, each identity context with its class and work and
-ADR-0022's clauses 3 and 4 evaluated on them by `xcore::Residency`
-(`configure::residence`); Dependency a row per Xmip Application, each
+whole.** Three Reports of a cluster's `cluster.xmip` read whole, each a module
+of its own under `xmip-core-report` (the owner, 2026-12-09: modules instead of
+baking things into a module where they do not belong) and each through
+configure's one reading of the file and `report::whole`:
+`xmip-core-report-resilience` a row per part, each role, Xmip Storage, its
+standbys' lag and each piece of work, a part only one node stands for a gap
+(`configure::redundancy`); `xmip-core-report-security` a row per node, each
+identity context with its class and work and ADR-0022's clauses 3 and 4
+evaluated on them by `xcore::Residency` (`configure::residence`);
+`xmip-core-report-application-dependency` a row per Xmip Application, each
 connection and every gap with the action closing it (`configure::dependency`);
-where each piece of work runs is `configure::placed::running`'s. Opened as
-every Report is, through `xmip_operate.h` section 25, the runtime handing in
-the cluster's file and `authenticate::mechanism::declared()`; a row per
-integration waits on open problem 64, and what only a running cluster answers
-on the probe of a running node. Records: ADR-0072 (amendment 2026-12-09),
-ADR-0022 (amendment 2026-12-09), ADR-0056 (amendment 2026-11-08).
+where each piece of work runs is `configure::placed::running`'s. The runtime
+holds the three after the standard list and opens them as every Report,
+through `xmip_operate.h` section 25, handing in the cluster's file and
+`authenticate::mechanism::declared()`; a row per integration waits on open
+problem 64, and what only a running cluster answers on the probe of a running
+node. Records: ADR-0072 (amendment 2026-12-09), ADR-0022 (amendment
+2026-12-09), ADR-0056 (amendment 2026-11-08).
 
 #### `regulation-quest`
 
@@ -586,7 +590,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 463417 lines of production
+Where each repository mounts and what it holds: 463534 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -866,15 +870,18 @@ hold no source to count.
 │   │   └── operation/
 │   │       ├── operate                        54212  C# 33618 · Rust 20594
 │   │       ├── cli                            12833
-│   │       ├── gui                            10125
+│   │       ├── gui                            10144
 │   │       │   └── vscode                      3423
 │   │       ├── observe                         9369
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── report                          5186
+│   │       ├── report                          4192
+│   │       │   ├── resilience                   480
+│   │       │   ├── security                     286
+│   │       │   ├── application-dependency       285
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
-│   │       ├── powershell                      4022  C# 4022 · PowerShell 0
+│   │       ├── powershell                      4023  C# 4023 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
 │   │       │   ├── windows-event-log            173
@@ -921,7 +928,7 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57961
+│       ├── runtime                            58001
 │       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
@@ -1152,7 +1159,7 @@ Running and governing Xmip.
 | `xmip-core-observe` | scaffolded | `module/core/operation/observe` | 2 |
 | `xmip-core-operate` | scaffolded | `module/core/operation/operate` | — |
 | `xmip-core-powershell` | scaffolded | `module/core/operation/powershell` | — |
-| `xmip-core-report` | scaffolded | `module/core/operation/report` | 6 |
+| `xmip-core-report` | scaffolded | `module/core/operation/report` | 9 |
 | `xmip-core-test` | reserved | not mounted | 2 |
 
 ### `xmip-core-archive`, 10 technologies
@@ -1183,12 +1190,13 @@ All 2 composed in `module/core/operation/observe`.
 
 - **scaffolded**, 2 — otlp, prometheus
 
-### `xmip-core-report`, 6 technologies
+### `xmip-core-report`, 9 technologies
 
-Declared, and none composed: `module/core/operation/report` has no
-`.gitmodules`.
+3 of 9 composed in `module/core/operation/report`; a name marked `*` is one
+the parent does not compose.
 
-- **reserved**, 6 — csv, html, json, pdf, prometheus, sql
+- **reserved**, 6 — csv*, html*, json*, pdf*, prometheus*, sql*
+- **scaffolded**, 3 — application-dependency, resilience, security
 
 ### `xmip-core-test`, 2 technologies
 

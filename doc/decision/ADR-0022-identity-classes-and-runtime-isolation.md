@@ -15,7 +15,7 @@
 - Subject: Identity classes, and who may run beside whom
 - Name: Identity classes and runtime isolation
 - Order: 3
-- Concepts: Anonymous, federated, highAssurance, sharedSecret; Delegation, constrained and unconstrained; Identity context, co-residency; Kerberos; Regulated, enterprise, standard profiles
+- Concepts: Anonymous, federated, highAssurance, sharedSecret; Delegation, constrained and unconstrained; Identity context, co-residency; Kerberos; Regulated, enterprise, standard profiles; the Security Report
 
 Four classes — `highAssurance`, `federated`, `sharedSecret`, `anonymous` —
 derived from *how an identity is proven*, never configured. **Different identity

@@ -241,7 +241,11 @@ its last probe took. An entry not built yet is listed and says *not yet
 available*. Two are mandatory, because a security review board and an
 auditor need them before they know to ask: the Firewall Report and the
 Security Report, identity and isolation (ADR-0022 clause 5), both in the
-list on every installation and both not yet available. Which Reports there
+list on every installation. The Security Report reads a cluster's file
+whole, as the Resilience and Dependency Reports do (ADR-0072 and ADR-0022,
+amendments 2026-12-09;
+[built, not in the assembled service](estate-map.md#cluster-quests)); the
+Firewall Report is not yet available. Which Reports there
 are, which are available, and how each is derived, is
 `module/core/operation/report/doc/reports.md`. Every
 Quest probes an installation handed to it and changes nothing; the first is
