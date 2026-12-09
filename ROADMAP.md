@@ -404,7 +404,12 @@ frames. By the suite fold of 2026-12-08: 449, the Desktop check cannot
 follow a roll on another computer. By the regulations round of
 2026-12-08: 450, no Location, Party or node says whose jurisdiction it is
 under; 451, no Location says that it reaches an AI system or carries its
-output; 452, no Stream says the personal or patient data it carries.
+output; 452, no Stream says the personal or patient data it carries. By the
+redo of the VS Code extension's TypeScript, 2026-12-09: 462, the extension
+is loaded as many small files, not one bundle; 463, the cluster designer
+chooses its declaring forms by a view's name; 464, the Work Process designer
+draws a step by its kind's name; 465, some of the extension's requests
+answer an expected refusal as an error.
 
 ## 5. Vision
 

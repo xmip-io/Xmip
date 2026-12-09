@@ -9145,7 +9145,7 @@ round after the demo blockers land.
 
 Size: small, a day with its designer and documents.
 
-## 459. The VS Code extension is loaded as many small files, not one bundle
+## 462. The VS Code extension is loaded as many small files, not one bundle
 
 **At GA:** after GA. A user meets the same extension; it activates a little
 slower than a bundled one would, and the package carries the language
@@ -9165,7 +9165,7 @@ run by `Build-XmipExtension` after the compiler; (b) keep the files as
 they are. Recommendation: (a), once such a bundler is found to keep the
 extension's ES modules as they run now.
 
-## 460. The cluster designer chooses its declaring forms by a view's name
+## 463. The cluster designer chooses its declaring forms by a view's name
 
 **At GA:** after GA. A user meets the same forms; a kind of entry added to
 the edits is not offered until the webview is changed too.
@@ -9184,7 +9184,7 @@ own type, and the webview draws what it is sent; (b) keep the lists in the
 webview. Recommendation: (a) (*Capability, not name*: nothing at run time
 reads meaning from a name).
 
-## 461. The Work Process designer draws a step by its kind's name
+## 464. The Work Process designer draws a step by its kind's name
 
 **At GA:** after GA. A user meets the same drawing; a step kind added to
 the design format is drawn as a plain box until the webview is changed too.
@@ -9203,7 +9203,7 @@ its glyph and the properties it takes, from the design format, and the
 webview draws what it is sent; (b) keep it in the webview. Recommendation:
 (a).
 
-## 462. Some of the extension's requests answer an expected refusal as an error
+## 465. Some of the extension's requests answer an expected refusal as an error
 
 **At GA:** after GA. A user sees the same words; the extension learns an
 expected outcome by catching an exception, which the owner asked to avoid.
