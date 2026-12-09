@@ -6,8 +6,10 @@
 # is the intent. Pinning an exact version here would freeze the estate on a
 # compiler that ages, which is the problem this file exists to avoid.
 #
-# The components are not optional. CI runs cargo fmt --check and clippy with
-# -D warnings, so a toolchain without them fails at the first gate.
+# The components are not optional. Every landing runs cargo fmt --check and
+# clippy, whose warnings fail the build under the estate root (`[build]
+# warnings = "deny"`, .cargo/config.toml), so a toolchain without them fails
+# at the first gate.
 
 [toolchain]
 channel = "stable"

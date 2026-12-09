@@ -161,7 +161,7 @@ role = "developer"
 probe = "rustup --version"
 channel = "stable"
 component = ["rustfmt", "clippy"]
-note = "Latest stable, no pinned version. rust-toolchain.toml at the repository root is what actually selects it, so rustup uses the same compiler for a developer machine and for CI. This entry installs rustup; the toolchain file chooses the toolchain. CI runs cargo fmt --check and clippy with -D warnings, so both components are required rather than optional."
+note = "Latest stable, no pinned version. rust-toolchain.toml at the repository root is what actually selects it, so rustup uses the same compiler for a developer machine and for CI. This entry installs rustup; the toolchain file chooses the toolchain. Every landing runs cargo fmt --check and clippy, whose warnings fail the build under the estate root ([build] warnings = \"deny\" in .cargo/config.toml), so both components are required rather than optional."
 
 [prerequisite.rust.windows]
 winget = "Rustlang.Rustup"

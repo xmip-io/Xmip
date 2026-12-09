@@ -318,32 +318,47 @@ edition = "2024"
 license = "AGPL-3.0-or-later"
 publish = false
 
-# The lints every crate takes with `[lints] workspace = true`. Cargo takes
-# a crate's lints from here whole or not at all, so a crate that lowers
-# unsafe_code to deny for its one file or folder crossing a C interface
-# (rust-style.md section 5a; test/Unsafe.Test.ps1 lists them) keeps its
-# own [lints] whole. An empty [lints] takes none: the crates that declared
-# no lints before 2026-11-27 say so, as cargo asks of a member under a
-# workspace with lints (cargo::missing_lints_inheritance); held to these,
-# they would be held to lints they never had (ADR-0016, amendment
-# 2026-11-27).
+# The lints every crate takes, each with `[lints] workspace = true` and
+# none with a table of its own: cargo takes a crate's lints from here whole
+# or not at all, and until 2026-12-09 the 37 crates that wrote their own or
+# an empty one, the C boundaries among them, ran none of these
+# (rust-style.md section 4). A warning fails every build under the estate
+# root (`[build] warnings = "deny"`, .cargo/config.toml), so every lint
+# warned here is a gate; an exception is `#[expect(lint, reason = "...")]`
+# where it is needed (section 7e). What clippy reads beside these is
+# clippy.toml, at the root too.
 [workspace.lints.rust]
-# forbid, not deny: a module has no business writing unsafe.
-unsafe_code = "forbid"
+# deny, not forbid: forbid cannot be lowered, and a crate crossing a C
+# interface lowers it in its one file or folder alone, with
+# `#![expect(unsafe_code, reason = "...")]`, where test/Unsafe.Test.ps1
+# lists it (section 5a). Edition 2024 warns unsafe_op_in_unsafe_fn itself.
+unsafe_code = "deny"
+# Every public type prints what it is; a secret's is written by hand,
+# without its value (section 7b).
+missing_debug_implementations = "warn"
 
 [workspace.lints.clippy]
-# Warned, never denied. doc/governance/rust-style.md section 3: a function
-# length gate was tried in this estate's PowerShell and produced a sixteen-entry
-# waiver list while catching nothing. The number worth reading is branches, and
-# clippy prints both.
-too_many_lines = "warn"
-
 # The ones that catch real defects rather than taste.
 pedantic = { level = "warn", priority = -1 }
 missing_errors_doc = "warn"
 missing_panics_doc = "warn"
 unwrap_used = "warn"
 expect_used = "allow"
+# Function length is not the measure (section 3), and a warning is a gate
+# under `[build] warnings = "deny"`, so pedantic's length lint is off.
+too_many_lines = "allow"
+
+# An exception carries its reason, and is an `expect`, which fails once
+# nothing it excuses is left (section 7e).
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+# Every unsafe block is one operation, and says why it holds (section 7d).
+undocumented_unsafe_blocks = "warn"
+multiple_unsafe_ops_per_block = "warn"
+# A result is not dropped unread unless the line says why (section 7c).
+let_underscore_must_use = "warn"
+# http.rs beside http/, never http/mod.rs (section 5).
+mod_module_files = "warn"
 
 [package]
 # The platform repository is Xmip, so its primary crate is xmip. It holds no
@@ -1031,13 +1046,10 @@ xmip-secret-file = { workspace = true, optional = true }
 # The key store on macOS (feature secret).
 xmip-secret-keychain = { workspace = true, optional = true }
 
-[lints.rust]
 # The assembly writes no unsafe; what crosses a C interface does so in the
 # crates the estate lists (ADR-0050).
-unsafe_code = "forbid"
-
-[lints.clippy]
-pedantic = { level = "warn", priority = -1 }
+[lints]
+workspace = true
 
 # The estate's builds (ADR-0018, amendment 2026-11-20, amending the owner's
 # rule of 2026-11-01; rust-style.md section 5b). `dev`, every correctness

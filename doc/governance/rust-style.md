@@ -1,7 +1,8 @@
 # Xmip Rust style
 
 Rust has `rustfmt` and clippy, and this document does not repeat them. What is
-here is the part a formatter cannot decide: **where code lives**.
+here is the part a formatter cannot decide: **where code lives** (sections 1
+to 6), and **how it is written** in the newest idiom (section 7).
 
 The companion to `powershell-style.md`, and it inherits that document's hardest
 lesson — see section 4.
@@ -54,8 +55,12 @@ That is a table, not complexity. A short function with four nested `match`
 arms is worse and would sail through.
 
 So **branches, not lines**: `if`, `match` arms, loops, `?` on a fallible call,
-`&&` and `||`. `clippy::too_many_lines` is enabled as a **warning and never a
-gate**, for the reason above.
+`&&` and `||`. No lint the estate runs counts them; they are judged in review.
+`clippy::cognitive_complexity` is not used, because its own documentation says
+it does not measure them. And `clippy::too_many_lines` is **off**
+(`[workspace.lints.clippy]`): since `[build] warnings = "deny"` every warning
+fails the build, so a length lint can no longer be a warning that is never a
+gate, and length is not gated, for the reason above.
 
 ## 4. What this is enforced by
 
@@ -75,14 +80,24 @@ breaking.
 | Rule | Section | Enforced |
 | --- | --- | --- |
 | Formatting | — | yes, by `Publish-XmipChange` at landing |
-| Clippy, warnings denied | — | yes, by `Publish-XmipChange` at landing: a changed module with its default features, every consumer at once, the whole workspace with every feature; a warning fails every cargo build under the estate root (`[build] warnings = "deny"`, `.cargo/config.toml`), where every module builds; the lints are the root's `[workspace.lints]`, which a crate takes whole with `[lints] workspace = true` or replaces whole (ADR-0016, amendment 2026-11-27) |
+| Clippy, warnings denied | — | yes, by `Publish-XmipChange` at landing: a changed module with its default features, every consumer at once, the whole workspace with every feature; a warning fails every cargo build under the estate root (`[build] warnings = "deny"`, `.cargo/config.toml`), where every module builds; the lints are the root's `[workspace.lints]` and `clippy.toml`, which every crate takes with `[lints] workspace = true`, none replacing them (ADR-0016, amendment 2026-11-27; since 2026-12-09, when 37 crates that had replaced them ran without pedantic, `unwrap_used` and the `missing_*_doc` lints) |
 | File over 400 lines before `#[cfg(test)]` | 1, 2 | yes |
-| Function length | 3 | **warned by clippy, never gated** |
+| Function length | 3 | **no lint**: `too_many_lines` is off, since a warning is a gate; judged in review |
 | A filename repeating its crate | 5 | yes |
-| `mod.rs` | 5 | yes |
+| `mod.rs` | 5 | yes, by `clippy::mod_module_files` |
 | A repeated name covering two subjects | 5 | reported, judged by people |
+| Unsafe code only in the listed file or folder, lowered with its reason | 5a, 7e | yes: the workspace denies `unsafe_code`, and `test/Unsafe.Test.ps1` holds where `#![expect(unsafe_code, reason = "...")]` may stand |
 | A timing test in its module's `measured` program, run last and alone | 5c | yes: run so by `Publish-XmipChange` at landing, and where one sits by `test/Timing.Test.ps1` |
-| The wall clock read by `xcore::SystemClock` alone | 5e | yes, by `test/Clock.Test.ps1` |
+| The wall clock read by `xcore::SystemClock` alone | 5e | yes, by `clippy::disallowed_methods` (`clippy.toml`); where it may be lowered, by `test/Rust.Style.Test.ps1`; the monotonic readings by `test/Clock.Test.ps1` |
+| A test's folder made by `file::temporary::Folder` | 5f | yes, by `clippy::disallowed_methods` (`clippy.toml`), as the wall clock |
+| `std` before a hand-written copy; names and conversions | 7a, 7b | reviewed by people |
+| Every public type implements `Debug` | 7b | yes, by `missing_debug_implementations` |
+| No `unwrap`; `# Errors`, `# Panics` written | 7c | yes, by `clippy::unwrap_used`, `missing_errors_doc`, `missing_panics_doc` |
+| No result dropped unread without its reason | 7c | yes, by `clippy::let_underscore_must_use` |
+| One unsafe operation per block, each with its `// SAFETY:` line | 7d | yes, by `clippy::undocumented_unsafe_blocks` and `multiple_unsafe_ops_per_block`, and inside an `unsafe fn` by `unsafe_op_in_unsafe_fn` (edition 2024) |
+| A panic never crosses the C ABI | 7d | yes, by `abi::guarded` around every export, and its test; where it is called, reviewed by people |
+| An exception is an `expect` with its reason | 7e | yes, by `clippy::allow_attributes` and `allow_attributes_without_reason` |
+| A crate published a day before it is taken | 7f | yes, by `[registry] global-min-publish-age` (`.cargo/config.toml`) |
 | One subject per file | 1 | reviewed by people |
 
 **400 is taken from measurement, not chosen.** On 2026-08-27 the estate's
@@ -154,10 +169,11 @@ crate called `xmip-core-receive` existed elsewhere. It is `generation.rs`.
 
 **No `mod.rs`.** `http.rs` beside `http/`, not `http/mod.rs`. The 2018 form puts
 the module's name in the tab bar instead of five identical tabs.
+`clippy::mod_module_files` refuses a `mod.rs`.
 
 ## 5a. Unsafe code lives in one named file
 
-A crate forbids unsafe code. A crate that must call a C interface allows it
+No crate writes unsafe code. A crate that must call a C interface lowers that
 in one named file and nowhere else, and every block in that file says where
 its pointers come from, how long they live and who frees them (ADR-0050,
 amendment 2026-09-25). A boundary longer than a file is a folder, refined
@@ -169,12 +185,19 @@ way, in its own `src/ffi/` (amendment 2026-11-16). `net` keeps
 its calls into the operating system — Windows' named pipe and TCP connect,
 Linux's IEEE 802.15.4 socket — the same way, in `src/system/` (amendments
 2026-10-21, 2026-11-14 and 2026-11-27). A crate has
-one place, a file or a folder, never both. Such a crate's `Cargo.toml` says `unsafe_code = "deny"` rather
-than `forbid`, because Rust lets no file lower `forbid`; the file lowers
-`deny` at its top with its reason. `test/Unsafe.Test.ps1` holds the folders and
-the list of those files, one per crate, fails on any other file that allows
-unsafe code or crate that lowers the lint without one, and fails on a block without its `SAFETY`
-comment.
+one place, a file or a folder, never both.
+
+The workspace says `unsafe_code = "deny"` for every crate rather than
+`forbid`, because Rust lets no file lower `forbid`, and every crate takes the
+workspace's lints (section 4). A boundary file opens with
+`#![expect(unsafe_code, reason = "<why it crosses>")]`: the reason is in the
+attribute, and a file that no longer holds unsafe code fails the build
+(`unfulfilled_lint_expectations`, section 7e). `test/Unsafe.Test.ps1` holds
+the folders and the list of those files, one per crate, and fails on any
+other file that lowers the lint and on any crate that writes a lint table of
+its own. `clippy::undocumented_unsafe_blocks` and
+`clippy::multiple_unsafe_ops_per_block` hold every unsafe block to one
+operation and its `// SAFETY:` line (section 7d).
 
 ## 5b. Two builds: correctness at opt-level 1, timing optimized
 
@@ -371,9 +394,13 @@ A moment of wall-clock time is read through `xcore::Clock`.
 (`module/foundation/core/src/clock.rs`); production code anywhere else calls
 it, or the Clock it was handed, and passes the moment down as a parameter, so
 a test pins the moment (ADR-0068, amendment 2026-11-14). A Library reads no
-clock. `test/Clock.Test.ps1` holds it over every production line
-`Get-XmipSourceFile` counts; a test's own file is not held. It holds the
-wall clock alone; the monotonic clock, `Instant::now()`, is not held.
+clock. `clippy.toml` names `std::time::SystemTime::now` under
+`disallowed-methods`, so clippy refuses every other call, a test's too, by
+its path and through any alias; `SystemClock` says
+`#[expect(clippy::disallowed_methods, reason = "...")]`, and
+`test/Rust.Style.Test.ps1` holds where that may stand. The monotonic clock,
+`Instant::now()`, is not refused; `test/Clock.Test.ps1` counts its
+production readings.
 
 ## 5f. A test's temporary folder is `file::temporary::Folder`
 
@@ -398,8 +425,10 @@ record handed to it before. A record the keeper kept after the folder was
 removed made it again, and the folder outlived its test (ADR-0065,
 amendment 2026-11-20).
 
-`test/Rust.Style.Test.ps1` refuses a call to `temp_dir()` in any Rust file
-but these, each with its reason: the guard itself; a named endpoint's path on
+`clippy.toml` names `std::env::temp_dir` under `disallowed-methods`, as it
+names the wall clock (section 5e), and `test/Rust.Style.Test.ps1` holds the
+files that may lower it with `#[expect(clippy::disallowed_methods, reason =
+"...")]`, these, each with its reason: the guard itself; a named endpoint's path on
 Unix (`net/src/pipe.rs`); the runtime's default folder for declarations,
 `<temp>/xmip/process` (`runtime/src/declared.rs`); the language server's
 copies of the runtime it loads (`gui/vscode/.src/runtime.rs`); the runtime
@@ -422,3 +451,167 @@ for some time before that file existed.
 
 Style that is only written down decays. ADR-0021 made that argument about
 version floors and it applies equally here.
+
+## 7. Idiom: the newest Rust, as its own guides write it
+
+Sections 1 to 6 say where code lives. This one says how it is written. The
+estate builds on the latest stable compiler in edition 2024 (CONTRIBUTING,
+toolchain), and code is written to that compiler's idiom, not to the one its
+author learned on. Each rule names its source; a rule the compiler or clippy
+can check is enforced by that check, under `[workspace.lints]` (section 4).
+
+### 7a. The standard library first
+
+What std now offers replaces what the estate wrote by hand, and the hand-written
+copy is deleted, not kept beside it (Rust 1.97 to 1.100 release notes,
+blog.rust-lang.org):
+
+- A value that cannot be: `!`, and `Infallible` is the same type. A
+  `Result<T, !>` is unwrapped by a `match` with one arm, never `unwrap`.
+- Code that must run when a scope ends: `core::mem::DropGuard`, with
+  `dismiss` when the work succeeded. A hand-written guard struct with a `Drop`
+  is deleted.
+- Text and paths: `str::trim_prefix` and `trim_suffix` where the prefix may be
+  absent, `strip_prefix` where its absence is an answer; `Path::is_empty`,
+  `PathBuf::into_string`.
+- Values: `Vec::from_fn`, `bool::toggle`, `bool::ok_or`,
+  `Option::map_or_default`, `Result::map_or_default`, `Box::take`, `Box::map`,
+  `Arc::map`.
+- An integer written as text without allocating: `format_into` with a
+  `core::fmt::NumBuffer`.
+- `i32::MAX`, never `std::i32::MAX`; the integral modules are deprecated.
+
+### 7a'. Borrowed views first: Rust's span
+
+What .NET calls a span, Rust has always had: `&[T]`, `&str` and `&mut [T]`, a
+pointer and a length. Code works on a borrowed view of the bytes it was handed
+and allocates only what it keeps (std slice and str pages, 1.100.1; the Rust
+Performance Book, Heap allocations; API Guidelines C-CALLER-CONTROL):
+
+- A parameter that is only read is `&[u8]` or `&str`, never `Vec<u8>`,
+  `String`, `&Vec<u8>` or `&String`. A function that only iterates takes
+  `impl IntoIterator`.
+- Parsing walks the input as a slice: `split_first_chunk::<N>()` for a
+  fixed-width header (1.77), `as_chunks::<N>()` for records (1.88),
+  `split_off(..n)` to take a field and move on (1.87), `split_at_checked`
+  (1.80), `str::split_once` (1.52), `trim_ascii` (1.80), and `Read for &[u8]`,
+  which advances the slice itself. No `to_vec`, `to_string` or `to_owned` just
+  to read.
+- Text that only sometimes changes is returned as `Cow<'_, str>`, borrowed when
+  it did not change.
+- Output is written into the caller's buffer: `write!` into a `&mut [u8]` or a
+  reused `Vec<u8>`, never `format!` to build bytes; several buffers go out in
+  one call with `write_vectored` and `IoSlice`, never concatenated first.
+- A buffer used on every call is kept and `clear()`ed, or is a stack array
+  filled with `read_exact`; a `Vec` whose size is known is `with_capacity`.
+- A clone made to satisfy the borrow checker is a design question, not a fix:
+  take ownership if the function keeps the value, borrow if it does not.
+- Not on stable 1.100.1, so not used: `BorrowedBuf`, `Read::read_buf`,
+  slice `split_once`, `write_all_vectored`.
+
+### 7b. Names and conversions
+
+From the Rust API Guidelines (rust-lang.github.io/api-guidelines):
+
+- `as_` is free and borrows, `to_` costs, `into_` consumes (C-CONV).
+- A getter has no `get_` prefix: `fn name(&self) -> &str` (C-GETTER).
+- Conversions implement `From` and `TryFrom`, never `Into` directly
+  (C-CONV-TRAITS), and live on the most specific type (C-CONV-SPECIFIC).
+- A constructor is `new`, an inherent associated function; `Default` beside it
+  when no argument is needed (C-CTOR, C-COMMON-TRAITS).
+- A meaning is a type, not a `bool` or an `Option` argument:
+  `Pause::Hold`, never `pause(true)` (C-CUSTOM-TYPE). Two numbers that mean
+  different things are two newtypes (C-NEWTYPE). A misuse is made
+  unrepresentable where a type can hold it: a wait takes only the guard of
+  the lock it belongs to.
+- A function borrows what it reads and takes what it keeps; the caller decides
+  where data is copied (C-CALLER-CONTROL).
+- Every public type implements `Debug`, never empty (C-DEBUG,
+  C-DEBUG-NONEMPTY; `missing_debug_implementations`); a secret's is written
+  by hand, without its value.
+
+### 7c. Errors
+
+From std::error and the API Guidelines (C-GOOD-ERR, C-FAILURE):
+
+- A bug panics; an expected failure returns `Result`. Nothing in between.
+- An error type implements `std::error::Error`, `Send` and `Sync`; `()` is
+  never an error type, and neither is `String`. A public function's error is
+  a type of its crate, an enum where callers decide by its kind, that keeps
+  its cause in `source()` and converts with `From` so `?` works; an export
+  answers each kind with its own `XMIP_E_*`.
+- Its `Display` is lowercase and ends without punctuation, so callers can wrap
+  it: `"node {name} refused the slice"`.
+- `expect` states the precondition that makes the panic a bug, with "should":
+  `.expect("the slice should be signed before it is saved")`. `unwrap` is
+  warned (`clippy::unwrap_used`).
+- Every public fallible function documents `# Errors`, every panicking one
+  `# Panics`, every unsafe one `# Safety` (`clippy::missing_errors_doc`,
+  `missing_panics_doc`).
+- A destructor never fails; a value whose closing can fail offers `close`
+  returning `Result` (C-DTOR-FAIL).
+- A `Result` is not dropped with `let _ =` unless the line says why
+  (`#[expect(clippy::let_underscore_must_use, reason = "...")]`); an audit
+  record that was not kept is always told.
+- A lock is taken whether or not it is poisoned (`xcore::lock::Locked`) only
+  where every writer keeps the value whole between its statements, and the
+  value's documentation says so; elsewhere a poisoned lock ends the work that
+  found it.
+- Arithmetic on a value read off the wire is checked (`checked_add`,
+  `try_from`), and a length that does not fit its prefix is an error, never
+  saturated.
+
+### 7d. The C ABI boundary
+
+Xmip's languages meet at one C ABI (CONTRIBUTING; the Nomicon, FFI chapter;
+the edition 2024 guide):
+
+- A panic never crosses it. Every `extern "C"` function the estate exports,
+  and every callback it hands across, runs its body through `abi::guarded`,
+  which catches unwinding with `std::panic::catch_unwind` and answers an
+  error code; `extern "C-unwind"` is used only where the caller is Rust. A
+  caught panic's payload is read and told, never dropped unread, and
+  `catch_unwind` is never control flow.
+- Attributes that change linking are unsafe and say so:
+  `#[unsafe(no_mangle)]`, `#[unsafe(export_name = "...")]` (edition 2024).
+- An `extern` block is `unsafe extern`, and each item in it is marked `safe` or
+  `unsafe` (edition 2024).
+- Inside an `unsafe fn`, each unsafe operation has its own `unsafe { }` block
+  with a `// SAFETY:` line saying why it holds (`unsafe_op_in_unsafe_fn`,
+  `clippy::undocumented_unsafe_blocks`, `multiple_unsafe_ops_per_block`).
+- A type crossing the boundary is `#[repr(C)]`; an opaque handle is a
+  `#[repr(C)]` struct with a private zero-sized field and a `PhantomData`
+  marker, never an empty enum. A borrowed view across it carries the lifetime
+  it borrows for (`PhantomData<&'a [u8]>`, Nomicon, *Unbounded lifetimes*),
+  so the compiler holds what a comment would only promise.
+- Text crosses as `CStr` in and `CString` out, and the side that allocated it
+  frees it.
+- A nullable function pointer is `Option<extern "C" fn(...)>`, never a
+  transmuted integer.
+- What a third party's module matches or builds from `xmip-core-abi` is
+  `#[non_exhaustive]`, and a choice is an enum, never two `Option`s or a
+  `bool` (C-STRUCT-PRIVATE, C-CUSTOM-TYPE).
+
+### 7e. Exceptions carry their reason
+
+The estate's rule for the 400-line gate (section 4) holds for every lint: an
+exception is written with its reason. `#[expect(lint, reason = "...")]`, never
+`#[allow]`: an `expect` that no longer fires is itself reported, so a stale
+exception cannot outlive its reason (`clippy::allow_attributes`,
+`clippy::allow_attributes_without_reason`).
+
+Beyond pedantic, the workspace takes single restriction lints, each named in
+`[workspace.lints.clippy]` with its reason; a whole restriction or nursery
+group is never turned on, as clippy itself advises.
+
+### 7f. Cargo
+
+- Warnings fail every build through `[build] warnings = "deny"` (Cargo 1.97),
+  never `-D warnings` on one command.
+- Every crate takes the workspace's lints with `[lints] workspace = true`, and
+  none writes a table of its own, which would replace them whole.
+- An unused dependency is a warning, and so a failure
+  (`cargo::unused_dependencies`, Cargo 1.100).
+- A crate is taken only when it has been published for at least a day
+  (`[registry] global-min-publish-age`, Cargo 1.100), the same rule NuGet
+  packages follow.

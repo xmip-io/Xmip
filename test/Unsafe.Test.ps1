@@ -2,10 +2,13 @@
 #requires -Version 7.7.0
 
 <#
-    Where unsafe code may live (ADR-0050, amendment 2026-09-25): a crate that
-    must call a C interface allows it in one named file, every block in that
-    file says where its pointers come from, how long they live and who frees
-    them, and every other file forbids it.
+    Where unsafe code may live (ADR-0050, amendment 2026-09-25): the
+    workspace denies unsafe code to every crate, a crate that must call a C
+    interface lowers that in one named file with
+    `#![expect(unsafe_code, reason = "...")]`, and no other file may.
+    Every block says why it holds, one operation at a time: clippy holds that
+    (`undocumented_unsafe_blocks`, `multiple_unsafe_ops_per_block`), with the
+    compiler's view of the code; this file holds where.
 
     The runtime keeps its C boundary in one folder, src/ffi/ (ADR-0050,
     refined 2026-09-25), xmip-core-operate its exports in another, src/ffi/
@@ -105,8 +108,9 @@ BeforeAll {
 
     $script:Rust = @(Get-XmipSourceFile -Language Rust)
 
-    # `#![allow(unsafe_code)]`, `#[allow(unsafe_code)]`, and the multi-line
-    # form with a reason.
+    # `#![expect(unsafe_code, reason = "...")]`, the form a boundary file
+    # opens with, and `allow`, which clippy refuses beside it
+    # (`allow_attributes`), each inner or outer and over lines.
     $script:Lowering = '#!?\[\s*(allow|expect)\(\s*unsafe_code'
 }
 
@@ -145,50 +149,5 @@ Describe 'Unsafe code lives only in the files the estate lists' {
         )
 
         $stale | Should -BeNullOrEmpty -Because 'the list says what is true'
-    }
-
-    It 'says of every unsafe block in a listed file or a folder why it is sound' {
-        [string[]] $held = @($script:Allowed.Keys) + @(
-            $script:Rust | ForEach-Object { $_.Path -replace '\\', '/' } |
-                Where-Object { -not $script:Allowed.Contains($_) -and (Test-UnsafePlace $_) }
-        )
-        [string[]] $bare = @(
-            foreach ($file in $held) {
-                [string[]] $lines = @(Get-Content -LiteralPath (Join-Path $script:Root $file))
-
-                for ($at = 0; $at -lt $lines.Count; $at++) {
-                    if ($lines[$at] -notmatch '\bunsafe\s*\{') {
-                        continue
-                    }
-
-                    [int] $from = [Math]::Max(0, $at - 8)
-                    [string] $before = $lines[$from..$at] -join "`n"
-
-                    if ($before -notmatch 'SAFETY') {
-                        "${file}:$($at + 1)"
-                    }
-                }
-            }
-        )
-
-        $bare | Should -BeNullOrEmpty -Because (
-            'every block names its pointers, their lifetime and who frees them')
-    }
-
-    It 'lowers the lint only in a crate that holds a listed file or a folder' {
-        [string[]] $crates = @(
-            @($script:Allowed.Keys) + @($script:Folders | ForEach-Object { $_ + 'any.rs' }) |
-                ForEach-Object { Get-UnsafeCrate $_ }
-        )
-        [string[]] $lowered = @(
-            $script:Rust | ForEach-Object { Get-UnsafeCrate $_.Path } | Sort-Object -Unique |
-                Where-Object {
-                    (Get-Content -LiteralPath (Join-Path $_ 'Cargo.toml') -Raw) -match
-                        'unsafe_code\s*=\s*"(deny|warn|allow)"'
-                } | Where-Object { $_ -notin $crates }
-        )
-
-        $lowered | Should -BeNullOrEmpty -Because (
-            'a crate with no listed file forbids unsafe code outright')
     }
 }
