@@ -96,10 +96,10 @@ an empty page what it had decided.
     no R, no P or no S, before anything is spawned.
   - Each has a test asserting the refusal and that nothing started.
 - `Start-XmipTest` already declares most of its shape at the door:
-  `-Suite` and `-Stress` are sets, `-Rounds` and `-TimeFactor` are
-  ranges, `-Cluster` and `-LoadBytes` are patterns, `-Test` offers its
-  names through an argument completer, and node names are asserted before
-  a process is spawned.
+  `-Stress` is a set, `-Rounds` and `-TimeFactor` are ranges, `-LoadBytes`
+  is a pattern, `-Suite` and `-Test` offer their names through an argument
+  completer and are checked in the body (ADR-0059 clauses 3 and 20), and
+  node names are asserted before a process is spawned.
 - **Still open.** `-Test` is offered but not bound to its set, because
   the set differs by suite; a wrong test name is caught in the body.
   `Start-XmipOperationWeb -Snapshot` takes a path that does not exist and

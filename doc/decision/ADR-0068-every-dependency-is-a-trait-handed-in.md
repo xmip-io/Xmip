@@ -122,9 +122,8 @@ signature's date, a file's write time, an archived item's moment, an AS4
 or syslog timestamp — reads `SystemClock` where the moment is taken and
 hands the moment down as a parameter, so its test pins the moment. A
 Library reads no clock: `codec::civil` converts, and `CivilTime::from_unix`
-takes the seconds a caller read. This covers the wall clock alone: no
-reading of the monotonic clock, `Instant::now()`, was moved, and none is
-held by the test. The assistant's, 2026-11-14.
+takes the seconds a caller read. This covers the wall clock; the monotonic
+clock is the amendment of 2026-11-15's. The assistant's, 2026-11-14.
 
 ## Amendment, 2026-11-15: the monotonic clock
 
@@ -187,17 +186,17 @@ Moved onto the Clock next, the same day:
   hands it on likewise. A connection no serving wait accepted,
   `http::server`'s one-request path, and the connections of a technology
   that only sends over `Connections` (the cloud stores and queues,
-  WebDAV, Redpanda) count on `SystemClock`.
+  WebDAV, Redpanda) count on the Clock their caller hands them (amendment
+  2026-11-16).
 - **The runtime**: the node makes its one Clock as it starts and hands it
   to its message path, its Locations (`linked::OnNode`), its pickup
   (`Pickup::timed_by`: a queue read again after `AGAIN`), its work step
   (`WorkStep::timed_by`: a scan and a timer due) and its revocation
   list's hour, and a try's span is read on it (`Sends::again` takes the
-  span the try took). A Stream's stall (`StreamShare::timed_by`), the
-  operate plane's nonces (`Fresh::timed_by`) and its HTTP/2 connections,
-  and a surface's line silence and nonces (`Shared::clock`) are counted
-  on a Clock their part holds, `SystemClock` where nothing hands it one
-  yet: the operate listener, a surface.
+  span the try took). A Stream's stall (`StreamShare::new`), the operate
+  plane's nonces (`Fresh::timed_by`) and its HTTP/2 connections, and a
+  surface's line silence and nonces (`Shared::clock`) are counted on the
+  Clock their part is made or opened with (amendment 2026-11-16).
 - **The send step**: `SendStep::new` takes the node's Clock, hands it to
   its `StreamShare`, and every decision of the step reads it — a claim's
   lease (`Departure::until`) and its renewal's round and answer, a
@@ -224,10 +223,10 @@ may not rise. The assistant's, 2026-11-15.
 
 ## Amendment, 2026-11-16: what a node starts tells time by its Clock
 
-**What the amendment of 2026-11-15 left on `SystemClock` takes the node's
-Clock through the seam it already had — `Configured::timed_by` for a
-technology, a parameter from `Running::start` for the runtime — and a part
-that is no node's is handed the operating system's by whoever makes it.**
+**What a node starts takes the node's Clock through the seam it already
+had — `Configured::timed_by` for a technology, a parameter from
+`Running::start` for the runtime — and a part that is no node's is handed
+the operating system's by whoever makes it.**
 No second seam was added.
 
 - **The technologies that only send over `Connections`** — aws-s3, azure-blob,
@@ -256,8 +255,7 @@ No second seam was added.
   listener through the C ABI, which hands no Clock across the boundary,
   the operating system's (`ffi::remote::hosted_clock`), as the System Tests'
   rig and the root's tests hand theirs.
-- **A Stream's stall**: `StreamShare::new` takes the Clock, and
-  `StreamShare::timed_by` is deleted.
+- **A Stream's stall**: `StreamShare::new` takes the Clock.
 
 Each converted decision has a test that steps `xcore::clock::Stepped` and
 sleeps for nothing: one request's frames and an operate connection's
@@ -265,16 +263,16 @@ counted either side of a span (the PING-flooding peer both use is
 `net::fixture::pinging`, under net's `test-support`), a relay's nonce
 fresh within its span on the node's Clock, a surface's try running out at
 its patience, and a Stream's reader held back until its stall passed.
-Still on `SystemClock`, no node handing them one yet: the OTLP exporter's
-connections and the HTTP event wire's. `test/Clock.Test.ps1` holds
+The OTLP exporter's connections and the HTTP event wire's take the Clock
+where they are made (amendment 2026-11-17). `test/Clock.Test.ps1` holds
 `plane/shared.rs`, `plane/remote/asking.rs`, `plane/follow.rs` and
 `stream_share.rs` at no `Instant` at all, and counts 94 production
 `Instant::now` readings, its ceiling now. The assistant's, 2026-11-16.
 
 ## Amendment, 2026-11-17: the exporter and the event wire are made with the Clock
 
-**The two connections the amendment of 2026-11-16 left on `SystemClock`
-take the Clock where they are made, with no default: the OTLP exporter at
+**The OTLP exporter's and the HTTP event wire's connections take the Clock
+where they are made, with no default: the OTLP exporter at
 its start (`Exporter::start(otlp, clock)`), as the Prometheus scrape
 endpoint already did (`Scrape::start`), and the HTTP event wire at its
 making (`EventWire::new(clock)`; its `Default` is deleted).** Each hands

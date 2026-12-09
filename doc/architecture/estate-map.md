@@ -561,7 +561,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 458881 lines of production
+Where each repository mounts and what it holds: 458749 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -591,7 +591,7 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      12205
+│   │   │   ├── transport                      12202
 │   │   │   │   ├── kafka                       3833
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2936
@@ -839,11 +839,11 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54200  C# 33586 · Rust 20614
-│   │       ├── cli                            12755
+│   │       ├── operate                        54180  C# 33586 · Rust 20594
+│   │       ├── cli                            12731
 │   │       ├── gui                             9955
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9416
+│   │       ├── observe                         9369
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
 │   │       ├── powershell                      4019  C# 4019 · PowerShell 0
@@ -896,7 +896,7 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57923
+│       ├── runtime                            57885
 │       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288

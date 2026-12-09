@@ -19,7 +19,7 @@ may go, must wait, is refused, or is answered by the fallback instead; and
 after each attempt whether the outcome stands, the attempt is repeated, or
 the operation is given up. Retry, timeout, circuit breaker, rate limit,
 bulkhead and fallback are six guards with those two questions each. The
-platform runs the loop and asks the guards in order; a guard never runs the
+capability runs the loop and asks the guards in order; a guard never runs the
 operation and never sees its value, only whether it failed and how long it
 took.**
 
@@ -52,8 +52,11 @@ nothing else in common.
   how long it took, and its failure if it failed — with the failure's kind,
   retryable or not, which is the classification the capability already had.
 
-`execute(guards, operation)` in the platform runs the loop: every guard is
-asked before every attempt and after it, in the order given, and the first
+`execute(guards, operation)` in the capability, `xmip-core-resilience`
+(ADR-0058), runs the loop, asking the guards in the order given (the amendment
+of 2026-11-08). Before an attempt every guard is asked until one refuses or
+falls back, and that one decides; otherwise the attempt goes after the longest
+wait any guard asked for. After an attempt every guard is asked, and the first
 that does not say proceed decides. What comes back is the operation's own
 answer, the word *fallback*, the guard's refusal, or the last failure.
 
@@ -63,22 +66,22 @@ Mounted directly under `xmip-core-resilience`. `retry` counts attempts and
 delays; `timeout` refuses an outcome that took too long; `circuit-breaker`
 keeps a state and refuses while open; `rate-limit` waits for a token;
 `bulkhead` refuses beyond its concurrency; `fallback` answers a failure. Each
-is a value with its own settings, constructed from the policy the platform
-already declares.
+is a value with its own settings, built by its technology's own constructor
+(the amendment of 2026-09-27).
 
 ## Consequences
 
-- `ResiliencePolicy` stays as the configuration the guards are built from;
-  `ResilienceExecutor` stays for what runs in-process, and is not the module
-  surface.
+- `resilience`'s surface is `Guard`, `Attempt`, `Decision`, `Guarded` and
+  `execute`; each guard is built by its technology's constructor, and
+  `execute` is what runs in-process (the amendment of 2026-09-27).
 - Problem 9's sentence about the plugin surface is no longer true; the
   problem's question about the tier stays open.
 - Problem 10's rule is honored: the trait landed before any repository.
 
 ## Amendment, 2026-09-27: the guards are the surface, and read one failure
 
-The first consequence is amended. `ResiliencePolicy`, `ResilienceExecutor`
-and `ResilienceClassifier` had no caller: the guards are built by the
+`ResiliencePolicy`, `ResilienceExecutor` and `ResilienceClassifier` had no
+caller: the guards are built by the
 technologies' own constructors, `execute` is what runs in-process, and
 whether a failure may be retried is the failure's own property. They are
 deleted, with `RetryPolicy`, `TimeoutPolicy` and the `from_policy`

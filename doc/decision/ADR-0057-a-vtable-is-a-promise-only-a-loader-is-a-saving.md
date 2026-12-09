@@ -59,12 +59,10 @@ What was implemented, read today:
   `MessageVtable` and no `PathVtable` in it. Counted by searching the file
   for `pub struct …Vtable`. That file's own doc comment says *where the two
   ever disagree, the header is right and this is a defect*.
-- Seven contract technologies already speak the table: `contract/c`,
-  `cpp`, `go`, `java`, `python`, `dotnet` and `rust` — each built as a
-  loadable library, each driven through `contract/probe/probe.c` by its own
-  `verify.ps1`. `contract/c/src/contract.c` fills a real
-  `XmipContractVtable`. `contract/rust`'s README says it plainly: *a
-  loadable module over the ABI rather than a crate the runtime links.*
+- `xmip-core-test-module`, at `test/core/module`, speaks the contract table:
+  a loadable module over the ABI rather than a crate the runtime links, and
+  the one the runtime's loader is tested against (ADR-0012 and ADR-0042,
+  amendments 2026-11-05).
 
 And what was not:
 
@@ -114,8 +112,9 @@ is where the owner's lost day is.
 ### 2. Honest about what clause 1 means for `authenticate`
 
 Giving `authenticate` a vtable does **not** remove
-`authenticate = { git = …, branch = "main" }` from
-`module/capability/authenticate/kerberos/Cargo.toml`. That line is there
+`authenticate = { workspace = true }` from
+`module/core/capability/authenticate/kerberos/Cargo.toml`, the root
+workspace's path entry (ADR-0005, amendment 2026-11-28). That line is there
 because the crate implements the Rust `Authenticator` trait and uses
 `Presented`, `Mechanism`, `Verified` and `AuthenticateError`. A C table
 published beside that trait leaves the line where it is. The line goes when
@@ -210,8 +209,6 @@ yet landed when this was written, so a committed tree may still read 18.
 | `logic` | 4 | `Logic` 5 | `Arrival<'a>`; rich `Outcome`/`Fault` |
 | `process` | 0 | `XmipProcess` 4, `ProcessRegistry` 1 | `Message` in and out |
 | `transform` | 0 | `Transformer` 4, `TransformRegistry` 1 | `Message` out; contract descriptors |
-| `receive` | 0 | `ReceiveTransport` 2, `ReceivePublisher` 1 | duplicates the transport table |
-| `send` | 0 | `SendTransport` 2 | duplicates the transport table |
 | `prepare` | 0 | `PrepareStep` 2 | `Stream` in, `Stream` out |
 | `retain` | 0 | `RetentionPolicy` 1 | plain data — and no technology |
 | `demote` | 0 | `ArtifactTarget` 1 | `&mut dyn StructureWriter` at its call site |
@@ -226,10 +223,9 @@ mirror, so it is unproven in both directions. `logic` carries a borrowed
 `Arrival<'a>` and a `Fault` with structure, and it has four technologies to
 pay for it. `demote` reaches the payload through `&mut dyn StructureWriter`,
 a trait object at the call site, so a table for it forces the structure
-writer across the boundary first. `receive` and `send` are the awkward
-pair: they hold traits and zero technologies, while `transport` is
-direction-neutral under ADR-0010 and carries 84 — a table for each of the
-three would say the same thing three times. `assign`, `promote` and
+writer across the boundary first. `transport` is direction-neutral under
+ADR-0010 and the one transport trait; `receive` and `send` hold none
+(amendment 2026-09-28). `assign`, `promote` and
 `migrate` have nothing to specify, which is open problem 4.
 
 **The runner-up is `resilience`.** `Guard` is three methods over plain data —
@@ -251,8 +247,8 @@ happens.
    library, resolve `xmip_create_module_v1`, call it with an `XmipHost`,
    run `validate_module_abi`, select the table by `descriptor.module`, hold
    the instance, call `destroy` on the way down. Prove it against
-   `contract/c` and `contract/rust`, which already build and already pass a
-   probe. **This is the risky step** and it is deliberately taken against
+   `xmip-core-test-module` (amendment 2026-10-05). **This is the risky
+   step** and it is deliberately taken against
    wave one rather than against a table written the same week: `unsafe`
    crosses here for the first time in a production crate, and the
    conformance suite that would check it *does not exist* (specification
@@ -282,9 +278,8 @@ happens.
 ## Consequences
 
 - **The estate learns whether the boundary works, on the cheapest case it
-  has.** Seven contract technologies in seven languages build and pass a
-  probe today; not one of them has ever been opened by Xmip. Step 2 is the
-  first time the two halves meet.
+  has.** The loader opens `xmip-core-test-module` through the contract table
+  (amendments 2026-09-19 and 2026-10-05).
 - **`ffi.rs` mirroring two of four tables is a defect on the record.** It
   was invisible because nothing built against the missing two.
 - **Two places where the Rust side is behind its own specification** are
@@ -300,15 +295,14 @@ happens.
 - **ADR-0025's delay-load becomes real or stays theater.** Clause 3 says a
   delayed Module is loaded on the first call that needs it. Until step 2
   there is nothing to delay.
-- **A node still cannot use a technology.** The runtime links none and
-  loads none; only `test/system-test` names them. That is the plainest
-  statement of why this work matters, and it is not a new fact — it is what
-  the queue's item 1, *run a node for real*, has been waiting on.
+- **A node uses a technology.** The program starting a node links the
+  technologies it needs and hands them over, and the node takes what its
+  configuration names (amendment 2026-09-28).
 - **For the owner to rule on.** Four things this record found and does not
-  decide: (a) `receive` and `send` hold traits with zero technologies beside
-  a direction-neutral `transport` with 84 — one of the three should not get
-  a table; (b) ADR-0012's *seventeen traits* is now nineteen candidates, so
-  its *other thirteen* should be read as a count of its day, not a list;
+  decide: (a) answered: `transport` is the one transport trait, and neither
+  `receive` nor `send` gets a table (amendment 2026-09-28); (b) ADR-0012's
+  *seventeen traits* is now nineteen candidates, so its *other thirteen*
+  should be read as a count of its day, not a list;
   (c) whether the conformance suite is a precondition of step 2 or may
   follow it; (d) whether `packaging` (ADR-0015) must cover native libraries
   per platform and architecture before any module is loaded — ADR-0027's
@@ -329,16 +323,15 @@ name, and nothing since has weakened its reasoning.
 
 **Drop the C ABI and accept the Rust coupling.** Honest, and it costs the
 platform's stated position: `artifact-model.md` lists Rust, C, C++, COM,
-.NET, Java, PowerShell and native binaries as module technologies, and seven
-contract technologies in six non-Rust languages already exist. It also gives
+.NET, Java, PowerShell and native binaries as module technologies. It also gives
 up *their license, their support* (ADR-0012 clause 9), which is a commercial
 position and not an engineering one.
 
-**Replace `branch = "main"` with version pins to cut the rebuild.** It
-addresses the symptom the owner felt and none of the cause; ADR-0005 chose
-`main` deliberately for the pre-alpha, and pinning 843 edges by hand is a
-worse afternoon than the one being avoided. It is also orthogonal: a pinned
-Cargo dependency is still a Cargo dependency.
+**Replace the estate's dependencies with version pins to cut the rebuild.**
+It addresses the symptom the owner felt and none of the cause. Estate crates
+depend on each other by path through the root's workspace (ADR-0005,
+amendment 2026-11-28), and a pinned Cargo dependency is still a Cargo
+dependency.
 
 **Start with `identify` instead, for its 19 technologies.** One technology
 more than `authenticate`, and it needs a `Message` across the boundary for
@@ -372,9 +365,10 @@ class, layer and assurance and is deliberately unreachable from TOML — is
 unresolved here: the table would have to carry all four fields, and the
 assistant has not designed that and does not claim it is free.
 
-This record is Proposed. It extends ADR-0012 and contradicts no clause of
-it; where it found the implementation behind the specification, it says so
-in Consequences rather than quietly changing either.
+The owner accepted the record on 2026-09-20. It extends ADR-0012 and
+contradicts no clause of it; where it found the implementation behind the
+specification, it says so in Consequences rather than quietly changing
+either.
 
 ## Amendment, 2026-09-19: step 2 is built, and it has opened two modules
 
@@ -384,13 +378,8 @@ gap in `ffi.rs` — was **not** needed for it and was not done: the contract
 table was already mirrored, and `MessageVtable` and `PathVtable` remain
 absent.
 
-**What was built.** Three files in `xmip-core-runtime`, the host:
+**What was built**, in `xmip-core-runtime`, the host:
 
-- `src/compatibility.rs` — ADR-0012's *Compatibility* rule as
-  `accepts(descriptor, expectation)`. `abi::validate_module_abi` answers the
-  first line (`abi_version`); the other three need a second party, the
-  capability doing the loading, which no descriptor can supply by itself.
-  Not feature-gated, so the estate's own gate compiles and runs it.
 - `src/loaded_module.rs` (`src/ffi/loaded_module.rs` since 2026-09-25) — the load. `LoadLibraryExW` with
   `LOAD_WITH_ALTERED_SEARCH_PATH` on Windows and `dlopen(RTLD_LOCAL)`
   elsewhere, as specification section 3 requires and as `libloading`'s
@@ -406,17 +395,16 @@ absent.
   further call, because the header lends them only until the next one.
 
 Both loading files are behind the `dynamic-loading` feature, which existed
-for this and had never held a loader.
+for this and had never held a loader. ADR-0012's *Compatibility* rule is
+`abi::accepts`, beside `abi::validate_module_abi` in `xmip-core-abi`, and the
+loader calls it (amendment 2026-09-28).
 
-**What it opened.** `module/capability/contract/rust`'s
-`xmip_core_test_module.dll` and `module/capability/contract/c`'s
-`xmip_core_contract_c.dll`, both already built in the estate, both driven
+**What it opened.** `xmip-core-test-module`'s library and a C contract
+technology's (deleted since, amendment 2026-10-05), both driven
 through the same code with no branch on language — a byte range validated,
 `implies("descriptor")` answering `any`, `implies` on a key the standard
-does not determine answering `NOT_FOUND`. That is the sentence in
-Consequences — *not one of them has ever been opened by Xmip* — no longer
-true. The C one is the load-bearing case: the host cannot tell what it
-loaded, and now that is demonstrated rather than asserted.
+does not determine answering `NOT_FOUND`. The host cannot tell what it
+loaded, and that is demonstrated rather than asserted.
 
 **What the descriptor check enforces**, in ADR-0012's own order:
 `abi_version` equal to the host's, `module` equal to the loading capability,
@@ -431,7 +419,8 @@ loading capability
 ```
 
 The table's own `XmipVtableHeader` is checked against the descriptor as
-well. A module whose descriptor and table disagree about their trait version
+well, for a module of any trait (amendment 2026-12-02). A module whose
+descriptor and table disagree about their trait version
 is refused; the header makes both statements and nothing had ever compared
 them.
 
@@ -446,8 +435,9 @@ dereference nothing between them but the reader's own context.
 `unsafe_code` stays `deny` and those two files
 allow it at the top with their reason, which is the pattern `operate.rs` and
 `start.rs` already established for the boundary facing the other way
-(ADR-0027). `compatibility.rs` has none, deliberately: the rule an operator
-argues with should be readable without reading an `unsafe` block.
+(ADR-0027). The compatibility rule, `abi::accepts`, has none, deliberately:
+the rule an operator argues with should be readable without reading an
+`unsafe` block.
 
 Since 2026-09-25 (ADR-0050, refined that day) all four, and every other
 file of the runtime that crosses a C boundary, live in one folder,
@@ -490,14 +480,12 @@ the loader already enforced; `specification.md` section 2 now says the same.
 
 **What is still not done**, plainly:
 
-- **Nothing calls this.** `host::dynamic::verify_dynamic_module` checks a
-  request an operator composed; `LoadedModule::open` reads what a module
-  actually filled; nothing joins them, and no node configuration names a
-  library path. A node still cannot use a technology — the Consequences
-  section's last bullet is unchanged.
-- **Only `contract`.** `transport`, `message` and `path` have tables in the
-  header and no host side here. `message` and `path` are still missing from
-  `ffi.rs` entirely, which is step 1.
+- **Contract, Work Process and Promote.** The loader opens those three
+  tables (`ffi/loaded_contract.rs`, `ffi/loaded_work_process.rs`,
+  `ffi/loaded_promotion.rs`; ADR-0066 and its amendment 2026-11-24).
+  `transport`, `message` and `path` have tables in the header and no host
+  side here. `message` and `path` are still missing from `ffi.rs` entirely,
+  which is step 1.
 - **No gate runs the proof.** `Test-XmipModule` runs `cargo test` on the
   default feature set and then *builds* the declared features, so the estate
   compiles the loader and never runs its tests. Making them run is one of two
@@ -520,10 +508,10 @@ the loader already enforced; `specification.md` section 2 now says the same.
 The owner, 2026-09-28: *No code should be duplicated.*
 
 - **Something calls the loader.** A node opens every `[[modules]]` entry it
-  starts through `LoadedModule::open` at startup phase 6, drives the
-  contract table's `configure` and `start`, and `stop`s it before letting
-  the library go (`xmip-core-runtime`'s `library.rs`). Only the contract
-  table has a host side, so a Module claiming another trait is refused.
+  starts through `LoadedModule::open` at startup phase 6, drives its
+  `configure` and `start`, and `stop`s it before letting the library go
+  (`xmip-core-runtime`'s `library.rs`), of every module it opens, a
+  Work Process unit's too (amendment 2026-12-02).
 - **One module-load check.** ADR-0012's compatibility rule is `abi::accepts`,
   beside `abi::validate_module_abi` in `xmip-core-abi`, and the loader calls
   it; the runtime's `compatibility.rs` and `host::dynamic::verify_dynamic_module`
@@ -539,10 +527,8 @@ The owner, 2026-09-28: *No code should be duplicated.*
   deleted: `xmip-core-transport`'s `Transport` is the one transport trait,
   and neither `receive` nor `send` gets a table.
 
-`xmip-core-abi`'s .NET `ModuleProbe.Complaint` still judges a descriptor by
-a rule of its own, which disagrees with `validate_module_abi` about a core
-module that names a standard; it is the owner's to rule which reading holds
-before the probe calls the one check.
+The probe of a module library judges a descriptor by
+`abi::validate_module_abi`, the one check (amendment 2026-11-17).
 
 ## Amendment, 2026-10-05: one contract module language for the proof
 
@@ -574,8 +560,9 @@ is not built; nothing here changes the header.
 The probe of a module library is the runtime loader's now, and judges a
 descriptor by `abi::validate_module_abi`, the check `abi::accepts` starts
 with (ADR-0012, amendment of this date). `ModuleProbe` and its `Complaint`
-are deleted, and with them the second reading the amendment of 2026-09-28
-left for the owner to rule on: the probe takes the header's, which section
+are deleted, and with them a second reading of a descriptor, which
+disagreed with `validate_module_abi` about a core module that names a
+standard: the probe takes the header's, which section
 4 states and ADR-0011's names follow — the standard is empty only when the
 provider is `core`, and a core module may name one
 (`xmip-core-transport-http`). The owner is told, and his ruling stands

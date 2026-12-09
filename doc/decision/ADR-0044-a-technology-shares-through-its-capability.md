@@ -53,12 +53,17 @@ already depend on:
   subject. `xmip-core-archive` holds the metadata text, the timestamp, the
   name-keyed layout and the receipt checksum — every archive technology's
   item looks the same to an operator because of them. `xmip-core-transport`
-  holds sockets, wire framing and the flat-XML scan a protocol document is.
+  holds sockets and wire framing.
 - **The carrier technology**, when the code is about the protocol the two
-  ride on. A REST API over HTTP shares HTTP's request-and-answer, endpoint
-  and percent-encoding through `xmip-core-transport-http`, which aws-s3,
-  azure-blob and google-cloud-storage already carry as their declared
-  sibling dependency (ADR-0033 put TLS there for the same reason).
+  ride on. A REST API over HTTP shares the connection, a request served and
+  the judgment of a status through `xmip-core-transport-http`, which aws-s3,
+  azure-blob and google-cloud-storage carry as their declared sibling
+  dependency (the amendments of 2026-09-24 and 2026-09-25).
+- **A library below every capability**, when the code is a primitive no
+  capability owns: HTTP's exchange and percent-encoding are
+  `xmip-core-library-net`'s, TLS `xmip-core-library-tls`'s, and the flat-XML
+  scan a protocol document is `codec::xml`'s (the amendments of 2026-09-24,
+  2026-09-25 and 2026-11-13; ADR-0033, amendment 2026-09-23).
 
 Nothing moves *down* into a technology for another to import, and nothing is
 copied. A file with the same content in two repositories is a defect, and
@@ -67,9 +72,11 @@ from this record on it is fixed by moving it up.
 ### 2. What stays in the technology
 
 The dialect. A `PostgreSQL` row and a SQL Server row share the column set and
-the metadata text through the capability; they keep their own quoting, their
-own bytes literal and their own way of reading an id back. The rule moves what
-is *the same*, not what is *similar*.
+the metadata text through the capability; each names its own delimiter, bytes
+literal and way of reading an id back in the one `Dialect` of
+`xmip-core-library-sql`, where the quoting rule is written once (the amendments
+of 2026-09-24 and 2026-10-12). The rule moves what is *the same*, not what is
+*similar*.
 
 ### 3. The System Tests follow the rule through their own modules
 
@@ -89,10 +96,12 @@ grow technologies, they ride on the same transports.
 
 ## Consequences
 
-- `xmip-core-archive` gains `metadata`, `timestamp`, `layout`, `checksum` and
-  a `sha2` dependency; ten archive technologies lose their copies.
-- `xmip-core-transport-http` gains `message`, `endpoint`, `percent`;
-  `xmip-core-transport` gains `xml`; three object-store transports lose theirs.
+- `xmip-core-archive` gains `metadata`, `timestamp`, `layout` and `checksum`,
+  its SHA-256 `codec::digest`'s (the amendment of 2026-11-13); ten archive
+  technologies lose their copies.
+- Three object-store transports lose their copies of HTTP's message, endpoint
+  and percent-encoding and of the flat-XML scan, each now in the home clause 1
+  names.
 - The duplicate scan that found these was a one-off of the assistant's,
   not kept and not a gate; the gate is the reviewer reading a new technology
   against this record. If a second wave is found, it becomes a test.

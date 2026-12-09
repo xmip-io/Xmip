@@ -334,7 +334,7 @@ command = "python3 -m venv ~/.local/share/xmip-ansible && ~/.local/share/xmip-an
 # ---------------------------------------------------------------------------
 # Event binding languages. ADR-0065: a program at the perimeter subscribes to
 # Events from C, C++, Java or Python through the bindings in xmip-core-abi; it
-# is its own process, and no such runtime is loaded into an Xmip process
+# is its own process, and no such runtime is loaded into a System Process Xmip owns
 # (ADR-0018, amendment 2026-10-05). Each language below is the toolchain
 # xmip-core-abi's verify-event-bindings.ps1 builds and tests its binding with.
 # C and C++ have no entry of their own: they build with the compiler Rust

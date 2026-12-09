@@ -23,8 +23,8 @@
 the traffic whether or not anything is running. Platform is what a running
 node needs to keep those definitions alive: it acts — it reads a document,
 opens a store, spawns a host, fires a timer — and the subject of that verb is
-the node itself. A Foundation crate depends only on Foundation. Platform is
-not the default: a crate that answers to the message-path test or the
+the node itself. A Foundation crate depends only on Foundation and Library.
+Platform is not the default: a crate that answers to the message-path test or the
 observation test is placed there first, and only what is left is Platform.**
 
 ## Context
@@ -92,13 +92,15 @@ not written yet.
 two: a Node is a definition, so it is Foundation, although its subject is a
 node. It is `xmip-core-persist` that is Platform, because a store is *opened*.
 
-### 3. Foundation depends only on Foundation
+### 3. Foundation depends only on Foundation and Library
 
 This was implied and never stated, and it is the clause that decides the hard
 cases. Section 4 of repository-model.md forbade Foundation depending on
 Technology and said nothing about Capability or Operation. It is now the whole
-direction: a Foundation crate may depend on Foundation crates and on
-third-party crates, and on nothing else in the estate.
+direction: a Foundation crate may depend on Foundation crates, on Library
+crates — the estate's own third-party code — and on third-party crates, and
+on nothing else in the estate. `test/Layer.Test.ps1` holds it (amendment
+2026-11-13).
 
 The consequence is worth stating plainly, because it reads as a defeat the
 first time it is met: **a definition whose meaning quotes a Capability's
@@ -117,19 +119,20 @@ want of a better idea.
 
 ### 5. What this decides, crate by crate
 
-**Foundation — all ten stay.** `xmip-core` (identifiers, clocks, the error
+**Foundation — nine.** `xmip-core` (identifiers, clocks, the error
 declaration), `xmip-core-abi` (the Rust binding over the normative header),
 `xmip-core-stream`, `xmip-core-message`, `xmip-core-context`,
-`xmip-core-journey`, `xmip-core-node`, `xmip-core-cluster`, `xmip-core-party`,
-`xmip-core-event`. Each declares a shape; none of them starts anything; and
-every one of them depends on Foundation alone, so clause 3 is already true of
-the domain and is a ratchet rather than a migration.
+`xmip-core-journey`, `xmip-core-node`, `xmip-core-party`, `xmip-core-event`.
+Each declares a shape; none of them starts anything; and every one of them
+depends on Foundation and Library alone, which `test/Layer.Test.ps1` holds
+(amendments 2026-11-13).
 
-**Platform — four stay, one leaves.**
+**Platform — four: runtime, configure, persist and cluster.**
 
 - `xmip-core-runtime` **stays.** It plans host services, spawns them, loads
-  Modules, registers their capabilities and answers the operator boundary. It
-  is the clearest Platform crate in the estate.
+  Modules and registers their capabilities; the operator boundary it
+  answers is xmip-core-operate's (amendment 2026-11-16). It is the clearest
+  Platform crate in the estate.
 - `xmip-core-configure` **stays.** It reads a node's TOML and returns the
   configured service (ADR-0031). The types are shapes, and the act — parsing a
   document that describes this node's own start-up — is the node's, not the
@@ -137,9 +140,13 @@ the domain and is a ratchet rather than a migration.
 - `xmip-core-persist` **stays.** A `RuntimeStore` is opened, written through
   and closed. Its types quote `xmip-core-journey`, which is the correct
   direction and not the reverse.
-- `xmip-core-schedule` **stays, and is on notice.** See clause 7.
+- `xmip-core-cluster` **is Platform.** A cluster that listens for the other
+  nodes, keeps a link to each and follows who they are is started,
+  supervised and stopped, and its subject is the node; its pure part opens
+  nothing (amendment 2026-11-13).
+- `xmip-core-schedule` **is a Capability.** See clause 7.
 - `xmip-core-resilience` **moves to Capability**, mounting at
-  `module/capability/resilience` with its six technologies. Both tests agree:
+  `module/core/capability/resilience` with its six technologies. Both tests agree:
   a Message waits for a retry and for a timeout — the guard runs inside the
   attempt and nothing proceeds until it decides (ADR-0048) — and nothing
   starts, supervises or stops the crate itself. **The repository name, the
@@ -179,12 +186,12 @@ A file is tested the same way a repository is.
   `xmip-core-journey` could hold it only by inverting the estate's direction.
   Clause 3 decides it: it stays with the crate that composes the three. This
   is an answer, not an omission.
-- `wire.rs` **stays, and this is the second time that has been decided.**
-  `xmip-core-abi`'s own `operate.rs` ruled on 2026-09-06 that the one
-  conversion between observe's enums and the header's integers lives at the
-  runtime bridge, *the single place that has both*. The rule agrees: moving it
-  to `abi` would make a Foundation crate depend on `xmip-core-observe`, which
-  is Operation, and clause 3 forbids that outright.
+- `wire.rs` **is xmip-core-operate's.** The one conversion between observe's
+  enums and the header's integers lives with the C exports it serves, in
+  xmip-core-operate, Operation, the one crate holding both (amendment
+  2026-11-16). Moving it to `abi` would make a Foundation crate depend on
+  `xmip-core-observe`, which is Operation, and clause 3 forbids that
+  outright.
 - `execution_tree.rs` **stays.** It is the plan of what this node starts,
   built from the node's configuration and validated before anything is
   spawned. Clause 2 places it, and ADR-0018 already did: the runtime is where
@@ -192,33 +199,27 @@ A file is tested the same way a repository is.
   `ExecutionTree`, `HostServicePlan` and `HostBitness`*.
 
 The rest of the crate — `arrival`, `departure`, `engine`, `host`,
-`registration`, `capability_registry`, `service`, `start`, `operate` — is the
-node acting, and stays without further argument.
+`registration`, `capability_registry`, `service`, `start` — is the node
+acting, and stays without further argument. The C exports an operator surface
+calls are xmip-core-operate's (amendment 2026-11-16).
 
-### 7. `xmip-core-schedule` stays, and what it waits for is now written down
+### 7. `xmip-core-schedule` is scheduling's home, a Capability
 
-A six-line crate with no public API is either a placeholder with a purpose or
-clutter, and the estate's own records say which. Open problem 23 names it in
-the same breath as persistence: *`xmip-core-persist` is types and a trait only
-— with no backend implementing it. `schedule` is a stub; `resilience` is
-types.* Its `architecture.toml` maturity is `planned`, not `reserved`, and the
-recovery model already depends on it — *an inbound claim is an atomic rename,
-so a schedule finds an artifact claimed-or-gone and moves on.*
-
-So it is committed work that has not started, and the honest record is that it
-**waits on a `RuntimeStore` backend**: a trigger that fires with nowhere
-durable to record that it fired is a demonstration, not a scheduler. It is
-retired only if problem 23 is answered without it. **Nothing is deleted by
-this record**; a repository is never deleted by tooling or by an assistant
+`xmip-core-schedule` is the only home of Xmip's own scheduling (amendment
+2026-09-22), mounted at `module/core/capability/schedule` as a Capability: a
+Message waits for a Receive Location's rest and for its retry's due time,
+which it holds as `schedule::pace` and `schedule::due` (amendment 2026-11-13).
+A repository is never deleted by tooling or by an assistant
 (repository-model.md section 8).
 
 ## Consequences
 
 - Repository-model.md section 1 carries the test beside the Capability and
   Operation one, which is where anyone looking for it will look.
-- `module/platform/` holds four mounts instead of five, and
-  `module/capability/` nineteen instead of eighteen. `.gitmodules` gets a new
-  `path` for resilience; **the submodule section name is left at its
+- `module/platform/` holds four mounts — cluster, configure, persist and
+  runtime (amendment 2026-11-13) — and resilience mounts at
+  `module/core/capability/resilience`. `.gitmodules` carries its new `path`;
+  **the submodule section name is left at its
   historical `modules/platform/resilience`**, because the name is what
   `.git/modules/` is keyed by and renaming it breaks the checkout. Every
   section name in that file is already historical — they are all plural where
@@ -228,11 +229,8 @@ this record**; a repository is never deleted by tooling or by an assistant
   and `repositoryRole = "common-capability"`, which is the pairing all
   eighteen other Capabilities use. `Sync-XmipEstate -Compose` computes the
   mount from that field, so the manifest and the tree agree again.
-- `xmip-core-message` gains a dependency and four tests; `xmip-core-runtime`
-  loses a file. Dependencies track `main` (ADR-0005), so message lands before
-  runtime can be verified against it, and `Publish-XmipChange` already orders
-  that.
-- **Clause 3 is a ratchet on ten crates that already satisfy it.** The day a
+- **Clause 3 is a ratchet on the nine Foundation crates**, which
+  `test/Layer.Test.ps1` holds (amendment 2026-11-13). The day a
   Foundation crate is offered a Capability dependency, this clause is what
   refuses it, and the alternative — composing in the crate that already has
   both — is named here rather than discovered under pressure.
@@ -260,11 +258,9 @@ It is tidier on paper and it loses the thing the domains are for — a
 navigable tree an operator and a newcomer can read (section 7). Forty-four
 mounts in one folder is the wall that grouping exists to prevent.
 
-**Retire `xmip-core-schedule`.** Six lines, no API, no consumer. Open problem
-23 says otherwise: the recovery model already leans on a schedule, and the
-manifest calls it `planned` rather than `reserved`. Retiring it would delete
-the only place that work is declared and would be re-declared within the
-quarter.
+**Retire `xmip-core-schedule`.** It is retained as scheduling's only home
+in the estate, and holds the estate's first scheduling as a Capability
+(amendments 2026-09-22 and 2026-11-13).
 
 ## Provenance
 
@@ -281,69 +277,28 @@ already decided where the observe conversion lives, on 2026-09-06, and
 ADR-0018 had already decided that the runtime owns `ExecutionTree`. Neither is
 reopened here.
 
-The record is Proposed rather than Accepted until the owner says so, and the
-move it describes is on disk and uncommitted for him to read first.
+The owner accepted the record on 2026-09-20.
 
-## Amendment, 2026-09-19: clause 7 is superseded — three empty mounts are gone
+## Amendment, 2026-09-19: clause 7 is superseded
 
 The owner, 2026-09-19, told that `module/platform/schedule` is a six-line
 stub: *So delete what we do not need, we are in a design phase.*
 
-**Clause 7 above is superseded.** It kept `xmip-core-schedule` *on notice*,
-and the alternative it rejected — *Retire `xmip-core-schedule`* — is the one
-now taken. The reasoning of clause 7 was that retiring it would delete the
-only place that work is declared. That is not what happened and not what the
-clause weighed: the work is declared in open problem 23 and in the recovery
-model, and those declarations are untouched. What is gone is the mount.
-
-Three repositories go, not one. Each held a single `lib.rs` whose entire body
-was a doc comment ending *"No public ... API is implemented yet"*, and nothing
-in the estate depended on any of them in code:
-
-- `xmip-core-migrate`, mounted at `module/capability/migrate`, with ten
-  technologies declared under it and none written.
-- `xmip-core-diagnose`, mounted at `module/operation/diagnose`.
-- `xmip-core-schedule`, mounted at `module/platform/schedule`.
-
-**A repository that holds no implementation is a name the estate pays for on
-every clone, every landing and every survey** — a recursive submodule update
-fetches it, `Publish-XmipChange` orders it, `Get-XmipStatus`
-reports it, and the Rust style rule measures it. It buys nothing back, because
-the name it reserves is already kept by the record that plans the work.
-Declaring a thing and mounting a thing are two acts, and only the second one
-has a running cost.
-
-**The three GitHub repositories still exist and are untouched.** Only their
-mounts and declarations are gone, and while they exist on GitHub
-`Sync-XmipEstate` reports them as unexpected, which is true: the manifest's
-list of retired repositories that once hid them is gone too (ADR-0060,
-amendment 2026-09-26). Nothing in this record deletes a repository;
-repository-model.md section 8 still holds, and whether these three should be
-deleted on GitHub is the owner's call and nobody else's.
-
-**What brings each back is a first implementation.** Write one, and
-`Sync-XmipEstate` re-creates the declaration and `-Compose` re-mounts it at the
-domain the manifest gives it. For `schedule` that first implementation waits on
-a `RuntimeStore` backend, exactly as clause 7 said — a trigger with nowhere
-durable to record that it fired is a demonstration, not a scheduler.
-
-Counts, against the Consequences above: `module/platform/` holds three mounts,
-not four; `module/capability/` eighteen, not nineteen; `module/operation/`
-seven, not eight. The estate is forty-one submodules, not forty-four. The
-manifest declares 330 repositories, not 343 — the ten unwritten `migrate`
-technologies go with their parent.
-
-Status stays Proposed. This amendment is the assistant's drafting on the
-owner's instruction, which is quoted above in his words.
+**Clause 7 above is superseded**: it kept `xmip-core-schedule` *on notice* in
+Platform. Clause 7 says what holds: scheduling's home is a Capability
+(amendments 2026-09-22 and 2026-11-13). `xmip-core-migrate` and
+`xmip-core-diagnose` are mounted at `module/core/capability/migrate` and
+`module/core/operation/diagnose` (amendment 2026-11-28). Nothing in this
+record deletes a repository; repository-model.md section 8 still holds.
 
 ## Amendment, 2026-09-22: three repositories are the homes of three capabilities
 
 On 2026-09-21 the owner ruled that nothing is released and there is no point
 holding on to old repositories, and `xmip-core-exclusiveness` and
-`xmip-core-webapi` were deleted on GitHub. The three this record unmounted
-were not: each is retained as **the only home for Xmip's own code of its
-capability**, and each stays unmounted until the first of that code is
-written, because the rule keeps the name and not an empty mount.
+`xmip-core-webapi` were deleted on GitHub. `xmip-core-migrate`,
+`xmip-core-diagnose` and `xmip-core-schedule` were not: each is retained as
+**the only home for Xmip's own code of its capability**, and each is mounted
+(amendments 2026-11-13 and 2026-11-28).
 
 **Only home means Xmip's own.** The owner: *Third parties may create their own
 repos regarding all repos.* A third party may keep migration, scheduling,
@@ -368,7 +323,7 @@ ADR-0012's section 11 conformance suite, which checks that a module honors
 the boundary, and its home is the conformance repository the specification
 names. A contract's `diagnostics` in the ABI are its findings about content,
 which is validation. Nothing moves; the first diagnosis Xmip writes goes to
-`xmip-core-diagnose` and brings the mount back.
+`xmip-core-diagnose`.
 
 **`xmip-core-schedule` is retained, and scheduling lives there.** The owner,
 the same day: *xmip-core-schedule shall be retained and the scheduling code if
@@ -377,8 +332,8 @@ a timer, an interval, a polled pickup — and no repository holds any: searched
 on 2026-09-22, the estate has none. `Arriving::Scheduled` in `xmip-core` is
 not scheduling and stays where it is; it is the name of how a Stream arrived,
 a noun the identifying capabilities read, and Foundation is where nouns live
-(clause 1). The timer that will produce it is the first thing
-`xmip-core-schedule` holds, and it brings the mount back.
+(clause 1). The timer that will produce it belongs to `xmip-core-schedule`
+(amendment 2026-11-13).
 
 ## Amendment, 2026-11-13: `xmip-core-cluster` is Platform, and the layers are tested
 
@@ -409,9 +364,9 @@ that the graph is acyclic.*
   `architecturalDomain = "Platform"` and `repositoryRole =
   "platform-service"`, so `Sync-XmipEstate -Compose` computes the same
   mount. The repository, the crate and the URL do not change (ADR-0011).
-  Every caller depends on it by its URL, so no caller's `Cargo.toml`
-  changes for the move, and the local patch reads the new path from
-  `.gitmodules` (`New-XmipLocalPatch`).
+  Every caller depends on it by its key in the root's
+  `[workspace.dependencies]`, so a move changes one path in the root and no
+  caller (ADR-0005, amendment 2026-11-28).
 - **Its pure part opens nothing.** `Member`, `Membership`, `place` with its
   `Candidate` and `Unplaced`, `Rotation` and `ClusterError` start no
   thread, open no socket and read no clock, so `xmip-core-configure` and
@@ -558,9 +513,8 @@ the assistant's.
   `architecture.toml` as `[xmip.core.schedule]` and mounted by
   `Sync-XmipEstate -Compose`; the runtime's dependency is optional and
   taken by its `node` feature.
-- **The condition of the 2026-09-19 amendment is met.** It said the first
-  implementation waits on a durable store, since a trigger with nowhere
-  durable to record that it fired is a demonstration. A retry's due time
+- **A durable store is there.** A trigger with nowhere durable to record
+  that it fired is a demonstration, not a scheduler. A retry's due time
   is kept in the Ledger at its place in its queue (`runtime-model.md`
   section 10), and `schedule` holds only what a node decides from it.
 - **What stands.** `Arriving::Scheduled` stays in `xmip-core` (the
@@ -708,12 +662,12 @@ place of the one written for every landing (ADR-0016, amendment
 2026-11-20). This record's consequence was written by the assistant while
 building, told to the owner.
 
-The amendment above says the local patch read the cluster crate's new path
-from `.gitmodules` (`New-XmipLocalPatch`). Since 2026-11-20 the estate is one
-Cargo workspace whose root lists every crate as a member and patches each
-to its folder, written by `Sync-XmipEstate -Compose` as it mounts a crate
-(ADR-0016, amendment 2026-11-20); the local patch is gone. A move is still
-no caller's change: callers depend on a crate by its URL.
+Since 2026-11-20 the estate is one Cargo workspace whose root lists every
+crate as a member (ADR-0016, amendment 2026-11-20); the local patch is gone.
+The root's members and its `[workspace.dependencies]` are written by
+`Sync-XmipEstate -Cargo`, which `-Compose` runs after it mounts a crate. A
+move is still no caller's change: callers depend on a crate by its key, and
+a move changes one path in the root (ADR-0005, amendment 2026-11-28).
 
 ## Amendment, 2026-11-28: `xmip-core-diagnose` and `xmip-core-migrate` are mounted again, before their first code
 

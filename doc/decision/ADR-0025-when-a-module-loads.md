@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-08-29
-- Related: ADR-0018 (the Xmip Service and the Host Service), ADR-0012 (the module boundary), ADR-0022 (identity contexts and host processes)
+- Related: ADR-0018 (the Xmip Service and the Host Service), ADR-0012 (the module boundary), ADR-0022 (identity contexts and Host Services)
 
 ## In brief
 
@@ -19,7 +19,7 @@ Load timing is configuration, per Module. The default comes from
 because they are on the path a Message travels, and Operations load **delayed**
 because they observe the path rather than carry it. Nothing new to declare.
 
-**Load timing is not placement.** ADR-0022 decides which host process a Module
+**Load timing is not placement.** ADR-0022 decides which Host Service a Module
 is loaded into; this decides when. Neither constrains the other.
 
 ## Context
@@ -127,10 +127,10 @@ neither of which is the header's name nor this one. It moves.
 
 ### 6. Load timing is not placement
 
-ADR-0022 clause 3 gives a host process the work of one identity context, and
-that decides *which* host process a Module is loaded into. This record decides
+ADR-0022 clause 3 gives a Host Service the work of one identity context, and
+that decides *which* Host Service a Module is loaded into. This record decides
 *when*. The two are independent and neither constrains the other: a delayed
-Module loads into the host process its identity context already determined,
+Module loads into the Host Service its identity context already determined,
 whenever it is first called.
 
 ## Consequences

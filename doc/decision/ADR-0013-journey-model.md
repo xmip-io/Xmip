@@ -250,11 +250,11 @@ recoverable through the Journey record and does not invalidate the two that succ
 ### 7. Journey state is what `journey_model.rs` already says
 
 ```rust
-enum JourneyState { Active, Waiting, Suspended, Recovering, Completed, Failed }
+enum JourneyState { Active, Waiting, Suspended, Recovering, Completed, Failed, Dismissed }
 ```
 
-`Completed` and `Failed` are terminal. `Suspended` and `Recovering` are the
-operator-recoverable path. This ADR records the existing enum rather than proposing another.
+`Completed`, `Failed` and `Dismissed` are terminal (amendment 2026-08-26). `Suspended` and
+`Recovering` are the operator-recoverable path. This ADR records the existing enum rather than proposing another.
 
 ### 8. Both identities are kept, and disagreement is configured
 
@@ -405,8 +405,9 @@ node's program linked, never a side file.
   Subscription is held: the Publication's one write keeps it at the end of
   that Subscription's queue in Xmip Storage (`persist::storage::Hold`), so a
   receive whose hold was not written is not acknowledged, and nothing is
-  held in memory. No Journey opens for that Subscription (clause 5) and
-  nothing departs. Nothing is deleted (ADR-0040). The other Subscriptions a
+  held in memory. Its Journey is written and held until the Subscription is
+  resumed (amendment 2026-10-01), and nothing departs. Nothing is deleted
+  (ADR-0040). The other Subscriptions a
   Message matched pick it up as they would have. ADR-0041's pause of a
   scope is a mood on a stage's published health and holds no Message; this
   is not a second pause of that one, but the one that holds Messages.
@@ -490,18 +491,11 @@ the owner to overrule.
   shall never disappear. Those pull in opposite directions.
   *Where it lives is answered 2026-10-01: Ledger state (amendment of that date). Which module
   owns it is still open.*
-- **"Final disposition" versus replay.** An operator who adds the missing Subscription will
-  want to replay from the DMQ, where a faulty Stream is replayable. Either "final" means the
-  Message travels no further — it has no Journey, since a Journey ends only with its Message
-  sent out as a Stream (amendment 2026-10-29) — or the asymmetry needs a reason.
-  *Answered 2026-10-01: Replay from the Dead Message Queue is an Operator act (amendment of
-  that date).*
 - **`JourneyState` cannot distinguish a sender's bad data from a broken system.** The ABI makes
   that distinction — `XMIP_E_MALFORMED` versus `XMIP_E_IO` — because they wake different
   people. `Failed` covers both.
 - **Ordering.** Whether Journeys from one Publication may run concurrently. Independence
   suggests yes; an ordered Send Port would need otherwise.
-- ~~Which identity is authoritative when both exist and disagree.~~ **Answered in ADR-0019 clause 7.**
 
 ## Provenance
 
@@ -545,8 +539,9 @@ assistant; his words are quoted where they decided.
   date). That answers the open question *"final disposition" versus replay*:
   the Message is re-published by an Operator's Replay, as the amendment of
   2026-08-26 describes re-publishing.
-- **Routing writes atomically.** The Publication is marked routed and its
-  Journeys created in one atomic write; nothing is deduplicated (clause 4c).
+- **Routing writes atomically.** The Publication — the Message and its
+  Journeys — is one atomic write in the receive cycle (amendment 2026-10-03);
+  nothing is deduplicated (clause 4c).
 - **A paused Subscription's Journey is written and held** until the
   Subscription is resumed, and picked up oldest first. This supersedes the
   amendment of 2026-09-30 where it said no Journey opens for a paused
@@ -574,7 +569,7 @@ entry's promoted properties against the Subscriptions of now, holds each
 Journey it opens in its Subscription's queue and takes the entry out, in
 one write, once.
 
-## Amendment, 2026-10-04: a Send Port Group's Journeys, and Retry and Dismiss of a failed Journey
+## Amendment, 2026-10-04: a Send Port Group's Journeys, and Retry and Dismiss of a failed Message
 
 **One Journey per Send Port.** Clause 5's *one Journey per matched
 Subscription* holds for a Subscription that leads to a Send Port or to an
@@ -605,7 +600,7 @@ Built 2026-10-04 (`xmip-core-runtime`'s `send_step`, `xmip_operate.h`
 section 16). Corrected 2026-10-05 after an external review: an act is
 decided on the Journey as read again under its claim, and refused in words
 where another writer moved it after it was first read, so it never writes
-back a state the Journey has left; and every Journey that failed in a Send
+back a state the Journey has left; and every Message that failed in a Send
 Port's queue is listed at the Port's scope — how many, and a page at a time
 from Xmip Storage — so an Operator acts on any of them, not only the last
 the Port's evidence names (`runtime-model.md` sections 10 and 13).
@@ -703,12 +698,12 @@ removed with the entry, as problem 40's index on queue and place is.
   `held_due_places` — where its first Journey due since it was held is,
   where its first retry is, and how many keep a retry's due time — written
   by the one writer in the write that changes them.
-- **A scan reads what is due**: a Send Port that is not Sequential reads
-  that part a page at a time, in the order it fell due, and stops where the
-  Send pool is full. Order is not the scan's: a Journey that does not head
-  its sequence is passed and taken up once it does (the amendment of
-  2026-10-22 below). The node wakes for the earliest retry as
-  Xmip Storage tells it, and counts what waits as Xmip Storage counts it.
+- **A scan reads what is due**: a Send Port reads that part a page at a
+  time, in the order it fell due, and stops where the Send pool is full.
+  Order is not the scan's: a Journey that does not head its sequence is
+  passed and taken up once it does (the amendment of 2026-10-22 below). The
+  node wakes for the earliest retry as Xmip Storage tells it, and counts what
+  waits as Xmip Storage counts it.
 - **A read starts where the first is.** On `RocksDB` an entry taken out of
   an index stays a mark the engine steps over until it compacts it away,
   about 85 ns each (measured 2026-10-21: 100,000 marks before three entries

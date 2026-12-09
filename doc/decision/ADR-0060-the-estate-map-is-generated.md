@@ -91,10 +91,9 @@ walking twelve `.gitmodules` files by hand.
    composition has two levels reads a hundred technologies as missing.
 
 4. **Maturity is reported as declared, never as observed, and the map says
-   so.** The manifest's `maturity` is known to disagree with what a repository
-   contains; `xmip-core-transport` is `planned` and holds six figures of Rust.
-   The map makes the disagreement visible and takes no view on it. Correcting
-   `architecture.toml` is the owner's decision and is not this record's.
+   so.** What each maturity word means is defined, and every repository
+   states its own in `architecture.toml`, with no default to inherit
+   (amendment 2026-09-19).
 
 5. **Section 7 keeps its tree.** It answers *where does a module mount*, which
    is the owner's layout and is worth drawing by hand at two levels. It gains
@@ -118,10 +117,8 @@ walking twelve `.gitmodules` files by hand.
   `xmip-test`, a provider namespace with nothing to mount. Twelve capabilities
   compose every technology they declare; the split is clean, and no document
   had ever stated it.
-- **The maturity column is uncomfortable reading, and that is the point.** 156
-  of 330 are `reserved`, the default for a repository that declares nothing,
-  and 79 of those are composed and hold code. Six are `planned`. The manifest
-  is behind the estate, in one direction only.
+- **The maturity column says what each repository declares.** No repository
+  inherits a maturity; each states its own (amendment 2026-09-19).
 - **The map depends on a composed clone.** Reading what a capability composes
   means reading that capability's repository, so a clone whose submodules are
   not initialized generates a map reporting every technology as absent, and
@@ -173,13 +170,8 @@ the partial case, where the mark is the information.
 The instruction is the owner's, 2026-09-19: *Xmip Estate Map is not built
 out, do that.* That it must be generated rather than drawn, the reading of
 ADR-0020 clause 5 as permitting a view, the two-level composition clause, the
-rendering, and the consequences are the assistant's drafting. The record is
-Proposed rather than Accepted until the owner says so.
-
-Clause 4 records a refusal as much as a decision: the map reports the
-manifest's maturity unchanged, including the six repositories whose
-declaration is plainly behind their contents. Re-classifying them is the
-owner's call and was deliberately not taken here.
+rendering, and the consequences are the assistant's drafting. The owner
+accepted the record on 2026-09-20.
 
 ## Amendment, 2026-09-19: the maturity words are defined and the default is gone
 
@@ -331,18 +323,11 @@ what is already there*, which is what the map's seventy-seven read like.
 - `architecture.toml` — `maturity` removed from `[default]`; 155 declarations
   gain an explicit one; six `planned` become `scaffolded`.
 - `test/Sync-XmipEstate.Test.ps1` — one test, in the `The manifest` block.
-- `deploy/dsc/xmip-node.dsc.yaml` and
-  `deploy/ansible/roles/xmip_node/defaults/main.yml` — 51 technologies each.
-  The owner's rule (2026-09-08) is that every technology at `scaffolded` or
-  beyond appears in both lists, and `test/Deploy.Test.ps1` holds it; promoting
-  the identify, authenticate and authorize technologies and two transports
-  brought them in. All 51 are `present` and stopped; the started set is
-  unchanged.
 - `doc/architecture/estate-map.md` — regenerated, as clause 2 requires.
 - `doc/architecture/repository-model.md` section 3 — the sentence calling
   `reserved` the default was true until this amendment and is corrected.
 
-Status stays Proposed. The definitions in clause 1 and the promotion of the
+The definitions in clause 1 and the promotion of the
 six in clause 3 are the assistant's drafting on the owner's instruction to
 make the manifest true where the evidence is unambiguous; both are the
 owner's to overrule.
@@ -360,12 +345,12 @@ superproject being touched, and the owner read a stale map twice in one day
 (*Xmip Estate Map is still either not up to date or implementations are
 missing*).
 
-1. **`Publish-XmipChange` regenerates the map when it pins.** The pin is the
-   one moment the estate knows every module that moved, so the map it
-   commits is true of exactly what it pins. Nobody has to remember.
-2. **A map that will not generate warns and the pin goes on.** The modules
-   are on origin by then, and gitlinks pointing at where the modules were
-   is a worse state than a map a line count behind.
+1. **`Publish-XmipChange` regenerates the map** before it reads the estate
+   or verifies anything, and commits it true of the tree that was tested
+   (amendment 2026-10-13); `-Pin` regenerates nothing (amendment
+   2026-12-06). Nobody has to remember.
+2. **A map that will not generate warns, and the landing goes on**
+   (amendment 2026-10-13).
 3. **`test/EstateMap.Test.ps1` still byte-compares.** Between landings the
    working tree can be ahead of the map, and the test says so; that is the
    test doing its job, and `New-XmipEstateMap -Save` is the answer.
@@ -423,34 +408,14 @@ taken out of the manifest, and nothing records where it was; git does.
    and deleting one on GitHub stays the owner's call
    (repository-model.md section 8).
 
-## Amendment, 2026-09-27: the deploy lists are generated too
-
-`deploy/dsc/xmip-node.dsc.yaml` and `deploy/ansible/roles/xmip_node/defaults/main.yml`
-named every technology a node carries and which start, by hand, and
-`test/Deploy.Test.ps1` held them equal to the manifest: a second copy held by a
-test, which CONTRIBUTING forbids. The manifest now says both. Every technology
-it declares at `scaffolded` or beyond is carried, as the owner's rule of
-2026-09-08 has it, and its new `[deploy]` table's `started` list says which
-start. `Sync-XmipEstate -Deploy` writes the two lists, leaving the rest of each
-file as the operator wrote it, and `test/Deploy.Test.ps1` fails when a file is
-not what it would write.
-
-2026-09-30: the lists left the node configuration. The node configuration
-reader has no place for them — a node loads what its configuration names,
-from what its program linked (ADR-0025, amendment 2026-09-28) — so the DSC
-document carries them in its `metadata` and the Ansible role in
-`xmip_modules`, neither written into the file a node reads (ADR-0045,
-amendment 2026-09-30). What they are for now is open for the owner.
-
 ## Amendment, 2026-10-01: the deploy lists are gone
 
 The owner, 2026-10-01, on replacing the lists with grouped profiles that
 decide what a deployment's program is built with: *We can try that and add
-runtime role perspective and target node type.* What the amendment of
-2026-09-27 left open — what the lists were for once nothing read them — is
-answered: nothing. The `present` and `started` lists in the DSC document's
-`metadata`, `xmip_modules` in the Ansible defaults, the manifest's `[deploy]`
-table, `Sync-XmipEstate -Deploy` and `Update-XmipDeployList.ps1` are deleted.
+runtime role perspective and target node type.* The `present` and `started`
+lists in the DSC document's `metadata`, `xmip_modules` in the Ansible
+defaults, the manifest's `[deploy]` table, `Sync-XmipEstate -Deploy` and
+`Update-XmipDeployList.ps1` are deleted.
 Each deploy file names the site its node is built from instead, and a site's
 target, node roles and technologies decide what its `xmip-service` is built
 with (ADR-0015, amendments 2026-10-01 and 2026-10-19). `test/Deploy.Test.ps1`
@@ -503,7 +468,9 @@ Count Name
    comes before its branch.
 2. **One rule, `Test-XmipBuildOutput`,** which `Get-XmipStatus` reads for
    `Suspicious` and, on a summary, `BuildOutput`. At a repository's root:
-   `target/`, `bin/`, `.vs/`, `Cargo.lock` and `packages.lock.json`.
+   `target/`, `bin/`, `.vs/`, `packages.lock.json`, and a `Cargo.lock` but
+   the workspace's, at the root of the repository whose `Cargo.toml`
+   declares `[workspace]`, which is source (ADR-0016, amendment 2026-12-02).
    Anywhere: an `obj` folder, .NET's, which the source walk already skips by
    name (`Get-XmipSourceFile`); a `bin` folder holding `Debug/` or
    `Release/`, since Rust's `src/bin` is source; a file ending `.dll`,

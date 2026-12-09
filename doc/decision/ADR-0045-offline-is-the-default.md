@@ -17,15 +17,12 @@
 
 **Installation, operation and the runtime work with no internet at all.
 Packaging may happen online — a package is built where the world is
-reachable — and what it produces installs and runs where it is not. Every
-cluster and every node carries one switch, `online`, false unless the operator
-says otherwise, and a test that needs the internet reads that switch and stays
-silent without it: the estate's tests work offline, and only the ones that
-need the internet run online.**
-
-*Amended 2026-11-24: the switch is the Node capability `online`, which a
-node with internet access declares in its cluster's file; a node that
-declares nothing is offline. A test reads its own switch, `XMIP_ONLINE`.*
+reachable — and what it produces installs and runs where it is not. A node
+with internet access declares the Node capability `online` in its cluster's
+file, and a node that declares nothing is offline. A test that needs the
+internet reads its own switch, `XMIP_ONLINE`, and stays silent without it: the
+estate's tests work offline, and only the ones that need the internet run
+online.**
 
 ## Context
 
@@ -64,12 +61,12 @@ carry a dependency, the package is wrong, not the site.
 
 ### 3. The switch
 
-Every cluster and every node carries `online`, a boolean, false unless set.
-It lives in the node configuration (`[service] online = false`), in the deploy
-lists that write it, and in the operator surfaces that read it, so an
-operator can see at a glance which nodes are allowed to assume a route out.
-`online = true` does not make a node reach out; it records that it may, and
-lets the features that need it — a provisioning step, a test — run.
+A node with internet access declares the Node capability `online` in its
+cluster's file, `[nodes.<name>] capabilities = ["online"]`; a node that
+declares nothing is offline, so offline stays the default (the amendment of
+2026-11-24; ADR-0056). The capability does not make a node reach out; it
+records that it may, and work that reaches off the machine requires it, as
+any other Node capability.
 
 ### 4. Tests work offline, and say when they need more
 
@@ -78,24 +75,16 @@ loopback sockets, temporary directories, in-process far ends (ADR-0028
 clause 5). A test that genuinely needs the internet — the day one does — reads
 the switch and does not run without it, saying so rather than failing: in Rust
 through the System Tests' `switch::online()`, which reads `XMIP_ONLINE`, and in
-PowerShell through the same variable. The System Tests' node processes carry
-`--online` and publish it, so a cluster's board shows which emulated nodes think
-they may reach out; at every stress level the default is that none may.
+PowerShell through the same variable. `Start-XmipTest -NodeCapability` writes
+a node's Node capabilities into the run's cluster file, so a run's node is
+online only where it is told to be (the amendment of 2026-11-24).
 
 ## Consequences
 
-- `xmip-core-configure` gains `online` on the service section, defaulting to
-  false, and the desktop editor round-trips it.
-- The DSC and Ansible node configurations write `online = false`; an operator
-  sets it true on purpose, per node.
-- The System Tests gain `switch.rs`, the node binary `--online`, the roll
-  passes it, and every emulated node's health record says `offline` or
-  `online`. There is no test today that needs the internet; the gate exists so
-  the first one does not bring the suite online with it.
-- Problem 14, the node configuration format, is still open; this record adds
-  one field to whichever shape wins and notes that the deploy files write a
-  `[node]` table while the runtime reads `[service]` — a drift found on
-  2026-09-10 and left for problem 14 to settle.
+- An operator declares `online` on purpose, per node, in the cluster's file.
+- The System Tests gain `switch.rs`, which reads `XMIP_ONLINE`. There is no
+  test today that needs the internet; the gate exists so the first one does
+  not bring the suite online with it.
 
 ## Provenance
 
@@ -155,10 +144,11 @@ dependencies. Compiling, configuring, developing is a different story.*
 
 ## Amendment, 2026-09-30: the deploy files write `[service]`
 
-The drift the Consequences left for problem 14 is closed. The DSC document
+The drift left for problem 14, the deploy files writing a `[node]` table
+while the runtime reads `[service]`, is closed. The DSC document
 and the Ansible role's template write the node configuration
-`xmip-core-configure` reads: `[service]` with `name`, `cluster_name`,
-`node_name` and `online = false`, and nothing the reader has a default for
+`xmip-core-configure` reads: `[service]` with `name`, `cluster_name` and
+`node_name`, and nothing the reader has a default for
 — no `[node]`, no `[storage]`, no module lists, and `[store]` left to the
 installed layout's (ADR-0018, amendment 2026-09-30). The estate root's
 `cargo test --test deploy` renders both and reads them as `xmip-service`

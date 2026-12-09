@@ -27,8 +27,9 @@ archives — is encrypted by one layer in `xmip-core-persist`, authenticated
 encryption per record, whatever engine holds the bytes. A database that
 belongs to someone else, which a transport only reads or writes, is
 encrypted or not as its owner configures. The keys come from one key home: a
-new `secret` capability, the operating system's key store by default, and
-PKCS#11 and vaults as further technologies of it.**
+new `secret` capability — by default DPAPI on Windows and a file only the
+Service Identity reads on every Unix — and PKCS#11 and vaults as further
+technologies of it.**
 
 ## Context
 
@@ -72,13 +73,14 @@ no opinion.
 ### 4. The keys come from one home
 
 Data keys are wrapped by a key-encryption key held in the key home,
-`xmip-core-secret`, a capability of its own: by default the platform's key
-store — Windows DPAPI or CNG under the Service Identity, the Linux kernel
-keyring or a file readable by the Service Identity alone, the macOS keychain
-— and a hardware module over PKCS#11 or a vault as further technologies of
-the same capability. It is also the home phase D's secrets were missing
-(`market-position.md` section 8). The owner chose this, 2026-09-25, from
-three: the platform and pluggable, a vault only, or PKCS#11 only.
+`xmip-core-secret`, a capability of its own: by default the platform's —
+Windows DPAPI or CNG under the Service Identity, and on every Unix, macOS
+among them, a file readable by the Service Identity alone (the amendment of
+2026-12-06) — and the macOS keychain, a hardware module over PKCS#11 or a
+vault as further technologies of the same capability. It is also the home
+phase D's secrets were missing (`market-position.md` section 8). The owner
+chose this, 2026-09-25, from three: the platform and pluggable, a vault only,
+or PKCS#11 only.
 
 Built 2026-09-25, clauses 2 and 4 (problem 29, steps 1 to 4). The key home
 is `xmip-core-secret`, a Capability: `KeyStore` wraps and unwraps a data key
@@ -86,9 +88,9 @@ under a named key-encryption key, and `DataKey` is the one place the estate
 seals at rest — AES-256-GCM and HKDF-SHA-256 through aws-lc-rs, and the
 keyed hash, keyed BLAKE3 since the amendment of 2026-11-02.
 Its technologies are `dpapi` (Windows, user scope), `file` (Linux and every
-Unix: `0600` in `0700`, refused when wider) and `keychain` (macOS, built and
-not yet run there); `pkcs11`, `vault`, `azure-key-vault` and `aws-kms` are
-reserved. The Linux kernel keyring is reserved too and not used: it holds a
+Unix: `0600` in `0700`, refused when wider) and `keychain` (macOS, where
+`[store] key_store` names it); `pkcs11`, `vault`, `azure-key-vault` and
+`aws-kms` are reserved. The Linux kernel keyring is reserved too and not used: it holds a
 key until the machine restarts, and a key-encryption key lost at a restart is
 lost data. The layer is `EncryptedStore` in `xmip-core-persist`, over the
 `rocksdb` and `sqlite` engines; a record that fails its tag is
@@ -102,18 +104,18 @@ Built 2026-09-25, clause 1 for the web host and the remote surfaces (problem
 and every .NET surface: a PEM chain and key and the anchors a peer's chain
 must reach — `Certificate`, `PrivateKey` and `TrustAnchor` in a host's
 `[Xmip]` table, else `XMIP_CERTIFICATE`, `XMIP_PRIVATE_KEY` and
-`XMIP_TRUST_ANCHOR`, else the operating system's trust store — the forms
-`xmip-core-library-tls` takes them in; and `Permits`: HTTPS always, plain
-HTTP to this machine only. The web host (`SurfaceBinding` in
+`XMIP_TRUST_ANCHOR`, never the operating system's trust store (ADR-0009,
+amendment 2026-10-21) — the forms `xmip-core-library-tls` takes them in;
+and `Permits`: HTTPS always, plain HTTP to this machine only. The web host (`SurfaceBinding` in
 `Xmip.Surface.Relay`) refuses plain HTTP beyond loopback and HTTPS with no
 certificate before it listens; every HTTPS address presents the host's
 certificate, asks a caller for one and checks it against the anchors, and
 the surface hub takes no caller over TLS without one. A browser may decline
 and reads the pages. Plain HTTP on loopback is bound, and said where it is
 bound: a log line and an audit record per address (ADR-0062).
-`RemoteOperator` presents its certificate, checks the host's for server use
-and the host's name, and refuses plain HTTP to another machine before it
-connects; the CLI's `--remote`, the PowerShell module's `-Remote`, the
+`RemoteOperator` reaches a node's operate listener over gRPC inside Xmip's
+mutual TLS, presenting its certificate (ADR-0014, amendment 2026-10-12); the
+CLI's `--remote`, the PowerShell module's `-Remote`, the
 prompt and the desktop reach it through `SurfaceChoice` with the same keys.
 `Start-XmipOperationWeb` takes `-Certificate`, `-PrivateKey` and
 `-TrustAnchor`. Proved in `Xmip.Surface.Test` against a hub on a loopback
@@ -121,10 +123,11 @@ port with certificates a test authority issued: mutual TLS answers; a client
 certificate the host does not trust, a host certificate the surface does not
 trust and no certificate at all are refused. Revocation is not checked on
 this path yet, the estate's being by held CRLs (ADR-0045). The TLS on this
-path is the platform's, through Kestrel and SslStream (SChannel on Windows,
-OpenSSL elsewhere), not `xmip-core-library-tls`, so its key exchange is what
-the platform offers rather than the library's hybrid first; the node-to-node
-protocol (problems 17 and 18) is still to be born on the library.
+path is `xmip-core-library-tls`'s: the runtime listens for the web host,
+finishes each handshake and hands the host plain sessions, a plain loopback
+address keeping Kestrel's sockets (ADR-0009, amendment 2026-10-21), and both
+ends of a surface's gRPC to a node are the runtime's (ADR-0014, amendment
+2026-10-12).
 
 ## Consequences
 
@@ -191,7 +194,9 @@ support encryption of that*.
    Storage node on — its connection to the server and the data at rest
    there — IT and operations decide, for example SQL Server's Transparent
    Data Encryption or encrypted disks. That is clause 3: someone else's
-   database is theirs.
+   database is theirs. A secret's value is the exception: the Storage node
+   seals it itself before any database server sees it (the amendment of
+   2026-10-29).
 3. **On an embedded Storage node Xmip encrypts its own files at rest
    itself**: every record is sealed by persist's `EncryptedStore` before
    RocksDB or SQLite sees it, as clause 2 says and as built today, and a

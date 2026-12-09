@@ -12,10 +12,10 @@
 - Order: 3
 - Concepts: Pester, PowerShell, .NET, Rust versions; Version floors, channels
 
-Xmip tracks the newest release of every platform it depends on and carries
+Xmip tracks the newest release of every platform it depends on, a release
+candidate or a preview included until the first Linear release, and carries
 no compatibility with superseded ones. PowerShell 7.7.0 Core, .NET 11, latest
-stable Rust, Pester 6 (the amendments of 2026-10-19 and 2026-11-02 have every
-version).
+stable Rust, Pester 6 (the amendments below have every version).
 
 **The version numbers are not the decision** — they will be history soon enough.
 The decision is the rule that produced them, which is why `prerequisite.toml`
@@ -85,10 +85,11 @@ Concretely, at the time of writing:
 wide use anywhere, and quoting them in five years will be quoting history. The
 decision is the rule that produced them:
 
-> Track the current stable release of every platform Xmip depends on. Where a
-> preview is the only way to reach a needed capability, track the preview and
-> record the date it becomes stable. Do not accumulate support for what a
-> platform has already superseded.
+> Track the latest release of every platform Xmip depends on, a release
+> candidate included, and raise the floor the day one is out. Until Xmip's
+> first Linear release a preview is the latest too: track it and record the
+> date it becomes stable. Do not accumulate support for what a platform has
+> already superseded.
 
 This is why `prerequisite.toml` and `rust-toolchain.toml` express **channels**
 rather than pins — `channel = "stable"`, `channel = "preview"` — and why a
@@ -197,14 +198,15 @@ The rule above, applied on that date; each version read from its publisher:
 
 | | Xmip requires | Source |
 | --- | --- | --- |
-| PowerShell | 7.6.7 or later, Core edition: every `#requires` and manifest | released 2026-10-13 |
-| .NET SDK | 11.0.100-rc.2.26504.105, preview channel, in every `global.json` | dotnet.microsoft.com, 2026-10-13 |
-| Target framework | net11.0; net10.0 where pwsh 7.6.7 hosts (ADR-0014) | |
-| Rust | latest stable, 1.99.1; edition 2024, still the latest | blog.rust-lang.org, 2026-10-15 |
+| Rust | edition 2024, still the latest | blog.rust-lang.org, 2026-10-15 |
 | Pester | 6 or later; 6.2.0 current | PowerShell Gallery, 2026-09-09 |
 | Java | 27, the current JDK; 25 is the current long-term support release | GA 2026-09-15 |
 | Python | 3.15 | python.org, 2026-10-09 |
 | Node | 26 for the VS Code extension; long-term support from 2026-10-28 | nodejs.org |
+
+PowerShell's floor is the amendment of 2026-11-02's, the .NET SDK's and the
+target framework's the amendments of 2026-11-02 and 2026-11-12, and Rust's
+the amendment of 2026-11-19's.
 
 **Java follows the current release, not the long-term one.** The foreign
 function and memory API the Java binding uses is final since 22, so the
@@ -231,11 +233,10 @@ Applied that day:
 | --- | --- | --- |
 | PowerShell | 7.7.0 or later, Core edition: every `#requires` and manifest; 7.7.0-rc.1 passes it | GitHub releases, 2026-10-29 |
 | PowerShell Gallery modules | the gallery's newest: Pester 6.2.0, PSToml 0.5.0, powershell-yaml 0.4.12, posh-git 1.1.0; `Install-XmipPrerequisite` compares | PowerShell Gallery |
-| Microsoft DSC | 3.3, the newest stable | GitHub releases, 2026-09-17 |
 | Crates and NuGet packages | the newest release of each | crates.io, nuget.org |
 
-PowerShell 7.7 hosts .NET 11, so the exception above for what pwsh loads
-follows it (ADR-0014).
+PowerShell 7.7 hosts .NET 11, so what pwsh loads targets net11.0 like every
+other project (ADR-0014).
 
 ## Amendment, 2026-11-07: previews too, and a package a day old
 
@@ -253,8 +254,7 @@ as malicious never reaches a build. Every .NET repository carries a
 (`[project] nugetMinimumAgeHours`); `test/Dotnet.Target.Test.ps1` holds
 them equal. NuGet refuses a floating version while an age is set (NU1020),
 so every package reference names its exact version, raised to the newest
-release old enough the day one is out: the four that floated as
-`11.0.0-rc.3.*` name `11.0.0-rc.3.26522.148`.
+release old enough the day one is out.
 
 Applied that day:
 
@@ -314,9 +314,8 @@ and is left behind by a run that stops before its own cleanup.
 `test/Xmip.Style.Test.ps1` refuses `GetTempPath()` and `GetTempFileName()`
 in `Xmip/` and `test/`, except in `test/XmipProcess.Test.ps1`, which asserts
 the runtime's default folder `<temp>/xmip/process`
-(`doc/governance/powershell-style.md`, sections 5 and 6), and
-`test/CSharp.Style.Test.ps1` refuses a folder made under `Path.GetTempPath()`
-in C#.
+(`doc/governance/powershell-style.md`, sections 5 and 6); what
+`test/CSharp.Style.Test.ps1` refuses in C# is the amendment of 2026-11-20's.
 
 ## Amendment, 2026-11-19: Rust's temporary folder is one guard, as Rust has no call
 

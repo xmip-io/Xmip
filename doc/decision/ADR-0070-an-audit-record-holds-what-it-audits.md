@@ -12,7 +12,7 @@
 - Subject: What an audit record shows of the Message and Stream it audits
 - Name: An audit record holds what it audits
 - Order: 21
-- Concepts: Audit; tamper evidence; Stream digest; retention hold; audit database; MariaDB
+- Concepts: Audit; tamper evidence; Stream digest; audit database; MariaDB
 
 **An audit record spells out the Message it audits, in full, as it was at
 the audited event, and its Stream's bytes with their digest, so the copy is
@@ -37,13 +37,13 @@ that for now.*
 1. **The Message is spelled out.** An audit record of an act on a Message
    carries that Message in full — its context, promoted properties,
    sections and generation — as it was at the audited event.
-2. **The Stream is sealed, not copied.** The record carries the Stream's
-   SHA-256 digest and its length. A Stream is written once and never
-   changed (`runtime-model.md` section 1), so the digest names exactly
-   those bytes; copying a payload into every audit record of every step is
-   not done.
-3. **A Stream named by an audit record is held** for as long as that record
-   is kept: retention does not remove it.
+2. **The Stream is spelled out too.** The record carries the Stream's
+   bytes, and its SHA-256 digest and length so the copy can be verified;
+   each audited Stream is a row of its own beside its bytes, with its
+   identifier, length, digest and chunk count (amendments 2026-10-09).
+3. **A Stream named by an audit record is held in it**, its bytes in the
+   record (clause 2), so the audit needs no retention to hold a Stream
+   (amendment 2026-10-09).
 4. **A Stream read for an audit is verified** against the digest its record
    carries; a Stream that does not match is reported as not the audited
    one, in words.
@@ -63,8 +63,9 @@ that for now.*
 
 ## Consequences
 
-- The kept `audit` table gains the Stream's digest and length and the
-  previous record's digest; the Message travels in the audit record.
+- The kept `audit` table gains the previous record's digest, and each
+  audited Stream a row of its own beside its bytes, with its length, chunks
+  and digest; the Message travels in the audit record.
 - The writer computes the digest as it writes the Stream, from the bytes
   that pass through it once.
 - Built, 2026-10-09: clauses 1, 2 as amended and 4. A record of an act on a
@@ -135,8 +136,8 @@ another storage solution if that helps.* Clause 2 is replaced: an audit
 record carries its Stream's bytes, not a digest of them; the digest stays,
 so the copy can be verified. Clause 3 falls away: the audit no longer needs
 retention to hold a Stream. Where audit is kept may be a storage of its own
-if that helps; today it is the administration database
-(`runtime-model.md` section 16), and nothing here moves it.
+if that helps: the audit database (amendment 2026-10-10, *audit is a
+database of its own*).
 
 ## Amendment, 2026-10-09: the whole of it goes to audit
 
@@ -149,16 +150,6 @@ audits, laid out where a column can hold it: each audited Stream is a row of
 its own beside its bytes, with its identifier, length, digest and chunk
 count.
 
-## Amendment, 2026-10-10: the chain follows what is audited
-
-The owner, asked whether clause 5's chain runs per program, node or
-cluster: *I guess it has to be per journey, thread, program, node & cluster
-depending on what is being audited.* There is no single chain: an audit
-record chains to the record before it within the scope of what it audits —
-a Journey, a thread, a program, a node or the cluster. Which act belongs to
-which scope, and whether a record sits in more than one chain, is not yet
-decided.
-
 ## Amendment, 2026-10-10: one chain per writer
 
 Asked what the majority of auditing rules say, the owner chose to follow
@@ -169,7 +160,7 @@ Transparency and RFC 5848 chain or sign per writer; none keeps a chain per
 transaction. So every audit record sits in exactly one chain, its writer's —
 the node's, or the program's where no node writes it — and a Journey's, a
 thread's or the cluster's trail is found by its identifier across those
-chains, each proven intact. This replaces the amendment above it.
+chains, each proven intact.
 
 ## Amendment, 2026-10-10: the body is kept in chunks
 
