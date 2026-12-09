@@ -5,8 +5,10 @@
 # that signed it, its certificate from the cluster's own authority, its proxy
 # settings as the infrastructure sets them (ADR-0078), the estate's package, which
 # installs and starts its service, the firewall openings its configuration
-# listens on, and its service running, restarted once and waited for once
-# after the last step that changes what it runs (ADR-0056, amendment
+# listens on, each held to the far ends the environment's firewall opens it
+# for (ADR-0028, amendment 2026-12-08), and its service running, restarted
+# once and waited for once after the last step that changes what it runs
+# (ADR-0056, amendment
 # 2026-11-24). The node never slices
 # (ADR-0031, amendment 2026-11-06). Applied on the node machine itself by Xmip.Environment/Machine
 # (machine.dsc.yaml), which copies this folder and the files
@@ -27,8 +29,8 @@ parameters:
     type: string
     description: >-
       Where Xmip.Environment/Machine copied this folder and the files:
-      node.xmip, authority.pem, node.pem, node.key, anchors.pem and the
-      package.
+      node.xmip, authority.pem, openings, node.pem, node.key, anchors.pem
+      and the package.
   family:
     type: string
     allowedValues: [Windows, Linux]
@@ -166,6 +168,7 @@ resources:
       program: "[parameters('layout').program]"
       configuration: "[path(parameters('layout').configuration, 'node.xmip')]"
       node: "[parameters('node')]"
+      openings: "[path(parameters('staging'), 'files', 'openings')]"
   # The last step that changes what the node runs: a node one of the steps
   # before changed while it ran is restarted here once, where its package's
   # install did not restart it already, and waited for once until it is

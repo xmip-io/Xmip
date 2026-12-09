@@ -106,7 +106,7 @@ function Get-NodeProxyState {
     $state.installed = Test-NodeProxyPackage -Name $packages
     $state.configured = $state.installed -and (Get-NodeProxyConfigured -Instance $Instance)
     $state.booleansOn = $state.installed -and (Test-NodeProxyBoolean -Name @($Instance.booleans))
-    $state.opened = Test-NodeOpening -Node $Instance.name -Port @($Instance.ports)
+    $state.opened = Test-NodeOpening -Node $Instance.name -Wanted @($Instance.ports)
     $state.running = $state.installed -and (Test-NodeServiceRunning -Name $Instance.service)
     $state._exist = $state.installed -and $state.configured -and $state.booleansOn -and (
         $state.opened) -and $state.running
@@ -152,8 +152,8 @@ function Set-NodeProxy {
         }
     }
 
-    if (-not (Test-NodeOpening -Node $Instance.name -Port @($Instance.ports))) {
-        Set-NodeOpening -Node $Instance.name -Port @($Instance.ports) -Confirm:$false
+    if (-not (Test-NodeOpening -Node $Instance.name -Wanted @($Instance.ports))) {
+        Set-NodeOpening -Node $Instance.name -Wanted @($Instance.ports) -Confirm:$false
     }
 
     Invoke-DscProgram -Program 'systemctl' -Argument @('enable', $Instance.service) | Out-Null

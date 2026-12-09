@@ -48,9 +48,8 @@ BeforeAll {
 
     [string] $script:Template = Join-Path $script:Root 'deploy/dsc/msdsc/environment'
     foreach ($part in 'Program.ps1', 'NodeMachine.ps1', 'NodeFile.ps1', 'NodeOpening.ps1',
-        'NodeAccess.ps1', 'NodePackage.ps1', 'NodeProgram.ps1', 'NodeService.ps1',
-        'NodeProxy.ps1', 'NodeProxySetting.ps1',
-        'EnvironmentSsh.ps1',
+        'NodeFirewalld.ps1', 'NodeAccess.ps1', 'NodePackage.ps1', 'NodeProgram.ps1',
+        'NodeService.ps1', 'NodeProxy.ps1', 'NodeProxySetting.ps1', 'EnvironmentSsh.ps1',
         'EnvironmentMachine.ps1',
         'EnvironmentSlice.ps1', 'EnvironmentDomain.ps1') {
         . (Join-Path $script:Template $part)
@@ -302,6 +301,9 @@ Describe 'The System Tests'' cluster file' {
             # certificate; never the cluster's file (ADR-0031, 2026-11-06).
             $machine.files.Keys | Should -Contain 'node.xmip'
             $machine.files.Keys | Should -Contain 'authority.pem'
+            # Its firewall's openings, as xmip-service --openings printed them
+            # beside its slice (ADR-0028, amendment 2026-12-08).
+            $machine.files.Keys | Should -Contain 'openings'
             $machine.files.Keys | Should -Not -Contain 'cluster.xmip'
             $machine.files['node.xmip'] | Should -BeLike "**node.xmip"
             $machine.files['node.key'] | Should -BeLike "*$node*node.key"

@@ -47,6 +47,10 @@
       [environment] among it, which names the far ends outside the cluster
       and the virtual machines it runs on (ADR-0028, amendments 2026-11-22
       and 2026-11-25);
+    - the firewall a cluster's file names in its [environment] firewall, a
+      file beside it whose openings join the far ends to its nodes by name
+      (ADR-0028, amendment 2026-12-08): that file alone, as the cluster's
+      file names it, never its folder or its kind ($script:Walled);
     - a README.md, and doc/getting-started.md, the first run the README links
       first (ADR-0056, amendment 2026-10-20, drafted);
     - the .EXAMPLE and .PARAMETER sections of a comment-based help block in a
@@ -200,6 +204,49 @@ BeforeAll {
 
     <#
         .SYNOPSIS
+        The firewall files the searched clusters' files name, each in its
+        [environment] firewall, a path relative to the cluster's file
+        (ADR-0028, amendment 2026-12-08), as paths relative to the estate
+        root: a cluster's file told by the nodes it declares, read by the
+        module's one TOML reader.
+    #>
+    function Get-NodeNameFirewall {
+        [string[]] $at = @($script:Tree | ForEach-Object { Join-Path $script:Root $_ })
+
+        [System.IO.FileInfo[]] $file = @(
+            InModuleScope Xmip -Parameters @{ At = $at } {
+                param($At)
+                Find-XmipFile -Path $At -Filter '*.xmip'
+            }
+        )
+
+        foreach ($one in $file) {
+            [string] $text = [IO.File]::ReadAllText($one.FullName)
+
+            if ($text -notmatch '(?m)^\s*\[nodes\.' -or $text -notmatch '(?m)^\s*\[environment\]') {
+                continue
+            }
+
+            [string] $named = & (Get-Module -Name Xmip) {
+                param($Path)
+                $read = Read-XmipToml -Path $Path
+                $environment = Get-TomlValue -Node $read -Name 'environment' -Default @{}
+                Get-TomlValue -Node $environment -Name 'firewall' -Default ''
+            } $one.FullName
+
+            if ([string]::IsNullOrWhiteSpace($named)) {
+                continue
+            }
+
+            [string] $beside = [IO.Path]::GetFullPath((Join-Path $one.DirectoryName $named))
+            [IO.Path]::GetRelativePath($script:Root, $beside) -replace '\\', '/'
+        }
+    }
+
+    $script:Walled = @(Get-NodeNameFirewall)
+
+    <#
+        .SYNOPSIS
         Every searched file, as a path relative to the estate root: the
         module's one walk (Find-XmipFile), which prunes build output and the
         working areas, narrowed to the searched texts and with doc/decision/
@@ -257,9 +304,9 @@ BeforeAll {
         The indexes of the lines of a file where the owner's names belong:
         all of a cluster's configuration, a .xmip declaring [nodes.<name>]
         (by what it declares, never its file's name), its [environment]
-        among it, and of a
-        README.md, the .EXAMPLE and .PARAMETER sections of a script's help,
-        a binary's usage text.
+        among it, and the firewall file it names there ($script:Walled);
+        and of a README.md, the .EXAMPLE and .PARAMETER sections of a
+        script's help, a binary's usage text.
     #>
     function Get-NodeNameHelpLine([string] $Path, [string[]] $Line) {
         [string] $leaf = ($Path -split '/')[-1]
@@ -269,7 +316,12 @@ BeforeAll {
         [bool] $cluster = $extension -eq '.xmip' -and
             @($Line | Where-Object { $_ -match '^\s*\[nodes\.' }).Count -gt 0
 
-        if ($leaf -eq 'README.md' -or $Path -eq 'doc/getting-started.md' -or $cluster) {
+        # The firewall a cluster's file names is that cluster's configuration
+        # (ADR-0028, amendment 2026-12-08), the file it names alone.
+        [bool] $walled = $Path -in $script:Walled
+
+        if ($leaf -eq 'README.md' -or $Path -eq 'doc/getting-started.md' -or $cluster -or
+            $walled) {
             return 0..([Math]::Max($Line.Count - 1, 0))
         }
 
@@ -592,6 +644,30 @@ Describe 'No cluster or node is named in code or tests' {
         [string[]] $inRust = @(Find-NodeName -Path 'test/core/sample/src/main.rs' -Line $rust)
         $inRust | Should -HaveCount 1 -Because 'a usage text is help and the line after it is code'
         $inRust[0] | Should -BeLike '*main.rs:3:*'
+    }
+
+    It 'passes over the firewall a cluster''s file names, and that file alone' {
+        # ADR-0028, amendment 2026-12-08: the Reference Environment names its
+        # firewall in its [environment], and the openings name its nodes.
+        [string] $reference = Join-Path $script:Root $script:Reference
+        [string] $named = & (Get-Module -Name Xmip) {
+            param($Path)
+            $environment = Get-TomlValue -Node (Read-XmipToml -Path $Path) -Name 'environment'
+            Get-TomlValue -Node $environment -Name 'firewall'
+        } $reference
+        [string] $beside = [IO.Path]::GetFullPath(
+            (Join-Path (Split-Path -Parent $reference) $named))
+        [string] $walled = [IO.Path]::GetRelativePath($script:Root, $beside) -replace '\\', '/'
+        $script:Walled | Should -Contain $walled -Because 'the Reference Environment names it'
+
+        [string] $opening = "to = `"$((Get-XmipTestCluster).Nodes[0])`""
+        @(Find-NodeName -Path $walled -Line $opening) |
+            Should -BeNullOrEmpty -Because 'the firewall a cluster names is its configuration'
+        [string] $another = $walled -replace '[^/]+$', 'another-firewall.toml'
+        @(Find-NodeName -Path $another -Line $opening) |
+            Should -Not -BeNullOrEmpty -Because 'no cluster names that file: its folder is no place'
+        @(Find-StruckName -Path $walled -Line 'to = "R1"') |
+            Should -Not -BeNullOrEmpty -Because 'the owner''s designations hold there too'
     }
 
     It 'lists only value files that exist and still hold such a token' {

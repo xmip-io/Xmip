@@ -39,8 +39,8 @@ BeforeAll {
     . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
 
     [string] $script:Template = Join-Path $script:Root 'deploy/dsc/msdsc/environment'
-    foreach ($part in 'Program.ps1', 'NodeFile.ps1', 'NodeOpening.ps1', 'NodeService.ps1',
-        'NodeProxy.ps1', 'NodeProxySetting.ps1') {
+    foreach ($part in 'Program.ps1', 'NodeFile.ps1', 'NodeOpening.ps1', 'NodeFirewalld.ps1',
+        'NodeService.ps1', 'NodeProxy.ps1', 'NodeProxySetting.ps1') {
         . (Join-Path $script:Template $part)
     }
     [string] $script:Standin = 'reference-environment-proxy.toml'
@@ -725,7 +725,7 @@ Describe 'A proxy on its machine, every program a stand-in' {
     BeforeEach {
         $script:Asked = [Collections.Generic.List[string]]::new()
         Mock Invoke-DscProgram { $script:Asked.Add("$Program $($Argument -join ' ')") }
-        Mock Set-NodeOpening { $script:Asked.Add("open $Node $($Port -join ' ')") }
+        Mock Set-NodeOpening { $script:Asked.Add("open $Node $($Wanted -join ' ')") }
         Mock Test-NodeServiceRunning { $true }
     }
 

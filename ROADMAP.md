@@ -67,6 +67,10 @@ of December. So let's say the 10th of December. So hold me back.*
 - **The System Tests' authority bound to its names** (448; the owner,
   2026-12-08). It signs only for loopback and a roll's own names, so a
   tester who trusts it trusts nothing else; a few hours.
+- **What the machine's firewall drops** (454; the owner, 2026-12-08). On
+  machines, a node counts the inbound attempts its machine's firewall logs
+  as dropped, so the Firewall Report sees a closed crossing knocked on;
+  about three hours.
 
 ## 3. To GA: what a BizTalk or MuleSoft user needs
 
@@ -248,6 +252,7 @@ from BizTalk.
 - **448.** The System Tests' authority may sign for any name, and a tester trusts it
 - **453.** Xmip conformant as a product: the Cyber Resilience Act's duties;
   first the owner's answer, a manufacturer's or a steward's
+- **454.** An inbound attempt the machine's firewall drops is counted nowhere
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
@@ -623,7 +628,11 @@ What it reuses:
   section 10 exports, its views per artifact kind beside the drawing.
 - **Reports and Quests** (ADR-0072): one list, a Quest probing and changing
   nothing, every role allowed to probe. The Firewall and Security Reports,
-  mandatory and not yet available, are the first a drawing needs.
+  mandatory, are the first a drawing needs: the Firewall Report is built,
+  every crossing each node makes, open or closed as the firewall its
+  cluster's file names declares, beside what Xmip attempted across it
+  (ADR-0072, amendment 2026-12-08), and the Security Report is not
+  yet available.
 - **The operate listener**, through which every surface already follows a
   node's state.
 - **Microsoft DSC**, as `deploy/dsc` already uses it. A resource's `test`

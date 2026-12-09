@@ -22,6 +22,7 @@ use std::process::ExitCode;
 
 use xmip_audit::program_audit::ProgramAudit;
 use xmip_configure::XmipConfigurationDocument;
+use xmip_runtime::linked::LinkedTransport;
 use xmip_runtime::registration::REFUSED;
 use xmip_transport::Carrier;
 
@@ -80,17 +81,8 @@ fn listening(document: &XmipConfigurationDocument) -> Vec<String> {
         .filter(|bound| bound.node == *node)
         .map(|bound| &bound.location);
     let linked = crate::built::transports();
-    // A Location whose technology goes to look — a folder, an SFTP server
-    // it fetches from — listens on nothing, whatever port its address names;
-    // one no linked technology chooses is said over TCP.
-    let listens = |location: &xmip_configure::ConfiguredLocation| {
-        linked
-            .iter()
-            .find(|one| one.chosen_by(location))
-            .map_or(Some(Carrier::Tcp), |one| one.listens(location))
-    };
     for location in own.chain(bound).filter(|location| location.start) {
-        let Some(carrier) = listens(location) else {
+        let Some(carrier) = listens(&linked, location) else {
             continue;
         };
         if let Some(port) = port_of(&location.address) {
@@ -109,9 +101,24 @@ fn listening(document: &XmipConfigurationDocument) -> Vec<String> {
         .collect()
 }
 
+/// What the Receive Location `location` listens over, as the technology of
+/// `linked` that it chooses says: none for one that goes to look — a folder,
+/// an SFTP server it fetches from — whatever port its address names; TCP
+/// for one no linked technology chooses. The one rule `--listening` and
+/// `--openings` say a Location by.
+pub(crate) fn listens(
+    linked: &[LinkedTransport],
+    location: &xmip_configure::ConfiguredLocation,
+) -> Option<Carrier> {
+    linked
+        .iter()
+        .find(|one| one.chosen_by(location))
+        .map_or(Some(Carrier::Tcp), |one| one.listens(location))
+}
+
 /// The port an address names: `host:port`, `[v6]:port`, or the authority of
 /// `scheme://host:port/path`. None for a path or an address with no port.
-fn port_of(address: &str) -> Option<u16> {
+pub(crate) fn port_of(address: &str) -> Option<u16> {
     let authority = address
         .split_once("://")
         .map_or(address, |(_, rest)| rest)
@@ -148,9 +155,14 @@ mod tests {
              depth = \"light\"\n"
         );
         let far = ["10.77.0.1".to_string()];
-        let placed =
-            xmip_configure::placed::at_far_ends(&file, std::slice::from_ref(&node), &far, false)
-                .expect("placed");
+        let placed = xmip_configure::placed::at_far_ends(
+            &file,
+            std::slice::from_ref(&node),
+            &far,
+            false,
+            None,
+        )
+        .expect("placed");
         let text = xmip_configure::slice_named(&placed, &node, "listening").expect("slices");
         let document = xmip_configure::parse_toml(&text).expect("reads");
         assert!(
@@ -175,9 +187,14 @@ mod tests {
              depth = \"light\"\n"
         );
         let far = ["external-RX1".to_string()];
-        let placed =
-            xmip_configure::placed::at_far_ends(&file, std::slice::from_ref(&node), &far, true)
-                .expect("placed");
+        let placed = xmip_configure::placed::at_far_ends(
+            &file,
+            std::slice::from_ref(&node),
+            &far,
+            true,
+            None,
+        )
+        .expect("placed");
         let text = xmip_configure::slice_named(&placed, &node, "listening").expect("slices");
         let document = xmip_configure::parse_toml(&text).expect("reads");
         let said = listening(&document);

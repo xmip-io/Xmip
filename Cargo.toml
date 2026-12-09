@@ -261,6 +261,7 @@ members = [
     "module/core/operation/cli",
     "module/core/operation/declaration",
     "module/core/operation/diagnose",
+    "module/core/operation/firewall",
     "module/core/operation/gui/vscode",
     "module/core/operation/observe",
     "module/core/operation/observe/otlp",
@@ -819,6 +820,7 @@ xmip-contract = { workspace = true, optional = true }
 xmip-core = { workspace = true }
 xmip-demote = { workspace = true, optional = true }
 xmip-event = { workspace = true, optional = true }
+xmip-firewall = { workspace = true }
 xmip-identify = { workspace = true, optional = true }
 xmip-identify-api-key = { workspace = true, optional = true }
 xmip-identify-certificate = { workspace = true, optional = true }
@@ -1416,6 +1418,7 @@ xaudit = { package = "xmip-core-audit", path = "module/core/operation/audit" }
 xcluster = { package = "xmip-core-cluster", path = "module/platform/cluster" }
 xcore = { package = "xmip-core", path = "module/foundation/core" }
 xevent = { package = "xmip-core-event", path = "module/foundation/event" }
+xfirewall = { package = "xmip-core-firewall", path = "module/core/operation/firewall" }
 xmip-abi = { package = "xmip-core-abi", path = "module/foundation/abi" }
 xmip-archive = { package = "xmip-core-archive", path = "module/core/operation/archive" }
 xmip-assign = { package = "xmip-core-assign", path = "module/core/capability/assign" }
@@ -1448,6 +1451,7 @@ xmip-core = { path = "module/foundation/core" }
 xmip-demote = { package = "xmip-core-demote", path = "module/core/capability/demote" }
 xmip-event = { package = "xmip-core-event", path = "module/foundation/event" }
 xmip-file = { package = "xmip-core-library-file", path = "module/core/library/file" }
+xmip-firewall = { package = "xmip-core-firewall", path = "module/core/operation/firewall" }
 xmip-identify = { package = "xmip-core-identify", path = "module/core/capability/identify" }
 xmip-identify-api-key = { package = "xmip-core-identify-api-key", path = "module/core/capability/identify/api-key" }
 xmip-identify-certificate = { package = "xmip-core-identify-certificate", path = "module/core/capability/identify/certificate" }

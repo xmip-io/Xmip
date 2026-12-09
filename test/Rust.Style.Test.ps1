@@ -169,9 +169,10 @@ Describe 'Rust style, section 5f: a test''s temporary folder is file::temporary:
             # transport.
             'module/core/capability/transport/unix-socket/src/lib.rs' = 1
             # The System Tests roll's own working folder, named for its cluster
-            # so a second cluster beside it neither wipes nor shares it: a
-            # program, not a test, built without test-support.
-            'test/core/system-test/src/bin/roll.rs'                    = 1
+            # so a second cluster beside it neither wipes nor shares it: the
+            # roll's, not a test's, built without test-support, and read by
+            # its program and by --writable alike.
+            'test/core/system-test/src/roll.rs'                        = 1
         }
 
         # A call, not a word in a comment.

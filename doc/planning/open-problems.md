@@ -8852,6 +8852,31 @@ and declaration, the Article 14 procedure — written once, beside
 
 Size: large, a week of records once the first question is answered.
 
+## 454. An inbound attempt the machine's firewall drops is counted nowhere
+
+**At GA:** required. The Firewall Report says what Xmip attempted on
+both sides of the firewall, as the owner asked it to.
+
+The owner, 2026-12-08: *The firewall report has to be done. Open and
+closed, what are Xmip banging*. The Firewall Report counts what a node
+attempts, and what reached it, at the transport (ADR-0072, amendment
+2026-12-08, clause 4): a send refused on its way is counted refused, and a
+Stream that arrived was let through. A far end's attempt that the
+machine's own firewall drops before it reaches the node is never seen by
+Xmip, so a closed inbound crossing reads *closed* however often a far end
+knocks on it.
+
+Needed: on machines, the node reads the drops its machine's firewall logs
+for the ports and paths the firewall file declares — Windows Defender
+Firewall's log of dropped packets, nftables' or firewalld's logged drops on
+Linux, the packet filter's log on macOS — and counts each at its crossing
+as an inbound attempt refused, carried and published as the rest are
+(`runtime::crossed`). A run as local processes has no firewall to log; the
+far ends' own guard, which refuses a forbidden pair before it writes
+(ADR-0028, amendment 2026-12-08), records the attempt in its stead.
+
+Size: about three hours; after the demo.
+
 ## 470. Xmip speaks no TLS to a proxy itself
 
 **At GA:** after GA. A proxy a BizTalk Server or MuleSoft user names is

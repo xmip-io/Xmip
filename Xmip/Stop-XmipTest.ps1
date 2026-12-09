@@ -24,7 +24,9 @@ function Stop-XmipTest {
             cluster restarting its nodes faster than they could be listed
             left seventeen running behind a stopped roll. A run in containers,
             its roll or the build that made them, takes its containers and
-            their network away with it.
+            their network away with it. A roll of local processes ended in
+            the fault every fifty seconds has the Send Port's folder it made
+            unwritable given back (Restore-XmipSystemTestFolder).
 
             Which runs: those -Suite and -Test pick together, as
             Start-XmipTest was told them; those on the pipeline from
@@ -301,6 +303,13 @@ function Stop-XmipTest {
 
             if (-not [string]::IsNullOrWhiteSpace($roll.Record)) {
                 Remove-Item -LiteralPath $roll.Record -Force -ErrorAction SilentlyContinue
+            }
+
+            # A roll ended in the fault every fifty seconds could not give back
+            # the Send Port's folder it made unwritable; its binary does
+            # (ADR-0028, amendment 2026-12-08).
+            if (-not $inContainers -and -not [string]::IsNullOrWhiteSpace($roll.Cluster)) {
+                Restore-XmipSystemTestFolder -Cluster $roll.Cluster
             }
 
             # The images the tree ran under go with it. The roll took what it

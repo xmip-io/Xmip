@@ -80,14 +80,18 @@ function Get-XmipCoverageFact {
     <#
         .SYNOPSIS
             What a roll's snapshot publishes of each Receive Location and
-            Send Port its nodes run: the node, the stage, the name, the
-            node's count of Messages there, and beneath a Receive Location
-            the roll's own delivery verdict and its evidence.
+            Send Port its nodes run: the node, the stage, the name, what the
+            node counts carried there, and beneath a Receive Location the
+            roll's own delivery verdict and its evidence.
 
         .DESCRIPTION
             Read by the surfaces' own snapshot reader, as Get-XmipTestResult
             reads it: this module keeps no reader of its own and counts
-            nothing (ADR-0027 clause 6).
+            nothing (ADR-0027 clause 6). The node is its own name and the
+            item the last segment of its scope, as the cluster file names
+            them; a surface's row name is the path beneath the cluster.
+            Carried is the figure the stage counts, as the runtime says
+            (observe::Counted::at): Streams received, Messages sent.
 
         .PARAMETER Snapshot
             The snapshot, a full path.
@@ -107,17 +111,19 @@ function Get-XmipCoverageFact {
 
         foreach ($node in @($surface.Children("$root/node"))) {
             foreach ($stage in 'receive', 'send') {
+                $kind = [Xmip.Surface.ScopeTree]::CountedAt($stage)
+
                 foreach ($item in @($surface.Children("$($node.Scope)/$stage"))) {
                     $verdict = @($surface.Health("$($item.Scope)/delivery")) |
                         Select-Object -First 1
-                    $counted = $surface.Figures($item.Scope).Messages
+                    $counted = $surface.Figures($item.Scope).Of($kind)
                     [bool] $judged = $null -ne $verdict
 
                     [pscustomobject]@{
-                        Node     = [string] $node.Name
+                        Node     = [Xmip.Surface.ScopeTree]::Node($node.Scope)
                         Stage    = $stage
-                        Name     = [string] $item.Name
-                        Messages = if ($null -eq $counted) { [uint64] 0 } else { [uint64] $counted }
+                        Name     = [Xmip.Surface.ScopeTree]::Parts($item.Scope)[-1]
+                        Carried  = if ($null -eq $counted) { [uint64] 0 } else { [uint64] $counted }
                         Delivery = if ($judged) { "$($verdict.State)" } else { '' }
                         Evidence = if ($judged) { [string] $verdict.Evidence } else { '' }
                     }
@@ -139,7 +145,7 @@ function Get-XmipCoverageMissing {
             words; nothing where every one does. Pure.
 
         .DESCRIPTION
-            A Receive Location is carried where a node counts Messages
+            A Receive Location is carried where a node counts Streams
             received there and the roll judged what it dropped there, its
             delivery verdict published and not Done; a Send Port where a
             node counts Messages sent there. One placed on no node, or
@@ -177,8 +183,8 @@ function Get-XmipCoverageMissing {
 
             [string] $nodes = @($at | ForEach-Object { $_.Node }) -join ', '
 
-            if (@($at | Where-Object { $_.Messages -gt 0 }).Count -eq 0) {
-                "$what, on $nodes, has carried no Message yet"
+            if (@($at | Where-Object { $_.Carried -gt 0 }).Count -eq 0) {
+                "$what, on $nodes, has carried nothing yet"
                 continue
             }
 

@@ -1,6 +1,6 @@
 # The Xmip estate
 
-341 repositories are declared and 297 of them are
+342 repositories are declared and 298 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -33,17 +33,17 @@ the estate tree, and are counted nowhere below.
 | Foundation | 9 | 9 | 0 |
 | Library | 1 | 0 | 1 |
 | Capability | 25 | 25 | 0 |
-| Operation | 11 | 10 | 1 |
+| Operation | 12 | 11 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
 | Technology | 287 | 245 | 42 |
-| **Total** | 341 | 297 | 44 |
+| **Total** | 342 | 298 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 297 | 297 | 0 |
+| scaffolded | 298 | 298 | 0 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -395,6 +395,39 @@ is kept, imported — its node saying in its health when the next request is
 due. Open problem 27. Records: ADR-0034 (amendments 2026-10-15 and
 2026-10-22), ADR-0033 (amendment 2026-10-13).
 
+#### `firewall-quest`
+
+**The Firewall Quest: every crossing open or closed, and what Xmip
+attempted.** `xmip-core-firewall`, a module of its own since 2026-12-09 (the
+owner: "Prefer repos, modules instead of baking things into an existing module
+or repo where functionality, enums or objects does not belong."), reads an
+environment's firewall, a file of its own beside the cluster's file, named in
+`[environment] firewall`, each opening a Node capability with its direction,
+ends, protocol and path or port, and refuses a cluster file and a firewall
+that disagree; `xmip-core-configure` places each Location behind it through
+the `placed::Gate` seam the firewall implements, and never names it.
+`xmip-core-report` holds the Firewall Quest, listed as the Firewall Report: a
+row per crossing every node of the cluster makes, its operate and Storage
+listeners and each Location placed on it, open, closed or not declared as the
+firewall says, with what the nodes attempted across it, and each row refused,
+undeclared, unused, used, closed, not declared or not counted, at two levels,
+every answer naming its columns. The runtime counts each send as its transport
+is tried, refused where `transport::refusal` met a refusal on its way, and
+each Stream as it arrives (`runtime::crossed`), carries the counts in Xmip
+Storage's `crossing` table with the commits a node makes anyway, and publishes
+them (`observe::Crossing`); the runtime's library composes the crossings from
+a cluster's `cluster.xmip` and the firewall beside it and the publication a
+surface hands in, through `xmip_operate.h` section 25, and every surface opens
+it: `xmip report`, `Get-XmipReport` and the Reports view. The System Tests'
+far ends enforce the Reference Environment's firewall as local processes and
+try every refused pair in a run's first round, and the fault every fifty
+seconds makes one Send Port's folder unwritable for ten, so refused rows
+appear on processes; `xmip-service --openings` gives Deploy-XmipEnvironment
+the same openings as the machines' firewall rules. An inbound attempt a
+machine's firewall drops is counted nowhere yet (open problem 454). Records:
+ADR-0028 (amendment 2026-12-08), ADR-0072 (amendments 2026-12-08 and
+2026-12-09).
+
 #### `regulation-quest`
 
 **The Regulation Quest: a regulation's evidence and gaps.** `xmip-core-report`
@@ -565,7 +598,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 460278 lines of production
+Where each repository mounts and what it holds: 465139 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -595,7 +628,7 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      12202
+│   │   │   ├── transport                      12288
 │   │   │   │   ├── kafka                       3833
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2936
@@ -843,17 +876,17 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54182  C# 33588 · Rust 20594
-│   │       ├── cli                            12783
-│   │       ├── gui                            10025
+│   │       ├── operate                        54558  C# 33886 · Rust 20672
+│   │       ├── cli                            12980
+│   │       ├── gui                            10129
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9369
+│   │       ├── observe                         9503
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      4020  C# 4020 · PowerShell 0
-│   │       ├── report                          3659
+│   │       ├── report                          4495
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
+│   │       ├── powershell                      4050  C# 4050 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
 │   │       │   ├── windows-event-log            173
@@ -872,10 +905,11 @@ hold no source to count.
 │   │       │   ├── mariadb                      101
 │   │       │   ├── postgresql                    62
 │   │       │   └── mssql                         59
+│   │       ├── firewall                         648
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                 8523  C# 4732 · Rust 3411 · PowerShell 380
+│   │   ├── abi                                 8529  C# 4735 · Rust 3414 · PowerShell 380
 │   │   ├── core                                4741
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
@@ -900,17 +934,17 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57885
-│       ├── persist                            26762
+│       ├── runtime                            58631
+│       ├── persist                            27504
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6556
+│       ├── configure                           6585
 │       └── cluster                             5218
 └── test/
     └── core/
-        ├── system-test                        19760
+        ├── system-test                        20687
         └── module                                83
 ```
 
@@ -1127,6 +1161,7 @@ Running and governing Xmip.
 | `xmip-core-cli` | scaffolded | `module/core/operation/cli` | — |
 | `xmip-core-declaration` | scaffolded | `module/core/operation/declaration` | — |
 | `xmip-core-diagnose` | scaffolded | `module/core/operation/diagnose` | — |
+| `xmip-core-firewall` | scaffolded | `module/core/operation/firewall` | — |
 | `xmip-core-gui` | scaffolded | `module/core/operation/gui` | 1 |
 | `xmip-core-observe` | scaffolded | `module/core/operation/observe` | 2 |
 | `xmip-core-operate` | scaffolded | `module/core/operation/operate` | — |

@@ -83,6 +83,18 @@ the text it signs differs — its set too, which DSC asks without a test
 first — and a run over an environment restarts no node for a new
 signature.
 
+Behind the firewall the cluster's file names in `[environment] firewall`,
+a file of its own beside it (the owner, 2026-12-08: *Keep it in a TOML
+file*; ADR-0028, amendment 2026-12-08), each Location is bound to the far
+end its node's opening names rather than the one of its turn, and the same
+step writes the node's `openings` beside its slice, as this machine's
+`xmip-service --openings` prints them, bound as the slice is: a line each,
+`<inbound|outbound> <port>/<tcp|udp> <far end>`, empty where the file names
+no firewall. They are written whatever the slice, so a node whose openings
+alone changed keeps its slice and is not restarted. The firewall's file is
+the one source for the enforcement on processes, the machines' own rules
+and the Firewall Report; nothing here reads it.
+
 **Each far end's machine** (`far-end-program.dsc.yaml`, from the host's
 `far-end.dsc.yaml`), for each far end of the System Tests and the Systems
 Tests the table's
@@ -166,7 +178,17 @@ of Xmip's, and no file is sent to its machine.
    and left to its Service step to wait for, not to restart again;
 6. a firewall opening for exactly the ports `xmip-service --listening` says
    its configuration listens on, and none it no longer does — none for the
-   far end, which a node reaches and never serves;
+   far end, which a node reaches and never serves — each held to the
+   addresses of the far ends an inbound line of its shipped `openings` names
+   for it, as the machine resolves their names, and open to any address
+   where none does (ADR-0028, amendment 2026-12-08): on Windows the inbound
+   rule's remote addresses, and an outbound rule
+   `xmip-<node>-out-<far end>-<port>-<protocol>` for each outbound line; on
+   AlmaLinux an ipset `xmip-<node>-<port>-<protocol>` of the addresses and a
+   rich rule accepting the port from it alone, in place of the port in the
+   node's firewalld service, and nothing for an outbound line, since
+   firewalld lets every outbound connection through (`NodeOpening.ps1`,
+   `NodeFirewalld.ps1`). A rule widened by hand is found and put back;
 7. its service running and started with the machine, `Xmip.Node/Service`,
    after every step that changes what it runs: one step that changed what
    a running node runs leaves `deploy.pending` in its configuration folder,
@@ -222,7 +244,8 @@ alike. The Windows PowerShell adapter is used nowhere here.
 
 The firewall is an Xmip resource rather than the built-in
 `Microsoft.Windows/FirewallRuleList` because its ports are what the node's
-configuration listens on, which the built-in would take typed. DSC applies
+configuration listens on and its addresses what the environment's firewall
+opens, which the built-in would take typed. DSC applies
 a document on the machine it runs on, so `Xmip.Environment/Machine` copies
 this folder, a node's files and its parameters to the machine's staging
 folder and runs `dsc` there, elevated: over PowerShell Remoting to a
@@ -321,7 +344,7 @@ upgrade.
 | `far-end-program.dsc.yaml` | one far end, on its machine: its certificate, its program placed and registered, its firewall opening and its service |
 | `proxy.dsc.yaml` | one proxy, from the host: `proxy-software.dsc.yaml` applied on its machine |
 | `proxy-software.dsc.yaml` | one proxy, on its machine: what it runs, `Xmip.Node/Proxy` |
-| `node.resource.ps1`, `NodeMachine.ps1`, `NodeFile.ps1`, `NodeOpening.ps1`, `NodeAccess.ps1`, `NodePackage.ps1`, `NodeProgram.ps1`, `NodeService.ps1`, `NodeProxy.ps1`, `NodeProxySetting.ps1` | the `Xmip.Node` resources; `NodeProxySetting.ps1`'s WinHTTP functions are the ones Ansible's `xmip_node` role runs too |
+| `node.resource.ps1`, `NodeMachine.ps1`, `NodeFile.ps1`, `NodeOpening.ps1`, `NodeFirewalld.ps1`, `NodeAccess.ps1`, `NodePackage.ps1`, `NodeProgram.ps1`, `NodeService.ps1`, `NodeProxy.ps1`, `NodeProxySetting.ps1` | the `Xmip.Node` resources; `NodeProxySetting.ps1`'s WinHTTP functions are the ones Ansible's `xmip_node` role runs too |
 | `environment.resource.ps1`, `EnvironmentMachine.ps1`, `EnvironmentSsh.ps1`, `EnvironmentSlice.ps1`, `EnvironmentName.ps1`, `EnvironmentDomain.ps1`, `EnvironmentGateway.ps1`, `EnvironmentStarted.ps1` | the `Xmip.Environment` resources |
 | `*.dsc.resource.yaml` | their manifests, YAML as every configuration here: JSON is what the resources speak, never what a person writes (the owner, 2026-11-02); the embedded schema tagged `!embedded`, the form DSC's YAML reader takes |
 

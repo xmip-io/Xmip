@@ -740,3 +740,130 @@ for the owner to change: e-Evidence and the Data Act as those counterparts;
 exposure rather than duties for the three; the four exposure requirements,
 their names and citations; each regulation's requirements, names and
 citations; the order; and the reading of Article 3, point (1).
+
+## Amendment, 2026-12-08: the Firewall Quest
+
+**Provenance.** The owner, 2026-12-08: *For sure the investigating firewall
+report has to be there*, and, of the Reference Environment's firewall
+(ADR-0028, amendment of this date), *And now you have an illusory firewall,
+for the firewall report*; later the same day, *The firewall report has to
+be done. Open and closed, what are Xmip banging*. The coordinator's brief:
+rows of node, direction, protocol, port or path, other side, what the
+firewall declares, attempts, refused and the last attempt; built like the
+Regulation Report; the attempts on processes and on machines alike.
+
+1. **A Quest on this record's seam, taking no parameter.** It probes every
+   node of the cluster whose file it is opened over: each crossing a node
+   makes, inbound first — its operate listener, its Storage listener where
+   it keeps Xmip Storage, and each Receive Location placed on it — then
+   each operate listener and Storage node it reaches and each Send Port
+   placed on it (`every_crossing` of `xmip-core-firewall`; amendment
+   2026-12-09). What it probes
+   beyond the configuration, the crossings, the firewall and what the
+   nodes attempted, is handed in on `Installation`, composed by the runtime
+   from the cluster's file, the firewall's file it names beside it, and
+   the publication the surface holds. A node's own file names no far end
+   and makes no crossing out of the cluster.
+2. **Two levels.** The cluster's nodes, with a tally of each state; and a
+   row per crossing in full, which opens none further, so opening a row is
+   refused in words.
+3. **Open or closed, as declared.** Each crossing is held to the firewall
+   by the same check the far ends enforce (`Firewall::tried`): *open*, an
+   opening lets it through, or it stays inside the cluster with no firewall
+   between; *closed*, no opening does, so a Location placed on a node
+   behind the firewall is shown once for every far end of its side, the
+   closed pairs beside the open one; *not declared*, where the cluster's
+   file names no firewall or no far end is named on the side.
+4. **What Xmip attempted, counted where it is made.** The runtime counts
+   each send as its transport is tried and each Stream as it arrives at a
+   Receive Location (`runtime::crossed`), told by direction, the address's
+   scheme and host, and the path its Location's name folds to; a send is
+   refused where a refusal was met on its way — a connection refused, a
+   host or network unreachable, a permission denied — which
+   `transport::refusal` watches on the sending thread, so a failure's
+   shape stays the one every failure shares. The counts ride the commits a
+   node makes anyway — a Publication, a send's hand-on — at most once a
+   second, the changed ones alone, unsynced and durable with that commit:
+   Xmip Storage's `crossing` table (`persist::storage::CrossingRecord`,
+   wire operations 48 and 49), read once as a node starts so its counts go
+   on. A node publishes them with its snapshot (`observe::Crossing`,
+   `[[crossings]]`), a gathering node's view carries every member's, and a
+   surface hands the publication it holds to the Report's open as
+   `publication`; it reads Xmip Storage for none of it.
+5. **States, in the order rows are set out and tallied.** *refused*,
+   attempted and refused at least once; *undeclared*, attempted with no
+   opening naming it, a crossing closed or not declared, or an attempt at a
+   place no crossing of the file is at, which is a row of its own;
+   *unused*, open and never attempted; *used*, open, attempted, never
+   refused; *closed*, shut and never attempted; *not declared*, never
+   attempted where nothing is declared; *not counted*, a crossing inside
+   the cluster, which the runtime does not count, or every row where no
+   publication was handed in. An attempt is set at the crossing of its
+   node, direction and place, on the open one where several far ends share
+   the place, since what was let through went there.
+6. **Every answer names its columns.** A probed answer carries `columns`,
+   each a key, a heading and what it means, the Regulation's too, so every
+   surface draws the rows of any Quest without a list of its own, each
+   heading's tooltip what the column means and each row's what the runtime
+   said of it. Attempts and refused are numbers, or null where not
+   counted; the last attempt is RFC 3339 in UTC, or null. It reaches every
+   surface in order: the ABI's `xmip_report_v1`, `xmip report`,
+   Get-XmipReport and the Reports view on the web and the Desktop.
+7. **Refused rows on processes.** Run as local processes, nothing refuses
+   a send but the operating system, so the System Tests' fault every fifty
+   seconds (ADR-0028) also makes one placed Send Port's folder unwritable
+   for its ten seconds — on Windows an entry denying everyone its writes,
+   on Linux and macOS mode 0555 — and gives it back as the strike ends;
+   the sends it meets are refused with a permission denied, retried within
+   the Send Port's own retry, and counted refused. On machines the
+   machine's own firewall refuses.
+
+Who decided what. The owner's: the Firewall Report investigates the
+firewall the Reference Environment declares, open and closed, and what
+Xmip attempts. The coordinator's: its columns, the attempts recorded at
+the transport, carried in Xmip Storage and published. The assistant's
+drafting, for the owner to strike: the folder strike and the folder denial
+of clause 7; the seven state words and their order; *not counted* for the
+crossings inside the cluster; two levels; and `columns` in every answer.
+Left open: an inbound attempt the machine's firewall drops never reaches
+a node, so it is the firewall's log to read (open problem 454).
+
+## Amendment, 2026-12-09: the firewall is a module of its own
+
+**Provenance.** The owner, 2026-12-09: *Prefer repos, modules instead of
+baking things into an existing module or repo where functionality, enums or
+objects does not belong*; and later the same day, *Let the rules go. As
+long as Xmip works on 2026-12-16*, with the coordinator's word that a thing
+sitting where it does not belong moves to the module where it belongs,
+created without waiting.
+
+1. **`xmip-core-firewall`, mounted at `module/core/operation/firewall`.**
+   The firewall an environment declares is no configuration of Xmip's: no
+   node is given it, and it stands in for the network's own (ADR-0028,
+   amendment 2026-12-08, clause 2). Its reader, its openings and their
+   directions, places and ends, `agrees`, `tried`, `let_through` and every
+   crossing a node makes moved out of `xmip-core-configure`, where they had
+   been written on 2026-12-08, into this module of its own, an operational
+   capability beside `xmip-core-report`, which presents it.
+2. **Configure never names it.** Placement binds each Location to the far
+   end an opening names (ADR-0028, amendment 2026-12-08, clause 4) through
+   a seam in configure, `placed::Gate`: the far end a placement is opened
+   to, or none. The firewall implements it; `placed::at_far_ends` and
+   `placed::far_ends::bound` take any gate or none, and their own test
+   gives one of its own.
+3. **Who reads it.** The runtime, for the direction each attempt crosses in
+   and the crossings its library composes (`runtime::crossed`,
+   `report::composed`); `xmip-core-report`, for the Firewall Quest; the
+   System Tests, for the far ends' enforcement and the trial of every
+   refused pair; and the root's `xmip-service`, for the slice step's
+   binding and `--openings`. Each names it under the workspace key
+   `xfirewall`, the root as `xmip-firewall`, as the x-prefixed keys do
+   where a package's name would clash with a module's (ADR-0005, amendment
+   2026-11-28).
+
+Who decided what. The owner's: a thing goes to the module where it
+belongs. The assistant's, for the owner to strike: the module's name and
+mount, and the seam's name. Left open: the repository
+`xmip-io/xmip-core-firewall` is to be created from the template on
+GitHub, which the owner does; the module's history begins on the
+template's tree, so its branch lands on the repository as created.

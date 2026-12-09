@@ -228,6 +228,23 @@ CREATE TABLE `audit` (
     CONSTRAINT audit_key PRIMARY KEY (`sequence`)
 ) ENGINE=InnoDB;
 
+-- what each node attempted across the firewall, as it counted it: one record to each node, direction, protocol, place and far side, with how many attempts, how many of them were refused, and the first and the last on the node's clock.
+CREATE TABLE `crossing` (
+    `crossing` binary(16) NOT NULL,
+    `node` varchar(400) NOT NULL,
+    `direction` varchar(32) NOT NULL,
+    `protocol` varchar(400) NOT NULL,
+    `place` varchar(400) NOT NULL,
+    `peer` varchar(400) NOT NULL,
+    `attempts` bigint NOT NULL,
+    `refused` bigint NOT NULL,
+    `first_at` datetime(6) NOT NULL,
+    `last_at` datetime(6) NOT NULL,
+    CONSTRAINT crossing_key PRIMARY KEY (`crossing`)
+) ENGINE=InnoDB;
+
+CREATE INDEX `crossing_node` ON `crossing` (`node`);
+
 -- The schema version it holds now.
 INSERT INTO `schema_version` (`version`, `recorded_at`) VALUES (1, UTC_TIMESTAMP(6));
 

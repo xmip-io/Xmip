@@ -644,7 +644,9 @@ the package, its slice bound to the far ends, each far end on a virtual
 machine of its own, the firewall openings its configuration listens on, and
 its service (ADR-0015, amendment 2026-10-21; ADR-0028, amendments
 2026-11-22 and 2026-11-25). Every rule about the node is `xmip-service`'s
-own — slicing, `--listening`, `--install`, `--activation` and
+own — slicing, `--listening` and `--openings` beside it, the node's
+openings of the firewall the cluster's file names (ADR-0028, amendment
+2026-12-08), `--install`, `--activation` and
 `--readiness`, by which the deploy restarts the next node only once the
 last is ready (ADR-0031, amendment 2026-11-12; ADR-0056, amendments 2026-11-23 and
 2026-11-24) — and the templates only call it
@@ -917,7 +919,12 @@ the short name the cluster's file declares. Omit `-Stress` and it is
 nodes are the Reference Environment's,
 `test/core/system-test/configuration/Xmip-reference-environment.xmip`, each
 declaring the roles that file gives it, so the message path runs between the
-node processes. Every surface shows the cluster by the short name that file
+node processes. Its far ends reach only the nodes the firewall beside it
+opens, `reference-environment-firewall.toml`: each far end one or two nodes
+and never every one, enforced by the far ends as processes, by the machines'
+own firewall rules on virtual machines, every refused pair tried in a run's
+first round, and every crossing shown by the Firewall Report (ADR-0028 and
+ADR-0072, amendments 2026-12-08). Every surface shows the cluster by the short name that file
 declares, `[service] short_name`, with a tooltip (`doc/governance/ui-style.md`,
 section 1; ADR-0028, amendment 2026-11-28).
 Named, `-Nodes` and `-NodeRole` are written into the run's own cluster file,

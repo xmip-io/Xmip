@@ -241,7 +241,15 @@ its last probe took. An entry not built yet is listed and says *not yet
 available*. Two are mandatory, because a security review board and an
 auditor need them before they know to ask: the Firewall Report and the
 Security Report, identity and isolation (ADR-0022 clause 5), both in the
-list on every installation and both not yet available. Which Reports there
+list on every installation. The Firewall Report presents what the Firewall
+Quest finds: each crossing every node makes, open, closed or not declared
+as the firewall its cluster's file names in `[environment] firewall` says,
+and what the nodes attempted across it as they publish it (`[[crossings]]`
+in a publication, counted at the transport and carried in Xmip Storage's
+`crossing` table), each row refused, undeclared, unused, used, closed, not
+declared or not counted (ADR-0028 and ADR-0072, amendments 2026-12-08;
+[built, not in the assembled service](estate-map.md#firewall-quest)); the
+Security Report is not yet available. Which Reports there
 are, which are available, and how each is derived, is
 `module/core/operation/report/doc/reports.md`. Every
 Quest probes an installation handed to it and changes nothing; the first is

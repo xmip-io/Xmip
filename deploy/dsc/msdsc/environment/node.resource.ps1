@@ -23,7 +23,9 @@
       says; a running node whose slice changed or that does not run it is
       left to its Service step to restart.
     - Opening: a firewall opening for each port xmip-service --listening
-      says the node's configuration listens on, and no other.
+      says the node's configuration listens on, and no other, each held to
+      the far ends the environment's firewall opens it for, as the openings
+      shipped beside the slice say (NodeOpening.ps1, NodeFirewalld.ps1).
     - Service: the node's service running and started with the machine,
       after every step that changes what it runs: restarted once where one
       of them asked it, and a node this deploy restarted waited for once
@@ -58,8 +60,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 [string[]] $parts = @('Program.ps1', 'NodeMachine.ps1', 'NodeFile.ps1', 'NodeOpening.ps1',
-    'NodeAccess.ps1', 'NodePackage.ps1', 'NodeProgram.ps1', 'NodeService.ps1', 'NodeProxy.ps1',
-    'NodeProxySetting.ps1')
+    'NodeFirewalld.ps1', 'NodeAccess.ps1', 'NodePackage.ps1', 'NodeProgram.ps1', 'NodeService.ps1',
+    'NodeProxy.ps1', 'NodeProxySetting.ps1')
 
 foreach ($part in $parts) {
     . (Join-Path -Path $PSScriptRoot -ChildPath $part)
