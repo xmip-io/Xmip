@@ -6557,6 +6557,13 @@ room grows to whatever length the module says it wrote, with no ceiling
 (`module/platform/runtime/src/ffi/loaded_work_process.rs`, lines 143 to
 171).
 
+*Narrowed 2026-12-09* (the transport redo, problems 470 and 473): DICOM's
+command set is gathered within `net::MAX_BODY` (`dicom/src/data_set.rs`,
+line 97), and PROFINET's wait for cycles ends at its deadline on a busy
+link (`profinet/src/lib.rs`,
+`a_busy_link_ends_identify_and_a_wait_for_cycles_at_the_deadline`), its
+cycles gathered without a ceiling until then.
+
 Needed: every gathering bounded as it grows, by `net::MAX_BODY` or the
 technology's own ceiling, through `ceiling::within`; the serial reads and
 the FTP listing through `net::read`'s bounded reads; a unit's answer
@@ -6588,6 +6595,17 @@ Found 2026-12-06 by the estate code review:
   goes quiet before the last telegram (`wireless-m-bus/src/lib.rs`, lines
   194 to 205), and takes each telegram's address as the sender's, so two
   meters' telegrams can join.
+
+*Narrowed 2026-12-09* (the transport redo, problem 471): DDS counts the
+fragments that came, so a repeated one counts once, and refuses a
+fragment numbered 0 (`dds/src/rtps.rs`,
+`a_sample_is_whole_only_when_each_fragment_arrived`); its reassembly is
+still keyed by the sequence number alone. Found the same day: Thread
+counts bytes as DDS did
+(`module/core/capability/transport/thread/src/datagram.rs`,
+`Reassembly::place`, lines 251 to 268), so a repeated or overlapping
+fragment completes a datagram with a hole, which its checksum then
+refuses: a retry, never a wrong delivery.
 
 Needed: each fragment's index and the total carried, in the protocol's
 own field where it has one (DDS's fragment number and sample size), and
@@ -6975,6 +6993,10 @@ Found 2026-12-06 by the estate code review:
   which overflows for a time past the year 2554, as a file's time may be
   set.
 
+*Narrowed 2026-12-09* (the transport redo, problem 466): SECS/GEM refuses
+in words to reply to function 255, which has no function above it
+(`secs-gem/src/hsms.rs`, line 126).
+
 Needed: checked or saturating arithmetic and a refusal in words for each,
 `get` for every slice and index; a time's text refused where it is not
 ASCII; and a test of each input.
@@ -7045,6 +7067,10 @@ Found 2026-12-06 by the estate code review:
   new one whatever the failure (`.src/pool.rs`, lines 105 to 116), so a
   permanent refusal is asked twice, and a send the far end took before it
   failed to answer is sent twice.
+
+*Narrowed 2026-12-09* (the transport redo, problem 467): S7 refuses a
+start or a count past what its field holds (`s7comm/src/item.rs`,
+`a_start_or_a_count_past_what_its_field_holds_is_refused_not_cut`).
 
 Needed: J1939's late clear-to-send retryable; S7's offset refused past
 what the pointer carries; a FIFO send written whole under `PIPE_BUF` or
@@ -8861,6 +8887,187 @@ and declaration, the Article 14 procedure — written once, beside
 `SECURITY.md`.
 
 Size: large, a week of records once the first question is answered.
+
+## 459. A file a broken receive held lies claimed until its node starts again
+
+**At GA:** after GA. An SFTP file whose receive broke is received when its
+node starts again, as problem 361's is, never lost; the file transport
+strands one only where a turn's write and its removal both fail.
+
+Found 2026-12-09 by the transport redo, under
+`module/core/capability/transport`:
+
+- An SFTP arrival let go without a verdict is returned through a request
+  on the receive's channel (`sftp/src/connection.rs:156`). Where the
+  harvest broke, that channel is closed: `Claiming::told` never runs, the
+  file is not held, and it lies claimed until its node starts again,
+  though the claim says a return never waits for a restart.
+- A harvest that breaks after its listing went out drops its error
+  (`sftp/src/connection.rs:225`): the arrivals say only that the
+  receive's channel closed.
+- The file transport removes a turn whose write failed; where the removal
+  fails too, the turn is left naming no whole claimant
+  (`file/src/directory.rs:70`). A node's start removes only its own
+  earlier starts' turns, so that file is never claimed again.
+
+Needed: an arrival a broken harvest let go returned through the claim
+rather than the closed channel, and the harvest's error handed to each
+arrival; a turn that names no whole claimant removed at the next listing;
+a test of each.
+
+Size: small, a day.
+
+## 460. Transport details: Service Bus, Redpanda, IO-Link, CAN, a SQL Server row, a type's name, two README forms
+
+**At GA:** after GA. Each is narrow: an answer without a field Azure
+Service Bus and Redpanda always send, an IO-Link device stricter than
+Xmip's own, a CAN read asked not to wait, the SQL Server far end Xmip's
+tests stand up, and the words of one type and two examples.
+
+Found 2026-12-09 by the transport redo, under
+`module/core/capability/transport`:
+
+- Azure Service Bus reads a peek-lock answer without `SequenceNumber` as
+  sequence 0, without a word (`azure-service-bus/src/client.rs:137` to
+  `:140`, `unwrap_or(0)`). Refusing it refuses an answer taken today, so
+  the redo left it.
+- Redpanda reads a broker its Admin API lists without `node_id` as node
+  -1 (`redpanda/src/admin.rs:104` and `:131`); a refusal changes what a
+  Location sees, so the redo left it.
+- IO-Link's ISDU transfer counts its writes' FlowCTRL from 1 after
+  `START` (`io-link/src/lib.rs:224`) and its reads' from 0 (`:243`). The
+  two disagree, and Xmip's own device ignores the count, so no test sees
+  which one a device refuses.
+- A SocketCAN read asked to wait zero blocks for good
+  (`can-bus/src/bus.rs:94` to `:97`): `socket2` 0.6.5 turns
+  `Some(Duration::ZERO)` into a `timeval` of zero, which `SO_RCVTIMEO`
+  reads as no timeout.
+- The SQL Server far end writes a row beside its column metadata with
+  `zip` (`mssql/src/token.rs:166`), so a row shorter than its COLMETADATA
+  makes a malformed frame and a longer one is cut without a word.
+- AMQP's public login type (`amqp/src/client/login.rs:10`) carries in its
+  name the word the estate says as *secret* or *login*; RabbitMQ and the
+  declaration crate's feature use it.
+- Configuration examples in two forms: the READMEs of file, ftp and
+  Google's object storage write `[[applications.send_ports]]`, those of
+  aws-s3, azure-blob, nfs, smb and webdav `[[send_locations]]`.
+
+Needed: Service Bus's and Redpanda's answers refused in words where the
+field is missing; IO-Link's two counts one rule, checked against the
+specification; a CAN read of zero through the read that does not block;
+the SQL Server row's length checked against its metadata and refused; the
+AMQP type renamed with its users; one form in every README, the owner's to
+choose.
+
+Size: small, a day for all.
+
+## 461. Kafka keeps two copies of each produced record
+
+**At GA:** after GA. A producer writing straight into a node costs one
+more copy of each record's value: time, never a failure a moving user
+meets.
+
+Found 2026-12-09 by the transport redo: the Kafka session, the far end a
+test stands up and what a Location runs that lets a producer write
+straight into Xmip, appends each produced record to its log and hands up
+a `Taken` with a copy of its value
+(`module/core/capability/transport/kafka/src/session/log.rs:165`,
+`record.value.clone()`; line 147 before the redo). The log keeps the
+record for a Fetch, and `Taken`'s bytes are a `Vec<u8>` of its own, so an
+`Arc<[u8]>` in the log alone would still copy once. AMQP's and ActiveMQ's
+sessions keep the same two owners (`amqp/src/session.rs`,
+`activemq/src/session.rs`).
+
+Needed: the parent's `Taken` holding shared bytes, `Arc<[u8]>`, so the log
+and the arrival share one allocation; the three sessions moved onto it.
+
+Size: small, half a day.
+
+## 462. A transport error keeps its cause as text alone
+
+**At GA:** after GA. An operator reads why a send or a receive failed in
+words either way; what is lost is the cause as a value a caller can ask,
+which a module's author misses, never a moving user.
+
+Found 2026-12-09 by the transport redo, which gave every private function
+of the transport crates its crate's error type (problem 469) and left the
+public error types for the round after it, layer by layer from the
+bottom, so that no owner breaks another's crate. `classify` turns an
+`io::Error` into text
+(`module/core/capability/transport/.src/error.rs`), so `source()` is
+lost, and the transport tree calls it 315 times. Keeping the cause takes,
+in `xcore::declare_retryable_error!`, a cause field
+(`Option<Arc<dyn Error + Send + Sync>>`, since `io::Error` is not
+`Clone`) with `PartialEq` and `Eq` written by hand, `source()` and a
+constructor; `From<TransportError> for xcore::Failure` carrying the cause
+or dropping it; and `Display` no longer repeating the cause, which
+changes the text an operator reads. Four struct literals in the parent
+and some 42 in 28 leaves break.
+
+Needed: the cause kept as a value through `declare_retryable_error!` and
+`classify`, said once in `Display`, and handed on by `xcore::Failure`.
+
+Size: medium, two days.
+
+## 463. A setting is read by its name, so a misspelled name compiles
+
+**At GA:** after GA. A misspelled name is a slip in Xmip's own code,
+which the declaration tests catch where they cover it; a moving user
+meets it only as a defect that escaped them.
+
+Found 2026-12-09 by the transport redo: a technology reads each setting by
+its name as text, `settings.text("topic")`
+(`module/core/capability/transport/kafka/src/lib.rs:256`), and a
+misspelled name compiles, then panics as the Location opens
+(`module/foundation/core/src/settings/read.rs:314`), or reads as absent
+through the `optional_*` forms. Some 150 reads by name in 40 transport
+files. Not built in the redo.
+
+Needed: a settings struct for each technology,
+`#[derive(Deserialize)]`, from which its declaration is made, so each
+name is written once and the compiler holds every read of it.
+
+Size: large, a week across the transports.
+
+## 464. Test addresses outside the documentation ranges
+
+**At GA:** after GA. Test values and one module's documentation, which no
+moving user configures.
+
+Found 2026-12-09 by the transport redo, which moved the transports' test
+addresses into the ranges RFC 5737 keeps for documentation (KNX's and
+mDNS's into 192.0.2.0/24) and left these in 10.0.0.0/8, a private range
+real networks use, under `module/core/capability/transport`:
+`dds/src/lib.rs:369`; `dhcp/src/lib.rs`, its module documentation
+(line 29) and tests (lines 390 to 446); `dhcp/src/message.rs:352` to
+`:385`; `modbus/src/lib.rs:444`; `snmp/src/lines.rs:109`;
+`snmp/src/pdu.rs:373`; `ssdp/src/lib.rs:322` to `:502`.
+
+Needed: each moved into 192.0.2.0/24, 198.51.100.0/24 or 203.0.113.0/24.
+
+Size: small, an hour.
+
+## 465. The Unix socket loopback names its socket in the system's temporary directory
+
+**At GA:** after GA. The loopback is the round a technology's tests and
+checks run, never a user's Stream.
+
+Found 2026-12-09 by the transport redo: the unix-socket loopback names its
+socket under `std::env::temp_dir`
+(`module/core/capability/transport/unix-socket/src/lib.rs:304`,
+`fresh_path`). The proposed `clippy.toml` disallows `std::env::temp_dir`
+in favor of `file::temporary::Folder`, a folder of the caller's own,
+removed when dropped; but `Folder` is compiled under the file library's
+`test-support` feature alone (`module/core/library/file/src/lib.rs`,
+line 31), and the loopback with the leaf's default feature, so the leaf
+cannot take it.
+
+Needed: one of three: `Folder` compiled outside `test-support`, the
+loopback behind `test-support`, or the call kept with
+`#[expect(clippy::disallowed_methods, reason = "...")]`, chosen with the
+lint list.
+
+Size: small, an hour.
 
 # Decided in a record, not built
 
@@ -11960,3 +12167,307 @@ sending a public key of small order makes the secret all zeros, known to
 anyone, and the session's keys are derived from it (RFC 8731 section 3).
 Needed: the exchange aborted in words where the secret is not
 contributory, on both sides; a test with a point of small order.
+
+## 466. A number a Party sends, or a setting gives, could panic a node's thread — **Resolved**
+
+*Resolved 2026-12-09* (the transport redo): arithmetic on a number read
+off the wire, or taken from a setting, is checked (`checked_add`,
+`checked_mul`, `try_from`, `get`) and refused in words as a
+`protocol_error`, under `module/core/capability/transport`; held by
+`an_offset_past_what_an_int64_holds_is_refused` (`kafka/src/records.rs`)
+and
+`a_record_at_the_last_offset_an_int64_holds_is_refused_and_nothing_handed_up`
+(`kafka/src/reading.rs`), and in the other leaves by a test of each
+refusal where one fits. SMB's write offset is bounded by `net::MAX_BODY`,
+and Kafka's correlation id wraps. This narrows problem 360.
+
+Found 2026-12-09 by the transport redo. Each panicked; an overflow did so
+where the build checks overflow, as every correctness build and the
+`measured` profile do, and wrapped in release:
+
+- `kafka/src/records.rs:151`, `base_offset + offset_delta`, both read off
+  the wire and reached from a client's Produce: a `base_offset` of
+  `i64::MAX` overflowed. The same in `kafka/src/reading.rs`, `offset + 1`
+  after the last record, and `kafka/src/client.rs`'s correlation id after
+  2^31 calls.
+- LoRaWAN: the counter after the last one read off the air was `n + 1`
+  (`lorawan/src/device.rs:145`, `lorawan/src/server.rs:75`), and the
+  session's own counters at their last value the same (`next_fcnt_up`,
+  `sealed`); AES's block index wrapped past 255 blocks
+  (`lorawan/src/aes.rs`, `counter`).
+- S7 (`s7comm/src/item.rs`): a start past 2^29 overflowed in
+  `encode_item`, and a wire count of 0x8000 words overflowed a `u16` in
+  `decode_item`; an address whose first letter is not ASCII, `ÄM0`,
+  panicked in `split_at`; `s7comm/src/client.rs`'s `slices` overflowed
+  near `u32::MAX`.
+- SMB: `smb/src/session.rs`'s `on_write` added `data.len()` to a `start`
+  off the wire, which panicked or resized to any size;
+  `smb/src/directory.rs`'s `names` added `next`
+  unchecked, and `smb/src/wire.rs`'s `region` its length. NFS's
+  `record.len() + length` could overflow (`nfs/src/rpc.rs`,
+  `read_record`).
+- NATS JetStream's `deliver` held an `expect` on state the wire set
+  (`nats-jetstream/src/session.rs`).
+- HART: a `Device` with `chunking(0)` panicked in `chunks(0)` answering
+  `READ_STREAM` (`hart/src/device.rs:133`).
+- SECS/GEM answered function 255 with function `255 + 1`
+  (`secs-gem/src/hsms.rs`, line 122; problem 360).
+- The parent's `Instant::now() + timeout` (`.src/serving/wait.rs:49`,
+  `.src/socket.rs:234`) overflowed on a configured timeout:
+  `xcore::settings::read::duration` has no ceiling, so
+  `18446744073709551615s` reached it.
+
+## 467. A length or an address its field cannot say was written cut or saturated — **Resolved**
+
+*Resolved 2026-12-09* (the transport redo): a length, count or address
+written into a field too small for it is refused in words, a
+`protocol_error`, and nothing is written, where it was saturated to the
+field's maximum or cut, under `module/core/capability/transport`. Each
+writer returns a `Result` and says so under `# Errors`; held by
+`a_length_more_than_its_prefix_holds_is_refused_and_nothing_written`
+(`kafka/src/wire.rs`, `amqp/src/wire.rs`),
+`a_name_longer_than_a_short_string_holds_is_refused_never_cut`
+(`amqp/src/method.rs`),
+`a_start_or_a_count_past_what_its_field_holds_is_refused_not_cut`
+(`s7comm/src/item.rs`), and in the other leaves by a test of each
+refusal where one fits. DB2 writes a length past four bytes in DDM's
+extended form, which it already read, and Bluetooth refuses an RFCOMM
+channel past 30. This narrows problem 363.
+
+Found 2026-12-09 by the transport redo; each wrote a frame whose length
+disagreed with its bytes, or a value other than the one given:
+
+- Kafka: `i16::try_from(text.len()).unwrap_or(i16::MAX)`, then the whole
+  text (`kafka/src/wire.rs:96`), and the same at `wire.rs:105`, `:112`,
+  `:145` and `kafka/src/records.rs:75`, `:84`, `:106`. AMQP saturated its
+  lengths too, and cut a short string at 255 bytes without a word.
+- SQL: SQL Server's tokens, LOGIN7 and PRELOGIN (`mssql/src/token.rs`,
+  `login.rs`, `prelogin.rs`), DB2's statement and DDM length
+  (`db2/src/statement.rs`, `ddm.rs`) and Oracle's TNS packet
+  (`oracle/src/tns.rs`) saturated their lengths and offsets: a
+  40,000-character error message or a 70,000-character database name
+  wrote a malformed frame.
+- Serial lines: M-Bus's long frame and record (`m-bus/src/frame.rs`,
+  `record.rs`), KNX's telegram and tunnelling service (`knx/src/cemi.rs`,
+  `tunnelling.rs`) and its sequence counter (`knx/src/lib.rs`, `write`),
+  IO-Link's ISDU (`io-link/src/isdu.rs`), and HART's and WirelessHART's
+  frames (`hart/src/frame.rs`, `wireless-hart/src/npdu.rs`); the serial
+  line's measured frame took a length shorter than what was read by
+  `saturating_sub` (`serial/src/framing.rs`).
+- Web and business-to-business: HTTP's signed body length,
+  `u64::try_from(len).unwrap_or(u64::MAX)` (`http/src/signed.rs:123`); a
+  WebSocket frame's 64-bit length, saturated to `usize::MAX`
+  (`websocket/src/frame.rs:186`); four DICOM lengths saturated to their
+  field's maximum (`dicom/src/dimse.rs:100`, `:181`;
+  `dicom/src/pdu.rs:249`, `:286`), so a `sop_class` over 65,535 bytes
+  wrote a corrupt A-ASSOCIATE-RQ.
+- Grid and PLC: COTP cut a TSAP over 255 bytes and saturated a header
+  over 255 bytes in its length indicator (`cotp/src/tpdu.rs`,
+  `encode_connect`); S7 truncated a start past byte 2,097,151 to 24 bits
+  (`s7comm/src/item.rs`, `encode_item`; problem 363), and saturated a
+  data length past 8,191 bytes (`encode_data`) and a parameter or data
+  part over 65,535 bytes (`s7comm/src/header.rs`); IEC 61850 saturated
+  GOOSE's length field (`iec-61850/src/goose.rs`); OPC UA sent a value
+  over 2 GiB with its count saturated (`opc-ua/src/wire.rs`,
+  `client.rs`).
+- Fieldbus: ISO-TP saturated a payload over 4 GiB into the escape
+  (`iso-tp/src/frame.rs`); CANopen saturated an upload over a `u32`
+  (`canopen/src/server.rs`).
+- Radio: LoRaWAN saturated the length in the MIC block of a frame over
+  255 bytes (`lorawan/src/frame.rs`, `covered`); Bluetooth's RFCOMM DLCI,
+  `server << 1`, dropped the top bit of a channel of 128 or more
+  (`bluetooth/src/session.rs`), and
+  `SocketAddrLen::try_from(..).unwrap_or(MAX)` would have handed the
+  kernel a length longer than the address (`bluetooth/src/system.rs`).
+- DNS saturated its framed length (`dns/src/lib.rs`, `write_framed`).
+- IBM MQ saturated lengths at `u32::MAX`
+  (`ibm-mq/src/descriptor.rs:198`, `:221`;
+  `security_parameters.rs:34`; `segment.rs:164`) and on a GET's reply
+  (`ibm-mq/src/manager.rs`).
+- SMB's direct TCP length, `u32::try_from(length).unwrap_or(u32::MAX)`,
+  was never held to its 16 MiB (`smb/src/wire.rs`, `Message::to_bytes`),
+  so a message over 16 MiB set the length's high byte and broke the
+  framing; a listing's entry over 4 GiB,
+  `u32::try_from(next).unwrap_or(0)`, ended the listing.
+
+## 468. Every HTTP/1.1 answer was copied whole, body included, to add one header — **Resolved**
+
+*Resolved 2026-12-09* (the transport redo): the http transport answers
+with the response it is given, `answer(self, Response)`
+(`module/core/capability/transport/http/src/inbound.rs:186`), and adds
+its header to that one; nothing is copied.
+
+Found 2026-12-09 by the transport redo: every HTTP/1.1 answer cloned the
+whole `Response`, its body included, to add one header
+(`http/src/inbound.rs:220`), a copy of each answer on a Message's path.
+Kafka's copy of each produced record, found beside it, is problem 461.
+
+## 469. A transport's error was text, and a result was dropped without a reason — **Resolved**
+
+*Resolved 2026-12-09* (the transport redo): every private function of the
+transport crates returns its crate's error type, the parent's
+`TransportError` or a leaf's own, never a `String`: none is left under
+`module/core/capability/transport`, and NATS JetStream's `ApiError`
+converts by `From`. Every `let _ =` on a value that must be used says why,
+`#[expect(clippy::let_underscore_must_use, reason = "...")]`, or the
+value is used: DNS's loopback far end reads both carriers' joins, a
+carrier that panicked failing its round as
+`transport::loopback::both_ends` fails one (`dns/src/loopback.rs`); SMB's
+negotiate keeps no answer it never reads (`smb/src/client.rs`); the
+parent's in-memory write needs none (`.src/stuffed.rs`). The lint holds
+each where it runs: in the redo's lint set, and in the root's
+`[workspace.lints.clippy]` once that lists it. The public error types
+follow in the round after the redo, problem 462.
+
+Found 2026-12-09 by the transport redo, measuring the transport crates
+against two rules proposed for the estate's Rust style: a function's
+error is a type of its crate that keeps its cause, never a `String`; and a
+`Result` dropped with `let _ =` says why. DNS's loopback far end dropped
+both carriers' `join()` unread (`dns/src/loopback.rs`, `far_end`), so a
+carrier that panicked passed its round.
+
+## 470. Memory reserved on a Party's word before its bytes arrived — **Resolved**
+
+*Resolved 2026-12-09* (the transport redo), problem 344's kind, under
+`module/core/capability/transport`: MQTT, NATS and Redis Streams read a
+claimed length as its bytes arrive, through `net::read::exact`; DICOM
+gathers a command set within `net::MAX_BODY`, `ceiling::within`
+(`dicom/src/data_set.rs`, line 97); Google Pub/Sub holds an outgoing
+Message to its 10 MiB ceiling before it gathers it, as aws-sns, aws-sqs
+and aws-kinesis do; Kafka's session reserves nothing for the count a
+client names. This narrows problem 345.
+
+Found 2026-12-09 by the transport redo:
+
+- MQTT's packet (`mqtt/src/packet.rs`), NATS's wire (`nats/src/wire.rs`)
+  and Redis Streams' RESP (`redis-streams/src/resp.rs`) reserved a peer's
+  claimed length, up to `net::MAX_BODY`, before a byte of it arrived.
+- DICOM gathered a command set across PDUs with no ceiling
+  (`dicom/src/data_set.rs:98`; problem 345).
+- Google Pub/Sub's `send_from` gathered the whole Message before it
+  checked its 10 MiB ceiling (`google-pub-sub/src/lib.rs:295` to `:300`),
+  so an oversized one was held in full to be refused.
+- Kafka's session took `Vec::with_capacity(count)` from the topic count a
+  client sent (`kafka/src/session/log.rs`).
+
+## 471. A value read or written as another, without a word — **Resolved**
+
+*Resolved 2026-12-09* (the transport redo): each is read or written as its
+protocol says, or refused in words, under
+`module/core/capability/transport`; held by `uptime_wraps_as_time_ticks_do`
+(`snmp/src/lib.rs`), `a_sample_is_whole_only_when_each_fragment_arrived`
+(`dds/src/rtps.rs`), and in the other leaves by a test of each where one
+fits. A setting out of range is refused as an error no second attempt
+passes, and EtherNet/IP answers an instance past 255 with *path
+destination unknown*. This narrows problem 346.
+
+Found 2026-12-09 by the transport redo:
+
+- ISO-TP read a first frame of one byte as a length of its first byte's
+  low nibble times 256 (`iso-tp/src/frame.rs`).
+- J1939's and ISO-TP's settings out of range were read as 0 or saturated
+  (`j1939/src/configured.rs`, `iso-tp/src/configured.rs`), and Kafka's
+  configured partition past an INT32 became partition 0
+  (`kafka/src/lib.rs`, `unwrap_or(0)`).
+- EtherNet/IP served an instance over 255 from the wire as assembly 255
+  (`ethernet-ip/src/adapter.rs`, `explicit`).
+- SMB's parsers read a field past the end as zero, so a short `WRITE`
+  response read as *wrote 0*.
+- AS4 stripped `cid:` from a reference again and again
+  (`as4/src/envelope.rs:189`, `trim_start_matches`), where a `cid:` URL
+  names one content id (RFC 2392).
+- IO-Link put an address unmasked, a public field, over its channel and
+  read bits (`io-link/src/m_sequence.rs:157`, `MasterMessage::encode`).
+- DDS counted a sample's bytes, not its fragments, so a repeated fragment
+  counted twice and completed a sample with a hole of zeros
+  (`dds/src/rtps.rs:376`, `Reassembly`; problem 346), and wrote fragment
+  number 0, which RTPS never sends, as fragment 1 (`dds/src/rtps.rs:369`,
+  `starting.saturating_sub(1)`).
+- SNMP wrote its uptime, a `u64`, as TimeTicks (`snmp/src/lib.rs:230`,
+  `:353`), so past 2^32 hundredths of a second, 497 days, it was encoded
+  over 32 bits, where RFC 2578's TimeTicks wrap modulo 2^32.
+
+## 472. A secret printed in a Debug form, or compared in time that tells it — **Resolved**
+
+*Resolved 2026-12-09* (the transport redo), problem 381's kind: LoRaWAN's
+session keys and ActiveMQ's CONNECT passcode are shown by a `Debug`
+written by hand without their value, held by
+`a_frame_shown_never_shows_its_passcode`
+(`module/core/capability/transport/activemq/src/frame.rs`); DB2's far end
+compares a password in constant time, `codec::constant_time::equal`, as
+SQL Server's and Oracle's do (`db2/src/admission.rs`).
+
+Found 2026-12-09 by the transport redo:
+
+- LoRaWAN's `Keys` derived `Debug` (`lorawan/src/frame.rs`), printing
+  both session keys wherever a `Keys`, a `Device` or an error showed one.
+- ActiveMQ's derived `Debug` printed a CONNECT frame's `passcode`
+  (`activemq/src/frame.rs`).
+- DB2's far end compared passwords with `!=` (`db2/src/admission.rs:62`),
+  in time that tells how much of a guess was right.
+
+## 473. A wait that never ended, or a lock that held up other calls — **Resolved**
+
+*Resolved 2026-12-09* (the transport redo), under
+`module/core/capability/transport`: a wait on a link checks its deadline
+after every frame, matched or not (`dyn Link::awaiting`), so PROFINET's
+`identify` and its wait for cycles end at their deadline on a busy link,
+held by `a_busy_link_ends_identify_and_a_wait_for_cycles_at_the_deadline`
+(`profinet/src/lib.rs`); an Ethernet wait under one microsecond waits
+one microsecond; CANopen checks its deadline on another node's frame too;
+and the parent's pool lets go of the sessions that can no longer carry an
+exchange after its lock is released (`.src/pool.rs`,
+`let_go_unusable`), held by
+`a_session_let_go_with_a_slow_goodbye_never_holds_up_another_call`.
+
+Found 2026-12-09 by the transport redo:
+
+- PROFINET's `identify` and `cycle_in` waited for good on a busy link
+  (`profinet/src/lib.rs`; problem 345).
+- An Ethernet wait under one microsecond made a `timeval` of zero, which
+  the socket reads as no timeout, and blocked for good
+  (`ethernet/src/packet.rs`).
+- CANopen let another node's frame pass its deadline test
+  (`canopen/src/lib.rs`).
+- The parent's pool dropped the sessions it let go while it held its lock
+  (`.src/pool.rs:162` to `:167`, `Pool::let_go_unusable`), so a session
+  whose drop says goodbye on the wire, a SECS/GEM host's Separate.req,
+  held up every other call on the pool.
+
+## 474. A far end listening on every address could not be stopped on Windows — **Resolved**
+
+*Resolved 2026-12-09* (the transport redo): `transport::concurrent::Concurrent`
+records the loopback of its listener's family where the listener is on
+every address (`reached`), so the wake its stop sends connects where
+Windows takes it; held by
+`a_listener_on_every_address_is_reached_on_the_loopback`
+(`module/core/capability/transport/.src/concurrent.rs`). Dropped, it is
+told to stop and not waited on. The System Tests stop their far ends and
+wait for them, so the next session binds its port: `FarEnds::stop`
+(`test/core/system-test/src/drop_box/far_ends.rs`), `Dropping::end`
+(`src/drop_box.rs`), the roll's `leave` (`src/roll.rs`) and the external
+far end's session (`src/external/serving.rs`), where before a drop only
+told them to stop.
+
+Found 2026-12-09 by the transport redo: `Concurrent` recorded a listener
+bound to every address, `0.0.0.0`, as its own address, so its stop's wake
+connected to `0.0.0.0`. Windows refuses that connect
+(`WSAEADDRNOTAVAIL`), so `Concurrent::stop` on the System Tests' SFTP far
+end (`test/core/system-test/src/external/serving.rs`) would have waited
+for good. Its `Drop` joined the accepting thread after the wake
+(`.src/concurrent.rs`), so a wake that failed left the drop waiting until
+another client connected.
+
+## 475. Words from another technology, a wrong answer documented, a test that did not compile — **Resolved**
+
+*Resolved 2026-12-09* (the transport redo), under
+`module/core/capability/transport`: Azure Blob's loopback says *a blob*
+in *the container* (`azure-blob`, `arrival_identity`); DNP3's
+`receive_up_to` names the answer it gives for a refusal
+(`dnp3/src/lib.rs`); RabbitMQ's measured tests compile
+(`rabbitmq/tests/measured/main.rs`).
+
+Found 2026-12-09 by the transport redo: Azure Blob's loopback said *an
+object* in *the bucket*, copied from Google's object storage; DNP3's
+`receive_up_to` named the wrong answer for a refusal; RabbitMQ's measured
+tests did not compile, their imports and `Login` out of date.
