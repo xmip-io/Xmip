@@ -2655,7 +2655,7 @@ retention, a node default overridable per Port and per Location. The
 interaction type that sat beside it was taken off the board on 2026-10-29:
 every transport is request-response (section 11).
 
-In an Xmip Application's document:
+In a Xmip Application's document:
 
 ```toml
 [[receive_ports]]

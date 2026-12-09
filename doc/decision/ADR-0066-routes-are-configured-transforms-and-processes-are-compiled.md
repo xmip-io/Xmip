@@ -246,7 +246,7 @@ is a call to it with arguments.
   configuration pins; a module is never updated by itself (the update act is
   ADR-0045's, amendment of this date).
 - **A call is an entry** of one of four lists, in a node's document — the
-  cluster's top or `[nodes.<name>]` — and in an Xmip Application's section:
+  cluster's top or `[nodes.<name>]` — and in a Xmip Application's section:
   `[[preparation_steps]]`, `[[promotions]]`, `[[demotions]]` and
   `[[transformations]]`, each with `name`, `module` (a `[[modules]]` entry),
   `unit` (one of that module's units, of the list's capability) and
@@ -1358,7 +1358,7 @@ unit's, shaped as section 13: a library holds one unit, its descriptor's
 module `promote` and its standard the unit's name; `open` once for each step
 entry, with the stage word and the entry's settings read through the unit's
 declaration, every default filled in, as one JSON object, their transfer
-form; `promote` per Message, the content through an `XmipReader` and each
+form; `promote` per Message, the content through a `XmipReader` and each
 value to the host's sink as its kind and bytes. The runtime's loader is
 `ffi/loaded_promotion.rs`. A unit is written in Rust, or in C# over
 `Xmip.Module` and published with NativeAOT (ADR-0075). Running a step entry

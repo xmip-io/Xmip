@@ -5,7 +5,7 @@ Set-StrictMode -Version Latest
 function Start-XmipTest {
     <#
         .SYNOPSIS
-            Starts one run of an Xmip test suite, detached, with the stress,
+            Starts one run of a Xmip test suite, detached, with the stress,
             tests, nodes and limits you choose. Nothing starts unless you
             call this.
 

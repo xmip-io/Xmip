@@ -364,7 +364,7 @@ Rust one
 ([built, in the assembled service](doc/architecture/estate-map.md#module-loading));
 a Work Process unit's table is the one the message path calls, and no
 Location calls a loaded contract yet. Every other technology is linked into
-the build by feature. Routes are drawn in VS Code's designer and held in an
+the build by feature. Routes are drawn in VS Code's designer and held in a
 Xmip Application, a section of the cluster's one `cluster.xmip` (ADR-0064);
 Events are subscribed from any language (ADR-0065); the OpenTelemetry
 Protocol (OTLP) and Prometheus exporters are built, and `xmip-service`
@@ -521,7 +521,7 @@ Four surfaces read one operator boundary
 shared library, so they cannot disagree. A Model Context Protocol (MCP)
 client comes in the fifth way, through the command line's own: `xmip mcp`,
 an MCP server whose tools are the read commands and whose resources are
-the scopes, each an Xmip URI
+the scopes, each a Xmip URI
 ([ADR-0071](doc/decision/ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md)).
 
 | Surface | Best use |

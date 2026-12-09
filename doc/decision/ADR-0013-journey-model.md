@@ -202,7 +202,7 @@ deduplicates has guessed — and it will be wrong in one direction silently,
 which is the worse direction.
 
 So duplicate detection is a **business decision**, and business decisions
-belong in an Xmip Process.
+belong in a Xmip Process.
 
 This is the inbound counterpart to the delivery semantics in
 `runtime-model.md` section 15. That clause says what Xmip promises when
@@ -427,7 +427,7 @@ node's program linked, never a side file.
   said to be done, and read back as the node takes its Subscriptions up: one
   paused before a restart is paused after it, holding what it held in the
   Ledger.
-- **No remove.** A Subscription is configuration, drawn in an Xmip
+- **No remove.** A Subscription is configuration, drawn in a Xmip
   Application (ADR-0064) and added and removed in its TOML. `observe::Noun`
   says which acts each noun takes — a Subscription pause and resume, an
   Event subscription those and remove — and a remove of a Subscription is
@@ -451,7 +451,7 @@ node's program linked, never a side file.
   `xmip_event_subscription_order_v1`. A read publication's Subscriptions are
   `xmip_publication_subscriptions_v1`, the plain name now this noun's, and
   its Event subscriptions `xmip_publication_event_subscriptions_v1`.
-- **The System Tests configure real ones.** Their RoundTrip test is an Xmip
+- **The System Tests configure real ones.** Their RoundTrip test is a Xmip
   Application, a section of the System Tests'
   `configuration/Xmip-reference-environment.xmip`
   (ADR-0064, amendment 2026-10-03): four
@@ -572,7 +572,7 @@ one write, once.
 ## Amendment, 2026-10-04: a Send Port Group's Journeys, and Retry and Dismiss of a failed Message
 
 **One Journey per Send Port.** Clause 5's *one Journey per matched
-Subscription* holds for a Subscription that leads to a Send Port or to an
+Subscription* holds for a Subscription that leads to a Send Port or to a
 Xmip Process; one that leads to a Send Port Group takes the Message to each Port of
 the Group, in the Group's order, in the Publication's one write, kept in each
 Port's queue with a Journey of its own as its metadata (`runtime-model.md`
@@ -860,7 +860,7 @@ The owner decided on 2026-11-11 that the integration — one forward path
 from a Receive Location through its Subscriptions and Work Processes to a
 Send Location — replaces the Xmip Application group (ADR-0064, amendment
 2026-11-11): *Yes it is, it never goes backwards, but there is replay.*
-Where the amendment of 2026-09-30 says a Subscription is drawn in an Xmip
+Where the amendment of 2026-09-30 says a Subscription is drawn in a Xmip
 Application, and `observe::Subscription` names the Application that draws
 it and the file it was read from, both name the integrations it is on once
 that is built (open problem 64); until then they say what the code reads.

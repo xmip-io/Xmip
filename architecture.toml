@@ -311,9 +311,9 @@ note = "Every scope a node publishes still writes a stage and a Location or Work
 record = ["ADR-0027 (amendment 2026-10-06)"]
 
 [implementation.host-subprocess]
-name = "An Xmip Host Subprocess, named for its parent"
+name = "A Xmip Host Subprocess, named for its parent"
 state = "decided"
-note = "Nothing spawns an Xmip Host Subprocess: a node runs its one in-process Host Service and refuses a Module that needs another (`xmip-core-runtime`'s `startup.rs`), so no process is named for its parent plus a dash and a short readable word."
+note = "Nothing spawns a Xmip Host Subprocess: a node runs its one in-process Host Service and refuses a Module that needs another (`xmip-core-runtime`'s `startup.rs`), so no process is named for its parent plus a dash and a short readable word."
 record = ["ADR-0018 (amendment 2026-10-06)", "ADR-0053 (amendment 2026-10-06)"]
 
 [implementation.operator-acts-through-storage]
@@ -1337,7 +1337,7 @@ dependency = ["xmip-core-library-codec"]
   dependency = []
 
   [xmip.core.node]
-  description = "The Node: its roles, the capability it declares and the requirement work states, which a capability satisfies (ADR-0056); the scope, an Xmip URI as its path in the one tree, its node, stage and the one wildcard (ADR-0027); and what a System Process declares of itself, as text, opening no file: the file is xmip-core-runtime's (ADR-0053, ADR-0058)."
+  description = "The Node: its roles, the capability it declares and the requirement work states, which a capability satisfies (ADR-0056); the scope, a Xmip URI as its path in the one tree, its node, stage and the one wildcard (ADR-0027); and what a System Process declares of itself, as text, opening no file: the file is xmip-core-runtime's (ADR-0053, ADR-0058)."
   architecturalDomain = "Foundation"
   repositoryRole = "common-architecture"
   maturity = "scaffolded"
@@ -1982,7 +1982,7 @@ dependency = ["xmip-core-library-codec"]
   primaryLanguage = "dotnet"
   dependency = ["xmip-core-operate"]
     [xmip.core.gui.vscode]
-    description = "The VS Code extension: a TypeScript shell around a Rust language server that validates a node configuration or an Xmip Application through the ABI, draws an Application's routes, and designs, edits and compiles Work Processes through the design formats it carries (ADR-0014, ADR-0064, ADR-0066). A xmip-core-gui technology."
+    description = "The VS Code extension: a TypeScript shell around a Rust language server that validates a node configuration or a Xmip Application through the ABI, draws an Application's routes, and designs, edits and compiles Work Processes through the design formats it carries (ADR-0014, ADR-0064, ADR-0066). A xmip-core-gui technology."
     maturity = "scaffolded"
     primaryLanguage = "rust"
     dependency = ["xmip-core", "xmip-core-abi", "xmip-core-audit", "xmip-core-audit-file", "xmip-core-audit-syslog", "xmip-core-audit-windows-event-log", "xmip-core-library-net", "xmip-core-process", "xmip-core-process-bpmn"]

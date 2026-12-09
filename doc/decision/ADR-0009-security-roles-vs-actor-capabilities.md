@@ -990,16 +990,16 @@ interact with Xmip, a Developer can change Xmip's behaviour.*
   and the start's refusal of a name listed twice (amendment 2026-11-07)
   goes. A caller no list names still holds no role and is refused every
   call.
-- **A role is held domain-wide or for an Xmip subdomain.** The
+- **A role is held domain-wide or for a Xmip subdomain.** The
   owner, the same day: *I think the way to do it is to incorporate the word
   domain*; *An Observer, Operator & Developer can act within their domain
   in the cluster*; then, weighing the domain as the cluster: *we need a word
   above cluster, it could be domain*; *The different Xmip domains have to
   share resources*; *And then the roles matrix expands. Xmip Observer,
   Operator, Developer, cut into each domain and cluster*; *it has to be
-  thought out*. The direction, not yet designed: an Xmip domain outside the
+  thought out*. The direction, not yet designed: a Xmip domain outside the
   clusters that refer to it, domains sharing resources, and each role granted for the whole
-  of Xmip, an Xmip domain or one cluster. The word is qualified, *Xmip
+  of Xmip, a Xmip domain or one cluster. The word is qualified, *Xmip
   domain*, as ADR-0035 has an overloaded word: it is not Storage's data
   domains, a directory's or the network's domain; ADR-0007's Communication
   Domain and ADR-0008's *larger Xmip or organizational domain* are where
@@ -1012,7 +1012,7 @@ interact with Xmip, a Developer can change Xmip's behaviour.*
   - role-based access control with scopes, the standard:
     [INCITS 359-2012](https://webstore.ansi.org/standards/incits/incits3592012),
     from [NIST's model](https://csrc.nist.gov/projects/role-based-access-control);
-  - a grant's reach, domain-wide or an Xmip subdomain such as HR,
+  - a grant's reach, domain-wide or a Xmip subdomain such as HR,
     declared in the Xmip domain and carried to its clusters, grants only
     adding:
     [Rancher's global permissions](https://documentation.suse.com/cloudnative/rancher-manager/latest/en/rancher-admin/users/authn-and-authz/manage-role-based-access-control-rbac/global-permissions.html)
@@ -1168,7 +1168,7 @@ The owner, 2026-12-08, three rulings, in order:
   it, so that `*` is honored there and nowhere else.
 - The file's exact tables: their names and keys, how a user is named — an
   operating system account, a certificate's subject — and what a
-  permission names beside its role, such as an Xmip subdomain (ADR-0077,
+  permission names beside its role, such as a Xmip subdomain (ADR-0077,
   clause 5).
 - Whether a node's `[operate]` lists (the amendment of 2026-11-07), where
   the System Tests list the account their run runs as by its name, are read

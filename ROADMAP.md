@@ -344,7 +344,7 @@ Receive Location of its node lists; 294, an SFTP or FTP Send Location cannot
 write in a folder of its own. Recorded 2026-12-06 from decisions no
 problem held: 435, a channel binding checked only as
 `tls-server-end-point`; 436, the MCP server says what Xmip holds, never how
-to talk to it; 437, nothing spawns an Xmip Host Subprocess; 438, a Send
+to talk to it; 437, nothing spawns a Xmip Host Subprocess; 438, a Send
 Port configures retry alone; 439, the web host runs on the operator's
 computer, never on the monitoring node; 440, a node serves no alive
 listener.
@@ -559,7 +559,7 @@ changed and future nodes, in any tool they choose; operators operate on its
 past and current situation, on the Operation surfaces. A role is the
 person's (ADR-0009): one person may hold the Developer role, another the
 Observer role, and one person both (the owner, the same day: *Monitor,
-Observer, lets just call it Observer*), each role granted for Xmip, an Xmip
+Observer, lets just call it Observer*), each role granted for Xmip, a Xmip
 domain or one cluster (ADR-0009, amendment 2026-12-05, being designed). The
 cluster is drawn and checked in one view:
 

@@ -1,8 +1,8 @@
 # Getting started with Xmip
 
-From nothing to an Xmip node on your own computer that carries a file from
+From nothing to a Xmip node on your own computer that carries a file from
 one folder to another while you watch it in a Web Browser tab. Once
-PowerShell 7 is installed, every command runs in an Xmip PowerShell Console
+PowerShell 7 is installed, every command runs in a Xmip PowerShell Console
 at the root of your clone, the same on Windows, Linux and macOS.
 
 ## What Xmip is
@@ -67,7 +67,7 @@ Build-XmipService -Site personal-computer
 ## Write a cluster file
 
 A cluster is configured in one file, `cluster.xmip`. This one has a node,
-`first`, and an Xmip Application, `FileCopy`, that sends every file dropped
+`first`, and a Xmip Application, `FileCopy`, that sends every file dropped
 in one folder to another. `.local-work` is ignored by Git.
 
 ```powershell

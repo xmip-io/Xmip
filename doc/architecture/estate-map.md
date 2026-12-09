@@ -532,7 +532,7 @@ deployment-model.md section 7.
 
 #### `host-subprocess`
 
-**An Xmip Host Subprocess, named for its parent.** Nothing spawns an Xmip Host
+**A Xmip Host Subprocess, named for its parent.** Nothing spawns a Xmip Host
 Subprocess: a node runs its one in-process Host Service and refuses a Module
 that needs another (`xmip-core-runtime`'s `startup.rs`), so no process is
 named for its parent plus a dash and a short readable word. Records: ADR-0018
@@ -582,7 +582,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 463958 lines of production
+Where each repository mounts and what it holds: 463954 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -613,7 +613,7 @@ hold no source to count.
 │   ├── core/
 │   │   ├── capability/
 │   │   │   ├── transport                      12202
-│   │   │   │   ├── kafka                       3833
+│   │   │   │   ├── kafka                       3829
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2936
 │   │   │   │   ├── http                        2681

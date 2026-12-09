@@ -241,7 +241,7 @@ What stands now:
    `Get-XmipModuleDescriptor` emits (ADR-0014 and ADR-0052, amendments of
    this date).
 4. **The host table outlives the module.** Section 7 of the header has the
-   host pass an `XmipHost` that outlives the module; the loader built it on
+   host pass a `XmipHost` that outlives the module; the loader built it on
    the stack of the call that created the module. It is boxed and kept beside
    the instance now (`ffi/host_table.rs`), destroyed after `destroy`, for a
    node's modules and a probe's alike.

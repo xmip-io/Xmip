@@ -1,6 +1,6 @@
-# An Xmip environment, with Ansible
+# A Xmip environment, with Ansible
 
-The same set of templates as `deploy/dsc/msdsc`, in Ansible: an Xmip
+The same set of templates as `deploy/dsc/msdsc`, in Ansible: a Xmip
 environment's machines, made on the host their hypervisor runs on, the
 names of the cluster and its nodes on the Domain Name System (DNS) server,
 and on each node machine, Windows and AlmaLinux alike, its node. Both

@@ -119,13 +119,13 @@ and it cost real work.
 - **Xmip's configuration is TOML first, YAML later, never JSON or XML; JSON
   and XML are for transfer.** Every setting Xmip and its tooling read
   — the Cluster TOML, the estate's manifests, a module's settings — is TOML,
-  and a new one is too. YAML is not an Xmip configuration syntax: it is
+  and a new one is too. YAML is not a Xmip configuration syntax: it is
   written only where a deployment tool needs it, Microsoft DSC and Ansible
   beside it in `deploy/dsc`, and a tool that takes neither TOML nor YAML is
   not used. JSON, XML and the like are for transfer: what a program hands
   another on its input and output. The owner, 2026-11-02: *JSON is for
   transfer, not configuration*; *Xmip prefers TOML*; *MS DSC takes YAML or
-  it is out*; *YAML is not an Xmip configuration syntax but needed for DSC.
+  it is out*; *YAML is not a Xmip configuration syntax but needed for DSC.
   JSON is for transfer*; *TOML first, YAML later, never JSON or XML for
   configuration. JSON and XML are for transfer*; *It is general: TOML for
   configuration, YAML is an excuse. JSON and XML are for transfer of
@@ -245,6 +245,14 @@ whoever writes, the owner's own words quoted included, corrected where he
 misspelled (the
 owner, 2026-11-02: *I think we can take away the _typos, I'll just let you
 do the spellchecking*).
+
+**The article before Xmip is *a*.** Xmip is said with a consonant's sound,
+as the brand's presentation conventions have it
+(`asset/brand/presentation/README.md`, *Presentation conventions*: *Pronounce
+Xmip as **Smip**, one syllable*), so it is *a Xmip node* and *A Xmip
+domain*, never *an*, in every form the name takes — `xmip`, `XmipHost`,
+`XMIP_RUNTIME_DIRECTORY` — and in the owner's words quoted. The owner,
+2026-12-09, naming ADR-0078: *I like it, From nothing to a Xmip cluster*.
 
 **Writing PowerShell.** Every script must remain cross-platform. Use advanced
 functions and native PowerShell parameter sets, and support `ShouldProcess`

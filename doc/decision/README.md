@@ -137,7 +137,7 @@ long legitimate chain. Cycle detection over artifact identities is the better
 answer and it needs the chain persisted and cheap to walk, which is a
 `xmip-core-persist` question nobody has answered.
 
-*Since 2026-10-06 an Xmip Process is an Xmip Work Process, and the refusal
+*Since 2026-10-06 a Xmip Process is a Xmip Work Process, and the refusal
 names the Subscription and the Work Process (ADR-0018, amendment of that
 date).*
 
@@ -196,7 +196,7 @@ program and PowerShell reach it through the runtime's library, as they reach
 every other rule (ADR-0052, ADR-0027). When audit cannot persist a record,
 the record goes to the operating system's log instead: the Windows Event
 Log, the systemd journal or syslog on Linux, the unified log on macOS.
-Nothing an Xmip program does fails silently.**
+Nothing a Xmip program does fails silently.**
 
 → [Every Xmip tool audits, in full](ADR-0062-every-xmip-tool-audits.md)
 
@@ -366,22 +366,22 @@ technologies of it.**
 
 ### The Xmip domain outside the clusters, and who may do what through it
 
-**An Xmip domain stands outside the clusters, and many clusters refer to
+**A Xmip domain stands outside the clusters, and many clusters refer to
 it; a cluster refers to one. It is incorporated by the organization's
 directory service, such as Active Directory or eDirectory, and in it one
 declares which persons hold which role, and that carries to the clusters,
 their nodes and services. A person holds Observer, Operator and Developer
-independently, each declared domain-wide or for an Xmip subdomain: a
+independently, each declared domain-wide or for a Xmip subdomain: a
 cluster marked HR is HR's work, and a role within HR touches nothing else.
 An Administrator can do everything from where it is granted down. Nothing
-stands above an Xmip domain, which is named by a DNS name its organization
-holds and written in an Xmip URI's host. Grants go to directory groups
+stands above a Xmip domain, which is named by a DNS name its organization
+holds and written in a Xmip URI's host. Grants go to directory groups
 first and only add. A shared resource has one owning Xmip domain; others
 are granted its use. A change is an ITIL change: a Developer proposes it, a
 change authority other than its proposer authorizes it, the deploy makes it
 and Quests verify it.**
 
-→ [Clusters refer to an Xmip domain, in full](ADR-0077-clusters-refer-to-an-xmip-domain.md) — **still Proposed**
+→ [Clusters refer to a Xmip domain, in full](ADR-0077-clusters-refer-to-a-xmip-domain.md) — **still Proposed**
 
 ---
 
@@ -433,7 +433,7 @@ or Python (module-model.md). A Module written in a managed language needs its
 language runtime present to run. Xmip accepts loading that runtime, and the
 runtime is versioned: the Module declares which runtime and which version it
 needs, and the node provides it. A native Module brings no runtime; a managed one
-brings the runtime as a dependency. In an Xmip process, .NET is invited unless
+brings the runtime as a dependency. In a Xmip process, .NET is invited unless
 excluded and any other runtime only when configuration invites it (amendment
 2026-10-05).**
 
@@ -450,7 +450,7 @@ pattern, layout, rules or message type bound has every Stream validated against
 it, and each departure is reported with where it happened and what refused it.
 Versions of a contract language live together in that technology's repository.
 A contract of one's own is an external module behind the C ABI, compiled by its
-author; no other runtime is hosted in an Xmip process unless configuration
+author; no other runtime is hosted in a Xmip process unless configuration
 invites it (amendments 2026-10-05 and 2026-11-05).**
 
 → [A contract holds well-formedness always and conformance when named, in full](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md)
@@ -936,7 +936,7 @@ and Retry is Resume.*
 **`xmip mcp` is a Model Context Protocol server: a mode of the command
 line, not a new program, and the fifth way into the operator boundary. Its
 tools are the command line's read commands and nothing else; its resources
-are the scopes, each an Xmip URI, read as an operator drills. It reads only,
+are the scopes, each a Xmip URI, read as an operator drills. It reads only,
 and every answer is audited as the command it is.**
 
 → [Xmip is reached over MCP through the command line, in full](ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md)
@@ -990,7 +990,7 @@ every provider.**
 ### How a developer designs routes, transforms and processes, and where the design lives
 
 **A developer designs graphically in VS Code, as in BizTalk: routes first,
-then transforms, then processes. What they draw belongs to an Xmip
+then transforms, then processes. What they draw belongs to a Xmip
 Application — drawn once and deployed to whichever nodes run it — and a
 node's configuration binds it: which Application, on which node, with which
 addresses. Every design is a text document in the repository; the designer
@@ -1131,7 +1131,7 @@ You have a word. This gives you the decision that governs it.
 | Actionable | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | Activity, recent items | [Recent activity](ADR-0032-recent-activity.md) |
 | Actor | [The Communication Domain model](ADR-0007-communication-domain-model.md), [Entities as Actors](ADR-0008-xmip-entities-as-actors.md) |
-| Administrator | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| Administrator | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Alignment, misalignment | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md) |
 | alive | [A node has one address](ADR-0067-a-node-has-one-address.md) |
 | American English | [Languages beyond American English are an opportunity](ADR-0073-languages-beyond-american-english-are-an-opportunity.md) |
@@ -1158,7 +1158,7 @@ You have a word. This gives you the decision that governs it.
 | capacity request | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
 | Ceiling, one Message held whole | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | Certificates, mutual-TLS | [Certificates on Receive and Send](ADR-0033-certificates-on-receive-and-send.md) |
-| change authority | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| change authority | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Change notification, a drop directory told | [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
 | Claim, claimable artifact | [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
 | CLI, `xmip`, Rust | [The operator surfaces](ADR-0014-operator-surfaces.md) |
@@ -1218,7 +1218,7 @@ You have a word. This gives you the decision that governs it.
 | GDPR | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | globalization | [Languages beyond American English are an opportunity](ADR-0073-languages-beyond-american-english-are-an-opportunity.md) |
 | Globalization, scope | [Locale-neutral internally](ADR-0038-locale-neutral-internally.md) |
-| grant | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| grant | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Guard | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | Handler, a runtime role and not a name | [Contract and transport boundaries](ADR-0010-contract-transport-repository-boundaries.md), [Module and repository naming](ADR-0011-module-naming.md) |
 | Health as a mood | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
@@ -1349,7 +1349,7 @@ You have a word. This gives you the decision that governs it.
 | Shape | [A message technology is the shape of content](ADR-0047-a-message-technology-is-the-shape-of-content.md) |
 | Shared code | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
 | shared declaration | [One error declaration](ADR-0037-one-error-declaration.md) |
-| shared resource | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| shared resource | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Sign-in, current user | [Security roles versus Actor capabilities](ADR-0009-security-roles-vs-actor-capabilities.md) |
 | simulated node, real node, test level | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | simulator | [A provider builds against the capabilities; the SDK simulates](ADR-0061-a-provider-builds-against-the-sdk.md) |
@@ -1410,8 +1410,8 @@ You have a word. This gives you the decision that governs it.
 | whether capacity helps | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
 | wildcard on a filter | [A test suite carries its provider](ADR-0059-a-test-suite-carries-its-provider.md) |
 | Xmip Application | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
-| Xmip domain | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
-| Xmip subdomain | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| Xmip domain | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
+| Xmip subdomain | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Xmip tool | [Every Xmip tool audits](ADR-0062-every-xmip-tool-audits.md) |
 | Xmip URI as a resource | [Xmip is reached over MCP through the command line](ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md) |
 | Xmip URI, scope | [The operator boundary](ADR-0027-the-operator-boundary.md) |
@@ -1516,4 +1516,4 @@ is nowhere else.
 | [0074](ADR-0074-the-runtime-stays-in-rust.md) | The runtime stays in Rust | |
 | [0075](ADR-0075-packages-for-developers.md) | Packages for developers | |
 | [0076](ADR-0076-capacity-is-explained-and-requested-never-taken.md) | Capacity is explained and requested, never taken | |
-| [0077](ADR-0077-clusters-refer-to-an-xmip-domain.md) | Clusters refer to an Xmip domain | **Proposed** |
+| [0077](ADR-0077-clusters-refer-to-a-xmip-domain.md) | Clusters refer to a Xmip domain | **Proposed** |

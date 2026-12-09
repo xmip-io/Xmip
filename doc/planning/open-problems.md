@@ -732,7 +732,7 @@ provider stay open.
 
 **At GA:** required. BizTalk Server 2020 runs host instances under a group
 Managed Service Account that reaches SQL Server and shares with its Kerberos
-ticket; an Xmip node installs under no gMSA.
+ticket; a Xmip node installs under no gMSA.
 
 The owner, 2026-09-25: *where it exists it should be supported* (ADR-0019,
 amendment 2026-09-25). A node installs as a service — the Windows service
@@ -1738,7 +1738,7 @@ an interchange, or a Mule user's For Each, finds no debatching a running node
 does, on receive or in a Work Process.
 
 Decided 2026-10-22 and 2026-10-27 (ADR-0031, amendments of both dates;
-ADR-0066, amendment 2026-10-27): debatching runs on receive and in an Xmip
+ADR-0066, amendment 2026-10-27): debatching runs on receive and in a Xmip
 Work Process, one splitting implementation called from both, a splitting
 unit of the capability `debatch`; batching runs only in a Work Process
 (the owner: *It is not stream friendly.*). A debatch is all or nothing,
@@ -1764,7 +1764,7 @@ Message creation, which needs three things not built — the Contract run on
 receive, so each record is validated before any is routed; one write
 routing several Messages, a Publication of many where Xmip Storage's
 Publication holds one Message today; and removing the records written when
-one fails, an Xmip Storage operation it does not have. And a splitting unit
+one fails, a Xmip Storage operation it does not have. And a splitting unit
 loaded through the C ABI, which waits for compiled units to run (a node
 gives a Work Process no unit yet, so a Debatch throws `no-unit`). Until
 then a node refuses to start a Location or Port attaching a Debatch.
@@ -3957,7 +3957,7 @@ answer (`runtime::plane::gather`). Nearest to migration: nothing reads
 another product's configuration. Migration mounts as a Capability, where
 ADR-0058 had it, though no Message waits for it, the test that clause 4
 asks first. Needed: the owner's word on whether observe's advice is
-diagnosis, the first piece of each (BizTalk's bindings read into an Xmip
+diagnosis, the first piece of each (BizTalk's bindings read into a Xmip
 Application, in `ROADMAP.md`'s phase D, for migration), and
 migration's domain.
 
@@ -5924,7 +5924,7 @@ amendment 2026-12-05). The ladder is in:
 Needed, once the owner and the assistant have talked through which act each
 role grants and what a domain holds (the amendment's points on the domain
 and the rights): a
-caller holding a set of roles, each granted for Xmip, an Xmip domain or one
+caller holding a set of roles, each granted for Xmip, a Xmip domain or one
 cluster, each act asking for the role its kind is where it acts, the set
 crossing the C boundary, and every surface showing it.
 
@@ -5960,7 +5960,7 @@ order, each landing on its own after the demo:
    2 days.
 6. **Surfaces**: ABI, CLI, PowerShell, Desktop, web, phone and VS Code show
    the Xmip domain before the cluster. 2 days.
-7. **Deploy and tests**: the Reference Environment in an Xmip domain with a
+7. **Deploy and tests**: the Reference Environment in a Xmip domain with a
    second cluster; two clusters rolled at once (open problem 249). 2 days.
 
 Each step touches many crates, so each lands with a full landing.
@@ -6253,7 +6253,7 @@ Size: medium, a day or two.
 ## 338. Items a receive leaves in place are received again at every poll
 
 **At GA:** required. A BizTalk POP3 or file adapter set to leave what it
-read remembers it read it; an Xmip Location set so hands the same mail,
+read remembers it read it; a Xmip Location set so hands the same mail,
 file or row to its Subscriptions again at every poll, for good.
 
 Found 2026-12-06 by the estate code review: a Location told to leave what
@@ -8214,7 +8214,7 @@ Size: small, an hour or two.
 
 ## 410. Deploy leaves a node's key and a machine's answer readable
 
-**At GA:** required. A Windows machine an Xmip environment is deployed to
+**At GA:** required. A Windows machine a Xmip environment is deployed to
 keeps the node's TLS key, a secret, where every local user reads it, and a
 Hyper-V machine whose installation failed keeps its Administrator password
 or its SSH host key beside it; a BizTalk administrator expects a
@@ -8430,7 +8430,7 @@ package metadata:
 
 Authorship may be meant, and is the owner's to judge. Needed: each field
 naming Xmip, or `xmip-io` as `architecture.toml` names the estate's
-owner, and the extension published under an Xmip publisher; or the
+owner, and the extension published under a Xmip publisher; or the
 owner's ruling that authorship stays, recorded beside the rule.
 
 Size: small, an hour once decided.
@@ -8578,7 +8578,7 @@ Size: medium, about a day.
 ## 445. An Instance shows how many turns it took, never the path its Messages took
 
 **At GA:** required. A BizTalk operator follows an orchestration
-instance's messages through the ports and hosts that handled them; an Xmip
+instance's messages through the ports and hosts that handled them; a Xmip
 operator is shown a count of turns that says nothing of where its work
 went.
 
@@ -8929,12 +8929,12 @@ tools, the read commands, and resources, the scopes (`xmip-core-cli`'s
 `src/mcp/server.rs`). Not built: prompts, and the questions per
 installation.
 
-## 437. Nothing spawns an Xmip Host Subprocess, so no work runs apart from its Host Service
+## 437. Nothing spawns a Xmip Host Subprocess, so no work runs apart from its Host Service
 
 **At GA:** after GA. Work a BizTalk user keeps in a host instance of its own
 runs in the node's one Host Service meanwhile.
 
-Decided 2026-10-06 (ADR-0018 and ADR-0053, amendments 2026-10-06): an Xmip
+Decided 2026-10-06 (ADR-0018 and ADR-0053, amendments 2026-10-06): a Xmip
 Host Subprocess, named `<parent>-<short word>`. Not built: nothing in the
 runtime spawns one.
 
@@ -8976,7 +8976,7 @@ membership runs through Xmip Storage.
 ## 444. Where no directory is present, no TOML directory file signs the current user in
 
 **At GA:** required. A BizTalk Server administrator works as the Windows
-user signed on, granted by Windows groups; with no directory, an Xmip
+user signed on, granted by Windows groups; with no directory, a Xmip
 operator holds only a role the run states for every caller, or none.
 
 Decided 2026-12-08 (ADR-0009, amendment 2026-12-08; ADR-0077, amendment
@@ -11203,7 +11203,7 @@ one `STOR`s it under that name (`transport/ftp/src/lib.rs`, `send_from`,
 `transport::file_name::Naming`: the name the Message was received under, or
 the Location's pattern. A Party's poller at the far end can list and take
 the file while it grows, and a send that fails midway leaves a part under
-the real name. An Xmip receive cannot take it early: it takes a file only
+the real name. A Xmip receive cannot take it early: it takes a file only
 once its stamp is unchanged since the last listing, and still so once its
 turn is held (`transport::claim::Claiming::take`), ADR-0024 clause 5's second
 way. The file Send Location

@@ -155,7 +155,7 @@ The web host and the remote surfaces were given TLS on 2026-09-25 through
 .NET's own stack — SChannel on Windows, OpenSSL elsewhere — which negotiates
 whatever the operating system offers and not the library's
 X25519MLKEM768-first exchange. Asked whether that was acceptable, the owner,
-2026-09-26, chose from two: **it must use Xmip's TLS.** Every connection an
+2026-09-26, chose from two: **it must use Xmip's TLS.** Every connection a
 Xmip program makes or accepts — the .NET surfaces included — terminates in
 `xmip-core-library-tls`, so the hybrid key exchange, the trust store and the
 certificate rules are one implementation (clause 1, and the rule that code
