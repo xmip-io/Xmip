@@ -324,9 +324,9 @@ record = ["ADR-0078 (clauses 3 and 6)", "ADR-0015 (amendment 2026-12-09)"]
 
 [implementation.artifact-scope]
 name = "A reading names its artifact by kind and name"
-state = "decided"
-note = "Every scope a node publishes still writes a stage and a Location or Work Process beneath its node, `…/receive/<Location>`, `…/process/<name>` and `…/send/<Location>`; none writes `ReceivePort`, `ReceiveLocation`, `WorkProcess`, `SendPortGroup`, `SendPort` or `SendLocation`, no Port is a level, no scope leaves the node out, and no reading shows the Party involved."
-record = ["ADR-0027 (amendment 2026-10-06)"]
+state = "assembled"
+note = "Every scope a node publishes names its artifact by kind and name beneath its node, each name percent-encoded (`node::artifact`): a Receive Location beneath its Receive Port, `…/ReceivePort/<name>/ReceiveLocation/<name>`, a Send Location beneath the Send Port it leaves by, `…/Subscription/<name>`, `…/WorkProcess/<name>`, an Instance beneath its Definition; a scope's stage is its kind's (`Stage::kinds`), every surface reads a kind by its title and a name decoded, and the Topology draws each stage where it begins. Not built: a scope that leaves the node out, and a reading showing the Party involved."
+record = ["ADR-0027 (amendments 2026-10-06, 2026-12-09)"]
 
 [implementation.host-subprocess]
 name = "A Xmip Host Subprocess, named for its parent"

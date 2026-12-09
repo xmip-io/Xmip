@@ -222,9 +222,12 @@ Without the node it is that artifact on every node of the cluster running
 it. A Port contains its Locations and is a level; a Send Port Group stands
 beside its Send Ports, a fan-out and not containment; a Party is never a
 segment, and a reading shows the configured Party involved on its face or in
-a tooltip. It replaces the stage segments a node writes today,
-`…/receive/<Location>`, `…/send/<Location>` and `…/process/<name>`
-([decided, not built](estate-map.md#artifact-scope)).
+a tooltip. Each name is percent-encoded and read decoded, a Subscription
+stands at `…/Subscription/<name>` beside the Work Processes, and a scope's
+stage is its kind's (ADR-0027, amendment 2026-12-09). It replaced the stage
+segments a node wrote until 2026-12-09, `…/receive/<Location>`,
+`…/send/<Location>` and `…/process/<name>`
+([built, in the assembled service](estate-map.md#artifact-scope)).
 
 ## 8. Reports
 

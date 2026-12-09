@@ -71,6 +71,7 @@ fn hand_on(number: u64, claim: xmip_persist::storage::Claim) -> HandOn {
         cleared: Vec::new(),
         waits: None,
         kept_for_nanos: None,
+        hop: None,
     }
 }
 

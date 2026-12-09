@@ -917,3 +917,103 @@ made false:
 Clause 8's *there is no inter-node protocol* is amended by this record's
 own amendments of 2026-11-10 and 2026-11-13. Written 2026-12-05 in the
 revision of the estate's Markdown, from the records named.
+
+## Amendment, 2026-12-09: the stage segments are replaced by kind and name
+
+**Provenance.** The owner, 2026-12-09: *A guid does not tell a person what
+it is. A complete Xmip Uri does, drillable*, of an Instance, whose URI was
+the first written in the layout of 2026-10-06 (ADR-0066, amendment
+2026-12-09); then, the same day, *Let the rules go. As long as Xmip works on
+2026-12-16*, which brought open problem 432 into the round. Where the
+records left a home open, the homes below are the assistant's, for the
+owner to change.
+
+- **Every reading names its artifact by kind and name.** Beneath a node, or
+  beneath the cluster where no node is named:
+  `ReceivePort/<name>/ReceiveLocation/<name>`, `WorkProcess/<name>`,
+  `Subscription/<name>`, `SendPortGroup/<name>`, `SendPort/<name>` and
+  `SendPort/<name>/SendLocation/<name>`, an Instance beneath its Definition
+  as `Instance/<identifier>`. A Location no Port lists stands at
+  `ReceiveLocation/<name>` or `SendLocation/<name>` alone. A Send Location
+  stands beneath its Send Port even where the two share a name. The stage
+  segments `receive`, `process` and `send` are no scope's any more. The
+  kinds, their words and their titles are `node::artifact::ArtifactKind`.
+- **A name is a segment percent-encoded and read decoded.** A name is
+  written with RFC 3986's unreserved set (`node::artifact::segment`), so a
+  name holding a space or a slash is one segment; every label, crumb and
+  drawn endpoint reads it as configured (`node::artifact::name`).
+- **A scope's stage is its kind's.** `ArtifactKind::stage`: a Receive Port
+  and a Receive Location are on Receive, a Work Process and a Subscription
+  on Work Process, a Send Port Group, a Send Port and a Send Location on
+  Send. `node::Scope::stage` reads the stage of the first kind beneath the
+  node or the cluster, so every reader that asked a scope its stage — the
+  Monitor's cards, the prompt's letters, a stage's figures, what may be
+  paused — asks the same question and is answered from the kind.
+- **Where a stage begins: at each kind beneath a node.** `<node>/ReceivePort`,
+  `<node>/WorkProcess`, `<node>/Subscription`, `<node>/SendPort` and the
+  rest are the scopes where their stage begins (`Stage::begins`,
+  `XMIP_SCOPE_LIST_STAGE_SCOPES`, listed on a node in the order of
+  `Stage::kinds`, a Receive Port before a Receive Location), each read by
+  its kind's title, Receive Port, Work Process; a stage's figures are
+  summed over them, and all a stage holds is beneath one of them. The tree
+  drills node → Receive Port → its name → Receive Location → its name, as
+  BizTalk's console lists a port's locations beneath it; a name directly
+  beneath a kind reads as that kind wherever no topology says otherwise.
+- **What a stage card counts as configured: the stage's configured kind.**
+  `Stage::configured` — the Receive Location, the Subscription and the Send
+  Port, the words `Stage::location` already said — and every scope of that
+  kind, a name once, is what the card counts
+  (`XMIP_SCOPE_LIST_CONFIGURED`).
+- **The Subscription level under process: its own kind.** A Subscription
+  is published at `<node>/Subscription/<name>`, beside the Work Processes
+  at `<node>/WorkProcess/<name>`, on the Work Process stage; it is no
+  longer beneath a stage word, and no Work Process stands beneath it.
+- **The Topology's stage boxes.** Each node still draws a box for each
+  stage it declares or reported on, Receive, Work Process and Send, its id
+  the drawing's `node/<node>/<stage>`. The box stands where its stage
+  begins first among the kinds it holds records at —
+  `<node>/ReceivePort`, or `<node>/ReceiveLocation` where its Locations
+  have no Port; `<node>/Subscription`; `<node>/SendPort` — the first of
+  `Stage::kinds` where it holds none, so a click drills to what it shows;
+  its mood is the worst beneath every kind on its stage, and what
+  moved through it is measured beneath each (`topology::window`). Within
+  it each Receive Location, each Subscription, and each Send Port, Send
+  Port Group or Send Location of no Port is drawn as an endpoint at its
+  own scope, labeled by its name decoded (`topology::draw::endpoint`); an
+  endpoint's id keeps the drawing's `node/<node>/<stage>/<name>`, and a
+  Party's link carries the stage's count over its endpoints' own scopes.
+- **What a node counted and no artifact did stands at the kind its stage
+  configures.** `<node>/ReceiveLocation`, `<node>/Subscription` and
+  `<node>/SendPort` hold the Streams, Journeys and Messages no Location,
+  Subscription or Port counted (the runtime's `drawn::counts`); a Receive
+  Location's own count stands where it is published, beneath its Receive
+  Port.
+- **A stage's pause.** What takes Pause and Resume is the five types of
+  ADR-0052's amendment of that day, *what takes work is paused and resumed
+  as its own type*, each read from its kind (`observe::held`). A stage is
+  held whole at any one scope where it begins, a kind bare beneath its
+  node: `<node>/SendPort` holds every Send Port, Send Port Group and Send
+  Location of the node, `<node>/ReceiveLocation` all it receives, the
+  Locations beneath a Port too (`node::Scope::whole_stage`,
+  `Scope::holds`). A Receive Location, a Work Process and a Send Port are
+  held at their own scopes of kind and name; the runtime finds each by its
+  scope, never by its name alone (`ScopePause::received_at`).
+- **A failed Message's Send Port is read from its scope's artifacts.**
+  `port_at` names the Send Port a scope is at or beneath; a scope on
+  Receive or Work Process lists no failed Message of a Send Port.
+- **A Report reads a row's stage from its kind.** The Throughput and
+  latency Report and the Capacity Report (ADR-0072, amendment 2026-12-09)
+  take a row where a published scope ends at a Receive Location, a
+  Subscription or a Send Port, its stage that kind's and its name decoded
+  (`report::published::Scope::staged`); a Party's link measures its count
+  and latency at each endpoint's own scope, a whole stage beneath each kind
+  where it begins (`topology::party::measured`).
+- **The System Tests' readings take the kind configured at their stage.**
+  A transport's verdict stands at `<node>/ReceiveLocation/<transport>/<contract>`,
+  `<node>/Subscription/…` or `<node>/SendPort/…`, and a test run at the
+  cluster beneath its test, `<cluster>/round-trip/ReceiveLocation/tcp/json`.
+- **The stage words stay where they are no scope.** An Event's type
+  (`se.xmip.receive.failed`), the `xmipaction` wire word, a unit's declared
+  stages and a node role's stages keep `Stage::name`.
+
+Closes open problem 432. `estate-map.md`'s artifact-scope entry says built.

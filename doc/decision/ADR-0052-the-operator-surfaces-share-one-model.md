@@ -3865,7 +3865,10 @@ door ask with the specific type's ActionId, never a scope's.*
 2. **Which type a scope is, read once.** A scope is no type; what takes
    work at it is, by its place beneath its node: the node itself, one of
    its stages, or a Receive Location, Work Process or Send Port in its
-   stage (`observe::held`). Every surface's pause and resume of a scope —
+   stage (`observe::held`). Its place is its kind (ADR-0027, that day's
+   amendment *the stage segments are replaced by kind and name*): a stage
+   is held at a kind bare beneath the node, where the stage begins, such
+   as `<node>/SendPort`. Every surface's pause and resume of a scope —
    `xmip_surface_control_v1`, `Suspend-XmipScope`, a GUI's Pause — is
    asked at the node's door with that type's own action; a scope that is
    none of the five is refused in words before any node is asked.

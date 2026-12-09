@@ -19,9 +19,10 @@ function Get-XmipTestResult {
             what an operator filters on.
             A record under `node/<name>` is that node's, and `node` alone
             is the cluster's rollup of its nodes. A role node publishes its
-            stage of RoundTrip under its name, as
-            node/<name>/<stage>/<transport>/<contract> — R receives, P
-            processes, S sends — and those are RoundTrip's. It reads a file
+            stage of RoundTrip under its name, at the kind its stage
+            configures, as node/<name>/ReceiveLocation/<transport>/<contract>
+            — R receives, P processes at a Subscription, S sends at a Send
+            Port — and those are RoundTrip's. It reads a file
             and computes nothing but the split — the judgment is the roll's
             (ADR-0027 clause 6).
 
@@ -230,10 +231,23 @@ function Get-XmipTestResult {
     $run = $surface.Run()
     [string[]] $real = @($run.RealNodes)
     [string[]] $tests = @($run.Tests)
+    # Every Receive Location the snapshot holds, by its scope, read as it is
+    # configured: a read node's verdict stands beneath one (ADR-0027,
+    # amendment 2026-12-09), wherever its Receive Port puts it.
+    $index = $surface.Index()
+    $located = [System.Collections.Generic.Dictionary[string, string]]::new(
+        [StringComparer]::Ordinal)
+
+    foreach ($at in @($index.Configured([Xmip.Surface.ScopeTree]::Stages[0]))) {
+        $located[$at] = $index.Label($at)
+    }
 
     [object[]] $kept = @(
         foreach ($record in @($surface.Health([Xmip.Surface.ScopeTree]::Root))) {
-            $result = ConvertTo-XmipTestResult -Record $record -Root $root -Real $real -Tests $tests
+            [hashtable] $read = @{
+                Record = $record; Root = $root; Real = $real; Tests = $tests; Located = $located
+            }
+            $result = ConvertTo-XmipTestResult @read
 
             # A record a read node published of itself is no test's result.
             if ($null -eq $result) {
@@ -286,112 +300,4 @@ function Test-XmipTestResultWanted {
     }
 
     return ($null -eq $Node -or @($Node | Where-Object { $Result.Node -like $_ }).Count -gt 0)
-}
-
-function ConvertTo-XmipTestResult {
-    <#
-        .SYNOPSIS
-            One published record as a Xmip.TestResult, its scope split
-            into scenario, node, transport and contract.
-
-        .PARAMETER Record
-            A Xmip.Operate.HealthRecord, as SnapshotOperator reads it.
-
-        .PARAMETER Root
-            The scope the publisher publishes at; what is beneath it is split.
-
-        .PARAMETER Real
-            The nodes the run reads rather than simulates, `[run] real`: what
-            one publishes is the product's own record, no test's, and comes
-            back as nothing, but for the verdict of the run's test beneath
-            each of its Receive Locations.
-
-        .PARAMETER Tests
-            The tests the run runs, `[run] tests`: a run that reads its nodes
-            runs one, Carried, whose name its verdicts are given.
-    #>
-    [CmdletBinding()]
-    [OutputType('Xmip.TestResult')]
-    param(
-        [Parameter(Mandatory)]
-        [PSObject] $Record,
-
-        [Parameter(Mandatory)]
-        [string] $Root,
-
-        [Parameter()]
-        [AllowEmptyCollection()]
-        [string[]] $Real = @(),
-
-        [Parameter()]
-        [AllowEmptyCollection()]
-        [string[]] $Tests = @()
-    )
-
-    [string[]] $segments = @([Xmip.Surface.ScopeTree]::Parts($Record.Scope))
-
-    if ([Xmip.Surface.ScopeTree]::Beneath($Record.Scope, $Root)) {
-        [int] $above = [Xmip.Surface.ScopeTree]::Parts($Root).Count
-        $segments = @($segments | Select-Object -Skip $above)
-    }
-
-    [string] $node = ''
-
-    if ($segments.Count -ge 2 -and $segments[0] -eq 'node') {
-        $node = $segments[1]
-        $segments = @($segments | Select-Object -Skip 2)
-    }
-
-    [bool] $staged = $node -ne '' -and $segments.Count -ge 1 -and
-    [Xmip.Surface.ScopeTree]::Stages.Contains($segments[0])
-    [string] $stage = if ($staged) { $segments[0] } else { '' }
-    [string] $location = if ($staged -and $segments.Count -ge 2) { $segments[1] } else { '' }
-    [string] $test = ''
-
-    if ($node -ne '' -and $Real -contains $node) {
-        # A node the run reads publishes the product's own records, no
-        # test's, and is no result: only a verdict the run's one test, as
-        # its [run] tests says it, published beneath one of the node's
-        # Receive Locations is, named by the leaf the record carries
-        # (ADR-0028, amendment 2026-11-11). Neither the test's name nor its
-        # leaf is written here, so a rename on either side moves nothing.
-        [bool] $verdict = $staged -and $segments.Count -ge 3 -and $Tests.Count -eq 1 -and
-        $stage -eq [Xmip.Surface.ScopeTree]::Stages[0]
-
-        if (-not $verdict) {
-            return
-        }
-
-        $test = $Tests[0]
-        $segments = @($segments | Select-Object -Skip 2)
-    }
-    elseif ($staged) {
-        # A simulated node that declared a stage publishes it straight under
-        # its own name, whatever that name is: node/<node>/receive/tcp/json
-        # is RoundTrip's, as round-trip/receive/tcp/json is when the roll
-        # runs the test whole. The stage is read from the path, by the node
-        # crate's own words, never from the node's name.
-        $segments = @('round-trip') + $segments
-        $location = ''
-    }
-
-    [string] $scenario = if ($segments.Count -ge 1) { $segments[0] } else { '' }
-    [bool] $paired = $test -eq '' -and $scenario -ne ''
-
-    return [PSCustomObject]@{
-        PSTypeName = 'Xmip.TestResult'
-        Suite      = $script:XmipReferenceEnvironmentSuite
-        Test       = if ($test -ne '') { $test } else { ConvertTo-XmipTestName -Scenario $scenario }
-        Scenario   = $scenario
-        Node       = $node
-        Stage      = $stage
-        Location   = $location
-        Transport  = if ($paired -and $segments.Count -ge 2) { $segments[1] } else { '' }
-        Contract   = if ($paired) { @($segments | Select-Object -Skip 2) -join '/' } else { '' }
-        State      = [Xmip.Surface.English]::Mood($Record.State)
-        Severity   = [int] $Record.Severity
-        Evidence   = $Record.Evidence
-        Observed   = $Record.Observed.LocalDateTime
-        Scope      = $Record.Scope
-    }
 }

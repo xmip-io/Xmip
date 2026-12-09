@@ -511,9 +511,9 @@ Describe 'No cluster or node is named in code or tests' {
         [string] $struck = 'al' + 'pha'
         [string] $any = 'la' + 'b'
         [string[]] $sample = @(
-            "scope = `"$($cluster.Scope)/node/$node/receive`""
+            "scope = `"$($cluster.Scope)/node/$node/ReceiveLocation`""
             "scope = `"xmip:///$any`""
-            "format!(`"{}/node/$any/receive`", cluster.scope())"
+            "format!(`"{}/node/$any/ReceiveLocation`", cluster.scope())"
             "`"node/$any/process`""
             "xmip-system-test-$($cluster.Name)-node-$node"
             "--nodes $any=receiving,$other=sending"
@@ -526,7 +526,7 @@ Describe 'No cluster or node is named in code or tests' {
             "cluster_name = \`"$any\`""
             "[nodes.$any]"
             "holder: `"$struck`".into()"
-            "`"$struck/receive/tcp`""
+            "`"$struck/ReceiveLocation/tcp`""
             "TestNode::join(`"$('N' + '2')`", &authority, &roster)"
         )
 

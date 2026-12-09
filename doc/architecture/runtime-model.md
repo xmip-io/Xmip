@@ -1667,7 +1667,7 @@ which waits beside that send under its claim and is passed again on the
 same thread once that send's hand-on is answered (decided 2026-11-15,
 below). A paused Subscription's resume moves each Message it
 held to its Send Port's queue in one hand-on, and the send step sends it
-from there. The node's snapshot publishes, at `<node>/send/<Port>`, what
+from there. The node's snapshot publishes, at `<node>/SendPort/<Port>`, what
 was sent, what failed — the last Message that did, and why — and what
 waits for its due time.
 
@@ -1704,7 +1704,7 @@ waits for its due time.
   queue — keeping its place in its sequence, so the sequence goes on in
   order from it; Dismiss writes it Dismissed, its history kept, and takes it
   out of the queue, so the next of its key goes. An act is taken by a node that sends through the Message's
-  Port, the one whose `<node>/send/<Port>` showed it failed.
+  Port, the one whose `<node>/SendPort/<Port>` showed it failed.
 
 **Corrected 2026-10-05**, after an external review of the send step:
 
@@ -1728,7 +1728,7 @@ waits for its due time.
   Message Failed — one that failed before the node restarted, or on another
   node — keeps it as its Send Port's evidence; a read of the whole queue
   forgets one dismissed or sent again elsewhere. The snapshot publishes a
-  record at `<node>/send/<Port>` for every Send Port the node sends, apart
+  record at `<node>/SendPort/<Port>` for every Send Port the node sends, apart
   from its Send Locations — until now the figures were looked up by each
   Send Location's name, so a Port of several Locations had none — with how
   many failed wait in its queue; and, beside its records, how many and the
@@ -1758,7 +1758,7 @@ waits for its due time.
   now the dispatching claimed them one by one, a commit's sync each, which
   a backlog refilled through the scan would have paid for every Message.
 - **A Send Port with failed Messages kept is Done.** Its record at
-  `<node>/send/<Port>` is Done — blocked or failed, the pain an operator's
+  `<node>/SendPort/<Port>` is Done — blocked or failed, the pain an operator's
   Resume or Dismiss solves (`observability-model.md` section 6) — while any
   waits in its queue, the most severe of the Done where one blocks its
   Send Port's sequence, and Fine once none does; what failed before
@@ -3161,6 +3161,41 @@ it stopped, and every surface lists the Instances newest started first, a
 click on the name, state, started or duration heading sorting them, the
 identifier only breaking a tie (ADR-0066, amendment 2026-12-08; the owner:
 *The instances, sorted by id does not help*).
+
+**Built 2026-12-09: an Instance says its path, and a Receive Location and a
+Send Location list Instances** (ADR-0066, amendment 2026-12-09; open
+problem 445). The owner, 2026-12-08: *jumps between processes or nodes is
+instructive. The number presented now is uninformative*, the number being
+an Instance's count of turns. Each step a Message takes is kept as a hop in
+the Ledger's Journey Hop table, in the write that takes it: received at a
+Receive Location, work-processed by a Work Process, sent through a Send
+Location of a Send Port, each naming the node that took it and when. A sent
+hop names the Send Location that sent it after any failover, and its Send
+Port beside it: failover picks the Location, and the operator asks where it
+went. A step taken again, a send retried or a turn after a Retry, is one
+hop at its latest. An Instance's path is every hop of each Message its
+history names, oldest first, shown by its nodes' names, `RX1 › WP1 › TX3`,
+each hop in words in its tooltip: `sent by Billing through BillingHttps on
+TX3`. The count of turns stays inside the runtime as its write guard. Each
+Message a Receive Location received is an Instance of it, and each Journey
+a Send Location sent or tried is an Instance of it, headed by that Location
+(the owner: *more like Receive, Send (location) and then guid*), its Send
+Port named in its path; every surface chooses Instances by kind
+(`xmip_operate.h` sections 28 and 29).
+
+**Built 2026-12-09: an Instance is named by its complete Xmip URI, every
+step drillable** (ADR-0066, amendment 2026-12-09). The owner, 2026-12-09:
+*A guid does not tell a person what it is. A complete Xmip Uri does,
+drillable.* Every surface names an Instance by its URI in the kind-and-name
+layout (ADR-0027, amendment 2026-10-06): the cluster, the node that runs its
+Definition, a Location's Port, the Definition by its kind and name, then
+its identifier —
+`xmip:///<cluster>/node/<node>/SendPort/Billing/SendLocation/BillingHttps/Instance/0198…`
+— in place of the heading of 2026-12-08. Each step is a link to every
+Instance at or beneath it, its tooltip what the step is; a list is named by
+its Definition's URI, and each hop of a path by the URI of the Definition
+that took it on its node. A received hop names its Receive Port, as a sent
+hop its Send Port, so a Location stands beneath its Port.
 
 **Decided, not built:** the `settings` a Work Process gives its unit; unit
 calls through the standard units' registry (a node calls none yet, and a call
