@@ -9148,6 +9148,71 @@ Size: small, a day with its designer and documents.
 
 ---
 
+# Left as written by Format Document
+
+Recorded 2026-12-09 when every language of the estate was formatted as
+Visual Studio's and VS Code's Format Document formats it, and the landing's
+Format part began refusing a file that is not (ADR-0021, amendment
+2026-12-09). Each language below has no formatter the landing runs, so its
+files stay as written and nothing checks them.
+
+## 459. Razor is not formatted
+
+**At GA:** after GA. A moving user works in the GUI the markup draws and
+never reads the markup; only those who change the GUI meet its layout by
+hand.
+
+The GUI's 67 `.razor` files (`module/core/operation/gui`) are laid out by
+hand. Visual Studio and VS Code format Razor in the editor, through their
+Razor support; `dotnet format` formats C# and Visual Basic, not Razor, and
+on 2026-12-09 no Microsoft tool formats it from a command line. NuGet lists
+third-party tools that do, each with a check mode: BlazorLore.Format.Cli,
+PinguApps.RazorStyle and curb-cli.
+
+| option | effect | cost |
+|---|---|---|
+| **A. Take a third-party tool, pinned as dprint is** | the landing checks Razor | a party more; its layout may not be Visual Studio's |
+| **B. Wait for Microsoft's formatter outside the editor** | one formatter, the editors' own | nothing until it ships |
+
+**Lean: B**, while none of A's lays out the GUI's files as Visual Studio
+does, which is the test to run on each before taking it.
+
+## 460. SQL is not formatted
+
+**At GA:** after GA. A database created from the scripts is the same however
+the scripts are laid out.
+
+The 21 scripts creating Xmip's databases, seven each for MariaDB, Microsoft
+SQL Server and PostgreSQL (`deploy/database`), are laid out by hand. An
+editor formats SQL through a dialect's own extension, and the three dialects
+are one layout only if one formatter takes all three. dprint's organization
+keeps dprint-plugin-sql, over sqlformat-rs; its latest release, 0.2.0, is
+of 2023-07-18.
+
+| option | effect | cost |
+|---|---|---|
+| **A. dprint-plugin-sql** | the landing checks SQL through the dprint it runs | a plugin unreleased since 2023; T-SQL's batches and PL/pgSQL's bodies to be tried |
+| **B. One formatter per dialect** | each script as its dialect's tools lay it out | three parties |
+
+**Lean: A**, if it keeps the 21 scripts' meaning, read back by each
+database, which is the test to run before taking it.
+
+## 461. XML project files are not formatted
+
+**At GA:** after GA. A user never opens a project file; only those who
+change a C# project meet its layout by hand.
+
+The 28 `.csproj`, `.props` and `.targets` files of the C# modules are laid
+out by hand. Visual Studio formats XML in the editor; `dotnet format`
+formats no project file. CSharpier says it formats C# and XML, with a
+parser of its own since its release 1.2.0, and a format of the estate's
+project files is to be tried before it is taken.
+
+**Lean:** try CSharpier on the 28 files; take it if it keeps what MSBuild
+reads and lays them out as Visual Studio does.
+
+---
+
 # Resolved
 
 Kept because a problem and its answer are one document. Each says what resolved

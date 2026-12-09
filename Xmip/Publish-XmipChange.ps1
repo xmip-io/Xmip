@@ -57,8 +57,10 @@ function Publish-XmipChange {
             2026-11-28), so every
             module verifies against its siblings as they are on disk, pushed or
             not. Test-XmipChangeTree runs its parts side by side, Rust
-            (Test-XmipRustChange), .NET (Test-XmipDotnetChange) and the root's
-            test/, then the timing programs alone; the first failure stops the
+            (Test-XmipRustChange), .NET (Test-XmipDotnetChange), the root's
+            test/ and Format, every landing repository's files as Format
+            Document lays them out (Format-XmipSource; ADR-0021, amendment
+            2026-12-09), then the timing programs alone; the first failure stops the
             run with nothing pushed, and only then is each module landed,
             dependencies first, the root last.
 
@@ -94,7 +96,7 @@ function Publish-XmipChange {
 
             **Progress as it goes.** Before its parts it says how long the last
             landing's parts and timing programs took, such as `Rust, .NET,
-            Pester side by side, then the timing programs alone; about 14
+            Pester, Format side by side, then the timing programs alone; about 14
             minutes left, as the last landing took`, and each minute while they
             run, which are still running. The durations are kept on this
             machine in .local-work/verify-time.json.

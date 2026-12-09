@@ -404,7 +404,9 @@ frames. By the suite fold of 2026-12-08: 449, the Desktop check cannot
 follow a roll on another computer. By the regulations round of
 2026-12-08: 450, no Location, Party or node says whose jurisdiction it is
 under; 451, no Location says that it reaches an AI system or carries its
-output; 452, no Stream says the personal or patient data it carries.
+output; 452, no Stream says the personal or patient data it carries. By the
+formatting round of 2026-12-09: 459, Razor is not formatted; 460, SQL is
+not formatted; 461, XML project files are not formatted.
 
 ## 5. Vision
 

@@ -10,7 +10,7 @@
 - Subject: Current platforms only
 - Name: Current platforms only
 - Order: 3
-- Concepts: Pester, PowerShell, .NET, Rust versions; Version floors, channels
+- Concepts: Pester, PowerShell, .NET, Rust versions; Version floors, channels; Format Document, formatters
 
 Xmip tracks the newest release of every platform it depends on, a release
 candidate or a preview included until the first Linear release, and carries
@@ -659,6 +659,96 @@ builds compile aws-lc's C for the target, which only MSVC's tools do.
 **Provenance.** The rule is the owner's (amendment 2026-11-02;
 CONTRIBUTING); the raise, each changelog read and the checks are the
 assistant's, at the coordinator's order, 2026-12-02.
+
+## Amendment, 2026-12-09: every language formatted as Format Document formats it
+
+The owner, 2026-12-09: *For all code of Xmip, make it nicer, Like VS & VS
+Code, Format Document*. Every file of the estate is laid out as Visual
+Studio's and VS Code's Format Document lays it out, and a landing refuses a
+repository holding one that is not, as it refused unformatted Rust before.
+Each language's formatter is the one the editor runs, at its latest release
+(amendment 2026-11-02):
+
+| Language | Formatter | Settings | VS Code extension |
+| --- | --- | --- | --- |
+| Rust | rustfmt, the stable toolchain's | rustfmt's defaults | rust-lang.rust-analyzer |
+| C# | `dotnet format whitespace`, the SDK's | each repository's `.editorconfig`, its template's | ms-dotnettools.csharp |
+| PowerShell | PSScriptAnalyzer 1.25.0's `Invoke-Formatter` | `PSScriptAnalyzerSettings.psd1` at the root, which `.vscode/settings.json`'s `powershell.codeFormatting` settings repeat | ms-vscode.powershell |
+| TypeScript, JSON, CSS, TOML, YAML, Markdown | dprint 0.66.3 with its plugins typescript 0.104.1, json 0.28.3, malva 0.16.2, toml 0.11.3, pretty_yaml 0.6.0 and markdown 0.31.1 | `dprint.json` at the root | dprint.dprint |
+
+dprint is a program of its own, and nothing needs Node.js:
+`prerequisite.toml`'s `[archive.dprint]` names each platform's release
+archive with its SHA-256, which `Install-XmipPrerequisite` checks before it
+unpacks anything, and `dprint.json` pins each plugin by its SHA-256.
+PSScriptAnalyzer comes from the PowerShell Gallery at its floor
+(`[prerequisite.psscriptanalyzer]`). `.vscode/settings.json` makes each
+formatter its language's default and formats on save, and
+`.vscode/extensions.json` recommends the four extensions.
+
+**One way.** `Get-XmipSourceFile` names each file's language and the
+formatter Format Document runs for it, from one table, and
+`Format-XmipSource` runs each formatter over the files of the repositories
+named: rustfmt through `cargo fmt` over the crates the files are of, dotnet
+a repository at a time, `Invoke-Formatter` in the session, and dprint over
+every repository's files at once. Each program runs through
+`Invoke-XmipTool`, its words read by `Get-XmipToolFailure` as rustfmt's
+always were, and each failure is read back to its file and the file's
+repository. Two use it:
+
+- the landing's Format part (`Test-XmipChangeTree`), beside the Rust, .NET
+  and Pester parts with a share of one thread: every repository that lands,
+  refused with each file and its formatter's words. The Rust part runs no
+  `cargo fmt` any more;
+- `Sync-XmipEstate -Format`, which formats every repository of the estate,
+  or with `-WhatIf` says what it would change.
+
+A module takes the root's settings as it takes everything else every crate
+shares (ADR-0016, amendment 2026-11-27): no module holds a copy.
+
+**What the formatters do is kept, as the editor does it.** `Invoke-Formatter`
+puts a line continued after an operator at its statement's indent, writes
+`-$x` as `- $x`, and aligns a hashtable's values; malva writes each
+declaration of a CSS rule on a line of its own; dprint writes an array
+written across lines one element to a line, and a `package.json`'s keys in
+the order it writes one. Each PowerShell file is saved LF, with its
+trailing whitespace trimmed and a final newline, as the editor saves it.
+
+**The settings.** A line is 100 wide and ends LF, as rustfmt's and the
+style documents' are. Indents are each language's `.editorconfig` ones;
+CSS, which no `.editorconfig` names, is indented 4, as both editors indent
+it by default and the GUI's stylesheet was written. TOML is wrapped at no
+width an entry reaches, 1000: `Read-XmipCargoDependency` reads a Cargo
+dependency a line at a time and refuses one written across lines, which
+wrapping at 100 made of every long one. Cargo's conventions are not
+applied, so no manifest's keys are sorted. Markdown keeps its lines as
+written, and its tables and code blocks are not formatted: tables are
+aligned by hand, and one ran to 300 columns.
+
+**Windows' command line.** Windows refuses a command line of more than
+32,767 characters, which `cargo fmt --all` over the workspace exceeds, so
+rustfmt and dprint are given 25 crates or files a command. The root's
+workflow (`.github/workflows/rust.yml`) checks every member of the
+workspace so, where it checked the root crate alone.
+
+**Left as written.** Razor, SQL and XML project files have no formatter the
+landing runs: open problems 459, 460 and 461.
+
+**The first formatting.** 198 files were formatted on 2026-12-09, 176 of
+the root's and 22 in ten modules, each repository's in one commit holding
+the layout and nothing else, leaves first; rustfmt and dotnet format found
+nothing to change. Verified the same day: each TOML file changed reads to
+the same values through `Read-XmipToml`; each CSS file is the same with its
+whitespace taken out; every PowerShell file of the estate parses; the
+estate map and the decision index, regenerated, pass dprint as written; the
+check over every repository finds nothing left; and the workflow's step,
+run as written, checked the workspace's 298 members and found none
+unformatted.
+
+**Provenance.** The rule is the owner's, 2026-12-09, and so is the way, by
+the coordinator: *If you have been smart, reused code, modules, repos, it
+will not take much time*, which put every formatter on the path rustfmt
+took. The formatters, their settings and the run are the assistant's, at
+the coordinator's order.
 
 ## Alternatives considered
 

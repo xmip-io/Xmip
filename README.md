@@ -1108,15 +1108,16 @@ line), each also for a module that holds that one as its own, as the root
 of a test computer's copy does, which holds no submodule's `.git` (there
 `Xmip.Operations`' Android target is skipped in one line without the NDK),
 the test module's library where the runtime lands —
-then runs three parts side by side, each in a pwsh of its own with its share
-of the twelve threads it may take (Rust 8, .NET 2, Pester 2; a part alone
-all twelve), the first to fail ending the others:
+then runs four parts side by side, each in a pwsh of its own with its share
+of the twelve threads it may take (.NET 2, Pester 2, Format 1, and Rust what
+the others leave; a part alone all twelve), the first to fail ending the
+others:
 
-- **Rust:** the changed crates' `cargo fmt --check`; every member linted
-  against the change at once, `cargo clippy --workspace --all-targets
-  --all-features` (a warning fails every cargo build under the estate root:
-  `[build] warnings = "deny"` in `.cargo/config.toml`), and every timing
-  program's lint, `cargo clippy --workspace --all-features --test measured`;
+- **Rust:** every member linted against the change at once, `cargo clippy
+  --workspace --all-targets --all-features` (a warning fails every cargo
+  build under the estate root: `[build] warnings = "deny"` in
+  `.cargo/config.toml`), and every timing program's lint, `cargo clippy
+  --workspace --all-features --test measured`;
   then the changed crates and the root crate whenever a module lands, one
   cargo command for each mode over them all: `cargo test` and `cargo clippy
   --all-targets` with their default features, then `cargo test
@@ -1139,6 +1140,16 @@ all twelve), the first to fail ending the others:
   binding is not verified` — and fails nothing; one whose tool is here and
   fails stops the run.
 - **Pester:** the root's `test/`, when the root itself changed.
+- **Format:** every file of each repository that lands, laid out as Visual
+  Studio's and VS Code's Format Document lays it out (ADR-0021, amendment
+  2026-12-09): Rust by rustfmt, C# by `dotnet format whitespace`, PowerShell
+  by PSScriptAnalyzer's `Invoke-Formatter` as `PSScriptAnalyzerSettings.psd1`
+  says, and TypeScript, JSON, CSS, TOML, YAML and Markdown by dprint as
+  `dprint.json` says (`Format-XmipSource`). A file a formatter would change
+  refuses the landing, named with the formatter's words; `Sync-XmipEstate
+  -Format` formats every repository, and with `-WhatIf` says what it would
+  change. Razor, SQL and XML project files are left as written (open
+  problems 459 to 461).
 
 Then each changed crate's timing program, `measured`, and the root's, alone,
 nothing else running: `cargo test --profile measured --all-features --test
@@ -1164,7 +1175,7 @@ regenerates nothing, since it commits gitlinks alone. The root's workflow builds
 amendment 2026-12-02). A module keeps no lock: it builds only in the
 workspace. Before its parts it says how long
 the last landing's parts and timing programs took, such as `Rust, .NET,
-Pester side by side, then the timing programs alone; about 14 minutes left,
+Pester, Format side by side, then the timing programs alone; about 14 minutes left,
 as the last landing took`, and while they run, each minute, which are still
 running. The durations are kept in `.local-work/verify-time.json`.
 

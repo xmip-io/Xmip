@@ -1242,6 +1242,7 @@ You have a word. This gives you the decision that governs it.
 | feature capability | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | Fine, Paused, Working, Stressed, Exhausted, Done | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
 | first node, `xmip install` | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
+| Format Document, formatters | [Current platforms only](ADR-0021-current-platforms-only.md) |
 | gap | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | garbage collection | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
 | gate | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
