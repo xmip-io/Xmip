@@ -9145,6 +9145,84 @@ round after the demo blockers land.
 
 Size: small, a day with its designer and documents.
 
+## 459. The VS Code extension is loaded as many small files, not one bundle
+
+**At GA:** after GA. A user meets the same extension; it activates a little
+slower than a bundled one would, and the package carries the language
+client's files beside its own.
+
+Found 2026-12-09 by the redo of the extension's TypeScript
+(`doc/governance/typescript-style.md`, section 7). VS Code's guide,
+*Bundling Extensions*, recommends one bundled file: *Loading 100 small files
+is much slower than loading one large file*. The extension is built without
+Node.js (ADR-0014, amendment 2026-10-22), and the bundlers the guide names
+are run by Node.js, so `Build-XmipExtension` compiles each file and packs
+the runtime packages its lock names as they are.
+
+Options: (a) a bundler that runs as a native program, fetched and checked
+by its digest as TypeScript's native compiler is (`prerequisite.toml`),
+run by `Build-XmipExtension` after the compiler; (b) keep the files as
+they are. Recommendation: (a), once such a bundler is found to keep the
+extension's ES modules as they run now.
+
+## 460. The cluster designer chooses its declaring forms by a view's name
+
+**At GA:** after GA. A user meets the same forms; a kind of entry added to
+the edits is not offered until the webview is changed too.
+
+Found 2026-12-09 by the redo of the extension's TypeScript. The webview
+holds two lists the server owns: the Node view draws *Declare a node* where
+a view's kind is `node` (`extension/webview/designer.ts`), and the Route
+view's *Declare* bar lists Receive Location, Work Process and Send Port with
+the edit each is declared by (`extension/webview/routes.ts`). What may be
+declared, and by which edit, is `xmip-core-configure`'s, whose edits are
+named by their own type.
+
+Options: (a) the server's view and an Application's routes carry what may
+be declared there, each with its title and its edit, read from the edits'
+own type, and the webview draws what it is sent; (b) keep the lists in the
+webview. Recommendation: (a) (*Capability, not name*: nothing at run time
+reads meaning from a name).
+
+## 461. The Work Process designer draws a step by its kind's name
+
+**At GA:** after GA. A user meets the same drawing; a step kind added to
+the design format is drawn as a plain box until the webview is changed too.
+
+Found 2026-12-09 by the redo of the extension's TypeScript. The webview
+decides from a kind's name whether a step is round (an event, a boundary), a
+diamond (a name ending in `Gateway`) or a box, and which glyph a task takes
+(`extension/webview/diagram.ts`), and which properties the panel offers
+(`extension/webview/properties.ts`): a
+service task's call, a receive task's batch, a Correlation on three kinds,
+a duration on the two timers. `xmip-core-process-bpmn` already classifies
+the kinds the same way for the size it draws each at (`diagram::size`).
+
+Options: (a) the diagram the server answers gives each shape its figure,
+its glyph and the properties it takes, from the design format, and the
+webview draws what it is sent; (b) keep it in the webview. Recommendation:
+(a).
+
+## 462. Some of the extension's requests answer an expected refusal as an error
+
+**At GA:** after GA. A user sees the same words; the extension learns an
+expected outcome by catching an exception, which the owner asked to avoid.
+
+Found 2026-12-09 by the redo of the extension's TypeScript. Since then a
+designer's request the server refuses is answered as its result,
+`{ "refused": "<why>" }` (`module/core/operation/gui/vscode/.src/server.rs`),
+and the extension reads it as an answer (the owner, 2026-12-09: *.NET
+Exceptions might be expensive, try to avoid them*). `xmip/validate` still
+answers a runtime it cannot reach as the error `RUNTIME_UNAVAILABLE`, which
+ADR-0028 (amendment of the System Test's extension part) and
+`test/ReferenceCheck.Test.ps1` record, so the *Validate* command catches one
+to print *REFUSED*; and `xmip/places` and `xmip/entries` answer a refusal as
+an error.
+
+Options: (a) the three answer a refusal as their result, as the designers'
+requests do, ADR-0028 amended and `Test-XmipLanguageServer` reading the
+result; (b) keep the errors. Recommendation: (a).
+
 ---
 
 # Resolved

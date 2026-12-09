@@ -22,7 +22,8 @@
       prerequisite.toml's [archive.typescript] names (Install-XmipArchive).
     - The VSIX is a zip: extension.vsixmanifest, [Content_Types].xml, and
       extension/ holding package.json, the README, the license, the compiled
-      out/ without its tests, media/ and the runtime packages.
+      out/ without its tests, media/, the xmip language's
+      language-configuration.json and syntaxes/, and the runtime packages.
 
     Style: doc/governance/powershell-style.md
 #>
@@ -244,6 +245,10 @@ function New-XmipExtensionPackage {
         Copy-Item -LiteralPath (Join-Path $Extension 'README.md') -Destination $content
         Copy-Item -LiteralPath $License -Destination (Join-Path $content 'LICENSE.txt')
         Copy-Item -LiteralPath (Join-Path $Extension 'media') -Destination $content -Recurse
+        # The xmip language package.json contributes: its configuration and grammar.
+        [string] $language = Join-Path -Path $Extension -ChildPath 'language-configuration.json'
+        Copy-Item -LiteralPath $language -Destination $content
+        Copy-Item -LiteralPath (Join-Path $Extension 'syntaxes') -Destination $content -Recurse
         Copy-Item -LiteralPath (Join-Path $Extension 'out') -Destination $content -Recurse
         [string] $tests = Join-Path -Path $content -ChildPath 'out/test'
         Remove-Item -LiteralPath $tests -Recurse -Force -ErrorAction SilentlyContinue
