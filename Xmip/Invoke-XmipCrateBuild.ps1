@@ -16,6 +16,11 @@
     amendment 2026-11-20): the folder chooses the crate cargo builds, and
     the caller the target directory.
 
+    A build that fails says what the compiler said: each crate cargo named
+    with its first error and its place (Get-XmipToolFailure), else the last
+    lines that say why. Until 2026-12-09 it said the command and the crate
+    alone, and the reason scrolled away above it.
+
     Style: doc/governance/powershell-style.md
 #>
 
@@ -24,8 +29,8 @@ function Invoke-XmipCrateBuild {
     <#
         .SYNOPSIS
             Runs cargo with Argument in Folder of the estate, into
-            TargetDirectory; FAILED in words, naming the command and the
-            crate's full path, when cargo fails.
+            TargetDirectory; FAILED in words, naming the command, the
+            crate's full path and what the compiler said, when cargo fails.
 
         .PARAMETER Folder
             The crate's folder, relative to Root: `.` for the root crate.
@@ -55,8 +60,19 @@ function Invoke-XmipCrateBuild {
     Push-Location -LiteralPath $crate
 
     try {
-        if (-not (Invoke-XmipTool -Tool cargo -Argument $Argument -Prefix '     cargo| ').Passed) {
-            throw "FAILED: cargo $($Argument -join ' '), in $crate."
+        [hashtable] $cargo = @{ Tool = 'cargo'; Argument = $Argument; Prefix = '     cargo| ' }
+        [pscustomobject] $ran = Invoke-XmipTool @cargo
+
+        if (-not $ran.Passed) {
+            [string[]] $said = @($ran.Failure | Where-Object { $null -ne $_ } |
+                    ForEach-Object { "$($_.Package): $($_.Message)" })
+
+            if ($said.Count -eq 0) {
+                $said = @($ran.Telling)
+            }
+
+            [string] $command = $Argument -join ' '
+            throw "FAILED: cargo $command, in $crate. $($said -join ' | ')".TrimEnd()
         }
     }
     finally {
