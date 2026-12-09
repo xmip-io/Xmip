@@ -1578,7 +1578,7 @@ What remains:
   `stream::Stream::whole_within`), so the first step asking for more is
   refused, and the arrival with it, before its sender is told, audited as a
   refusal; a send whose transport gathers fails in words for good, its
-  Journey Failed for Retry or Dismiss (`NodeBudget::hold_send`); and
+  Journey Failed for Resume or Dismiss (`NodeBudget::hold_send`); and
   `Budget::hold` refuses a charge above the ceiling it answers to, holding
   one up to it alone and whole, never counted as less
   (`tests/ledger/held_whole.rs`, `budget`'s tests). What remains:
@@ -3406,25 +3406,25 @@ parity and an M-Bus level converter even, so neither works on a real line
 until a Location can set parity. Needed: parity, data and stop bits on a
 serial Location, each protocol's default its own.
 
-## 200. A Journey retried after its turn failed on a timer is written Active
+## 200. A Journey resumed after its turn failed on a timer is written Active
 
-**At GA:** required. An operator who retries a Journey that failed on its timer
+**At GA:** required. An operator who resumes a Journey that failed on its timer
 sees it Active and queued, not waiting on its timer where it stood.
 
 Found 2026-11-25 building Retry and Dismiss of a Work Process Journey: a
 Journey whose turn failed while it waited for its timer, without failing its
-Instance, is written Active when retried, where it waits. Needed: it goes
+Instance, is written Active when resumed, where it waits. Needed: it goes
 back to waiting, as a retried deadline turn of a failed Instance does.
 
-## 201. A retried Journey goes to the end of its Work Process's queue
+## 201. A resumed Journey goes to the end of its Work Process's queue
 
-**At GA:** required. A retried Journey goes to the back of its Work Process's
+**At GA:** required. A resumed Journey goes to the back of its Work Process's
 queue, so a later Message of the same key overtakes it, breaking the order a
 BizTalk sequential convoy keeps.
 
 Found 2026-11-25 with 200: unless its Instance failed or a Correlation
-blocks, a later Message of the same key can be turned before the retried
-one. Needed: a retried Journey turned in its own order.
+blocks, a later Message of the same key can be turned before the resumed
+one. Needed: a resumed Journey turned in its own order.
 
 ## 202. A node's published Instances are current only for what it turned
 
@@ -4102,10 +4102,10 @@ cluster's short name and its tooltip are shown (ADR-0028, amendment
 - **Progress** (item 5): a Quest probes inside the view's read, and
   *verify chains* likewise, with no progress, though the last probe's time
   would give the ETA (`Pages/Reports.razor`). Medium.
-- **Confirming** (item 6): an Event subscription's Remove
-  (`Components/EventSubscriptionTable.razor`), a Dead Message's Replay
-  (`Components/DeadMessageReplay.razor`) and setting a secret over one of
-  its name (`Components/SecretSet.razor`) act at once. Small.
+- **Confirming** (item 6): setting a secret over one of its name
+  (`Components/SecretSet.razor`) acts at once. Every object's action is
+  previewed and confirmed in the action bar since 2026-12-09
+  (`Components/ActionBar.razor`; ADR-0052, amendment 2026-12-09). Small.
 - **Lists** (item 7): no value can be copied anywhere, ids, scopes or
   fingerprints; Instances, Secrets and Reports neither sort nor filter;
   Audit searches its locations alone. Medium.
@@ -7609,16 +7609,16 @@ changes; a test that a revoked operator is refused through a web host.
 
 Size: small, half a day.
 
-## 385. A Message retried in its sequence can wait forever
+## 385. A Message resumed in its sequence can wait forever
 
 **At GA:** required. On a Sequential Send Port set to skip a failed
-Message, an operator's Retry after a fix can leave the Message waiting for
+Message, an operator's Resume after a fix can leave the Message waiting for
 good, unless the one node that remembers it takes it.
 
 Found 2026-12-06 by the estate code review, traced and not run: on a
 sequence whose `on_failure` is `skip`, a Message that fails lets go of its
 places (`module/platform/runtime/src/sequence/let_go.rs`, lines 17 to 42).
-Retry writes it Active again and moves it to the end of its queue,
+Resume writes it Active again and moves it to the end of its queue,
 letting go of nothing and taking no place again
 (`runtime/src/send_step/message_act.rs`, lines 81 to 101), while its
 Journey still lists the sequences it held (`sequence/head.rs`, `held_by`,
@@ -7627,10 +7627,10 @@ saw it head before answers from memory that it heads (lines 98 to 103 and
 206 to 229), wrongly, since the place was let go; any other node, or that
 node once its memory of 65,536 places is cleared, finds another Message at
 the head, or the queue holding places, and reads it behind (lines 159 to
-170), behind a head it will never be. Needed: a retried Message taking a
+170), behind a head it will never be. Needed: a resumed Message taking a
 place again at its sequence's end, or its Journey's sequences cleared as
 it lets its places go, and the memory forgetting a place let go; a test of
-Retry on a skipping sequence, on the node and on another.
+Resume on a skipping sequence, on the node and on another.
 
 Size: small to medium, a day.
 
@@ -9297,7 +9297,7 @@ Port that is not Sequential, a page at a time, in the order it fell due
 waits for a retry and, where a failure blocks, what failed, since each
 holds a sequence behind it, and keeps the queue's order; it reads what is
 due first and again last, so a Journey that moves between the parts while
-they are read — a send's verdict, an operator's Retry, the clock — is read
+they are read — a send's verdict, an operator's Resume, the clock — is read
 in one of them and its sequence never goes on without it (corrected
 2026-10-21, `tests/ledger/message_act.rs`). On a database
 server `held_due` is an index of its own, in the scripts under
@@ -11029,7 +11029,7 @@ queue and why (`HandOn::failed`), and Xmip Storage enters it at the end of
 that queue's index of failed Messages — the `failed_message` and
 `failed_message_places` tables, numbered as every queue is — and marks its
 place in the queue failed (`held.failed`), in that one write; an operator's
-Retry or Dismiss takes it out in its own (`HandOn::cleared`). How many wait
+Resume or Dismiss takes it out in its own (`HandOn::cleared`). How many wait
 is one read of the index's places (`XmipStorage::read_failed`). The node
 keeps per Send Port that count and the oldest `[tuning] failed_window` (a
 hundred by default), read again only where the index's places moved, and

@@ -511,3 +511,14 @@ Who decided what. The owner's: *Compile Time* dropped, and the list as put
 to him. The assistant's, for the owner to change: the names *Throughput and
 latency*, *Capacity* and *Resilience*, each one's covers sentence, and the
 order.
+
+## Amendment, 2026-12-09: a finding's actions are of the one closed kind
+
+Clause 5's three kinds of action, `Configure`, `Outside` and
+`NotYetAvailable`, are three of the four of `observe::ActionKind`, the one
+closed model every action in Xmip is (ADR-0052, amendment 2026-12-09: *An
+Action can be done to an item that can be handled, regardless how it is
+found*). `report::Action::kind` says which, and a finding's JSON says the
+kind in that model's word. A finding never carries the fourth, an act: a
+Report only finds, and the operator takes an act on the object it found,
+through its type.

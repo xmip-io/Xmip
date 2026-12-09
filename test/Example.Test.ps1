@@ -20,8 +20,8 @@
     - Every `xmip` line a document shows names a command the command
       line's own usage (`usage::text` in module/core/operation/cli) lists and
       passes only the options it lists; a line in a fenced block, which a
-      reader copies whole, also gives its command the arguments it requires
-      and names what an act acts on. A span in prose is a mention.
+      reader copies whole, also gives its command the arguments it requires.
+      A span in prose is a mention.
 
     Decision records keep the words of their day and are not read.
 
@@ -174,19 +174,6 @@ Describe 'An xmip line a document shows is one the command line takes' {
                 Sort-Object -Unique
         )
 
-        # What an act names, as the usage says it (its last paragraph): a node
-        # by --location, and the one it acts on by --name, --id, --message or
-        # message's <id>.
-        [hashtable] $script:Named = @{
-            'subscriptions'       = '--name'
-            'event-subscriptions' = '--id'
-            'dead-messages'       = '--message'
-            'message'             = '<id>'
-        }
-        [string[]] $script:Act = @(
-            '--pause', '--resume', '--remove', '--replay', '--retry', '--dismiss'
-        )
-
         [System.Collections.Generic.List[PSCustomObject]] $shown =
             [System.Collections.Generic.List[PSCustomObject]]::new()
 
@@ -232,13 +219,13 @@ Describe 'An xmip line a document shows is one the command line takes' {
     It 'reads the usage it holds the documents to' {
         $script:Required.Count | Should -BeGreaterThan 10
         $script:Required['validate'] | Should -Be 1
-        [string] $rule = 'An act names one, by --location at its node and --name, --id,'
+        [string] $rule = '--act names an action of the type of the objects the line lists'
         $script:Usage | Should -Match $rule
         [string] $because = 'the documents show the command line'
         $script:Shown.Count | Should -BeGreaterThan 10 -Because $because
     }
 
-    It 'names a command the usage lists, its arguments and what an act acts on' {
+    It 'names a command the usage lists and its arguments' {
         [string[]] $wrong = @(
             foreach ($example in $script:Shown) {
                 # A placeholder is one argument however many words it holds.
@@ -256,7 +243,7 @@ Describe 'An xmip line a document shows is one the command line takes' {
                     }
 
                     if ($word.StartsWith('--')) {
-                        # `--pause|--resume` shows a choice of two.
+                        # `--local|--remote` shows a choice of two.
                         foreach ($option in ($word -split '\|')) {
                             $passed += $option
                         }
@@ -301,23 +288,6 @@ Describe 'An xmip line a document shows is one the command line takes' {
                 if ($argument.Count -lt $script:Required[$command]) {
                     "$($example.Where): '$($example.Line)' gives $command " +
                     "$($argument.Count) of its $($script:Required[$command]) required arguments"
-                }
-
-                [bool] $acts = @($passed | Where-Object { $_ -in $script:Act }).Count -gt 0
-
-                if ($acts -and $script:Named.ContainsKey($command)) {
-                    [string] $names = $script:Named[$command]
-                    [bool] $named = if ($names -eq '<id>') {
-                        $argument.Count -gt 0
-                    }
-                    else {
-                        $names -in $passed
-                    }
-
-                    if ('--location' -notin $passed -or -not $named) {
-                        "$($example.Where): '$($example.Line)' acts without naming its " +
-                        "node by --location and the one it acts on by $names"
-                    }
                 }
             }
         )

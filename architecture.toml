@@ -241,7 +241,7 @@ record = ["ADR-0048"]
 [implementation.send-port-retry]
 name = "A Send Port's retry"
 state = "assembled"
-note = "A Send Port's `retry = { attempts, backoff }` is built as the retry guard its node's program linked (`xmip-service` links `xmip-core-resilience-retry`); after each failed try the guard decides whether and when it is tried again, and a Message whose every Location failed its tries is written Failed and waits for Retry or Dismiss."
+note = "A Send Port's `retry = { attempts, backoff }` is built as the retry guard its node's program linked (`xmip-service` links `xmip-core-resilience-retry`); after each failed try the guard decides whether and when it is tried again, and a Message whose every Location failed its tries is written Failed and its Journey waits for Resume or Dismiss."
 record = ["ADR-0013", "ADR-0048 (amendment 2026-11-14)", "runtime-model.md section 10"]
 
 [implementation.send-resilience]
@@ -319,8 +319,14 @@ record = ["ADR-0018 (amendment 2026-10-06)", "ADR-0053 (amendment 2026-10-06)"]
 [implementation.operator-acts-through-storage]
 name = "An operator's act written to Xmip Storage, honored by every node"
 state = "assembled"
-note = "A pause, resume, retry, dismiss or replay reaching any node's operate listener is admitted there by the caller's own role and written to the administration database's `operator_act` table, asked of the node that owns what it acts on, with who, how proven, the role, the relay, the door and when: through that node's Xmip Storage where it runs in the door's process, and otherwise only at a door declaring the operational role, every other refusing in words. Every node's act watch in `xmip-service` is told at once by its wait on Xmip Storage, judges the caller again by its own `[operate]` lists, takes the act by the one apply, decides it once and audits it; an act asked of a node that is not running stays asked, never expiring, and is taken as it starts. The door answers the decision, or `asked` past `[tuning] operate_act`, which every surface says. Every act reaches its node through a door and Xmip Storage alone, and a snapshot is never acted on."
+note = "An act, an action of the type of what it acts on — a Subscription's or an Event subscription's pause, resume or removal, a Journey's resume or dismissal, a Message's replay — reaching any node's operate listener is admitted there by the caller's own role and written to the administration database's `operator_act` table, asked of the node that owns what it acts on, with who, how proven, the role, the relay, the door and when: through that node's Xmip Storage where it runs in the door's process, and otherwise only at a door declaring the operational role, every other refusing in words. Every node's act watch in `xmip-service` is told at once by its wait on Xmip Storage, judges the caller again by its own `[operate]` lists, takes the act by the one apply, decides it once and audits it; an act asked of a node that is not running stays asked, never expiring, and is taken as it starts. The door answers the decision, or `asked` past `[tuning] operate_act`, which every surface says. Every act reaches its node through a door and Xmip Storage alone, and a snapshot is never acted on."
 record = ["ADR-0014 (amendments 2026-10-13, acts through Xmip Storage, and 2026-11-13)", "ADR-0052 (note of 2026-10-13, acts through Xmip Storage; amendment 2026-11-13)", "ADR-0009 (amendment 2026-11-13)", "runtime-model.md section 13", "deployment-model.md section 7"]
+
+[implementation.object-actions]
+name = "An action belongs to the type of an object"
+state = "assembled"
+note = "A type of object implements `observe::action::Actionable` and declares its actions once, as static data, each named by a typed identifier and of one closed kind: an act, a change to `cluster.xmip`, one done outside Xmip, or one not yet available. A Report or a view only finds objects; every surface reads the one declaration — the C ABI's section 30, the command line's `--act` and `--yes`, the PowerShell module's `Invoke-XmipAction`, the GUIs' one action bar — and previews, confirms and answers per object. One call per node carries every object of that node, each with the state it was found in; the node that owns it refuses one that has moved since, nothing done, and audits each. A Report's finding names its actions in the same kinds."
+record = ["ADR-0052 (amendment 2026-12-09)", "ADR-0072 (amendment 2026-12-09)", "doc/terminology.md, Action"]
 
 [implementation.node-listeners]
 name = "A node's sync and alive listeners, each configured as operate is"
