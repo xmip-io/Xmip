@@ -732,7 +732,7 @@ provider stay open.
 
 **At GA:** required. BizTalk Server 2020 runs host instances under a group
 Managed Service Account that reaches SQL Server and shares with its Kerberos
-ticket; an Xmip node installs under no gMSA.
+ticket; a Xmip node installs under no gMSA.
 
 The owner, 2026-09-25: *where it exists it should be supported* (ADR-0019,
 amendment 2026-09-25). A node installs as a service — the Windows service
@@ -792,9 +792,11 @@ cluster TOML file is sliced into node TOML files and shipped to each node on
 save.* The Operation Desktop slices on save through `xmip_cluster_slices_v1`
 and writes each slice to `<SliceDirectory>/<node>/node.xmip`; only its
 own node, `gui.toml`'s `Node`, counts as shipped, and every other node
-shows *sliced, not shipped*. Desired state slices on the node itself
-(`xmip-service --slice --cluster`; the environment templates of ADR-0015,
-amendment 2026-10-21). Missing: an operate-plane act that places a
+shows *sliced, not shipped*; writing a slice to a folder is an export, never
+delivery (ADR-0078, *What this settles*). Desired state slices and signs on
+the deploying machine, where the cluster's authority is held, and ships the
+slice with the authority's certificate, never the cluster's file (ADR-0031,
+amendments 2026-11-06 and 2026-12-09). Missing: an operate-plane act that places a
 node's configuration through the node's listener over Xmip's TLS,
 authorized by role and audited — the operate listener it would ride is
 built (ADR-0067, built 2026-10-12: reads, a follow and the operator's acts;
@@ -804,6 +806,16 @@ desktop.
 **Decided 2026-10-05** (ADR-0031, amendment): the Xmip Service on the
 editor's machine pushes each slice to the node's Xmip Service over gRPC on
 TCP; the node validates and answers.
+
+**Decided 2026-12-09** (ADR-0078 clause 5), in place of the relay: the
+surface where the cluster's authority is held sends each node its signed
+slice at its operate listener, over mutual TLS from a person's operator
+certificate, as an act of a role that may make the change; the node checks
+it, restarts only the threads and Host Services whose configuration changed,
+answers accepted or refused, and keeps its last good slice. Rollback is
+signing the older file again under a new serial. A member's address comes
+from the cluster's membership, a new node's from where it was added (problem
+456). Built second, after problems 454 and 455.
 
 ## 32. Every dependency is a trait, handed in — where the estate breaks it
 
@@ -1578,7 +1590,7 @@ What remains:
   `stream::Stream::whole_within`), so the first step asking for more is
   refused, and the arrival with it, before its sender is told, audited as a
   refusal; a send whose transport gathers fails in words for good, its
-  Journey Failed for Retry or Dismiss (`NodeBudget::hold_send`); and
+  Journey Failed for Resume or Dismiss (`NodeBudget::hold_send`); and
   `Budget::hold` refuses a charge above the ceiling it answers to, holding
   one up to it alone and whole, never counted as less
   (`tests/ledger/held_whole.rs`, `budget`'s tests). What remains:
@@ -1594,7 +1606,7 @@ What remains:
 ## 42. The setup packages are written and not yet built
 
 **At GA:** required. A BizTalk user installs from Microsoft's signed setup,
-while Xmip has no MSI or winget package, no macOS package, a .deb installed
+while Xmip has no MSIX or winget package, no macOS package, a .deb installed
 nowhere and nothing signed.
 
 The owner, 2026-10-13: *Leave it as a quest for later, but it has to be
@@ -1602,8 +1614,18 @@ done.* `xmip-service --install` and the portable archive are built and run on
 Windows (ADR-0015, amendment 2026-10-13). What remains, each needed before a
 release:
 
-- **The Windows MSI and its winget manifest.** WiX 7 builds nothing until its
-  Open Source Maintenance Fee terms are accepted — the owner's decision.
+- **The Windows MSIX and its winget manifest** (ADR-0015, amendment
+  2026-12-09; ADR-0078 clause 1), in place of the MSI, which WiX 7 builds
+  only once its Open Source Maintenance Fee terms are accepted. Proven first:
+  that a packaged service under MSIX's fixed name and its three accounts —
+  local system, local service, network service — carries the Xmip Service,
+  that the package installs on Server Core, and that the command line's
+  `install` writes
+  the person's own Xmip folder outside MSIX's virtualized application data.
+  The MSI's files in `deploy/package/windows` go when the MSIX lands.
+- **The Linux repositories and brew** (ADR-0015, amendment 2026-12-09): the
+  `.deb` and the `.rpm` published in a repository each, so that `apt` and
+  `dnf` install and update Xmip, and a brew formula on macOS.
 - **The Linux `.deb` and the macOS `.pkg`**: the `.rpm` is built on Linux
   and was installed on AlmaLinux 10.2 by both environment templates on
   2026-11-11, the systemd branch of `install.rs` compiled for the first time
@@ -1738,7 +1760,7 @@ an interchange, or a Mule user's For Each, finds no debatching a running node
 does, on receive or in a Work Process.
 
 Decided 2026-10-22 and 2026-10-27 (ADR-0031, amendments of both dates;
-ADR-0066, amendment 2026-10-27): debatching runs on receive and in an Xmip
+ADR-0066, amendment 2026-10-27): debatching runs on receive and in a Xmip
 Work Process, one splitting implementation called from both, a splitting
 unit of the capability `debatch`; batching runs only in a Work Process
 (the owner: *It is not stream friendly.*). A debatch is all or nothing,
@@ -1764,7 +1786,7 @@ Message creation, which needs three things not built — the Contract run on
 receive, so each record is validated before any is routed; one write
 routing several Messages, a Publication of many where Xmip Storage's
 Publication holds one Message today; and removing the records written when
-one fails, an Xmip Storage operation it does not have. And a splitting unit
+one fails, a Xmip Storage operation it does not have. And a splitting unit
 loaded through the C ABI, which waits for compiled units to run (a node
 gives a Work Process no unit yet, so a Debatch throws `no-unit`). Until
 then a node refuses to start a Location or Port attaching a Debatch.
@@ -2349,8 +2371,8 @@ dead and ungated. .NET's binding of `xmip_event_subscription_act_v1`
 and PowerShell's `-Who` (`SecretCommands.cs`, lines 87 to 93, and five
 other cmdlet files) say they name who acts as the node's audit records
 it, where a node reached over its listener acts as, and audits, the
-caller its listener proved (`runtime/src/plane/served.rs`, lines 340
-and 351 to 384), and reads no name an act carries. Needed besides: the
+caller its listener proved (`runtime/src/plane/served/acts.rs`, lines 76
+and 88 to 127), and reads no name an act carries. Needed besides: the
 table's `pause` and `resume` deleted, or gated as every act at a node's
 door is; and `--who` and `-Who` deleted, with their help.
 
@@ -3406,25 +3428,25 @@ parity and an M-Bus level converter even, so neither works on a real line
 until a Location can set parity. Needed: parity, data and stop bits on a
 serial Location, each protocol's default its own.
 
-## 200. A Journey retried after its turn failed on a timer is written Active
+## 200. A Journey resumed after its turn failed on a timer is written Active
 
-**At GA:** required. An operator who retries a Journey that failed on its timer
+**At GA:** required. An operator who resumes a Journey that failed on its timer
 sees it Active and queued, not waiting on its timer where it stood.
 
 Found 2026-11-25 building Retry and Dismiss of a Work Process Journey: a
 Journey whose turn failed while it waited for its timer, without failing its
-Instance, is written Active when retried, where it waits. Needed: it goes
+Instance, is written Active when resumed, where it waits. Needed: it goes
 back to waiting, as a retried deadline turn of a failed Instance does.
 
-## 201. A retried Journey goes to the end of its Work Process's queue
+## 201. A resumed Journey goes to the end of its Work Process's queue
 
-**At GA:** required. A retried Journey goes to the back of its Work Process's
+**At GA:** required. A resumed Journey goes to the back of its Work Process's
 queue, so a later Message of the same key overtakes it, breaking the order a
 BizTalk sequential convoy keeps.
 
 Found 2026-11-25 with 200: unless its Instance failed or a Correlation
-blocks, a later Message of the same key can be turned before the retried
-one. Needed: a retried Journey turned in its own order.
+blocks, a later Message of the same key can be turned before the resumed
+one. Needed: a resumed Journey turned in its own order.
 
 ## 202. A node's published Instances are current only for what it turned
 
@@ -3957,7 +3979,7 @@ answer (`runtime::plane::gather`). Nearest to migration: nothing reads
 another product's configuration. Migration mounts as a Capability, where
 ADR-0058 had it, though no Message waits for it, the test that clause 4
 asks first. Needed: the owner's word on whether observe's advice is
-diagnosis, the first piece of each (BizTalk's bindings read into an Xmip
+diagnosis, the first piece of each (BizTalk's bindings read into a Xmip
 Application, in `ROADMAP.md`'s phase D, for migration), and
 migration's domain.
 
@@ -4102,10 +4124,10 @@ cluster's short name and its tooltip are shown (ADR-0028, amendment
 - **Progress** (item 5): a Quest probes inside the view's read, and
   *verify chains* likewise, with no progress, though the last probe's time
   would give the ETA (`Pages/Reports.razor`). Medium.
-- **Confirming** (item 6): an Event subscription's Remove
-  (`Components/EventSubscriptionTable.razor`), a Dead Message's Replay
-  (`Components/DeadMessageReplay.razor`) and setting a secret over one of
-  its name (`Components/SecretSet.razor`) act at once. Small.
+- **Confirming** (item 6): setting a secret over one of its name
+  (`Components/SecretSet.razor`) acts at once. Every object's action is
+  previewed and confirmed in the action bar since 2026-12-09
+  (`Components/ActionBar.razor`; ADR-0052, amendment 2026-12-09). Small.
 - **Lists** (item 7): no value can be copied anywhere, ids, scopes or
   fingerprints; Instances, Secrets and Reports neither sort nor filter;
   Audit searches its locations alone. Medium.
@@ -5924,7 +5946,7 @@ amendment 2026-12-05). The ladder is in:
 Needed, once the owner and the assistant have talked through which act each
 role grants and what a domain holds (the amendment's points on the domain
 and the rights): a
-caller holding a set of roles, each granted for Xmip, an Xmip domain or one
+caller holding a set of roles, each granted for Xmip, a Xmip domain or one
 cluster, each act asking for the role its kind is where it acts, the set
 crossing the C boundary, and every surface showing it.
 
@@ -5960,7 +5982,7 @@ order, each landing on its own after the demo:
    2 days.
 6. **Surfaces**: ABI, CLI, PowerShell, Desktop, web, phone and VS Code show
    the Xmip domain before the cluster. 2 days.
-7. **Deploy and tests**: the Reference Environment in an Xmip domain with a
+7. **Deploy and tests**: the Reference Environment in a Xmip domain with a
    second cluster; two clusters rolled at once (open problem 249). 2 days.
 
 Each step touches many crates, so each lands with a full landing.
@@ -6253,7 +6275,7 @@ Size: medium, a day or two.
 ## 338. Items a receive leaves in place are received again at every poll
 
 **At GA:** required. A BizTalk POP3 or file adapter set to leave what it
-read remembers it read it; an Xmip Location set so hands the same mail,
+read remembers it read it; a Xmip Location set so hands the same mail,
 file or row to its Subscriptions again at every poll, for good.
 
 Found 2026-12-06 by the estate code review: a Location told to leave what
@@ -6404,10 +6426,10 @@ Found 2026-12-06 by the estate code review:
 - Four joins sleep 200 µs at a time until a thread `is_finished`, bounded
   at a second: `module/platform/runtime/src/plane/monitoring.rs`, lines
   137 to 140; `plane/workers.rs`, lines 111 to 114; `plane/remote.rs`,
-  lines 377 to 384; `plane/listener/accepting.rs`, line 71.
+  lines 320 to 327; `plane/listener/accepting.rs`, line 71.
 - Every operate connection reads with a 50 ms timeout to see its listener
   stop (`runtime/src/plane/call.rs`, line 15, `WATCH`; `plane/served.rs`,
-  lines 79 and 107; `plane/line.rs`, lines 169 and 259); problem 100
+  lines 80 and 108; `plane/line.rs`, lines 169 and 259); problem 100
   records the same watch for a standby Storage node alone.
 - The held work's loop looks every 50 ms whether the node stops
   (`runtime/src/held_work.rs`, lines 37 and 46 to 48), which problem 335
@@ -7421,23 +7443,6 @@ of each.
 
 Size: small to medium, a day.
 
-## 379. SSH key exchange takes an all-zero X25519 shared secret
-
-**At GA:** required. RFC 8731 requires an SSH implementation to abort a key
-exchange whose shared secret is all zeros, and a moving user's security
-review holds the SSH under their SFTP Locations to it.
-
-Found 2026-12-06 by the estate code review: both sides of Xmip's
-`curve25519-sha256` key exchange compute the shared secret and use it
-whatever it is (`module/core/library/ssh/src/kex.rs`, lines 147 and 189),
-never asking `x25519-dalek`'s `SharedSecret::was_contributory`. A peer
-sending a public key of small order makes the secret all zeros, known to
-anyone, and the session's keys are derived from it (RFC 8731 section 3).
-Needed: the exchange aborted in words where the secret is not
-contributory, on both sides; a test with a point of small order.
-
-Size: small, a few hours.
-
 ## 380. Work that grows with the square of its input
 
 **At GA:** required. One large document stalls the thread that checks it
@@ -7606,16 +7611,16 @@ changes; a test that a revoked operator is refused through a web host.
 
 Size: small, half a day.
 
-## 385. A Message retried in its sequence can wait forever
+## 385. A Message resumed in its sequence can wait forever
 
 **At GA:** required. On a Sequential Send Port set to skip a failed
-Message, an operator's Retry after a fix can leave the Message waiting for
+Message, an operator's Resume after a fix can leave the Message waiting for
 good, unless the one node that remembers it takes it.
 
 Found 2026-12-06 by the estate code review, traced and not run: on a
 sequence whose `on_failure` is `skip`, a Message that fails lets go of its
 places (`module/platform/runtime/src/sequence/let_go.rs`, lines 17 to 42).
-Retry writes it Active again and moves it to the end of its queue,
+Resume writes it Active again and moves it to the end of its queue,
 letting go of nothing and taking no place again
 (`runtime/src/send_step/message_act.rs`, lines 81 to 101), while its
 Journey still lists the sequences it held (`sequence/head.rs`, `held_by`,
@@ -7624,10 +7629,10 @@ saw it head before answers from memory that it heads (lines 98 to 103 and
 206 to 229), wrongly, since the place was let go; any other node, or that
 node once its memory of 65,536 places is cleared, finds another Message at
 the head, or the queue holding places, and reads it behind (lines 159 to
-170), behind a head it will never be. Needed: a retried Message taking a
+170), behind a head it will never be. Needed: a resumed Message taking a
 place again at its sequence's end, or its Journey's sequences cleared as
 it lets its places go, and the memory forgetting a place let go; a test of
-Retry on a skipping sequence, on the node and on another.
+Resume on a skipping sequence, on the node and on another.
 
 Size: small to medium, a day.
 
@@ -8231,7 +8236,7 @@ Size: small, an hour or two.
 
 ## 410. Deploy leaves a node's key and a machine's answer readable
 
-**At GA:** required. A Windows machine an Xmip environment is deployed to
+**At GA:** required. A Windows machine a Xmip environment is deployed to
 keeps the node's TLS key, a secret, where every local user reads it, and a
 Hyper-V machine whose installation failed keeps its Administrator password
 or its SSH host key beside it; a BizTalk administrator expects a
@@ -8447,7 +8452,7 @@ package metadata:
 
 Authorship may be meant, and is the owner's to judge. Needed: each field
 naming Xmip, or `xmip-io` as `architecture.toml` names the estate's
-owner, and the extension published under an Xmip publisher; or the
+owner, and the extension published under a Xmip publisher; or the
 owner's ruling that authorship stays, recorded beside the rule.
 
 Size: small, an hour once decided.
@@ -8595,7 +8600,7 @@ Size: medium, about a day.
 ## 445. An Instance shows how many turns it took, never the path its Messages took
 
 **At GA:** required. A BizTalk operator follows an orchestration
-instance's messages through the ports and hosts that handled them; an Xmip
+instance's messages through the ports and hosts that handled them; a Xmip
 operator is shown a count of turns that says nothing of where its work
 went.
 
@@ -8947,12 +8952,12 @@ tools, the read commands, and resources, the scopes (`xmip-core-cli`'s
 `src/mcp/server.rs`). Not built: prompts, and the questions per
 installation.
 
-## 437. Nothing spawns an Xmip Host Subprocess, so no work runs apart from its Host Service
+## 437. Nothing spawns a Xmip Host Subprocess, so no work runs apart from its Host Service
 
 **At GA:** after GA. Work a BizTalk user keeps in a host instance of its own
 runs in the node's one Host Service meanwhile.
 
-Decided 2026-10-06 (ADR-0018 and ADR-0053, amendments 2026-10-06): an Xmip
+Decided 2026-10-06 (ADR-0018 and ADR-0053, amendments 2026-10-06): a Xmip
 Host Subprocess, named `<parent>-<short word>`. Not built: nothing in the
 runtime spawns one.
 
@@ -8994,7 +8999,7 @@ membership runs through Xmip Storage.
 ## 444. Where no directory is present, no TOML directory file signs the current user in
 
 **At GA:** required. A BizTalk Server administrator works as the Windows
-user signed on, granted by Windows groups; with no directory, an Xmip
+user signed on, granted by Windows groups; with no directory, a Xmip
 operator holds only a role the run states for every caller, or none.
 
 Decided 2026-12-08 (ADR-0009, amendment 2026-12-08; ADR-0077, amendment
@@ -9021,6 +9026,87 @@ Asked of the owner 2026-12-08: build before the demo of 2026-12-18 or
 after.
 
 Size: medium, about two days once the questions are answered.
+
+## 454. No install in one step: the first node takes a build and three commands
+
+**At GA:** required. A BizTalk user runs one setup and a Mule user one
+download; a Xmip newcomer builds from source, or unpacks the archive and
+runs `xmip-service --install`, then edits and signs on their own.
+
+Decided 2026-12-09 (ADR-0078 clauses 1 and 7): one package per system runs
+the command line's `install`, which creates the cluster's authority in the
+person's own
+Xmip folder, makes the installing account the first Administrator with an
+operator certificate, writes a starter `cluster.xmip` in a folder of the
+person's own, signs the first node's slice and places it with the
+authority's certificate, registers and starts the service, writes
+`cli.toml`, and installs the VS Code extension where VS Code is present.
+The logic is one module, `xmip-core-install`, behind the C ABI, mounted
+among the operation modules as its first code lands (ADR-0078 clause 7);
+its callers are
+the packages, the command line's `install`, `Install-Xmip` and the extension's
+`xmip-lsp`, in the surface order.
+
+Not built: no module, no command, no cmdlet; `xmip-service --install`
+(`.src/service/install.rs`) does the layout and the service and signs with
+an authority beside the node's configuration (`signed::signed_beside`).
+Needed: the module and its four callers, then `xmip-service --install` and
+`--uninstall` deleted with every use. The first Administrator waits on
+problems 324 and 444; the packages are problem 42; the authority's one
+place is problem 455.
+
+## 455. The cluster's authority is kept in three places
+
+**At GA:** required. A BizTalk group keeps its master secret on one server;
+a Xmip cluster's signing authority may sit beside a one-node install's
+configuration, in the account's own Xmip folder, or in an environment's
+private state, and a slice signed in one place is refused by a node that
+pinned another.
+
+Decided 2026-12-09 (ADR-0078 clauses 1 and 4; ADR-0031, amendment
+2026-12-09): slicing, signing and issuing a node's certificate happen only
+where the authority is held, `authority/<cluster>` in the operator's own
+Xmip folder (`signed::own_authority`). Not built: `xmip-service --install`
+keeps one beside the node's configuration (`signed::signed_beside`), and
+`Deploy-XmipEnvironment` keeps one in the environment's private state
+(`deploy/dsc/README.md`). Needed: both moved to the account's own, and
+`signed_beside` deleted with every use. Open (ADR-0078, *Not decided*):
+where the key is for a node that serves the authority over ACME (ADR-0034,
+amendment 2026-10-22).
+
+## 456. No node is added to a machine that exists, or from the extension
+
+**At GA:** required. BizTalk's configuration joins a server to a group,
+and Mule's Runtime Manager registers a server it is given; a Xmip node is
+added only to a virtual machine `Deploy-XmipEnvironment` makes on Hyper-V
+or libvirt.
+
+Decided 2026-12-09 (ADR-0078 clause 3; ADR-0015, amendment 2026-12-09):
+in the extension a node is resolved by naming where it runs — a machine
+that exists, physical or made by any hypervisor, by its address and a
+login over the Secure Shell or Windows Remote Management, or a hypervisor
+whose machine the templates make — and the deploy templates, Microsoft DSC
+v3 or Ansible, install the package, give the node its slice, the
+authority's certificate and its node certificate, and start it. Existing
+machines are the first kind of target. A machine's address and login are
+kept with the authority, never in `cluster.xmip`. Not built: no template
+reaches a machine that exists, and the extension adds no node. A template
+that makes VMware's machines stays problem 326. Open (ADR-0078, *Not
+decided*): how a login's secret is held between runs.
+
+## 457. No node is removed: out of the cluster's file, uninstalled and archived
+
+**At GA:** required. BizTalk's configuration takes a server out of its
+group; a Xmip node is only stopped, `xmip-service --uninstall` removing the
+service and nothing else (ADR-0040).
+
+Decided 2026-12-09 (ADR-0078 clause 6): the extension takes the node out
+of `cluster.xmip` and distributes the new slices to the rest, a Storage
+node handing over first (ADR-0056, amendment 2026-11-23); the templates
+uninstall Xmip from the node's machine, its drain waited for; the node's
+certificate is revoked at the authority; and what the node held, its
+configuration, data and audit, is archived, deleting nothing. Not built:
+all of it. Waits on problems 31 and 456.
 
 ---
 
@@ -9415,7 +9501,7 @@ Port that is not Sequential, a page at a time, in the order it fell due
 waits for a retry and, where a failure blocks, what failed, since each
 holds a sequence behind it, and keeps the queue's order; it reads what is
 due first and again last, so a Journey that moves between the parts while
-they are read — a send's verdict, an operator's Retry, the clock — is read
+they are read — a send's verdict, an operator's Resume, the clock — is read
 in one of them and its sequence never goes on without it (corrected
 2026-10-21, `tests/ledger/message_act.rs`). On a database
 server `held_due` is an index of its own, in the scripts under
@@ -11147,7 +11233,7 @@ queue and why (`HandOn::failed`), and Xmip Storage enters it at the end of
 that queue's index of failed Messages — the `failed_message` and
 `failed_message_places` tables, numbered as every queue is — and marks its
 place in the queue failed (`held.failed`), in that one write; an operator's
-Retry or Dismiss takes it out in its own (`HandOn::cleared`). How many wait
+Resume or Dismiss takes it out in its own (`HandOn::cleared`). How many wait
 is one read of the index's places (`XmipStorage::read_failed`). The node
 keeps per Send Port that count and the oldest `[tuning] failed_window` (a
 hundred by default), read again only where the index's places moved, and
@@ -11221,7 +11307,7 @@ one `STOR`s it under that name (`transport/ftp/src/lib.rs`, `send_from`,
 `transport::file_name::Naming`: the name the Message was received under, or
 the Location's pattern. A Party's poller at the far end can list and take
 the file while it grows, and a send that fails midway leaves a part under
-the real name. An Xmip receive cannot take it early: it takes a file only
+the real name. A Xmip receive cannot take it early: it takes a file only
 once its stamp is unchanged since the last listing, and still so once its
 turn is held (`transport::claim::Claiming::take`), ADR-0024 clause 5's second
 way. The file Send Location
@@ -11812,3 +11898,28 @@ Found 2026-11-25 building the switch: the owner, *System Tests tests the
 internals, Systems Tests tests how nodes interact*, and both suites stayed,
 each taking `-Process`, `-VirtualMachine` or `-Container`; but nothing
 differed in what the roll ran, only the suite's name in records and status.
+
+## 379. SSH key exchange takes an all-zero X25519 shared secret — **Resolved**
+
+*Resolved 2026-12-09* (the owner, 2026-12-09: *Go ahead with 379*): both
+ends of the key exchange take the shared secret one way, `kex::agree`, which
+asks `x25519-dalek`'s `SharedSecret::was_contributory` and refuses in words
+a secret that is not, all zeros as a public key of small order makes it,
+and a peer's ephemeral key that is not 32 bytes. Either aborts the exchange
+as RFC 8731 section 3 defines it: the peer is told in an
+`SSH_MSG_DISCONNECT` of reason `SSH_DISCONNECT_KEY_EXCHANGE_FAILED`
+(`packet::Conn::disconnect`), and the end that aborts says why, before any
+key is derived or the server signs anything. Held by
+`a_client_aborts_where_the_server_key_is_of_small_order` and
+`a_server_aborts_where_the_client_key_is_of_small_order_and_replies_nothing`
+(`module/core/library/ssh/src/kex.rs`), each against three points of small
+order: zero, one of order eight, and p - 1.
+
+Found 2026-12-06 by the estate code review: both sides of Xmip's
+`curve25519-sha256` key exchange compute the shared secret and use it
+whatever it is (`module/core/library/ssh/src/kex.rs`, lines 147 and 189),
+never asking `x25519-dalek`'s `SharedSecret::was_contributory`. A peer
+sending a public key of small order makes the secret all zeros, known to
+anyone, and the session's keys are derived from it (RFC 8731 section 3).
+Needed: the exchange aborted in words where the secret is not
+contributory, on both sides; a test with a point of small order.

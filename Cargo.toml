@@ -242,6 +242,7 @@ members = [
     "module/core/library/sql",
     "module/core/library/ssh",
     "module/core/library/tls",
+    "module/core/operation/action",
     "module/core/operation/archive",
     "module/core/operation/archive/aws-s3",
     "module/core/operation/archive/azure-blob",
@@ -1088,6 +1089,7 @@ incremental = false
 [workspace.dependencies]
 abi = { package = "xmip-core-abi", path = "module/foundation/abi" }
 acme = { package = "xmip-core-provision-acme", path = "module/core/capability/provision/acme" }
+action = { package = "xmip-core-action", path = "module/core/operation/action" }
 amqp = { package = "xmip-core-transport-amqp", path = "module/core/capability/transport/amqp" }
 archive = { package = "xmip-core-archive", path = "module/core/operation/archive" }
 archive_aws_s3 = { package = "xmip-core-archive-aws-s3", path = "module/core/operation/archive/aws-s3" }

@@ -5488,6 +5488,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "xmip-core-action"
+version = "0.1.0"
+
+[[package]]
 name = "xmip-core-archive"
 version = "0.1.0"
 dependencies = [
@@ -6105,6 +6109,7 @@ dependencies = [
  "windows-sys 0.101.0",
  "xmip-core",
  "xmip-core-abi",
+ "xmip-core-action",
  "xmip-core-audit",
  "xmip-core-audit-file",
  "xmip-core-audit-syslog",
@@ -6128,6 +6133,7 @@ dependencies = [
  "rcgen",
  "serde_json",
  "xmip-core",
+ "xmip-core-action",
  "xmip-core-audit",
  "xmip-core-audit-file",
  "xmip-core-authorize",
@@ -7118,6 +7124,7 @@ dependencies = [
  "serde",
  "toml",
  "xmip-core",
+ "xmip-core-action",
  "xmip-core-configure",
  "xmip-core-library-codec",
  "xmip-core-library-file",
@@ -7159,6 +7166,7 @@ dependencies = [
  "toml_edit",
  "xmip-core",
  "xmip-core-abi",
+ "xmip-core-action",
  "xmip-core-audit",
  "xmip-core-audit-file",
  "xmip-core-audit-syslog",
@@ -7472,6 +7480,7 @@ dependencies = [
  "serde_json",
  "xmip-core",
  "xmip-core-abi",
+ "xmip-core-action",
  "xmip-core-configure",
  "xmip-core-node",
  "xmip-core-observe",
@@ -7699,6 +7708,7 @@ dependencies = [
  "windows-sys 0.101.0",
  "xmip-core",
  "xmip-core-abi",
+ "xmip-core-action",
  "xmip-core-assign",
  "xmip-core-audit",
  "xmip-core-audit-file",
@@ -7831,6 +7841,7 @@ dependencies = [
  "serde",
  "toml",
  "xmip-core",
+ "xmip-core-action",
  "xmip-core-archive",
  "xmip-core-archive-aws-s3",
  "xmip-core-archive-azure-blob",

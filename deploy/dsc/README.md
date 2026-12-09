@@ -14,6 +14,17 @@ mix*):
 | `ansible/` | ansible-core: the role `xmip_machine` makes the machines, `xmip_name` the names, `xmip_node` each node |
 | `machine/` | what a machine is, for both: the network, pool and domain definitions, the kickstart, the Windows answer file and the answer medium, what the hypervisor gives its guest (its memory and chrony's clock), each step of a libvirt machine's installation and how the Windows machines' secret is read, plain PowerShell 7 that DSC's resources dot-source and Ansible's role asks through `machine.ps1`; and what runs on a Windows host or machine under Windows PowerShell, which both hand over whole: the key a Windows installation image's prompt is answered with, the uplink found (`HyperVUplink.ps1`) and the gateway machine made (`WindowsGateway.ps1`) |
 
+**A machine that exists is the first kind of target** (ADR-0078 clauses 3
+and 6; ADR-0015, amendment 2026-12-09), [decided, not built](../../doc/architecture/estate-map.md#node-adding):
+the VS Code extension names a physical machine, or one any hypervisor made,
+VMware's among them, by its address and a login over the Secure Shell or
+Windows Remote Management, and these templates install a node there, its
+slice, the authority's certificate and its node certificate issued where
+the cluster's authority is held, the operator's account, as every writer
+does (open problem 455): today `Deploy-XmipEnvironment` keeps an authority
+in the environment's private state. They remove a node the same way. Today
+they reach only the machines they make (open problems 456 and 457).
+
 ## The environment table
 
 Where a cluster runs on virtual machines is its cluster file's

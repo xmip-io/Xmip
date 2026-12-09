@@ -1,7 +1,7 @@
 # Xmip machines on Hyper-V, with Microsoft DSC v3
 
 A template, in Microsoft Desired State Configuration (DSC) v3, for the
-virtual machines an Xmip environment runs on, for one virtualization
+virtual machines a Xmip environment runs on, for one virtualization
 technology: Hyper-V on a Windows host. It makes the network and, for each
 machine, a virtual machine (VM) that installs its operating system
 unattended from the publisher's installation image, an ISO file. Another

@@ -195,7 +195,7 @@ Describe 'README lists every document that exists' {
 }
 
 Describe 'Every argument is named' {
-    It 'passes no value to an Xmip command by position' {
+    It 'passes no value to a Xmip command by position' {
         # The owner, 2026-09-12: no shortcuts in a document. A reader who has
         # never seen the command must be able to read every line; a value
         # bound by position tells that reader nothing. The style document says

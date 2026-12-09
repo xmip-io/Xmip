@@ -72,7 +72,7 @@ mariadb --host=db-1.example --port=3306 --user=root --password --ssl-verify-serv
 
 | Script | Run on | Makes |
 | --- | --- | --- |
-| `01-roles.sql` | every server holding an Xmip database | the role `xmip_owner`, which may change the schema and which no one logs in as, and `xmip_storage`, the login the Storage nodes connect as, refused without TLS and locked until its password is set |
+| `01-roles.sql` | every server holding a Xmip database | the role `xmip_owner`, which may change the schema and which no one logs in as, and `xmip_storage`, the login the Storage nodes connect as, refused without TLS and locked until its password is set |
 | `02-runtime-database.sql` | the server holding the runtime database | `xmip_runtime`, in `utf8mb4` compared byte for byte, its schema changeable by `xmip_owner` |
 | `02-administration-database.sql` | the server holding the administration database | `xmip_administration`, likewise |
 | `02-audit-database.sql` | the server holding the audit database | `xmip_audit`, likewise |

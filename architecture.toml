@@ -241,7 +241,7 @@ record = ["ADR-0048"]
 [implementation.send-port-retry]
 name = "A Send Port's retry"
 state = "assembled"
-note = "A Send Port's `retry = { attempts, backoff }` is built as the retry guard its node's program linked (`xmip-service` links `xmip-core-resilience-retry`); after each failed try the guard decides whether and when it is tried again, and a Message whose every Location failed its tries is written Failed and waits for Retry or Dismiss."
+note = "A Send Port's `retry = { attempts, backoff }` is built as the retry guard its node's program linked (`xmip-service` links `xmip-core-resilience-retry`); after each failed try the guard decides whether and when it is tried again, and a Message whose every Location failed its tries is written Failed and its Journey waits for Resume or Dismiss."
 record = ["ADR-0013", "ADR-0048 (amendment 2026-11-14)", "runtime-model.md section 10"]
 
 [implementation.send-resilience]
@@ -307,8 +307,20 @@ record = ["ADR-0031 (amendments 2026-10-01, 2026-10-05, 2026-11-06, 2026-11-12, 
 [implementation.configuration-delivery]
 name = "Delivering a slice to its node, its acceptance, and restarting only what changed"
 state = "decided"
-note = "No Xmip path puts a slice on another node: the desktop delivers only to the node it starts, a node answers no accepted or refused, and a save is not versioned, watched for drift or applied by restarting only the threads or Host Services that changed. Open problem 31."
-record = ["ADR-0031 (amendments 2026-10-05)"]
+note = "No Xmip path puts a slice on another node: the desktop writes each node's signed slice into a folder, an export, and starts only its own node from it; a node answers no sender accepted or refused; and a save is not versioned or applied by restarting only the threads or Host Services that changed. Drift is seen: every node says which save it runs and is Stressed where its peers run another (ADR-0031, amendment 2026-11-13). Decided 2026-12-09: the surface where the cluster's authority is held sends each node its signed slice at its operate listener, over mutual TLS from a person's operator certificate. Open problem 31."
+record = ["ADR-0031 (amendments 2026-10-05, 2026-11-13 and 2026-12-09)", "ADR-0078 (clause 5)"]
+
+[implementation.first-node-install]
+name = "The first node from one package and the command line's `install`"
+state = "decided"
+note = "No `install` on the command line and no module `xmip-core-install`: a newcomer builds from source, or unpacks the archive and runs `xmip-service --install`, which signs with an authority kept beside the node's configuration; the cluster's authority is kept in three places; no MSIX, winget, apt, dnf or brew package installs Xmip; no installing account is made the first Administrator; and no install puts the VS Code extension in place. Open problems 454, 455 and 42."
+record = ["ADR-0078 (clauses 1, 4 and 7)", "ADR-0015 (amendment 2026-12-09)", "ADR-0031 (amendment 2026-12-09)"]
+
+[implementation.node-adding]
+name = "A node added to a machine that exists, and removed, from the extension"
+state = "decided"
+note = "A node is added only to a virtual machine `Deploy-XmipEnvironment` makes on Hyper-V or libvirt: no template reaches a machine that exists by its address and a login, the extension adds no node, and nothing takes a node out of `cluster.xmip`, uninstalls it, revokes its certificate and archives what it held. Open problems 456 and 457."
+record = ["ADR-0078 (clauses 3 and 6)", "ADR-0015 (amendment 2026-12-09)"]
 
 [implementation.artifact-scope]
 name = "A reading names its artifact by kind and name"
@@ -317,16 +329,22 @@ note = "Every scope a node publishes still writes a stage and a Location or Work
 record = ["ADR-0027 (amendment 2026-10-06)"]
 
 [implementation.host-subprocess]
-name = "An Xmip Host Subprocess, named for its parent"
+name = "A Xmip Host Subprocess, named for its parent"
 state = "decided"
-note = "Nothing spawns an Xmip Host Subprocess: a node runs its one in-process Host Service and refuses a Module that needs another (`xmip-core-runtime`'s `startup.rs`), so no process is named for its parent plus a dash and a short readable word."
+note = "Nothing spawns a Xmip Host Subprocess: a node runs its one in-process Host Service and refuses a Module that needs another (`xmip-core-runtime`'s `startup.rs`), so no process is named for its parent plus a dash and a short readable word."
 record = ["ADR-0018 (amendment 2026-10-06)", "ADR-0053 (amendment 2026-10-06)"]
 
 [implementation.operator-acts-through-storage]
 name = "An operator's act written to Xmip Storage, honored by every node"
 state = "assembled"
-note = "A pause, resume, retry, dismiss or replay reaching any node's operate listener is admitted there by the caller's own role and written to the administration database's `operator_act` table, asked of the node that owns what it acts on, with who, how proven, the role, the relay, the door and when: through that node's Xmip Storage where it runs in the door's process, and otherwise only at a door declaring the operational role, every other refusing in words. Every node's act watch in `xmip-service` is told at once by its wait on Xmip Storage, judges the caller again by its own `[operate]` lists, takes the act by the one apply, decides it once and audits it; an act asked of a node that is not running stays asked, never expiring, and is taken as it starts. The door answers the decision, or `asked` past `[tuning] operate_act`, which every surface says. Every act reaches its node through a door and Xmip Storage alone, and a snapshot is never acted on."
+note = "An act, an action of the type of what it acts on — a Subscription's or an Event subscription's pause, resume or removal, a Journey's resume or dismissal, a Message's replay — reaching any node's operate listener is admitted there by the caller's own role and written to the administration database's `operator_act` table, asked of the node that owns what it acts on, with who, how proven, the role, the relay, the door and when: through that node's Xmip Storage where it runs in the door's process, and otherwise only at a door declaring the operational role, every other refusing in words. Every node's act watch in `xmip-service` is told at once by its wait on Xmip Storage, judges the caller again by its own `[operate]` lists, takes the act by the one apply, decides it once and audits it; an act asked of a node that is not running stays asked, never expiring, and is taken as it starts. The door answers the decision, or `asked` past `[tuning] operate_act`, which every surface says. Every act reaches its node through a door and Xmip Storage alone, and a snapshot is never acted on."
 record = ["ADR-0014 (amendments 2026-10-13, acts through Xmip Storage, and 2026-11-13)", "ADR-0052 (note of 2026-10-13, acts through Xmip Storage; amendment 2026-11-13)", "ADR-0009 (amendment 2026-11-13)", "runtime-model.md section 13", "deployment-model.md section 7"]
+
+[implementation.object-actions]
+name = "An action belongs to the type of an object"
+state = "assembled"
+note = "A type of object implements `action::Actionable`, `xmip-core-action`'s, and declares its actions once, as static data, each named by a typed identifier and of one closed kind: an act, a change to `cluster.xmip`, one done outside Xmip, or one not yet available. A Report or a view only finds objects; every surface reads the one declaration — the C ABI's section 30, the command line's `--act` and `--yes`, the PowerShell module's `Invoke-XmipAction`, the GUIs' one action bar — and previews, confirms and answers per object. One call per node carries every object of that node, each with the state it was found in; the node that owns it refuses one that has moved since, nothing done, and audits each. A Report's finding names its actions in the same kinds."
+record = ["ADR-0052 (amendment 2026-12-09)", "ADR-0072 (amendment 2026-12-09)", "doc/terminology.md, Action"]
 
 [implementation.node-listeners]
 name = "A node's sync and alive listeners, each configured as operate is"
@@ -1337,7 +1355,7 @@ dependency = ["xmip-core-library-codec"]
   dependency = []
 
   [xmip.core.node]
-  description = "The Node: its roles, the capability it declares and the requirement work states, which a capability satisfies (ADR-0056); the scope, an Xmip URI as its path in the one tree, its node, stage and the one wildcard (ADR-0027); and what a System Process declares of itself, as text, opening no file: the file is xmip-core-runtime's (ADR-0053, ADR-0058)."
+  description = "The Node: its roles, the capability it declares and the requirement work states, which a capability satisfies (ADR-0056); the scope, a Xmip URI as its path in the one tree, its node, stage and the one wildcard (ADR-0027); and what a System Process declares of itself, as text, opening no file: the file is xmip-core-runtime's (ADR-0053, ADR-0058)."
   architecturalDomain = "Foundation"
   repositoryRole = "common-architecture"
   maturity = "scaffolded"
@@ -1406,12 +1424,24 @@ dependency = ["xmip-core-library-codec"]
     dependency = ["xmip-core", "xmip-core-abi", "xmip-core-audit", "xmip-core-library-codec"]
     description = "The Windows Event Log, Application, source Xmip: ADR-0062's operating system's log on Windows, which the program that runs hands its audit when audit cannot persist. A xmip-core-audit technology."
 
+  # What an operator can do to an object, a repository of its own since
+  # 2026-12-09 (the owner, the same day: "Prefer repos, modules instead of
+  # baking things into an existing module or repo where functionality, enums
+  # or objects does not belong"): it was observe's action and order, and
+  # acting is no observation. Static data, so it depends on nothing.
+  [xmip.core.action]
+  description = "What an operator can do to an object, wherever it is found: the trait Actionable a type of object implements, the actions each type declares as static data, their closed kinds and typed identifiers, the preview a confirmation asks, and the one act asked of the node that owns an object (ADR-0052, amendment 2026-12-09)."
+  architecturalDomain = "Operation"
+  repositoryRole = "operational-capability"
+  maturity = "scaffolded"
+  dependency = []
+
   [xmip.core.observe]
   description = "Near-real-time operational observation functionality."
   architecturalDomain = "Operation"
   repositoryRole = "operational-capability"
   maturity = "scaffolded"
-  dependency = ["xmip-core", "xmip-core-node", "xmip-core-library-codec"]
+  dependency = ["xmip-core", "xmip-core-action", "xmip-core-node", "xmip-core-library-codec"]
     # Each exporter reads the figures observe names (.src/figure.rs) and
     # writes them in its own format; neither keeps a list of its own.
     [xmip.core.observe.otlp]
@@ -1431,11 +1461,12 @@ dependency = ["xmip-core-library-codec"]
   repositoryRole = "operational-capability"
   maturity = "scaffolded"
   # xmip-core-abi: a quick Report's reader named by its xmip_operate.h
-  # entrypoint, and each kind by its number in section 25. provision,
-  # observe and node: what the Installation seam hands a Report — a
-  # certificate's standing, what a running node publishes, the stages its
-  # scopes sit beneath (amendment 2026-12-09).
-  dependency = ["xmip-core", "xmip-core-abi", "xmip-core-configure", "xmip-core-node", "xmip-core-observe", "xmip-core-provision"]
+  # entrypoint, and each kind by its number in section 25. xmip-core-action:
+  # the kinds of action a finding names. provision, observe and node: what
+  # the Installation seam hands a Report — a certificate's standing, what a
+  # running node publishes, the stages its scopes sit beneath (amendment
+  # 2026-12-09).
+  dependency = ["xmip-core", "xmip-core-abi", "xmip-core-action", "xmip-core-configure", "xmip-core-node", "xmip-core-observe", "xmip-core-provision"]
     # Each Report section 25 reads itself, a module of its own (the owner,
     # 2026-12-09: modules and repositories rather than a Report baked into
     # a module where it does not belong; ADR-0072, amendment 2026-12-09),
@@ -1684,6 +1715,9 @@ dependency = ["xmip-core-library-codec"]
   dependency = [
       "xmip-core",
       "xmip-core-abi",
+      # The one act asked of a node and the type that declares it, which
+      # the act watch takes (ADR-0052, amendment 2026-12-09).
+      "xmip-core-action",
       # A Work Process task's Assignments (ADR-0066, amendment 2026-10-22).
       "xmip-core-assign",
       "xmip-core-audit",
@@ -1791,7 +1825,7 @@ dependency = ["xmip-core-library-codec"]
   architecturalDomain = "Platform"
   repositoryRole = "platform-service"
   maturity = "scaffolded"
-  dependency = ["xmip-core", "xmip-core-audit", "xmip-core-authorize", "xmip-core-context", "xmip-core-event", "xmip-core-library-net", "xmip-core-library-tls", "xmip-core-node", "xmip-core-observe", "xmip-core-party", "xmip-core-resilience"]
+  dependency = ["xmip-core", "xmip-core-action", "xmip-core-audit", "xmip-core-authorize", "xmip-core-context", "xmip-core-event", "xmip-core-library-net", "xmip-core-library-tls", "xmip-core-node", "xmip-core-observe", "xmip-core-party", "xmip-core-resilience"]
 
 # Surfaces, ADR-0014. abi is above. These three were named in surface and had
 # no module, so they were invisible to repository creation.
@@ -1814,6 +1848,7 @@ dependency = ["xmip-core-library-codec"]
   dependency = [
       "xmip-core",
       "xmip-core-abi",
+      "xmip-core-action",
       "xmip-core-audit",
       # Every technology's declaration, gathered: the runtime depends on no
       # technology, so the surfaces' library links them through it (ADR-0064,
@@ -1967,6 +2002,7 @@ dependency = ["xmip-core-library-codec"]
   dependency = [
       "xmip-core",
       "xmip-core-abi",
+      "xmip-core-action",
       "xmip-core-audit",
       # The file sink and the operating system's log handed to audit, each
       # log's crate empty off its own platform.
@@ -1999,7 +2035,7 @@ dependency = ["xmip-core-library-codec"]
   primaryLanguage = "dotnet"
   dependency = ["xmip-core-operate"]
     [xmip.core.gui.vscode]
-    description = "The VS Code extension: a TypeScript shell around a Rust language server that validates a node configuration or an Xmip Application through the ABI, draws an Application's routes, and designs, edits and compiles Work Processes through the design formats it carries (ADR-0014, ADR-0064, ADR-0066). A xmip-core-gui technology."
+    description = "The VS Code extension: a TypeScript shell around a Rust language server that validates a node configuration or a Xmip Application through the ABI, draws an Application's routes, and designs, edits and compiles Work Processes through the design formats it carries (ADR-0014, ADR-0064, ADR-0066). A xmip-core-gui technology."
     maturity = "scaffolded"
     primaryLanguage = "rust"
     dependency = ["xmip-core", "xmip-core-abi", "xmip-core-audit", "xmip-core-audit-file", "xmip-core-audit-syslog", "xmip-core-audit-windows-event-log", "xmip-core-library-net", "xmip-core-process", "xmip-core-process-bpmn"]
@@ -2184,6 +2220,7 @@ dependency = ["xmip-core-library-codec"]
   optional = true
   dependency = [
       "xmip-core",
+      "xmip-core-action",
       "xmip-core-archive",
       "xmip-core-archive-aws-s3",
       "xmip-core-archive-azure-blob",

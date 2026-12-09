@@ -743,6 +743,17 @@ exposure rather than duties for the three; the four exposure requirements,
 their names and citations; each regulation's requirements, names and
 citations; the order; and the reading of Article 3, point (1).
 
+## Amendment, 2026-12-09: a finding's actions are of the one closed kind
+
+Clause 5's three kinds of action, `Configure`, `Outside` and
+`NotYetAvailable`, are three of the four of `action::ActionKind`, the one
+closed model every action in Xmip is (ADR-0052, amendment 2026-12-09: *An
+Action can be done to an item that can be handled, regardless how it is
+found*). `report::Action::kind` says which, and a finding's JSON says the
+kind in that model's word. A finding never carries the fourth, an act: a
+Report only finds, and the operator takes an act on the object it found,
+through its type.
+
 ## Amendment, 2026-12-09: a Report the runtime reads, one shape for every opened Report, and every gap closed today
 
 The owner, 2026-12-09, set the round its aim: each Report that answers
@@ -776,10 +787,11 @@ the citation. A surface keeps no word of any Report: in `Xmip.Surface`,
 `xmip report`, `Get-XmipReport` and the Reports view head the column by the
 runtime's word and say *read* or *probed*.
 
-**Every gap closed today.** Clause 5's third kind of action and clause 7's
-*not yet available in Xmip* are gone: an action is a setting of Xmip's to
-configure, or what closes the gap outside Xmip today, said for whoever owns
-it. Each requirement Xmip does not close itself is a `ClosedOutside`
+**Every gap closed today.** Clause 5's third kind of action,
+`NotYetAvailable`, and clause 7's *not yet available in Xmip* are gone: an
+action is a setting of Xmip's to configure, or what closes the gap outside
+Xmip today, said for whoever owns it, so a finding's actions are two of
+`action::ActionKind`'s kinds, `Configure` and `Outside`. Each requirement Xmip does not close itself is a `ClosedOutside`
 (`outside.rs`, replacing `unavailable.rs`), its action naming what of
 Xmip's helps where something does: GDPR's masking, by the audit spelling
 out what it holds (ADR-0070); access, from the systems of record; erasure

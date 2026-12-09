@@ -186,7 +186,7 @@ an action happens *in* a Location or a Process, so neither is a level of
 containment in its own right; and Parties and Endpoints are the second axis
 of section 6 (ADR-0027 clause 4).
 
-**The written form is an Xmip URI**, RFC 3986 compliant:
+**The written form is a Xmip URI**, RFC 3986 compliant:
 
 ```text
 xmip://[userinfo@][host][:port]/path?query#fragment
@@ -200,7 +200,7 @@ with two defaults that make the common case short:
 So `xmip:///transport/ftp?phase=receive` addresses the FTP transport across
 every node, as whoever is asking.
 
-Two things this is not. It is **not a transport** — nothing is sent to an
+Two things this is not. It is **not a transport** — nothing is sent to a
 `xmip://` address, and it does not compete with the operate plane's gRPC.
 And it is **not a replacement for trace context**: a Trace carries standard
 correlation identifiers, and the URI names the component the span belongs to.

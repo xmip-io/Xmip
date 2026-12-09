@@ -535,7 +535,7 @@ breaks the ordering that was the point. Both are defensible; **neither is a
 default that can be chosen silently**, because the first surprises an operator
 with a stall and the second surprises them with reordering. The owner chose,
 2026-10-22: block by default, skip as an option — a Message that failed, waiting
-for an operator, keeps its Stream at the head until Retry or Dismiss, and a set's
+for an operator, keeps its Stream at the head until Resume or Dismiss, and a set's
 `on_failure = "skip"` lets the rest pass. It is a key of the set, placed once
 (section 20, *Where the runtime's settings are configured*).
 
@@ -590,7 +590,7 @@ correlation = "<set>"           at a Receive Location, Receive Port,
   and end them; the last to close lets the places go in that same write.
 - **A Work Process's and a Send Port's sequence holds the Message** while it is
   at that point: until it is handed to its Instance, or sent. One that failed
-  keeps its place until Retry or Dismiss where its set blocks, and lets it go
+  keeps its place until Resume or Dismiss where its set blocks, and lets it go
   at once where its set's `on_failure` is `skip`, however it failed — a send
   that gave up, a flow's error no scope caught, a turn refused or one that
   panicked — by one rule for every step (`sequence::let_go`; ADR-0066, third
@@ -764,7 +764,7 @@ first step asking for it whole above that is refused, and the arrival
 with it, in words, before its sender is told — the sender keeps its
 responsibility, its far end told the content is refused — and audited as
 a refusal (section 5). At a Send Location whose transport gathers, the send fails in
-words, for good, and the Journey waits Failed for an operator's Retry or
+words, for good, and the Journey waits Failed for an operator's Resume or
 Dismiss (section 10). A budget answers to a ceiling too: a charge above it
 is refused, never held, and one up to it that is above the whole budget
 waits until it is alone and holds all it charges. Until 2026-12-02 a
@@ -865,7 +865,7 @@ send_group.rs`, `message_act.rs` and `send.rs`): a Send Port Group's
 Subscription takes the Message to each Port, in each Port's queue and sent
 or failed alone, a Journey of its own its metadata; every send carries that
 Journey's identifier as its key, the same on every try; a retry's count is
-kept in the Ledger and survives a restart; an Operator's Retry sends a
+kept in the Ledger and survives a restart; an Operator's Resume sends a
 failed Message again — in its order
 where its sequence blocks behind it — and Dismiss ends it Dismissed and
 lets its sequence go, each audited. And, built 2026-10-22
@@ -1433,7 +1433,7 @@ the entry is remembered as replayed, so a Replay asked again after a lost
 answer, or a Publication asked again, writes nothing twice. A Message that
 still matches nothing stays, and the refusal names every decline. Replay
 reaches a node as Pause does, asked at a node's door and taken by its node
-through Xmip Storage (`observe::Noun::DeadMessage`, `observe::Act::Replay`;
+through Xmip Storage (`observe::Noun::DeadMessage`, `action::Act::Replay`;
 ADR-0014, amendment 2026-11-13), audited; the node publishes the oldest
 hundred of its queue in its snapshot (`[[dead_messages]]`).
 
@@ -1696,10 +1696,10 @@ waits for its due time.
   Redpanda (the record key), Azure Service Bus (`MessageId`), NATS
   JetStream (`Nats-Msg-Id`), AS2 (`Message-ID`), AS4 and Peppol
   (`eb:MessageId`).
-- **Retry and Dismiss** (section 13) are an Operator's acts on a Message
+- **Resume and Dismiss** (section 13) are an Operator's acts on a Message
   that failed, asked at a node's door and taken through Xmip Storage as
   Pause and Replay are, audited with who acted and gated by role on every
-  surface (`xmip_operate.h` sections 16 and 17). Each is one hand-on under a claim: Retry writes the Message's
+  surface (`xmip_operate.h` sections 16, 17 and 30). Each is one hand-on under a claim: Resume writes the Message's
   Journey Active, its tries begun anew, and moves it to the end of its Send Port's
   queue — keeping its place in its sequence, so the sequence goes on in
   order from it; Dismiss writes it Dismissed, its history kept, and takes it
@@ -1708,7 +1708,7 @@ waits for its due time.
 
 **Corrected 2026-10-05**, after an external review of the send step:
 
-- **A read is acted on only under its claim.** An operator's Retry or
+- **A read is acted on only under its claim.** An operator's Resume or
   Dismiss reads the Message's Journey, takes its claim, and reads it again:
   where another writer moved it between the two — another operator's act, a
   node that sent it — the act is refused in words and nothing is written, so
@@ -1735,7 +1735,7 @@ waits for its due time.
   oldest hundred of them with why (`[tuning] failed_window`, corrected
   2026-10-16, below). Every one is read from Xmip Storage a
   page at a time (`xmip_operate.h` section 16), and every surface lists them
-  at the Port's scope with Retry and Dismiss on each.
+  at the Port's scope with Resume and Dismiss on each.
 
 **Corrected 2026-10-06**, after a review of the same:
 
@@ -1759,7 +1759,7 @@ waits for its due time.
   a backlog refilled through the scan would have paid for every Message.
 - **A Send Port with failed Messages kept is Done.** Its record at
   `<node>/send/<Port>` is Done — blocked or failed, the pain an operator's
-  Retry or Dismiss solves (`observability-model.md` section 6) — while any
+  Resume or Dismiss solves (`observability-model.md` section 6) — while any
   waits in its queue, the most severe of the Done where one blocks its
   Send Port's sequence, and Fine once none does; what failed before
   and was acted on is history in its figures and leaves it Fine. Until now
@@ -1769,7 +1769,7 @@ waits for its due time.
   Journeys) — `count` now, zero where none, so a surface says *none now*
   from the record and never from its absence; `blocked`; the oldest hundred
   — and, apart from them, `last_failure`, the last Message that failed there since the node
-  started, which may since have been retried or dismissed.
+  started, which may since have been resumed or dismissed.
 - **A Publication is written once, by its Message.** Its write keeps, in
   the same batch, that it was written and the digest of what was asked —
   since 2026-11-14 of every identifier it carries, never its bodies
@@ -1816,7 +1816,7 @@ waits for its due time.
   answer — renewed, lost or unanswered — is applied only while the node
   still holds the Message under the token the renewal asked with. Until
   now only a renewed answer was checked: a late lost or unanswered answer
-  for a claim whose send had ended marked the claim an operator's Retry had
+  for a claim whose send had ended marked the claim an operator's Resume had
   taken since lost or unconfirmed, stopping a valid retry and misreporting
   its Port.
 - **A renewal never shortens a deadline.** A claim kept to a retry's due
@@ -1853,7 +1853,7 @@ waits for its due time.
   hand-on that writes a Message Failed names its queue and why, and Xmip
   Storage enters it at the end of that queue's index of failed Messages
   and marks its place in the queue failed, in that one write; an
-  operator's Retry or Dismiss takes it out in its own. The index is
+  operator's Resume or Dismiss takes it out in its own. The index is
   numbered as it is written, as every queue is, so how many wait is one
   read of its places and the oldest are its first entries. The node keeps,
   per Send Port, that count and the oldest `[tuning] failed_window` (a
@@ -1981,7 +1981,7 @@ waits for its due time.
   gathers takes a Message only up to the node's ceiling, `[tuning]
   whole_chunks`; above it the send fails in words as its outcome, never
   tried again, nothing held for it, and the Journey waits Failed for an
-  operator's Retry or Dismiss (`NodeBudget::hold_send`). Until then a
+  operator's Resume or Dismiss (`NodeBudget::hold_send`). Until then a
   Message above the whole budget was gathered whole, counted as the
   budget.
 
@@ -2213,14 +2213,17 @@ routed. Only a Message matching zero Subscriptions is undeliverable.
 Commands on a Message's travel to one Subscription, found by its Journey:
 
 ```text
-Start   Pause   Continue   Retry   Stop   Dismiss
+Start   Pause   Continue   Resume   Stop   Dismiss
 ```
 
-**Retry** resumes the Message from the failed audited stage its Journey
+**Resume** resumes the Message from the failed audited stage its Journey
 records. Xmip may
-retry automatically per resilience policy; an authorized operator may retry
+retry automatically per resilience policy; an authorized operator may resume
 after automatic retries are exhausted and the underlying fault is fixed.
-Successful prior actions are not repeated unnecessarily.
+Successful prior actions are not repeated unnecessarily. Resume was named
+Retry until 2026-12-09, when the two were found one act and Retry was
+deleted as an operator's act (ADR-0052, amendment 2026-12-09); a Send
+Port's retry guard, the automatic retry, keeps its name.
 
 **Stop** prevents further execution. The resulting state depends on reason and
 policy.
@@ -2229,7 +2232,7 @@ policy.
 Journey's history, its Messages, Streams, retention or audit.
 
 Built 2026-10-04 for a Message that failed at its Send Port (section 10):
-Retry and Dismiss are Operator acts on it, by its Journey's identifier,
+Resume and Dismiss are Operator acts on it, by its Journey's identifier,
 audited and gated by role (`xmip_operate.h` section 16). Since 2026-10-05 each is decided on the Message's Journey as
 read under its claim — refused in words where another writer moved it after
 it was first read — and every Message that failed at a Send Port is listed at the Port's scope,
@@ -2255,11 +2258,16 @@ the act by the same one apply, and decides it once; the door answers that
 decision, or *asked* where it did not come within `[tuning] operate_act`,
 and an act asked of a node that is not running is taken as it starts,
 never expiring. Start, Pause, Continue and Stop on one Message's travel
-are not built.
+are not built. Since 2026-12-09 Resume and Dismiss are the Journey's
+actions, declared once on its type (`xmip-core-action`, ADR-0052, amendment
+2026-12-09; [built, in the assembled service](estate-map.md#object-actions)):
+a surface asks them of every Journey selected in one call per node, each
+carrying the state it was found in, and the node refuses one that is no
+longer Failed, nothing done.
 
 ## 14. Replay
 
-**Replay is not a command on a Message's travel and is not Retry.** It sends
+**Replay is not a command on a Message's travel and is not Resume.** It sends
 a Message again from a selected historical source, its travel recorded by a
 *new* Journey:
 
@@ -2384,7 +2392,7 @@ Publication         Routing               Work Process entry and result
 Assignment          Transformation        Send Port Group
 Send Port           Send Location         Response ingress
 Authentication      Authorization         Automatic Retry result
-Operator Retry      Replay                Dismissal
+Operator Resume     Replay                Dismissal
 Success             Failure
 ```
 
@@ -2647,7 +2655,7 @@ retention, a node default overridable per Port and per Location. The
 interaction type that sat beside it was taken off the board on 2026-10-29:
 every transport is request-response (section 11).
 
-In an Xmip Application's document:
+In a Xmip Application's document:
 
 ```toml
 [[receive_ports]]
@@ -3129,7 +3137,7 @@ the System Tests' build builds and the run copies beside each node that
 opens it.
 
 **Built 2026-11-25: an Instance keeps values of its own, every surface lists
-the Instances, and a failed one takes Retry and Dismiss** (ADR-0066,
+the Instances, and a failed one takes Resume and Dismiss** (ADR-0066,
 amendment 2026-11-25; open problems 191 to 194). The owner, 2026-11-25: *A
 Work Process is like an Orchestration in BizTalk. So it is aware via
 subscriptions, even when running or not.* A design declares the values an
@@ -3199,9 +3207,9 @@ A Work Process is one step inside a Journey rather than the Journey itself, so t
 vocabularies stay distinct. What is built: an Instance that ends `Completed`
 leaves the Journey of its last turn `Completed`; one that ends `Failed` — an error
 no scope caught — leaves it `Failed` with the code and why, kept in its
-Work Process's queue for an operator's Retry or Dismiss. Since 2026-11-25
+Work Process's queue for an operator's Resume or Dismiss. Since 2026-11-25
 that turn writes nothing it made: the Instance is kept as it stood before
-it, failed, holding its keys, a Message of its key waiting on it; Retry takes
+it, failed, holding its keys, a Message of its key waiting on it; Resume takes
 the turn again from there, and Dismiss ends the Instance with the Journey
 (ADR-0066, amendment 2026-11-25). A Journey whose turn only
 hands its Message to a waiting Instance is `Completed`; one whose turn starts a
@@ -3244,7 +3252,7 @@ others, and ADR-0013 clause 7 records the code.
 | Dead | `Failed` | |
 | Completed | `Completed` | |
 | Dismissed | `Dismissed` | added 2026-08-26; see below |
-| — | `Recovering` | a Retry in flight, which v1.0 could not express |
+| — | `Recovering` | a Resume in flight, which v1.0 could not express |
 
 `Dismissed` was the loss: Dismiss is a command in section 13, and with no
 state to land in, a dismissed Journey could not be told from one that simply
@@ -3423,7 +3431,7 @@ database. Section 3 is rewritten accordingly; section 22 stands.
 6. A Publication produces zero, one or N Journeys — one per matched
    Subscription. A Journey is a line, not a tree.
 7. Zero matches means the Dead Message Queue, not a failed Journey.
-8. Retry continues the same Journey from the failed audited stage.
+8. Resume continues the same Journey from the failed audited stage.
 9. Replay creates a new Journey from an audited historical source, unchanged.
 10. Audit uses retention to inspect and replay retained Messages and Streams.
 11. Every Xmip artifact is an Actor when it communicates, and every Message has

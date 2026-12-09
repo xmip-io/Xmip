@@ -1,6 +1,6 @@
 #requires -PSEdition Core
 #requires -Version 7.7.0
-# The hardware of an Xmip.HyperV/Machine's VM (HyperVMachine.ps1): its
+# The hardware of a Xmip.HyperV/Machine's VM (HyperVMachine.ps1): its
 # settings (its memory, static, or dynamic between the least and the most
 # its machine names, its processors, no automatic checkpoints, the
 # environment's name in its notes), its devices (the machine's disk at

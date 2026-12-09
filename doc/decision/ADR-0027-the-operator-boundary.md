@@ -146,7 +146,7 @@ second axis rather than the same one. Both are true; only one is containment.
 What crosses is a scope, the thing counted, its unit and the window:
 
 ```text
-scope    an Xmip URI
+scope    a Xmip URI
 counted  streams | messages | journeys | bytes | retrying | failed
 unit     count | bytes
 window   the interval the value covers, and when it was taken
@@ -222,7 +222,7 @@ In `xmip_module.h` sections 10 and 11: `XmipNode` becomes `XmipValue` and
 `XmipNodeKind` becomes `XmipValueKind`.
 
 It is a node in a parsed representation — null, bool, number, string, binary,
-sequence, map — and an operator boundary needs a handle on an Xmip **Node**, the
+sequence, map — and an operator boundary needs a handle on a Xmip **Node**, the
 machine running the Xmip Service. terminology.md: one term for one concept, in
 code, configuration, documentation and diagnostics.
 
@@ -395,8 +395,8 @@ separate optional symbol, `XMIP_OPERATE_VERSION` unchanged, pure in clause
 6's sense: it reads no snapshot and holds nothing afterwards.
 
 It takes the program's name, the directory it was told (empty lets the
-capability decide), the action, an `XmipPhase` and an `XmipSeverity`, a
-message and the properties as key-then-value strings; it answers with an
+capability decide), the action, a `XmipPhase` and a `XmipSeverity`, a
+message and the properties as key-then-value strings; it answers with a
 `XmipKept` — suppressed, persisted, or held by the operating system's log
 because the sink could not keep it — and, when not the sink, where and why
 as UTF-8 in the caller's buffer, the way `xmip_validate_v1` writes its
@@ -656,7 +656,7 @@ from it beneath that Port, `<node>/send/<Port>/<Location>`
 card counts Ports alone. The scope keeps its stage word, `process`, until
 the kind-and-name layout of 2026-10-06 is built, so clause 4's drawing reads
 `receive location | subscription | send port` beneath a node, and clause
-5's "in an Xmip Process" is in a Work Process. `English.Stage` reads the
+5's "in a Xmip Process" is in a Work Process. `English.Stage` reads the
 title through the runtime and no .NET code capitalizes a stage word any
 more; one rule in `Xmip.Surface`, `ScopeIndex.Label`, reads a stage segment
 by its title wherever a surface shows one — a crumb, a drill row, a
