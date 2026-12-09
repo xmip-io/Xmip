@@ -237,7 +237,10 @@ not, and land in their order.
   `send-pool`, `work-pool`, `send-admission/<lane>`, `work-admission`,
   `carries/<lane>`, `received-bytes/<lane>`, `sent-bytes/<lane>` — a
   lane's only where a Location takes it; `sync_us` and `room_bytes` at
-  `<node>/storage`, with no mood of their own.
+  `<node>/storage`, with no mood of their own. Beside them since
+  2026-12-09, `stored_bytes` and `growth_bytes_per_hour`, what Xmip
+  Storage keeps there and how fast it grows, which are no pressure: the
+  Capacity Report's (ADR-0072, amendment 2026-12-09).
 - **The moods** (`observe::pressure::sustained`): Fine while nothing waits
   for room; Working while work waits and the resource keeps up; Stressed
   where, across the window, what waits never cleared, ends no smaller than

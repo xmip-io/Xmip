@@ -598,7 +598,8 @@ time:**
   never edited there (ADR-0031, amendment 2026-10-02;
   [decided, not built](estate-map.md#shared-subscriptions));
 - operator state: what is paused, by whom and when — every node honors a
-  pause; every act an operator takes — pause, resume, retry, dismiss,
+  pause, a scope's paused on a node kept as one record of the node's, read
+  back as it starts (ADR-0014, amendment 2026-12-09); every act an operator takes — pause, resume, retry, dismiss,
   replay — with who and when, each in the table of its own, `operator_act`
   (the owner, 2026-10-13; ADR-0014, amendment 2026-11-13;
   [built, in the assembled service](estate-map.md#operator-acts-through-storage));

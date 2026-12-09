@@ -358,6 +358,29 @@ Describe 'The estate travels as a difference' {
         }
     }
 
+    It 'gives each file it receives the time it was received, never the time it was written' {
+        # Unpacked with its write time kept, a file edited before a build
+        # there but sent after it looked older than that build's output, and
+        # cargo kept the stale build (2026-12-09).
+        [string] $folder = Join-Path $TestDrive 'far/m'
+        [string] $from = Join-Path $TestDrive 'edited'
+        New-Item -ItemType Directory -Path $from, $folder -Force | Out-Null
+        [string] $file = Join-Path $from 'edited.rs'
+        Set-Content -LiteralPath $file -Value 'edited before a build there'
+        (Get-Item -LiteralPath $file).LastWriteTimeUtc =
+            [datetime]::new(2020, 1, 1, 0, 0, 0, [DateTimeKind]::Utc)
+        & tar -cf (Join-Path $folder 'send.tar') -C $from 'edited.rs'
+        Set-Content -LiteralPath (Join-Path $folder 'gone.txt') -Value '' -NoNewline
+        [datetime] $before = [datetime]::UtcNow.AddSeconds(-2)
+
+        [hashtable] $asked = @{
+            Folder = $folder; Slots = 2; Work = '.local-work'; Asked = 'receive'; Given = 'whole'
+        }
+        (& $script:Remote -Asked $asked).Code | Should -Be 0
+        (Get-Item -LiteralPath (Join-Path $folder 'mirror/edited.rs')).LastWriteTimeUtc |
+            Should -BeGreaterOrEqual $before -Because 'a file received is newer than any build'
+    }
+
     It 'refuses a computer that lacks what a test computer needs, naming each' {
         # 2026-11-27: Linux or macOS, with pwsh, which runs this, rsync, tar
         # and git, and nothing of util-linux's or GNU's.

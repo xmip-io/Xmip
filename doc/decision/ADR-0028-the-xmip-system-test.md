@@ -2635,3 +2635,42 @@ and *So be sure to erase EXn and use WPn* (ADR-0056, amendments
 
 Proved by `test/XmipTest.Test.ps1` and `test/Terminology.Test.ps1`, and by
 the System Tests over the Reference Environment as it stands.
+
+## Amendment, 2026-12-09: the demo's Desktop and Web follow the roll's monitoring node, and their checks press an act
+
+The owner, 2026-12-08: *Right now we have to make the CLI, PowerShell and
+Operation in Desktop and Web to work and be presentable.* The checks
+started the Desktop and the Web over the roll's snapshot so the tester
+would act with every role (amendment 2026-12-05), but a snapshot is read
+and never acted on (ADR-0014, amendment 2026-11-13): every Retry, Dismiss,
+Replay and Pause pressed in the demo answered REFUSED.
+
+- **Over the monitoring node.** `Test-XmipDesktopPart` and
+  `Test-XmipWebPart` start the app and the host with
+  `Start-XmipOperationWeb -Local` at the local endpoint of the roll's node
+  that declares the monitoring role, found in the roll's own cluster file
+  by the role it declares and never by its name
+  (`Get-XmipRollMonitoringNode`, over `Get-XmipRollNode`), so the views
+  show the whole cluster as that node gathers it and every act is asked at
+  its door. A run names each node's endpoint `xmip-<cluster>-<node>`
+  (`served::endpoint`; `Get-XmipSystemTestEndpoint`).
+- **A roll's node is a roll's.** A host or app told a roll's node at its
+  local endpoint is told the tester directory as over the roll's snapshot
+  (`Test-XmipOperationRoll -Local`), and the Desktop's Configure opens the
+  roll's own cluster file by that node (`Get-XmipRollClusterFile -Local`).
+  A node and the snapshot of one cluster are still one cluster twice, which
+  the hosts refuse, so the demo names the node alone.
+- **The checks press an act.** Each, once its app is up, resumes the
+  monitoring node over that endpoint through Xmip.Surface, the library both
+  apps act through, and fails unless the answer is Taken or Asked
+  (`Test-XmipRollAct`; ADR-0014, amendment 2026-12-09). A node that is not
+  paused is resumed without a change to what it runs, so the roll goes on as
+  it was.
+
+Proved by `test/ReferenceCheck.Test.ps1`: the monitoring node found by its
+role and its endpoint, a host over a roll's node taken for a roll's, and
+the Desktop check started over that node, refused where it reads another,
+and pressing one act.
+
+Provenance: the owner's words of 2026-12-08; how the node is found and
+which act is pressed are the assistant's, decided while building.
