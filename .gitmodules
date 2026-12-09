@@ -243,3 +243,6 @@
 [submodule "module/core/capability/migrate"]
 	path = module/core/capability/migrate
 	url = https://github.com/xmip-io/xmip-core-migrate.git
+[submodule "module/core/operation/action"]
+	path = module/core/operation/action
+	url = https://github.com/xmip-io/xmip-core-action.git
