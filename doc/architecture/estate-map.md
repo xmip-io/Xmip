@@ -1,6 +1,6 @@
 # The Xmip estate
 
-341 repositories are declared and 297 of them are
+342 repositories are declared and 297 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -33,17 +33,17 @@ the estate tree, and are counted nowhere below.
 | Foundation | 9 | 9 | 0 |
 | Library | 1 | 0 | 1 |
 | Capability | 25 | 25 | 0 |
-| Operation | 11 | 10 | 1 |
+| Operation | 12 | 10 | 2 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
 | Technology | 287 | 245 | 42 |
-| **Total** | 341 | 297 | 44 |
+| **Total** | 342 | 297 | 45 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 297 | 297 | 0 |
+| scaffolded | 298 | 297 | 1 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -237,17 +237,17 @@ technology is linked by feature, so adding one means running
 #### `object-actions`
 
 **An action belongs to the type of an object.** A type of object implements
-`observe::action::Actionable` and declares its actions once, as static data,
-each named by a typed identifier and of one closed kind: an act, a change to
-`cluster.xmip`, one done outside Xmip, or one not yet available. A Report or a
-view only finds objects; every surface reads the one declaration — the C ABI's
-section 30, the command line's `--act` and `--yes`, the PowerShell module's
-`Invoke-XmipAction`, the GUIs' one action bar — and previews, confirms and
-answers per object. One call per node carries every object of that node, each
-with the state it was found in; the node that owns it refuses one that has
-moved since, nothing done, and audits each. A Report's finding names its
-actions in the same kinds. Records: ADR-0052 (amendment 2026-12-09), ADR-0072
-(amendment 2026-12-09), doc/terminology.md, Action.
+`action::Actionable`, `xmip-core-action`'s, and declares its actions once, as
+static data, each named by a typed identifier and of one closed kind: an act,
+a change to `cluster.xmip`, one done outside Xmip, or one not yet available. A
+Report or a view only finds objects; every surface reads the one declaration —
+the C ABI's section 30, the command line's `--act` and `--yes`, the PowerShell
+module's `Invoke-XmipAction`, the GUIs' one action bar — and previews,
+confirms and answers per object. One call per node carries every object of
+that node, each with the state it was found in; the node that owns it refuses
+one that has moved since, nothing done, and audits each. A Report's finding
+names its actions in the same kinds. Records: ADR-0052 (amendment 2026-12-09),
+ADR-0072 (amendment 2026-12-09), doc/terminology.md, Action.
 
 #### `operator-acts-through-storage`
 
@@ -582,7 +582,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 460278 lines of production
+Where each repository mounts and what it holds: 462657 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -599,7 +599,7 @@ is Rust and the exception is what a reader needs told. One total hid that the
 largest repository in the estate is almost all C# (the owner, 2026-09-21).
 
 A name under `declared, not built` is declared by the manifest and mounted
-nowhere — work not begun, not work unmounted. There are 44 of them and they
+nowhere — work not begun, not work unmounted. There are 45 of them and they
 hold no source to count.
 
 ```text
@@ -860,15 +860,15 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54182  C# 33588 · Rust 20594
-│   │       ├── cli                            12783
-│   │       ├── gui                            10025
+│   │       ├── operate                        54814  C# 34068 · Rust 20746
+│   │       ├── cli                            13427
+│   │       ├── gui                            10975
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9369
+│   │       ├── observe                         9248
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      4020  C# 4020 · PowerShell 0
-│   │       ├── report                          3659
+│   │       ├── powershell                      3900  C# 3900 · PowerShell 0
+│   │       ├── report                          3673
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
 │   │       ├── audit                           3596
@@ -892,7 +892,7 @@ hold no source to count.
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                 8523  C# 4732 · Rust 3411 · PowerShell 380
+│   │   ├── abi                                 8622  C# 4805 · Rust 3437 · PowerShell 380
 │   │   ├── core                                4741
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
@@ -917,8 +917,8 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57885
-│       ├── persist                            26762
+│       ├── runtime                            58150
+│       ├── persist                            26779
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
@@ -927,7 +927,7 @@ hold no source to count.
 │       └── cluster                             5216
 └── test/
     └── core/
-        ├── system-test                        19760
+        ├── system-test                        19761
         └── module                                83
 ```
 
@@ -1139,6 +1139,7 @@ Running and governing Xmip.
 
 | Repository | Maturity | Mount | Technologies |
 | --- | --- | --- | ---: |
+| `xmip-core-action` | scaffolded | not mounted | — |
 | `xmip-core-archive` | scaffolded | `module/core/operation/archive` | 10 |
 | `xmip-core-audit` | scaffolded | `module/core/operation/audit` | 10 |
 | `xmip-core-cli` | scaffolded | `module/core/operation/cli` | — |

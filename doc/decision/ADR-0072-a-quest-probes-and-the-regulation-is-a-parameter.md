@@ -744,7 +744,7 @@ citations; the order; and the reading of Article 3, point (1).
 ## Amendment, 2026-12-09: a finding's actions are of the one closed kind
 
 Clause 5's three kinds of action, `Configure`, `Outside` and
-`NotYetAvailable`, are three of the four of `observe::ActionKind`, the one
+`NotYetAvailable`, are three of the four of `action::ActionKind`, the one
 closed model every action in Xmip is (ADR-0052, amendment 2026-12-09: *An
 Action can be done to an item that can be handled, regardless how it is
 found*). `report::Action::kind` says which, and a finding's JSON says the

@@ -325,7 +325,7 @@ record = ["ADR-0014 (amendments 2026-10-13, acts through Xmip Storage, and 2026-
 [implementation.object-actions]
 name = "An action belongs to the type of an object"
 state = "assembled"
-note = "A type of object implements `observe::action::Actionable` and declares its actions once, as static data, each named by a typed identifier and of one closed kind: an act, a change to `cluster.xmip`, one done outside Xmip, or one not yet available. A Report or a view only finds objects; every surface reads the one declaration — the C ABI's section 30, the command line's `--act` and `--yes`, the PowerShell module's `Invoke-XmipAction`, the GUIs' one action bar — and previews, confirms and answers per object. One call per node carries every object of that node, each with the state it was found in; the node that owns it refuses one that has moved since, nothing done, and audits each. A Report's finding names its actions in the same kinds."
+note = "A type of object implements `action::Actionable`, `xmip-core-action`'s, and declares its actions once, as static data, each named by a typed identifier and of one closed kind: an act, a change to `cluster.xmip`, one done outside Xmip, or one not yet available. A Report or a view only finds objects; every surface reads the one declaration — the C ABI's section 30, the command line's `--act` and `--yes`, the PowerShell module's `Invoke-XmipAction`, the GUIs' one action bar — and previews, confirms and answers per object. One call per node carries every object of that node, each with the state it was found in; the node that owns it refuses one that has moved since, nothing done, and audits each. A Report's finding names its actions in the same kinds."
 record = ["ADR-0052 (amendment 2026-12-09)", "ADR-0072 (amendment 2026-12-09)", "doc/terminology.md, Action"]
 
 [implementation.node-listeners]
@@ -1406,12 +1406,24 @@ dependency = ["xmip-core-library-codec"]
     dependency = ["xmip-core", "xmip-core-abi", "xmip-core-audit", "xmip-core-library-codec"]
     description = "The Windows Event Log, Application, source Xmip: ADR-0062's operating system's log on Windows, which the program that runs hands its audit when audit cannot persist. A xmip-core-audit technology."
 
+  # What an operator can do to an object, a repository of its own since
+  # 2026-12-09 (the owner, the same day: "Prefer repos, modules instead of
+  # baking things into an existing module or repo where functionality, enums
+  # or objects does not belong"): it was observe's action and order, and
+  # acting is no observation. Static data, so it depends on nothing.
+  [xmip.core.action]
+  description = "What an operator can do to an object, wherever it is found: the trait Actionable a type of object implements, the actions each type declares as static data, their closed kinds and typed identifiers, the preview a confirmation asks, and the one act asked of the node that owns an object (ADR-0052, amendment 2026-12-09)."
+  architecturalDomain = "Operation"
+  repositoryRole = "operational-capability"
+  maturity = "scaffolded"
+  dependency = []
+
   [xmip.core.observe]
   description = "Near-real-time operational observation functionality."
   architecturalDomain = "Operation"
   repositoryRole = "operational-capability"
   maturity = "scaffolded"
-  dependency = ["xmip-core", "xmip-core-node", "xmip-core-library-codec"]
+  dependency = ["xmip-core", "xmip-core-action", "xmip-core-node", "xmip-core-library-codec"]
     # Each exporter reads the figures observe names (.src/figure.rs) and
     # writes them in its own format; neither keeps a list of its own.
     [xmip.core.observe.otlp]
@@ -1432,7 +1444,7 @@ dependency = ["xmip-core-library-codec"]
   maturity = "scaffolded"
   # xmip-core-abi: a quick Report's reader named by its xmip_operate.h
   # entrypoint, and each kind by its number in section 25.
-  dependency = ["xmip-core", "xmip-core-abi", "xmip-core-configure"]
+  dependency = ["xmip-core", "xmip-core-abi", "xmip-core-action", "xmip-core-configure"]
     [xmip.core.report.csv]
     maturity = "reserved"
     [xmip.core.report.html]
@@ -1660,6 +1672,9 @@ dependency = ["xmip-core-library-codec"]
   dependency = [
       "xmip-core",
       "xmip-core-abi",
+      # The one act asked of a node and the type that declares it, which
+      # the act watch takes (ADR-0052, amendment 2026-12-09).
+      "xmip-core-action",
       # A Work Process task's Assignments (ADR-0066, amendment 2026-10-22).
       "xmip-core-assign",
       "xmip-core-audit",
@@ -1766,7 +1781,7 @@ dependency = ["xmip-core-library-codec"]
   architecturalDomain = "Platform"
   repositoryRole = "platform-service"
   maturity = "scaffolded"
-  dependency = ["xmip-core", "xmip-core-audit", "xmip-core-authorize", "xmip-core-context", "xmip-core-event", "xmip-core-library-net", "xmip-core-library-tls", "xmip-core-node", "xmip-core-observe", "xmip-core-party", "xmip-core-resilience"]
+  dependency = ["xmip-core", "xmip-core-action", "xmip-core-audit", "xmip-core-authorize", "xmip-core-context", "xmip-core-event", "xmip-core-library-net", "xmip-core-library-tls", "xmip-core-node", "xmip-core-observe", "xmip-core-party", "xmip-core-resilience"]
 
 # Surfaces, ADR-0014. abi is above. These three were named in surface and had
 # no module, so they were invisible to repository creation.
@@ -1789,6 +1804,7 @@ dependency = ["xmip-core-library-codec"]
   dependency = [
       "xmip-core",
       "xmip-core-abi",
+      "xmip-core-action",
       "xmip-core-audit",
       # Every technology's declaration, gathered: the runtime depends on no
       # technology, so the surfaces' library links them through it (ADR-0064,
@@ -1933,6 +1949,7 @@ dependency = ["xmip-core-library-codec"]
   dependency = [
       "xmip-core",
       "xmip-core-abi",
+      "xmip-core-action",
       "xmip-core-audit",
       # The file sink and the operating system's log handed to audit, each
       # log's crate empty off its own platform.
@@ -2150,6 +2167,7 @@ dependency = ["xmip-core-library-codec"]
   optional = true
   dependency = [
       "xmip-core",
+      "xmip-core-action",
       "xmip-core-archive",
       "xmip-core-archive-aws-s3",
       "xmip-core-archive-azure-blob",

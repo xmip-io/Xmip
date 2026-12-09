@@ -1433,7 +1433,7 @@ the entry is remembered as replayed, so a Replay asked again after a lost
 answer, or a Publication asked again, writes nothing twice. A Message that
 still matches nothing stays, and the refusal names every decline. Replay
 reaches a node as Pause does, asked at a node's door and taken by its node
-through Xmip Storage (`observe::Noun::DeadMessage`, `observe::Act::Replay`;
+through Xmip Storage (`observe::Noun::DeadMessage`, `action::Act::Replay`;
 ADR-0014, amendment 2026-11-13), audited; the node publishes the oldest
 hundred of its queue in its snapshot (`[[dead_messages]]`).
 
@@ -2259,7 +2259,7 @@ decision, or *asked* where it did not come within `[tuning] operate_act`,
 and an act asked of a node that is not running is taken as it starts,
 never expiring. Start, Pause, Continue and Stop on one Message's travel
 are not built. Since 2026-12-09 Resume and Dismiss are the Journey's
-actions, declared once on its type (`observe::action`, ADR-0052, amendment
+actions, declared once on its type (`xmip-core-action`, ADR-0052, amendment
 2026-12-09): a surface asks them of every Journey selected in one call per
 node, each carrying the state it was found in, and the node refuses one
 that is no longer Failed, nothing done.

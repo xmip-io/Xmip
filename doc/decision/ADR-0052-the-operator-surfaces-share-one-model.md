@@ -3506,7 +3506,7 @@ sound and more workable*. Agreed 2026-12-09.
 1. **An action belongs to the type of an object; the type implements the
    trait that declares its actions.** In Rust terms, as the owner asked: an
    `ObjectType` declares its `Action`s once, as static data, and a type of
-   object implements `observe::action::Actionable`. The trait is named by
+   object implements `action::Actionable`. The trait is named by
    what it gives, that an object of the type can be acted on, and not by
    what the object is. A Report — Querying, Probing or Investigating — or a
    view only finds objects and owns no action: whatever found an object,
@@ -3529,7 +3529,7 @@ sound and more workable*. Agreed 2026-12-09.
 
    A Stream has no action, and an Instance none of its own: its failed
    Journeys are acted on as Journeys. A module's own types number from
-   0x8000 (`observe::action::MODULE_TYPES`).
+   0x8000 (`action::MODULE_TYPES`).
 3. **Two changes the owner allowed.**
    - **A Dead Message is a Message with no Journey**: a state of a Message,
      not a type of its own. Replay is the Message's action, greyed elsewhere
@@ -3540,11 +3540,11 @@ sound and more workable*. Agreed 2026-12-09.
      among what ADR-0069 leaves to the owner.
    - **Retry and Resume were one act**, resuming a failed Journey from its
      last checkpoint. Resume is kept and Retry is deleted as an operator act
-     everywhere, no alias: `observe::Act` has no Retry, the audit says
+     everywhere, no alias: `action::Act` has no Retry, the audit says
      `journey.resume`, an Instance's history says *resumed*, and no surface
      takes `--retry` or `-Retry`. A Send Port's retry guard, its
      configuration, keeps its name.
-4. **The kinds are a closed enum**, `observe::ActionKind`: Act, Configure,
+4. **The kinds are a closed enum**, `action::ActionKind`: Act, Configure,
    Outside, NotYetAvailable. An act is taken at the node that owns the
    object. A Configure is a change to `cluster.xmip`, signed at its save and
    rolled out: it never patches a running node. An Outside is done outside
@@ -3616,3 +3616,52 @@ runtime's act watch, one call carrying two objects of which the one that
 moved since it was found is refused; the remote plane; operate's surface
 and its ABI; the command line's `--act`; the .NET binding's drift tests and
 surfaces; the GUI's action bar; and the PowerShell module's tests.
+
+## Amendment, 2026-12-09: a surface says it declines every act, the Monitor says what its Pause and Resume came to, and the action model is a repository of its own
+
+**Provenance.** The demo survey of 2026-12-09 found two defects in the GUI,
+Web and Desktop alike. Over a roll's snapshot every view drew its acts as if
+they would be taken, and each press was refused in the snapshot's words.
+On the Monitor, the node rows' Pause and Resume stood in a grid column of no
+width, and the page dropped what every Pause and Resume came to, so a press
+said nothing. The owner's rule of the same day placed the action model
+(clause 3).
+
+1. **A surface says whether it takes acts, before one is asked.**
+   `operate::surface::OperatorSurface::declines` says why a surface declines
+   every act, in its own words — a snapshot's, which is never acted on
+   (ADR-0014, amendment 2026-11-13) — and nothing where an act is asked at a
+   node's door, which still decides. Section 28.2's standing carries it
+   (`xmip_surface_standing_v1`'s `declines`), and .NET reads it as
+   `IOperatorSurface.Declines`. A surface reads this capability, never its
+   kind or its name: the action bar greys every act in those words and a
+   press asks nothing; the command line's preview says *Nothing is taken
+   here* with them and offers no `--yes`; `Invoke-XmipAction` says them
+   first as a warning, `-WhatIf` included. Every act is still shown, as
+   clause 6 of the amendment above has it, and one taken anyway is declined
+   per object as before.
+2. **The Monitor's Pause and Resume say what they came to.** They stay the
+   operator boundary's (clause 8 above). Each says what it does as its
+   tooltip and is asked through the one gate; what it came to is said above
+   the rows of its section, a refusal in red, in the one line every view
+   says an act's answer in (`ActAnswer`). A node's row gives the act the
+   column a row needing attention does. Over a surface that declines every
+   act, each is greyed in its words.
+3. **The action model is a repository of its own, `xmip-core-action`**
+   (the owner, 2026-12-09: *Prefer repos, modules instead of baking things
+   into an existing module or repo where functionality, enums or objects
+   does not belong*; then *Let the rules go. As long as Xmip works on
+   2026-12-16*). The amendment above put it in `xmip-core-observe`, and
+   acting is no observation. It holds the trait `Actionable`, the types and
+   their actions, `ActionKind`, `ActionId`, the preview, `Order` and `Act`,
+   and the objects a Report finds that no node publishes, and it depends on
+   nothing. What a node publishes implements the trait where it is
+   declared, in `xmip-core-observe`. Every crate that read these through
+   `observe` reads them from `action`, with no re-export left behind.
+
+Tested: operate's snapshot standing and its ABI, the command line's
+preview over a snapshot, the .NET surfaces' `Declines` through the gate,
+the GUI's action bar over a snapshot in the Dead Message Queue, the
+Monitor's answer and its greyed acts, the stylesheet's act column,
+`Invoke-XmipAction`'s warning, and the action model's own tests in its
+repository.
