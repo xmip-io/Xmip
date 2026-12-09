@@ -157,8 +157,8 @@ record = ["ADR-0042", "ADR-0031 (amendment 2026-10-05)"]
 [implementation.security-profile]
 name = "Security profiles: standard, enterprise, regulated"
 state = "decided"
-note = "No configuration key names a profile and nothing enforces identity isolation at start; the isolation rule (`IdentityContext::may_share_host_service`) is called by its tests alone."
-record = ["ADR-0022", "deployment-model.md section 4"]
+note = "No configuration key names a profile and nothing enforces identity isolation at start; the isolation rules, clauses 3 and 4, are evaluated by `xcore::Residency` for the Security Report alone, on the identity contexts each node of a cluster's file runs (ADR-0022, amendment 2026-12-09)."
+record = ["ADR-0022 (amendment 2026-12-09)", "deployment-model.md section 4"]
 
 [implementation.certificate-usage]
 name = "Presenting and verifying certificates an operator supplies"
@@ -261,6 +261,12 @@ name = "The Regulation Quest: a regulation's evidence and gaps"
 state = "built"
 note = "`xmip-core-report` holds the Quest seam and the Regulation Quest, its regulations an open set a module adds to, and six of Xmip's own, each requirement citing its article: GDPR's nine, encryption at rest, encryption on each Location's wire and the audit probed in a node's configuration, the rest gaps not yet available in Xmip; PDL's six; the AI Act's six, an installation its deployer; and the CLOUD Act, e-Evidence and the Data Act's Article 32, each citing the same four exposure probes — where what Xmip keeps is kept, who holds the keys, where Messages are sent, nothing sent unasked — never a verdict (ADR-0072, amendment 2026-12-08). It is listed as the Regulation Report in the one list of every Report (ADR-0072, amendment 2026-11-10), which the runtime's library answers through `xmip_operate.h` section 25, composing the `Installation` from a node's configuration file or a cluster's `cluster.xmip` sliced for one node, and recording each probe in the audit; every surface lists and opens it: the command line as `xmip report`, PowerShell as `Get-XmipReport` and the GUI's Reports view, which probes the desktop's `cluster.xmip`. Nothing composes it from a running node yet, and every transport declares nothing of its wire yet, so every Location is a gap."
 record = ["ADR-0072"]
+
+[implementation.cluster-quests]
+name = "The Resilience, Security and Dependency Quests: a cluster's file read whole"
+state = "built"
+note = "`xmip-core-report` presents three Reports of a cluster's `cluster.xmip` read whole, each through configure's one reading of it: Resilience a row per role, Xmip Storage, its standbys' lag and each piece of work, a part only one node stands for a gap (`configure::redundancy`); Security a row per node, each identity context with its class and work and ADR-0022's clauses 3 and 4 evaluated on them by `xcore::Residency` (`configure::residence`); Dependency a row per Xmip Application, each connection and every gap with the action closing it (`configure::dependency`); where each piece of work runs is `configure::placed::running`'s. Opened as every Report is, through `xmip_operate.h` section 25, the runtime handing in the cluster's file and `authenticate::mechanism::declared()`; a row per integration waits on open problem 64, and what only a running cluster answers on the probe of a running node."
+record = ["ADR-0072 (amendment 2026-12-09)", "ADR-0022 (amendment 2026-12-09)", "ADR-0056 (amendment 2026-11-08)"]
 
 [implementation.embedded-storage]
 name = "A node as its own embedded Storage node"

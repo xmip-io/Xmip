@@ -395,6 +395,24 @@ is kept, imported — its node saying in its health when the next request is
 due. Open problem 27. Records: ADR-0034 (amendments 2026-10-15 and
 2026-10-22), ADR-0033 (amendment 2026-10-13).
 
+#### `cluster-quests`
+
+**The Resilience, Security and Dependency Quests: a cluster's file read
+whole.** `xmip-core-report` presents three Reports of a cluster's
+`cluster.xmip` read whole, each through configure's one reading of it:
+Resilience a row per role, Xmip Storage, its standbys' lag and each piece of
+work, a part only one node stands for a gap (`configure::redundancy`);
+Security a row per node, each identity context with its class and work and
+ADR-0022's clauses 3 and 4 evaluated on them by `xcore::Residency`
+(`configure::residence`); Dependency a row per Xmip Application, each
+connection and every gap with the action closing it (`configure::dependency`);
+where each piece of work runs is `configure::placed::running`'s. Opened as
+every Report is, through `xmip_operate.h` section 25, the runtime handing in
+the cluster's file and `authenticate::mechanism::declared()`; a row per
+integration waits on open problem 64, and what only a running cluster answers
+on the probe of a running node. Records: ADR-0072 (amendment 2026-12-09),
+ADR-0022 (amendment 2026-12-09), ADR-0056 (amendment 2026-11-08).
+
 #### `regulation-quest`
 
 **The Regulation Quest: a regulation's evidence and gaps.** `xmip-core-report`
@@ -543,8 +561,10 @@ ADR-0018 (amendment 2026-10-05).
 
 **Security profiles: standard, enterprise, regulated.** No configuration key
 names a profile and nothing enforces identity isolation at start; the
-isolation rule (`IdentityContext::may_share_host_service`) is called by its
-tests alone. Records: ADR-0022, deployment-model.md section 4.
+isolation rules, clauses 3 and 4, are evaluated by `xcore::Residency` for the
+Security Report alone, on the identity contexts each node of a cluster's file
+runs (ADR-0022, amendment 2026-12-09). Records: ADR-0022 (amendment
+2026-12-09), deployment-model.md section 4.
 
 #### `send-resilience`
 
@@ -565,7 +585,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 460278 lines of production
+Where each repository mounts and what it holds: 462686 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -684,7 +704,7 @@ hold no source to count.
 │   │   │   │   ├── postgresql                   274
 │   │   │   │   ├── udp                          248
 │   │   │   │   └── azure                        226
-│   │   │   ├── authenticate                    4327
+│   │   │   ├── authenticate                    4338
 │   │   │   │   ├── scram                       1212
 │   │   │   │   ├── ntlm                        1145
 │   │   │   │   ├── saml                         983
@@ -850,10 +870,10 @@ hold no source to count.
 │   │       ├── observe                         9369
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      4020  C# 4020 · PowerShell 0
-│   │       ├── report                          3659
+│   │       ├── report                          4696
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
+│   │       ├── powershell                      4020  C# 4020 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
 │   │       │   ├── windows-event-log            173
@@ -876,7 +896,7 @@ hold no source to count.
 │   │       └── diagnose                           9
 │   ├── foundation/
 │   │   ├── abi                                 8523  C# 4732 · Rust 3411 · PowerShell 380
-│   │   ├── core                                4741
+│   │   ├── core                                4818
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
 │   │   │   ├── json                             257
@@ -900,13 +920,13 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57885
+│       ├── runtime                            57902
 │       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6556
+│       ├── configure                           7822
 │       └── cluster                             5218
 └── test/
     └── core/

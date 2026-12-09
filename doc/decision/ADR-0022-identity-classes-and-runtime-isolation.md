@@ -197,3 +197,43 @@ Report that takes it in (ADR-0072, amendment 2026-11-12; the
 owner, the same day, of the Reports: *lets reflect over what is actually
 needed*, and to the list put to him, *Go ahead*). It stays mandatory, in the
 one list on every installation, with the Firewall Report.
+
+## Amendment, 2026-12-09: the Security Report evaluates clauses 3 and 4, node by node
+
+The owner, 2026-12-09, of the Reports that answered *not yet available*:
+*Let the rules go. As long as Xmip works on 2026-12-16*. The Security
+Report is built, and evaluates this record's clauses on what a cluster's
+file says:
+
+- **One evaluation of clauses 3 and 4**, beside the identity context it
+  evaluates: `xcore::Residency` gathers the contexts one Host Service's or
+  one node's work runs under, each with its work, a context joining one it
+  may share a Host Service with; `sharing` gives every two that may not
+  (clause 3), and `high_assurance_beside_others` each `highAssurance`
+  context beside another (clause 4).
+- **Node by node.** A node's Xmip Service runs its one Host Service in
+  process (`terminology.md`, *Xmip Service*), so a node's work is one Host
+  Service's, and two contexts on one node are two in one Host Service: a
+  gap, whose action binds the work of every context but one to another
+  node.
+- **One reading of the contexts**, `configure::residence`, from the
+  cluster's file: a Receive Location runs under each mechanism its
+  `accept.mechanism` names, the secret it holds a fact of each; a Send
+  Location under each `send` identity of the Party it presents, its Party,
+  value and secret facts of it, or Xmip's own certificate, mutual TLS under
+  `operate.certificate` (ADR-0019 clause 3); a Work Process presents
+  nothing of its own. A mechanism is found by its word among the ones the
+  program composing the Report links, handed in (ADR-0068): the runtime
+  hands in what the authenticate capability declares,
+  `authenticate::mechanism::declared()`.
+- **What the file does not say is a gap**, since clause 5 decides
+  co-residency before anything starts: work placed, bound only as its node
+  is deployed, whose action binds it in the file; a mechanism no linked
+  module declares; a Send Location presenting its own secret, whose
+  mechanism its technology chooses as it connects.
+- **Clause 4 asks nothing** while no configuration key selects the
+  `regulated` profile (`deployment-model.md` section 4): the Report says so
+  of each `highAssurance` context beside another.
+
+Decided by the assistant within the owner's words, for him to confirm: a
+row per node, and work placed counted a gap.

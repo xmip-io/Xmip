@@ -740,3 +740,61 @@ for the owner to change: e-Evidence and the Data Act as those counterparts;
 exposure rather than duties for the three; the four exposure requirements,
 their names and citations; each regulation's requirements, names and
 citations; the order; and the reading of Article 3, point (1).
+
+## Amendment, 2026-12-09: the Resilience, Security and Dependency Reports
+
+The owner, 2026-12-09, of the Reports that answered *not yet available*:
+*Let the rules go. As long as Xmip works on 2026-12-16*; and of where code
+goes, *Prefer repos, modules instead of baking things into an existing
+module or repo where functionality, enums or objects does not belong*.
+The three Quests the amendment of 2026-11-12 listed beside the Regulation
+Quest and the Firewall Report are built, each reading a cluster's
+`cluster.xmip` whole:
+
+1. **A Report presents; the reading is where its concern lives.**
+   `xmip-core-report` holds each Report's rows and words alone; what it
+   presents is read by configure, the one reader of a cluster's file, and
+   evaluated where the rule is: `placed::running` (where each piece of
+   work runs, bound by hand or placed, with the work no node takes),
+   `redundancy` (how many of each part stand), `residence` (the identity
+   contexts each node's work runs under) and `dependency` (each
+   Application's connections and gaps); ADR-0022's clauses 3 and 4 by
+   `xcore::Residency`, beside the identity context.
+2. **What a Quest is handed grows by two, each with a default**
+   (clause 2): `Installation::cluster`, the cluster's file the node's
+   configuration was sliced from, and `Installation::mechanisms`, the
+   mechanisms the program composing it links (ADR-0068). The runtime hands
+   in the file `open` read, where it is a cluster's, and
+   `authenticate::mechanism::declared()`. A node's own document holds no
+   cluster, and the three refuse it, naming the cluster's file to open.
+3. **Resilience**: a row per role, one for Xmip Storage, one for its
+   standbys' lag and one per piece of work. A part only one node stands
+   for, or none, is a gap, with the action declaring the role or the Node
+   capability on a second node. Xmip Storage is a gap while a primary that
+   vanishes is waited for, never replaced, until a witness is built
+   (ADR-0056, amendment 2026-11-08; open problem 45), its action outside
+   Xmip; a Send Port is a gap where a Message fails once its one Send
+   Location has failed its retries, and evidence where it fails over to
+   the next, losing nothing. A standby's lag is measured by the running
+   primary, so the row says where every surface shows it.
+4. **Security**: a row per node, its contexts' classes the detail: each
+   context with its class and its work, clause 3 and clause 4 evaluated on
+   them, and the work whose context the file does not say (ADR-0022,
+   amendment of this date).
+5. **Dependency**: a row per Xmip Application, the integrations it
+   groups, until the integration is the file's unit (open problem 64);
+   what it connects counted, each connection said, and each gap with the
+   action closing it: a design its node refuses, work no node takes, a
+   step no Subscription routes to, a module a Work Process's node is not
+   given, a Party that presents nothing. A Subscription's filter is not
+   judged from the file, unlike the draft of 2026-11-11: a Work Process
+   sets properties no Receive Port promotes, so only the running cluster
+   shows a filter nothing satisfies. What only a running cluster answers —
+   a node that runs, a secret or a certificate it holds, the Dead Message
+   Queue — waits on the probe of a running node, *Left open* 4 of the
+   amendment of 2026-11-10 (open problem 65, resolved in part).
+
+Who decided what. The owner's: the three built, and the placement. The
+assistant's, for the owner to change: the rows of each, a part one node
+stands for counted a gap, a Send Port without failover counted a gap, work
+placed counted a Security gap, and filters left to the running cluster.
