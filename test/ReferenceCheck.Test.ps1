@@ -2,20 +2,23 @@
 #requires -Version 7.7.0
 
 <#
-    Core.Demo, the demo readiness check (ADR-0028, amendment 2026-11-10). The
-    owner's demo is 2026-12-18, and the check proves a tree is ready for it:
-    the System Tests roll, the web operations tool, the Desktop operations app
-    and the VS Code extension with its language server, each said OK, FAILED
-    or SKIPPED in words, and everything it started stopped. These check what
-    can be checked without starting the cluster: the refusals, the start, the
-    words, the stop when a part fails and what a run left when it died, that
-    only what the run started is stopped, the roll timed from its spawn, the
-    deployed gui.toml with the tester directory and the roll's own cluster
-    file for Configure over a roll, the desktop app
-    started as an operator starts it, the program dotnet names, the
-    language server's framing and the runtime library it is told and loads,
-    and the https probe where nothing answers, where a certificate reaches
-    the anchor and where it does not. The cluster's name is the test
+    Xmip.ReferenceEnvironment's checks over its roll (ADR-0028, amendments
+    2026-11-10 and 2026-12-08): Coverage, every node, Receive Location and
+    Send Port the Reference Environment declares exercised; Web, the web
+    operations tool over the roll; Desktop, the Desktop operations app over
+    it; and Extension, the VS Code extension with its language server, each
+    said OK, FAILED or SKIPPED in words, and everything they started stopped.
+    These check what can be checked without starting the cluster: the split
+    of -Test into the roll's scenarios and the checks, the refusals, the
+    start, the words, the stop when a part fails and what a run left when it
+    died, that only what the run started is stopped, the roll followed from
+    the moment Start-XmipTest started it, the file read whole so no node or
+    Location of it goes unexercised, the deployed gui.toml with the tester
+    directory and the roll's own cluster file for Configure over a roll, the
+    desktop app started as an operator starts it, the program dotnet names,
+    the language server's framing and the runtime library it is told and
+    loads, and the https probe where nothing answers, where a certificate
+    reaches the anchor and where it does not. The cluster's name is the test
     cluster's (ADR-0056, amendment 2026-10-03).
 #>
 
@@ -25,7 +28,7 @@ BeforeAll {
 
     . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
 
-    # The cluster the Reference Environment names, which the check rolls
+    # The cluster the Reference Environment names, which the roll rolls
     # (ADR-0028, amendment 2026-11-28), and the file that names it.
     $script:Cluster = (Get-XmipTestCluster).Name
     $script:Reference = (Get-XmipTestCluster).Path
@@ -39,7 +42,7 @@ BeforeAll {
         .SYNOPSIS
         A fresh folder under this run's drive.
     #>
-    function New-XmipDemoArea {
+    function New-XmipCheckArea {
         param([string] $Name)
 
         [string] $area = Join-Path -Path $TestDrive -ChildPath $Name
@@ -53,310 +56,332 @@ AfterAll {
     $env:XMIP_AUDIT_DIRECTORY = $script:AuditBefore
 }
 
-Describe 'Core.Demo is one of Xmip''s suites, and refuses what it does not take' {
-    It 'is the third of Xmip''s own, and Start-XmipTest takes its -Tester' {
+Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the rest' {
+    It 'is Xmip''s first suite, its tests the roll''s scenarios and the checks over it' {
         InModuleScope Xmip {
-            $demo = Get-XmipTestSuite | Where-Object { $_.Name -eq 'Core.Demo' }
+            $first = Get-XmipTestSuite | Select-Object -First 1
 
-            $demo.Kind | Should -Be 'demo'
-            $demo.Provider | Should -Be 'Core'
+            $first.Name | Should -Be 'Xmip.ReferenceEnvironment'
+            $first.Kind | Should -Be 'roll'
+            $first.ByName | Should -BeFalse -Because '-Suite * runs it'
+
+            [string[]] $tests = @(Get-XmipTestChoice -Suite 'Xmip.ReferenceEnvironment')
+            foreach ($name in 'RoundTrip', 'Coverage', 'Web', 'Desktop', 'Extension') {
+                $tests | Should -Contain $name
+            }
         }
 
         (Get-Command -Name Start-XmipTest).Parameters.Keys | Should -Contain 'Tester'
     }
 
-    It 'refuses a switch it does not take, and its own on another suite, before anything' {
+    It 'splits -Test into the roll''s scenarios and the checks, the whole suite every one' {
         InModuleScope Xmip {
-            Mock Write-XmipAudit { }
-            Mock Start-XmipDetachedShell { throw 'started' }
+            $whole = Split-XmipReferenceTest -Test @()
+            $whole.Scenario | Should -BeNullOrEmpty -Because 'an empty list is every scenario'
+            $whole.Check | Should -Be @('Coverage', 'Web', 'Desktop', 'Extension')
+            $whole.Rolls | Should -BeTrue
 
-            [string] $rounds =
-                '*REFUSED. -Rounds belong to Core.System and Core.Systems, not Core.Demo.*'
-            [string] $tester = '*REFUSED. -Tester belong to Core.Demo, not Core.Estate.*'
+            # Web reads the roll Coverage waits for, and rolls it whole.
+            $web = Split-XmipReferenceTest -Test 'Web'
+            $web.Check | Should -Be @('Coverage', 'Web')
+            $web.Scenario | Should -BeNullOrEmpty
+            $web.Rolls | Should -BeTrue
 
-            { Start-XmipTest -Suite Core.Demo -Rounds 3 -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage $rounds
-            { Start-XmipTest -Suite Core.Estate -Tester someone -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage $tester
+            (Split-XmipReferenceTest -Test 'Extension').Rolls | Should -BeFalse
+            $round = Split-XmipReferenceTest -Test 'Round*', 'Desk*'
+            $round.Scenario | Should -Be @('RoundTrip')
+            $round.Check | Should -Be @('Coverage', 'Desktop')
 
-            [hashtable] $systemTest = @{ Suite = 'Core.System'; Tester = 'someone'; WhatIf = $true }
-            { Start-XmipTest @systemTest -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage '*-Tester belong to Core.Demo, not Core.System*'
-
-            Should -Invoke Start-XmipDetachedShell -Times 0
+            { Split-XmipReferenceTest -Test 'Nope' } |
+                Should -Throw -ExpectedMessage '*REFUSED. No test matches Nope*Coverage*'
         }
     }
 
-    It 'starts nothing under -WhatIf' {
-        InModuleScope Xmip {
-            Mock Start-XmipDetachedShell { throw 'started' }
-
-            Start-XmipTest -Suite Core.Demo -WhatIf
-
-            Should -Invoke Start-XmipDetachedShell -Times 0
-        }
-    }
-
-    It 'starts the check detached and lists it running from the record it writes' {
-        [hashtable] $given = @{
-            Cluster = $script:Cluster; Reference = $script:Reference
-            Area    = (New-XmipDemoArea -Name 'start')
-        }
-
-        InModuleScope Xmip -Parameters $given {
-            param($Cluster, $Reference, $Area)
-
-            $script:DemoArea = $Area
-            $script:DemoFile = $Reference
-            Mock Write-XmipAudit { }
-            Mock Write-Host { }
-            Mock Get-XmipSystemTestLayout {
-                [pscustomobject]@{
-                    Demo          = $script:DemoArea
-                    Area          = $script:DemoArea
-                    Configuration = $script:DemoFile
-                }
-            }
-            Mock Get-XmipClusterRunning { }
-            Mock Get-XmipClusterRollingHere { }
-            Mock Start-XmipDetachedShell {
-                $script:DemoScript = $Script
-                Get-Process -Id $PID
-            }
-
-            [hashtable] $door = @{
-                Suite  = 'Core.Demo'
-                Stress = 'Realistic'
-                Tester = "o'brien@example.org"
-            }
-            $run = Start-XmipTest @door
-
-            $run.Kind | Should -Be 'demo'
-            $run.State | Should -Be 'running'
-            $run.RunsAs | Should -Be 'Process' -Because 'what runs where neither switch is given'
-            $run.Cluster | Should -Be $Cluster
-            $run.Stress | Should -Be 'Realistic'
-            $run.Id | Should -Be $PID
-            $script:DemoScript | Should -Match 'Test-XmipDemoReady @Run'
-            $script:DemoScript | Should -Match ([regex]::Escape("Tester = 'o''brien@example.org'"))
-            Get-Content -Raw -LiteralPath $run.Record | Should -Match 'tester = "o''brien'
-        }
-    }
-
-    It 'rolls at Realistic, the demo''s own stress, where -Stress is not given' {
-        [hashtable] $given = @{
-            Reference = $script:Reference; Area = (New-XmipDemoArea -Name 'calm')
-        }
+    It 'refuses a switch the tests do not take, and its own on another suite, before anything' {
+        [string] $area = New-XmipCheckArea -Name 'no'
+        [hashtable] $given = @{ Reference = $script:Reference; Area = $area }
 
         InModuleScope Xmip -Parameters $given {
             param($Reference, $Area)
 
-            $script:DemoArea = $Area
-            $script:DemoFile = $Reference
+            $script:CheckArea = $Area
+            $script:CheckFile = $Reference
             Mock Write-XmipAudit { }
-            Mock Write-Host { }
             Mock Get-XmipSystemTestLayout {
                 [pscustomobject]@{
-                    Demo          = $script:DemoArea
-                    Area          = $script:DemoArea
-                    Configuration = $script:DemoFile
+                    Check         = $script:CheckArea
+                    Area          = $script:CheckArea
+                    Configuration = $script:CheckFile
                 }
             }
-            Mock Get-XmipClusterRunning { }
-            Mock Get-XmipClusterRollingHere { }
-            Mock Start-XmipDetachedShell {
-                $script:DemoScript = $Script
-                Get-Process -Id $PID
-            }
+            Mock Start-XmipDetachedShell { throw 'started' }
+            Mock Start-XmipSystemTestRoll { throw 'rolled' }
+            [string] $suite = 'Xmip.ReferenceEnvironment'
 
-            # Never the System Tests' hardest, which an omitted -Stress is for a
-            # roll asked for by itself.
-            (Start-XmipTest -Suite Core.Demo).Stress | Should -Be 'Realistic'
-            $script:DemoScript | Should -Match "Stress = 'Realistic'"
+            { Start-XmipTest -Suite $suite -Test RoundTrip -Tester x -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage "*REFUSED. -Tester is the Web check's*RoundTrip*"
+            { Start-XmipTest -Suite $suite -Test Extension -Rounds 3 -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage (
+                    '*REFUSED. -Rounds belong to the roll, and -Test Extension rolls nothing.*')
+            { Start-XmipTest -Suite Xmip.Core -Tester someone -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage (
+                    '*REFUSED. -Tester belong to Xmip.ReferenceEnvironment, not Xmip.Core.*')
+            { Start-XmipTest -Suite $suite -ComputerName pluto -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage ('*-ComputerName belong to Xmip.Core and ' +
+                    'Xmip.Internal, not Xmip.ReferenceEnvironment.*')
+
+            Should -Invoke Start-XmipDetachedShell -Times 0
+            Should -Invoke Start-XmipSystemTestRoll -Times 0
         }
     }
 
-    It 'carries -Process or -VirtualMachine into its record, refused as a roll is first' {
-        # The owner, 2026-11-25: *there has to be a switch to run the tests,
-        # demo, as local processes or VMs* (ADR-0028, amendment 2026-11-25).
+    It 'refuses the suites it replaced like any unknown suite' {
+        InModuleScope Xmip {
+            Mock Write-XmipAudit { }
+            Mock Start-XmipDetachedShell { throw 'started' }
+
+            # The four the fold replaced, and the three names Xmip's own
+            # suites had before their provider became Xmip.
+            [string[]] $names = @(
+                'System', 'Systems', 'Estate', 'Demo', 'ReferenceEnvironment', 'Core', 'Internal'
+            )
+
+            foreach ($retired in $names) {
+                { Start-XmipTest -Suite "Core.$retired" -ErrorAction Stop } |
+                    Should -Throw -ExpectedMessage "*No test suite is called Core.$retired.*"
+            }
+
+            Should -Invoke Start-XmipDetachedShell -Times 0
+        }
+    }
+
+    It 'starts nothing under -WhatIf, and no check where the roll did not start' {
+        [string] $area = New-XmipCheckArea -Name 'if'
+        [hashtable] $given = @{ Reference = $script:Reference; Area = $area }
+
+        InModuleScope Xmip -Parameters $given {
+            param($Reference, $Area)
+
+            $script:CheckArea = $Area
+            $script:CheckFile = $Reference
+            Mock Write-XmipAudit { }
+            Mock Get-XmipSystemTestLayout {
+                [pscustomobject]@{
+                    Check         = $script:CheckArea
+                    Area          = $script:CheckArea
+                    Configuration = $script:CheckFile
+                }
+            }
+            Mock Start-XmipDetachedShell { throw 'started' }
+            Mock Resolve-XmipSystemTestChoice {
+                @{
+                    Caller = $Choice.Caller; Bound = $Choice.Bound; Test = $Choice.Test
+                    PassThru = $Choice.PassThru
+                }
+            }
+            # Refused, or asked about under -WhatIf: the roll returns nothing.
+            Mock Start-XmipSystemTestRoll { }
+
+            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Extension -WhatIf
+            Start-XmipTest -Suite Xmip.ReferenceEnvironment
+
+            Should -Invoke Start-XmipSystemTestRoll -Times 1
+            Should -Invoke Start-XmipDetachedShell -Times 0
+        }
+    }
+
+    It 'starts the roll, then the checks detached, which follow that roll and no other' {
         [hashtable] $given = @{
             Cluster = $script:Cluster; Reference = $script:Reference
-            Area    = (New-XmipDemoArea -Name 'vm')
+            Area    = (New-XmipCheckArea -Name 'start')
         }
 
         InModuleScope Xmip -Parameters $given {
             param($Cluster, $Reference, $Area)
 
-            $script:DemoArea = $Area
-            $script:DemoFile = $Reference
+            $script:CheckArea = $Area
+            $script:CheckFile = $Reference
             Mock Write-XmipAudit { }
             Mock Write-Host { }
             Mock Get-XmipSystemTestLayout {
                 [pscustomobject]@{
-                    Demo          = $script:DemoArea
-                    Area          = $script:DemoArea
-                    Configuration = $script:DemoFile
+                    Check         = $script:CheckArea
+                    Area          = $script:CheckArea
+                    Configuration = $script:CheckFile
                 }
             }
-            Mock Get-XmipClusterRunning { }
-            Mock Get-XmipClusterRollingHere { }
-            Mock Get-XmipDeployHypervisor { 'hyperv' }
-            Mock Read-XmipDeployedEnvironment { }
+            Mock Resolve-XmipSystemTestChoice {
+                @{
+                    Caller = $Choice.Caller; Bound = $Choice.Bound; Test = $Choice.Test
+                    PassThru = $Choice.PassThru
+                }
+            }
+            Mock Start-XmipSystemTestRoll {
+                $script:RolledAt = Get-Date
+                [pscustomobject]@{ Id = 77; Kind = 'build' }
+            }
             Mock Start-XmipDetachedShell {
-                $script:DemoScript = $Script
+                $script:CheckScript = $Script
                 Get-Process -Id $PID
             }
 
-            { Start-XmipTest -Suite Core.Demo -VM -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage "*REFUSED. No environment of cluster $Cluster*"
-            # In containers, refused before anything starts where this host
-            # has no container tool, in its own words (ADR-0028, amendment
-            # 2026-11-25).
-            Mock Get-XmipContainerTool { throw 'REFUSED: no container tool on this host' }
-            { Start-XmipTest -Suite Core.Demo -Container -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage '*REFUSED: no container tool on this host*'
-            Should -Invoke Start-XmipDetachedShell -Times 0
-
-            [string] $file = (Get-XmipSystemTestLayout).Configuration
-            $script:Deployed = @{
-                Sha256 = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            [hashtable] $door = @{
+                Suite    = 'Xmip.ReferenceEnvironment'
+                Test     = 'Web'
+                Tester   = "o'brien@example.org"
+                PassThru = $true
             }
-            Mock Read-XmipDeployedEnvironment { $script:Deployed }
+            [object[]] $out = @(Start-XmipTest @door)
 
-            $run = Start-XmipTest -Suite Core.Demo -VirtualMachine
-            $run.RunsAs | Should -Be 'VirtualMachine'
-            $script:DemoScript | Should -Match "RunsAs = 'VirtualMachine'"
-            Get-Content -Raw -LiteralPath $run.Record | Should -Match 'runs_as = "VirtualMachine"'
+            $out.Count | Should -Be 1 -Because 'what -PassThru asks for is the roll'
+            $out[0].Id | Should -Be 77
+            Should -Invoke Start-XmipSystemTestRoll -Times 1 -ParameterFilter {
+                @($Test).Count -eq 0 -and $PassThru
+            }
+
+            $script:CheckScript | Should -Match 'Test-XmipReferenceCheck @Run'
+            $script:CheckScript | Should -Match ([regex]::Escape("Check = @('Coverage', 'Web')"))
+            $script:CheckScript | Should -Match ([regex]::Escape("Tester = 'o''brien@example.org'"))
+            $script:CheckScript -match "Since = \[datetime\]::Parse\('([^']+)'" | Should -BeTrue
+            [datetime] $since = [datetime]::Parse($Matches[1], [cultureinfo]::InvariantCulture,
+                'RoundtripKind')
+            $since.ToUniversalTime() |
+                Should -BeLessOrEqual $script:RolledAt.ToUniversalTime()
+
+            $run = Get-XmipCheckRun -Path $Area
+            $run.Kind | Should -Be 'check'
+            $run.State | Should -Be 'running'
+            $run.Cluster | Should -Be $Cluster
+            $run.Tests | Should -Be @('Coverage', 'Web')
+            $run.Id | Should -Be $PID
+            Get-Content -Raw -LiteralPath $run.Record | Should -Match 'tester = "o''brien'
         }
     }
 
-    It 'refuses a second run while one runs, before anything starts' {
+    It 'starts the Extension check alone with no roll, and returns its run' {
+        [string] $area = New-XmipCheckArea -Name 'x'
+        [hashtable] $given = @{ Reference = $script:Reference; Area = $area }
+
+        InModuleScope Xmip -Parameters $given {
+            param($Reference, $Area)
+
+            $script:CheckArea = $Area
+            $script:CheckFile = $Reference
+            Mock Write-XmipAudit { }
+            Mock Write-Host { }
+            Mock Get-XmipSystemTestLayout {
+                [pscustomobject]@{
+                    Check         = $script:CheckArea
+                    Area          = $script:CheckArea
+                    Configuration = $script:CheckFile
+                }
+            }
+            Mock Start-XmipSystemTestRoll { throw 'rolled' }
+            Mock Start-XmipDetachedShell { Get-Process -Id $PID }
+
+            $run = Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Extension
+
+            $run.Kind | Should -Be 'check'
+            $run.Tests | Should -Be @('Extension')
+            Should -Invoke Start-XmipSystemTestRoll -Times 0
+        }
+    }
+
+    It 'refuses a second run of the checks while one runs, before anything starts' {
         [hashtable] $given = @{
             Cluster = $script:Cluster; Reference = $script:Reference
-            Area    = (New-XmipDemoArea -Name 'two')
+            Area    = (New-XmipCheckArea -Name 'two')
         }
 
         InModuleScope Xmip -Parameters $given {
             param($Cluster, $Reference, $Area)
 
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'demo-20261110-120000-000.toml'
+                Record  = Join-Path $Area 'check-20261110-120000-000.toml'
                 Cluster = $Cluster
-                Log     = Join-Path $Area 'demo-20261110-120000-000.log'
+                Check   = @('Extension')
+                Since   = Get-Date
+                Log     = Join-Path $Area 'check-20261110-120000-000.log'
                 Id      = $PID
                 Started = (Get-Process -Id $PID).StartTime
             }
-            Write-XmipDemoRecord -Run (New-XmipDemoState @began)
+            Write-XmipReferenceCheckRecord -Run (New-XmipReferenceCheckState @began)
 
-            $script:DemoArea = $Area
-            $script:DemoFile = $Reference
+            $script:CheckArea = $Area
+            $script:CheckFile = $Reference
             Mock Write-XmipAudit { }
             Mock Get-XmipSystemTestLayout {
                 [pscustomobject]@{
-                    Demo          = $script:DemoArea
-                    Area          = $script:DemoArea
-                    Configuration = $script:DemoFile
+                    Check         = $script:CheckArea
+                    Area          = $script:CheckArea
+                    Configuration = $script:CheckFile
                 }
             }
-            Mock Get-XmipClusterRunning { }
+            Mock Start-XmipSystemTestRoll { throw 'rolled' }
             Mock Start-XmipDetachedShell { throw 'started' }
 
-            { Start-XmipTest -Suite Core.Demo -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage "*REFUSED. The Core.Demo run $PID is still running*"
+            { Start-XmipTest -Suite Xmip.ReferenceEnvironment -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage (
+                    "*REFUSED. The checks over the Reference Environment run as pid $PID still*")
+            Should -Invoke Start-XmipSystemTestRoll -Times 0
             Should -Invoke Start-XmipDetachedShell -Times 0
             Test-Path -LiteralPath $began.Record | Should -BeTrue
-        }
-    }
-
-    It 'refuses the cluster rolling or building already on this computer, and never follows it' {
-        [hashtable] $given = @{
-            Cluster = $script:Cluster; Reference = $script:Reference
-            Area    = (New-XmipDemoArea -Name 'taken')
-        }
-
-        InModuleScope Xmip -Parameters $given {
-            param($Cluster, $Reference, $Area)
-
-            $script:DemoArea = $Area
-            $script:DemoFile = $Reference
-            Mock Write-XmipAudit { }
-            Mock Get-XmipSystemTestLayout {
-                [pscustomobject]@{
-                    Demo          = $script:DemoArea
-                    Area          = $script:DemoArea
-                    Configuration = $script:DemoFile
-                }
-            }
-            Mock Get-XmipClusterRunning { 4242 }
-            Mock Get-XmipClusterRollingHere { 4343 }
-            Mock Start-XmipDetachedShell { throw 'started' }
-            $script:Asked = $Cluster
-            [string] $refused =
-                "*REFUSED. $Cluster already rolls or builds on this computer as pid 4242, 4343*"
-
-            { Start-XmipTest -Suite Core.Demo -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage $refused
-            Should -Invoke Start-XmipDetachedShell -Times 0
-            Should -Invoke Get-XmipClusterRunning -Times 1 -ParameterFilter {
-                $Cluster -eq $script:Asked -and $Path -eq $script:DemoArea
-            }
         }
     }
 
     It 'stops what a run that died left running before it clears that run' {
         [hashtable] $given = @{
             Cluster = $script:Cluster; Reference = $script:Reference
-            Area    = (New-XmipDemoArea -Name 'left')
+            Area    = (New-XmipCheckArea -Name 'left')
         }
 
         InModuleScope Xmip -Parameters $given {
             param($Cluster, $Reference, $Area)
 
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'demo-20261110-120000-000.toml'
+                Record  = Join-Path $Area 'check-20261110-120000-000.toml'
                 Cluster = $Cluster
-                Log     = Join-Path $Area 'demo-20261110-120000-000.log'
+                Check   = @('Web')
+                Since   = [datetime] '2026-11-10T09:59:00Z'
+                Log     = Join-Path $Area 'check-20261110-120000-000.log'
                 Id      = 2000000000
                 Started = [datetime] '2026-11-10T10:00:00Z'
             }
-            $dead = New-XmipDemoState @began
-            $dead['launched']['roll'] = $Cluster
+            $dead = New-XmipReferenceCheckState @began
             $dead['launched']['web'] = 4141
-            Write-XmipDemoRecord -Run $dead
+            Write-XmipReferenceCheckRecord -Run $dead
 
-            $script:DemoArea = $Area
-            $script:DemoFile = $Reference
+            $script:CheckArea = $Area
+            $script:CheckFile = $Reference
             Mock Write-XmipAudit { }
             Mock Write-Host { }
             Mock Get-XmipSystemTestLayout {
                 [pscustomobject]@{
-                    Demo          = $script:DemoArea
-                    Area          = $script:DemoArea
-                    Configuration = $script:DemoFile
+                    Check         = $script:CheckArea
+                    Area          = $script:CheckArea
+                    Configuration = $script:CheckFile
                 }
             }
-            Mock Get-XmipClusterRunning { }
-            Mock Get-XmipClusterRollingHere { }
-            Mock Stop-XmipDemoStarted { New-XmipDemoPart -Name 'stop' -State 'OK' -Reason 'done' }
+            Mock Stop-XmipCheckLaunched { New-XmipCheckPart -Name 'Stop' -State 'OK' -Reason 'ok' }
             Mock Start-XmipDetachedShell { Get-Process -Id $PID }
 
-            $null = Start-XmipTest -Suite Core.Demo
+            $null = Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Extension
 
-            Should -Invoke Stop-XmipDemoStarted -Times 1 -ParameterFilter {
-                $Launched['roll'] -eq $Cluster -and $Launched['web'] -eq 4141
+            Should -Invoke Stop-XmipCheckLaunched -Times 1 -ParameterFilter {
+                $Launched['web'] -eq 4141
             }
             Test-Path -LiteralPath $began.Record | Should -BeFalse
         }
     }
 }
 
-Describe 'A demo run says each part in words, and stops what it started however it ends' {
+Describe 'A run of the checks says each part in words, and stops what it started however it ends' {
     BeforeEach {
-        [string] $area = New-XmipDemoArea -Name ([guid]::NewGuid().ToString('n'))
+        [string] $area = New-XmipCheckArea -Name ([guid]::NewGuid().ToString('n'))
         $script:Given = @{
             Cluster = $script:Cluster
             Area    = $area
-            Record  = Join-Path $area 'demo-1.toml'
+            Record  = Join-Path $area 'check-1.toml'
         }
     }
 
@@ -366,85 +391,141 @@ Describe 'A demo run says each part in words, and stops what it started however 
 
             Mock Write-XmipAudit { }
             Mock Write-Host { }
-            Mock Test-XmipDemoRoll { "$Cluster rolls" }
-            Mock Test-XmipDemoWeb { throw 'nothing answered https at https://127.0.0.1:5087' }
-            Mock Test-XmipDemoDesktop { 'up for a minute' }
-            Mock Test-XmipDemoExtension { 'answered initialize in 3 ms' }
-            Mock Stop-XmipDemoStarted {
-                New-XmipDemoPart -Name 'stop' -State 'OK' -Reason 'it had started nothing'
+            Mock Invoke-XmipAtIdle { & $Script }
+            Mock Test-XmipCoveragePart { $Run['snapshot'] = 'here.xmip'; "$Cluster rolls" }
+            Mock Test-XmipWebPart { throw 'nothing answered https at https://127.0.0.1:5087' }
+            Mock Test-XmipDesktopPart { 'up for a minute' }
+            Mock Test-XmipExtensionPart { 'answered initialize in 3 ms' }
+            Mock Stop-XmipCheckLaunched {
+                New-XmipCheckPart -Name 'Stop' -State 'OK' -Reason 'it had started nothing'
+            }
+            [hashtable] $asked = @{
+                Record  = $Record
+                Cluster = $Cluster
+                Check   = @('Coverage', 'Web', 'Desktop', 'Extension')
+                Since   = Get-Date
+                Log     = Join-Path $Area 'check-1.log'
             }
 
-            Test-XmipDemoReady -Record $Record -Cluster $Cluster -Log (Join-Path $Area 'demo-1.log')
+            Test-XmipReferenceCheck @asked
 
-            $run = Get-XmipDemoRun -Path $Area
+            $run = Get-XmipCheckRun -Path $Area
             $run.State | Should -Be 'FAILED'
-            $run.Tally | Should -Be '4 of 5 parts OK'
 
-            [object[]] $parts = @(Get-XmipDemoResult -Path $Area)
+            [object[]] $parts = @(Get-XmipCheckResult -Path $Area)
             @($parts | ForEach-Object { $_.Name }) |
-                Should -Be @('roll', 'web', 'desktop', 'extension', 'stop')
+                Should -Be @('Coverage', 'Web', 'Desktop', 'Extension', 'Stop')
             $parts[1].State | Should -Be 'FAILED'
             $parts[1].Evidence |
-                Should -Be 'FAILED web: nothing answered https at https://127.0.0.1:5087'
-            $parts[2].State | Should -Be 'OK'
-            Should -Invoke Stop-XmipDemoStarted -Times 1
+                Should -Be 'FAILED Web: nothing answered https at https://127.0.0.1:5087'
+
+            # The Desktop is Windows' alone, and SKIPPED in words elsewhere.
+            [string] $desktop = if ($IsWindows) { 'OK' } else { 'SKIPPED' }
+            $parts[2].State | Should -Be $desktop
+            [string] $tally = if ($IsWindows) { '4 of 5 parts OK' } else { '3 of 5 parts OK' }
+            $run.Tally | Should -Be $tally
+            Should -Invoke Stop-XmipCheckLaunched -Times 1
+            Should -Invoke Test-XmipDesktopPart -Exactly -Times ([int] [bool] $IsWindows)
         }
     }
 
-    It 'is OK only when every part is' {
+    It 'is OK where no part FAILED' {
         InModuleScope Xmip -Parameters $script:Given {
             param($Cluster, $Area, $Record)
 
             Mock Write-XmipAudit { }
             Mock Write-Host { }
-            Mock Test-XmipDemoRoll { 'rolls' }
-            Mock Test-XmipDemoWeb { 'answers' }
-            Mock Test-XmipDemoDesktop { 'up' }
-            Mock Test-XmipDemoExtension { 'answers' }
-            Mock Stop-XmipDemoStarted { New-XmipDemoPart -Name 'stop' -State 'OK' -Reason 'done' }
+            Mock Invoke-XmipAtIdle { & $Script }
+            Mock Test-XmipCoveragePart { $Run['snapshot'] = 'here.xmip'; 'rolls' }
+            Mock Test-XmipWebPart { 'answers' }
+            Mock Test-XmipDesktopPart { 'up' }
+            Mock Test-XmipExtensionPart { 'answers' }
+            Mock Stop-XmipCheckLaunched { New-XmipCheckPart -Name 'Stop' -State 'OK' -Reason 'ok' }
+            [hashtable] $asked = @{
+                Record  = $Record
+                Cluster = $Cluster
+                Check   = @('Coverage', 'Web', 'Desktop', 'Extension')
+                Since   = Get-Date
+                Log     = Join-Path $Area 'check-1.log'
+            }
 
-            Test-XmipDemoReady -Record $Record -Cluster $Cluster -Log (Join-Path $Area 'demo-1.log')
+            Test-XmipReferenceCheck @asked
 
-            (Get-XmipDemoRun -Path $Area).State | Should -Be 'OK'
+            (Get-XmipCheckRun -Path $Area).State | Should -Be 'OK'
             Should -Invoke Write-Host -ParameterFilter {
-                "$Object" -like 'OK. Core.Demo over*5 of 5*'
+                "$Object" -like "OK. The checks over $Cluster*parts OK*"
             }
         }
     }
 
-    It 'skips what reads the roll where the roll did not come up, and stops the roll it started' {
+    It 'makes only the checks asked for, and the Desktop and the Extension at Idle' {
         InModuleScope Xmip -Parameters $script:Given {
             param($Cluster, $Area, $Record)
 
             Mock Write-XmipAudit { }
             Mock Write-Host { }
-            Mock Test-XmipDemoRoll {
-                $Run['launched']['roll'] = $Run['cluster']
+            Mock Invoke-XmipAtIdle { & $Script }
+            Mock Test-XmipCoveragePart { throw 'not asked' }
+            Mock Test-XmipWebPart { throw 'not asked' }
+            Mock Test-XmipExtensionPart { 'answers' }
+            Mock Stop-XmipCheckLaunched { New-XmipCheckPart -Name 'Stop' -State 'OK' -Reason 'ok' }
+            [hashtable] $asked = @{
+                Record  = $Record
+                Cluster = $Cluster
+                Check   = @('Extension')
+                Since   = Get-Date
+                Log     = Join-Path $Area 'check-1.log'
+            }
+
+            Test-XmipReferenceCheck @asked
+
+            @(Get-XmipCheckResult -Path $Area | ForEach-Object { $_.Name }) |
+                Should -Be @('Extension', 'Stop')
+            Should -Invoke Test-XmipCoveragePart -Times 0
+            Should -Invoke Invoke-XmipAtIdle -Times 1
+        }
+    }
+
+    It 'skips what reads the roll where the roll published nothing, and never stops the roll' {
+        InModuleScope Xmip -Parameters $script:Given {
+            param($Cluster, $Area, $Record)
+
+            Mock Write-XmipAudit { }
+            Mock Write-Host { }
+            Mock Invoke-XmipAtIdle { & $Script }
+            Mock Test-XmipCoveragePart {
                 throw "the build of $($Run['cluster']) FAILED: error[E0425]"
             }
-            Mock Test-XmipDemoWeb { 'answers' }
-            Mock Test-XmipDemoDesktop { 'up' }
-            Mock Test-XmipDemoExtension { 'answers' }
-            Mock Stop-XmipDemoStarted { New-XmipDemoPart -Name 'stop' -State 'OK' -Reason 'done' }
+            Mock Test-XmipWebPart { 'answers' }
+            Mock Test-XmipDesktopPart { 'up' }
+            Mock Test-XmipExtensionPart { 'answers' }
+            Mock Stop-XmipCheckLaunched { New-XmipCheckPart -Name 'Stop' -State 'OK' -Reason 'ok' }
+            [hashtable] $asked = @{
+                Record  = $Record
+                Cluster = $Cluster
+                Check   = @('Coverage', 'Web', 'Desktop', 'Extension')
+                Since   = Get-Date
+                Log     = Join-Path $Area 'check-1.log'
+            }
 
-            Test-XmipDemoReady -Record $Record -Cluster $Cluster -Log (Join-Path $Area 'demo-1.log')
+            Test-XmipReferenceCheck @asked
 
-            [object[]] $parts = @(Get-XmipDemoResult -Path $Area)
+            [object[]] $parts = @(Get-XmipCheckResult -Path $Area)
             $parts[0].Message | Should -Match 'FAILED: error\[E0425\]'
             @($parts[1].State, $parts[2].State) | Should -Be @('SKIPPED', 'SKIPPED')
 
             # The roll's own reason, never a guess at it: this roll built
             # nothing, and published nothing because of that.
             $parts[1].Message | Should -Be (
-                "Not tried: the roll part did not pass (the build of $Cluster FAILED: " +
+                "Not tried: the roll published no snapshot (the build of $Cluster FAILED: " +
                 'error[E0425]).')
-            Should -Invoke Test-XmipDemoWeb -Times 0
-            Should -Invoke Test-XmipDemoDesktop -Times 0
-            Should -Invoke Test-XmipDemoExtension -Times 1
-            Should -Invoke Stop-XmipDemoStarted -Times 1 -ParameterFilter {
-                $Launched['roll'] -eq $Cluster
+            Should -Invoke Test-XmipWebPart -Times 0
+            Should -Invoke Test-XmipDesktopPart -Times 0
+            Should -Invoke Test-XmipExtensionPart -Times 1
+            Should -Invoke Stop-XmipCheckLaunched -Times 1 -ParameterFilter {
+                -not $Launched.Contains('roll')
             }
-            (Get-XmipDemoRun -Path $Area).State | Should -Be 'FAILED'
+            (Get-XmipCheckRun -Path $Area).State | Should -Be 'FAILED'
         }
     }
 
@@ -454,64 +535,98 @@ Describe 'A demo run says each part in words, and stops what it started however 
 
             Mock Write-XmipAudit { }
             Mock Write-Host { }
-            # The roll part launches a web host; the run breaks at the web
-            # part, outside any part's own check.
-            Mock Test-XmipDemoPart {
-                if ($Name -eq 'web') {
+            # Coverage passes and a web host is launched; the run breaks at
+            # the Web part, outside any part's own check.
+            Mock Confirm-XmipCheckPart {
+                if ($Name -eq 'Web') {
                     throw 'the run broke'
                 }
 
+                $Run['snapshot'] = 'here.xmip'
                 $Run['launched']['web'] = 4242
-                New-XmipDemoPart -Name $Name -State 'OK' -Reason 'rolls'
+                New-XmipCheckPart -Name $Name -State 'OK' -Reason 'rolls'
             }
-            Mock Stop-XmipDemoStarted { New-XmipDemoPart -Name 'stop' -State 'OK' -Reason 'done' }
-            [string] $log = Join-Path $Area 'x.log'
+            Mock Stop-XmipCheckLaunched { New-XmipCheckPart -Name 'Stop' -State 'OK' -Reason 'ok' }
+            [hashtable] $asked = @{
+                Record  = $Record
+                Cluster = $Cluster
+                Check   = @('Coverage', 'Web')
+                Since   = Get-Date
+                Log     = Join-Path $Area 'x.log'
+            }
 
-            { Test-XmipDemoReady -Record $Record -Cluster $Cluster -Log $log } |
-                Should -Throw -ExpectedMessage 'the run broke'
+            { Test-XmipReferenceCheck @asked } | Should -Throw -ExpectedMessage 'the run broke'
 
-            Should -Invoke Stop-XmipDemoStarted -Times 1 -ParameterFilter {
+            Should -Invoke Stop-XmipCheckLaunched -Times 1 -ParameterFilter {
                 $Launched['web'] -eq 4242
             }
-            (Get-XmipDemoRun -Path $Area).State | Should -Be 'FAILED'
-            @(Get-XmipDemoResult -Path $Area | ForEach-Object { $_.Message }) |
+            (Get-XmipCheckRun -Path $Area).State | Should -Be 'FAILED'
+            @(Get-XmipCheckResult -Path $Area | ForEach-Object { $_.Message }) |
                 Should -Contain 'the run broke off: the run broke'
         }
     }
 
     It 'says a run that ended without a verdict FAILED, never running and never OK' {
-        [string] $area = New-XmipDemoArea -Name 'died'
-        Set-Content -LiteralPath (Join-Path $area 'demo-20261110-120000-000.toml') -Value @(
-            'suite = "Core.Demo"'
+        [string] $area = New-XmipCheckArea -Name 'died'
+        Set-Content -LiteralPath (Join-Path $area 'check-20261110-120000-000.toml') -Value @(
+            'suite = "Xmip.ReferenceEnvironment"'
             'pid = 2000000000'
             'started = "2026-11-10T10:00:00.0000000Z"'
             "cluster = `"$script:Cluster`""
-            'doing = "desktop"'
+            'doing = "Desktop"'
             'state = ""'
         )
 
         InModuleScope Xmip -Parameters @{ Area = $area } {
             param($Area)
 
-            $run = Get-XmipDemoRun -Path $Area
+            $run = Get-XmipCheckRun -Path $Area
             $run.State | Should -Be 'FAILED'
             $run.Fault | Should -BeLike '*without a verdict*'
-            (Get-XmipDemoResult -Path $Area).Evidence |
+            (Get-XmipCheckResult -Path $Area).Evidence |
                 Should -BeLike 'FAILED run: *without a verdict*'
+        }
+    }
+
+    It 'gives the process its priority back however the step ends' {
+        InModuleScope Xmip {
+            # A Process object keeps the class it first read: each is new.
+            [type] $process = [System.Diagnostics.Process]
+            [string] $was = $process::GetCurrentProcess().PriorityClass
+            $script:During = ''
+            [scriptblock] $step = {
+                $script:During = "$($process::GetCurrentProcess().PriorityClass)"
+                throw 'x'
+            }
+
+            { Invoke-XmipAtIdle -Script $step } | Should -Throw -ExpectedMessage 'x'
+
+            "$($process::GetCurrentProcess().PriorityClass)" | Should -Be $was
+            [string] $idle = if ($IsWindows) { 'Idle' } else { $was }
+            $script:During | Should -Be $idle
         }
     }
 }
 
-Describe 'The roll part rolls its own cluster from this tree, timed from its spawn' {
-    It 'starts the roll at the stress asked, names its pids, and times it from the spawn' {
+Describe 'The Coverage check follows the roll Start-XmipTest started, timed from its spawn' {
+    BeforeEach {
+        $script:Declared = [pscustomobject]@{
+            Node            = $script:Pair
+            ReceiveLocation = @('Sales orders from Party-A')
+            SendPort        = @('Sales orders to ERP')
+        }
+    }
+
+    It 'takes the roll spawned since, times it from the spawn, and finds every node running' {
         [hashtable] $given = @{
-            Cluster = $script:Cluster
-            Area    = (New-XmipDemoArea -Name 'roll')
-            Pair    = $script:Pair
+            Cluster  = $script:Cluster
+            Area     = (New-XmipCheckArea -Name 'roll')
+            Pair     = $script:Pair
+            Declared = $script:Declared
         }
 
         InModuleScope Xmip -Parameters $given {
-            param($Cluster, $Area, $Pair)
+            param($Cluster, $Area, $Pair, $Declared)
 
             [string] $recorded = Join-Path $Area 'roll-31.toml'
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($Pair[0])`", `"$($Pair[1])`"]"
@@ -520,13 +635,13 @@ Describe 'The roll part rolls its own cluster from this tree, timed from its spa
 
             # Spawned a minute and a half before the check first saw it.
             [hashtable] $row = @{
-                Suite    = 'Core.System'
+                Suite    = 'Xmip.ReferenceEnvironment'
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 31
                 Property = @{
                     Cluster   = $Cluster
-                    Stress    = 'realistic'
+                    Stress    = 'brutal'
                     StartTime = (Get-Date).AddSeconds(-90)
                     Nodes     = $Pair
                     Snapshot  = $snapshot
@@ -534,53 +649,54 @@ Describe 'The roll part rolls its own cluster from this tree, timed from its spa
                 }
             }
             $script:Rolling = New-XmipTestStatus @row
-            Mock Start-XmipTest { [pscustomobject]@{ Id = 21; Kind = 'build' } }
+            $script:Said = $Declared
             Mock Get-XmipTestStatus { $script:Rolling }
             Mock Wait-XmipSnapshot { }
-            Mock Write-XmipDemoRecord { }
+            Mock Write-XmipReferenceCheckRecord { }
+            Mock Get-XmipReferenceDeclared { $script:Said }
+            Mock Get-XmipSystemTestLayout { [pscustomobject]@{ Configuration = 'reference.xmip' } }
+            Mock Wait-XmipCoverageCarried { 4.5 }
 
-            # The check began before its build, and the roll spawned since.
+            # Start-XmipTest started the roll before it spawned.
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'demo-1.toml'
+                Record  = Join-Path $Area 'check-1.toml'
                 Cluster = $Cluster
-                Log     = Join-Path $Area 'demo-1.log'
+                Check   = @('Coverage')
+                Since   = (Get-Date).AddMinutes(-5)
+                Log     = Join-Path $Area 'check-1.log'
                 Id      = 1
-                Started = (Get-Date).AddMinutes(-5)
+                Started = (Get-Date).AddMinutes(-4)
             }
-            $run = New-XmipDemoState @began
-            [string] $said = Test-XmipDemoRoll -Run $run
+            $run = New-XmipReferenceCheckState @began
+            [string] $said = Test-XmipCoveragePart -Run $run
 
-            Should -Invoke Start-XmipTest -Times 1 -ParameterFilter {
-                $Suite -eq 'Core.System' -and $Stress -eq 'Realistic'
-            }
             Should -Invoke Wait-XmipSnapshot -Times 1 -ParameterFilter {
                 $Since -eq $script:Rolling.StartTime
             }
-            @($run['launched']['roll_ids']) | Should -Be @(21, 31)
-            $said -match '(\d+)(\.\d)? s after the roll was spawned' | Should -BeTrue
+            $run['snapshot'] | Should -Be $snapshot
+            $said -match '(\d+)(\.\d)? s after its spawn' | Should -BeTrue
             [int] $Matches[1] | Should -BeGreaterOrEqual 89
-            $said | Should -BeLike "*its nodes ($($Pair -join ', ')) run*"
-            Should -Invoke Start-XmipTest -Times 1 -ParameterFilter {
-                $Process -and -not $VirtualMachine
-            }
+            $said | Should -BeLike "*runs ($($Pair -join ', '))*"
+            $said | Should -BeLike '*1 Receive Locations and 1 Send Ports carried documents*'
         }
     }
 
-    It 'starts the roll on virtual machines where it was asked, every node running once reached' {
+    It 'finds every node running on virtual machines once the roll reached it' {
         [hashtable] $given = @{
-            Cluster = $script:Cluster
-            Area    = (New-XmipDemoArea -Name 'machines')
-            Pair    = $script:Pair
+            Cluster  = $script:Cluster
+            Area     = (New-XmipCheckArea -Name 'machines')
+            Pair     = $script:Pair
+            Declared = $script:Declared
         }
 
         InModuleScope Xmip -Parameters $given {
-            param($Cluster, $Area, $Pair)
+            param($Cluster, $Area, $Pair, $Declared)
 
             [string] $recorded = Join-Path $Area 'roll-31.toml'
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($Pair[0])`", `"$($Pair[1])`"]"
             # No node runs here: the roll reached each on its machine, [run] real.
             [hashtable] $row = @{
-                Suite    = 'Core.System'
+                Suite    = 'Xmip.ReferenceEnvironment'
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 31
@@ -595,37 +711,39 @@ Describe 'The roll part rolls its own cluster from this tree, timed from its spa
                 }
             }
             $script:Rolling = New-XmipTestStatus @row
-            Mock Start-XmipTest { [pscustomobject]@{ Id = 21; Kind = 'build' } }
+            $script:Said = $Declared
             Mock Get-XmipTestStatus { $script:Rolling }
             Mock Wait-XmipSnapshot { }
-            Mock Write-XmipDemoRecord { }
+            Mock Write-XmipReferenceCheckRecord { }
+            Mock Get-XmipReferenceDeclared { $script:Said }
+            Mock Get-XmipSystemTestLayout { [pscustomobject]@{ Configuration = 'reference.xmip' } }
+            Mock Wait-XmipCoverageCarried { 1 }
 
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'demo-1.toml'
+                Record  = Join-Path $Area 'check-1.toml'
                 Cluster = $Cluster
-                RunsAs  = 'VirtualMachine'
-                Log     = Join-Path $Area 'demo-1.log'
+                Check   = @('Coverage')
+                Since   = (Get-Date).AddMinutes(-1)
+                Log     = Join-Path $Area 'check-1.log'
                 Id      = 1
                 Started = (Get-Date).AddMinutes(-1)
             }
-            [string] $said = Test-XmipDemoRoll -Run (New-XmipDemoState @began)
+            [string] $said = Test-XmipCoveragePart -Run (New-XmipReferenceCheckState @began)
 
-            Should -Invoke Start-XmipTest -Times 1 -ParameterFilter {
-                $VirtualMachine -and -not $Process
-            }
-            $said | Should -BeLike "*its nodes ($($Pair -join ', ')) run*"
+            $said | Should -BeLike "*runs ($($Pair -join ', '))*"
         }
     }
 
     It 'passes over the record an earlier roll of the cluster left, and takes its own' {
         [hashtable] $given = @{
-            Cluster = $script:Cluster
-            Area    = (New-XmipDemoArea -Name 'earlier')
-            Pair    = $script:Pair
+            Cluster  = $script:Cluster
+            Area     = (New-XmipCheckArea -Name 'earlier')
+            Pair     = $script:Pair
+            Declared = $script:Declared
         }
 
         InModuleScope Xmip -Parameters $given {
-            param($Cluster, $Area, $Pair)
+            param($Cluster, $Area, $Pair, $Declared)
 
             [string] $recorded = Join-Path $Area 'roll-31.toml'
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($Pair[0])`", `"$($Pair[1])`"]"
@@ -633,7 +751,7 @@ Describe 'The roll part rolls its own cluster from this tree, timed from its spa
 
             # Listed first, as on 2026-12-06: the roll of the day before, ended.
             [hashtable] $earlier = @{
-                Suite    = 'Core.System'
+                Suite    = 'Xmip.ReferenceEnvironment'
                 Kind     = 'roll'
                 State    = 'ended'
                 Id       = 60700
@@ -646,7 +764,7 @@ Describe 'The roll part rolls its own cluster from this tree, timed from its spa
                 }
             }
             [hashtable] $own = @{
-                Suite    = 'Core.System'
+                Suite    = 'Xmip.ReferenceEnvironment'
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 31
@@ -660,33 +778,36 @@ Describe 'The roll part rolls its own cluster from this tree, timed from its spa
             }
             $script:Earlier = New-XmipTestStatus @earlier
             $script:Rolling = New-XmipTestStatus @own
-            Mock Start-XmipTest { [pscustomobject]@{ Id = 21; Kind = 'build' } }
+            $script:Said = $Declared
             Mock Get-XmipTestStatus { $script:Earlier; $script:Rolling }
             Mock Wait-XmipSnapshot { }
-            Mock Write-XmipDemoRecord { }
+            Mock Write-XmipReferenceCheckRecord { }
+            Mock Get-XmipReferenceDeclared { $script:Said }
+            Mock Get-XmipSystemTestLayout { [pscustomobject]@{ Configuration = 'reference.xmip' } }
+            Mock Wait-XmipCoverageCarried { 1 }
 
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'demo-1.toml'
+                Record  = Join-Path $Area 'check-1.toml'
                 Cluster = $Cluster
-                Log     = Join-Path $Area 'demo-1.log'
+                Check   = @('Coverage')
+                Since   = (Get-Date).AddMinutes(-1)
+                Log     = Join-Path $Area 'check-1.log'
                 Id      = 1
                 Started = (Get-Date).AddMinutes(-1)
             }
-            $run = New-XmipDemoState @began
-            [string] $said = Test-XmipDemoRoll -Run $run
+            [string] $said = Test-XmipCoveragePart -Run (New-XmipReferenceCheckState @began)
 
-            @($run['launched']['roll_ids']) | Should -Be @(21, 31)
             Should -Invoke Wait-XmipSnapshot -Times 1 -ParameterFilter {
                 $Since -eq $script:Rolling.StartTime
             }
-            $said | Should -BeLike '*as pid 31;*'
+            $said | Should -BeLike '*as pid 31 and*'
         }
     }
 
     It 'says which declared nodes do not run once the roll published' {
         [hashtable] $given = @{
             Cluster = $script:Cluster
-            Area    = (New-XmipDemoArea -Name 'nodes')
+            Area    = (New-XmipCheckArea -Name 'nodes')
             Pair    = $script:Pair
         }
 
@@ -696,7 +817,7 @@ Describe 'The roll part rolls its own cluster from this tree, timed from its spa
             [string] $recorded = Join-Path $Area 'roll-31.toml'
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($Pair[0])`", `"$($Pair[1])`"]"
             [hashtable] $row = @{
-                Suite    = 'Core.System'
+                Suite    = 'Xmip.ReferenceEnvironment'
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 31
@@ -712,15 +833,210 @@ Describe 'The roll part rolls its own cluster from this tree, timed from its spa
             Mock Get-XmipTestStatus { $script:Rolling }
             Mock Wait-XmipSnapshot { }
 
-            { Wait-XmipDemoRoll -Roll $script:Rolling } |
+            { Wait-XmipCoverageRoll -Roll $script:Rolling } |
                 Should -Throw -ExpectedMessage "*its nodes $($Pair[1]) are not running*"
         }
     }
 }
 
-Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
+Describe 'Coverage leaves no node, Receive Location or Send Port of the file unexercised' {
+    BeforeAll {
+        # The Reference Environment read as TOML, by none of the code under
+        # test: what it declares is what Coverage must demand, a node or a
+        # Location added later included (the owner, 2026-12-08).
+        $script:File = & (Get-Module -Name Xmip) {
+            param($Path)
+
+            $read = Read-XmipToml -Path $Path
+            $nodes = Get-TomlValue -Node $read -Name 'nodes'
+            [object[]] $apps = @(Get-TomlValue -Node $read -Name 'xmip_applications' -Default @())
+            [hashtable] $of = @{}
+
+            foreach ($kind in 'receive_locations', 'send_ports', 'work_processes') {
+                $of[$kind] = @(
+                    $apps | ForEach-Object { Get-TomlValue -Node $_ -Name $kind -Default @() }
+                )
+            }
+
+            [object[]] $work = @($of.Values | ForEach-Object { $_ })
+            [object[]] $own = @(
+                Get-TomlKey -Node $nodes | ForEach-Object { Get-TomlValue -Node $nodes -Name $_ }
+            )
+
+            # Each value a list of the file holds under one key, sorted.
+            $each = {
+                param([object[]] $List, [string] $Key)
+                @(
+                    $List | ForEach-Object { Get-TomlValue -Node $_ -Name $Key -Default @() } |
+                        Sort-Object -Unique
+                )
+            }
+
+            [pscustomobject]@{
+                Node       = @(Get-TomlKey -Node $nodes | Sort-Object)
+                Receive    = & $each $of['receive_locations'] 'name'
+                Send       = & $each $of['send_ports'] 'name'
+                Requires   = & $each $work 'requires'
+                Capability = & $each $own 'capabilities'
+            }
+        } $script:Reference
+    }
+
+    It 'demands every node, Receive Location and Send Port the Reference Environment declares' {
+        $script:File.Node.Count | Should -BeGreaterThan 0
+        $script:File.Receive.Count | Should -BeGreaterThan 0
+        $script:File.Send.Count | Should -BeGreaterThan 0
+
+        $declared = InModuleScope Xmip -Parameters @{ Path = $script:Reference } {
+            param($Path)
+            Get-XmipReferenceDeclared -Path $Path
+        }
+
+        @($declared.Node | Sort-Object) | Should -Be $script:File.Node
+        @($declared.ReceiveLocation | Sort-Object) | Should -Be $script:File.Receive
+        @($declared.SendPort | Sort-Object) | Should -Be $script:File.Send
+        @($declared.Requires | Sort-Object) | Should -Be $script:File.Requires
+    }
+
+    It 'places every Receive Location, Send Port and Work Process: what each requires, a node has' {
+        foreach ($word in $script:File.Requires) {
+            $script:File.Capability | Should -Contain $word -Because (
+                "work that requires $word runs on no node unless one declares it")
+        }
+    }
+
+    It 'fails naming each Receive Location and Send Port the snapshot shows not carried' {
+        [hashtable] $given = @{
+            Path    = $script:Reference
+            Receive = $script:File.Receive
+            Send    = $script:File.Send
+            Pair    = $script:Pair
+        }
+
+        InModuleScope Xmip -Parameters $given {
+            param($Path, $Receive, $Send, $Pair)
+
+            $declared = Get-XmipReferenceDeclared -Path $Path
+            [object[]] $carried = @(
+                foreach ($name in $Receive) {
+                    [pscustomobject]@{
+                        Node = $Pair[0]; Stage = 'receive'; Name = $name; Messages = [uint64] 3
+                        Delivery = 'Fine'; Evidence = '3 documents delivered whole'
+                    }
+                }
+                foreach ($name in $Send) {
+                    [pscustomobject]@{
+                        Node = $Pair[1]; Stage = 'send'; Name = $name; Messages = [uint64] 3
+                        Delivery = ''; Evidence = ''
+                    }
+                }
+            )
+
+            Get-XmipCoverageMissing -Declared $declared -Fact $carried | Should -BeNullOrEmpty
+
+            # Each one left out, one at a time, is named: none is passed over.
+            foreach ($left in $carried) {
+                [object[]] $rest = @($carried | Where-Object { $_ -ne $left })
+                [string] $word = if ($left.Stage -eq 'receive') { 'Receive Location' } else {
+                    'Send Port'
+                }
+
+                Get-XmipCoverageMissing -Declared $declared -Fact $rest |
+                    Should -Be "the $word $($left.Name) runs on no node"
+            }
+
+            # Placed and counting nothing, or Done by the roll's own verdict.
+            [object[]] $others = @($carried | Select-Object -Skip 1)
+            $idle = $carried[0].PSObject.Copy()
+            $idle.Messages = [uint64] 0
+            [string] $at = "the Receive Location $($idle.Name), on $($Pair[0])"
+
+            Get-XmipCoverageMissing -Declared $declared -Fact (@($idle) + $others) |
+                Should -Be "$at, has carried no Message yet"
+
+            $done = $carried[0].PSObject.Copy()
+            $done.Delivery = 'Done'
+            $done.Evidence = '1 lost'
+
+            Get-XmipCoverageMissing -Declared $declared -Fact (@($done) + $others) |
+                Should -Be "$at, is Done: 1 lost"
+
+            $unjudged = $carried[0].PSObject.Copy()
+            $unjudged.Delivery = ''
+
+            Get-XmipCoverageMissing -Declared $declared -Fact (@($unjudged) + $others) |
+                Should -Be "$at, has no delivery verdict of the roll's yet"
+        }
+    }
+
+    It 'fails naming each node of the file the run does not run' {
+        [hashtable] $given = @{
+            Cluster = $script:Cluster
+            Area    = (New-XmipCheckArea -Name 'every')
+            Path    = $script:Reference
+            Node    = $script:File.Node
+        }
+
+        InModuleScope Xmip -Parameters $given {
+            param($Cluster, $Area, $Path, $Node)
+
+            # A run narrowed by -Nodes runs some of them: the roll's record
+            # names those, and every one of them runs.
+            [string[]] $ran = @($Node | Select-Object -First 2)
+            [string] $recorded = Join-Path $Area 'roll-31.toml'
+            Set-Content -LiteralPath $recorded -Value "nodes = [`"$($ran -join '", "')`"]"
+            [hashtable] $row = @{
+                Suite    = 'Xmip.ReferenceEnvironment'
+                Kind     = 'roll'
+                State    = 'running'
+                Id       = 31
+                Property = @{
+                    Cluster   = $Cluster
+                    StartTime = Get-Date
+                    Nodes     = $ran
+                    Snapshot  = Join-Path $Area "$Cluster-snapshot.xmip"
+                    Record    = $recorded
+                }
+            }
+            $script:Rolling = New-XmipTestStatus @row
+            $script:File = $Path
+            Mock Get-XmipTestStatus { $script:Rolling }
+            Mock Wait-XmipSnapshot { }
+            Mock Write-XmipReferenceCheckRecord { }
+            Mock Get-XmipSystemTestLayout { [pscustomobject]@{ Configuration = $script:File } }
+            Mock Wait-XmipCoverageCarried { throw 'not reached' }
+
+            [hashtable] $began = @{
+                Record  = Join-Path $Area 'check-1.toml'
+                Cluster = $Cluster
+                Check   = @('Coverage')
+                Since   = (Get-Date).AddMinutes(-1)
+                Log     = Join-Path $Area 'check-1.log'
+                Id      = 1
+                Started = (Get-Date).AddMinutes(-1)
+            }
+            [string] $idle = @($Node | Select-Object -Skip 2) -join ', '
+
+            { Test-XmipCoveragePart -Run (New-XmipReferenceCheckState @began) } |
+                Should -Throw -ExpectedMessage "*the nodes $idle that $Path declares do not run*"
+            Should -Invoke Wait-XmipCoverageCarried -Times 0
+        }
+    }
+
+    It 'is in every whole run of the suite' {
+        InModuleScope Xmip {
+            (Split-XmipReferenceTest -Test @()).Check | Should -Contain 'Coverage'
+            (Split-XmipReferenceTest -Test '*').Check | Should -Contain 'Coverage'
+            (Split-XmipReferenceTest -Test 'Web').Check | Should -Contain 'Coverage'
+            (Split-XmipReferenceTest -Test 'Desktop').Check | Should -Contain 'Coverage'
+        }
+    }
+}
+
+
+Describe 'Stop-XmipCheckLaunched ends what a run launched, and only that' {
     BeforeEach {
-        [string] $area = New-XmipDemoArea -Name ([guid]::NewGuid().ToString('n'))
+        [string] $area = New-XmipCheckArea -Name ([guid]::NewGuid().ToString('n'))
         [string] $source = Join-Path $area 'source.toml'
         [string] $deployed = Join-Path $area 'deployed.toml'
         Set-Content -LiteralPath $source -Value "[Xmip]`nSurface = `"local`""
@@ -730,8 +1046,6 @@ Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
         # started: its pid, when it started and its program.
         $self = Get-Process -Id $PID
         $script:Launched = [ordered]@{
-            roll            = $script:Cluster
-            roll_ids        = @(31)
             web             = 41
             desktop         = $PID
             desktop_started = $self.StartTime.ToUniversalTime().ToString('o')
@@ -741,21 +1055,20 @@ Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
         }
     }
 
-    It 'stops the roll, the web host and the desktop app, and gives the document back' {
+    It 'stops the web host and the desktop app, gives the document back, and never the roll' {
         InModuleScope Xmip -Parameters @{ Launched = $script:Launched } {
             param($Launched)
 
-            Mock Get-XmipClusterRunning { 31 }
             Mock Stop-XmipTest { }
             Mock Get-XmipOperationWeb { [pscustomobject]@{ Id = 41 } }
             Mock Stop-XmipOperationWeb { }
             Mock Stop-XmipProcess { }
 
-            $part = Stop-XmipDemoStarted -Launched $Launched
+            $part = Stop-XmipCheckLaunched -Launched $Launched
 
-            $part.Name | Should -Be 'stop'
+            $part.Name | Should -Be 'Stop'
             $part.State | Should -Be 'OK'
-            Should -Invoke Stop-XmipTest -Times 1 -ParameterFilter { $Id -contains 31 }
+            Should -Invoke Stop-XmipTest -Times 0 -Because 'the roll is the suite''s'
             Should -Invoke Stop-XmipOperationWeb -Times 1 -ParameterFilter { $Id -contains 41 }
             Should -Invoke Stop-XmipProcess -Times 1 -ParameterFilter { $Id -contains $PID }
             Get-Content -Raw -LiteralPath $Launched['document'] |
@@ -767,57 +1080,38 @@ Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
         InModuleScope Xmip -Parameters @{ Launched = $script:Launched } {
             param($Launched)
 
-            Mock Get-XmipClusterRunning { 31 }
-            Mock Stop-XmipTest { throw 'REFUSED: roll 31 could not be stopped' }
             Mock Get-XmipOperationWeb { [pscustomobject]@{ Id = 41 } }
-            Mock Stop-XmipOperationWeb { }
+            Mock Stop-XmipOperationWeb { throw 'REFUSED: the web host 41 could not be stopped' }
             Mock Stop-XmipProcess { }
 
-            $part = Stop-XmipDemoStarted -Launched $Launched
+            $part = Stop-XmipCheckLaunched -Launched $Launched
 
             $part.State | Should -Be 'FAILED'
-            $part.Reason | Should -BeLike "$($Launched['roll']) was not stopped: REFUSED*"
-            Should -Invoke Stop-XmipOperationWeb -Times 1
+            $part.Reason | Should -BeLike 'the web host, pid 41, was not stopped: REFUSED*'
             Should -Invoke Stop-XmipProcess -Times 1
             Get-Content -Raw -LiteralPath $Launched['document'] | Should -Match 'local'
         }
     }
 
-    It 'stops no roll of the cluster but its own, and no pid the system gave another since' {
+    It 'stops no host that ended and no pid the system gave another since' {
         InModuleScope Xmip -Parameters @{ Launched = $script:Launched } {
             param($Launched)
 
-            # Another rolls the cluster now (pid 77), and the desktop app's
-            # pid is this pwsh's, which started at another time.
+            # The web host is gone, and the desktop app's pid is this pwsh's,
+            # which started at another time.
             $Launched['desktop_started'] = '2026-01-01T00:00:00.0000000Z'
-            Mock Get-XmipClusterRunning { 77 }
-            Mock Stop-XmipTest { }
             Mock Get-XmipOperationWeb { }
             Mock Stop-XmipOperationWeb { }
             Mock Stop-XmipProcess { }
 
-            $part = Stop-XmipDemoStarted -Launched $Launched
+            $part = Stop-XmipCheckLaunched -Launched $Launched
 
             $part.State | Should -Be 'OK'
+            $part.Reason | Should -BeLike '*the web host, pid 41, had ended*'
             $part.Reason | Should -BeLike "*the desktop app, pid $PID, had ended*"
-            Should -Invoke Stop-XmipTest -Times 0
+            Should -Invoke Stop-XmipOperationWeb -Times 0 -Because (
+                'an empty pipeline would stop every host')
             Should -Invoke Stop-XmipProcess -Times 0
-        }
-    }
-
-    It 'never stops by an empty pipeline, which would stop every run and every host' {
-        InModuleScope Xmip -Parameters @{ Launched = $script:Launched } {
-            param($Launched)
-
-            Mock Get-XmipClusterRunning { }
-            Mock Stop-XmipTest { }
-            Mock Get-XmipOperationWeb { }
-            Mock Stop-XmipOperationWeb { }
-            Mock Stop-XmipProcess { }
-
-            (Stop-XmipDemoStarted -Launched $Launched).State | Should -Be 'OK'
-            Should -Invoke Stop-XmipTest -Times 0
-            Should -Invoke Stop-XmipOperationWeb -Times 0
         }
     }
 
@@ -827,8 +1121,8 @@ Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
             Mock Stop-XmipOperationWeb { }
             Mock Stop-XmipProcess { }
 
-            [hashtable] $none = @{ roll = ''; roll_ids = @(); web = 0; desktop = 0; document = '' }
-            $part = Stop-XmipDemoStarted -Launched $none
+            [hashtable] $none = @{ web = 0; desktop = 0; document = '' }
+            $part = Stop-XmipCheckLaunched -Launched $none
 
             $part.Reason | Should -Be 'it had started nothing'
             Should -Invoke Stop-XmipTest -Times 0
@@ -837,9 +1131,9 @@ Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
         }
     }
 
-    It 'is what Stop-XmipTest runs before it ends a demo run''s pwsh' {
+    It 'is what Stop-XmipTest runs before it ends a check run''s pwsh' {
         [hashtable] $given = @{
-            Area    = (New-XmipDemoArea -Name 'stop')
+            Area    = (New-XmipCheckArea -Name 'stop')
             Cluster = $script:Cluster
         }
 
@@ -857,20 +1151,22 @@ Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
             # Ended whatever fails below: a test never leaves a process behind.
             try {
                 [hashtable] $began = @{
-                    Record  = Join-Path $Area 'demo-7.toml'
+                    Record  = Join-Path $Area 'check-7.toml'
                     Cluster = $Cluster
-                    Log     = Join-Path $Area 'demo-7.log'
+                    Check   = @('Web')
+                    Since   = $process.StartTime
+                    Log     = Join-Path $Area 'check-7.log'
                     Id      = $process.Id
                     Started = $process.StartTime
                 }
-                $state = New-XmipDemoState @began
-                $state['launched']['roll'] = $Cluster
-                Write-XmipDemoRecord -Run $state
+                $state = New-XmipReferenceCheckState @began
+                $state['launched']['web'] = 41
+                Write-XmipReferenceCheckRecord -Run $state
 
-                $script:DemoArea = $Area
-                Mock Get-XmipTestStatus { Get-XmipDemoRun -Path $script:DemoArea }
-                Mock Stop-XmipDemoStarted {
-                    New-XmipDemoPart -Name 'stop' -State 'OK' -Reason 'done'
+                $script:CheckArea = $Area
+                Mock Get-XmipTestStatus { Get-XmipCheckRun -Path $script:CheckArea }
+                Mock Stop-XmipCheckLaunched {
+                    New-XmipCheckPart -Name 'Stop' -State 'OK' -Reason 'done'
                 }
                 Mock Write-Host { }
                 Mock Write-XmipAudit { }
@@ -878,8 +1174,8 @@ Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
                 Stop-XmipTest -Id $process.Id -Confirm:$false
 
                 $process.WaitForExit(5000) | Should -BeTrue
-                Should -Invoke Stop-XmipDemoStarted -Times 1 -ParameterFilter {
-                    $Launched['roll'] -eq $Cluster
+                Should -Invoke Stop-XmipCheckLaunched -Times 1 -ParameterFilter {
+                    $Launched['web'] -eq 41
                 }
                 Test-Path -LiteralPath $began.Record | Should -BeFalse
             }
@@ -893,7 +1189,7 @@ Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
 
     It 'stops what a run that died left, by -Id, where it would refuse any other ended run' {
         [hashtable] $given = @{
-            Area    = (New-XmipDemoArea -Name 'died-stop')
+            Area    = (New-XmipCheckArea -Name 'died-stop')
             Cluster = $script:Cluster
         }
 
@@ -901,27 +1197,29 @@ Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
             param($Area, $Cluster)
 
             [hashtable] $began = @{
-                Record  = Join-Path $Area 'demo-8.toml'
+                Record  = Join-Path $Area 'check-8.toml'
                 Cluster = $Cluster
-                Log     = Join-Path $Area 'demo-8.log'
+                Check   = @('Web')
+                Since   = [datetime] '2026-11-10T09:59:00Z'
+                Log     = Join-Path $Area 'check-8.log'
                 Id      = 2000000000
                 Started = [datetime] '2026-11-10T10:00:00Z'
             }
-            $dead = New-XmipDemoState @began
-            $dead['launched']['roll'] = $Cluster
-            Write-XmipDemoRecord -Run $dead
+            $dead = New-XmipReferenceCheckState @began
+            $dead['launched']['web'] = 41
+            Write-XmipReferenceCheckRecord -Run $dead
 
-            $script:DemoArea = $Area
-            Mock Get-XmipTestStatus { Get-XmipDemoRun -Path $script:DemoArea }
-            Mock Stop-XmipDemoStarted { New-XmipDemoPart -Name 'stop' -State 'OK' -Reason 'done' }
+            $script:CheckArea = $Area
+            Mock Get-XmipTestStatus { Get-XmipCheckRun -Path $script:CheckArea }
+            Mock Stop-XmipCheckLaunched { New-XmipCheckPart -Name 'Stop' -State 'OK' -Reason 'ok' }
             Mock Stop-XmipDetachedRun { throw 'its pwsh is gone' }
             Mock Write-Host { }
             Mock Write-XmipAudit { }
 
             { Stop-XmipTest -Id 2000000000 -Confirm:$false -ErrorAction Stop } | Should -Not -Throw
 
-            Should -Invoke Stop-XmipDemoStarted -Times 1 -ParameterFilter {
-                $Launched['roll'] -eq $Cluster
+            Should -Invoke Stop-XmipCheckLaunched -Times 1 -ParameterFilter {
+                $Launched['web'] -eq 41
             }
             Test-Path -LiteralPath $began.Record | Should -BeFalse
         }
@@ -931,9 +1229,9 @@ Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
         InModuleScope Xmip -Parameters @{ Cluster = $script:Cluster } {
             param($Cluster)
 
-            # Only a roll a demo run stopped in the same call is passed over.
+            # Listed running, and gone by the time it is stopped.
             [hashtable] $row = @{
-                Suite    = 'Core.System'
+                Suite    = 'Xmip.ReferenceEnvironment'
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 2000000001
@@ -954,7 +1252,7 @@ Describe 'Stop-XmipDemoStarted ends what a run launched, and only that' {
 
 Describe 'The desktop app reads its deployed gui.toml, never the source' {
     BeforeEach {
-        [string] $area = New-XmipDemoArea -Name ([guid]::NewGuid().ToString('n'))
+        [string] $area = New-XmipCheckArea -Name ([guid]::NewGuid().ToString('n'))
         [string] $source = Join-Path $area 'gui.toml'
         Set-Content -LiteralPath $source -Value @(
             '# a comment the source keeps'
@@ -972,8 +1270,8 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
     }
 
     It 'names the clusters as the web host is told them, the tester directory over a roll' {
-        # ADR-0028, amendment 2026-12-05: the demo shows Retry, Dismiss,
-        # Replay and Pause from the Desktop (the amendment of 2026-11-11), so
+        # ADR-0028, amendment 2026-12-05: the Desktop over a roll shows Retry,
+        # Dismiss, Replay and Pause (the amendment of 2026-11-11), so
         # over a roll it is told the directory the web host is told there.
         [string] $before = (Get-FileHash -LiteralPath $script:Given.S).Hash
 
@@ -997,7 +1295,7 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
             Get-TomlValue -Node $clusters[1] -Name 'Surface' | Should -Be 'snapshot'
             Get-TomlValue -Node $clusters[1] -Name 'Snapshot' |
                 Should -Be ([System.IO.Path]::GetFullPath($N))
-            Get-XmipDemoDesktopDirectory -Document $D | Should -Be 'tester'
+            Get-XmipDesktopPartDirectory -Document $D | Should -Be 'tester'
 
             # No record names this roll's cluster file, so Configure opens
             # none of the source's sample and configures none of its nodes.
@@ -1075,14 +1373,14 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
             param($S, $D, $N)
 
             Set-XmipOperationDesktopDocument -Source $S -Deployed $D -Snapshot @($N)
-            Get-XmipDemoDesktopDirectory -Document $D | Should -Be ''
+            Get-XmipDesktopPartDirectory -Document $D | Should -Be ''
 
             Set-XmipOperationDesktopDocument -Source $S -Deployed $D
             $xmip = Get-TomlValue -Node (Read-XmipToml -Path $D) -Name 'Xmip'
 
             Get-TomlValue -Node $xmip -Name 'Clusters' | Should -BeNullOrEmpty
             Get-TomlValue -Node $xmip -Name 'Surface' | Should -Be 'local'
-            Get-XmipDemoDesktopDirectory -Document $D | Should -Be ''
+            Get-XmipDesktopPartDirectory -Document $D | Should -Be ''
         }
     }
 
@@ -1126,7 +1424,7 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
 
 Describe 'The desktop app is started as an operator starts it, and is said only to have stayed up' {
     BeforeEach {
-        [string] $area = New-XmipDemoArea -Name ([guid]::NewGuid().ToString('n'))
+        [string] $area = New-XmipCheckArea -Name ([guid]::NewGuid().ToString('n'))
         [string] $dll = Join-Path $area 'Xmip.Operations.dll'
         [string] $exe = Join-Path $area 'Xmip.Operations.exe'
         [string] $document = Join-Path $area 'gui.toml'
@@ -1155,7 +1453,7 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
             Select-XmipBuiltTarget -Said @($script:Said[0], $script:Said[2]) | Should -Be ''
 
             # -getProperty without a target evaluates and builds nothing: a
-            # fresh clone's Core.Demo had no app to start (2026-12-04).
+            # fresh clone's check run had no app to start (2026-12-04).
             Should -Invoke Invoke-XmipTool -Times 1 -Exactly -ParameterFilter {
                 $Argument -contains '-t:Build' -and $Argument -contains '-getProperty:TargetPath'
             }
@@ -1177,27 +1475,28 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
             }
             $script:Reads = "$Cluster-snapshot.xmip"
             Mock Start-XmipOperationWeb { $script:Opened }
-            Mock Write-XmipDemoRecord { }
+            Mock Write-XmipReferenceCheckRecord { }
             Mock Get-XmipProcess {
                 [pscustomobject]@{ Id = $PID; Location = $script:Reads }
             }
 
-            [timespan] $before = $script:XmipDemoDesktopUp
-            $script:XmipDemoDesktopUp = [timespan]::FromMilliseconds(600)
+            [timespan] $before = $script:XmipDesktopPartUp
+            $script:XmipDesktopPartUp = [timespan]::FromMilliseconds(600)
 
             try {
                 [hashtable] $began = @{
-                    Record = 'r'; Cluster = $Cluster; Log = 'l'; Id = 1; Started = Get-Date
+                    Record = 'r'; Cluster = $Cluster; Check = 'Desktop'; Since = Get-Date
+                    Log = 'l'; Id = 1; Started = Get-Date
                 }
-                $run = New-XmipDemoState @began
+                $run = New-XmipReferenceCheckState @began
                 $run['snapshot'] = "$Cluster-snapshot.xmip"
-                [string] $said = Test-XmipDemoDesktop -Run $run
+                [string] $said = Test-XmipDesktopPart -Run $run
                 $script:Reads = 'elsewhere.xmip'
-                { Test-XmipDemoDesktop -Run $run } |
+                { Test-XmipDesktopPart -Run $run } |
                     Should -Throw "*declares it reads 'elsewhere.xmip', not the roll's snapshot*"
             }
             finally {
-                $script:XmipDemoDesktopUp = $before
+                $script:XmipDesktopPartUp = $before
             }
 
             $said | Should -BeLike '*Start-XmipOperationWeb -Desktop*tester directory*every role*'
@@ -1229,20 +1528,21 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
                 Process   = Get-Process -Id $PID
             }
             Mock Start-XmipOperationWeb { $script:Opened }
-            Mock Write-XmipDemoRecord { }
-            Mock Wait-XmipDemoUp { throw 'waited' }
+            Mock Write-XmipReferenceCheckRecord { }
+            Mock Wait-XmipDesktopPartUp { throw 'waited' }
 
             [hashtable] $began = @{
-                Record = 'r'; Cluster = $Cluster; Log = 'l'; Id = 1; Started = Get-Date
+                Record = 'r'; Cluster = $Cluster; Check = 'Desktop'; Since = Get-Date
+                Log = 'l'; Id = 1; Started = Get-Date
             }
-            $run = New-XmipDemoState @began
+            $run = New-XmipReferenceCheckState @began
             $run['snapshot'] = "$Cluster-snapshot.xmip"
 
-            { Test-XmipDemoDesktop -Run $run } |
+            { Test-XmipDesktopPart -Run $run } |
                 Should -Throw -ExpectedMessage '*names no tester directory*as an Observer*'
 
             # Said before the minute is waited, and still the run's to stop.
-            Should -Invoke Wait-XmipDemoUp -Times 0
+            Should -Invoke Wait-XmipDesktopPartUp -Times 0
             $run['launched']['desktop'] | Should -Be $PID
         }
     }
@@ -1271,15 +1571,16 @@ Describe 'The desktop app is started as an operator starts it, and is said only 
                 Process   = $ended
             }
             Mock Start-XmipOperationWeb { $script:Opened }
-            Mock Write-XmipDemoRecord { }
+            Mock Write-XmipReferenceCheckRecord { }
 
             [hashtable] $began = @{
-                Record = 'r'; Cluster = $Cluster; Log = 'l'; Id = 1; Started = Get-Date
+                Record = 'r'; Cluster = $Cluster; Check = 'Desktop'; Since = Get-Date
+                Log = 'l'; Id = 1; Started = Get-Date
             }
-            $run = New-XmipDemoState @began
+            $run = New-XmipReferenceCheckState @began
             $run['snapshot'] = "$Cluster-snapshot.xmip"
 
-            { Test-XmipDemoDesktop -Run $run } |
+            { Test-XmipDesktopPart -Run $run } |
                 Should -Throw -ExpectedMessage '*it ended * s after it started, exit code 3*'
             $run['launched']['desktop'] | Should -Be 0
         }
@@ -1371,7 +1672,7 @@ Describe 'The language server is asked as an editor asks' {
     It 'says the server loaded the runtime library it was told, and what that runtime said' {
         # ADR-0028, amendment 2026-12-05: the server loads the library
         # --runtime names when a document first needs it, so the check asks
-        # it to validate the file the demo opens.
+        # it to validate the Reference Environment it opens.
         InModuleScope Xmip -Parameters @{ Area = $TestDrive; Reference = $script:Reference } {
             param($Area, $Reference)
 
@@ -1430,24 +1731,24 @@ Describe 'The language server is asked as an editor asks' {
             $script:Library = Join-Path $Area 'xmip_core_operate.dll'
             Set-Content -LiteralPath $script:Vsix -Value ''
             Set-Content -LiteralPath $script:Library -Value ''
-            $script:DemoLayout = Get-XmipSystemTestLayout
+            $script:CheckLayout = Get-XmipSystemTestLayout
             Mock Build-XmipService {
                 [pscustomobject]@{ Extension = 'VsCode'; Path = $script:Vsix }
             }
-            Mock Build-XmipDemoServer { 'xmip-lsp' }
+            Mock Build-XmipLanguageServer { 'xmip-lsp' }
             Mock Build-XmipRuntimeLibrary { $script:Library }
             Mock Test-XmipLanguageServer { "answered initialize in 1 ms, loaded $Runtime" }
 
-            [string] $said = Test-XmipDemoExtension -Run @{}
+            [string] $said = Test-XmipExtensionPart -Run @{}
 
             $said | Should -Be (
                 "the VSIX is $script:Vsix; xmip-lsp, xmip-lsp, answered initialize in 1 ms, " +
                 "loaded $script:Library")
             Should -Invoke Build-XmipRuntimeLibrary -Times 1 -Exactly -ParameterFilter {
-                $Fresh -and $Root -eq $script:DemoLayout.Root
+                $Fresh -and $Root -eq $script:CheckLayout.Root
             }
             Should -Invoke Test-XmipLanguageServer -Times 1 -Exactly -ParameterFilter {
-                $Runtime -eq $script:Library -and $Document -eq $script:DemoLayout.Configuration
+                $Runtime -eq $script:Library -and $Document -eq $script:CheckLayout.Configuration
             }
         }
     }
@@ -1460,7 +1761,7 @@ Describe 'The web host is asked over https under the System Tests'' authority' {
             A certificate with its private key: an authority's, a leaf for
             127.0.0.1 under -Issuer, or a leaf signed by its own key.
         #>
-        function New-XmipDemoCertificate {
+        function New-XmipCheckCertificate {
             param([string] $Name, $Issuer, [switch] $Authority)
 
             [string] $x509 = 'System.Security.Cryptography.X509Certificates'
@@ -1504,7 +1805,7 @@ Describe 'The web host is asked over https under the System Tests'' authority' {
             A one-request https host on loopback serving -Certificate: what a
             browser meets at the web host, answering 204 to one request.
         #>
-        function Start-XmipDemoTlsHost {
+        function Start-XmipCheckTlsHost {
             param($Certificate)
 
             $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
@@ -1543,9 +1844,9 @@ Describe 'The web host is asked over https under the System Tests'' authority' {
 
         <#
             .SYNOPSIS
-            Ends a host from Start-XmipDemoTlsHost, whatever it got to.
+            Ends a host from Start-XmipCheckTlsHost, whatever it got to.
         #>
-        function Stop-XmipDemoTlsHost {
+        function Stop-XmipCheckTlsHost {
             param($TlsHost)
 
             $TlsHost.Listener.Stop()
@@ -1553,32 +1854,32 @@ Describe 'The web host is asked over https under the System Tests'' authority' {
             $TlsHost.Job | Remove-Job -Force
         }
 
-        $script:Authority = New-XmipDemoCertificate -Name 'anchor' -Authority
-        $script:AnchorFile = Join-Path (New-XmipDemoArea -Name 'tls') 'authority.pem'
+        $script:Authority = New-XmipCheckCertificate -Name 'anchor' -Authority
+        $script:AnchorFile = Join-Path (New-XmipCheckArea -Name 'tls') 'authority.pem'
         Set-Content -LiteralPath $script:AnchorFile -Value $script:Authority.ExportCertificatePem()
     }
 
     It 'says the host answered where its certificate reaches the anchor' {
-        $leaf = New-XmipDemoCertificate -Name '127.0.0.1' -Issuer $script:Authority
-        $tlsHost = Start-XmipDemoTlsHost -Certificate $leaf
+        $leaf = New-XmipCheckCertificate -Name '127.0.0.1' -Issuer $script:Authority
+        $tlsHost = Start-XmipCheckTlsHost -Certificate $leaf
 
         try {
             InModuleScope Xmip -Parameters @{ Url = $tlsHost.Url; Anchor = $script:AnchorFile } {
                 param($Url, $Anchor)
 
-                [string] $said = Test-XmipDemoHttps -Url $Url -TrustAnchor $Anchor -Wait (
+                [string] $said = Test-XmipWebPartHttps -Url $Url -TrustAnchor $Anchor -Wait (
                     [timespan]::FromSeconds(10))
                 $said | Should -BeLike 'answered HTTP 204 after * s'
             }
         }
         finally {
-            Stop-XmipDemoTlsHost -TlsHost $tlsHost
+            Stop-XmipCheckTlsHost -TlsHost $tlsHost
         }
     }
 
     It 'says a certificate under another key does not reach the anchor' {
-        $other = New-XmipDemoCertificate -Name '127.0.0.1'
-        $tlsHost = Start-XmipDemoTlsHost -Certificate $other
+        $other = New-XmipCheckCertificate -Name '127.0.0.1'
+        $tlsHost = Start-XmipCheckTlsHost -Certificate $other
 
         try {
             InModuleScope Xmip -Parameters @{ Url = $tlsHost.Url; Anchor = $script:AnchorFile } {
@@ -1588,16 +1889,16 @@ Describe 'The web host is asked over https under the System Tests'' authority' {
                     Url = $Url; TrustAnchor = $Anchor; Wait = [timespan]::FromSeconds(10)
                 }
                 [string] $refused = "$Url presented a certificate that does not reach*"
-                { Test-XmipDemoHttps @asked } | Should -Throw -ExpectedMessage $refused
+                { Test-XmipWebPartHttps @asked } | Should -Throw -ExpectedMessage $refused
             }
         }
         finally {
-            Stop-XmipDemoTlsHost -TlsHost $tlsHost
+            Stop-XmipCheckTlsHost -TlsHost $tlsHost
         }
     }
 
     It 'says nothing answered, within its wait, where nothing listens' {
-        [string] $anchor = Join-Path (New-XmipDemoArea -Name 'anchor') 'authority.pem'
+        [string] $anchor = Join-Path (New-XmipCheckArea -Name 'anchor') 'authority.pem'
         $key = [System.Security.Cryptography.ECDsa]::Create()
         $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
             'CN=anchor', $key, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
@@ -1618,7 +1919,7 @@ Describe 'The web host is asked over https under the System Tests'' authority' {
                 Wait        = [timespan]::FromSeconds(1)
             }
 
-            { Test-XmipDemoHttps @asked } |
+            { Test-XmipWebPartHttps @asked } |
                 Should -Throw -ExpectedMessage "*nothing answered https at https://127.0.0.1:$Port*"
         }
     }
@@ -1631,17 +1932,17 @@ Describe 'The web host is asked over https under the System Tests'' authority' {
             $script:Line = "xmip-gui-web --Xmip:TrustAnchor=$(Join-Path $authority 'a.pem')"
             Mock Get-Process { [pscustomobject]@{ CommandLine = $script:Line } }
 
-            Get-XmipDemoWebAnchor -Id 5 | Should -Be (Join-Path $authority 'a.pem')
+            Get-XmipWebPartAnchor -Id 5 | Should -Be (Join-Path $authority 'a.pem')
 
             [string] $elsewhere = Join-Path $Area 'ca.pem'
             $script:Line = "xmip-gui-web --Xmip:TrustAnchor=$elsewhere"
-            { Get-XmipDemoWebAnchor -Id 5 } |
+            { Get-XmipWebPartAnchor -Id 5 } |
                 Should -Throw -ExpectedMessage "*not the System Tests' authority*"
 
             # A folder beside it whose name begins with the authority's.
             [string] $beside = [System.IO.Path]::TrimEndingDirectorySeparator($authority) + '-old'
             $script:Line = "xmip-gui-web --Xmip:TrustAnchor=$(Join-Path $beside 'ca.pem')"
-            { Get-XmipDemoWebAnchor -Id 5 } |
+            { Get-XmipWebPartAnchor -Id 5 } |
                 Should -Throw -ExpectedMessage "*not the System Tests' authority*"
         }
     }

@@ -26,8 +26,7 @@ function Get-XmipRunsAs {
         .DESCRIPTION
             The switches are in parameter sets of their own, so PowerShell
             refuses two together (ADR-0028, amendment 2026-11-25); a switch
-            given as $false is not given. The rolls' and the demo readiness
-            check's alike.
+            given as $false is not given.
 
         .PARAMETER Bound
             What Start-XmipTest was called with.
@@ -62,7 +61,7 @@ function Resolve-XmipRunsAs {
         .DESCRIPTION
             Local processes, containers, virtual machines and physical
             machines are the ways a run is placed (ADR-0015, amendment
-            2026-11-24). The rolls' and the demo readiness check's alike.
+            2026-11-24).
 
         .PARAMETER Bound
             What Start-XmipTest was called with.
@@ -157,7 +156,7 @@ function Resolve-XmipVirtualMachineRun {
             -NodeCapability, since the machines run the file's every node with
             what it declares; no environment of the cluster deployed on this
             host; and a cluster file that is not the one deployed, by its
-            SHA-256. The rolls' and the demo readiness check's alike.
+            SHA-256.
 
         .PARAMETER Bound
             What Start-XmipTest was called with.

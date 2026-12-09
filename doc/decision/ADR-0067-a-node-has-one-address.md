@@ -16,9 +16,10 @@
 - Concepts: Node address; listener; plane; alive; sync; operate; second link
 
 **A node needs one IP address, and by default it is the host's own. Its
-planes — operate (the operator surfaces), sync (node to node: claims, state,
-Events) and alive (the heartbeat) — are separate listeners on that address,
-each its own port and socket, so none waits behind another. An operator may
+planes — operate (the operator surfaces, and a monitoring node reading its
+members), Storage (Xmip Storage, and a node's wait on another's writes),
+sync (node to node) and alive (the heartbeat) — are separate listeners on
+that address, each its own port and socket, so none waits behind another. An operator may
 give Xmip a dedicated address, or any listener its own, and may add a second
 link for the heartbeat; nothing requires either. There is no floating cluster
 address: the cluster is reached through a name that lists its nodes, and any
@@ -71,7 +72,10 @@ not (ADR-0045).
 
 - The node configuration names one address (default: the host's) and a port
   per plane; the second heartbeat link is an optional entry.
-- The node-to-node protocol (problem 17, option A) is the sync listener.
+- The node-to-node protocol (problem 17, option A) is the sync listener; a
+  node's wait on another's writes rides the Storage listener, and a
+  monitoring node reads its members over operate (amendments 2026-11-12
+  and 2026-11-13).
 - The operator surfaces show a node's address and its planes' ports.
 
 ## Provenance
@@ -144,8 +148,9 @@ segmentation have to due.*
 
 **Built**: the operate plane, its local endpoint always (ADR-0014,
 amendment 2026-10-13, *the local endpoint always starts*) and its network
-listener where `[operate] listen` names one. **Decided, not built**: the
-sync, alive and Storage listeners and their sections
+listener where `[operate] listen` names one; the Storage listener and its
+section (amendment 2026-10-22). **Decided, not built**: the sync and alive
+listeners and their sections
 ([`node-listeners`](../architecture/estate-map.md#node-listeners)).
 
 Provenance: the owner's decisions, quoted, and the default of one address

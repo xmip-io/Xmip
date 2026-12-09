@@ -377,14 +377,14 @@ starts; `-Nodes`, `-NodeRole` and `-NodeCapability` are refused with it,
 and so is a cluster file that changed since it was deployed:
 
 ```powershell
-Start-XmipTest -Suite Core.System -VirtualMachine
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -VirtualMachine
 Get-XmipTestStatus
 Get-XmipTestResult -Test Carried
 Get-XmipTestStatus | Start-XmipOperationWeb
 ```
 
-`Start-XmipTest -Suite Core.Systems -VirtualMachine` runs the Systems Tests
-the same way.
+The run is the Reference Environment in full, every node and Location of
+the file exercised, with the checks over the roll.
 
 Open <https://127.0.0.1:5087> in a Web Browser tab: the Monitor follows the
 real nodes as they receive, process and send.

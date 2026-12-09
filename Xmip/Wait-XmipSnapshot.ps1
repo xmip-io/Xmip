@@ -24,7 +24,7 @@ Set-StrictMode -Version Latest
 
     Whether the run is still there is asked of the run records
     (Get-XmipClusterRunning): a roll of the cluster, or its build. A row
-    Get-XmipTestStatus keeps after its run ended — a demo run's verdict, a
+    Get-XmipTestStatus keeps after its run ended — a check run's verdict, a
     build that FAILED — is no roll to wait for (2026-11-10).
 
     .PARAMETER Path
@@ -35,7 +35,7 @@ Set-StrictMode -Version Latest
     so the bound is the one a fresh roll has for its first round. Named, it
     also says which snapshot is the roll's: one written before it is an
     earlier roll's of the cluster and is waited past (Test-XmipSnapshotPublished;
-    2026-12-04, Core.Demo run twice took the first run's snapshot for the
+    2026-12-04, a check run twice took the first run's snapshot for the
     second's and found none of its nodes running).
 #>
 function Wait-XmipSnapshot {

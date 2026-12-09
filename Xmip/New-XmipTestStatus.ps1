@@ -36,8 +36,8 @@ function New-XmipTestStatus {
         .PARAMETER Kind
             roll, pester, or build: a roll still building, before it rolls
             (Get-XmipSystemTestBuild); internal, a run of the internal tests
-            of named modules (Start-XmipInternalSuite); or demo, a run of the
-            demo readiness check (Get-XmipDemoRun).
+            of named modules (Start-XmipInternalSuite); or check, a run of the
+            checks over a Reference Environment roll (Get-XmipCheckRun).
 
         .PARAMETER State
             running, building, ended, OK or FAILED, in words.
@@ -46,8 +46,8 @@ function New-XmipTestStatus {
             The run's process id.
 
         .PARAMETER Property
-            The rest, by name: RunsAs (a roll's, its build's and a demo
-            run's: Process, as local processes, VirtualMachine, on virtual
+            The rest, by name: RunsAs (a roll's and its build's:
+            Process, as local processes, VirtualMachine, on virtual
             machines, or Container, in containers), Cluster, StartTime,
             Stress, Tests, Rounds,
             Nodes, NodeCapability (each node's Node capabilities,
@@ -64,7 +64,7 @@ function New-XmipTestStatus {
         [string] $Suite,
 
         [Parameter(Mandatory = $true)]
-        [ValidateSet('roll', 'pester', 'internal', 'build', 'demo')]
+        [ValidateSet('roll', 'pester', 'internal', 'build', 'check')]
         [string] $Kind,
 
         [Parameter(Mandatory = $true)]

@@ -31,7 +31,7 @@
 ## In brief
 
 - Theme: Modules and the boundary
-- Subject: What the eight route technologies are, and the trait they implement
+- Subject: What the seven route technologies are, and the trait they implement
 - Name: A route technology is a source the filter reads
 - Order: 7
 - Concepts: Source; promoted property; the prefix; route technology
@@ -39,16 +39,13 @@
 **A Subscription's filter names properties. Each property is read from one
 source, and a route technology is one source: `context` reads a context value,
 `content` follows a path into the content, `contract` names the contract the
-content is bound to and the type it announces, `expression` evaluates a
-predicate over other properties, `header` reads what the transport delivered
-beside the bytes, `metadata` reads what the Message knows about itself,
-`party` reads who sent or will receive it, and `regex` extracts a capture from
-any text value. The prefix on a property names its source; no prefix is
-context, which is what routing has always read. The capability owns the split
-and the gathering; a technology owns one reading.**
-
-*Amended 2026-09-26: seven. `expression` is retired, because a filter is
-itself one line of Xmip's expression language (ADR-0066).*
+content is bound to and the type it announces, `header` reads what the
+transport delivered beside the bytes, `metadata` reads what the Message knows
+about itself, `party` reads who sent or will receive it, and `regex` extracts a
+capture from any text value. The prefix on a property names its source; no
+prefix is context, which is what routing has always read. The capability owns
+the split and the gathering; a technology owns one reading. A filter is itself
+one line of Xmip's expression language (ADR-0066).**
 
 ## Context
 
@@ -66,40 +63,46 @@ declared to be sorted; the sentence above was put to him first and agreed.
 ### 1. The sentence
 
 The one in brief. A route technology does not decide anything: it reads. The
-decision stays with the Predicate and the reasoning stays with the Routing.
+decision stays with the filter, one compiled expression decided by
+`route::publish` (the amendments of 2026-09-26 and 2026-11-28), and the
+reasoning stays with the Routing.
 
 ### 2. The trait
 
-`Source` has two methods, and every technology implements both:
+`Source` has two methods, and every technology implements both (the amendment
+of 2026-09-27):
 
 - `technology()` — the manifest leaf, which is also the prefix a property
   carries: `content:order.total`, `header:http.content-type`,
   `metadata:generation`, `party:sender`.
-- `read(&Message, name)` — the value of `name` for this Message, or `None`
-  when the Message has no such thing. `None` promotes nothing, and a filter
-  over nothing declines with its reason, as it always did. An error is for a
-  name the technology cannot read at all. What counts as "no such thing" for
-  a context value is settled by the amendment of 2026-09-24 below.
+- `compile(name)` — once, when configuration is read, a `Reading`: a pattern
+  compiled, a path compiled through the path engine, a context key built, a
+  metadata name decided. `Reading::read(&Message, content)` answers each
+  Message from it: the value of `name`, or `None` when the Message has no such
+  thing. `None` promotes nothing, and a filter over nothing declines with its
+  reason. An error is for a name the technology cannot read at all, found as
+  it compiles. What counts as "no such thing" for a context value is settled
+  by the amendment of 2026-09-24 below.
 
-`promote(&Message, sources, properties)` in the capability splits each
-property, asks the source whose technology it names, and adds what came back
-to the promoted set that context always fills. A property that names a
-technology no loaded source provides is an error: a filter that cannot be
+`route::Gathering` in the capability takes the names every Subscription's
+filter uses, each once, compiles each through the source its prefix names,
+and reads each into the promoted set, and nothing else. A property that names
+a technology no loaded source provides is an error: a filter that cannot be
 read is a configuration mistake, not a decline.
 
-### 3. Eight technologies, each its own repository
+### 3. Seven technologies, each its own repository
 
-Mounted directly under `xmip-core-route` (ADR-0016 as amended). `content`
-depends on `xmip-core-path` and the path technologies it drives, `dot` and
-`jsonpath`; `expression` on `xmip-core-path-predicate` and, for the reader it
-implements, `xmip-core-contract`. The rest read the Message and its context
-and depend on the capability, message and context alone: `contract` reads
-the section's binding and needs nothing from the contract crate, and `party`
-reads the party id the runtime promotes (`xmip.party`) and needs nothing from
-the party crate. The one rendering of a context value as filter text,
-`route::text_of`, lives in the capability (ADR-0044), never in a sibling;
-since the amendment of 2026-09-24 every reading goes through `route::routable`
-beside it.
+`content`, `context`, `contract`, `header`, `metadata`, `party` and `regex`,
+mounted directly under `xmip-core-route` (ADR-0016 as amended; the amendment of
+2026-09-26). `content` reads through the one path engine it is given, in
+whichever languages that engine carries, and names none itself (the amendment
+of 2026-09-27). The rest read the Message and its context and depend on the
+capability, message and context alone: `contract` reads the section's binding
+and needs nothing from the contract crate, and `party` reads the party id the
+runtime promotes (`xmip.party`) and needs nothing from the party crate. The one
+reading of a value a filter names, `route::routable`, lives in the capability
+(ADR-0044), never in a sibling, and a value's text is `ScalarValue::text` in
+`xmip-core`.
 
 ## Consequences
 
@@ -107,8 +110,8 @@ beside it.
   declared and the crate had not taken up.
 - A property name with a colon now means something. No existing configuration
   carries one.
-- Problem 10's rule is honored: the trait landed before any of the eight
-  repositories was created.
+- Problem 10's rule is honored: the trait landed before any route
+  technology's repository was created.
 
 ## Provenance
 
@@ -132,11 +135,9 @@ match.
    even one with empty text.
 2. **Bytes are refused.** A `Binary` value that a filter names is an error
    with a reason, under `X` and `context:X` alike, because bytes are not
-   text. Gathering the whole context leaves a `Binary` value out rather than
-   refusing the Message, since no filter need name that key; `promote`, which
-   reads the names the filters use, refuses it.
-3. **One reading.** `route::routable`, beside `route::text_of` in the
-   capability, is the one reading of a value a filter names. Bare `X`,
+   text.
+3. **One reading.** `route::routable`, in the capability, is the one
+   reading of a value a filter names. Bare `X`,
    `context:`, `header:`, `party:`, `regex:` and the scalar `content:` finds
    all go through it, and the copies in the technologies are gone.
    `contract:type` stays text only, refusing any other type, and reads a
@@ -208,13 +209,14 @@ trait and the one reading, `route::routable`, do not change.
 
 1. **The filter is one line of the language.** `route::Predicate`,
    `route::Value` and `route::Test` are gone. A Subscription's `filter` is
-   the compiled expression of `xmip-core-path`
-   (`path::expression::Expression`), read from its text as the Application
-   loads —
+   the compiled expression of `xmip-core-expression`
+   (`expression::Expression`, the amendment of 2026-11-28), read from its
+   text as the Application loads —
    `filter = "MessageType = 'Order' and not Amount > 1000 and
    header:http.x-channel = 'web'"` — and `route::publish` decides it from
    the tree, never parsing again. Each property a filter names is still one
-   of this record's prefixed names, read through `route::promote`; a name
+   of this record's prefixed names, read through `route::Gathering` (the
+   amendment of 2026-09-27); a name
    holding what a bare word cannot is written in double quotes
    (`"regex:OrderNo:^INV-(\d+)$" = 12345`).
 2. **The literal states the kind.** Where the Subscription used to state a
@@ -236,9 +238,9 @@ trait and the one reading, `route::routable`, do not change.
    `xmip-core-route`; `starts-with` is
    `like 'x%'`. Decision 3's eight are seven: `content`, `context`,
    `contract`, `header`, `metadata`, `party` and `regex`. The predicate
-   technology `expression` drove, `xmip-core-path-predicate`, is retired
-   with it: its grammar became the language, which lives in `xmip-core-path`
-   itself (ADR-0066).
+   technology `expression` drove, `xmip-core-path-predicate`, is no path
+   technology: its grammar became the language, and the crate is
+   `xmip-core-expression` (ADR-0066; the amendment of 2026-11-28).
 
 Held by `xmip-core-route`'s tests (`not` of unknown, the literal's kind, a
 filter that does not compile refused as the Subscription is read), each
@@ -287,8 +289,8 @@ reading `route::routable`, do not.
 4. **Refusal is where it was.** A name that cannot be compiled — a prefix no
    loaded technology provides, a name its technology refuses — is kept as
    that refusal and refuses each Message at arrival with the reason, as the
-   owner confirmed on 2026-09-26; refusing the node at start instead is
-   ADR-0066 clause 1's open half.
+   owner confirmed on 2026-09-26; a running node refuses to start while a
+   name does not compile (the amendment of 2026-09-28).
 5. **One extraction, one rendering.** `regex:` extracts through
    `xmip-core-path-regex`'s `Pattern`, the one the `regex` path language
    compiles, so a trailing `#name` picks a named group and a group that took
@@ -310,8 +312,8 @@ the assistant's, and the owner's to strike.
 
 ## Amendment, 2026-09-28: a node refuses an unreadable name as it starts
 
-Point 4 of the amendment of 2026-09-27 named refusing the node at start as
-ADR-0066 clause 1's open half. It is built: a running node compiles its
+Refusing the node at start, ADR-0066 clause 1's open half, is built: a
+running node compiles its
 gathering once through the route technologies the program starting it
 linked, and refuses to start while a name does not compile
 (`Gathering::refusals`, `xmip-core-runtime`'s `startup.rs`). A gathering
@@ -350,9 +352,9 @@ filter = "\"content:edi:UNH/2/1\" = 'ORDERS' and \"content:edi:UNB/3/1\" = 'SYST
 ```
 
 A path with `/` and digits is no bare name in the expression language, so
-it is written in double quotes, which TOML escapes. The document is parsed
-once per Message however many properties read it (`path::Content`): work on
-the payload, in proportion to it. Tested in the root crate: `built::tests`
+it is written in double quotes, which TOML escapes. Each `content:edi:`
+property walks the interchange and cuts only its segment (the amendment of
+2026-11-14): work on the payload, in proportion to it. Tested in the root crate: `built::tests`
 (the build carries `content`, compiles an `edi` path and refuses a language
 it left out) and the service test `routed.rs` (an order and an invoice
 dropped into a started node each reach the Send Port their message type and
@@ -368,8 +370,7 @@ Provenance: the owner's words of 2026-11-10; the build is the assistant's,
 
 ## Amendment, 2026-11-14: an `edi` property cuts only its segment
 
-The amendment of 2026-11-11 says the document is parsed once per Message
-however many properties read it. For `edi` that no longer stands: each
+An `edi` document is not parsed once per Message as other content is: each
 `content:edi:` property walks the interchange's text, borrowed from the
 Stream, to its end, cutting only the segment it points at, and nothing
 parses the interchange into a tree to read it (ADR-0066, amendment
@@ -418,10 +419,10 @@ modules, repos that we should*); the drafting is the assistant's.
 
 ## Amendment, 2026-11-28: the language's home is xmip-core-expression
 
-Decision 3 had `expression` depend on `xmip-core-path-predicate`, and the
-amendment of 2026-09-26, item 4, retired both: the predicate grammar became
-Xmip's expression language, kept inside `xmip-core-path`. The owner moved
-the language out of path on 2026-11-28 (ADR-0066, amendment of that date,
+The amendment of 2026-09-26, item 4, retired `expression` and made the
+predicate grammar of `xmip-core-path-predicate` Xmip's expression language.
+The owner moved the language out of path on 2026-11-28 (ADR-0066, amendment
+of that date,
 which quotes him: *Expression is expression, used by routing forming a
 subscription*).
 

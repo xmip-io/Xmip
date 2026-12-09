@@ -26,9 +26,8 @@ amendment 2026-11-26). It holds the owner's node plan of 2026-11-22: every
 node of the file and every far end on a virtual machine of its own, OP1 on
 the operator's machine, and the domain controller, the file storage and the
 developers' machines beside them. A smaller plan is a smaller cluster file.
-The plan is drawn, with its machines and the four ways to run it — local
-processes, containers, virtual machines on Hyper-V, the Kernel-based
-Virtual Machine (KVM) with libvirt or VMware, and physical machines (ADR-0015, amendment 2026-11-24) — in
+The plan is drawn, with its machines and the ways to run it — local
+processes and the environments DSC creates (ADR-0015, amendment 2026-12-05) — in
 [the Reference Environment deck](../../asset/brand/presentation/Xmip-reference-environment.pptx);
 every node in it is optional, and Xmip runs on one node with all roles.
 
@@ -400,22 +399,24 @@ Xmip PowerShell Console; every other step runs in an ordinary one.
 
 ```powershell
 Deploy-XmipEnvironment -Path ./test/core/system-test/configuration/Xmip-reference-environment.xmip
-Start-XmipTest -Suite Core.System -VirtualMachine
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -VirtualMachine
 Get-XmipTestStatus
 Get-XmipTestResult -Test Carried
 Get-XmipTestStatus | Start-XmipOperationWeb
 ```
 
-`Start-XmipTest -Suite Core.Systems -VirtualMachine` runs the Systems Tests
-on the same machines: the cluster file's every node, OP1 on the operator's
-machine among them. Each round the far ends that send push a document to
-every Receive Location listening on its node, a real receiving node takes
-it, DS1 keeps it, a real sending node puts it on the far end that receives
-of its turn, and each Receive Location's `delivery` says what arrived and
-how long it took. The Web Browser tab at <https://127.0.0.1:5087> follows
-them on the Monitor. The demo readiness check runs on the same machines
-with the same switch: `Start-XmipTest -Suite Core.Demo -Stress Realistic
--Tester <person> -VirtualMachine`.
+`Xmip.ReferenceEnvironment` runs the Reference Environment in full on the
+machines: the cluster file's every node, OP1 on the operator's machine
+among them. Each round the far ends that send push a document to every
+Receive Location listening on its node, a real receiving node takes it,
+DS1 keeps it, a real sending node puts it on the far end that receives of
+its turn, and each Receive Location's `delivery` says what arrived and how
+long it took. The Web Browser tab at <https://127.0.0.1:5087> follows them
+on the Monitor. The checks over the roll run with it: Coverage fails where
+a node, Receive Location or Send Port of the file is left unexercised,
+and the web operations tool, the Desktop operations app and the VS Code
+extension are tried over it; `-Tester <person>` names the person the web
+host lets act.
 
 With Ansible, step 5 is the same command with `-Technology ansible`, run
 from a Linux controller, the WSL guest, whose playbook makes the machines

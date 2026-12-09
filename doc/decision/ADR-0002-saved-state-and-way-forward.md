@@ -28,15 +28,7 @@ The project source of truth is now:
 ```text
 doc/decision/
 doc/architecture/
-doc/planning/must-remember.md
-.gitmodules.planned
 ```
-
-*Historical. Two of the four anchors have since been retired:
-`.gitmodules.planned` became the real `.gitmodules` when the 43 repositories
-were created, and `must-remember.md` was deleted on 2026-08-30 after most of it
-went false — its surviving items are `doc/planning/open-problems.md`
-problem 19. The first two anchors stand.*
 
 ## Current direction
 
@@ -46,7 +38,8 @@ Xmip Continuum is the umbrella and source composition repository.
 
 `xmip-core` is the core contract and platform model repository.
 
-Handler repositories contain technology-specific implementation.
+A capability's technology repositories contain technology-specific
+implementation, named `xmip-core-<module>-<standard>` (ADR-0010, ADR-0011).
 
 ## Runtime flow baseline
 
@@ -69,14 +62,12 @@ Stop growing Xmip Continuum as a mixed prototype.
 
 Move stable core concepts into `xmip-core`.
 
-Move technology-specific code into `xmip-handler-*` repositories.
+Move technology-specific code into its capability's technology repositories,
+such as `xmip-core-transport-<technology>` (ADR-0011).
 
 Keep decisions and architecture in the Continuum repository until a separate documentation repository is justified.
 
 ## Next work
 
-1. Create missing handler repositories using ADR-0001 naming rules.
-2. Patch `.gitmodules.planned` to match created repositories.
-3. Create ADR-0003 for the runtime flow.
-4. Move core contracts to `xmip-core`.
-5. Continue module loading from the core contract model.
+1. Move core contracts to `xmip-core`.
+2. Continue module loading from the core contract model.

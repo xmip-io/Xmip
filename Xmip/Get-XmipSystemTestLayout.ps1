@@ -49,11 +49,11 @@ function Get-XmipSystemTestLayout {
 
             Estate is where a run of the estate's Pester suite writes its
             record and its log: .local-work/estate, beside the System Tests'
-            area and not inside it, since it is no roll's. Demo is the same
-            for a run of Core.Demo, the demo readiness check, which reads a
-            roll through Desktop, the Desktop operations app's project, and
+            area and not inside it, since it is no roll's. Check is the same
+            for a run of the checks over a Reference Environment roll, which
+            reads it through Desktop, the Desktop operations app's project, and
             builds Extension, the VS Code extension's crate (ADR-0028,
-            amendment 2026-11-10).
+            amendments 2026-11-10 and 2026-12-08).
     #>
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
@@ -98,7 +98,7 @@ function Get-XmipSystemTestLayout {
         Authority  = Join-Path -Path $estate.SystemTest -ChildPath 'authority'
         Image      = Join-Path -Path $estate.SystemTest -ChildPath 'image'
         Estate     = $estate.Estate
-        Demo       = $estate.Demo
+        Check      = $estate.Check
         Suffix     = $suffix
     }
 }
@@ -186,7 +186,7 @@ function Invoke-XmipCargoBuild {
             path, each its working tree (ADR-0016, amendment 2026-11-20;
             ADR-0005, amendment 2026-11-28), so a build tests what is here
             and never only what was pushed. The System Tests' binaries and
-            the demo readiness check's language server are built by it.
+            the Extension check's language server are built by it.
 
         .PARAMETER Directory
             The crate's directory.

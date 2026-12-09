@@ -3,7 +3,7 @@
 - Status: Accepted
 - Open against it: clause 3 is unsettled for the operator surfaces. ADR-0014's
   amendment made a surface hold runtime state in-process, so an operator session
-  is a host process with an identity context; ADR-0027 adds a second reason to
+  is a process with an identity context; ADR-0027 adds a second reason to
   settle it and settles nothing. Open problem 20.
 - Date: 2026-08-26
 - Related: ADR-0019 (identity, Parties and direction),
@@ -19,7 +19,7 @@
 
 Four classes — `highAssurance`, `federated`, `sharedSecret`, `anonymous` —
 derived from *how an identity is proven*, never configured. **Different identity
-contexts must not share a host process.** Constrained and unconstrained Kerberos
+contexts must not share a Host Service.** Constrained and unconstrained Kerberos
 delegation are distinct contexts even for the same principal. The `regulated`
 profile isolates `highAssurance` at the node. A violation blocks startup.
 
@@ -90,13 +90,14 @@ usable against services the constrained case cannot reach. Treating them as one
 context because the account name matches is the specific mistake this clause
 exists to prevent.
 
-### 3. Different identity contexts must not share a host process
+### 3. Different identity contexts must not share a Host Service
 
 This is the rule. Everything above is the vocabulary needed to state it.
 
-A host process runs the work of one identity context. Where two Receive
-Locations authenticate under different contexts, their work runs in different
-host processes, and the runtime places them accordingly.
+A Host Service, which is a process (ADR-0018, amendment 2026-10-06), runs the
+work of one identity context. Where two Receive Locations authenticate under
+different contexts, their work runs in different Host Services, and the runtime
+places them accordingly.
 
 The reason is memory. A process holds tickets, tokens, session keys and
 connection handles; process isolation is the boundary the operating system
@@ -121,25 +122,22 @@ not start. It is not a warning, it does not degrade, and it does not start the
 compliant half.
 
 The violation is logged as a security-critical failure (observability-model.md
-section on failure classes) and appears in the Identity and isolation Report
-(amendment 2026-11-10). That report is mandatory rather than optional, because the population it
+section on failure classes) and appears in the Security Report (amendment
+2026-11-12). That report is mandatory rather than optional, because the population it
 matters to — auditors, security review boards — is exactly the population that
 will not think to ask for it by name.
 
-*Amended 2026-08-27.* This named ADR-0017 as the enforcement mechanism, on the
-grounds that co-residency is "these two things may not run at once" and
-exclusiveness already owned that sentence. ADR-0024 retired exclusiveness, and
-the reassignment is a correction rather than a loss: **co-residency is decided
-before anything starts, not contended for at runtime.** Which identity contexts
-may share a host process is answered when the execution tree is built, by the
-planner in `xmip-core-runtime`, and a Host Service that should not exist is
-never spawned. A lease would have been enforcing a decision that was already
-made.
+*Amended 2026-08-27.* The enforcement is not exclusiveness, which ADR-0024
+retired: **co-residency is decided before anything starts, not contended for at
+runtime.** Which identity contexts may share a Host Service is answered when the
+execution tree is built, by the planner in `xmip-core-runtime`, and a Host
+Service that should not exist is never spawned. A lease would enforce a decision
+already made.
 
 ## Consequences
 
-- **Host process count is driven by identity, not by load.** An estate with
-  eight distinct identity contexts runs at least eight host processes on any
+- **The count of Host Services is driven by identity, not by load.** An estate
+  with eight distinct identity contexts runs at least eight Host Services on any
   node that serves all eight. That is the intended cost and it should be visible
   in capacity planning rather than discovered in production.
 - **Placement becomes a solver.** The runtime must satisfy node capability,
@@ -174,10 +172,11 @@ isolates nothing that matters: a compromised Module reads the address space it
 runs in. Process isolation is the boundary the operating system enforces, which
 is the only kind worth claiming in a compliance report.
 
-## Amendment, 2026-11-10: the Identity and isolation Report
+## Amendment, 2026-11-10: the mandatory report is in the one list of every Report
 
-The report clause 5 makes mandatory is the **Identity and isolation Report**
-in the one list of every Report (ADR-0072, amendment 2026-11-10): every
+The report clause 5 makes mandatory is in the one list of every Report
+(ADR-0072, amendment 2026-11-10), as part of the **Security Report** (amendment
+2026-11-12): every
 identity context, its class and where it runs, and every isolation rule
 evaluated on it with its result. The word *Compliance* is dropped from its
 name, as ADR-0072 clause 8 keeps every verdict out of a Report: whether an
@@ -192,9 +191,9 @@ for it.
 
 The Report clause 5 makes mandatory is now part of the **Security Report**,
 whose Quest probes every identity context, its class and where it runs, and
-every isolation rule evaluated on it with its result: what the amendment of
-2026-11-10 named the Identity and isolation Report, unchanged, under the
-name of the Report that takes it in (ADR-0072, amendment 2026-11-12; the
+every isolation rule evaluated on it with its result: the report the
+amendment of 2026-11-10 put in the list, unchanged, under the name of the
+Report that takes it in (ADR-0072, amendment 2026-11-12; the
 owner, the same day, of the Reports: *lets reflect over what is actually
 needed*, and to the list put to him, *Go ahead*). It stays mandatory, in the
 one list on every installation, with the Firewall Report.

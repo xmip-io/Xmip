@@ -56,7 +56,7 @@ Describe 'Start-XmipTest returns before the build' {
             # The cluster is the one the Reference Environment names, never
             # typed (ADR-0028, amendment 2026-11-28).
             [hashtable] $door = @{
-                Suite    = 'Core.System'
+                Suite    = 'Xmip.ReferenceEnvironment'
                 Nodes    = @($Node)
                 NodeRole = @{ $Node = 'receiving,work-processing,sending' }
                 Rounds   = 1
@@ -145,7 +145,7 @@ Describe 'A build says how it stands' {
             param($Cluster, $Node, $Area)
 
             [hashtable] $start = @{
-                Suite = 'Core.System'; Cluster = $Cluster; Stress = 'Calm'
+                Suite = 'Xmip.ReferenceEnvironment'; Cluster = $Cluster; Stress = 'Calm'
                 Test = @(); Rounds = 1; Nodes = @($Node); Capability = @{}
                 Snapshot = ''; Path = $Area
                 Log = Join-Path $Area 'build-1.log'
@@ -239,7 +239,9 @@ Describe 'Stop-XmipTest stops a build' {
             $process = Start-XmipHiddenProcess -Launch $sleeping
             [string] $log = Join-Path $Area 'build-5.log'
             Set-Content -LiteralPath $log -Value '   Compiling only-crate v0.1.0'
-            [hashtable] $start = @{ Suite = 'Core.System'; Cluster = $Cluster; Log = $log }
+            [hashtable] $start = @{
+                Suite = 'Xmip.ReferenceEnvironment'; Cluster = $Cluster; Log = $log
+            }
             [hashtable] $began = @{ Start = $start; Id = $process.Id; Started = $process.StartTime }
             [string] $record = Join-Path $Area 'build-5.toml'
             Write-XmipToml -Path $record -Value (New-XmipSystemTestBuildRecord @began)
@@ -262,7 +264,7 @@ Describe 'Stop-XmipTest stops a build' {
         InModuleScope Xmip {
             Mock Get-XmipTestStatus {
                 [pscustomobject]@{
-                    Id = 6; Kind = 'build'; State = 'FAILED'; Suite = 'Core.System'
+                    Id = 6; Kind = 'build'; State = 'FAILED'; Suite = 'Xmip.ReferenceEnvironment'
                 }
             }
 

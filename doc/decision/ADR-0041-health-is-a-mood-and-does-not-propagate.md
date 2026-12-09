@@ -2,9 +2,9 @@
 
 - Status: Accepted
 - Date: 2026-09-06
-- Related: ADR-0027 (the operator boundary, amendment 2026-09-05 "three states,
-  no fourth"; amendments 2026-09-24, the mood's word, color, order and
-  rollup exported),
+- Related: ADR-0027 (the operator boundary, whose 2026-09-05 three-state
+  amendment this record supersedes; amendments 2026-09-24, the mood's word,
+  color, order and rollup exported),
   ADR-0028 (the System Tests), ADR-0052 (amendment 2026-09-24, one
   implementation), ADR-0076 (capacity is explained and requested, never
   taken; amendment 2026-12-03 below), doc/architecture/observability-model.md
@@ -58,9 +58,11 @@ deliberate hold — an operator is working on it), `Working` (handling the load)
 (spent — the action is to replace the hardware), `Done` (blocked or failed — the
 one thing to fix: a cert to renew, a password, a missing folder). Each mood is
 *actionable*: it either says results are fine or points at what to change. The
-word is the model; a surface renders it — the GUIs paint Fine green, Paused
-slate, Working blue, Stressed yellow, Exhausted burnt, Done red, and that mapping
-lives in the stylesheet, nowhere else.
+word is the model; a surface renders it. A mood's color has a name — Fine green,
+Paused slate, Working blue, Stressed yellow, Exhausted burnt, Done red, Holding
+orange — said once, `observe::Health::color` beside the mood itself, and the
+stylesheet paints each name; no other place decides what a mood is called (the
+amendment of 2026-09-14, corrected 2026-09-24).
 
 ### 2. A leaf's mood does not propagate
 
@@ -82,13 +84,15 @@ The dashboard softens; the gate does not.
 
 ## Consequences
 
-- `xmip-core-observe` owns the `Health` mood and the capping rollup in
-  `Snapshot::worst`. `Done` is never returned for a scope above the leaf.
+- `xmip-core-observe` owns the `Health` mood and the capping rollup,
+  `observe::Health::rolled`, which the snapshot calls. `Done` is never returned
+  for a scope above the leaf.
 - `xmip-core-abi` and `xmip_operate.h` carry seven wire values, `FINE=0`,
   `PAUSED=1`, `WORKING=2`, `STRESSED=3`, `EXHAUSTED=4`, `DONE=5`, `HOLDING=6`, and
   the header calls them moods.
-- The GUIs render each mood to a color (Paused slate, Working blue, Stressed
-  yellow, Exhausted burnt, Holding orange, …); the mapping is theirs alone.
+- The GUIs render each mood's color name (Paused slate, Working blue, Stressed
+  yellow, Exhausted burnt, Holding orange, …) to the estate's tokens in the
+  stylesheet; the name is `observe::Health::color`'s.
 - The System Tests publish moods (`fine`/`paused`/`working`/`stressed`/
   `exhausted`/`done`/`holding`) as their state, and their board and terminal readout
   read as moods.

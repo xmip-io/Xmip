@@ -95,7 +95,7 @@ have to give when the boundary faced one direction.
 7. Ownership, lifetime and error representation are part of the specification, not left to convention.
 8. Unwinding never crosses the boundary.
 
-9. The boundary carries no license exception. The header is AGPL-3.0-or-later like the rest of Xmip. A user takes Xmip under Xmip's license and may additionally have to satisfy the licenses of what Xmip itself depends on; reconciling that is the user's business, not Xmip's.
+9. The boundary is Apache-2.0: the header, its specification and all of `xmip-core-abi`, what a module links or compiles into itself. The rest of Xmip is AGPL-3.0-or-later, and a module stays its author's to license (amendment 2026-11-24; ADR-0061, ADR-0075).
 
 10. The binding crate is `xmip-core-abi`. It replaces `crates/xmip-module-abi` (whose package is actually named `xmip-abi`) and `crates/xmip-module-api`. Neither parses under ADR-0011 — there is no provider named `module` — and the first disagrees with its own package name.
 
@@ -144,11 +144,11 @@ Each of the seventeen traits therefore carries a public compatibility promise. T
 
 ## Consequences
 
-`xmip-module-abi` becomes the reference implementation of a specification that lives beside it as a document and a header. Publishing that header is what makes "their license, their support" true in practice rather than in principle.
+`xmip-core-abi` is the reference implementation of a specification that lives beside it as a document and a header (clause 10). Publishing that header is what makes "their license, their support" true in practice rather than in principle.
 
 A module written in C#, PowerShell or Java never links Xmip code at all. A module written in Rust may use the bindings for ergonomics, or declare the same `extern "C"` signatures itself, exactly as a C author would.
 
-`xmip-module-api` stops re-exporting `xmip_core::contracts::*`. What a module needs from the domain model is expressed in the specification, in C-compatible form.
+`xmip-module-api` collapses (clause 10), and nothing re-exports `xmip_core::contracts::*`. What a module needs from the domain model is expressed in the specification, in C-compatible form.
 
 The existing `module_kind` values disappear. `xmip-handler-file`, the one concrete implementation, migrates to `xmip-core-transport-file` under ADR-0010 and adopts the new descriptor at that point.
 
@@ -162,9 +162,7 @@ The other thirteen traits are deliberately unspecified. The reasoning above stil
 
 ## The license of the boundary
 
-Clause 9. `include/xmip_module.h` is AGPL-3.0-or-later, like the rest of Xmip.
-
-A permissive header was considered and rejected. The case for it: the header is the one file a third party must copy into their own build, so under AGPL it carries AGPL with it, and an implementer inherits Xmip's license by the act of `#include`. The case against, and the one that decided it: Xmip does not undertake to resolve anyone's licensing position. A user takes Xmip under Xmip's license, and may additionally have to satisfy the licenses of what Xmip itself depends on. Reconciling that is the user's business.
+Clause 9. `include/xmip_module.h`, its specification and `xmip-core-abi` are Apache-2.0; the rest of Xmip is AGPL-3.0-or-later (amendment 2026-11-24).
 
 What this ADR set out to make possible is unaffected. A module author is not obliged to write Rust, is not obliged to link Xmip code, and compiles against a C ABI rather than against Xmip source. That is a technical boundary and it stands. It was never a license exemption, and "the boundary is the trait, not the license" describes where Xmip stops dictating design.
 

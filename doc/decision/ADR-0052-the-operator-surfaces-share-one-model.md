@@ -20,9 +20,8 @@
   (identity, Parties and direction; the Topology draws its Parties since the
   amendment of 2026-09-29), ADR-0065 (Events subscribed; the Subscriptions
   view, its amendment 2026-09-29), ADR-0009 (roles; both GUIs take the role
-  by one rule since 2026-09-29), ADR-0028 (a test run hidden by what it
-  declares; the "show test clusters" box, amendments 2026-09-30, both
-  deleted 2026-11-25), ADR-0018
+  by one rule since 2026-09-29), ADR-0028 (the System Tests; a cluster
+  named by its file, amendment 2026-11-28), ADR-0018
   (`xmip-service` publishes its node; its amendment 2026-09-30, and this
   record's of the same date, the drawing in observe)
 
@@ -36,23 +35,19 @@
 
 **Every operator surface reads the same operator boundary and shows the same
 tree of scopes, moods and evidence. What they share — the surface over the
-ABI, the snapshot surface, the scope tree and its rollup, how the runtime
-library is found, how a status is said in English, how a TOML document is
-read — is one .NET library, `Xmip.Surface`, beside the binding in
-`xmip-core-abi`, and every .NET surface is a thin face over it. A scope that
+ABI, the snapshot surface, the scope tree and its rollup, how a status is
+said in English — is decided once in Rust, `operate::surface` in
+xmip-core-operate, which the command line calls and the .NET surfaces reach
+through `xmip_operate.h` section 28; `Xmip.Surface`, beside it, keeps only
+the shapes .NET reads, and every .NET surface is a thin face over it. A TOML
+document is read and written by the runtime, through section 27, and the
+runtime library is the one an invocation states, else
+`XMIP_RUNTIME_LIBRARY`, else the one beside the executable. A scope that
 is Holding says why on the spot: the worst leaf beneath it and that leaf's
 evidence, at the banner, at the tile, at the row. The web GUI offers what
-the desktop offers, by role (amendment 2026-09-14). Paused is a mood. The surface a host reads is chosen in
-its configuration, never guessed from a file in a temp directory.**
-
-*Amended 2026-11-16 to 2026-11-18: `Xmip.Surface` lives in
-xmip-core-operate, not beside the binding in `xmip-core-abi`, and keeps
-only the shapes .NET reads. What every surface shares is decided once in
-Rust, `operate::surface`, which the command line calls and the .NET
-surfaces reach through `xmip_operate.h` section 28; a TOML document is read
-and written by the runtime, through section 27; and the runtime library is
-the one an invocation states, else `XMIP_RUNTIME_LIBRARY`, else the one
-beside the executable.*
+the desktop offers, by role (amendment 2026-09-14). Paused is a mood. The
+surface a host reads is chosen in its configuration, never guessed from a
+file in a temp directory.**
 
 ## Context
 
@@ -100,30 +95,35 @@ or find it in the audit, logs.*
 
 ### 1. `Xmip.Surface` is what every .NET surface shares
 
-A class library, `dotnet/Xmip.Surface` in `xmip-core-abi`, beside
-`Xmip.Abi`. ADR-0014's amendment of 2026-09-09 put the binding in the ABI's
-repository because the ABI is the interface into Xmip; the model every
-surface builds on the binding goes to the same place, by ADR-0044's rule
-read for .NET: code that several surfaces need lives where they all already
-depend. It holds:
+A class library, `dotnet/Xmip.Surface` in xmip-core-operate, over
+`Xmip.Operate`, the Operate model that loads the runtime and calls it
+(amendment 2026-11-16). What every surface shares is decided once in Rust,
+`operate::surface`, which the command line calls and `Xmip.Surface` reaches
+through `xmip_operate.h` section 28; `Xmip.Surface` keeps the public shapes
+the pages and cmdlets read and what is .NET's own (amendment 2026-11-18).
+It holds:
 
-- `IOperatorSurface` and its two real implementations, `NativeOperator`
-  over the binding and `SnapshotOperator` over a published snapshot. The
-  sample surface goes; a surface that invents data is not a surface.
+- `IOperatorSurface` and its faces over the three surfaces a host chooses —
+  a node's operate listener at its local endpoint or its address
+  (`ListenerOperator`), and a published snapshot (`SnapshotOperator`) — each
+  one runtime handle (note of 2026-10-13; amendment 2026-11-18). There is no
+  sample surface; a surface that invents data is not a surface.
 - The scope tree: one `Beneath`, one rollup (`Fine` or `Holding`, ADR-0041),
   one *worst leaf beneath a scope* with its evidence and age.
-- Runtime discovery, one rule for every surface: the configuration's
-  `Xmip:RuntimeLibrary`, else `XMIP_RUNTIME_LIBRARY`, else the library
-  beside the executable. The language server keeps the same rule in Rust.
-  *(Amended 2026-09-24: it does not. The rule is written once, in
-  `RuntimeLibrary`, and the language server is told its library — the
-  amendment "one implementation, and the surfaces call the runtime's
-  exports".)*
+- Runtime discovery, one rule for every .NET surface: a library stated for
+  one invocation (`-Library`), else `XMIP_RUNTIME_LIBRARY`, else the library
+  beside the executable, written once in `RuntimeLibrary` (amendment
+  2026-11-17). The command line links the runtime (ADR-0014, amendment
+  2026-11-17); the language server loads the library its `--runtime` names
+  (amendment 2026-09-24).
 - A status said in English, once.
-- The configuration document, read once: TOML, the same reader everywhere.
+- The configuration document, read once, by the runtime: every TOML read or
+  write crosses `xmip_operate.h` section 27 to `xmip-core-configure`
+  (amendment 2026-11-17).
 
-`Xmip.Gui` keeps the Razor and nothing else. The CLI, both hosts and the
-PowerShell module reference `Xmip.Surface`.
+`Xmip.Gui` keeps the Razor and nothing else. Both hosts and the PowerShell
+module reference `Xmip.Surface`; the command line, which is Rust, calls
+`operate::surface` itself (ADR-0014, amendment 2026-11-17).
 
 ### 2. Holding says why, where it is
 
@@ -136,13 +136,16 @@ the audit. A leaf shows its own evidence, as it does.
 
 ### 3. The web GUI monitors, and the surface is chosen
 
-The web host reads a surface and renders it. It does not load the runtime
-to start a node, and it shows no Pause or Resume: its role is Observer, and
-that is not configurable. The desktop host monitors and configures, as
-ADR-0014 says. Which surface a host reads — native over a library, or a
-snapshot at a path — is stated in its `gui.toml`; nothing is chosen by
-finding a file in the temp directory. A snapshot path that does not exist is
-said so on the page, not silently replaced.
+The web host reads a surface and renders it. It starts no node; it loads
+the runtime library as every surface does (amendment 2026-09-24), and offers
+each act by the role the one rule assigns (amendments 2026-09-14 and
+2026-09-29; ADR-0009). The desktop host monitors and configures, as
+ADR-0014 says. Which surface a host reads — a node's operate listener at
+its local endpoint or its address, or a snapshot at a path (`"local"`,
+`"remote"`, `"snapshot"`; note of 2026-10-13) — is stated in its
+`gui.toml`; nothing is chosen by finding a file in the temp directory. A
+snapshot path that does not exist is said so on the page, not silently
+replaced.
 
 ### 4. Paused is a mood
 
@@ -152,10 +155,11 @@ state.
 
 ### 5. The CLI is the executable ADR-0014 describes
 
-`xmip` finds the runtime by the one rule and takes no library path as an
-argument. It emits text for a person and, with `--json`, JSON for a program;
-`--follow` emits JSON Lines as clause 10 says. It has tests, in
-`xmip-core-cli`'s `tests/`.
+`xmip` is the Rust executable of xmip-core-cli: it calls xmip-core-operate
+Rust to Rust, loads no native library and crosses no C ABI (ADR-0014,
+amendment 2026-11-17). It emits text for a person and, with `--json`, JSON
+for a program; `--follow` emits JSON Lines as clause 10 says. It has tests,
+in `xmip-core-cli`'s `tests/`.
 
 ### 6. Every surface is tested and verified in its own language
 
@@ -172,11 +176,10 @@ that does not exist — go.
 - One tree, one rollup, one discovery rule and one English, so a fix in any
   of them reaches every surface at once and the surfaces cannot drift, which
   is the guarantee ADR-0014 exists for.
-- The web GUI becomes what its amendment says it is. Anyone who relied on
-  starting a node from the web page starts it from the desktop or the CLI.
-- `Xmip.Surface` and its tests land in `xmip-core-abi`; `cli`, `gui` and
-  `powershell` gain a reference and lose their copies. `gui/vscode` shares
-  its fixture from `gui/samples` and gains a TypeScript gate.
+- `Xmip.Surface` and its tests live in xmip-core-operate (amendment
+  2026-11-16); `gui` and `powershell` reference it and keep no copies.
+  `gui/vscode` shares its fixture from `gui/samples` and gains a TypeScript
+  gate.
 - The board answers the owner's question without a click.
 
 ## Amendment, 2026-09-14: the row, the figures, the two acts, and what was declined
@@ -203,10 +206,6 @@ Declined the same day, from the same proposal:
 - **A PowerShell drive over the scope tree.** No record asks for one; the
   BizTalk provider is ADR-0014's example of a surface that drifted; objects on
   the pipeline are the PowerShell shape (ADR-0014 clause 10).
-- **A prompt segment of five counts in five colors in place of the mood.** The
-  prompt says the mood — `[Xmip holding]` — because clause 2 puts the mood and
-  its reason first, and a count without the word beside it is a number, not a
-  fact.
 - **Received, Processed and Sent as the names of Streams, Journeys and
   Messages.** ADR-0027 clause 5 keeps those three words apart on every page;
   renaming them at the surface is where BizTalk's vocabulary would have come
@@ -221,12 +220,9 @@ The owner's rulings of the same evening, on what the surfaces show and from
 where. Each is a consequence of clause 1, one model every surface renders,
 applied to the GUI as it stands.
 
-1. **Three views: Configuration, Monitor and Topology.** The owner named
-   them later the same evening — first as Cluster, Monitor and Topology,
-   then, at the end of the night and finally, as *the classic Configuration
-   (tree), Monitor as it was but better, Topology (new)* — and the naming
-   supersedes the first draft of this ruling, which had called the third
-   view a static drill-down. **Monitor** is the default view, the board
+1. **Configuration, Monitor and Topology.** The owner named them: *the
+   classic Configuration (tree), Monitor as it was but better, Topology
+   (new)*. **Monitor** is the default view, the board
    that follows receive → process → send and moves as the cluster moves.
    **Configuration** is the classic tree: the whole cluster open — Cluster,
    Node, receive → process → send, every Receive Location, Xmip Process and
@@ -234,7 +230,7 @@ applied to the GUI as it stands.
    still so an operator can focus on the problem at hand; from every row it
    reaches the configuration behind the scope and the binaries a node runs
    (the modules loaded, ADR-0025). Landed the same night as a first cut in
-   the web GUI, `/configuration`, first in the top bar: the tree, every
+   the web GUI, `/configuration`: the tree, every
    branch open, each row linking to the monitor's drill at that scope; what
    the surface does not publish, the declaration and the binaries, is
    queued with the native boundary's topology. **Topology** is the overview of the
@@ -245,22 +241,17 @@ applied to the GUI as it stands.
    module and both GUIs exist to solve a problem, and each of them drills
    from the cluster to the leaf that explains the mood; a surface that
    stops short of the leaf has stopped short of its purpose.
-   In the System Tests a roll is a cluster (ADR-0028), so a second cluster to
-   navigate to is a second roll with a name — the owner's example,
-   `Start-XmipTest -Suite System -Test RoundTrip -Nodes R1, P1, S1, O1
-   -OnlineNodes O1 -SuiteName SN2`. The owner withdrew the name the same
-   evening — *my naming was wrong here* — since `-Suite` is already
-   System Tests or Estate and the thing named is a cluster: the parameter is
-   **`-Cluster SN2`**, true to ADR-0028. Landed the same night: a roll's
-   scope root is `xmip:///<cluster>`, its nodes hang under it, it publishes
-   to `<cluster>-snapshot.xmip` and keeps its own scratch, so two rolls are
-   two clusters side by side, each with its own web monitor
-   (`Start-XmipTest -Cluster C2 -PassThru | Start-XmipOperationWeb -Url ...`).
-   One page navigating between them is what stays queued.
-   What the System Tests topology draws is what the owner is after, in his
-   words: **the fleet, the shared store, one process per node**. For the
-   tests, each OS process simulates a node on a different computer, and that
-   is good enough; a firewall and a reverse proxy between them come later.
+   In the System Tests a roll is one cluster's test, and the cluster is a
+   process the roll spawns (amendment 2026-09-19); the cluster is named by
+   its file and rolls once on a computer (amendment 2026-11-28; ADR-0028).
+   A roll's scope root is `xmip:///<cluster>`, its nodes hang under it, it
+   publishes to `<cluster>-snapshot.xmip` and keeps its own scratch, so two
+   clusters are two files side by side; one host holding several clusters
+   is the amendment of 2026-09-20. What the System Tests topology draws is
+   what the owner is after: the cluster's nodes, the shared store, one
+   process per node (amendment 2026-09-19). For the tests, each OS process
+   simulates a node on a different computer, and that is good enough; a
+   firewall and a reverse proxy between them come later.
 2. **Every view names the exact scope.** The monitor, the topology and the
    drill-down say which Receive Location, which Xmip Process and which Send
    Location, never only the transport and the contract beneath them. The
@@ -289,16 +280,17 @@ applied to the GUI as it stands.
    not Observer alone.** ADR-0014's amendment of 2026-09-05 made the web
    monitor-only because a page in a browser cannot read a file on disk or
    load the native library; the owner rules that the limit is the browser's,
-   not the web GUI's. Server-side Blazor invokes the executable on its
-   server, locally or over remoting, exactly as clause 11 of ADR-0014 says
-   every GUI does, and a node's configuration is on the node, reached the
-   same way. The web is monitor-only no longer; ADR-0014 and ADR-0009 are
-   amended today to say so.
+   not the web GUI's. Server-side Blazor reaches a node over gRPC to its
+   operate listener, on its own machine or another, as every .NET surface
+   does (ADR-0014, amendment 2026-10-13), and a node's configuration is on
+   the node, reached the same way. The web is monitor-only no longer;
+   ADR-0014 and ADR-0009 are amended today to say so.
 5. **The node is in the prompt.** Remote operation rides PowerShell
    Remoting and SSH (ADR-0014 clause 6; ADR-0027), and a session on another
-   node must say so where the eye rests. The prompt segment names the node
-   beside the mood — `[Xmip alpha holding]` — whenever the session is remote,
-   so an operator on more nodes than one never acts on the wrong one.
+   node must say so where the eye rests. The prompt segment names what it is
+   at in front of its figures — `[alpha ≡ R:1.2K/s P:240/s S:238/s]`
+   (amendments 2026-09-18 and 2026-09-20) — so an operator on more nodes
+   than one never acts on the wrong one.
 6. **A name in an example is only an example.** The System Tests' examples and
    fixtures were renamed the same day, from alpha, beta and gamma to R1, P1
    and S1, on the assistant's argument that a name saying the stage reads at
@@ -332,20 +324,20 @@ applied to the GUI as it stands.
    default a roll's cluster to a name of the tool's choosing: *I name the
    nodes, their roles are by configuration, I name the clusters. I start
    them when I want to.* And on the fleet: *by tests, you may spawn nodes,
-   not cluster, when needed.* So `-Cluster` is required for a roll and the
-   roll binary refuses without `XMIP_SYSTEM_TEST_CLUSTER`; the estate module
-   invents no cluster name, and the built-in *System Tests* cluster is gone.
-   The level's own numbered fleet stays (ADR-0028): a test spawns the nodes
+   not cluster, when needed.* So a cluster is named by its file, never by a
+   tool (amendment 2026-11-28; ADR-0028): the estate module invents no
+   cluster name, and there is no built-in *System Tests* cluster.
+   The level's own numbered nodes stay (ADR-0028): a test spawns the nodes
    it needs, and that is the tests' business only — in a real environment
    nodes are spawned by the orchestrator, Kubernetes, .NET Aspire or their
-   kin, never by Xmip; the tests' fleet is System Processes on one machine,
+   kin, never by Xmip; the tests' nodes are System Processes on one machine,
    for now (the owner, the same night). Ruling 6 is read in that light: R1 is the name the owner gave
    a node, not a role — what a node does is its configuration (ADR-0009),
    and in the System Tests every node runs every stage. Landed the same
    night.
 
 Landed the same day: the renaming (6), and the first of the topology (3) —
-the System Tests' fleet publishes its nodes, its shared store and each node's
+the System Tests' cluster publishes its nodes, its shared store and each node's
 exchanges under `[topology]` in the snapshot the web GUI reads
 (`test/system-test/src/topology.rs`), so the view is no longer empty over a
 roll. Recorded and queued, not built: the third view (1), the exact names
@@ -354,64 +346,36 @@ and the prompt (5), as item 3 of the order of 2026-09-05, in `ROADMAP.md`.
 
 ## Amendment, 2026-09-15: the five figures join the prompt
 
-The amendment of 2026-09-14 declined *a prompt segment of five counts in five
-colors in place of the mood*. The owner reaffirmed the counts on 2026-09-15:
-*the PowerShell prompt should reflect `Receive`, `Process`, `Send`, reTries and
-Failures, like posh-git does for Git repos.* Reaffirmed, it is his decision,
-and the objection is met rather than overruled: the mood stays first and in
-its color, so clause 2 holds, and each count carries its letter, so it is a
-fact with the word beside it, not a number alone. The segment is
-`[Xmip holding R12 P11 S10 T1 F0]`: R, P and S are what the three stages
-count — Streams, Journeys, Messages, `ScopeTree.CountedAt`, the same figures
-the board's tiles say — T is Retrying and F is Failed, the two outcome counts
-of the amendment above; bytes stay off the prompt. A figure the publisher has
-not published is a dash, never a zero. The letters light only when the count
-is above zero, T in the stressed color and F in the failed one. Built the
-same day in `Xmip.PowerShell` (`PromptMonitor.Render`), composing with
-posh-git as before. Ruling 5 of the amendment above, the node in the prompt
-when the session is remote, stays queued.
-
-The owner, later the same day, on seeing it: *we do not need the mood. R, P,
-S, T, F in colors from red, yellow and green will solve that. Space is
-precious on a console line, so the mood shall not be spelled out; colors.*
-So the segment is `[R12 P11 S10 T1 F0]` and no word: a stage letter is
-green, yellow or red by the worst leaf on that stage — Fine green; Paused,
-Working and Stressed yellow; Exhausted and Done red — T yellow and F red
-when above zero, green otherwise, and gray where nothing is published.
-Clause 2's mood-first still holds on every surface with room for a word;
-the prompt has none, and its color is that mood. Built the same day.
+The owner, 2026-09-15: *the PowerShell prompt should reflect `Receive`,
+`Process`, `Send`, reTries and Failures, like posh-git does for Git repos.*
+And on seeing it: *we do not need the mood. … Space is precious on a console
+line, so the mood shall not be spelled out; colors.* So the segment carries
+no mood word: R, P and S are what the three stages count — Streams,
+Journeys, Messages, `ScopeTree.CountedAt`, the same figures the board's
+tiles say — T is Retrying and F is Failed, the two outcome counts of the
+amendment above; bytes stay off the prompt. A stage letter is colored by the
+worst leaf on that stage — Paused, Working and Stressed yellow; Exhausted
+and Done red — and a figure the publisher has not published is a dash,
+never a zero. Built in `Xmip.PowerShell` (`PromptMonitor.Render`), composing
+with posh-git. Clause 2's mood-first still holds on every surface with room
+for a word; the prompt has none, and its color is that mood. The segment's
+place, its form, its colors and its figures are the amendments of 2026-09-18
+and 2026-09-20.
 
 ## Amendment, 2026-09-15: a surface is told, it does not ask
 
 The owner, on a proposal from outside the estate to move the surfaces to
-events over SignalR: *whenever eventing, SignalR can be used by CLI, UI, GUI,
-it should. Polling is not preferred unless really needed.* Recorded as the
+events: *Polling is not preferred unless really needed.* Recorded as the
 rule for how a surface learns that something changed, and it changes nothing
 about what a surface reads: the snapshot stays the truth (ADR-0027), the
 change feed says only that a new one exists.
 
 - **Told, not asked.** `WatchAsync` is the one change feed every surface
-  follows, and it is signaled: the native boundary blocks in
-  `xmip_wait_change_v1` on a revision, and a published snapshot file is
-  watched by the file system. The two-second loop in `NativeOperator` is
-  the fallback for a runtime that cannot signal, kept for a rolling upgrade
-  and for nothing else; the twenty-five millisecond settle after a file
-  event is a debounce, not a poll.
-- **SignalR carries it across a network.** When a surface follows a host on
-  another machine — the CLI, the PowerShell module or a GUI following a web
-  host that follows a node — the change feed rides SignalR, which the web GUI
-  already speaks as server-side Blazor. Built the same day, on the owner's
-  *do it*: `RemoteOperator` in `Xmip.Surface` is the third implementation of
-  the one interface, chosen by `Surface = "remote"` and `Url` in any host's
-  document or by `xmip --remote <url>`; `Xmip.Surface.Relay` is the served
-  half, `SurfaceHub` at `/surface` answering what the web host's own surface
-  answers and `SurfaceRelay` pushing that host's change feed to every
-  connected remote surface. The web host serves it; the CLI, the PowerShell
-  prompt and the desktop follow it; `validate` stays local because it asks a
-  runtime. Proved against a hub on a loopback port in `Xmip.Surface.Test`:
-  the same records over the wire, and a notice told, not asked, when the
-  host's file advances. The two acts cross the wire as they cross the
-  desktop, by role once ADR-0009's gate lands.
+  follows, and it is signaled: a surface over a node waits on the node's
+  next revision, and a published snapshot file is watched by the file
+  system (note of 2026-10-12). Between processes and machines the change is
+  told over gRPC, and SignalR is only between a server and a GUI client
+  (amendment 2026-10-05).
 - **Polling only when really needed**, and then the record says why at the
   loop.
 
@@ -429,18 +393,17 @@ two megabytes were flattened into sixty thousand configuration keys every
 second. The fix is not faster filtering. It is none.
 
 - **`ScopeIndex`** in `Xmip.Surface`: a publication as the scope tree
-  ADR-0027 describes, built in one pass — every scope with its worst leaf,
+  ADR-0027 describes, built by the runtime in one pass
+  (`xmip_scope_index_*_v1`, amendment 2026-11-18) — every scope with its worst leaf,
   its rollup, the leaves beneath it, its children worst first and its six
   figures summed upward. Immutable; a new publication is a new index, and
   the change feed says when. Health, figures, branches, rollup and nodes are
   lookups in it.
 - **Every surface answers from its index.** `IOperatorSurface.Index()` is
-  the one call. The snapshot surface builds one per file write, from the
-  Tomlyn document itself and no longer from a configuration; the native
-  surface reads the health beneath the root across the boundary once per
-  revision of the runtime's clock and keeps the index until the clock moves;
-  the remote surface fetches once per notice. `ScopeTree.Beneath` compares
-  by segment without splitting.
+  the one call. A surface reads each publication once and builds its index
+  from what the runtime hands back (amendment 2026-11-18, section 28.1);
+  `ScopeTree.Beneath` asks the runtime's `xmip_scope_contains_v1`
+  (amendment 2026-09-24).
 - **The runtime hands out a handle, not a copy.** `PUBLISHED` holds an
   `Arc<Snapshot>`; a call answers from the handle it took, and a
   publication, once published, is never changed in place.
@@ -471,26 +434,20 @@ and renamed. Two consequences, built the same day:
   clause 3 all along. Any Xmip publisher that writes a snapshot follows the
   same order.
 - **The executable's document chooses its surface, as every other host's
-  does.** Clause 3 and the amendment of 2026-09-15 said *any host's
-  document*, and `cli.toml` was read for `RuntimeLibrary` alone; the
-  executable could follow a library or `--remote`, never a snapshot. Now
-  `SurfaceOpen` reads the same `[Xmip]` keys — `Surface`, `RuntimeLibrary`,
-  `Snapshot`, `Url` — and the line wins over the document: `--remote`, then
-  `--runtime`, then what is written. As shipped, `cli.toml` follows
-  the C1 roll, the same file the PowerShell prompt follows, so `xmip show
-  xmip:///C1` and `[R… P… S… T… F…]` say the same thing from the same
-  publication. `validate` still asks a runtime. Proved in `Xmip.Cli.Test`:
-  the precedence, with no surface asked to answer.
+  does.** `cli.toml` states its surface by the same `[Xmip]` keys every
+  host's document uses, and the line wins over the document: `--remote`,
+  then `--local`, then `--snapshot`, then what is written — one rule, the
+  runtime's `operate::surface::choice` (amendment 2026-11-18), which the
+  command line calls. The command line links the runtime and names no
+  library (ADR-0014, amendment 2026-11-17).
 
 ## Amendment, 2026-09-18: the prompt follows the roll its session started
 
 The owner, the same evening: *I still can't get the prompt to show status
-while running test.* The roll was cluster CC1, publishing
-`CC1-snapshot.xmip` every tick, and the prompt followed `C1-snapshot.xmip`,
-the one file the shipped document names; it sat frozen on another cluster's
-last publication. Clause 3 stands — a surface is stated, never guessed — and
-the operator had stated it, to `Start-XmipTest -Cluster CC1`, which knew
-the file and told nobody. Now it tells the prompt: where the PowerShell
+while running test.* The prompt followed the one file the shipped document
+names while the roll published another. Clause 3 stands — a surface is
+stated, never guessed — and `Start-XmipTest` knows the file its roll
+publishes, so it tells the prompt: where the PowerShell
 module is loaded in the session, `Start-XmipTest` calls
 `PromptMonitor.Follow` with the snapshot its roll publishes, and the
 observer restarts on that file; a replaced observer can no longer write the
@@ -502,33 +459,30 @@ session names over the one the document ships.
 The owner, on seeing it work: *I asked for the same kind of output as
 posh-git*, and *that Xmip is connected is obvious, as it is for posh-git, if
 the prompt shows it.* So the segment sits where posh-git puts a
-repository's state, after the path and before the closing `>` —
-`D:\Repos\Xmip [main] [R12 P11 S10 T0 F0]>` — composed into whatever
-prompt is in force, and it had stood in front of the whole prompt. And
-where there is nothing to show there is nothing on the line: connecting,
-unavailable and not configured are the absence of the segment, as posh-git
-shows nothing outside a repository. One word remains, `[Xmip
+repository's state, after the path and before the closing `>`, composed
+into whatever prompt is in force. And where there is nothing to show there
+is nothing on the line: connecting, unavailable and not configured are the
+absence of the segment, as posh-git shows nothing outside a repository. One
+word remains, `[Xmip
 misconfigured]`, for a document that names a surface this build does not
 know, because that is the operator's to fix. Clause 3's *said so on the
 page* still holds for a page; a prompt has no room to say it.
 
-And on `[R5,317 P60 S60 T– F–]` over a live roll: *T and F do not need to
-be there if there are none.* So T and F are on the line only when something
-is retrying or has failed, `[R5,317 P60 S60]` otherwise, and they are
-yellow and red when they are there; a zero, and a count nobody published,
-are both nothing on the line. And a colon stands between a letter and its
-number wherever there is a number to present, `[R:5,317 P:60 S:60 T:3 F:1]`,
-by the owner's word the same evening; a figure nobody published keeps its
-dash and takes no colon.
+And over a live roll: *T and F do not need to be there if there are none.*
+So T and F are on the line only when something is retrying or has failed,
+and they are yellow and red when they are there; a zero, and a count nobody
+published, are both nothing on the line. And a colon stands between a letter
+and its number wherever there is a number to present, by the owner's word
+the same evening; a figure nobody published keeps its dash and takes no
+colon.
 
 And last that evening: *I like it, but I like the posh-git style better.
 The color, light blue, when things are fine, square, and the hamburger
 symbol aft when things are fine.* So the segment wears posh-git's clothes:
 yellow brackets; the cyan posh-git gives a branch in step with its remote
-for a stage that is fine, where the prompt had used green; and posh-git's
-own `≡` at the end, in cyan, when every stage is fine and nothing is
-retrying or failed — `[R:5,317 P:60 S:60 ≡]` — gone the moment anything is
-not. Yellow and red stay what they were. ADR-0041's one color name per mood
+for a stage that is fine; and posh-git's own `≡`, in cyan, when every stage
+is fine and nothing is retrying or failed, gone the moment anything is not.
+Yellow and red stay what they were. ADR-0041's one color name per mood
 holds on every surface with room for a color of its own; the prompt sits
 beside posh-git and takes its palette.
 
@@ -536,12 +490,13 @@ Then its order and its numbers: *posh-git has the hamburger after a branch,
 let's use that. If the Xmip prompt is at a node, write node name +
 hamburger. Xmip is also dealing with numbers greater than integers, so
 incorporate K, M, G so the prompt won't go wild.* So the segment reads as
-posh-git's does, `[main ≡ +0 ~1 -0]` there and `[R1 ≡ R:5.3K P:60 S:60]`
-here: what the prompt is at, the sign when square, the counts. What it is
-at is the last name every published scope shares — a node's own
+posh-git's does, `[main ≡ +0 ~1 -0]` there and
+`[R1 ≡ R:5.3K/s P:60/s S:60/s]` here: what the prompt is at, the sign when
+square, the rates (amendment 2026-09-20). What it is at is the last name
+every published scope shares — a node's own
 publication shares its node, a cluster's only the cluster — in the color of
 the worst stage, and a segment that is only a kind, the System Tests'
-`node`, names nothing. A count is as it is below a thousand and then in K,
+`node`, names nothing. A figure is as it is below a thousand and then in K,
 M and G, one decimal below ten of a unit.
 
 And, since 5.3K is 5.3K for a long while: *if a value in K, M, G or higher
@@ -550,12 +505,12 @@ mood's color and the number takes the trend's, against what the same
 observer published last: orange where it rose, magenta where it rose by a
 tenth or more, a cool cyan where it fell, blue where it fell by as much,
 and the mood's own color where it stands still or was not published before.
-A count below a thousand is written in full, shows its own movement, and is
+A figure below a thousand is written in full, shows its own movement, and is
 not painted. Red stays the mood's alone: hot was dark red for an hour and
 is magenta, because on a console the two reds read alike and a hot number
-must never be mistaken for a stage that is done. The observer remembers one publication and the
-renderer stays pure; the two are two files since the day they reached the
-length one may be.
+must never be mistaken for a stage that is done. The observer remembers one
+publication and the renderer stays pure; the two are two files since the
+day they reached the length one may be.
 
 ## Amendment, 2026-09-19: a cluster rolls once, and a reader keeps what it read
 
@@ -569,11 +524,8 @@ reader with a sharing violation or with *access denied*, the second is not
 an `IOException`, the snapshot surface did not catch it, and the prompt's
 observer ended on any exception and stayed ended.
 
-- **A cluster rolls once.** A roll is a cluster and two rolls are two
-  clusters (ruling 1 of 2026-09-14), and nothing held anyone to it.
-  `Start-XmipTest` now refuses a cluster name that is already rolling, says
-  REFUSED with the pid that holds it, and names the two ways on: stop it, or
-  name another cluster.
+- **A cluster rolls once.** A second roll of a cluster already rolling on
+  this computer is REFUSED in words (ADR-0028, amendment 2026-11-28).
 - **A reader keeps what it read last through a read that collides.** The
   snapshot surface treats a file it could not open as a moment, not as an
   empty estate: the last publication stands and the next question reads
@@ -640,8 +592,7 @@ domain Actor — ADR-0007's communication domain model opens its examples with
 `doc/architecture/runtime-model.md` says the recursion *lets one architecture
 serve a fleet operator and a sensor on a bus* — so the claim first written
 here, that the word appeared in no record of the estate's vocabulary, was
-wrong and is corrected. Where an earlier amendment of this record says Fleet
-of the rig's processes, read *the cluster's nodes*.
+wrong and is corrected.
 
 - **What a roll publishes.** The cluster (`kind = "cluster"`, scope
   `xmip:///<cluster>`) holds its nodes (`node`); a node holds the stages of
@@ -661,8 +612,9 @@ of the rig's processes, read *the cluster's nodes*.
   in the rig and rules nothing for the runtime.
 - **The run says what it was started with.** The snapshot carries `[run]` —
   tests, nodes, what each was started with, which are online, the level —
-  `Xmip.Surface` reads it as a `RunHeader`, and the web GUI says it in one
-  line at the top of all three views. The prompt is unchanged.
+  `Xmip.Surface` reads it as a `RunHeader`, and every view says it on the
+  status bar at the window's foot (amendment 2026-11-25). The prompt is
+  unchanged.
 - **Ruled the same day: a node carries the roles suitable for its purpose.**
   Asked, the owner: *Rn, Pn, Sn are nodes that carry roles.* The
   assistant wrote that back as one role to a node, and was corrected the
@@ -712,11 +664,10 @@ of the rig's processes, read *the cluster's nodes*.
 
 The owner: *even clusters have to be spawned as processes during tests.*
 
-Ruling 1 of 2026-09-14 and the amendment above say *a roll is a cluster*.
-Read it now as *a roll is one cluster's test, and the cluster is a process
-the roll spawns*. A roll still means exactly one cluster — `Start-XmipTest`
-still refuses a name already rolling, and the cluster is still the owner's to
-name (ruling 8) — but the roll no longer is the cluster.
+A roll is one cluster's test, and the cluster is a process the roll
+spawns. A roll means exactly one cluster — a cluster already rolling is
+refused, and the cluster is the owner's to name, by its file (ruling 8;
+amendment 2026-11-28) — but the roll is not the cluster.
 
 Nothing a surface reads changes. The roll publishes `<Cluster>-snapshot.xmip`
 at the same path with the same shape: `[run]`, `[[records]]`, `[[counts]]`,
@@ -724,13 +675,6 @@ and the topology of this record's previous amendment — the cluster, its
 nodes, their stages, an endpoint per transport, and the handoff links. The
 cluster publishes its own half to `<Cluster>-cluster.xmip` beside it, which
 is the roll's input and no surface's. ADR-0028 and ADR-0053 carry the rest.
-
-## Amendment, 2026-09-18: the executable is `xmip-cli`
-
-ADR-0053: every System Process Xmip owns is named `xmip-<what>`, the
-executable included, so that one line finds and stops them all. Where this
-record says the `xmip` executable, read `xmip-cli`; an operator types
-`xmip-cli health <scope>`. Nothing else about it changes.
 
 ## Amendment, 2026-09-19: a filter is a wildcard, and the wildcard is one
 
@@ -748,10 +692,12 @@ wildcards, never regular expressions — for the reason clause 8 gives: as a
 regular expression `Rust.Style` also names `RustXStyle`, and as a wildcard it
 is the name the operator typed.
 
-**The matcher is shared, for the reason this record exists.** `ScopePattern`
-in `Xmip.Surface` is `*`, `?` and literal everything else, case-insensitive,
-matched over the scope's own path so that `C1/node/R*` and
-`xmip:///C1/node/R*` are one pattern. Written twice it would have drifted
+**The matcher is shared, for the reason this record exists.** A pattern is
+`*`, `?` and literal everything else, case-insensitive, matched over the
+scope's own path so that `C1/node/R*` and `xmip:///C1/node/R*` are one
+pattern: the runtime's `observe::wildcard::matches` (amendment 2026-09-29),
+with what a pattern selects and its refusal (amendment 2026-11-18), which
+`ScopePattern` in `Xmip.Surface` binds. Written twice it would have drifted
 exactly as `Beneath` had drifted four ways before clause 1. `ScopeFilter`
 beside it is that pattern applied to one publication — what matched, what
 stands on the way down to it, and the one sentence a surface says about it —
@@ -780,11 +726,12 @@ scope the estate publishes carries either; and the scheme is read the one way
   and exits 1 — with `--json`, the refusal is a document too. `validate`,
   `probe` and `status` name a thing rather than select one, and take no
   wildcard.
-- **The three views.** One filter box under the run line, the same control on
-  each, applied when the operator presses Enter or leaves the box rather than
-  on every keystroke — a view over eleven thousand scopes must not re-render
-  under a typing hand. The **monitor** narrows its drill, its attention list
-  and its node rows, and never its banner or its stage tiles: a filter that
+- **The three views.** One filter box above the view's data (amendment
+  2026-11-25), the same control on each, applied when the operator presses
+  Enter or leaves the box rather than on every keystroke — a view over
+  eleven thousand scopes must not re-render under a typing hand. The
+  **monitor** narrows its drill, its attention list and its node rows, and
+  never its banner or its stage tiles: a filter that
   could make a troubled cluster look fine is worse than no filter. The
   **configuration** tree keeps the path down to every match, however deep, and
   stands open to it, and a row that matched shows its whole subtree. The
@@ -796,17 +743,17 @@ scope the estate publishes carries either; and the scheme is read the one way
   desktop routes to these same pages and gains all of it.
 
 **Judged, and the owner's to overrule.** The filter is each view's own and is
-not carried between them or in the URL — a shared one would have to survive a
-link, and no link carries it today. It applies on Enter, not per keystroke.
+not carried between them; the Monitor, Configuration and Topology keep it out
+of the address, and the Audit, Event subscriptions and Subscriptions views
+carry their pattern in it (amendments 2026-09-29 and 2026-09-30). It applies
+on Enter, not per keystroke.
 `pause` and `resume` take a pattern although they act: one act already reaches
 everything beneath the scope it names (ADR-0027), so a pattern names several
 subtrees rather than opening a wider one, and the exit is non-zero unless
 every one of them applied.
 
 **Not done.** The VS Code extension has no filter — its surface is its own and
-its language is the one place TypeScript lives. The PowerShell module is
-untouched: it already obeys, and widening the rule to the other 129 parameters
-is a reading of each one, not a change of this kind. `--follow` re-matches its
+its language is the one place TypeScript lives. `--follow` re-matches its
 pattern at every notice, which is built but proved only in the unit tests, not
 against a live roll. ADR-0059 is the other agent's this session and was read,
 not edited; the decision index was not regenerated, since nothing here changes
@@ -817,8 +764,8 @@ a record's In brief.
 The amendment of 2026-09-14, ruling 1, landed two rolls side by side and wrote
 down what it had not built: *from it an operator navigates to another Xmip
 cluster when allowed to* — *one page navigating between them is what stays
-queued*. That gap is what the owner met with `-Cluster C1` and `-Cluster C2`
-rolling at once, and it was wider than a missing page:
+queued*. That gap is what the owner met with clusters C1 and C2 rolling at
+once, and it was wider than a missing page:
 
 - **The prompt reported C2 and said nothing of C1.** `Start-XmipTest` calls
   `PromptMonitor.Follow` on every start (amendment of 2026-09-18), so the last
@@ -853,11 +800,12 @@ banner, tile, figure or prompt ever spans them. What is shared is the face.
   `Start-XmipTest` refuses a cluster already rolling: a face that held two could
   not say which it was showing. `Xmip.Surface.Test` proves the two, the one, the
   roll that ends mid-read and the refusal.
-- **A host names its clusters in its document or on its line.** `Xmip:Snapshot`
-  takes a path as before or a list — `Snapshot = ["…/C1-snapshot.xmip", …]`,
-  `--Xmip:Snapshot:0=… --Xmip:Snapshot:1=…`. A list wins over a path, because
-  the two reach the same key from different sources and a line naming two
-  clusters must not be quietly replaced by the one the shipped document names.
+- **A host names its clusters in its document or on its line**, one surface
+  per cluster in the `[Xmip] Clusters` list, each naming its `Surface` and the
+  `Local`, `Address` or `Snapshot` that word reads; `Snapshot` is one path, one
+  cluster (amendment 2026-11-13). The list wins over a single surface, because
+  a line naming two clusters must not be quietly replaced by the one the
+  shipped document names.
 - **`Start-XmipOperationWeb` takes several and starts one host.**
   `Get-XmipTestStatus | Start-XmipOperationWeb` over two rolls is one host
   serving both. The parameter is `[string[]]`, still bound by property name from
@@ -866,11 +814,10 @@ banner, tile, figure or prompt ever spans them. What is shared is the face.
   produced a refusal rather than a second cluster.
 - **The three views say which cluster they are on, and move between them.**
   The cluster is in the address — `?cluster=C2` — so a link carries it, a reload
-  keeps it, and two tabs watch two clusters. The chooser sits at the head of the
-  **run line**, not on a line of its own: the owner has said twice that these
-  views are crowded, there is a run line and a filter line already, and which
-  cluster a view shows belongs beside what that run was started with. A host
-  holding one cluster draws nothing new and writes the addresses it always
+  keeps it, and two tabs watch two clusters. The chooser (`ClusterChooser`)
+  stands above the view's data where the host holds more than one cluster, and
+  the cluster in view is on the status bar at the window's foot (amendment
+  2026-11-25). A host holding one cluster draws nothing new and writes the addresses it always
   wrote. Every link out of a view carries its cluster, since a link that dropped
   it would land on the other cluster's tree at a scope that is not in it; and
   moving cluster starts the drill and the filter over, for the same reason.
@@ -887,13 +834,14 @@ banner, tile, figure or prompt ever spans them. What is shared is the face.
   follows the roll it started, and `Stop-XmipTest` says it again when one ends,
   so the count cannot outlive the cluster. Clause 3 holds — a surface is stated.
 
-**The executable owes one thing, and it is not several clusters.** `xmip-cli`
+**The executable owes one thing, and it is not several clusters.** `xmip`
 answers one question at one scope and ends; it has no session to navigate and
 nothing it could combine. What it lacked over two rolls was a way to say *which*
-without editing `cli.toml`, so it gains `--snapshot <path>`, between
-`--remote` and `--runtime` in the precedence the amendment of 2026-09-18 set,
-and reads the first where a document names several. The desktop routes to the
-same pages and holds its one surface as a set of one. The VS Code extension is
+without editing `cli.toml`, so it takes `--snapshot <path>`, after `--remote`
+and `--local` in the line's precedence (`operate::surface::choice`),
+and reads the first where a document names several clusters (`Clusters`,
+amendment 2026-11-13). The desktop routes to the same pages and opens every
+cluster too (amendment 2026-10-02). The VS Code extension is
 untouched: its surface is its own, and this changes nothing it reads.
 
 **R, P and S are a rate, not a total.** The owner, the same day, on the segment
@@ -943,52 +891,9 @@ rising total can never say. That is the whole of the change.
 
 **Judged, and the owner's to overrule.** `+1` glued to the name, rather than a
 word or a second bracket, because space on a console line is precious and
-posh-git's own `+` never sits against the branch name. The chooser on the run
-line rather than in the top bar beside Configuration, Monitor and Topology,
-because
-the top bar is what a view *is* and the run line is what it is *of*. A cluster
-the host does not hold falls back to the first rather than refusing, because a
-roll that ended leaves links behind. And the surface relay serves the first
-cluster alone: a remote surface reads one tree, and a tree of two clusters is a
-scope in neither.
-
-## Amendment, 2026-09-24: scope containment has two writers and one set of cases
-
-**Struck by the owner, 2026-09-24:** *Code shall be uniquely placed, used by
-others, who in turn have unique code used by others. It is common sense.* Two
-writers held to one set of cases are two copies, and a language boundary is no
-reason for a second: the surface calls across it. The amendment "one
-implementation, and the surfaces call the runtime's exports", below, replaces
-this one; `src/scope-vector.xmip` and both tests that read it are gone. What
-follows is kept as it was ruled, so the record shows what was struck.
-
-Open problem 25, row k: `ScopeTree.Beneath` read a scope by its path, the
-scheme and the authority gone as ADR-0027 clause 3 says, while the runtime's
-`observe` compared the whole text — so `xmip://edge-01/n/receive/a` was
-beneath `xmip:///n` on a surface and not in the snapshot that paused it.
-
-**The rule is `observe::Scope` in the runtime and `ScopeTree` on the
-surfaces, both on purpose.** `Scope::contains` is what the snapshot and the
-activity log answer by. Clause 1 keeps the scope tree in `Xmip.Surface`,
-and it stays there: the owner, 2026-09-24, ruled that `ScopeTree` keeps its
-own writing, because a surface loads no Rust library — the snapshot and
-remote surfaces run with no runtime beside them, and a board compares
-thousands of records at a time.
-
-**One set of cases holds the two to one rule.**
-`src/scope-vector.xmip` in xmip-core-observe is the statement: each case a
-scope, a candidate, whether one contains the other, and where useful the
-path and whether it is the root. A test in `observe` reads it and
-`ScopeTreeTest` in `Xmip.Surface.Test` reads the same file, copied beside
-the test assembly from the estate checkout. A change to the rule is a
-change to that file first, and fails whichever writer did not follow.
-
-The cases cover the root in its four spellings, the authority on either
-side, text without the scheme, a slash at either end, the lower-case scheme
-(`XMIP:///C1` is a path), and a prefix of segments rather than of
-characters (`n` does not contain `nx`). A query and a fragment are not
-stripped on either side; nothing the estate publishes carries one yet, and
-the cases record that behavior so a change to it lands in both at once.
+posh-git's own `+` never sits against the branch name. A cluster the host does
+not hold falls back to the first rather than refusing, because a roll that
+ended leaves links behind.
 
 ## Amendment, 2026-09-24: the command line and PowerShell share, down the layers
 
@@ -996,61 +901,59 @@ The owner, 2026-09-24: *Force some love down the layers, CLI and PowerShell
 shall share.* Clause 1 already said what the .NET surfaces share; an audit the
 same day (open problem 25) found the executable and the PowerShell module
 still writing several of the same answers twice, and the cmdlets short of
-what the executable could do. Each moved to the lowest layer both already
-reach — `Xmip.Abi` where the answer is the binding's, `Xmip.Surface` where it
-is the model's — and each face now renders it; neither writes it.
+what the executable could do. Each moved to the lowest layer both reach —
+the runtime's Rust, `operate::surface`, which the command line calls and the
+.NET surfaces reach through `xmip_operate.h` section 28 (amendment
+2026-11-18) — and each face renders it; neither writes it.
 
 - **Which surface an invocation reads**, the line over the document —
-  `--remote`, `--snapshot`, `--runtime`, then the document, then the runtime
-  rule — is `SurfaceChoice.Stated` over a `SurfaceLine`, and whether it
-  answers is `SurfaceChoice.Answering`. The executable, the prompt and every
-  cmdlet that reads a scope ask it. So `Get-XmipHealth`, `Suspend-XmipScope`
-  and `Resume-XmipScope` take `-Remote`, `-Snapshot` and `-Library` as named
-  parameters in the executable's order, `-Library` is no longer mandatory, and
-  with none of them the module's own `powershell.toml` decides, as
-  `cli.toml` decides for the executable: clause 1's one discovery rule,
-  reaching the cmdlets at last. `Test-XmipNodeConfiguration -Library` finds
-  its runtime by `RuntimeLibrary.Stated`, as `xmip-cli validate --runtime`.
-- **What a scope argument selects** is `ScopeSelection`, moved out of the
-  executable: the cmdlets' `-Scope` takes a wildcard over the scopes that
+  `--remote`, `--local`, `--snapshot`, then the document — is the runtime's
+  `operate::surface::choice` (amendment 2026-11-18), which `SurfaceChoice`
+  binds for the prompt and every cmdlet that reads a scope. So `Get-XmipHealth`, `Suspend-XmipScope` and `Resume-XmipScope` take
+  `-Remote`, `-Local` and `-Snapshot` as named parameters in the
+  executable's order, and `-Library`, which names the library and chooses no
+  surface (ADR-0014, amendment 2026-11-17); with none of them the module's
+  own `powershell.toml` decides, as `cli.toml` decides for the executable.
+  `Test-XmipNodeConfiguration -Library` finds its runtime by
+  `RuntimeLibrary.Stated`.
+- **What a scope argument selects** is the runtime's
+  (`xmip_scope_index_select_v1`, amendment 2026-11-18), bound as
+  `ScopeSelection`: the cmdlets' `-Scope` takes a wildcard over the scopes that
   exist, answered per topmost scope and never rolled up, and refuses one
   that names nothing with the executable's REFUSED sentence — the amendment
   of 2026-09-19 carried to the module it had left untouched.
 - **The two acts** are `IOperatorSurface.Control` on every surface; the
   cmdlets' own pause and resume over the binding are gone.
-- **A validation** is the `ConfigurationVerdict` `xmip-cli validate`
-  renders; `Test-XmipNodeConfiguration` emits it in place of a shape of its
-  own.
-- **What a status code means** is `StatusMeaning` in `Xmip.Abi`, and a code
-  the header does not define is `unknown` on both faces (the cmdlet said
-  `Unknown`). **The two boundaries** are `AbiBoundaries`, and `Get-XmipAbi`
-  now says the operator boundary too. **Whether a probed module conforms**
-  is `ModuleProbe.Result.Complaint`, which the cmdlet now reports as the
-  executable always exited on it.
-- **A mood in text** is `English.Mood`'s word, lower case, on every command
-  (`xmip-cli health` printed the enum's name); **a figure** is
-  `English.Figure`'s, for the executable and the topology inspector alike;
-  **nothing at a scope** is `English.NothingAt`'s sentence on both faces.
+- **A validation** is the runtime's verdict (amendment 2026-11-18), the
+  `ConfigurationVerdict` `xmip validate` renders; `Test-XmipNodeConfiguration`
+  emits it in place of a shape of its own.
+- **What a status code means** and **the two boundaries** are abi's Rust
+  (`status_meaning`, `boundaries`), exported by operate and bound in
+  `Xmip.Operate` as `StatusMeaning` and `AbiBoundaries` (amendment
+  2026-11-18); a code the header does not define is `unknown` on both faces,
+  and `Get-XmipAbi` says the operator boundary too. **Whether a probed module
+  conforms** is the runtime loader's `ModuleProbed.Refusal` (amendment
+  2026-11-17), which the cmdlet reports as the executable exits on it.
+- **A mood in text** is one word, lower case, on every command; **a figure**
+  and **nothing at a scope** are one sentence each, for the executable and the
+  topology inspector alike — the runtime's (`xmip_sentence_v1`, amendment
+  2026-11-18), read through `English`.
 
-Each rule is tested once, where it lives — `Xmip.Surface.Test` and
-`Xmip.Abi.Test` — and the faces' tests call through it. What the estate
-module (`Xmip/`, the script module) repeats of `Xmip.Surface` — a node's
-declared capability, a snapshot read record by record, the worst leaf — is
-not moved: no record says whether that module may load a built assembly, and
-the question is the owner's (open problem 25). *(Moved the same day: the
-script module loads the operator module and calls it — the next amendment.)*
+Each rule is tested once, where it lives — operate's and abi's Rust tests —
+and `Xmip.Operate.Test`, `Xmip.Surface.Test` and the faces' tests call
+through it (amendment 2026-11-18). The estate module (`Xmip/`, the script
+module) loads the operator module and calls it (the next amendment).
 
 ## Amendment, 2026-09-24: one implementation, and the surfaces call the runtime's exports
 
 The owner, 2026-09-24: *Code shall be uniquely placed, used by others, who in
 turn have unique code used by others. It is common sense.* And, against
-collapsing everything into one place: layered, one home per concept. The
-amendment "scope containment has two writers and one set of cases", above, is
-struck by it. Each rule below has one implementation, in the crate that owns
-it; the runtime's native library forwards it to the surfaces as a C export —
-one call into the owner and no logic of its own (`xmip_operate.h` section 7,
-ADR-0027's amendment of the same date); `Xmip.Abi` binds each export once
-(`RuntimeRules`); and every surface calls it.
+collapsing everything into one place: layered, one home per concept. Each
+rule below has one implementation, in the crate that owns it; the runtime's
+native library forwards it to the surfaces as a C export — one call into the
+owner and no logic of its own (`xmip_operate.h` section 7, ADR-0027's
+amendment of the same date); `Xmip.Operate` binds each export once
+(`RuntimeRules`, amendment 2026-11-16); and every surface calls it.
 
 | Concept | The one implementation | Export | Callers |
 |---|---|---|---|
@@ -1060,29 +963,26 @@ ADR-0027's amendment of the same date); `Xmip.Abi` binds each export once
 | The worst-first order | `observe::Standing` and `Standing::worst_first` (xmip-core-observe), which `Snapshot::health` sorts by | `xmip_health_order_v1` | `ScopeTree.WorstFirst`, `Worst` and `Branches`, `ScopeIndex` (one call per publication, every "which is worse" after it a lookup of the runtime's answer), the prompt's worst stage and `Get-XmipTestResult -Worst` |
 | Runtime discovery | `RuntimeLibrary` (`Xmip.Surface`) | none: it finds the library the others are called in | every .NET surface and, through the operator module, the script module |
 
-- **Every surface loads the runtime library**, a snapshot or a remote one as
-  much as a native one. `RuntimeLibrary.Rules` loads it once per process: the
-  library the surface's own configuration found (`Find`, `Stated`), else the
-  rule with nothing configured, beside `Xmip.Surface`'s own assembly — beside
-  the executable, or beside the module in PowerShell. A surface with no
-  runtime says where it looked and how to put one there, and answers no rule
-  from a copy. "A surface loads no Rust library", the reason of the struck
-  amendment, is withdrawn with it.
+- **Every .NET surface loads the runtime library**, a snapshot or a remote
+  one as much as a local one. `RuntimeLibrary.Rules` loads it once per
+  process: the library stated for the invocation (`Stated`), else the rule
+  with nothing stated, beside `Xmip.Surface`'s own assembly — beside the
+  executable, or beside the module in PowerShell. A surface with no runtime
+  says where it looked and how to put one there, and answers no rule from a
+  copy.
 - **Runtime discovery is the one rule a surface cannot ask the runtime for**:
   it has to find the library before it can call anything in it, so the rule
-  is written once, in `RuntimeLibrary`, and nowhere else. The Rust copy the
-  language server used (`abi::runtime_library`) is deleted, and the server
+  is written once, in `RuntimeLibrary`, and nowhere else. The language server
   looks for no library of its own: it loads the one `--runtime` names, which
   the VS Code extension passes from its `xmip.runtime.library` setting, and
   says on every validation when none is named. A Rust process cannot call a
   .NET rule, and a .NET surface cannot call a Rust one before the library is
   found; one writing, and the Rust consumer told, is the only way to one.
 - **In a composed estate the runtime lies beside every .NET output.**
-  `Xmip.Abi`'s project copies the library `cargo build` leaves in
-  xmip-core-runtime's `target/debug` into the output of everything that
-  references it — the cli, the PowerShell module, the GUI hosts and each test
-  project — where the rule's last resort finds it. A deployment puts its own
-  there.
+  `Xmip.Operate`, which loads it, copies the library beside everything that
+  references it — the PowerShell module, the GUI hosts and each test project
+  — where the rule's last resort finds it (amendment 2026-11-16). A
+  deployment puts its own there.
 - **The script module uses the operator module.** `Xmip/` builds
   `Xmip.PowerShell` once per change into `.local-work/operator/<key>`, the key
   naming what it is built from, and the first command that needs it imports
@@ -1100,7 +1000,7 @@ ADR-0027's amendment of the same date); `Xmip.Abi` binds each export once
 - **Each rule is tested once, where it is written** — `observe`'s `scope.rs`
   and `health.rs`, `node`'s `stage.rs` — and the runtime's `rule.rs` (`src/ffi/`) proves
   each export forwards and has the shape `xmip-core-abi` declares.
-  `Xmip.Abi.Test` proves the crossing, `Xmip.Surface.Test` that the surface
+  `Xmip.Operate.Test` proves the crossing, `Xmip.Surface.Test` that the surface
   returns what the export returns, and `test/XmipTest.Test.ps1` and
   `Xmip.Gui.Test`'s `StylesheetTest` that no copy is written again.
 
@@ -1110,7 +1010,7 @@ The amendment above left seven copies standing, each written in Rust and
 again in .NET (open problem 25, "still to do in phase B"), and one set of
 presets in the wrong crate. The owner's rule of the same day applies to each
 unchanged: one implementation in the crate that owns it, a one-line forwarder
-in the runtime's library, one binding in `Xmip.Abi`, and callers.
+in the runtime's library, one binding in `Xmip.Operate`, and callers.
 
 | Concept | The one implementation | Export | Callers | Copies removed |
 |---|---|---|---|---|
@@ -1120,7 +1020,7 @@ in the runtime's library, one binding in `Xmip.Abi`, and callers.
 | A node's capability evidence and a run's entry for it | `node::Capability` (`evidence`, `from_evidence`, `entry`, `from_entry`; new `node/src/capability.rs`, moved from the System Tests) and where the record sits, `observe::capability` (`scope`, `declared`) | `xmip_capability_published_v1`, `xmip_capability_entry_v1` | `NodeCapability.Declared` (now given the record's scope, and null for any other record), `NodeCapability.Started`, and through them `ScopeIndex`, `RunHeader` and the Configuration page's kind | the System Tests' `Capability` and its hand-built `name=a+b` in the roster and the run; `NodeCapability`'s `declares `/`; online;` parse and its `=` split; `ScopeIndex.Declaration`'s and `Configuration.razor`'s test of a leaf called `capability` |
 | The topology model and its words (node kind, origin, pattern) | `observe::topology` (`Topology`, `TopologyNode`, `TopologyLink`, `NodeKind`, `Origin`, `Pattern`), moved from the System Tests | section 8, as values | the System Tests draw with it; every surface reads it through the reader below | the System Tests' string-typed model; `SnapshotOperator.ParseNodeKind`, `ParseOrigin`, `ParsePattern` |
 | The run header | `observe::Run`, moved from the System Tests (which keeps only `run::started`, filling it) | section 8 | `RunHeader.From` | `RunHeader.Read`'s TOML walk |
-| A publication's shape: its keys, its words, what an unknown word reads as | `observe::Publication` (`of`, `whole`, `to_toml`, `read`, `snapshot`) | section 8: `xmip_publication_read_v1` and its seven companions (ADR-0027's amendment of the same date) | `SnapshotOperator` through `Xmip.Abi`'s `PublicationReader`, and the System Tests' roll, cluster and nodes in Rust | the System Tests' `SnapshotReport` and its readers; `SnapshotOperator`'s TOML walk (`Rows`, `Text`, `Number`, `Real`, `ParseState`, `ParseObserved`, the topology parse) |
+| A publication's shape: its keys, its words, what an unknown word reads as | `observe::Publication` (`of`, `whole`, `to_toml`, `read`, `snapshot`) | section 8: `xmip_publication_read_v1` and its seven companions (ADR-0027's amendment of the same date) | `SnapshotOperator` through `Xmip.Operate`'s `PublicationReader`, and the System Tests' roll, cluster and nodes in Rust | the System Tests' `SnapshotReport` and its readers; `SnapshotOperator`'s TOML walk (`Rows`, `Text`, `Number`, `Real`, `ParseState`, `ParseObserved`, the topology parse) |
 | The history file (a node's throughput over time) | `observe::Curve` (`of`, `to_toml`, `read`; new `observe/.src/curve.rs`) | section 8: `xmip_curve_read_v1`, `xmip_curve_points_v1`, `xmip_curve_free_v1` | `Get-XmipHistory` through the operator module (`PublicationReader.Curve`); the System Tests' `history_toml` | the System Tests' `HistoryReport`/`PointReport`; `Get-XmipHistory`'s `ConvertFrom-Toml` walk and its `-Counted` word list (now refused against the runtime's words) |
 | The activity file (the recent items) | `observe::Recent` (`of`, `to_toml`, `read`; new `observe/.src/recent.rs`) and `ItemKind::name`/`named` | none: no surface reads the file yet | the System Tests' `activity_toml` | the System Tests' `ActivityReport`/`ItemReport` and its own `kind_name` word list |
 | The language server's validate entrypoint and its shape | `abi::operate::XMIP_VALIDATE_ENTRYPOINT`, `ValidateFn` (and `StartFn` beside it) | — (a Rust-to-Rust copy) | `xmip-lsp`'s `runtime.rs`; the runtime's `ffi/start.rs` proves both exports have the declared shape | `runtime.rs`'s own `ENTRYPOINT` bytes and `ValidateFn` |
@@ -1158,7 +1058,7 @@ Tested once where each is written — `observe`'s `health.rs`, `counted.rs`,
 `capability.rs`, `topology.rs`, `publication.rs`, `curve.rs` and `recent.rs`, `node`'s `stage.rs` and
 `capability.rs`, `message`'s `lib.rs` — with the runtime's `rule.rs`,
 `rule/node.rs` and `publication.rs` proving each export forwards and has the
-declared shape, `Xmip.Abi.Test` the crossing, and `Xmip.Surface.Test` that
+declared shape, `Xmip.Operate.Test` the crossing, and `Xmip.Surface.Test` that
 the surface answers what the export answers.
 
 ## Amendment, 2026-09-25: the surfaces audit through one class
@@ -1166,12 +1066,13 @@ the surface answers what the export answers.
 ADR-0062: every Xmip program audits through `xmip-core-audit`. What the .NET
 surfaces share for it is `Xmip.Surface`'s `ProgramAudit`: the program's
 name, the directory its configuration names (`Xmip:AuditDirectory`, resolved
-as `Xmip:RuntimeLibrary` is), `Record`, `Failed` — one exception, one record
-— and `WatchUnhandled`, each a call into the runtime's `xmip_audit_v1`
+against the document's folder), `Record`, `Failed` — one exception, one
+record — and `WatchUnhandled`, each a call into the runtime's `xmip_audit_v1`
 (ADR-0027, amendment of the same date) and none a record of its own. When
-the runtime's library cannot be loaded at all, `ProgramAudit` writes one
-entry to the operating system's log itself, saying why; that writer,
-`OperatingSystemLog`, is the only one in .NET. The two GUI hosts add
+the runtime's library cannot be loaded at all, `ProgramAudit` writes no
+entry of its own: the outcome is refused, in one sentence that says why
+first (`ProgramAudit.Unreached`); no .NET code writes the operating system's
+log (amendment 2026-11-16). The two GUI hosts add
 `Xmip.Gui`'s `AuditLoggerProvider`, which makes every error a host logs a
 record — a Blazor circuit that dies among them — and the web host a
 `CircuitHandler` for who was connected; the command line records each
@@ -1224,12 +1125,10 @@ changed, and each was a fault of its own layer.
   that declared process, process to each that declared send, since the
   roster picks one by a hash of the pair — `configured` with volume zero and
   evidence saying no handoff was observed, `both` once a hop crossed it, and
-  `observed` for a hop no configuration declares. The rate is the rise in a
-  link's volume over the seconds between two publications, and it is a model
-  rule, so it is written once in `observe`, `Topology::rate_since`, and the
-  roll states it; no surface computes one (superseded by the amendment of
-  2026-11-10: over a window of thirty seconds, `topology::window::Window`,
-  which every publisher states). The view draws what was stated:
+  `observed` for a hop no configuration declares. The rate is a model rule,
+  written once in `observe`: a link's rise per second over a window of thirty
+  seconds (`topology::window::Window`, amendment 2026-11-10), which every
+  publisher states; no surface computes one. The view draws what was stated:
   each line carries `English.Traffic` — `598 · 8.7/s`, or
   `configured · no traffic observed` on a dashed line — and the per-second
   wording is `English.Rate`, which the board's `English.Flow` now calls
@@ -1240,19 +1139,18 @@ changed, and each was a fault of its own layer.
   restarted into the same wait — hundreds of processes, most of them gone or
   not yet a child by the time `Get-XmipTestStatus` read their parent, which
   therefore said *Nodes: none*, and `Stop-XmipTest` asked none of them to
-  leave and ended their cluster under seventeen. A node that has not published
-  once is now starting, not hung, for two minutes (the System Tests'
-  `cluster/member.rs`; superseded by the amendment of 2026-09-26: ten
-  seconds, and liveness by beats rather than rounds); a node is its roll's by the tree or by the location it
-  declared in the roll's cluster (ADR-0053); and after the cluster
+  leave and ended their cluster under seventeen. A node that has not shown
+  it is alive is starting, not hung, for ten seconds, and is alive by its
+  beats rather than its rounds (amendment 2026-09-26); a node is its roll's
+  by the tree or by the location it declared in the roll's cluster
+  (ADR-0053); and after the cluster
   `Stop-XmipTest` ends every process declared in it.
 
 Proved by `Xmip.Gui.Test` (`ClusterTopologyTest`: one cluster row, the kinds
 the publisher says, every node a link, the drill by address, configured and
 observed traffic both drawn and said), `Xmip.Surface.Test` (the fixture's
 three links with their origins and rates, `English.Traffic`), `observe`'s
-`topology.rs` (`rate_since`; superseded by the amendment of 2026-11-10:
-`topology/window.rs`), the System Tests' `topology.rs` (a configured
+`topology/window.rs`, the System Tests' `topology.rs` (a configured
 path drawn before its first handoff) and `cluster.rs` (a starting node is not
 restarted), and `test/XmipTest.Test.ps1` (a stopped roll ends every process
 declared in its cluster and nothing declared in another).
@@ -1267,7 +1165,7 @@ Four things left over from the amendment above, each fixed in its own layer.
   observed*, *Publish → consume*. `observe::topology` writes both once now,
   `word` and `name` beside each value; the runtime forwards them by value
   (`xmip_topology_kind_words_v1`, `…_origin_…`, `…_pattern_…`, section 8 of
-  `xmip_operate.h`); `Xmip.Abi` binds them (`PublicationReader.Words`); and
+  `xmip_operate.h`); `Xmip.Operate` binds them (`PublicationReader.Words`); and
   `English.Word` and `English.Name` are what a surface calls, as it calls
   `English.Mood` for a mood. The GUI's copy is gone. A class is now the
   published word, so `publishconsume` became `publish-consume`.
@@ -1392,10 +1290,10 @@ that stops beating is restarted, a yellow.
 
 ## Alternatives considered
 
-**A `Xmip.Surface` repository of its own.** Rejected for now: it would be a
-fifth .NET project with one consumer group; the ABI repository already hosts
-the binding and the surfaces already depend on it. If it grows a life of its
-own, ADR-0016 says how it moves.
+**A `Xmip.Surface` repository of its own.** Rejected: it would be a fifth
+.NET project with one consumer group; xmip-core-operate already holds
+`Xmip.Operate`, which the surfaces depend on (amendment 2026-11-16). If it
+grows a life of its own, ADR-0016 says how it moves.
 
 **Keep `SampleOperator` for demos.** Rejected: a surface that invents
 records is how a stale or fake board goes unnoticed, which is the failure
@@ -1475,15 +1373,13 @@ and more transports, and a box per far end would be unreadable.
   that leaf is under. The Party's box is Fine or Holding over the worst it
   faces (ADR-0041). Which side a Party is on is said by its links, never by
   its id or its name.
-- **The System Tests' Party is its own.** A System Tests cluster has one Party,
-  `party-x` — the identity its Receive Locations accept and its Send
-  Locations present (the System Tests' `identity::PARTY`, written once) — and
-  its test peers are the far end of every transport. It is drawn on each side
-  it is on.
-- **Senders left, receivers right.** Where Parties are drawn the canvas reads
-  as the streams run: a Party that sends left of the frame, the things inside
-  in columns each after what its links say feeds it, a Party delivered to
-  right of the frame. Without Parties the canvas is the ring it was.
+- **The System Tests' Parties are configuration.** A System Tests cluster
+  declares its Parties in its configuration, each sending and receiving over
+  transports of its own (ADR-0028, amendment 2026-10-13), and each is drawn
+  on each side it is on.
+- **Senders left, receivers right.** The canvas reads as the streams run: a
+  Party that sends left of the nodes, a Party delivered to right of them (the
+  Reference Environment map, amendment 2026-12-05).
 - **A Party opens to its transports.** A Party has nothing beneath it and no
   configuration Xmip draws; opened, it is drawn where it stands, selected,
   and the inspector lists every stage it talks to with that stage's
@@ -1504,16 +1400,15 @@ Party's transports and their state in the inspector, and no box per
 transport far end. The ids, the column layout and the aggregation are the
 assistant's drafting, for the owner to overrule.
 
-## Amendment, 2026-09-29: a fourth view, the Audit, and the wildcard in Rust
+## Amendment, 2026-09-29: the Audit view, and the wildcard in Rust
 
 The owner: *The operation web needs an audit view: audited entries in the
 clusters. Drill-down, sorting and filtering.* ADR-0062, amendment of this
 date, is the record; what it changes here:
 
-- **Four views.** `TopNav` links Configuration, Monitor, Topology and
-  Audit, in both hosts. The Audit view is a `ClusterView` like the others —
-  the run line, the cluster chooser and the filter box are the same — and it
-  reads through `Xmip.Surface`'s `ProgramAudit.Read`, which calls the audit
+- **The Audit view**, in both hosts, is a `ClusterView` like the others —
+  the cluster chooser and the filter box are the same — and it reads
+  through `Xmip.Surface`'s `ProgramAudit.Read`, which calls the audit
   capability's one reader across `xmip_audit_read_v1`; the page filters,
   sorts and pages nothing itself. Its drill, filters, sort and page are in
   the address, written by `ScopeLink.Audit`, so the amendment of 2026-09-19's
@@ -1529,19 +1424,18 @@ date, is the record; what it changes here:
   `ScopePatternTest` holds it; a star before a literal star now backtracks as
   `-like` does.
 
-Provenance: the owner's requirement; the form, the fourth link and the move
+Provenance: the owner's requirement; the form, the link and the move
 are the assistant's, for the owner to overrule.
 
-## Amendment, 2026-09-29: a fifth view, the Event subscriptions, and the role both hosts take
+## Amendment, 2026-09-29: the Event subscriptions view, and the role both hosts take
 
 The owner: *Now we need operation to have a view of event subscriptions.
 Subscriber, Cluster, Node, Action. One should be able to pause, resume and
 remove event subscriptions.* ADR-0065, amendment of this date, is the
 record; what it changes here:
 
-- **Five views.** `TopNav` links Configuration, Monitor, Topology, Audit
-  and Event subscriptions, in both hosts. The Event subscriptions view is a
-  `ClusterView` like the others, and it reads through
+- **The Event subscriptions view**, in both hosts, is a `ClusterView` like
+  the others, and it reads through
   `IOperatorSurface.EventSubscriptions` and acts through
   `IOperatorSurface.Act`; its drill, pattern and order are
   `EventSubscriptionQuery`'s and in the address, written by
@@ -1559,20 +1453,19 @@ record; what it changes here:
   2026-10-06). An Operator is offered the acts; an Observer is shown the
   list and no act.
 
-Provenance: the owner's requirement; the fifth link and the one role rule
+Provenance: the owner's requirement; the link and the one role rule
 are the assistant's drafting of what the records of 2026-09-14 ruled, for
 the owner to overrule.
 
-## Amendment, 2026-09-30: the tab is Event subscriptions, before Audit
+## Amendment, 2026-09-30: the tab is Event subscriptions
 
-The owner, 2026-09-30: *rename Subscriptions tab to Event subscriptions and
-move it to before Audit tab.* The view is Event subscriptions at
-`/event-subscriptions`, the tabs read Configuration, Monitor, Topology,
-Event subscriptions, Audit, so it is not taken for a Subscription, which
-picks a published Message up (doc/terminology.md). ADR-0065's amendment of
-2026-09-29 names the view the same.
+The owner, 2026-09-30: *rename Subscriptions tab to Event subscriptions.*
+The view is Event subscriptions at `/event-subscriptions`, so it is not
+taken for a Subscription, which picks a published Message up
+(doc/terminology.md). ADR-0065's amendment of 2026-09-29 names the view the
+same.
 
-## Amendment, 2026-09-30: a sixth view, the Subscriptions, before Event subscriptions
+## Amendment, 2026-09-30: the Subscriptions view
 
 The owner, 2026-09-30: *We actually need a Subscription view, for all
 subscriptions per cluster, with pause and resume, but not remove. That is
@@ -1580,10 +1473,8 @@ handled with the TOML configuration files.* ADR-0013, amendment of this
 date, is the record of what a Subscription's pause holds; what it changes
 here:
 
-- **Six views.** `TopNav` links Configuration, Monitor, Topology,
-  Subscriptions, Event subscriptions and Audit, in both hosts. The
-  Subscriptions view, at `/subscriptions`, is a `ClusterView` like the
-  others: every Subscription the cluster's nodes route by, drilled cluster →
+- **The Subscriptions view**, in both hosts, at `/subscriptions`, is a
+  `ClusterView` like the others: every Subscription the cluster's nodes route by, drilled cluster →
   node → Subscription, every step a link carrying the cluster; its columns
   the Subscription's name, cluster, node, what it subscribes to, where it
   leads, its state, what it picked up, what it holds and since when; sorted
@@ -1602,59 +1493,12 @@ here:
   amendment of 2026-09-29 made is Event subscriptions in every identifier of
   both hosts too — its page, its table, `ScopeLink.EventSubscriptions` — so
   no name in a surface reads as the other noun (ADR-0065, amendment
-  2026-09-30). `xmip-cli subscriptions` and `Get-XmipSubscription` are the
-  Subscriptions'; `xmip-cli event-subscriptions` and
+  2026-09-30). `xmip subscriptions` and `Get-XmipSubscription` are the
+  Subscriptions'; `xmip event-subscriptions` and
   `Get-XmipEventSubscription` the Event subscriptions'.
 
-Provenance: the owner's requirement, quoted; the tab's place before Event
-subscriptions, the view's columns and form and the renames are the
-assistant's drafting, for the owner to overrule.
-
-## Amendment, 2026-09-30: one "show test clusters" box on every view
-
-The owner, 2026-09-29: *When tests are run it's got to be hidable. Like when
-tests are run include a checkbox if CT cluster should be shown or not in the
-operation tools.* A cluster is hidden because its run declared itself hidden
-when it was started (ADR-0028, amendment of the same date), never because of
-its name.
-
-- **One box, where the chooser is.** The run line every view draws
-  (`RunLine`, shared by the web and the desktop) carries one checkbox, *show
-  test clusters*, beside the cluster pills it governs: on Configuration,
-  Monitor, Topology, Subscriptions, Event subscriptions and Audit alike. It
-  is off unless the address says `hidden=include`, and ticking it keeps the
-  rest of the address (`ScopeLink.Hidden`).
-- **In the address, like the cluster.** Every link a view writes carries the
-  box beside the cluster (`Carry`: the cluster where more than one is listed,
-  and `hidden=include` where the box is ticked), so a link, a reload and a
-  second tab reproduce the view. The Audit view's query says it in the same
-  word, the audit capability's `hidden=include`.
-- **Off, a hidden cluster is not there.** `ClusterSurfaces` holds every
-  cluster and lists, reaches and names only those its one rule shows
-  (`Listed`, `Several`, `For`, `Showing`, each told whether the face
-  includes what is hidden; the rule is `observe::run::shown` through
-  `RuntimeRules.Shown`, over the declaration read once with the name). A
-  hidden cluster is not a pill, an address naming it lands on the first
-  cluster listed, and no link leads to it; its audit records are neither
-  counted nor grouped. A host that holds nothing else reads a surface that
-  holds nothing and says why in its source line.
-- **On, it is there and says test.** Its pill, its audit group and each of
-  its audit records say `· test` after their name, in words
-  (`English.Test`) and outlined dashed — never a mood's color or the
-  brand's — and its run line ends *hidden test run*.
-- **The other surfaces.** `xmip-cli audit --include-hidden`,
-  `Get-XmipAudit -IncludeHidden` and `Get-XmipTestStatus -IncludeHidden`,
-  and each record and group says `hidden` in JSON and `Hidden` as an object.
-  `xmip-cli` and the PowerShell module's other commands read the one surface
-  a line or a document states, and a surface stated is shown, hidden or not.
-
-`HiddenClusterTest` (every view, the box off and on, a CT that declared
-nothing, the audit) and `ClusterSurfacesTest` hold it.
-
-Provenance: the requirement and the checkbox are the owner's, quoted. Hiding
-by declaration is the lead's ruling under the owner's rule that nothing is
-read out of a name; the box's words, its place on the run line, the address
-word and the marking are the assistant's drafting, for the owner to overrule.
+Provenance: the owner's requirement, quoted; the view's columns and form and
+the renames are the assistant's drafting, for the owner to overrule.
 
 ## Amendment, 2026-09-30: a running node publishes, and the drawing is observe's
 
@@ -1669,8 +1513,9 @@ changes here:
   from the System Tests, which drew them alone until this date. The System Tests
   call them and add only what a roll has: its handoffs and its shared
   store. A running node calls them through `Running::publication`. Which
-  Party is the publisher's to say: the System Tests' `party-x`, and a node's
-  `any-party` while its configuration can name none. An endpoint is the
+  Party is the publisher's to say: the System Tests' configured Parties, and
+  where a publication cannot say which Parties a Location takes, one
+  stand-in Party facing each node on each side (amendment 2026-11-13). An endpoint is the
   segment beneath a stage: a transport in a roll, a Location on a node.
 - **One writer.** Every publication is written whole or not at all by
   `observe::publication::write_atomic` (`Publication::write`), moved there
@@ -1678,8 +1523,7 @@ changes here:
 - **A node's publication.** Its `node` is the node's location,
   `xmip:///<cluster>/node/<name>`, and a face names its cluster by the one
   first segment its scopes share, as it names any publication without a
-  `[run]`. Its `orders` is the node's own, so the Subscriptions view acts on
-  a service node as on a roll. `Get-XmipProcess` lists the file a process
+  `[run]`. `Get-XmipProcess` lists the file a process
   declared it publishes as `Snapshot`, which `Start-XmipOperationWeb` binds.
 
 `observe`'s `topology/draw.rs` and `publication.rs`, the runtime's
@@ -1694,9 +1538,9 @@ drafting, for the owner to overrule.
 
 ## Amendment, 2026-10-01: a node is shown by its roles
 
-What every surface says of a node's declaration — the run line, the
-topology's inspector, the configuration tree's `capability` row,
-`Get-XmipTestNode`, `xmip-cli health` — now says its roles: `nodes
+What every surface says of a node's declaration — the run on the status
+bar, the topology's inspector, the configuration tree's `capability` row,
+`Get-XmipTestNode`, `xmip health` — now says its roles: `nodes
 alpha=receiving beta=processing+sending gamma=sending`, `receiving ·
 online`, `no role · offline` (ADR-0056, amendment 2026-10-01). The ruling of
 2026-09-19 that *a node carries the roles suitable for its purpose* is now
@@ -1707,7 +1551,7 @@ a node serves through `xmip_role_stages_v1`, and the script module's
 `ConvertTo-XmipNodeRole`, its RoundTrip refusal and its roster reading call
 them (ADR-0027, amendment of the same day). No surface writes a role word.
 
-## Amendment, 2026-10-01: a seventh view, the Dead Message Queue — built 2026-10-03
+## Amendment, 2026-10-01: the Dead Message Queue view — built 2026-10-03
 
 **Provenance.** The owner, 2026-10-01, validated part by part with the
 assistant: he wants a new operation view, **Dead Message Queue**.
@@ -1733,25 +1577,24 @@ What the view reads and acts through was built 2026-10-03
 (`runtime-model.md` section 9): each node keeps its queue in the Ledger and
 publishes its oldest hundred entries in its snapshot (`[[dead_messages]]`,
 `observe::DeadMessage`: node, Message, place, Receive Location, time, gate
-verdicts, promoted properties, declines), and Replay is an order on the noun
-`dead-message` with the one act `replay` (`observe::Noun::DeadMessage`),
-taken by the node as Pause is and audited.
+verdicts, promoted properties, declines), and Replay is the one act on the
+noun `dead-message`, `replay` (`observe::Noun::DeadMessage`), taken at the
+node's door as Pause is and audited (the amendment of 2026-11-13, *an act is
+taken, asked or refused, on every surface*).
 
 The view and its forms were built 2026-10-03, every surface in the one
 change. `Xmip.Surface` holds the one query, `DeadMessageQuery` — the drill
 (cluster, node, one Message), the scope pattern over each entry's node and
 `<node>/dead-message/<message>`, and the columns received (the default,
 oldest first), message, cluster, node, receive-location and declines — and
-the act, `DeadMessageAct.Replay`, through `IOperatorSurface.Act`: applied in
-the node's process (`xmip_dead_message_replay_v1`), left as an order over a
-snapshot, read and acted on over a remote surface, and gated by
-`GatedOperator` at the hub as every act is (the amendment of 2026-10-03
-below). The tab is **Dead Message Queue**, `/dead-messages`, after the
-Subscriptions whose declines it shows: an entry is no mood and its row is
+the act, `DeadMessageAct.Replay`, through `IOperatorSurface.Act`: taken at a
+node's door, declined over a snapshot, and gated by `GatedOperator` as every
+act is (the amendment of 2026-10-03 below). The tab is **Dead Message
+Queue**, `/dead-messages`: an entry is no mood and its row is
 not painted; one opened lists its gate verdicts, promoted properties and
 declines in the order written; Replay is on every row and on the one opened
 for an Operator, audited by the host as `dead-message.replay`. The command
-line is `xmip-cli dead-messages [pattern]` with `--message <id>` to open one
+line is `xmip dead-messages [pattern]` with `--message <id>` to open one
 and `--replay` as the act, and PowerShell is the one cmdlet
 `Get-XmipDeadMessage` with `-Message` and `-Replay`, a table to list and a
 list view to open one. The record names the header's `location`
@@ -1760,10 +1603,10 @@ list view to open one. The record names the header's `location`
 ## Amendment, 2026-10-02: the desktop opens every cluster too
 
 The owner, 2026-10-02: *make it so that the desktop version opens multiple
-clusters too.* The amendment of 2026-09-20 had the desktop hold "its one
-surface as a set of one". It now opens its surfaces by the web host's one rule,
-`SurfaceChoice.OpenAll`: one snapshot per cluster where its `gui.toml`
-names several (`Snapshot` as a list), and moves between them as the web does.
+clusters too.* The desktop opens its surfaces by the web host's one rule,
+`SurfaceChoice.OpenAll`: one surface per cluster its `gui.toml` names in its
+`[Xmip] Clusters` list (amendment 2026-11-13), and moves between them as the
+web does.
 Configure's commands still answer one surface, the first cluster's
 (`SurfaceChoice.OpenFirst`'s rule), which is the one a node is started from.
 
@@ -1794,31 +1637,28 @@ changed cluster. By the millisecond rule (CONTRIBUTING) that is a defect.
   publication. `SnapshotReadCostTest` reports it and holds the view's bound:
   a followed view in well under a millisecond (measured 3 to 4 µs).
 
-## Amendment, 2026-10-03: an act over the hub is the proven caller's, by the host's role
+## Amendment, 2026-10-03: an act is the proven caller's, by the host's role
 
-The amendment of 2026-09-15 said the two acts cross the wire as they cross
-the desktop, *by role once ADR-0009's gate lands*; until this date they
-crossed with no role asked at all, and as whoever the caller named. ADR-0009's
-amendment of this date is the record; what it changes here:
+An act crosses the wire as it crosses the desktop, by role; ADR-0009's
+amendments of this date and of 2026-10-21 are the record. What stands here:
 
-- **The hub gates every act, once.** `SurfaceHub` serves each act through
-  `GatedOperator` in `Xmip.Surface`, a surface over the host's own that
-  reads as it reads and refuses an act, in words and audited, unless the
-  host's assigned role may operate. No hub method checks a role itself.
-- **No act carries a name across the wire.** The hub's act methods take
-  none, and `RemoteOperator` sends none; the act is the subject of the
-  client certificate the host checked; over loopback without one, the
-  operating system user the host runs as (the owner, 2026-10-03, *Go with
-  A*: only someone logged on to that machine can reach loopback); from
-  anywhere else without one, no act is taken.
-- **The role is `Xmip.Surface`'s.** `Role`, `Roles` and `RoleContext` moved
-  from `Xmip.Gui` so the relay, beneath the GUIs, can ask it.
+- **One gate for every act.** `GatedOperator` in `Xmip.Surface` is the one
+  role check every act passes from a browser or the desktop, over the
+  runtime's gate a node's operate listener asks too
+  (`xmip_act_admitted_v1`): a surface over the host's own that reads as it
+  reads and refuses an act, in words and audited, unless the caller was
+  proven and the host's assigned role may operate.
+- **No act carries a name across the wire.** `RemoteOperator` sends none;
+  the act is the identity the connection proved — a client certificate, or
+  on the node's local endpoint the account the operating system names — and
+  without one no act is taken (ADR-0009, amendment 2026-10-21).
+- **The role is `Xmip.Surface`'s.** `Role`, `Roles` and `RoleContext` sit
+  beneath the GUIs, where every .NET surface asks them.
 
-Proved in `Xmip.Surface.Test` (`SurfaceHubTest`) against a hub on a loopback
-port over the test cluster's names: an Observer host refuses every act, an
-Operator host takes each as the certificate's subject and never as the name
-the caller gave, on loopback without a certificate the act is the host's
-own user, and from elsewhere without one nothing is taken.
+Proved in `Xmip.Surface.Test`: `BrowserCallerTest` (a caller without a
+certificate is no one, an Observer, and its act is not taken) and
+`GatedCallerTest` (each act reaches the surface behind the gate as its own
+caller).
 
 ## Amendment, 2026-10-05: events between processes and machines over gRPC
 
@@ -1831,27 +1671,11 @@ TCP.*
 - Between two Xmip processes on one machine, a change is told over gRPC on
   a named pipe; between machines, over gRPC on TCP. Polling stays only where
   the far end offers nothing else.
-- The two-second fallback in `NativeOperator` that the amendment of
-  2026-09-15 kept for a rolling upgrade is compatibility, deleted
-  (delete-don't-deprecate before GA).
-
-- **SignalR is between a server and a GUI client.** The owner, asked how
-  this meets the 2026-09-15 amendment's SignalR: *SignalR is between a
-  server and a client using a GUI.* So the CLI and the PowerShell module,
-  which that amendment had follow a web host over SignalR, follow over
-  gRPC.
-
-## Note, 2026-10-05: a remote surface recovers on its own loop, and is told it is stale
-
-The amendment of 2026-09-15 has a remote surface follow over SignalR with
-automatic reconnect, which gives up after its last retry. `RemoteOperator`
-now tells every watch at once when its connection closes — the source
-saying unreachable and why — returns no stale publication while it is
-down, and recovers through one loop (0, 2, 10, 30 seconds, the last
-repeated) for a lost connection and a failed first one alike. That loop is
-the one place a surface asks rather than is told, because there is nothing
-to be told by while the host is unreachable. Found by an external review,
-2026-10-05.
+- No surface keeps a polling fallback for a rolling upgrade: that is
+  compatibility, and none is kept before GA (delete-don't-deprecate).
+- **SignalR is between a server and a GUI client.** The owner: *SignalR is
+  between a server and a client using a GUI.* So the CLI and the PowerShell
+  module follow over gRPC.
 
 ## Amendment, 2026-10-06: a time span, paused and widened
 
@@ -1875,14 +1699,17 @@ time span to investigate the historical errors.*
 ## Note, 2026-10-12: the remote surface is the runtime's, over gRPC
 
 Built as ADR-0014's amendment of this date: the CLI, the PowerShell module
-and the GUIs follow a node over gRPC to its operate listener, not a web
-host over SignalR. `RemoteOperator` in `Xmip.Surface` is a face over
-`xmip_operate.h` section 17; the recovery loop of the note above (0, 2, 10
-and 30 seconds, the last repeated) is the runtime's (`plane::remote::RETRY`),
-for a connection lost and a first one that failed alike, and a read while
-it recovers says unreachable at once. The amendment of 2026-09-15's
-`SurfaceHub`, `SurfaceRelay` and SignalR client are deleted; the change feed
-across a network is the node's own wait on its next revision.
+and the GUIs follow a node over gRPC to its operate listener.
+`RemoteOperator` in `Xmip.Surface` is a face over `xmip_operate.h`
+section 17. When its connection closes it tells every watch at once — the
+source saying unreachable and why — and returns no stale publication while
+it is down. It recovers through the runtime's one loop
+(`plane::remote::RETRY`: 0, 2, 10 and 30 seconds, the last repeated), for
+a connection lost and a first one that failed alike, and a read while it
+recovers says unreachable at once. That loop is the one place a surface
+asks rather than is told, because there is nothing to be told by while the
+node is unreachable (found by an external review, 2026-10-05). The change
+feed across a network is the node's own wait on its next revision.
 
 ## Note, 2026-10-13: between processes on one machine over gRPC on the node's local endpoint
 
@@ -1920,13 +1747,11 @@ problem 33).*
   pause*.
 - **Reading stays live**: a surface reads and follows a node over gRPC
   (note of 2026-10-12; ADR-0014, amendment 2026-10-13).
-- **The order file goes** — `xmip_order_v1`, `.src/service/orders.rs` and
-  the per-node act exports — with every use, once the act through Storage is
-  built; the snapshot file stays only for tests.
-- **Not built**: Storage is not assembled in the service (open problem 33),
-  so an act still reaches one node, over its operate listener or as an
-  order file
-  ([`operator-acts-through-storage`](../architecture/estate-map.md#operator-acts-through-storage)).
+- **No order file**: `xmip_order_v1`, `.src/service/orders.rs` and the
+  per-node act exports are deleted with every use; the snapshot file stays
+  only for tests, and a snapshot is never acted on.
+- **Built 2026-11-13** (the amendment of that date, *an act is taken, asked
+  or refused, on every surface*; ADR-0014, amendment 2026-11-13).
 
 ## Note, 2026-10-13: the operator module is built once per change
 
@@ -1952,12 +1777,11 @@ not a wait (CONTRIBUTING).
   run of the module's own code; a change still rebuilds, in about 2 seconds.
   `test/OperatorModule.Test.ps1` holds the key and the reuse decision.
 
-## Amendment, 2026-10-30: an eighth view, the Secrets
+## Amendment, 2026-10-30: the Secrets view
 
 The GUI's Secrets view, `/secrets`, ordered by the owner as the third piece
-of the secrets (ADR-0014, amendments 2026-10-29 and 2026-10-30), stands
-on the bar between the Event subscriptions and the Audit. It is a thin face
-as the others are: what it lists and sets is `Xmip.Surface`'s, behind the
+of the secrets (ADR-0014, amendments 2026-10-29 and 2026-10-30), is a thin
+face as the others are: what it lists and sets is `Xmip.Surface`'s, behind the
 one gate, and it stands at one node, since a secret is a node's.
 
 ## Amendment, 2026-11-10: motion follows traffic
@@ -2194,7 +2018,9 @@ measured where it passes, at the Storage nodes, and drawn there:
   node the cluster's bindings place a Location on is drawn — a certificate
   of node standing naming any other, from an authority another cluster
   shares or a host name an outside authority issued, draws nothing
-  (`running::starting::bound_nodes`). A receiving node draws a link from
+  (`running::starting::bound_nodes`). What a Storage node draws rides the
+  hand-over at that node, as measured (`relate::carried`, amendment
+  2026-12-05). A receiving node draws a link from
   each Receive Location to each Subscription it routed by (ADR-0018,
   amendment 2026-11-11).
 - **The roll merges each node's drawing by its name**
@@ -2205,11 +2031,11 @@ measured where it passes, at the Storage nodes, and drawn there:
   fifty-second fault strikes is drawn as the Monitor shows it; a link is the
   node's where either end is, so its Party links, saying their Locations'
   transport, join as it drew them. A node the roll reads, not simulates, is
-  drawn with the one Party a running node draws (`party::ANY_PARTY`); the
+  drawn with the stand-in Parties facing it (amendment 2026-11-13); the
   simulated keep their Parties over their transports. The roll records
   Carried's verdicts before it draws (`roll::round::assembled`), and its
-  window then states each merged link's rate, so the pulses travel R → D1
-  → S at the rate measured.
+  window then states each merged link's rate, so the pulses travel the
+  hand-overs at the rate measured.
 
 Left in open problem 62: what a primary ships to its standby, drawn D1 →
 D2. Tested in tls (`name`: a common name read in any case, order and
@@ -2265,8 +2091,9 @@ read by every surface:
   their Location to *no Subscription*, and the Subscriptions view the Send
   Ports each reaches.
 
-A Party is `any-party` until the owner answers on a designed Party key
-(open problem 33), so from and to start and end there. Tested in observe
+Where a publication cannot say which Parties a Location takes, from and to
+start and end at the stand-in Party facing the node (amendment 2026-11-13).
+Tested in observe
 (`topology::from_to`: a Receive Location's, a Send Port's and a node's path
 over a three-node fixture with the Storage hop, and nothing on no node),
 the runtime (`ffi::from_to`: the export over a read publication;
@@ -2308,11 +2135,12 @@ operator view is Monitor, unless sorted other.*
   named twice counts once, and a view it does not name follows in the
   default order, so a view added later is never lost. The amendment above
   says the default; this one says it is a default.
-- **Arranged on the bar itself.** A view dragged onto another takes its
-  place; *Arrange* shows a ‹ and a › beside each view, the keyboard's way,
-  and *Reset* goes back to the default. Arranging is a view of one's own and
-  no act on Xmip, so every role may, and nothing is audited. The desktop's
-  own links follow the nine, as before.
+- **Arranged on the bar.** A view dragged onto another takes its place;
+  *Arrange*, in Settings, shows a ‹ and a › beside each view, the keyboard's
+  way, and *Reset* goes back to the default (amendment 2026-12-08).
+  Arranging is a view of one's own and no act on Xmip, so every role may,
+  and nothing is audited. The desktop's own links follow the nine, as
+  before.
 - **Kept where the host keeps a person's view** (`IPreferenceStore`, the
   theme's store too, amendment below). The Web host keeps it in the
   browser's cookie `xmip-bar`, read as a page is asked for and handed to the
@@ -2345,11 +2173,10 @@ The owner, 2026-11-12: *Themes are missing, I like Dark Mode. Make it a
 choice.*
 
 - **Three choices: the system's, light and dark.** The system's follows the
-  operating system and is where every operator starts; *Theme* on the bar,
-  beside *Arrange*, turns it to light, to dark and round again, and says
-  which is in force. `ThemeChoice` in `Xmip.Gui` is the one rule: its word,
-  what a word kept is read as — one the rule does not know is the
-  system's — and what the button turns it to next. A view of one's own, no
+  operating system and is where every operator starts; the operator chooses
+  among the three in Settings, behind the cog (amendment 2026-11-25).
+  `ThemeChoice` in `Xmip.Gui` is the one rule: its word and what a word
+  kept is read as — one the rule does not know is the system's. A view of one's own, no
   act on Xmip, so every role may.
 - **Kept where the bar's order is** (`IPreferenceStore`): the browser's
   cookie `xmip-theme`, handed to the circuit with the bar's, written at the
@@ -2365,12 +2192,12 @@ choice.*
   dark paper, so a word in it stays legible. The frame fills the window.
 
 Tested in `BarOrderTest` (the rule, the cookie's value, the file's
-`[theme]` beside what else it holds) and `TopNavTest` (the button turns the
+`[theme]` beside what else it holds) and `TopNavTest` (a choice turns the
 frame's theme at once and the file keeps it).
 
 Who decided what. The owner's: themes as a choice, dark among them. The
 assistant's, for the owner to change: the system's as the start, the
-button's order, the cookie's and the table's names.
+cookie's and the table's names.
 
 ## Amendment, 2026-11-13: what a primary copies to each standby, drawn
 
@@ -2415,11 +2242,8 @@ alike, with no code of either surface's own.
   restarts; a standby started again while it catches up asks to follow
   from where it is, and its primary cannot tell it from a ready one.
 
-Until the relations by role land (the design's second piece), the
-relation is said in the link's evidence and its id, `<from>→<to> copies
-to`, so it never meets a link of Journeys taken on between the same two
-nodes; that piece gives every link its relation as a field, across the
-ABI, and one id rule. Tested in persist (`standby::followers`: a standby
+The relation is the link's field, and its id the one id rule's (the next
+amendment). Tested in persist (`standby::followers`: a standby
 known by its node across its connections, counted on; one naming no node
 known by its address for its connection alone; `standby/tests/handed.rs`:
 a whole copy's entries and then each write counted against the standby's
@@ -2433,7 +2257,7 @@ catching up stands Working).
 Who decided what. The owner's: the design and its first piece, *copies
 to*, the standby known by its certificate's node. The assistant's, while
 designing, for the owner to change: the volume as writes and entries
-together, the id with the relation, the copy link drawn whatever the
+together, the copy link drawn whatever the
 bindings place, and a standby not ready shown by its own record.
 
 ## Amendment, 2026-11-13: the cluster's nodes related and stood by role
@@ -2448,17 +2272,18 @@ approved on 2026-11-12 (all thirteen recommendations), sections 5.1 to
 
 - **Relations, by role, configured** (`observe::topology::relate`, one
   rule, fed members — a node's name as an opaque id, its declared roles and
-  its place in `[storage] nodes` — and nothing else of it). Every member
-  not declaring storage *writes into* the configured primary, the first
-  `[storage] nodes` lists; the primary *hands work to* every member serving
-  process or send, and *copies to* each later-listed Storage node; a member
+  its place in `[storage] nodes` — and nothing else of it). The primary,
+  the first `[storage] nodes` lists, *copies to* each later-listed Storage
+  node; a node serving a stage *hands work to* each node serving the next,
+  through Xmip Storage, into which no configured line runs (amendment
+  2026-12-05); a member
   declaring operational and/or monitoring *operates*, *monitors* or
   *operates and monitors* every other member — drawn, as the owner chose.
   Standbys are reached through *copies to* alone, and every other line says
   which standby is asked if the primary is gone; the configured lines never
   move with a promotion. Each is drawn configured (dashed, its volume zero)
-  until traffic crosses it; what is placed on a node labels its line (*PX1
-  writes into DS1; Work Process: none placed*) and never adds one; its mood
+  until traffic crosses it; what is placed on a node labels its line and
+  never adds one; its mood
   is the worse of its ends' `<node>/reached` and `<node>/storage`, with
   that record's words. The rig's receive → process → send pairing is the
   same module's (`relate::handed`), which the System Tests' hand-off calls.
@@ -2467,9 +2292,9 @@ approved on 2026-11-12 (all thirteen recommendations), sections 5.1 to
   lone node's own publication draws none.
 - **One id rule**, `observe::topology::link_id(from, to, relation)`, for
   every link — a Party's, a Location's to its Subscription, the hand-off,
-  the traffic a Storage node measured (now *writes into* and *hands work
-  to*) and the copy link of this morning's amendment, whose id
-  `<from>→<to> copies to` goes. `Topology::merge` joins a configured link
+  the traffic a Storage node measured, carried on the hand-overs (amendment
+  2026-12-05), and the copy link of this morning's amendment.
+  `Topology::merge` joins a configured link
   and an observed one sharing an id into the observed one, configured and
   observed both (`Origin::joined`), in either order.
 - **Across the ABI, changed in place** (pre-GA, no `_v2`; held by the
@@ -2479,31 +2304,15 @@ approved on 2026-11-12 (all thirteen recommendations), sections 5.1 to
   place in `[storage] nodes` or -1; `xmip_publication_layout_v1` and
   `XmipTopologyPlace` (section 8); `xmip_role_purpose_v1` (section 7).
   The C, C++, Java and Python bindings carry neither section 8 struct.
-- **The map, by role** (`observe::topology::layout`): TX-Parties,
-  receiving, Storage, sending, RX-Parties left to right; the operation band
-  on top, each of its nodes where its lines run clear, nearest the middle;
-  processing over Storage, shifted across as little as lets the operation
-  lines pass; the first-listed Storage node on the path row and the others
-  below it, half a column toward sending; executing in a lane of its own
-  below. Within a column, the place in `[storage] nodes`, then the scope as
-  bytes: renaming may reorder within a column and never moves a node across
-  one. Inside a node its stages stand Receive, Work Process, Send. Only
-  configured lines place anything, so traffic never moves a node. The
-  reader computes it through the export, for every focus as it reads a
-  publication; a publication carries facts. `TopologyGraph.razor` scales
-  the places to its canvas, Web and Desktop alike, and its stopgap layout
-  (`Flowing`, `Apart`, `Stacked`, `Ring`, `Holder`, the order by label)
-  is deleted. Tested: a renamed cluster stands the same, swapped roles swap
-  places, the listed order stacks Storage, traffic never moves a node, no
-  line runs within 0.05 of the unit square of a thing it does not join —
-  the test cluster with a Party facing each node, and with one to three
-  Parties a side — and a drill lays out its stages in path order. Held to
-  the millisecond rule: the runtime lays out every focus once per
-  publication it reads (`layout::every_focus`), the operation band's search
-  is bounded, and observe's timing program holds every focus of the
-  176-thing publication `SnapshotReadCostTest` reads, and of a cluster
-  related by role drawing as many, under a millisecond — the first build
-  added about 100 ms to that read.
+- **The map** is the Reference Environment map (`observe::topology::layout`,
+  amendment 2026-12-05). Only configured lines place anything, so traffic
+  never moves a node. Within a column, the place in `[storage] nodes`, then
+  the scope as bytes: renaming may reorder within a column and never moves a
+  node across one. Inside a node its stages stand Receive, Work Process,
+  Send. The reader lays out every focus once per publication it reads
+  (`layout::every_focus`), under the millisecond rule; a publication carries
+  facts. `TopologyGraph.razor` scales the places to its canvas, Web and
+  Desktop alike.
 - **A stand-in Party facing each node** (`observe::topology::party`):
   where a publication cannot say which Parties a Location takes, the one
   `any-party` per side is gone, and one Party faces each node on each side,
@@ -2514,7 +2323,7 @@ approved on 2026-11-12 (all thirteen recommendations), sections 5.1 to
   receiving and executing nodes, and *RX-Party 1, …* for those the sending
   and executing nodes deliver to. From and to say the Party as drawn.
 - **Every surface says it.** `English.Traffic` puts the relation before
-  the figure — *writes into · configured · no traffic observed*, *copies to
+  the figure — *hands work to · configured · no traffic observed*, *copies to
   · 48,213 · 310/s* — the legend lists the relations, and the inspector's
   Traffic list says relation, origin and evidence. A node's purpose — each
   declared role with its meaning, `node::NodeRole::meaning`, composed once
@@ -2529,16 +2338,15 @@ through Xmip Storage gives (the design's fourth piece). A running Storage
 node says no place of its own; the cluster's drawing carries it from the
 cluster file.
 
-Who decided what. The owner's: the design and its decisions — relations to
-the configured primary only, the operation node's lines drawn, the grid,
-the layout computed by the reader — the purpose tooltip, the numbered
-Parties facing each node and their labels. The assistant's, while
-building, for the owner to change: the link id `<from>→<to> <relation word>`; a node's roles carried
-as their words and its place as -1 where none; the purpose one role a
-line; the relation's mood from the ends' reach and Storage records; the
-clearance of 0.05 and how the operation band and the processing band move
-to keep it; the order within a column by scope; the legend leaving
-*traffic* out.
+Who decided what. The owner's: the design and its decisions — the operation
+node's lines drawn, the grid, the layout computed by the reader — the
+purpose tooltip, the numbered Parties facing each node and their labels.
+The assistant's, while building, for the owner to change: the link id
+`<from>→<to> <relation word>`; a node's roles carried as their words and
+its place as -1 where none; the purpose one role a line; the relation's
+mood from the ends' reach and Storage records; the clearance of 0.05 and
+how the operation band moves to keep it; the order within a column by
+scope; the legend leaving *traffic* out.
 
 ## Amendment, 2026-11-13: the cluster's rollup in observe, and one gatherer of a cluster's view
 
@@ -2691,8 +2499,8 @@ cluster's view*).
   view says of itself — the cluster, gathered by which node, and how many of
   its nodes it reached — never composed in .NET. Every face that says a
   source says it: `xmip health`, `measure`, `list`, `show` and the listings,
-  in text and `--json`; each `Get-XmipHealth` record's `Source`; the run line
-  of the Web and the Desktop. `xmip status` says what a status code means
+  in text and `--json`; each `Get-XmipHealth` record's `Source`; the status
+  bar of the Web and the Desktop (amendment 2026-11-25). `xmip status` says what a status code means
   and reads no surface.
 - **The prompt shows the cluster** where it follows a monitoring node, read
   from what every published scope shares, as it always was, never from a
@@ -2710,7 +2518,7 @@ cluster's view*).
 Proved in `Xmip.Abi.Test` (the header's names and values; a cluster read,
 refused before a listener gathers and followed after; a follow of what the
 node answers saying which), `Xmip.Surface.Test` (`ClusterListTest`,
-`GatheredClusterTest`), `Xmip.Cli.Test` (`GatheredClusterTests`),
+`GatheredClusterTest`), xmip-core-cli's `tests/gathered_cluster.rs`,
 `Xmip.Gui.Test` (`GatheredClusterViewTest`), the PowerShell module's Pester
 suite and the estate's `XmipTest.Test.ps1` (the host's line written and read
 back).
@@ -2782,7 +2590,7 @@ it, fix it*; and 2026-11-16, *Go ahead*, to the repository. What stands now:
   operating exports over the runtime, is its Rust half (ADR-0027).
 - **`Xmip.Abi` is the binding and no more**: each export's symbol
   (`OperateAbi`), the structs and values that mirror the header, the module
-  boundary (`Module/`), `AbiBoundaries`, and how .NET text crosses, one
+  boundary (`Module/`), and how .NET text crosses, one
   string (`PinnedStr`) or several in one buffer (`Utf8Pack`). A file stays
   by what it does: a header's mirror stays, a call goes, and the header's
   topology values stay in abi's `Topology.cs` while the records drawn from
@@ -2793,9 +2601,9 @@ it, fix it*; and 2026-11-16, *Go ahead*, to the repository. What stands now:
   which loads it, and `build/Xmip.Operate.Native.props` packages it into a
   phone host. The library's name and clause 1's discovery rule
   (`RuntimeLibrary`) are as they were.
-- **Every surface references `Xmip.Surface` in xmip-core-operate** by
-  project path, and `Xmip.Abi` where it reads the binding itself — the
-  command line's and PowerShell's `abi`, `status` and `probe`. Clause 1's
+- **Every .NET surface references `Xmip.Surface` in xmip-core-operate** by
+  project path, and `Xmip.Abi` where it reads the binding itself —
+  PowerShell's `abi`, `status` and `probe`. Clause 1's
   place, beside the binding in `xmip-core-abi`, is superseded; what it says
   `Xmip.Surface` holds stands.
 
@@ -2906,9 +2714,7 @@ platform keeper's marshalling — and decides nothing it once decided:
    each asked once where its answer does not change: a `RunHeader` asks
    once a publication, and a publication's list each question once, handed
    across with the members the query reads (`ListQuery`).
-4. **What a status code means and the two boundaries** — this record's
-   amendments of 2026-09-24 and 2026-11-16 put `StatusMeaning` and
-   `AbiBoundaries` in `Xmip.Abi` — are abi's Rust (`status_meaning`,
+4. **What a status code means and the two boundaries** are abi's Rust (`status_meaning`,
    `boundaries`), exported by operate (`xmip_status_meaning_v1`,
    `xmip_boundaries_v1`) and bound in `Xmip.Operate` (`StatusMeaning`,
    `AbiBoundaries`): `Xmip.Abi` loads no library, so it declares the shape,
@@ -2921,8 +2727,7 @@ platform keeper's marshalling — and decides nothing it once decided:
 
 Each rule is tested once, where it lives now — operate's and abi's Rust
 tests — and `Xmip.Operate.Test` and `Xmip.Surface.Test` test the binding
-over it; the amendment of 2026-09-24 placed those tests in
-`Xmip.Surface.Test` and `Xmip.Abi.Test`.
+over it.
 
 Nothing an operator waits on got slower; on the C1 snapshot, the Monitor,
 Topology, Configuration, Subscriptions and Dead Message Queue views and
@@ -3149,16 +2954,17 @@ other settings can reside.*
 choice*:** the theme is no longer a button on the bar that turns it round.
 
 - **A cog at the bar's end opens Settings.** One component for both hosts,
-  `Settings` in `Xmip.Gui`, drawn by `TopNav` after the role: a button
+  `Settings` in `Xmip.Gui`, drawn by `TopNav` after the views: a button
   named *Settings* for a screen reader, its cog drawn inline as a line in
   the text's own color like every icon (`.icon` in `xmip.css`), that opens
   the panel beneath it and says so (`aria-expanded`). The cog again, Escape
   — focus back on the cog — or a press anywhere outside closes it. Lime
-  while open, as *Arrange* is while pressed.
+  while open.
 - **A setting is a row.** Each row of the panel is its name and its
   choices, a group named by its row; another setting is another row. The
-  theme is the first and, today, the only one: the system's, light and
-  dark side by side, each by `ThemeChoice.Name`, the one in force pressed.
+  theme is the first, *Views* the next (amendment 2026-12-08). The theme's
+  choices are the system's, light and dark side by side, each by
+  `ThemeChoice.Name`, the one in force pressed.
   Choosing the one in force keeps nothing, since the Web host's keeping
   loads the page again. `ThemeChoice.Next`, what the bar's button turned
   the theme to, is deleted.
@@ -3166,9 +2972,9 @@ choice*:** the theme is no longer a button on the bar that turns it round.
   `[theme]` table and the frame (`Themed`) are unchanged; the Web host
   reloads the page on a choice and so closes the panel, and the Desktop's
   stays open.
-- **On a phone** the cog stays at the bar's right edge while the bar
-  scrolls beneath it, and the panel is a sheet at the screen's foot over a
-  dimmed page, each choice at least 44px tall.
+- **On a phone** the panel is a sheet at the screen's foot over a dimmed
+  page, each choice at least 44px tall; the views scroll in their strip
+  between the logo and the cog (amendment 2026-12-08).
 
 Tested in `TopNavTest`: the bar holds the cog, named and closed, and no
 theme of its own; the cog opens Settings, whose Theme row offers the three
@@ -3180,11 +2986,10 @@ color.
 
 Who decided what. The owner's: a cog, Settings, the theme in it, and room
 for other settings there. The assistant's, for the owner to change: the
-three choices side by side in place of a button that turns round, the cog
-at the bar's end after the role, closing by Escape and by a press outside,
+three choices side by side, the cog at the bar's end, closing by Escape and by a press outside,
 and the sheet at a phone's foot.
 
-## Amendment, 2026-11-25: a Storage node says where it stands, and the primary stands on the path by what it reports
+## Amendment, 2026-11-25: a Storage node says where it stands, and the primary stands first by what it reports
 
 The owner, 2026-11-25: *Also the DS2 standby node is not shown.* Looked
 into the same day over his System Tests snapshot of 2026-11-24: every view
@@ -3204,13 +3009,13 @@ layout fell back to the scope's bytes, a name.
   Header section 8 carries it as `XmipTopologyNode.standing`, the runtime's
   words: *Storage, primary*, *Storage, standby*, *Storage, finding*. A box
   says them beneath its label, and its hover with them (`English.Kind`).
-- **The primary stands on the path by what it reports.** The layout stands
-  there the Storage node reporting itself the primary; where none does, the
-  one `[storage] nodes` lists first; where none is listed, the first the
-  cluster declares — never the first by its name. After a switchover the
-  new primary stands on the path and the former one below it; the
-  configured relations stay with the first listed, as the amendment of
-  2026-11-13 says, and the traffic draws at the new primary.
+- **The primary stands first by what it reports.** In the Storage row at
+  the map's foot the primary stands first and its standbys to its right
+  (amendment 2026-12-05): the Storage node reporting itself the primary;
+  where none does, the one `[storage] nodes` lists first; where none is
+  listed, the first the cluster declares — never the first by its name.
+  After a switchover the new primary stands first; the configured relations
+  stay with the first listed, and the traffic draws at the new primary.
   `relate::listed` takes the members' order for those listed nowhere, in
   place of their names' bytes.
 - **The run's file lists the run's Storage nodes.** `Write-XmipTestCluster
@@ -3219,13 +3024,13 @@ layout fell back to the scope's bytes, a name.
   each one's place.
 
 Tested in observe (`topology::layout`: the one reporting itself the
-primary stands on the path whatever its place and name, the first listed
+primary stands first whatever its place and name, the first listed
 where none reports, the first declared where none is listed;
 `topology`: a standing crosses TOML and is the node's own in a merge),
 the operate library (`ffi::publication`: the reader hands a standing over
 in the runtime's words), the shared pages (`TopologyRolesTest`: a box and
 its hover say *Storage, standby*, and after a switchover the new primary
-stands on the path) and the PowerShell module (`XmipTest.Test.ps1`: the
+stands first) and the PowerShell module (`XmipTest.Test.ps1`: the
 run's file lists the run's Storage nodes in the listed order).
 
 Who decided what. The owner's: the report. The assistant's, for the owner
@@ -3237,35 +3042,21 @@ the first declared where nothing is listed.
 
 The owner, 2026-11-25, asking *Why do you need to roll your own cluster now
 when we have established an estate for tests*, and then deciding: *So remove
-your test cluster and the checkbox to show it or not.* The hidden run is
-gone (ADR-0028, amendment of this date), so the box of the amendment of
-2026-09-30 has nothing to show or leave out, and it goes with every use of
-it:
+your test cluster and the checkbox to show it or not* (ADR-0028, amendment
+of this date). What stands:
 
-- **The run line carries no box.** `RunLine` draws the cluster pills, the
-  run's line and the source, on every view of the web and the desktop
-  alike. No pill, audit group or audit record says `· test` or is outlined
-  dashed, and no run line ends *hidden test run*; the stylesheet's
-  `.run-hidden` and `.test` rules are gone.
-- **The address carries the cluster alone.** No view reads `hidden=include`:
-  `Carry` is the cluster a link was written on, `ScopeLink.Hidden` is gone
-  and `ScopeLink.Cluster` takes the path and the cluster.
+- **The address carries the cluster alone.** `Carry` is the cluster a link
+  was written on, and `ScopeLink.Cluster` takes the path and the cluster.
 - **Every cluster held is listed.** `ClusterSurfaces` lists every cluster it
-  holds (`Clusters`; `Listed`, `Hidden` and `AnyHidden` are gone),
-  `Several` is whether it holds more than one, and `For` and `Showing` take
-  the cluster asked for alone: that one where it is held, else the first.
-  The surface that held nothing where every cluster was hidden, `Withheld`,
-  is gone.
-- **The other surfaces** say no `hidden` in JSON and no `Hidden` on an
-  object: `AuditEntry`, `AuditGroup`, `PublishedRun`, `RunHeader` and
-  `AuditQuery` lose it.
+  holds (`Clusters`), `Several` is whether it holds more than one, and
+  `For` and `Showing` take the cluster asked for alone: that one where it is
+  held, else the first.
 
-`HiddenClusterTest` and the hidden cases of `ClusterSurfacesTest` are
-deleted; `ClusterSurfacesTest` and `ClusterListTest` hold the set as it is.
+`ClusterSurfacesTest` and `ClusterListTest` hold the set as it is.
 
 Provenance: the decision is the owner's, quoted. Keeping `Carry` as the one
-record of what a link carries, now the cluster alone, is the worker's
-drafting, for the owner to strike.
+record of what a link carries is the worker's drafting, for the owner to
+strike.
 
 ## Amendment, 2026-11-25: what a view stands on is on a status bar at the window's foot
 
@@ -3352,11 +3143,8 @@ of this record.
 
 The owner, 2026-11-28: *Cluster name CT rolled by, that is not what we
 want*; *CT should not exist* (ADR-0028, amendment 2026-11-28). A cluster's
-name is the one its file declares, so the rulings of this record that a
-roll's `-Cluster` is required and names the cluster, and that two rolls
-under two typed names are two clusters side by side, read as that
-amendment says: no command a person types names a cluster, a cluster rolls
-once on a computer, and two clusters at once are two files (open problem
+name is the one its file declares: no command a person types names a
+cluster, a cluster rolls once on a computer, and two clusters at once are two files (open problem
 249). The cluster in view, the amendment above, is shown by the same rule,
 its tooltip naming the short name only where it is not the cluster's name,
 and the link a chooser draws keeps the cluster's name, which the address
@@ -3454,6 +3242,7 @@ the operation lines, the map drawing none; the Storage row's equal shares;
 receiving handing to sending where nothing processes; and what Storage
 measured carried on the hand-overs, the executing lane's left drawn where
 no hand-over reaches it.
+
 ## Amendment, 2026-12-08: Settings holds Arrange, the accent color, Visualize Integration and the administration, the bar keeps the order of usage and need, and no label of the bar wraps
 
 **Provenance.** The owner, 2026-12-08, over the web view and the Desktop

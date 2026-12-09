@@ -17,11 +17,12 @@ order nobody retires entries from stops being an order.
 The owner, 2026-12-03: *we shall finish. But a demo has to work on the 18th
 of December. So let's say the 10th of December. So hold me back.*
 
-- **Demo-ready on 2026-12-10.** The demo runs what the Core.Demo readiness
-  check runs (ADR-0028, amendment 2026-11-10): a roll of the Reference
-  Environment, cluster CRE, as processes; the web operations tool; the
-  Desktop operations app over the same snapshot; and the VS Code extension
-  with its language server. Core.Demo gates every landing from 2026-12-04.
+- **Demo-ready on 2026-12-10.** The demo runs what
+  `Xmip.ReferenceEnvironment` runs (ADR-0028, amendment 2026-12-08): a roll
+  of the Reference Environment, cluster CRE, as processes, every node and
+  Location of it exercised; the web operations tool; the Desktop operations
+  app over the same snapshot; and the VS Code extension with its language
+  server. It gates every landing from 2026-12-04.
 - **Minor changes land now** (the owner, 2026-12-07: *The demo is on
   2026-12-18, not 2026-12-10. We can do minor changes for now.*); a new
   feature or a wide change gets a round after the demo, and is told so in
@@ -50,7 +51,7 @@ of December. So let's say the 10th of December. So hold me back.*
   ADR-0025, amendment 2026-12-06); then the canvas of `cluster.xmip` the
   developer draws and drills into, its form asked of the owner first.
 - **What a buyer checks first**, the head of phase D below, recommended
-  2026-12-03: tracking and message search (19), XSLT maps (53), signed
+  2026-12-03: message search (19), XSLT maps (53), signed
   setup packages with an SBOM (42, 280), and BizTalk migration (238). A
   release set of about 20 transports, each complete with its security,
   was recommended the same day and waits for the owner.
@@ -76,7 +77,7 @@ recommend*, to mark each open problem by what a BizTalk or MuleSoft user
 needs at GA). The problems marked **At GA:** required come first, in the
 phases of 2026-09-23 below; those marked after GA follow, in the order a
 round chooses; the one marked not needed, problem 20, an operator session's
-host process, waits for the owner to close it.
+Host Service, waits for the owner to close it.
 
 The phases list every problem the register marks required, and only those,
 each as `- **N.** title`: `test/OpenProblem.Test.ps1` fails when a listed
@@ -198,11 +199,11 @@ every module pluggable, and no Message lost or held when a node stops.
 
 ### D. What a buyer checks
 
-What an evaluation looks for before Xmip is chosen: tracking,
-transformation, signing, packaging, a signed release, a manual and a way in
+What an evaluation looks for before Xmip is chosen: message search (what
+BizTalk calls tracking), transformation, signing, packaging, a signed release, a manual and a way in
 from BizTalk.
 
-- **19.** Tracking and message search
+- **19.** Message search
 - **21.** Packaging for surfaces with native libraries
 - **28.** No node runs under a group Managed Service Account
 - **42.** The setup packages are not built or signed
@@ -244,10 +245,14 @@ from BizTalk.
 - **446.** No Receive Location, Send Port or Party names whom to ask
 - **447.** A Location names its own secret instead of its Party
 - **448.** The System Tests' authority may sign for any name, and a tester trusts it
+- **453.** Xmip conformant as a product: the Cyber Resilience Act's duties;
+  first the owner's answer, a manufacturer's or a steward's
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
-SBOM with the signed release (problem 280).
+SBOM with the signed release (problem 280). What the Cyber Resilience Act
+asks of Xmip as a product, its reporting duties among them, is gathered in
+problem 453 since 2026-12-08.
 
 The phases' meaning, from 2026-09-23:
 
@@ -261,7 +266,7 @@ B. One home each        problem 25's list; dead code deleted or wired
 C. A node runs          item 1 below: whether a surface may run a node
                         (problem 20)
 D. What a buyer checks  transformation (XSLT first: BizTalk maps are XSLT);
-                        tracking and message search; EDI acknowledgements
+                        message search; EDI acknowledgements
                         and Party agreements; sign, encrypt, compress
                         (prepare); the OpenTelemetry exporter linked into
                         the service; a signed release with an SBOM (the
@@ -300,7 +305,7 @@ and 435; item 3 is problem 433; items 4 and 5 are problem 19:
                                        amendment 2026-10-06); the System Tests'
                                        directory is the fake
                                        `TesterDirectory`
-4. Tracking and message search         problem 19: finding a Message by a
+4. Message search                      problem 19: finding a Message by a
                                        promoted property, its laid-out
                                        columns waiting on the owner
 5. Cluster coordination and placement  problem 19: the consolidation the
@@ -374,7 +379,11 @@ Bash's own tar and ssh; 421, `Get-XmipTestStatus -ComputerName` exits with
 code 7 and says nothing in a host that is not interactive. By the Mac's
 round: 441, `Install-XmipPrerequisite` on Ubuntu 24.04 installs a git below
 the floor; 442, RoundTrip's rounds over one in-process bus take each other's
-frames.
+frames. By the suite fold of 2026-12-08: 449, the Desktop check cannot
+follow a roll on another computer. By the regulations round of
+2026-12-08: 450, no Location, Party or node says whose jurisdiction it is
+under; 451, no Location says that it reaches an AI system or carries its
+output; 452, no Stream says the personal or patient data it carries.
 
 ## 5. Vision
 
@@ -462,10 +471,10 @@ good, when one can*):
   three truths.
 - **The Journey.** A Journey's lineage (ADR-0013), each Work Process
   Instance's values and history of Messages (open problem 192, resolved),
-  Replay and Retry, and, once built, tracking and message search (open
-  problem 19, in the phases above). A finished Journey can then be stepped
-  through from what was tracked, as BizTalk's Orchestration Debugger reads
-  a tracked instance.
+  Replay and Retry, and, once built, message search (open problem 19, in
+  the phases above). A finished Journey can then be stepped through from
+  its Audit and what was retained, as BizTalk's Orchestration Debugger
+  reads a tracked instance.
 - **No process attach.** The node holds the one Journey and answers over
   its operate listener while the process runs on, so another debugger may
   attach beside it.

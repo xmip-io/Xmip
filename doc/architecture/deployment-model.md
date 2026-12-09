@@ -31,8 +31,8 @@ other. Each node in either is built for its own target.
 **The runtime semantics are identical on all of them.** What varies is which
 Modules are linked and loaded, which persistence and observability providers
 are configured, and which capabilities exist across the cluster — the union
-of what its nodes declare, in ADR-0056's kinds: feature, authentication and
-runtime, and the Node capabilities whoever runs a node names for its
+of what its nodes declare, in ADR-0056's terms: the stages its roles serve and
+the Node capabilities whoever runs a node names for its
 environment, `online` among them (amendment 2026-11-24). A target is a
 packaging and configuration
 choice, never a different product.
@@ -1039,8 +1039,8 @@ step. Two nodes cannot both hold it, because the update is conditional in
 the one database every Storage node is in front of. The owner recalled this
 as the old exclusiveness; the word is ADR-0024's, a claim.
 
-ADR-0017 answered this with a cluster-wide lease, and ADR-0024 retired that
-record: a lease in per-node persistence proves nothing to another node.
+ADR-0024 retired the cluster-wide lease: a lease in per-node persistence
+proves nothing to another node.
 ADR-0024's claim at the endpoint settles arrivals and nothing here, because a
 Journey mid-flight is Xmip's own state and has no endpoint to claim it at.
 The database behind Xmip Storage is that missing one place, and a

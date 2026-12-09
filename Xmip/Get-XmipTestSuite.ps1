@@ -3,25 +3,29 @@
 Set-StrictMode -Version Latest
 
 # A test suite carries a provider, exactly as a module does (ADR-0011), and
-# the qualified form is the canonical one: Xmip's own are Core.System,
-# Core.Systems, Core.Estate, Core.Internal and Core.Demo, which is what every
-# surface prints, records and documents (ADR-0059, amendment 2026-09-20; the
-# owner: "It's name is Core.System, to give place for third parties"). A bare
-# name is still accepted and canonicalized. Said once here, so no surface
-# spells a name for itself and none of them can disagree. Core.System is the
-# System Tests, which test the internals, and Core.Systems the Systems Tests,
-# which test how nodes interact (ADR-0028, amendment 2026-11-23; the owner,
-# 2026-11-25); each runs as local processes or on virtual machines, as
-# Start-XmipTest's -Process and -VirtualMachine choose, never as the suite
-# says (ADR-0028, amendment 2026-11-25). Core.Internal is the internal tests
-# of the modules -Test names, as a landing verifies them (ADR-0028,
-# amendment 2026-11-23, the second); Core.Demo is the demo readiness check
-# (ADR-0028, amendment 2026-11-10).
-[string] $script:XmipSystemTestSuite = 'Core.System'
-[string] $script:XmipSystemsTestSuite = 'Core.Systems'
-[string] $script:XmipEstateSuite = 'Core.Estate'
-[string] $script:XmipInternalSuite = 'Core.Internal'
-[string] $script:XmipDemoSuite = 'Core.Demo'
+# the qualified form is the canonical one, what every surface prints, records
+# and documents (ADR-0059, amendments 2026-09-20 and 2026-12-08). Xmip's own
+# are three, one of each per installation and reserved: a module built into
+# Xmip is Xmip's, under the AGPL, so its core and internal tests are Xmip's
+# (the owner, 2026-12-08: "there can be only one / installation"). The Reference
+# Environment suite is it run in full: every node, Receive Location, Send Port
+# and transport its file declares, and every surface over the run, as local
+# processes or on machines as Start-XmipTest's -Process, -VirtualMachine and
+# -Container choose (ADR-0028, amendments 2026-11-25 and 2026-12-08). The
+# Core suite is the Pester suite under test/, the estate's memory of past
+# defects, and the Internal suite the internal tests of the modules -Test
+# names, as a landing verifies them (ADR-0028, amendment 2026-11-23, the
+# second). The provider of a module loaded through the C ABI declares its own
+# suites, <Provider>.Xmip.<Purpose>, signed (ADR-0061 clause 6;
+# Read-XmipTestSuiteDeclaration). A bare name is refused, saying the name
+# with its provider. Said once here, so no surface spells a name for itself.
+#
+# The provider Xmip's own suites are spelled with, and the middle word of a
+# third party's: one constant.
+[string] $script:XmipSuiteProvider = 'Xmip'
+[string] $script:XmipReferenceEnvironmentSuite = "$script:XmipSuiteProvider.ReferenceEnvironment"
+[string] $script:XmipCoreSuite = "$script:XmipSuiteProvider.Core"
+[string] $script:XmipInternalSuite = "$script:XmipSuiteProvider.Internal"
 
 # Where a provider declares a suite of its own: one TOML file per suite in
 # this directory, relative to the repository root. Xmip's own source is not
@@ -35,13 +39,17 @@ function Get-XmipTestSuite {
             caller gives -Suite, who provides it, and how it starts.
 
         .DESCRIPTION
-            Core.System, Core.Systems, Core.Estate, Core.Internal and
-            Core.Demo are known to the module, so the estate's own gate runs
-            on a fresh clone with nothing declared.
-            Every other suite is a third party's, declared in a TOML file under
-            test/suite and read here. A declaration that is malformed is
-            REFUSED by name (ADR-0055) rather than skipped, because a suite
-            that silently is not there is a test run nobody notices missing.
+            Xmip's own come first, with nothing declared, so the estate's own
+            gate runs on a fresh clone: Xmip.ReferenceEnvironment, Xmip.Core
+            and Xmip.Internal. An installation has one Core and one Internal
+            suite, Xmip's; a third party's core and internal tests go back into
+            them (the owner, 2026-12-08; ADR-0059, amendment 2026-12-08). A
+            third party's own suite is <Provider>.Xmip.<Purpose>, declared in a
+            signed TOML file under test/suite and read here
+            (Read-XmipTestSuiteDeclaration). A declaration that is malformed
+            or unsigned is REFUSED by name (ADR-0055) rather than skipped,
+            because a suite that silently is not there is a test run nobody
+            notices missing.
 
         .PARAMETER Path
             The directory of declarations. Defaults to test/suite under the
@@ -55,11 +63,10 @@ function Get-XmipTestSuite {
         [string] $Path
     )
 
-    New-XmipTestSuite -Provider 'Core' -Name 'System' -Kind 'roll'
-    New-XmipTestSuite -Provider 'Core' -Name 'Systems' -Kind 'roll' -ByName
-    New-XmipTestSuite -Provider 'Core' -Name 'Estate' -Kind 'pester'
-    New-XmipTestSuite -Provider 'Core' -Name 'Internal' -Kind 'internal' -ByName
-    New-XmipTestSuite -Provider 'Core' -Name 'Demo' -Kind 'demo' -ByName
+    [hashtable] $own = @{ Provider = $script:XmipSuiteProvider }
+    New-XmipTestSuite @own -Name 'ReferenceEnvironment' -Kind 'roll'
+    New-XmipTestSuite @own -Name 'Core' -Kind 'pester'
+    New-XmipTestSuite @own -Name 'Internal' -Kind 'internal' -ByName
 
     if ([string]::IsNullOrWhiteSpace($Path)) {
         [string] $root = Get-XmipRepositoryRoot
@@ -72,11 +79,11 @@ function Get-XmipTestSuite {
 
     # A provider's bad declaration is loud and is that provider's alone. It
     # was written to throw here, which read every declaration before any suite
-    # was chosen — so one third party's typo refused Estate and stopped
-    # the estate's own gate. Nothing of another provider's may do that: the
-    # broken one is warned about by name and is absent, so asking for it
-    # refuses with the same words as a suite nobody declared, and Xmip's two
-    # are unaffected (ADR-0055 clause 5; a warning is not silence).
+    # was chosen — so one third party's typo refused the Pester suite and
+    # stopped the estate's own gate. Nothing of another provider's may do
+    # that: the broken one is warned about by name and is absent, so asking
+    # for it refuses with the same words as a suite nobody declared, and
+    # Xmip's own are unaffected (ADR-0055 clause 5; a warning is not silence).
     foreach ($file in @(Get-ChildItem -LiteralPath $Path -Filter '*.toml' -File)) {
         try {
             Read-XmipTestSuiteDeclaration -Path $file.FullName
@@ -92,20 +99,23 @@ function New-XmipTestSuite {
         .SYNOPSIS
             One suite as the Xmip.TestSuite object every surface reads. The
             canonical spelling is Provider.Name for everyone, Xmip's own
-            included — Core.System, Core.Estate — and a caller is matched
-            against it without regard to case.
+            included — Xmip.ReferenceEnvironment, Xmip.Core — and a third
+            party's Provider.Xmip.Purpose; a caller is matched against it
+            without regard to case.
 
         .PARAMETER Provider
-            Who publishes the suite. Core is Xmip itself (ADR-0011).
+            Who publishes the suite. Xmip is Xmip itself (ADR-0059).
 
         .PARAMETER Name
-            What the provider calls the suite: System, Systems, Estate.
+            What the provider calls the suite: ReferenceEnvironment, Core,
+            Internal; Xmip.<Purpose> for a third party's.
 
         .PARAMETER Kind
-            How it starts: roll is the System Tests' detached roll, pester is
-            the estate's Pester files, internal the landing's verification of
-            named modules (Start-XmipInternalSuite), demo the demo readiness
-            check (Start-XmipDemoSuite), command is a provider's own command.
+            How it starts: roll is the Reference Environment's detached roll
+            and the checks over it (Start-XmipChosenRoll), pester is a
+            estate's Pester files, internal the landing's verification of its
+            named modules (Start-XmipInternalSuite), command is a third
+            party's own command.
 
         .PARAMETER Command
             The command that starts a provider's suite.
@@ -115,11 +125,8 @@ function New-XmipTestSuite {
 
         .PARAMETER ByName
             Started by its name alone, never by a pattern naming a group:
-            Core.Demo, which builds and opens the desktop app, holds the web
-            host's address and rolls a cluster of its own (ADR-0028,
-            amendment 2026-11-10); Core.Systems, the Systems Tests (ADR-0028,
-            amendment 2026-11-23); and Core.Internal, whose whole suite is
-            every module's landing verification.
+            Xmip.Internal, whose whole suite is every module verified as a
+            landing verifies it.
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestSuite')]
@@ -131,7 +138,7 @@ function New-XmipTestSuite {
         [string] $Name,
 
         [Parameter(Mandatory)]
-        [ValidateSet('roll', 'pester', 'internal', 'demo', 'command')]
+        [ValidateSet('roll', 'pester', 'internal', 'command')]
         [string] $Kind,
 
         [Parameter()]
@@ -146,9 +153,8 @@ function New-XmipTestSuite {
 
     # Every suite is spelled <Provider>.<Name>, Xmip's own included: the slot
     # a third party needs is only obviously there when Xmip fills its own,
-    # and `core` is the reserved provider that fills it here (ADR-0011;
-    # ADR-0059, amendment 2026-09-20). A bare name is still accepted at the
-    # door and resolves to this spelling; it is never what is printed back.
+    # and Xmip is the reserved provider that fills it here (ADR-0011;
+    # ADR-0059, amendments 2026-09-20 and 2026-12-08).
     [string] $canonical = "$Provider.$Name"
 
     return [PSCustomObject]@{
@@ -172,17 +178,15 @@ function Get-XmipNamedTestSuite {
             never disagree about it.
 
         .DESCRIPTION
-            A name is matched against the canonical <Provider>.<Name> and,
-            for the reserved provider alone, against the bare name, so
-            System and Core.System are the one suite and the one
-            spelling that comes back is Core.System (ADR-0011; ADR-0059,
-            amendment 2026-09-20). A bare name reaches Xmip's own suites and
-            no one else's. Case never matters, here or anywhere.
+            A name is matched against the canonical <Provider>.<Name> alone:
+            a bare name names no suite, Xmip's own included (ADR-0059,
+            amendment 2026-12-08), and Get-XmipTestSuiteRefusal says the name
+            with its provider. Case never matters, here or anywhere.
 
             The match is a wildcard, as -Test's is and as Get-XmipTestNode
             -Name's is (the owner, 2026-09-19: "Filter the -Suite as the -Test
             parameter"), so -Suite * is every suite this estate knows but
-            those started by name alone and -Suite *Sys* is the System Tests.
+            those started by name alone and -Suite *Ref* the Reference Environment.
             A literal name holds no wildcard character and selects exactly one
             suite, so nothing an operator typed before this means anything
             else now. A suite started by name alone (ByName, New-XmipTestSuite)
@@ -211,8 +215,7 @@ function Get-XmipNamedTestSuite {
         $Name)
 
     return $Known | Where-Object {
-        -not ($pattern -and [bool] $_.ByName) -and
-            ($_.Name -like $Name -or ($_.Provider -ieq 'Core' -and $_.Suite -like $Name))
+        -not ($pattern -and [bool] $_.ByName) -and $_.Name -like $Name
     }
 }
 
@@ -261,6 +264,20 @@ function Get-XmipTestSuiteRefusal {
     [string] $there = @($Known | ForEach-Object { $_.Name }) -join ', '
 
     [string] $area = $script:XmipTestSuiteArea
+    [string] $shape = "<Provider>.$script:XmipSuiteProvider.<Purpose>"
+
+    # A bare name is refused saying the names it could have meant, each with
+    # its provider (the owner, 2026-12-08).
+    if ($Name -notmatch '\.' -and $Name -notmatch '[*?\[]') {
+        [string[]] $meant = @(
+            $Known | Where-Object { $_.Name -like "*.$Name" } | ForEach-Object { $_.Name }
+        )
+        [string] $right = if ($meant.Count -gt 0) { "Say $($meant -join ' or ')." }
+        else { "The suites are $there." }
+
+        return ("REFUSED. $Name is a bare name: a suite is named with its provider, " +
+            "<Provider>.<Name>, Xmip's own as Xmip.<Name>. $right")
+    }
 
     # A pattern matches and a name is called: an operator who typed Nope*
     # is not told that no suite is called Nope*, which would read as a
@@ -279,10 +296,9 @@ function Get-XmipTestSuiteRefusal {
         " $($alone -join ', ') is started by its name alone, never by a pattern."
     }
 
-    return ("REFUSED. No test suite $how $Name.$named The suites are $there. A " +
-        "suite is <Provider>.<Name>, and a bare name is accepted as Xmip's " +
-        "own; a provider declares one under $area — provider, name and the " +
-        'command that starts it.')
+    return ("REFUSED. No test suite $how $Name.$named The suites are $there. " +
+        "A third party's own suite is $shape, declared under $area and signed " +
+        '— provider, purpose and the command that starts it.')
 }
 
 function Test-XmipWholeSuite {
@@ -294,7 +310,7 @@ function Test-XmipWholeSuite {
             run all tests in the test suite).
 
         .DESCRIPTION
-            Core.System and Core.Estate both did this already and did it
+            The roll and the Pester suite both did this already and did it
             by two unrelated accidents — an unset XMIP_SYSTEM_TEST_SCENARIOS
             that the roll reads as every scenario, and an empty -Test that
             Pester reads as every file. Two behaviors that happen to agree are
@@ -330,7 +346,7 @@ function Expand-XmipTestName {
             [SupportsWildcards()] and matches with -like — and they are
             PowerShell's own convention, so a parameter that takes them says
             so in its help. The two also disagree about a dot: Rust.Style is a
-            real test of Core.Estate, and a regular expression would match
+            real test of Xmip.Core, and a regular expression would match
             RustXStyle with it, while a wildcard reads the dot as the dot an
             operator typed.
 

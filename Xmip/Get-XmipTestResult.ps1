@@ -11,7 +11,7 @@ function Get-XmipTestResult {
 
         .DESCRIPTION
             A snapshot is published by a roll, so what this reads is the
-            System Tests' and says so.
+            Reference Environment's roll and says so.
             Reads the snapshot TOML a roll writes after every round (ADR-0028
             clause 4: a verdict is health, per scope) through the surfaces' own
             reader, Xmip.Surface's SnapshotOperator in the operator module, and
@@ -25,22 +25,22 @@ function Get-XmipTestResult {
             and computes nothing but the split — the judgment is the roll's
             (ADR-0027 clause 6).
 
-            -Suite Core.Estate reads the estate's Pester suite instead: the
-            latest run Start-XmipTest -Suite Core.Estate started, one object
+            Beside the roll's records, -Suite Xmip.ReferenceEnvironment
+            returns the latest run of the checks over a roll: one object per
+            part, Coverage, Web, Desktop, Extension and Stop, OK, FAILED or
+            SKIPPED, the reason in Message and Evidence — the parts written so
+            far while it runs (ADR-0028, amendment 2026-12-08).
+
+            -Suite Xmip.Core reads the estate's Pester suite instead: the
+            latest run Start-XmipTest -Suite Xmip.Core started, one object
             per test that failed, with the path Pester names it by in Name
             and its message in Message. A run that passed says OK in words
             and returns nothing; one still running says so and returns
-            nothing, since it has no verdict yet. -Suite Core.Internal reads
+            nothing, since it has no verdict yet. -Suite Xmip.Internal reads
             its latest run the same way: one object per crate or .NET project
             and test that failed, its module's folder in Test, the test in
             Name and the words that say why in Message, which a run on a test
             computer brings back with -ComputerName.
-
-            -Suite Core.Demo reads the latest run of the demo readiness check:
-            one object per part, OK, FAILED or SKIPPED, the reason in Message
-            and Evidence — the parts written so far while it runs. It is read
-            by its name alone: -Suite * leaves it out, so a group never ends
-            on a check that has not run.
 
         .PARAMETER Path
             The snapshot file, or a directory: the snapshot of the roll
@@ -48,15 +48,16 @@ function Get-XmipTestResult {
             it, else its one `<cluster>-snapshot.xmip`; with more than one
             cluster there and no roll listed, name the file. Defaults to
             `.local-work/system-test` under the
-            repository. For -Suite Core.Estate alone, the directory of its
+            repository. For -Suite Xmip.Core alone, the directory of its
             run records, `.local-work/estate` unless said.
 
         .PARAMETER Test
             Only these tests, by the names Start-XmipTest takes: RoundTrip,
             LowLatency, HeavyLoad, Retention, Filing, ExclusiveClaim,
-            DailyBacklog; or node, for the cluster's rollup of its nodes.
-            For Core.Estate, the Pester files by name: Toml, XmipTest.
-            Wildcards allowed, as -Node takes them.
+            DailyBacklog and the checks Coverage, Web, Desktop and Extension;
+            or node, for the cluster's rollup of its nodes. For Xmip.Core,
+            the Pester files by name: Toml, XmipTest. Wildcards allowed, as
+            -Node takes them.
 
         .PARAMETER Node
             Only records published by these nodes, wildcards allowed.
@@ -64,13 +65,13 @@ function Get-XmipTestResult {
         .PARAMETER Worst
             Only the single worst record, by the order every surface ranks by
             (ScopeTree.Worst): the worse mood, then the higher severity, then
-            the scope. For Core.Estate, the first failure.
+            the scope. For Xmip.Core, the first failure.
 
         .PARAMETER Suite
-            Which suite's results: Core.System, the default, Core.Estate
-            or Core.Demo, as Start-XmipTest -Suite names them, wildcards
-            allowed. A provider's suite reports through its own command and
-            is REFUSED here, naming it.
+            Which suite's results: Xmip.ReferenceEnvironment, the default,
+            Xmip.Core or Xmip.Internal, as Start-XmipTest -Suite names them,
+            wildcards allowed. A provider's suite reports through its own
+            command and is REFUSED here, naming it.
 
         .PARAMETER ComputerName
             The results on that test computer instead, as its own
@@ -78,10 +79,10 @@ function Get-XmipTestResult {
             Start-XmipTest -ComputerName sent there; -Path is that copy's.
 
         .EXAMPLE
-            Get-XmipTestResult -Suite Core.Estate
+            Get-XmipTestResult -Suite Xmip.Core
 
         .EXAMPLE
-            Get-XmipTestResult -Suite Core.Internal -ComputerName build1
+            Get-XmipTestResult -Suite Xmip.Internal -ComputerName build1
 
         .EXAMPLE
             Get-XmipTestResult | Where-Object -Property State -NE -Value fine
@@ -112,7 +113,7 @@ function Get-XmipTestResult {
 
         [Parameter()]
         [SupportsWildcards()]
-        [string] $Suite = $script:XmipSystemTestSuite,
+        [string] $Suite = $script:XmipReferenceEnvironmentSuite,
 
         [Parameter()]
         [ArgumentCompleter({
@@ -142,8 +143,8 @@ function Get-XmipTestResult {
         return
     }
 
-    # Which suite is read as Start-XmipTest reads it, so Estate and
-    # Core.Estate are one; a snapshot is the System Tests', a record of
+    # Which suite is read as Start-XmipTest reads it, a bare Core refused
+    # saying Xmip.Core; a snapshot is the roll's, a record of
     # failures the estate's, and a provider's suite reports through its own
     # command.
     [object[]] $known = @(Get-XmipTestSuite)
@@ -161,15 +162,29 @@ function Get-XmipTestResult {
             "$($one.Command); Xmip keeps no record of it.")
     }
 
-    # The demo readiness check's latest run, every part in words.
-    if (@($matched | Where-Object { $_.Kind -eq 'demo' }).Count -gt 0) {
-        Get-XmipDemoResult -Path (Get-XmipSystemTestLayout).Demo
-    }
-
     [bool] $rolls = @($matched | Where-Object { $_.Kind -eq 'roll' }).Count -gt 0
 
+    # The checks over the roll, every part in words, before the roll's own
+    # records; a FAILED one is worse than any record, so -Worst names it.
+    [object[]] $checked = @(
+        if ($rolls) {
+            Get-XmipCheckResult | Where-Object {
+                Test-XmipTestResultWanted -Result $_ -Test $Test -Node $Node
+            }
+        }
+    )
+    [object[]] $failing = @($checked | Where-Object { $_.State -eq 'FAILED' })
+
+    if ($Worst -and $failing.Count -gt 0) {
+        return $failing[0]
+    }
+
+    if (-not $Worst) {
+        $checked
+    }
+
     # -Path is the estate's record directory only when the estate alone was
-    # asked for; beside the System Tests it is the snapshot's. Core.Internal
+    # asked for; beside the roll it is the snapshot's. Xmip.Internal
     # records its runs there too.
     foreach ($one in @($matched | Where-Object { $_.Kind -in 'pester', 'internal' })) {
         [string] $area = if ($rolls) { '' } else { $Path }
@@ -195,8 +210,12 @@ function Get-XmipTestResult {
         }
     }
 
+    # A run of the Extension check alone rolls nothing and publishes none.
     if (-not (Test-Path -LiteralPath $Path)) {
-        Write-Error "No snapshot at $Path. A roll publishes one after its first round."
+        if ($checked.Count -eq 0) {
+            Write-Error "No snapshot at $Path. A roll publishes one after its first round."
+        }
+
         return
     }
 
@@ -360,7 +379,7 @@ function ConvertTo-XmipTestResult {
 
     return [PSCustomObject]@{
         PSTypeName = 'Xmip.TestResult'
-        Suite      = $script:XmipSystemTestSuite
+        Suite      = $script:XmipReferenceEnvironmentSuite
         Test       = if ($test -ne '') { $test } else { ConvertTo-XmipTestName -Scenario $scenario }
         Scenario   = $scenario
         Node       = $node

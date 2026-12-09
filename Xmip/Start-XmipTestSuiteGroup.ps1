@@ -10,11 +10,11 @@
     against the 400 the estate allows a file and the owner asked for the estate to
     be consolidated. Start-XmipTest chooses and refuses; what each kind of suite
     then does is here, except the estate's own Pester suite, which is
-    Start-XmipEstateSuite.ps1 since 2026-09-25, the demo readiness check,
-    Start-XmipDemoSuite.ps1 since 2026-11-10, the internal tests of named
-    modules, Start-XmipInternalSuite.ps1, and a suite on another computer,
-    Start-XmipTestOnComputer.ps1, both since 2026-11-23. Which switches each
-    suite takes is Get-XmipSuiteSwitchRefusal.ps1.
+    Start-XmipEstateSuite.ps1 since 2026-09-25, the Reference Environment's
+    roll and the checks over it, Start-XmipChosenRoll.ps1, the internal tests
+    of named modules, Start-XmipInternalSuite.ps1, and a suite on another
+    computer, Start-XmipTestOnComputer.ps1, both since 2026-11-23. Which
+    switches each suite takes is Get-XmipSuiteSwitchRefusal.ps1.
 
     Style: doc/governance/powershell-style.md
 #>
@@ -24,8 +24,8 @@ function Start-XmipChosenSuite {
     <#
         .SYNOPSIS
             Starts the one suite Start-XmipTest chose when it is not the
-            System Tests: the estate's Pester suite, the internal tests of
-            named modules, the demo readiness check, or a provider's; on the
+            Reference Environment's roll: the estate's Pester suite, the
+            internal tests of named modules, or a provider's; on the
             computer -ComputerName names, where it was given.
 
         .PARAMETER Chosen
@@ -78,10 +78,6 @@ function Start-XmipChosenSuite {
         return Start-XmipInternalSuite -Caller $Caller -Bound $Bound -Test $Test
     }
 
-    if ($Chosen.Kind -eq 'demo') {
-        return Start-XmipDemoSuite -Caller $Caller -Bound $Bound
-    }
-
     return Start-XmipProviderSuite -Suite $Chosen -Bound $Bound
 }
 
@@ -94,11 +90,11 @@ function Resolve-XmipTestSuite {
         .DESCRIPTION
             Which suites there are is read, never declared at the parameter: a
             third party's is a file it dropped, and this session may have
-            started before it existed. Whatever was typed, the suite says what
-            it is called: a bare System resolves to the System Tests and the
-            record carries the canonical spelling, Core.System (ADR-0059,
-            amendment 2026-09-20). Part of Start-XmipTest's body until
-            2026-09-30.
+            started before it existed. A suite is named in full: a bare
+            ReferenceEnvironment is REFUSED, saying Xmip.ReferenceEnvironment,
+            and whatever case was typed the record carries the suite's own
+            spelling (ADR-0059, amendment 2026-12-08). Part of
+            Start-XmipTest's body until 2026-09-30.
 
         .PARAMETER Name
             What -Suite was given.
@@ -125,8 +121,9 @@ function Resolve-XmipTestSuite {
 function Start-XmipPesterSuite {
     <#
         .SYNOPSIS
-            Starts the estate's Pester suite for Start-XmipTest, refusing a
-            switch that belongs to the System Tests alone.
+            Starts Xmip.Core, the estate's Pester suite, for Start-XmipTest,
+            refusing a switch that belongs to the Reference Environment's roll
+            alone.
 
         .DESCRIPTION
             Part of Start-XmipTest's body until 2026-09-30, when that file ran
@@ -196,9 +193,9 @@ function Start-XmipTestSuiteGroup {
             A switch a suite of Xmip's own does not take is dropped for it
             rather than refused — -Suite * -Rounds 1 is not a mistake about
             -Rounds; it is a roll of one round with the estate's files beside
-            it (Get-XmipSuiteSwitchForeign). The demo readiness
-            check is never in a group: a pattern does not select it
-            (Get-XmipNamedTestSuite). A provider's command keeps everything,
+            it (Get-XmipSuiteSwitchForeign). Xmip.Internal is never in a
+            group: a pattern does not select it (Get-XmipNamedTestSuite). A
+            provider's command keeps everything,
             since only the provider knows what its command takes.
 
             One suite that will not start does not stop the others, which is

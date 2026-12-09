@@ -39,11 +39,8 @@ declares its modules in core's `architecture.toml`. The SDK, `xmip-core-sdk`
 at the estate root, `sdk/`, holds only what a module is tested on:
 simulators, emulators and, for now, the local ACME server.**
 
-*As first decided the same day, the SDK held the traits and the export; the
-owner then ruled that it holds simulators only. Decisions 1, 2, 4, 8 and 10
-below record the first ruling and are superseded by the amendment at the
-end; 3, 6, 7 and 9 stand. No local ACME server was written into the SDK:
-the cluster's own authority answers ACME (amendment 2026-12-05).*
+*No local ACME server was written into the SDK: the cluster's own authority
+answers ACME (amendment 2026-12-05).*
 
 ## Context
 
@@ -66,42 +63,44 @@ The owner then said: *So fix it*, and answered each question below.
 
 ## Decision
 
-**1. One crate, `xmip-core-sdk`, is what a provider builds against.** It holds
-every trait a provider implements — a transport, a contract, a message shape,
-a path, a guard, an archive store, an identity gate and the rest — and the one
-export that wraps a Rust implementation of a trait in the table the C header
-declares for it. It is a new repository (the owner, 2026-09-24).
+**1. A provider builds against the capability its module belongs to.** Each
+trait lives in its capability — the contract trait and its types in
+`xmip-core-contract`, the transport trait in `xmip-core-transport` — and a
+provider implements it there, as core does (the amendment of 2026-09-24,
+later).
 
-**2. Core's capabilities depend on it too.** The trait moves out of the
-capability crate into the SDK; the capability keeps what its technologies
-share (ADR-0044). There is one definition of each trait, and core implements
-the same one a provider does. Nothing re-exports a trait under an old path.
+**2. Each trait has one definition.** Core's technologies and a provider's
+implement the same trait, in the capability that declares it; the capability
+keeps what its technologies share (ADR-0044; the amendment of 2026-09-24,
+later).
 
-**3. It mounts at the estate root, `sdk/`**, beside `module/`, `test/` and
-`template/`, with no provider in the path: a node cannot load a module
-without the traits and the tables, so it is needed to start Xmip (ADR-0016,
-amended 2026-09-23 and corrected 2026-09-24). It was first mounted at
+**3. The SDK, `xmip-core-sdk`, mounts at the estate root, `sdk/`**, beside
+`module/`, `test/` and `template/`, with no provider in the path. It is a
+repository of its own (the owner, 2026-09-24) and a Capability (the amendment
+of 2026-11-13), mounted where its manifest entry says. It was first mounted at
 `module/foundation/sdk`; the owner, the same day: *that is not the place for
 the SDK, it should be mounted at the root.* It is what a provider reads first,
 so it stands where a provider opens the estate. Its manifest entry declares
 `mount = "sdk"`.
 
-**4. It depends on `xmip-core-abi`, which stays the C boundary.** `abi` keeps
-the header, the Rust mirror of the tables and the .NET binding; the SDK adds
-the traits and the export over them. Nothing is duplicated between the two.
+**4. The SDK does not depend on `xmip-core-abi`, which stays the C boundary.**
+`abi` keeps the header, the Rust mirror of the tables and the .NET binding; the
+export over the ABI is the contract capability's, `contract::export_contract!`,
+which depends on `abi` (the amendment of 2026-09-24, later). Nothing is
+duplicated between the two.
 
-**5. A provider takes the SDK by a versioned git tag**, `sdk-v<major>.<minor>.<patch>`
-on the repository's own GitHub. Nothing is published to a registry. The
-version follows the traits and the tables: a change a built module would not
-survive is a new major. ADR-0021's latest-everywhere stays the rule for core's
-own crates, which keep `branch = "main"`; the SDK is the one crate a party
-outside the estate pins, so it is the one that is versioned.
+**5. Whether a provider takes the SDK's simulators at a versioned tag is
+open**, the owner's to rule on (the amendment of 2026-09-24, later). The
+packages a developer outside the estate installs, and their registries, are
+ADR-0075's (the amendment of 2026-11-24). ADR-0021's latest-everywhere stays
+the rule for core's own crates, which keep `branch = "main"`.
 
 **6. The ABI is the license boundary.** A module loaded through the C ABI —
-built against the SDK's export, shipped as its own library, opened by a node
-at run time — is a separate work, and its provider may license it as they
+built against its capability's export, shipped as its own library, opened by a
+node at run time — is a separate work, and its provider may license it as they
 choose. A module linked into Xmip at build time is part of Xmip and is
-AGPL-3.0-or-later, as ADR-0023 says. No license text changes. CONTRIBUTING's
+AGPL-3.0-or-later, as ADR-0023 says. What a module compiles into itself, all of
+xmip-core-abi, is Apache-2.0 (the amendment of 2026-11-24). CONTRIBUTING's
 *the boundary is the trait* becomes *the boundary is the ABI*.
 
 **7. A provider declares its modules in core's `architecture.toml`**, under its
@@ -109,46 +108,35 @@ own provider — `[xmip.<provider>.…]` — through a change to this repository
 core's are. The mount follows ADR-0016: `module/<provider>/<domain>/<leaf>`,
 and a System Tests at `test/<provider>/system-test`.
 
-**8. The SDK may hold `unsafe`, confined to its export modules** (the owner,
-2026-09-24). The export stands on the far side of the C boundary and must know
-the trait, so it can live nowhere else. The SDK forbids `unsafe` everywhere
-but there; each block carries a `SAFETY` comment, and tests drive the table as
-a host would. A provider's own crate stays `forbid(unsafe_code)`: implementing
-the trait and naming it in the export is all it writes.
+**8. The contract capability may hold `unsafe`, confined to its `export`
+module** (the owner, 2026-09-24; the amendment of 2026-09-24, later). The
+export stands on the far side of the C boundary and must know the trait, so it
+can live nowhere else. The capability denies `unsafe` everywhere but there;
+each block carries a `SAFETY` comment, and tests drive the table as a host
+would. A provider's own crate stays `forbid(unsafe_code)`, as
+`xmip-core-test-module` shows: implementing the trait and naming it in the
+export is all it writes.
 
 **9. Simulators belong in the SDK** (the owner, 2026-09-24: *since we now have
 an SDK, emulators/simulators belong in the SDK*). A shared medium a module is
 tested on — the serial multi-drop bus, the CAN bus, the air a radio protocol
 uses — is what a provider needs as much as the trait: a provider's M-Bus
 meter or HART device is proved on the same bus core's is. So the simulators
-move into the SDK beside the traits they are written in, and are selectable
-by an end user as well as used by tests. A technology's own far end, its
+move into the SDK, and are selectable by an end user as well as used by
+tests. A technology's own far end, its
 `Loopback` (ADR-0051), stays with the technology: it is that protocol's, not a
 medium's.
 
-**10. The SDK depends on the libraries a transport's failures convert from**
-(the owner, 2026-09-24). The transport error moved into the SDK with the
-trait, and Rust allows a conversion only beside one of its two types, so the
-SDK takes `xmip-core-library-codec` and `xmip-core-library-asn1`, and
-`xmip-core-library-tls` behind its own `tls` feature, and keeps the
-conversions beside the error. No call site changes, and a provider gets small
-pure-Rust libraries with the SDK. The alternatives — the libraries converting
-into the SDK's error, or every call site converting by hand — were put to him
-and declined.
+**10. The transport error and its conversions stay in the transport
+capability** (the amendment of 2026-09-24, later), on which the SDK depends.
 
 ## Consequences
 
-*Of the first ruling; the amendment at the end says what changed.*
-
-- A provider has one crate, one tag and one license rule to read.
-- Every technology in the estate changes the path it imports its trait from,
-  in the change that moves that trait: no alias, no re-export (the owner,
-  2026-09-22, on shims).
+- A provider builds against its module's capability and reads one license
+  rule.
 - A node must load every table, not only the contract's, before a provider's
   module is usable; that is open problem 26, which holds the list and which
   [ROADMAP.md](../../ROADMAP.md) queues.
-- The SDK's version is a promise the estate did not make before. A test holds
-  the tag to the traits it describes.
 
 ## Alternatives considered
 

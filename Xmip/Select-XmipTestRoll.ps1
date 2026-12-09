@@ -26,7 +26,8 @@ function Get-XmipTestOfRoll {
         .DESCRIPTION
             What the run was started with, or, for a run started without
             -Test, every test of its suite — which is what it drives. A suite
-            whose tests this cannot list, which is any but the System Tests,
+            whose tests this cannot list, which is any but the Reference
+            Environment's roll,
             drives nothing that can be named here.
 
         .PARAMETER Roll
@@ -45,7 +46,7 @@ function Get-XmipTestOfRoll {
         return $started
     }
 
-    if ("$($Roll.Suite)" -in $script:XmipSystemTestSuite, $script:XmipSystemsTestSuite) {
+    if ("$($Roll.Suite)" -eq $script:XmipReferenceEnvironmentSuite) {
         return [string[]] @($script:XmipScenarioOfTest.Keys)
     }
 
@@ -107,8 +108,9 @@ function Select-XmipTestRoll {
 
         .DESCRIPTION
             None given is every run. -Suite picks by the suite a run runs,
-            read as Start-XmipTest reads it, so Estate and Core.Estate are
-            one suite. -Test
+            read as Start-XmipTest reads it: a name that names no suite, a
+            bare Core included, is refused in Start-XmipTest's words, which
+            say what would be right (Xmip.Core). -Test
             picks the runs that drive a matching test, and then refuses every
             one of them that also drives a test not named, since stopping it
             would stop that test too. Any filter
@@ -148,9 +150,15 @@ function Select-XmipTestRoll {
     [object[]] $rolls = $Running
 
     if (-not [string]::IsNullOrEmpty($Suite)) {
+        [object[]] $known = @(Get-XmipTestSuite)
+        [string] $wrong = Get-XmipTestSuiteRefusal -Name $Suite -Known $known
+        if ($wrong -ne '') {
+            Write-Error $wrong
+            return
+        }
+
         [string[]] $named = @(
-            Get-XmipNamedTestSuite -Name $Suite -Known @(Get-XmipTestSuite) |
-                ForEach-Object { $_.Name }
+            Get-XmipNamedTestSuite -Name $Suite -Known $known | ForEach-Object { $_.Name }
         )
         $rolls = @($Running | Where-Object { "$($_.Suite)" -in $named })
 

@@ -24,8 +24,9 @@ named: a Receive or Send Location that refers to a contract with a schema,
 pattern, layout, rules or message type bound has every Stream validated against
 it, and each departure is reported with where it happened and what refused it.
 Versions of a contract language live together in that technology's repository.
-A contract is authored in Rust or .NET; no other runtime is hosted in an Xmip
-process unless configuration invites it (amendment 2026-10-05).**
+A contract of one's own is an external module behind the C ABI, compiled by its
+author; no other runtime is hosted in an Xmip process unless configuration
+invites it (amendments 2026-10-05 and 2026-11-05).**
 
 ## Context
 
@@ -88,10 +89,10 @@ compiled by its author (the amendment of 2026-11-05).
 
 ## Consequences
 
-- Nine contract technologies exist after this record, each its own repository
+- Seven contract technologies exist after this record, each its own repository
   mounted directly under `xmip-core-contract` (ADR-0016 as amended): `csv`,
   `json-schema`, `xml-schema`, `regex`, `schematron`, `fixed-width` over COBOL
-  copybooks, `edi-edifact`, and the `dotnet` template. Each documents the subset
+  copybooks and `edi-edifact`. Each documents the subset
   of its schema language it reads and refuses the rest by name at bind time, so
   an operator learns at configuration, not from a Stream that passed.
 - The System Tests validate JSON and XML through the estate's own technologies
@@ -104,8 +105,8 @@ compiled by its author (the amendment of 2026-11-05).
   message type today and its directories' segment tables are the next layer in
   the same repository.
 - Still declared and unbuilt: `edi-x12`, `hl7-v2`, `fhir`, `wsdl`, `openapi`,
-  `asyncapi`, `avro`, `protobuf`, `graphql-schema`, `sql`, and the two
-  language entries. The owner's next set, stated 2026-09-07: the medical
+  `asyncapi`, `avro`, `protobuf`, `graphql-schema` and `sql`. The owner's
+  next set, stated 2026-09-07: the medical
   contracts over MLLP and HTTPS, then the industrial contracts and protocols.
 
 ## Provenance
@@ -119,7 +120,7 @@ other languages than dotnet, you have the list, Python, Java and what not, just
 not JavaScript*. The two-claim wording, the bind-time refusal and the
 consequences are the assistant's drafting of them.
 
-## Amendment, 2026-10-05: no other runtime in the Xmip Host Process
+## Amendment, 2026-10-05: no other runtime in the Host Service
 
 The owner, 2026-10-05, ruled on runtimes inside Xmip's own processes
 (ADR-0018, amendment 2026-10-05): *Read it as InProcess with threads is
@@ -127,12 +128,12 @@ default true, any other runtime has to be opt in by configuration*; *I said
 that dotnet runtime was invited unless excluded*; and *I do not want other
 runtimes to interfere with potential perfect Rust code.*
 
-A contract module is loaded into the Xmip Host Process, so decision 3 follows
+A contract module is loaded into the Host Service, so decision 3 follows
 that ruling:
 
-- Rust runs on threads within the Xmip Host Process, and .NET is invited
-  unless excluded: `xmip-core-contract-rust` and `xmip-core-contract-dotnet`
-  stay.
+- Rust runs on threads within the Host Service, and .NET is invited
+  unless excluded; a contract in either is an external module (the amendment
+  of 2026-11-05).
 - The C, C++, Go, Java and Python contract technologies hosted a JVM, a Go
   runtime, a CPython interpreter or unchecked native code inside that
   process: the JVM through JNI and CPython through a C shim, Go through
@@ -142,8 +143,8 @@ that ruling:
   gate that existed only for them, and the Go toolchain in
   `prerequisite.toml`.
 - The reserved transform and process entries in C, C++, Go, Java, Lua,
-  PowerShell and Python went with them for the same reason; the .NET ones
-  stay.
+  PowerShell and Python went with them for the same reason; the `dotnet`,
+  `rust` and `wasm` transform entries went with the amendment of 2026-11-05.
 - A program in another language at the perimeter, calling Xmip from outside
   in its own process, needs no invitation; ADR-0065's Event bindings are
   such programs and stay.
@@ -176,7 +177,7 @@ An outside review found, and the source confirmed, that `json-schema` held a
 Stream to a bound schema by recursion with nothing to stop it. Its compiler
 read each schema object once, so a schema referring to itself compiled, and
 holding a Stream to it recursed until the thread's stack was gone: a stack
-overflow is no Stream's failure, it ends the whole Xmip Host Process.
+overflow is no Stream's failure, it ends the whole Host Service.
 `{"$ref": "#"}` did it, so did two schemas referring to each other and a
 `$ref` back to the root from under `allOf`, `anyOf`, `oneOf` or `not`; and
 a schema whose forty levels each held the place to the next level twice

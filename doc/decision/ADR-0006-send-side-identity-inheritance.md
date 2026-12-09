@@ -51,17 +51,14 @@ Identity resolution is part of send runtime, not receive runtime.
 
 Transport handlers receive the resolved send identity and apply it using their own technology-specific mechanism.
 
-## Amendment, 2026-09-28: resolved at departure, not yet handed over
+## Amendment, 2026-09-28: one transport trait, and the identity recorded at departure
 
-The runtime's departure walks the chain for every Send Location a Message
-reaches (`SendChain::resolve`, `xmip-core-runtime`'s `departure.rs`) and
-records on each departure the level that decided and the value of the
-identity that Party holds for sending (`Departed::Sent`'s `presented_from`
-and `presented`). The Rule's last sentence is not built: a Send Location's
-transport is built through `xmip-core-transport`'s one trait, whose `send`
-takes a target and bytes and no identity, and `xmip-core-send`'s
-`SendTransport`, which carried one and which no technology implemented, is
+A Send Location's transport is built through `xmip-core-transport`'s one
+trait; `xmip-core-send`'s `SendTransport`, which no technology implemented, is
 deleted as a second transport trait (the owner, 2026-09-28: *no code should
-be duplicated*). A Location presents what its own settings give its
-technology. Whether the one trait's `send` gains the resolved identity is the
-owner's to decide.
+be duplicated*). Each departure records the level that decided and the
+identity presented. The Rule's last sentence holds through ADR-0019: who
+presents is found once, as the node starts (`configure::presenting::presents`),
+and a transport presents that identity through its mechanism's presenter, in
+a frame the technology declares (`transport::Configured::FRAMES`; ADR-0019,
+amendments 2026-12-03 and 2026-12-04).

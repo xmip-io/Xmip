@@ -26,23 +26,15 @@ launchd daemon, and every package installs by running
 `.rpm` on Linux, the macOS `.pkg` not yet (amendments 2026-10-13 and
 2026-11-11). Every package carries `xmip`, the command line, and puts it
 on `PATH` where it has an installer (amendment 2026-11-19). Every database records its schema version, and a
-release's upgrade scripts only add (amendment 2026-10-20). One environment
-file names the technology, Microsoft DSC v3 or Ansible, that makes an
-environment's machines and its nodes, in one command, and the environment
-keeps it: the other one is refused there (amendment 2026-11-11).
-
-*Amended 2026-12-05: since 2026-11-25 no environment file is left. Where a
+release's upgrade scripts only add (amendment 2026-10-20). Where a
 cluster runs on virtual machines is its cluster file's `[environment]`
-table; the technology is `Deploy-XmipEnvironment`'s `-Technology`,
-Microsoft DSC v3 where left out, still kept by the environment; and the
-environment is named for the cluster its file names (amendments 2026-11-25
-and 2026-11-28).*
+table; the technology that makes an environment's machines and its nodes,
+Microsoft DSC v3 or Ansible, is `Deploy-XmipEnvironment`'s `-Technology`,
+Microsoft DSC v3 where left out, and the environment keeps it: the other
+one is refused there; the environment is named for the cluster its file
+names (amendments 2026-11-11, 2026-11-25 and 2026-11-28).
 
 ## Context
-
-install/install-local.ps1 and install-local.sh create a directory layout and write a node configuration. They install no binary, and they say so: the message they print is that a layout was initialized. deploy/ carries an Ansible role and a DSC configuration, which are the fleet layer and call something underneath them.
-
-Nothing yet puts Xmip on a machine.
 
 Two different things need distributing and they do not behave alike. The node is the runtime and the xmip command: installed rarely, upgraded deliberately, restarted when it changes. A sub-module is the unit of loading and runtime upgrade under ADR-0012: loaded on demand, replaced without a restart, published by whoever wrote it under whatever license they chose.
 
@@ -54,10 +46,10 @@ Two different things need distributing and they do not behave alike. The node is
 4. An OCI container image is published for every release.
 5. A portable archive is published for every platform, for people who want no installer at all.
 6. Architectures are x86-64 and arm64 on both Windows and Linux. The edge target (amendment 2026-10-01) means arm64 is not optional.
-7. macOS is a development target: portable archive only, no service registration.
+7. macOS is packaged as a `.pkg` that registers a launchd daemon, beside the portable archive (amendment 2026-10-13).
 8. MSIX is rejected. Its sandbox conflicts with a service that loads native modules out of a directory, which is what Xmip does.
 9. Every artifact for a release is built by CI from one commit.
-10. The installed layout is normative and is the one install-local already establishes: bin, config, modules, data, logs. ProgramData\Xmip on Windows, /opt/xmip on Linux.
+10. The installed layout is normative: bin, config, modules, data, logs. On Windows the binaries go to Program Files\Xmip\bin and the rest to ProgramData\Xmip (amendment 2026-10-13); /opt/xmip on Linux and macOS.
 
 ## Why not one format
 
@@ -67,40 +59,28 @@ winget covers the case Xmip most needs to win: a Windows administrator who alrea
 
 ## Consequences
 
-**Modules cannot ship this way.** ADR-0012 makes the sub-module the unit of runtime upgrade. Delivering one through an OS package manager would mean an administrative install and a service restart for something designed to hot-load, and it would put third-party code with third-party licenses into a feed Xmip publishes. Module distribution needs versioning and integrity rather than an installer, which is closer to NuGet or crates.io than to winget. It is a separate decision and is not made here.
-
-**The storage engine decides how hard all of this is.** doc/architecture/database-selection.md selects a RocksDB-style embedded key/value store for runtime persistence and a SQLite-style embedded relational store for management. The word is style, so what is settled is the shape: an embedded store optimized for write volume and replay from known state, separate from the management store.
-
-Which engine fills that shape is a packaging decision as much as a runtime one. RocksDB is a C++ library. Taking it means a C++ toolchain and libclang in every build, cross-compilation to arm64 that is materially harder than changing a target triple, and larger artifacts everywhere including the container image. A pure Rust store keeps cross-compilation to naming a target, which is what clauses 3, 4 and 6 depend on.
-
-The workspace today has neither. Its only store feature is sqlite-store over rusqlite, so runtime persistence is unimplemented rather than implemented differently. The generated node configuration naming rocksdb is a statement of intent, not a defect, and was deliberately left alone.
+**Modules cannot ship this way.** ADR-0012 makes the sub-module the unit of runtime upgrade. Delivering one through an OS package manager would mean an administrative install and a service restart for something designed to hot-load, and it would put third-party code with third-party licenses into a feed Xmip publishes. Module distribution needs versioning and integrity rather than an installer, which is closer to NuGet or crates.io than to winget. ADR-0075 decides what a module author builds with and where it comes from: `Xmip.Module` on NuGet and `xmip-module` on crates.io.
 
 ## Open
 
-**The persistence engine.** Whether the RocksDB-style shape is filled by RocksDB or by a pure Rust store. The tradeoff is write performance and maturity against build and cross-compilation cost, and it should be decided before packaging is built rather than after, because clauses 3, 4 and 6 inherit the answer.
-
-**Module distribution and signing.** If the runtime loads native code out of module/, something must decide whether an unsigned module may load, and where a signed one comes from.
-
-**There is no binary to package yet.** The only binary in the workspace is xmip-tiny-device. ADR-0014 clause 8 says the command is xmip, produced by xmip-core-cli, which does not exist. This ADR records the shape so that the first binary lands into a decided one, not to suggest packaging can be built before there is something to put in it.
+**Module signing.** If the runtime loads native code out of module/, something must decide whether an unsigned module may load, and where a signed one comes from.
 
 ## Amendment, 2026-09-21: install/ is deleted
 
-`install/install-local.ps1` and `install-local.sh`, which the Context above
-describes, are gone. The owner: *We are designing from scratch, nothing is
-released or published. There is no point holding on to old repos or code.*
-They created a directory layout and installed no binary, and the estate's
+`install/install-local.ps1` and `install-local.sh` are gone. The owner: *We
+are designing from scratch, nothing is released or published. There is no
+point holding on to old repos or code.* They created a directory layout and installed no binary, and the estate's
 own style gate had called them superseded and awaiting deletion while the
 README still offered them.
 
 Clause 10 stands: the installed layout — bin, config, modules and the rest
-it names — is normative. What is gone is the one thing that created it by
-hand, so until packaging lands nothing lays a node out, which is what the
-Context already said of installing one.
+it names — is normative. What lays a node out is the package's
+`xmip-service --install` (amendment 2026-10-13).
 
 ## Amendment, 2026-09-25: the persistence engine is RocksDB
 
-The open question above — *whether the RocksDB-style shape is filled by
-RocksDB or by a pure Rust store* — is answered by the owner, 2026-09-25:
+The question this record left open — *whether the RocksDB-style shape is
+filled by RocksDB or by a pure Rust store* — is answered by the owner, 2026-09-25:
 **RocksDB**, for the runtime store (Messages, Journeys, checkpoints), and an
 embedded SQLite for the management store, which holds history and records, never configuration (ADR-0031, amendment 2026-09-26), the two shapes
 `database-selection.md` chose before it was folded away on 2026-08-25.
@@ -111,7 +91,7 @@ build as unused on 2026-06-26, and the store deleted on 2026-08-20; the
 SQLite store did not move when the monolith was distributed on 2026-08-26.
 `xmip-core-persist` has held the types and no engine since.
 
-What it costs, as the Open section said and the owner took knowingly: a C++
+What it costs, as the owner took knowingly: a C++
 toolchain and libclang in every build that includes the runtime store,
 harder cross-compilation to arm64, larger artifacts. `prerequisite.toml`
 declares the toolchain; the AlmaLinux guest verifies the Linux build. Each
@@ -144,15 +124,14 @@ technologies:
 - **One target**, what the program runs on (`deploy/profile/target`):
   `device`, a Meadow-class microcontroller, no_std, no store, no TLS
   server; `edge`, a Raspberry Pi, industrial PC or gateway under systemd,
-  SQLite and the file key store; `computer`, a person's Windows or Mac
-  machine, SQLite and DPAPI or the keychain; `server`, an on-premises
-  Windows or Linux service, RocksDB and DPAPI or the file key store; and
-  `hosted`, a virtual machine or container at a hosting provider, RocksDB
-  and the file key store, headless. A target names the root crate features
-  it always brings (its store's engine, which brings the key store), the
-  features it refuses, each with a reason sentence, the Rust triples it is
-  built for, and the technologies it claims: the store engines and key
-  stores. A cluster and a hybrid
+  the file key store; `computer`, a person's Windows or Mac machine, DPAPI
+  or the keychain; `server`, an on-premises Windows or Linux service, DPAPI
+  or the file key store; and `hosted`, a virtual machine or container at a
+  hosting provider, the file key store, headless; every target that keeps a
+  store carries RocksDB (amendment 2026-10-01, Xmip Storage). A target
+  names the root crate features it always brings (its store's engine, which
+  brings the key store), the features it refuses, each with a reason
+  sentence, and the Rust triples it is built for. A cluster and a hybrid
   are arrangements of nodes, each on a target, and not targets
   (deployment-model.md section 1).
 - **Node roles**, what the node is for (`deploy/profile/role`), one file
@@ -206,9 +185,8 @@ Locations, transports and store it starts, and a name the build left out is
 refused as the node starts (ADR-0025, amendment 2026-09-28; ADR-0018,
 amendment 2026-09-30).
 
-**The deploy lists are gone** (ADR-0060, amendment 2026-10-01): the DSC
-document and the Ansible role each name the site their node is built from,
-`metadata.xmip.site` and `xmip_site`.
+**The deploy lists are gone** (ADR-0060, amendment 2026-10-01): the Ansible
+role names the site its node is built from, `xmip_site`.
 
 Five example sites, one per target: `hospital-interface` (server),
 `factory-gateway` (edge), `personal-computer` (computer), `b2b-exchange`
@@ -229,27 +207,27 @@ time*.
 
 **No node opens a database of its own.** Every node calls Xmip Storage, the
 nodes declaring the Storage role (ADR-0056, amendment of this date), round
-robin. Xmip Storage always keeps two databases, the runtime database (the
-Ledger) and the administration database (the owner: *We still need the
-distinction between runtime and administration databases, regardless of
-backend database technology*). Behind the Storage nodes is one of two forms
+robin. Xmip Storage keeps three databases, the runtime database (the
+Ledger), the administration database and the audit database (ADR-0070,
+amendment 2026-10-10; the owner: *We still need the distinction between
+runtime and administration databases, regardless of backend database
+technology*). Behind the Storage nodes is one of two forms
 (`deployment-model.md` section 7):
 
 - **a shared database server IT runs** on the internal network —
-  PostgreSQL first, SQL Server later — chosen as option A; the two databases are
-  separate databases there, which IT may place on different servers, and
-  their clustering, failover and backup are IT's;
+  PostgreSQL first, SQL Server later — chosen as option A; the databases
+  are separate databases there, which IT may place on different servers,
+  and their clustering, failover and backup are IT's;
 - **one embedded Storage node**, for a single machine and an edge site:
-  RocksDB for the runtime database and SQLite for the administration
-  database, both through `xmip-core-persist`, with no failover.
+  RocksDB for the runtime database and SQLite for the administration and
+  audit databases, all through `xmip-core-persist`, with no failover.
 
 **On the embedded Storage node the runtime engine is always RocksDB.** SQLite
-is never the runtime engine there; it is the administration database. On
-every backend the audit keeper moves audit records from the runtime database
-to the administration database. So the earlier amendment of this
-date is superseded where it paired `edge` and `computer` with SQLite as
-their store, and the `[store] engine` choice of ADR-0018's amendment of
-2026-09-30 is removed (ADR-0018, amendment of this date). The device target
+is never the runtime engine there; it keeps the administration and audit
+databases. On every backend the audit keeper moves audit records from the
+runtime database to the audit database (ADR-0070, amendment 2026-10-10).
+The `[store] engine` choice of ADR-0018's amendment of 2026-09-30 is
+removed (ADR-0018, amendment of this date). The device target
 keeps no store and carries neither engine. What the 2026-09-25 amendment
 priced — a C++ toolchain and libclang in every build with the runtime store,
 harder cross-compilation to arm64 — is priced wherever an embedded Storage
@@ -294,10 +272,9 @@ this amendment had left open.
 Audit is written through Xmip Storage (ADR-0062, amendment of this date),
 and Xmip Storage is reached over Xmip's TLS (ADR-0063, amendment of this
 date). The target profiles follow this record since the build of the same
-day: every target that keeps a store carries RocksDB and claims both
-engines, none refuses either, and the storage role,
-`deploy/profile/role/storage.toml`, brings SQLite for the administration
-database.
+day: every target that keeps a store carries RocksDB, none refuses either
+engine, and the storage role, `deploy/profile/role/storage.toml`, brings
+SQLite for the administration and audit databases.
 
 **An operator guide per database server** (the owner, 2026-10-01: *We have
 to give PostgreSQL and MSSQL IT-operators help in regards to settings and
@@ -309,19 +286,20 @@ has `deploy/database/<server>/`: a README for its IT operators — the
 software and the versions, the steps in order, the scripts, the settings
 Xmip depends on and why, TLS on the database connection, the connection
 string and where it goes, and pointers to what stays theirs (encryption at
-rest, backup, replication and failover) — and the scripts that make both
-databases, their schema and their least-privilege roles. The scripts are
+rest, backup, replication and failover) — and the scripts that make each
+database, its schema and the least-privilege roles. The scripts are
 generated from the one schema definition the backend reads and writes by
 (`xmip-core-persist`, `storage::schema`), and `cargo test --test database`
 at the estate root fails when they differ, so the two cannot drift.
 PostgreSQL's and SQL Server's are both written now, ahead of SQL Server's
 backend; the same test runs Xmip Storage against a real server named by
 `XMIP_TEST_POSTGRESQL` or `XMIP_TEST_MSSQL`, and says it skipped where
-none is. A Storage node names its server in its configuration as
-`[storage.database]` — two connections,
-`<server>://<login>@<host>[:<port>]/<database>`, and the name of the secret
-the password is kept under, never the password — which is the assistant's
-drafting of the owner's *a connection string*, and his to strike.
+none is. A Storage node names each database's server in its
+configuration's `[runtime]`, `[administration]` and `[audit]` tables, each
+with its `storage` and its `connection`, the server's own connection string;
+`[storage.database]` keeps the name of the secret the password is kept
+under, never the password, and the trust anchor (ADR-0070, amendments
+2026-10-10).
 
 ## Amendment, 2026-10-08: a device node runs the whole message path
 
@@ -458,21 +436,12 @@ and `pkg` are REFUSED in words naming what their build needs.
   unpacked the archive and ran it, but the MSI's deferred action and the
   Linux packages' `postinstall.sh` run it as LocalSystem and root, so a
   package's starter lists those until the package hands over the person
-  who installed; how it does, and whether every node serves a local
-  endpoint by default, stay his (ADR-0014, amendment 2026-10-13).
+  who installed; how it does stays his. Every node serves its local
+  endpoint (ADR-0014, amendment 2026-10-13).
 - **Signing.** Nothing is signed: no Authenticode on the MSI or the
   programs, no Developer ID on macOS, no package signature on Linux.
-- **Two starters.** The Ansible role writes its own starter from a template
-  (`deploy/dsc/ansible`); it could run `--install` instead.
 - **The event source.** The MSI does not register the Windows event source
   `Xmip` (ADR-0062 clause 3); `Install-XmipPrerequisite` still does.
-- **A site whose node starts on its own.** A one-machine node is its own
-  embedded Storage node and needs SQLite for its administration and audit
-  databases, which only the `storage` role brings; no example site has it,
-  so a package built from `personal-computer` installs a node that is
-  refused as it starts (*was not built with xmip-core-persist-sqlite*).
-  `personal-computer` with `storage` among its roles resolves and starts;
-  which site an end user's package is built from is his.
 
 **Verified, 2026-10-13, on Windows x64.** `xmip-service`'s and
 `registration.rs`'s unit tests, clippy and rustfmt pass. The zip was built by
@@ -487,35 +456,6 @@ refused the build with WIX7015 until its EULA is accepted, so neither the
 MSI nor its winget manifest has been made, validated or installed, and
 nothing was installed elevated (no UAC prompt is ever launched). `-Package
 deb`, `rpm` and `pkg` are refused in words.
-
-## Amendment, 2026-10-14: the archiving roles carry the archive targets
-
-**Provenance.** The owner, 2026-10-14: *Parquet is for archiving as other
-storage technologies.* Asked whether the roles that archive should carry
-the archive targets, he answered *Yes*.
-
-*Amended 2026-10-20: the site chooses its archive targets; the roles keep
-only the `archive` feature.*
-
-**Archive targets are chosen by the roles that archive.** The roles that
-carry the `archive` feature, `deploy/profile/role/sending.toml` and
-`operational.toml`, name the archive targets they carry in `archives`, by
-repository name, as a target names its technologies in `claims`: the ten
-under `xmip-core-archive` — `aws-s3`, `azure-blob`, `file`,
-`google-cloud-storage`, `mariadb`, `mssql`, `parquet`, `postgresql`, `sql`
-and `sqlite`. A composed role
-carries its parts' (executing is receiving, processing and sending, so it
-carries sending's).
-
-**One reader.** `Get-XmipRoleArchive` reads a role's `archives`, its
-composed roles expanded through `Get-XmipRoleComposition`, which
-`Get-XmipRoleFeature` uses as well; `Get-XmipArchiveTarget` is every role's.
-`Build-XmipService` carries a site's roles' archive targets beside its
-chosen technologies, links each the root crate has a feature for, says the
-rest under `Unlinked`, and shows them in the plan as `Archives`.
-`test/Deploy.Test.ps1` fails when a role carrying `archive` names none or a
-role not carrying it names one, or when a role names something that is not
-a built archive target.
 
 ## Amendment, 2026-10-14: databases are technologies, not a domain
 
@@ -543,9 +483,9 @@ the plan's `Domains`. Nothing in the estate groups technologies for a
 deployment.
 
 **A site names its technologies.** `technologies` in
-`deploy/site/<name>.xmip` lists, by repository name as a role names its
-archive targets, the built technologies its end user chose, across
-capabilities. `Resolve-XmipSite` REFUSES, in words, a name that is no
+`deploy/site/<name>.xmip` lists, by repository name, the built technologies
+its end user chose, across capabilities, archive targets among them
+(amendment 2026-10-20). `Resolve-XmipSite` REFUSES, in words, a name that is no
 built technology (`Get-XmipBuiltTechnology`), links each the root crate has
 a feature for, says the rest under `Unlinked`, and shows them in the plan
 as `Technologies`; the target vetoes a technology's feature as it vetoes a
@@ -564,24 +504,20 @@ as `deploy/database/postgresql/README.md` already said.
 - Naming a technology by its repository name is the drafting's, his to
   strike.
 - **How the possibilities are shown.** Nothing is built for it here.
-- **A target's `claims`.** It kept the store engines and key stores out of
-  the domains; now only the test that a target claims built technologies
-  reads it. Whether it stays is his. *Answered 2026-10-19: deleted
-  (amendment 2026-10-20).*
 
 ## Amendment, 2026-10-20: the site chooses its archive targets; only Storage stores
 
 **Provenance.** The owner, 2026-10-20, on whether the archive targets stay
 with the roles that archive: *Site chooses*. And on a target's `claims`, the
-open question of the amendment of 2026-10-19, the same owner on 2026-10-19:
-delete. And that only a node with the Storage role stores (ADR-0056,
+owner on 2026-10-19: delete. And that only a node with the Storage role stores (ADR-0056,
 amendment 2026-10-20).
 
-**The amendment of 2026-10-14 is amended: archive targets leave the
-roles.** A site names the archive targets its end user chose in its
-`technologies`, by repository name, as it names every other technology
-(amendment 2026-10-19). The roles that archive keep the `archive` feature —
-`sending.toml` and `operational.toml` — and name no target. Deleted, with
+**Archive targets are the site's, not the roles'.** The owner, 2026-10-14:
+*Parquet is for archiving as other storage technologies.* A site names the
+archive targets its end user chose in its `technologies`, by repository
+name, as it names every other technology (amendment 2026-10-19). The roles
+that archive keep the `archive` feature — `sending.toml` and
+`operational.toml` — and name no target. Deleted, with
 every use: the roles' `archives`, `Get-XmipRoleArchive`,
 `Get-XmipArchiveTarget`, the plan's `Archives`, and the tests that held a
 role carrying `archive` to naming targets and a site's archiving roles to
@@ -598,8 +534,7 @@ build carries.
 
 **Only a node with the Storage role stores.** `development.toml` composes
 `storage` beside executing, operational and monitoring, and the example
-site `personal-computer`, one machine, declares `storage`: this answers
-the 2026-10-13 open item *a site whose node starts on its own*. The other
+site `personal-computer`, one machine, declares `storage`. The other
 example sites declare what they did; a one-machine node built from one of
 them is refused as it starts, in words (ADR-0056, amendment 2026-10-20).
 The starter `--install` writes, and the Ansible role's, declare `storage`
@@ -651,7 +586,7 @@ database (`deploy/database/<server>/`, held by `cargo test --test
 database`): one for each release after the first, run in order of their
 versions, each recording the version it reached. `03-<domain>-schema.sql`
 makes `schema_version` and records the version it made. Generating them is
-a tool act, `xmip-cli database <server> --from <version> [--to <version>]
+a tool act, `xmip database <server> --from <version> [--to <version>]
 [--out <folder>]` and `Get-XmipDatabaseScript -Server -From [-To] [-Path]`,
 over one export, `xmip_database_upgrade_v1` (`xmip_operate.h` section 20):
 from any release to the build's.
@@ -692,8 +627,8 @@ not for something DSC lacks. A deployment uses one of them, never a mix
 
 **What runs inside a machine** — the part the Hyper-V template's README
 said was not written — is written twice, the same set in each technology,
-and each does all five of the example's node machines, Windows Server 2025
-and AlmaLinux 10 alike, and the DNS server: `deploy/dsc/msdsc/environment`
+and each does every node machine, Windows Server 2025 and AlmaLinux 10
+alike, and the DNS server: `deploy/dsc/msdsc/environment`
 and `deploy/dsc/ansible` (the playbook `environment.yml`, the role
 `xmip_node`, extended, and the role `xmip_name`). Given a cluster's
 `cluster.xmip` and the machines, each:
@@ -720,22 +655,17 @@ and `deploy/dsc/ansible` (the playbook `environment.yml`, the role
 
 Every rule about the node is `xmip-service`'s, which the templates ask; no
 template reads the TOML, slices it or knows a port. The mapping of nodes
-onto machines is each template's parameters —
-`environment.example.parameters.yaml` and `inventory.example.yml`, held
-equal by `test/MsdscEnvironment.Test.ps1`; since the second amendment of
-2026-11-11 the environment file's alone, the YAML written from it — and
-never the cluster's file:
-the example runs R1 on XMIP-IN01, S1 on XMIP-OUT01, P1 on XMIP-APP01, L1
-on XMIP-APP02 and D1 on XMIP-APP03, and the System Tests simulate the rest.
+onto machines is the cluster file's `[environment]` table (amendment
+2026-11-25).
 
 **Microsoft DSC v3 as it is** (checked 2026-10-21: 3.3.0 current, 3.2.0
 general availability 2026-04-29, 3.2.3 on the owner's machine). DSC is a
 standalone command, its resources any executable speaking JSON. The
-documents use a built-in resource wherever one fits —
-`Microsoft.Windows/Service` for the Windows service — and Xmip resources of
-their own folder, PowerShell 7 scripts behind resource manifests, for the
-rest: `Xmip.Node/Account`, `File`, `Package`, `Slice`, `Opening` and
-`Service`, `Xmip.Environment/Name` and `Xmip.Environment/Machine`. The
+documents use Xmip resources of their own folder, PowerShell 7 scripts
+behind resource manifests: `Xmip.Node/Account`, `File`, `Package`, `Slice`,
+`Opening` and `Service`, `Xmip.Environment/Name` and
+`Xmip.Environment/Machine`; `node.dsc.yaml` names no built-in resource (the
+second amendment of 2026-11-11). The
 firewall is Xmip's own resource rather than the built-in
 `Microsoft.Windows/FirewallRuleList`, because its ports are what the
 configuration listens on, which the built-in would take typed. DSC applies
@@ -743,11 +673,9 @@ a document on the machine it runs on, so `Xmip.Environment/Machine` copies
 the folder and a node's files to its machine — WinRM to Windows as its
 Administrator, SSH to AlmaLinux with its key — and runs `dsc` there,
 elevated. The documents require DSC `^3.2` and each resource `^0.1`. The
-Windows PowerShell adapter is used nowhere in them. The Hyper-V template
-keeps `PSDesiredStateConfiguration/File` and the HyperVDsc and
-NetworkingDsc resources through that adapter: no built-in of 3.2 or 3.3
-replaces any of them (superseded by the amendment of 2026-11-11: the
-template's resources are Xmip's own).
+Windows PowerShell adapter is used nowhere in them, nor in the Hyper-V
+template, whose resources are Xmip's own (the first amendment of
+2026-11-11).
 
 **Ansible as it is** (ansible-core 2.21.5, 2026-10-05): PowerShell 7 on
 the Windows machines (`ansible_pwsh_interpreter`), WinRM to them and SSH to
@@ -765,10 +693,10 @@ account exists, and before the start); without it the platform's default,
 as before. `--cluster` with `--slice`, and with `--install` where the
 machine's `cluster.xmip` names no cluster: the one file names none
 (`configure::slice_named`). `--listening`: the ports a node's configuration
-listens on, one line each, `<port>/tcp <listener>` — its operate listener,
-and each started Receive Location whose address names a port
-(`listening.rs`); a transport does not yet say which protocol it listens
-on, so a UDP one is said as TCP.
+listens on, `<port>/tcp <listener>` or `<port>/udp <listener>`, once for
+each port and protocol — its operate listener, and each started Receive
+Location whose address names a port (`listening.rs`; amendment
+2026-12-05).
 
 **A node's certificate from the cluster's own authority.** `xmip-service`
 starts no provisioner yet (open problem 27), so a node is issued its key
@@ -778,18 +706,18 @@ makes it there, and writes `node.pem` — server and client authentication,
 for the node's name and every name it is reached by — `node.key` and
 `anchors.pem` into the folder the templates ship, the files the cluster
 file's `[operate]` names (`xmip_operate.h` section 22,
-`xmip_node_issue_v1`; `New-XmipCertificate -Node`, `xmip-cli certificate
+`xmip_node_issue_v1`; `New-XmipCertificate -Node`, `xmip certificate
 --node`). Ninety days is the assistant's draft of 2026-10-21, for the owner
 to strike. The tester's operator certificate is signed by the same
 authority, as section 19 signs any. The operation GUIs issue none: a node's
 certificate is made where the authority is kept.
 
-**Validated, never applied.** The documents are read and evaluated by DSC
+**Validated, and run since.** The documents are read and evaluated by DSC
 with every resource replaced by an echo, and the Xmip resources' steps are
 held with the machine's commands stubbed (`test/MsdscEnvironment.Test.ps1`);
 the playbook passes `ansible-playbook --syntax-check` and `--list-tasks` in
-the WSL AlmaLinux guest. Neither has been run against a machine; both were
-on 2026-11-11 (the second amendment of that date).
+the WSL AlmaLinux guest. Both ran against machines on 2026-11-11 (the
+second amendment of that date).
 
 Which account a node runs as was open (the amendment of 2026-10-13); the
 virtual account and `xmip` are the assistant's draft of 2026-10-21, for the
@@ -806,8 +734,7 @@ certificate from the cluster's authority is what it presents to the
 Storage nodes as well as on its operate listener, and the firewall opening
 follows `xmip-service --listening`, which says `7443/tcp storage` on a node
 declaring the Storage role. The System Tests' cluster file says its Storage
-nodes once for every node, `[storage]`; the example's D2 is on no machine,
-and every node passes it over. The assistant's, 2026-10-22.
+nodes once for every node, `[storage]`. The assistant's, 2026-10-22.
 
 ## Amendment, 2026-10-29: the administration database keeps the secrets Locations name
 
@@ -827,33 +754,27 @@ nothing is released (open problem 41); the scripts under
 ## Amendment, 2026-11-03: the machines in one command, on Hyper-V or libvirt
 
 The owner, 2026-11-03: *It should be easy, now it is hard*; *one should be
-able to set up the Core.System on virtual servers with msdsc or Ansible
+able to set up the [Reference Environment] on virtual servers with msdsc or Ansible
 by a command*; *From whatever platform, you should be able fire up the test
 environment with DSC*; and of the language of what manages it: *.NET or
 PowerShell. That is for management, Rust is for runtime.*
 
-**One command.** `Deploy-XmipEnvironment -Path <environment.toml>` makes an
-environment's machines and waits until each is installed — and since the
-second amendment of 2026-11-11 its nodes too, in the technology the file
-names, one installation at a time. The environment
-file is TOML, Xmip's configuration: the hypervisor, whose template it
-selects (`deploy/dsc/msdsc/<hypervisor>`), the network, the images and the
-machines, with the nodes each runs. It applies the template's
+**One command.** `Deploy-XmipEnvironment -Path <cluster file>` makes an
+environment's machines and waits until each is installed, and its nodes too
+(the second amendment of 2026-11-11), one installation at a time. The
+hypervisor selects the template; the network, the images and the machines,
+with the nodes each runs, are the cluster file's `[environment]` table
+(amendment 2026-11-25). It applies the template's
 `network.dsc.yaml`, then `machine.dsc.yaml` once per machine, each on its
 own with the parameters it declares, and applies a machine's again every
 thirty seconds while it installs. One line per step says the time left.
-`-WhatIf` tests and changes nothing. `environment.example.dsc.yaml` and
-its parameters, which included each machine with `Microsoft.DSC/Include`,
-are deleted: DSC reads an included document's state before it sets
-anything, and NetworkingDsc's address and HyperVDsc's DVD drives throw
-where the switch or VM is not yet there.
+`-WhatIf` tests and changes nothing. No document includes each machine with
+`Microsoft.DSC/Include`: DSC reads an included document's state before it
+sets anything.
 
-**Hyper-V keeps its DSC resources.** HyperVDsc and NetworkingDsc stay, run
-through the Windows PowerShell adapter; that adapter needs the machine's
-execution policy at RemoteSigned, set once. The documents ask for
-elevation with the `securityContext` directive, DSC 3.3's form (superseded
-by the amendment of 2026-11-11: Xmip's own resources, and only the
-network's document elevated).
+**Elevation.** Only the network's document asks for it, with the
+`securityContext` directive, DSC 3.3's form (the first amendment of
+2026-11-11).
 
 **libvirt, for a Linux host.** DSC v3 has no resource for libvirt and none
 is published (checked 2026-11-03), so `deploy/dsc/msdsc/libvirt` brings
@@ -927,10 +848,7 @@ no longer reads a failed `test` as a step not yet made: every template's
 resources answer absent, so a failure is refused, tested or set. The steps'
 `template` value, which only the script resources read, is deleted, and so
 is `switchName`, a second name for the network's `name`, which the switch
-now takes as libvirt's network does. So the amendment of 2026-11-03 is
-superseded where it kept HyperVDsc and NetworkingDsc, and the amendment of
-2026-10-21 where it kept them and `PSDesiredStateConfiguration/File`
-through the adapter.
+now takes as libvirt's network does.
 
 **Elevation.** The network's document keeps `securityContext: elevated`: a
 switch's host address and NAT are an administrator's to set. The machine's
@@ -945,7 +863,8 @@ document order, and the resources' `get`, `test` and `set` with every
 Hyper-V and network command a stub: a switch, a NAT and a machine that are
 not there answered absent, the host's refusal kept an error, an absent
 network and machine made, a Windows 11 machine's TPM given before its media
-and Space pressed for its first twenty seconds, a machine still installing
+and Enter pressed for its first twenty seconds (amendment 2026-11-24), a
+machine still installing
 answered by its state alone, a VM with two adapters refused, an installed
 machine's media removed; `test/MsdscLibvirt.Test.ps1` holds libvirt's
 machine left to install with nothing written. The template has not been
@@ -963,25 +882,17 @@ ansible running on Windows & Linux.* The amendment of 2026-11-03 made the
 machines in one command; this one makes the nodes on them too, in either
 technology, from one file (`deploy/dsc/README.md`).
 
-**One environment file, the technology a value in it.** The environment
-file, TOML, is the only place that says what an environment is:
-`technology`, `msdsc` or `ansible`, the template set that makes all of it,
-never a mix (the amendment of 2026-10-09); the hypervisor; the network, the
-images and the machines, each with the node it runs, one at most, since a
-package lays one node out in one folder, the assistant's for the owner to
-strike; and what a node is given — the cluster's file, this machine's
-`xmip-service` that slices and signs, the authority, each node's
-certificate folder, the far end, the package per family and, for msdsc,
-the tools DSC is brought with. A file naming no technology is refused,
-naming the line to add. `Deploy-XmipEnvironment` reads it and writes the
-YAML each tool reads into the run folder — DSC's parameters, Ansible's
-`inventory.yml` — generated, never configuration. The mapping the
-amendment of 2026-10-21 wrote twice and held equal by a test is written
-once: `environment.example.dsc.yaml`, `environment.example.parameters.yaml`
-and `inventory.example.yml` are deleted, and the examples are
-`deploy/dsc/hyperv.example.toml` and `libvirt.example.toml`, an environment
-in either technology. Both map D2 beside D1: neither Storage node serves
-until both answer (ADR-0056, amendments 2026-11-08 and of this date).
+**The cluster file, the technology a parameter.** What an environment is —
+the network, the images and the machines, each with the node it runs, one
+at most, since a package lays one node out in one folder — is the cluster
+file's `[environment]` table, and the technology, `msdsc` or `ansible`, the
+template set that makes all of it, never a mix (the amendment of
+2026-10-09), is `-Technology` (amendment 2026-11-25).
+`Deploy-XmipEnvironment` reads them and writes the YAML each tool reads
+into the run folder — DSC's parameters, Ansible's `inventory.yml` —
+generated, never configuration. `environment.example.dsc.yaml`,
+`environment.example.parameters.yaml` and `inventory.example.yml` are
+deleted.
 
 **msdsc, the nodes too.** After the network and the machines, one
 installation at a time — a machine is applied again every thirty seconds
@@ -990,7 +901,8 @@ until it answers, and only then is the next made — the command applies
 `environment/machine.dsc.yaml` once for each node in the order the file
 lists the machines, and last `started.dsc.yaml`. An AlmaLinux machine needs
 nothing but its sshd: `Xmip.Environment/Machine` reaches it with OpenSSH,
-brings DSC there — the `pwsh` and `dsc` tarballs the file names, refused
+brings DSC there — the `pwsh` and `dsc` tarballs `prerequisite.toml` names
+(amendment 2026-11-25), refused
 where a SHA-256 differs, copied once and unpacked under
 `/var/tmp/xmip-environment/tools`, never installed for the machine — and
 runs `dsc` there with sudo; a Windows machine is reached over WinRM as
@@ -1014,7 +926,7 @@ before the package, as absent.
 — one installation at a time; then `xmip_name`; then `xmip_node`, one
 machine at a time; and a last play starts every node together, as msdsc
 does. Ansible's controller does not run on Windows, so there the command
-refuses `technology = "ansible"` and names the WSL command. Its `-WhatIf`
+refuses `-Technology ansible` and names the WSL command. Its `-WhatIf`
 is `--check`, and answers what msdsc's test does: every task that only
 reads runs under it (`check_mode: false`), the `.rpm`'s headers,
 `--listening` and the ports firewalld holds among them; every command that
@@ -1031,7 +943,7 @@ plain PowerShell 7: DSC's machine resources dot-source it and Ansible's
 role asks `machine.ps1`; no task writes a definition of its own. After the
 review of the same day so did each step of a libvirt machine's
 installation, `LibvirtInstallation.ps1`: `virsh`, the media put in the
-pool, the domain started with Space pressed for a Windows ISO, and the
+pool, the domain started with Enter pressed for a Windows ISO, and the
 installation completed. Ansible's role asks `machine.ps1` for `State`,
 `Install` and `Complete`, and `Xmip.Libvirt/Machine` keeps only where a
 machine is and moving it on. An ISO's volume is named by its SHA-256 and
@@ -1074,8 +986,8 @@ given; a host key for each AlmaLinux machine, which its kickstart writes;
 and `known_hosts` holding exactly those, so every login is checked strictly
 and none trusts on first use. The run takes the folder's `run.lock` before
 it writes any of that, so a run refused changes no key and no
-`known_hosts` the running one reads. The environment file's
-`ssh_public_key` is deleted: the owner's key carried a passphrase, so no
+`known_hosts` the running one reads. No file names an
+`ssh_public_key`: the owner's key carried a passphrase, so no
 run could go unattended, and on a Windows drive mounted in WSL every file
 shows as `0777`, which OpenSSH refuses for a private key. The key made in
 its place has no passphrase, and every AlmaLinux machine gives its account
@@ -1236,11 +1148,11 @@ technology's log follow its paragraph.
   The environment is left as that run made it, its machines shut down.
 
 **What is still written twice, and why.** Ansible's Hyper-V tasks carry
-three rules the msdsc Hyper-V resources hold: the host's address on the
-switch and the network's NAT (`HyperVNetwork.ps1`), the TPM's key
-protector (`HyperVHardware.ps1`) and Space pressed at a Windows ISO's
-prompt (`HyperVInstallation.ps1`), inside `win_powershell` scripts the
-analyzers and Pester never read. They run on the Windows host, where no
+two rules the msdsc Hyper-V resources hold: the host's address on the
+switch and the network's NAT (`HyperVNetwork.ps1`) and the TPM's key
+protector (`HyperVHardware.ps1`), inside `win_powershell` scripts the
+analyzers and Pester never read; the key pressed at a Windows ISO's prompt
+is written once (amendment 2026-11-24). They run on the Windows host, where no
 file of the controller's is, and the resources they copy were being
 rebuilt by another worker that day; the way to place them once is a
 script of `deploy/dsc/machine` that both call, Ansible handing it to the
@@ -1254,8 +1166,8 @@ rule is `rpm`'s, and each technology asks it.
 Hyper-V Administrators, which the owner's account has not joined yet, so
 the Hyper-V way of `deploy/dsc/README.md` (*The whole way, in order*) has
 never run. For Ansible
-there: how its Linux controller reaches the host — the file's `host`,
-`ANSIBLE_REMOTE_USER` and its password, asked — and how that controller is
+there: how its Linux controller reaches the host — `-WindowsHost`
+(amendment 2026-11-25), `ANSIBLE_REMOTE_USER` and its password, asked — and how that controller is
 given the Windows machines' Administrator password, which a secret file
 cannot carry off Windows: asked at each run, Ansible Vault, or Xmip's own
 secret store (`Set-XmipSecret`). Until he chooses, a Windows machine is
@@ -1293,20 +1205,19 @@ date). Still one implementation, no async runtime.
 
 **Provenance.** Decided while designing on 2026-11-18 and told the owner:
 `xmip`, the Rust command line, was built on 2026-11-17 (ADR-0014, amendment
-of that date), and no package carried it. It answers the Open section's
-*There is no binary to package yet*: `xmip-service` has been packaged since
+of that date), and no package carried it. `xmip-service` is packaged since
 2026-10-13, and `xmip`, the command ADR-0014 clause 8 names, produced by
-`xmip-core-cli`, is packaged with it now.
+`xmip-core-cli`, is packaged with it.
 
 **Three programs in every package**, in `bin`: `xmip-service`, the runtime
 library the .NET surfaces load, and `xmip`, the command line, which links
 the runtime and needs neither the library nor .NET. `Get-XmipPackageProgram`
 is the one list of them, each as its system names its file, with the
 estate folder cargo builds it in. `Build-XmipService -Package` builds the
-library and `xmip` beside `xmip-service`, with the same cargo arguments;
-each is a workspace of its own and builds into a folder of its own under
-the target directory, `package-operate` and `package-cli`, through the one
-crate build every build of the module runs (`Invoke-XmipCrateBuild`).
+library and `xmip` beside `xmip-service`, with the same cargo arguments,
+each a member of the estate's one workspace building into the same target
+directory (amendment 2026-11-20), through the one crate build every build
+of the module runs (`Invoke-XmipCrateBuild`).
 
 **`xmip` on `PATH` where there is an installer**:
 
@@ -1392,17 +1303,15 @@ of which was one Cargo workspace for the estate (ADR-0016, amendment
 2026-11-20). What it means for the package's build was decided by the
 assistant while building, told to the owner.
 
-The amendment of 2026-11-19 says the runtime library and `xmip` are each a
-workspace of their own. Since 2026-11-20 every crate of the estate is a
-member of one workspace, resolved once (ADR-0016, amendment 2026-11-20), so
-`xmip-core-operate` and `xmip-core-cli` build with the root's resolution.
-Each now builds in its folder into the same target directory as
-`xmip-service`. The separate folders `package-operate` and `package-cli`
-were there so builds with different resolutions could not overwrite each
-other, and one resolution has nothing to overwrite: they are gone, with
-`Get-XmipPackageProgram`'s `Target`. The dependencies the three programs
-share compile once, and nothing else of the package build changes
-(decided by the assistant while building, told to the owner).
+Every crate of the estate is a member of one workspace, resolved once
+(ADR-0016, amendment 2026-11-20), so `xmip-core-operate` and
+`xmip-core-cli` build with the root's resolution, each in its folder into
+the same target directory as `xmip-service`. One resolution has nothing to
+overwrite, so no folder of its own under the target directory keeps a
+program's build apart, and `Get-XmipPackageProgram` names no `Target`. The
+dependencies the three programs share compile once, and nothing else of the
+package build changes (decided by the assistant while building, told to the
+owner).
 
 ## Amendment, 2026-11-22: the Hyper-V example is the node plan, its machines sized and fenced per machine
 
@@ -1414,13 +1323,6 @@ processes and another represented by Hyper-V* and *Let's get it to work*.
 How the templates carry it was decided by the assistant while building,
 told to the owner.
 
-- **The example is the plan.** `deploy/dsc/hyperv.example.toml` lists the
-  plan's 21 machines: the domain controller and file storage, the ten
-  node machines, the six far-end machines and the three people's
-  machines; the Mac is not a VM. XMIP-DB01, XMIP-DB02, XMIP-APP01 to
-  XMIP-APP04, XMIP-IN01 and XMIP-OUT01 are deleted from it. Each machine
-  is named for what it runs, and the ten nodes the cluster's file declares
-  but OP1 each run on a machine of its own.
 - **Dynamic memory, per machine.** A machine's `memory_gb` is what it
   starts and installs with; `dynamic_memory = { minimum_gb, maximum_gb }`
   lets Hyper-V give it what it uses between the two, in steps of 2 MiB,
@@ -1430,13 +1332,11 @@ told to the owner.
   and Ansible's Hyper-V tasks set it at install. The example's maxima are
   the plan's figures; Linux starts with 2 GiB, which its installer needs
   (RHEL 10: 1.5 GiB from local media), so the plan's 1 GiB far ends get 2.
-- **A way out, per machine.** `internet` in `[network]` says whether its
-  machines reach past it, every one where it is left out, as before; a
-  machine's own `internet` overrides it. A machine that does not is
-  installed with no gateway — no route in its Windows answer, no
-  `--gateway` in its kickstart — and reaches the network alone, the host
-  on it included. The example says none does but XMIP-RX01. The NAT stays
-  for it.
+- **A way out, per node.** A node's machine reaches past the network where
+  the node declares the Node capability `online` (amendment 2026-11-25). A
+  machine that does not is installed with no gateway — no route in its
+  Windows answer, no `--gateway` in its kickstart — and reaches the network
+  alone, the host on it included.
 - **A Linux desktop.** A Linux image's `environment` names the kickstart's
   environment group, `minimal-environment` where it names none; one with a
   desktop is started to its graphical target. The example's
@@ -1475,21 +1375,21 @@ integration of windows-service.* Built by the assistant the same day.
   definition, the account it gives its node and its drain; the root no
   longer depends on the `windows-service` crate, the runtime does, once.
   The System Tests' far end calls the same two with its own definition.
-- **A far end's machine.** A machine's `external` names the far end it
-  runs; the environment file's `[far_ends.<family>]` names the program,
-  `xmip-system-test-external` built for that family. msdsc's
+- **A far end's machine.** A far end's machine is its name's in
+  `[environment.far_ends]`, its program the build's,
+  `xmip-system-test-external` built for that family (amendment 2026-11-25).
+  msdsc's
   `far-end.dsc.yaml` applies `far-end-program.dsc.yaml` there: the far
   end's certificate from the cluster's authority, the program placed and
   registered as the service `xmip-<name>` by its own `--install`
   (`Xmip.Node/Program`, new), a firewall opening for the ports its
   `--listening` says, and its service kept running. The names step gives
   the far end's name its machine's address.
-- **Bound for them.** `far_end` takes a list, the receiving far ends in the
-  order the System Tests name their receivers, each Send Port bound to the one
-  of its turn; `listen = true` has each Receive Location listen over HTTP on
-  its node (`xmip-service --slice --bind a,b,c --listen`). One far end, the
-  host, binds every Location as before. Ansible's inventory passes both;
-  its role for a far end's machine is not written.
+- **Bound for them.** Every Send Port is bound to the receiving far end of
+  its turn, in the order the System Tests name their receivers, and every
+  Receive Location listens over HTTP on its node (`xmip-service --slice
+  --bind a,b,c --listen`; amendment 2026-11-25). Ansible's role for a far
+  end's machine is not written.
 
 ## Amendment, 2026-11-22: the libvirt example is the node plan under KVM
 
@@ -1500,12 +1400,6 @@ through libvirt, which the templates made machines on from nothing on
 2026-11-12. How the templates carry the plan there was decided by the
 assistant while building, for the owner to strike.
 
-- **The example is the plan.** `deploy/dsc/libvirt.example.toml` lists the
-  Hyper-V example's 21 machines, machine for machine: their names,
-  addresses, systems, nodes, far ends, the domain's controller as the DNS
-  server, XMIP-RX01's way out and XMIP-DEV02's desktop, each through the
-  key the Hyper-V example uses (the amendments before this one). XMIP-APP03,
-  XMIP-APP04 and XMIP-IN01 are deleted from it.
 - **Dynamic memory is a balloon.** On libvirt `dynamic_memory`'s
   `maximum_gb` is the domain's memory, of which a virtio balloon starts with
   `memory_gb`; the balloon gives the guest back up to its most once it runs
@@ -1539,7 +1433,7 @@ assistant while building, for the owner to strike.
   controller and no far end. How a Linux host holds the secret and reaches
   the Windows machines is the owner's to choose.
 
-## Amendment, 2026-11-23: containers, a sixth way to run the node plan
+## Amendment, 2026-11-23: containers run the node plan
 
 **Provenance.** The owner, 2026-11-23: *One plan, five ways is missing
 Container. So it should be six ways*; of what containers Hyper-V runs,
@@ -1585,18 +1479,18 @@ for the owner to strike, what Xmip's containers can run under:
 test tooling and the rename: *Do as you propose*. Enter came the day
 before, landed without a record (commit 80623b9).
 
-- **Enter, never Space.** Where the amendments above say Space is pressed
-  at a Windows ISO's prompt, under Hyper-V and libvirt alike, it is Enter:
-  a press that comes after the prompt reaches the Windows Boot Manager and
-  stops its countdown, and Space then left a machine waiting at its menu
-  for three hours (2026-11-23); Enter chooses Windows Setup there. libvirt
+- **Enter, never Space.** At a Windows ISO's prompt, under Hyper-V and
+  libvirt alike, Enter is pressed: a press that comes after the prompt
+  reaches the Windows Boot Manager and stops its countdown, and Space then
+  left a machine waiting at its menu for three hours (2026-11-23); Enter
+  chooses Windows Setup there. libvirt
   sends `KEY_ENTER` (`LibvirtInstallation.ps1`).
 - **The Hyper-V press is written once.** `deploy/dsc/machine/HyperVBootKey.ps1`
   presses Enter in the VM's console forty times, half a second apart:
   Microsoft DSC's Xmip.HyperV resources dot-source it, and Ansible's
   `xmip_machine` role reads it on the controller and hands it to the host
   whole as `win_powershell`'s script, so it asks for no PowerShell 7 there.
-  Of the three rules *What is still written twice, and why* lists, the
+  Of the rules *What is still written twice, and why* lists, the
   host's address on the switch and the network's NAT and the TPM's key
   protector are still Ansible's own copies, left for once the Hyper-V
   template has run.
@@ -1605,7 +1499,7 @@ Proved by `test/DeployEnvironment.Test.ps1` (one file presses the key, and
 both technologies run it) and `test/MsdscHyperV.Test.ps1` (forty presses of
 Enter, twenty seconds).
 
-## Amendment, 2026-11-24: four ways to run the node plan in the material; every hypervisor and operating system stays a target of its own
+## Amendment, 2026-11-24: every hypervisor and operating system stays a target of its own
 
 **Provenance.** The owner, 2026-11-24, of the overview's slide *One plan,
 six ways to run it*: *Six ways to run it, it does not add up*, the ways
@@ -1616,27 +1510,23 @@ operating system is a choice inside each way rather than a way of its own:
 there.* The wording is the assistant's, the same day, for the owner to
 strike.
 
-- **The material presents four ways to run the node plan:** local
-  processes, containers, virtual machines and physical machines. Hyper-V,
-  KVM with libvirt and VMware are the virtual machines' hypervisors, never
-  ways of their own. Each way has its own safety and security trade-offs;
-  Xmip advises, and the end user chooses, as how a node runs is theirs
-  (the amendment of 2026-11-23). The overview deck, its video and the
-  Reference Environment deck say so.
+- **The material shows local processes and the environments DSC
+  creates** (amendment 2026-12-05). Hyper-V, KVM with libvirt and VMware
+  are the virtual machines' hypervisors, never ways of their own. Xmip
+  advises, and the end user chooses, as how a node runs is theirs (the
+  amendment of 2026-11-23).
 - **Technically nothing merges.** Each hypervisor — Hyper-V, KVM with
   libvirt, VMware — and each operating system — Windows, Linux, macOS —
   stays a target of its own, with its own templates, builds and tests, as
   the amendments above and `deploy/dsc` keep them.
-- This supersedes the count in the amendment of 2026-11-23, *containers, a
-  sixth way to run the node plan*; its decisions on containers stand.
 
 ## Amendment, 2026-11-24: the service links every transport a node in another process reaches
 
 **Provenance.** The owner, 2026-11-24, comparing Xmip with its
 competitors, asked what turns more of its checkboxes green, then: *go
 through each item and sort it or ask me*. Sorted: the node links the
-transports that are written and tested. The criterion and the TLS line
-below are the drafting's, and the owner's to strike.
+transports that are written and tested. The criterion below is the
+drafting's, and the owner's to strike.
 
 **A transport is linked where a node reaches its far end.** All 86
 transports are written and pass their own tests; aws and azure are what
@@ -1656,14 +1546,8 @@ whose far end lives in one process alone, behind a device no node reaches
 here. Three were mended to be linked, each with the test that failed
 before: an SMTP Send Location names its recipient, `to`, and sends to it
 where it sent to its relay's address; WebSocket's and SNMP's send to their
-whole address, which their sends read their scheme from.
-
-**TLS stays off for HTTP.** The http crate leaves HTTPS off by default, so
-an edge device carries no TLS stack it never opens, and the service links
-http without it; as2, as4, peppol, msmq and webdav ride on it and are
-linked the same way, since turning one's `tls` on turns HTTPS on for all of
-them. Their secure schemes are refused until a site can choose TLS for
-HTTP.
+whole address, which their sends read their scheme from. The service links
+http, as2, as4, peppol, msmq and webdav with TLS (amendment 2026-12-02).
 
 ## Amendment, 2026-11-24: the domain controller is the network's way out
 
@@ -1677,19 +1561,17 @@ templates carry it was decided by the assistant while building it, the same
 day, for the owner to strike. Written and held by its tests; not yet run on
 a machine.
 
-- **One way out, named by the file.** `[network] gateway_machine` names a
-  Windows machine of the environment, XMIP-DC01 in both examples, and
-  `[network] uplink` the switch or bridge its second adapter is on: on
+- **One way out, named by the cluster file.** The `[environment]` table's
+  `gateway` names a Windows machine of the environment, and `-Uplink` the
+  switch or bridge its second adapter is on (amendment 2026-11-25): on
   Hyper-V an external switch onto one of the host's adapters, on libvirt a
-  bridge of the host's, its name written in the owner's own copy, never in
-  a tracked file. Each machine whose `internet` says so is given the
-  gateway machine's address as its gateway in place of the host's, every
-  other none, as the first amendment of 2026-11-22 had it; the gateway
-  machine is given none on the network, its way out the uplink's, addressed
-  by the owner's network. Refused before anything is made: a name that is
-  no Windows machine of the environment, no uplink, and the host's `nat`
-  beside it, since a network has one way out. Where no `gateway_machine`
-  is named the host is the way out through its own NAT, as before: that
+  bridge of the host's, its name never in a tracked file. Each machine whose
+  node declares the Node capability `online` is given the gateway machine's
+  address as its gateway in place of the host's, every other none; the
+  gateway machine is given none on the network, its way out the uplink's,
+  addressed by the owner's network. Refused before anything is made: a
+  name that is no Windows machine of the environment, and no uplink. Where
+  no `gateway` is named the host is the way out through its own NAT: that
   option stays.
 - **The uplink is the owner's to make.** It takes a host adapter, so the
   templates find it and never make, change or remove it:
@@ -1701,8 +1583,8 @@ a machine.
   first octet 02, a locally administered address, and is never booted
   from; an `Uplink` on any other machine is refused, never removed, as an
   adapter never is (the first amendment of 2026-11-11). On libvirt the
-  network forwards with NAT only where `nat` says and is isolated
-  otherwise, where it always forwarded.
+  network forwards with NAT only where the host is the way out, and is
+  isolated otherwise (amendment 2026-11-25).
 - **The uplink kept out of the domain**, each by Microsoft's own setting,
   in one script both technologies run on the machine,
   `deploy/dsc/machine/WindowsGateway.ps1`: Microsoft DSC sends it whole into
@@ -1822,8 +1704,9 @@ a machine.
   image's `name`: *Receiving node RX1 · AlmaLinux 10*, *Sender far end
   EXTTX1 · AlmaLinux 10*, *Domain controller and gateway DC01 ·* and its
   image's name.
-- **The command.** `Deploy-XmipEnvironment -Path <cluster file> -Cluster
-  <name>`, both required. `-Technology msdsc|ansible`, msdsc where left
+- **The command.** `Deploy-XmipEnvironment -Path <cluster file>`, the
+  environment named for the cluster its file names (amendment 2026-11-28).
+  `-Technology msdsc|ansible`, msdsc where left
   out, held by the state as before (the second amendment of 2026-11-11);
   `-Hypervisor hyperv|libvirt`, the host's kind where left out: Hyper-V on
   Windows, KVM through libvirt on Linux, refused in words on macOS.
@@ -1879,35 +1762,17 @@ a machine.
   cluster file's path and SHA-256, the technology, the hypervisor, and each
   node's and far end's machine and address, which `Start-XmipTest
   -VirtualMachine` reads, for the System Tests and the Systems Tests alike
-  (ADR-0028, amendment of this date). Its third switch, `-Container`, is
-  refused until the tests run in containers, one of the four ways of the
-  amendment of 2026-11-24, which the tests do not take yet.
+  (ADR-0028, amendment of this date).
 - **Made again from nothing.** The Hyper-V environment the earlier
   amendments made is not carried over: its machines were deleted on
   2026-11-25 (`deploy/dsc/README.md`, *Starting again from nothing*).
 
-This supersedes, without editing them:
-
-- the amendment of 2026-10-21, *the environment templates, one set per
-  technology*, where the mapping of nodes onto machines is the templates'
-  parameters, never the cluster's file;
-- the second amendment of 2026-11-11, *an environment in one command, in
-  either technology*, its *One environment file, the technology a value in
-  it*: the technology is a parameter, and the file is the cluster's;
-- the bullets *The example is the plan* of the first and third amendments
-  of 2026-11-22, and the first's *A way out, per machine*: a machine's
-  `internet` is its node's Node capability `online`;
-- of the second amendment of 2026-11-22, a machine's `external` and the
-  environment file's `[far_ends.<family>]`, `far_end` and `listen`: a far
-  end's machine is its name's in `[environment.far_ends]`, its program the
-  build's, and every Send Port is bound to the receiver of its turn and
-  every Receive Location listens on its node, as the plan's environment had
-  it;
-- of the amendment of 2026-11-24, *the domain controller is the network's
-  way out*, the keys `[network] gateway_machine`, `uplink`, `nat` and
-  `internet`: the way out is `gateway`, `-Uplink` and the Node capability
-  `online`. What that amendment found, and what it says is not yet known,
-  stand.
+**The far ends are bound by the plan.** Every Send Port is bound to the
+receiver of its turn and every Receive Location listens on its node, as the
+plan's environment had it. The way out is `gateway`, `-Uplink` and the Node
+capability `online`; what the amendment of 2026-11-24, *the domain
+controller is the network's way out*, found, and what it says is not yet
+known, stand.
 
 ## Amendment, 2026-11-25: nine transports more, each proven through a node
 
@@ -1947,14 +1812,6 @@ end takes what it sent whole (`.src/test/service/linked.rs`).
   IO-Link master message says its length in its first two bytes, and a
   device says when it is between two transfers; a build linking io-link
   brings serial's port, which io-link's own dependency leaves out.
-- **can-bus, canopen, iso-tp, j1939, obd-ii and uds are not linked.** Each
-  reaches a CAN interface of the kernel's (`socketcan`), and only an
-  administrator makes one, a virtual one too; the commands were handed to
-  the owner, and the far ends are written once an interface stands.
-- **ethernet, ethercat and profinet are not linked.** Their one link is the
-  in-process one: the kernel's raw socket (`AF_PACKET`) asks a binding the
-  estate does not write without `unsafe` (ADR-0050) and a capability,
-  `CAP_NET_RAW`, only an administrator grants. Which way, the owner's.
 - **Receiving stays unproven, for these as for the 52.** A node built with
   the `ip` identifier claims a datagram's peer, and no authenticator the
   service links verifies `ip`, so a Stream over a network not mutually
@@ -1962,9 +1819,10 @@ end takes what it sent whole (`.src/test/service/linked.rs`).
 
 ## Amendment, 2026-11-25: the kernel's links, made in a namespace of the test's own
 
-**Provenance.** The amendment above left CAN and Ethernet unlinked for want
-of an administrator to make their interfaces and a binding for the raw
-socket. The same day it was found that a user and network namespace grants
+**Provenance.** A CAN interface of the kernel's, a virtual one too, is
+made only by an administrator, and the kernel's raw socket (`AF_PACKET`)
+asks a capability, `CAP_NET_RAW`, only an administrator grants. The same
+day it was found that a user and network namespace grants
 both with no administrator: `unshare --user --map-root-user --net` makes
 the account's user root of a network namespace of its own, holding
 `CAP_NET_ADMIN` and `CAP_NET_RAW` over it alone, where a virtual CAN
@@ -2062,9 +1920,7 @@ amendment of this date says how a run makes and reads them.
   Ubuntu 24.04 carries 4.9.3 in its own repositories, below the floor, and
   installing any of it takes an administrator.
 
-This supersedes, without editing it, the first amendment of this date's
-*Its third switch, `-Container`, is refused until the tests run in
-containers*; the amendment of 2026-11-23 stands whole.
+The amendment of 2026-11-23 stands whole.
 
 Proved by `test/SystemTestContainer.Test.ps1` and `test/XmipTest.Test.ps1`,
 and by a System Tests roll in WSL containers (ADR-0028, amendment of this
@@ -2081,10 +1937,9 @@ read as the Location connects (ADR-0019, amendments 2026-10-29 and
 2026-11-10). How each presents it is the drafting's, and the owner's to
 strike.
 
-**80 of the 88 are linked.** Not linked: aws and azure, what their vendors'
-transports speak and no transports; and the six radios, bluetooth, lorawan,
-thread, wireless-hart, wireless-m-bus and zigbee, whose far end lives
-inside one process and whose radio no node reaches here.
+**80 of the 88 are linked**, 86 with the radios' amendments of 2026-11-27.
+Not linked: aws and azure, what their vendors' transports speak and no
+transports.
 
 - **Each presents the secret its Location names**, through one function of
   the transport capability, `transport::secured::presented`: the text the
@@ -2116,10 +1971,6 @@ inside one process and whose radio no node reaches here.
 - **A Location that receives by being connected to presents nothing**: an
   SNS or Event Grid Receive Location is the webhook a subscription
   delivers to, as an HTTP Receive Location is.
-- **Linked without TLS**, as HTTP and what rides on it are (the amendment of
-  2026-11-24): the ten ride on HTTP, so an `https://` endpoint, which every
-  vendor's own service is, is refused until a site can choose TLS for HTTP.
-  Until then they reach an `http://` endpoint, an emulator's or a stand-in's.
 - **Proven as the rest are** (`.src/test/service/linked.rs`,
   `far_ends/secured.rs`): each far end is its crate's own loopback, stood
   checking a value the test draws from the operating system's random source;
@@ -2154,10 +2005,9 @@ protocol, the boundaries and linking both are the assistant's choice, for
 the owner to strike or keep.
 
 **82 of the 88 are linked**, wireless-m-bus and lorawan with the 80, by the
-criterion of the amendment of 2026-11-24. Not linked: aws and azure, what
-their vendors' transports speak and no transports; and the four radios,
-bluetooth, thread, wireless-hart and zigbee, whose far end lives inside one
-process and whose radio no node reaches here.
+criterion of the amendment of 2026-11-24, and 86 with the amendments below.
+Not linked: aws and azure, what their vendors' transports speak and no
+transports.
 
 Wireless M-Bus:
 
@@ -2260,10 +2110,8 @@ linking it are the assistant's choice, for the owner to strike or keep.
 
 **bluetooth is linked, on Linux alone**, one more than the 82 of the
 amendment above: 83 of the 88, by the criterion of the amendment of
-2026-11-24. Not linked: aws and azure, what their vendors' transports speak
-and no transports; and the three radios thread, wireless-hart and zigbee,
-whose far end lives inside one process and whose radio no node reaches
-here.
+2026-11-24, and 86 with the amendment below. Not linked: aws and azure,
+what their vendors' transports speak and no transports.
 
 - **The boundary is the kernel's L2CAP socket**, the least privileged one
   Linux has: `AF_BLUETOOTH`, `SOCK_SEQPACKET`, `BTPROTO_L2CAP`, on a dynamic
@@ -2367,9 +2215,7 @@ The owner, 2026-11-28: *CT should not exist* (ADR-0028, amendment
 `[service] cluster_name` or else its short name (`Get-XmipClusterName`,
 the runtime's `configure::cluster::cluster_name`), as `Xmip-<cluster>`,
 `XMIP-<name>` and `.local-work/deploy/<cluster>`; a file naming no cluster
-is refused. *The command* above, `-Path <cluster file> -Cluster <name>`,
-reads as `-Path <cluster file>`, and the WSL command a refusal names
-carries no `-Cluster` either.
+is refused. The WSL command a refusal names carries no `-Cluster` either.
 
 ## Amendment, 2026-12-02: HTTP is linked with TLS, and a Location chooses by its address
 
@@ -2378,12 +2224,8 @@ for HTTP in the assembled service, through Xmip's own TLS (open problem
 171). Every detail below that quotes no word of his was decided by the
 assistant while building, to be told to the owner.
 
-- **TLS is on for HTTP and for everything riding on it.** The amendment of
-  2026-11-24 linked http, as2, as4, peppol, msmq and webdav without TLS,
-  and that of 2026-11-25 the ten vendors' transports, so `https://`,
-  `as2s://`, `as4s://`, `msmqs://`, `webdavs://` and a vendor's `https://`
-  endpoint were refused, *TLS stays off for HTTP* above. It is struck. Each
-  of the sixteen root features, `transport-http`, `-as2`, `-as4`,
+- **TLS is on for HTTP and for everything riding on it.** Each of the
+  sixteen root features, `transport-http`, `-as2`, `-as4`,
   `-peppol`, `-msmq`, `-webdav`, `-aws-*`, `-azure-*` and `-google-*`, turns
   on its crate's own `tls` feature, which turns on http's and through it
   `xmip-core-library-tls`: Xmip's own TLS, its hybrid key exchange first
@@ -2424,10 +2266,11 @@ to the owner.
   holds `Carrier`, TCP or UDP (`carrier.rs`), which DNS and syslog each
   declared for themselves until now, and `Transport::listens_over`, TCP
   unless the technology says otherwise. UDP, DDS, CoAP, SNMP, BACnet/IP,
-  DHCP, KNXnet/IP, mDNS, SSDP and LoRaWAN's gateways say UDP; DNS and syslog
-  say the carrier their `carrier` setting chose, UDP when left out, as a
-  Receive Location of theirs binds that one alone. Nothing reads it from a
-  scheme.
+  DHCP, KNXnet/IP, mDNS, SSDP and LoRaWAN's gateways say UDP; DNS says the
+  carrier its `carrier` setting chose, UDP when left out, as a Receive
+  Location of its binds that one alone; syslog says what its address's
+  scheme says, and for a bare `host:port` its setting (the next
+  amendment).
 - **The runtime asks the built technology.** `LinkedTransport::listens`,
   which was `waits`, builds a Receive Location as it is entered and answers
   nothing where its receive goes to look, what the technology says where it
@@ -2435,9 +2278,8 @@ to the owner.
   configuration might listen on goes unsaid.
 - **`--listening` says it.** Each line is `<port>/tcp <listener>` or
   `<port>/udp <listener>`, once for each port and protocol, so a TCP and a
-  UDP Location on one port are both said. *A transport does not yet say
-  which protocol it listens on, so a UDP one is said as TCP*, above, is
-  struck. The environment templates read `/udp` already: msdsc's
+  UDP Location on one port are both said. The environment templates read
+  `/udp`: msdsc's
   `NodeOpening.ps1` opens a UDP rule or firewalld port for it, and the
   Ansible role likewise.
 - **The System Tests publish it over its protocol.**
@@ -2468,10 +2310,8 @@ was decided by the assistant while building, to be told to the owner.
   address and a send's target (`addressed`, syslog's `src/lib.rs`):
   `syslog+tcp://` is TCP and `syslog://` UDP, and a bare `host:port` is
   what the `carrier` setting chose, UDP when left out. Syslog keeps its
-  address whole (`own_terms`), so the rule sees the scheme. *DNS and syslog
-  say the carrier their `carrier` setting chose … Nothing reads it from a
-  scheme*, in the amendment above, is struck for syslog; DNS has one scheme
-  and keeps its setting.
+  address whole (`own_terms`), so the rule sees the scheme. DNS has one
+  scheme and keeps its setting.
 - **A setting the scheme disagrees with refuses the Location**, in words
   naming both — `syslog://` with `carrier = "tcp"`, or `syslog+tcp://` with
   `carrier = "udp"` — rather than one of the two passed over. A setting
@@ -2492,16 +2332,15 @@ not. Environments are created by DSC*; *Xmip works on all*; *And any major
 OS*; and of VMware: *It should be sorted by DSC*. The wording below is the
 assistant's, the same day, for the owner to strike.
 
-- **The material no longer counts four ways.** The overview's scene and
+- **One plan, any environment, any major OS.** The overview's scene and
   the Reference Environment deck's last slide are *One plan, any
   environment, any major OS*: local processes, the easiest, each node a
   process on one computer; and the environments DSC creates, a container, a
   Hyper-V or VMware machine or a physical one, all the same to Xmip, on
   Windows, macOS and Linux. The four columns of the Reference Environment
-  deck stay as the detail. This supersedes, without editing it, *the
-  material presents four ways to run the node plan* in the amendment of
-  2026-11-24; its rule that every hypervisor and operating system stays a
-  target of its own, with its own templates, builds and tests, stands.
+  deck stay as the detail. The rule of the amendment of 2026-11-24, that
+  every hypervisor and operating system stays a target of its own, with its
+  own templates, builds and tests, stands.
 - **VMware has no template yet.** `deploy/dsc/machine` holds Hyper-V's and
   libvirt's; VMware's is open problem 326.
 

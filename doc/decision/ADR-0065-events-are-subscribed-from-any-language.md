@@ -81,22 +81,26 @@ which Event types, scopes and metadata it may receive (runtime-model section
 
 ## Consequences
 
-- `xmip-core-event` grows the Event taxonomy section 17 names, the
-  subscription and its matching, and delivery.
+- `xmip-core-event` grows the Event taxonomy section 17 names and the
+  subscription and its matching; delivery is `xmip-core-cluster`'s (the
+  amendment of 2026-11-13).
 - `xmip_operate.h` grows an event section; `Xmip.Abi`, and new Java and
   Python bindings, bind it once each.
-- The event capability gains technologies for the wire: the Event wire form over
-  HTTP, Kafka and AMQP, each riding the transport of that name.
+- The Event wire form rides HTTP, Kafka and AMQP first, each protocol
+  binding's rules its transport's, and the event capability has no technology
+  of its own for the wire (the amendment of 2026-11-14).
 
 ## Built, 2026-09-26
 
 - **The model and the rule.** `xmip-core-event`: `Event` with the section 17
   taxonomy (`outcome::Outcome`, eight outcomes; `xcore::EventId`), references
-  and never content; `filter::Filter::matches`, the one rule, its scope by
-  `observe::Scope::contains`. Built by the assistant, 2026-09-26.
-- **Authorized and audited (clause 4).** `subscriber::Subscriber` is a Party;
-  the gate is `authorize::authorize`, asked once at subscribe as a Send at
-  the scope reached, each type as the Contract; a program in this process
+  and never content; `filter::Filter::matches`, the one rule, its scope
+  asked of `node::Scope` (ADR-0027, amendment 2026-11-13). Built by the
+  assistant, 2026-09-26.
+- **Authorized and audited (clause 4).** `xmip-core-cluster`'s
+  `delivery::subscriber::Subscriber` is a Party (the amendment of
+  2026-11-13); its gate, `delivery::gate`, is asked once at subscribe as a
+  Send at the scope reached, each type as the Contract; a program in this process
   is admitted to nothing for being here (amendment 2026-09-26, below), and
   is the Party its proven caller resolves to, never one it names (amendment
   2026-11-11, below).
@@ -104,20 +108,23 @@ which Event types, scopes and metadata it may receive (runtime-model section
   is recorded through `ProgramAudit`, handed to the audit capability's
   keeper (`audit::keeper`, amendment 2026-09-27), so no Event waits for a
   disk and an unsubscribe never does either.
-- **In process (clause 2).** `hub::Hub` fans out through a bounded queue per
-  subscription and never waits for one; `next` wakes on arrival; `listen`
-  calls back on its own thread. `xmip_operate.h` section 11 (ADR-0027,
-  amendment 2026-09-26) forwards to `Hub::process` from the runtime's
-  `src/ffi/event.rs`; bound once in `Xmip.Abi` (`RuntimeEvents`, and
-  `Xmip.Surface`'s `EventFeed`), and beside it in `xmip-core-abi`: C (`c/`),
-  C++ (`include/xmip_event.hpp`), Java over the foreign function API, final
-  in Java 27 (`java/`), Python 3.15 over ctypes (`python/`); the versions
-  moved on 2026-10-19 (ADR-0021, amendment 2026-10-19).
-- **Over the wire (clause 3).** `wire::WireEvent` (the JSON format)
-  and `binding::Binding` (HTTP, Kafka and AMQP, structured and binary) in
-  the event crate; `forward::Forwarder`, at least once, in order, under the
-  resilience guards; each of the http, kafka and amqp transports carries a
-  `event_wire.rs` presenting the identity configured for the Party.
+- **In process (clause 2).** `xmip-core-cluster`'s `delivery::hub::Hub` fans
+  out through a bounded queue per subscription and never waits for one;
+  `next` wakes on arrival; `listen` calls back on its own thread.
+  `xmip_operate.h` section 11 (ADR-0027, amendment 2026-09-26) forwards to
+  `Hub::process` from the runtime's `src/ffi/event.rs`; bound once in
+  `Xmip.Abi` (`RuntimeEvents`, and `Xmip.Surface`'s `EventFeed`), and beside
+  it in `xmip-core-abi`: C (`c/`), C++ (`include/xmip_event.hpp`), Java over
+  the foreign function API, final in Java 27 (`java/`), Python 3.15 over
+  ctypes (`python/`); the versions moved on 2026-10-19 (ADR-0021, amendment
+  2026-10-19).
+- **Over the wire (clause 3).** `wire::WireEvent` (the JSON format) and its
+  two modes, structured and binary, over the trait `binding::Rules`, in the
+  event crate, each protocol binding's rules its transport's (the amendment
+  of 2026-11-14); `xmip-core-cluster`'s `delivery::forward::Forwarder`, at
+  least once, in order, under the resilience guards; each of the http, kafka
+  and amqp transports carries an `event_wire.rs` presenting the identity
+  configured for the Party.
   The Event Grid transport uses the event crate's wire form. On AMQP 0-9-1 the standard's attributes ride the headers
   table, the equivalent of AMQP 1.0's application properties.
 - **Near real time.** Measured on the owner's Windows machine, debug build:
@@ -145,9 +152,8 @@ may see; which node answers it is the cluster's business. Two things
 follow. Events cross between nodes, so they ride the node-to-node protocol
 (problems 17 and 18), mutual TLS as ADR-0063 requires; and no subscriber is
 admitted for its place — `SameProcess` goes, and every subscriber, in process
-or remote, names its Party and is authorized as one (clause 4). Since
-2026-11-11 a subscriber in process names none: it is the Party the account
-its process runs as proves to be (amendment 2026-11-11, below).
+or remote, is the Party it proved to be and is authorized as one (clause 4;
+amendment 2026-11-11, below).
 
 ## Amendment, 2026-09-26: the wire form is hidden
 
@@ -224,15 +230,14 @@ point the owner's to overrule.
   through `xmip_publication_event_subscriptions_v1`. None is persisted: a subscription
   lives in its process's hub, and the snapshot says what the hub held when
   it was taken.
-- **Every System Tests node subscribes two Parties**, through the hub and
-  nothing of its own: *operations* hears every Event on the node and is
-  called back; *on-call* hears the failures and is drained each round
-  (since the amendment of 2026-11-11, one Party, *operations*, subscribes
-  both, the Party the run's account proves to be). A
-  node raises an Event for each stage it serves whose failing pairs changed
+- **Every System Tests node subscribes one Party, *operations***, the Party
+  the run's account proves to be, through the hub and nothing of its own
+  (the amendment of 2026-11-11): it hears every Event on the node and is
+  called back, and hears the failures and is drained each round. A node
+  raises an Event for each stage it serves whose failing pairs changed
   since the round before, and takes its orders under the directory the
   cluster shares. The subscriptions are real: a paused one is seen to fill.
-- **The view.** A fifth view in both GUIs, *Event subscriptions*: subscriber,
+- **The view.** A view in both GUIs, *Event subscriptions*: subscriber,
   cluster, node, action, then state, queued, delivered, missed and since;
   ordered by any column from its head, narrowed by the scope-pattern box
   over each subscription's node and reach, drilled cluster → node →
@@ -299,8 +304,9 @@ other. It still never names a node, and a node it connects to is not the
 node it hears.
 
 Built, 2026-10-02 (the assistant's drafting, each point the owner's to
-overrule): `xmip-core-event`'s `cluster::Cluster` joins a node's hub to the
-cluster. Its sync listener (ADR-0067) answers every other member, over Xmip's
+overrule): `xmip-core-cluster`'s sync plane, `sync::Plane` (the amendment of
+2026-11-13), joins a node's hub to the cluster. Its sync listener (ADR-0067)
+answers every other member, over Xmip's
 mutual TLS (ADR-0063) agreed as `xmip-event/1`, with that node's own Events;
 and the node holds one link to each other member, pushing every subscription's
 filter down, so an Event crosses only where a filter wants it, once, one hop,
@@ -316,25 +322,26 @@ no operator acts on it, since pausing one would silence a node for every
 subscriber at once. Measured on the owner's Windows machine,
 debug build, loopback: raised on one node to a subscriber on another, a
 median of about 0.4 ms and a 99th percentile under 0.8 ms, against 45 µs on
-the node itself — the hop adds about 0.36 ms. Not yet: which nodes are
-members, and their sync addresses, is `cluster::Membership`, which a node
-fills from Xmip Storage's administration database, and nothing writes or
-lists the membership records there yet; no node starts its sync listener or
-joins from configuration yet; and the identity a node presents to the other
+the node itself — the hop adds about 0.36 ms. Which nodes are members, and
+their sync addresses, is `xmip-core-cluster`'s `Membership`, from the
+`membership` rows every node writes in Xmip Storage's administration
+database (the amendments of 2026-11-13). Not yet: no node starts its sync
+listener or joins from configuration; and the identity a node presents to the other
 nodes is not configurable yet (as for Xmip Storage).
 
 Settled the same day, through the lead (the owner's rulings relayed, the
 means the assistant's):
 
 - **`SameProcess` is deleted**, with every use, as the amendment of
-  2026-09-26 said: every subscriber names its Party and is authorized as
-  one. Who may subscribe is one policy and nothing beside it — no second
-  Party allow-list: a hub's gate (`gate`) is the `authorize::Authorizer`s it
-  is handed (`Hub::authorize_by`), the node's as it starts, or one the
-  program hosting the hub takes from the authorize capability — "these
-  Parties" is the party technology's `PartyPolicy`, which the System Tests and
-  every test hand their hub, never a copy of it. Across the C boundary the
-  trait is a callback the hosting program hands over —
+  2026-09-26 said: every subscriber is the Party it proved to be and is
+  authorized as one (the amendment of 2026-11-11). Who may subscribe is one
+  policy and nothing beside it — no second Party allow-list: a hub's gate
+  (`gate`) is the `authorize::Authorizer`s it is handed (`Hub::authorize_by`),
+  the node's as it starts, or one the program hosting the hub takes from the
+  authorize capability — "these Parties" is the party technology's
+  `PartyPolicy`, which the System Tests and every test hand their hub, never
+  a copy of it. Across the C boundary the trait is a callback the hosting
+  program hands over —
   `xmip_event_authorize_v1`, answering allow, deny or no opinion of each
   attempt, bound in .NET (`RuntimeEvents.AuthorizeBy`), Java, Python, C and
   C++. `Hub::process` admits nobody until it is handed one.

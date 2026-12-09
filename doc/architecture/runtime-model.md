@@ -618,9 +618,9 @@ sets — and the durability rule were recorded and had been carried into none of
 the consolidated documents.
 
 This is not new. It was recorded in the earliest architecture, carried in
-`Xmip-Exclusiveness-Architecture.md`, retired with ADR-0017 — which is why it speaks of
-tasks being *durably queued* — and was dropped from every consolidated
-document. Restored 2026-08-26 after the owner noticed its absence.
+`Xmip-Exclusiveness-Architecture.md`, retired with the lease ADR-0024
+replaced — which is why it speaks of tasks being *durably queued* — and was
+dropped from every consolidated document. Restored 2026-08-26 after the owner noticed its absence.
 
 ### Threads, pools and chunks
 
