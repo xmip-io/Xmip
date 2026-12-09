@@ -545,7 +545,7 @@ Describe 'The landing''s Rust part verifies in the one workspace' {
                 Should -BeNullOrEmpty
 
             foreach ($once in 'clippy --all-targets --all-features --workspace',
-                'fmt --check -p xmip-m -p xmip', 'test -p xmip-m -p xmip',
+                'test -p xmip-m -p xmip',
                 'check --all-targets -p xmip-m', 'check --all-targets -p xmip') {
                 Should -Invoke Invoke-XmipTool -Times 1 -Exactly -ParameterFilter {
                     ($Argument -join ' ') -eq $once
@@ -553,6 +553,10 @@ Describe 'The landing''s Rust part verifies in the one workspace' {
             }
             Should -Invoke Invoke-XmipTool -Times 1 -Exactly -ParameterFilter {
                 $Argument[0] -eq 'test'
+            }
+            # The format is the landing's Format part's (Format-XmipSource).
+            Should -Invoke Invoke-XmipTool -Times 0 -Exactly -ParameterFilter {
+                $Argument[0] -eq 'fmt'
             }
         }
     }
@@ -598,9 +602,7 @@ Describe 'The landing''s Rust part verifies in the one workspace' {
 
             [string] $own = '--manifest-path ' + (Join-Path (Join-Path $Root 'r') 'Cargo.toml')
             [string[]] $once = @(
-                'fmt --check -p xmip-m -p xmip'
                 'clippy --all-targets --all-features -p xmip-m -p xmip'
-                "fmt --check $own"
                 "clippy --all-targets --all-features $own"
                 "test $own"
                 "clippy --all-targets $own"

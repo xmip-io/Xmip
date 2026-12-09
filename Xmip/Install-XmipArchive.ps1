@@ -17,7 +17,10 @@
 
     The first is TypeScript's native compiler, which builds the VS Code
     extension's shell (the owner, 2026-10-22; ADR-0014, amendment
-    2026-10-22).
+    2026-10-22); the second dprint, which formats the estate's TypeScript,
+    JSON, CSS, TOML, YAML and Markdown (Format-XmipSource; ADR-0021,
+    amendment 2026-12-09). A zip is unpacked by PowerShell, a gzipped tar by
+    tar.
 
     Style: doc/governance/powershell-style.md
 #>
@@ -159,7 +162,8 @@ function Install-XmipArchive {
             continue
         }
 
-        [string] $line = "Install-XmipPrerequisite -Install -IncludeOptional fetches $($tool.Url)"
+        [string] $taking = if ($tool.Optional) { ' -IncludeOptional' } else { '' }
+        [string] $line = "Install-XmipPrerequisite -Install$taking fetches $($tool.Url)"
 
         if (-not $Install) {
             Write-Warning "MISSING: $name"
@@ -197,7 +201,10 @@ function Expand-XmipArchiveTool {
     )
 
     New-Item -ItemType Directory -Path $Tool.Directory -Force | Out-Null
-    [string] $archive = Join-Path -Path $Tool.Directory -ChildPath 'archive.tgz'
+    # A zip, as dprint releases each platform's, or a gzipped tar.
+    [bool] $zip = $Tool.Url.EndsWith('.zip', [StringComparison]::OrdinalIgnoreCase)
+    [string] $leaf = if ($zip) { 'archive.zip' } else { 'archive.tgz' }
+    [string] $archive = Join-Path -Path $Tool.Directory -ChildPath $leaf
 
     try {
         Invoke-WebRequest -Uri $Tool.Url -OutFile $archive
@@ -208,11 +215,17 @@ function Expand-XmipArchiveTool {
                 "$script:XmipPrerequisiteName states $($Tool.Sha256); nothing was unpacked.")
         }
 
-        # tar ships with Windows 10 and later, macOS and Linux alike.
-        & tar -xzf $archive -C $Tool.Directory
+        if ($zip) {
+            # GNU tar reads no zip, so PowerShell's own reader, on every system.
+            Expand-Archive -LiteralPath $archive -DestinationPath $Tool.Directory -Force
+        }
+        else {
+            # tar ships with Windows 10 and later, macOS and Linux alike.
+            & tar -xzf $archive -C $Tool.Directory
 
-        if ($LASTEXITCODE -ne 0) {
-            throw "tar could not unpack $archive (exit $LASTEXITCODE)."
+            if ($LASTEXITCODE -ne 0) {
+                throw "tar could not unpack $archive (exit $LASTEXITCODE)."
+            }
         }
     }
     finally {
@@ -221,5 +234,12 @@ function Expand-XmipArchiveTool {
 
     if (-not [System.IO.File]::Exists($Tool.Executable)) {
         throw "The archive unpacked, and $($Tool.Executable) is not in it."
+    }
+
+    # A zip keeps no mode a program runs by on Linux and macOS.
+    if (-not $IsWindows) {
+        [System.IO.UnixFileMode] $runs = (
+            'UserRead, UserWrite, UserExecute, GroupRead, GroupExecute, OtherRead, OtherExecute')
+        [System.IO.File]::SetUnixFileMode($Tool.Executable, $runs)
     }
 }

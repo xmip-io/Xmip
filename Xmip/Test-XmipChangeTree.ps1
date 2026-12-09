@@ -38,7 +38,9 @@ function Test-XmipChangeTree {
                .NET, every changed or consuming .NET project, and a changed
                crate's extension shell and Event bindings
                (Test-XmipDotnetChange); Pester, the root's `test/` when the
-               root changed (Test-XmipPlatform).
+               root changed (Test-XmipPlatform); Format, every file of each
+               repository landing, the root's when it changed, as its
+               formatter formats it, Rust's among them (Format-XmipSource).
             3. The timing programs of the changed crates and the root's,
                alone, after every part has passed (rust-style.md 5c).
 
@@ -207,6 +209,21 @@ function Test-XmipChangeTree {
                         Command     = 'Test-XmipPlatform'
                         Argument    = @{ RepositoryRoot = $RepositoryRoot }
                         Environment = $reading
+                    })
+            }
+
+            # Every repository that lands, formatted as its formatters format
+            # it (ADR-0021, amendment 2026-12-09); a consumer lands nothing.
+            [string[]] $formatting = @(
+                $verified | Where-Object { $Consumer -notcontains $_ }
+                if ($Platform) { '.' }
+            )
+
+            if ($formatting.Count -gt 0) {
+                $parts.Add(@{
+                        Name     = 'Format'
+                        Command  = 'Format-XmipSource'
+                        Argument = @{ RepositoryRoot = $RepositoryRoot; Repository = $formatting }
                     })
             }
 

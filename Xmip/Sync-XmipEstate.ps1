@@ -31,6 +31,9 @@
 
 .EXAMPLE
     Sync-XmipEstate -Cargo
+
+.EXAMPLE
+    Sync-XmipEstate -Format -WhatIf
 #>
 # The domains that start Xmip on a node: linked into the node binary, one of
 # them per estate, and so mounted with no provider in the path. Every other
@@ -190,6 +193,13 @@ function Sync-XmipEstate {
         # its template's (Write-XmipWorkflow). Local; alone, GitHub is not
         # asked.
         [switch] $Workflow,
+        # Every file of the root and every module formatted as Visual
+        # Studio's and VS Code's Format Document formats it, each language
+        # by its formatter (Format-XmipSource; ADR-0021, amendment
+        # 2026-12-09); with -WhatIf, each file that would change said with
+        # the formatter's words, and nothing written. Local; alone, GitHub is
+        # not asked. With -PassThru, what was found.
+        [switch] $Format,
         [switch] $IncludeReserved,
         [switch] $Report,
         # Restrict -Create to these repository names. Without it, -Create makes
@@ -221,9 +231,19 @@ function Sync-XmipEstate {
     if ($Workflow) { Write-XmipWorkflow }
     if ($Cargo) { Update-XmipWorkspace -RepositoryRoot (Get-XmipRepositoryRoot) }
 
+    if ($Format) {
+        [object[]] $unformatted = @(
+            Format-XmipEstate -RepositoryRoot (Get-XmipRepositoryRoot) -Caller $PSCmdlet
+        )
+
+        if ($PassThru) {
+            $unformatted
+        }
+    }
+
     # Alone, each is done here; the rest reads the manifest and GitHub.
     [bool] $rest = $Create -or $Configure -or $Compose -or $Report
-    if (($Brand -or $Workflow -or $Cargo) -and -not $rest) { return }
+    if (($Brand -or $Workflow -or $Cargo -or $Format) -and -not $rest) { return }
 
     # The GitHub connection every helper is handed, rather than one they read
     # out of this function's scope. They were nested here and read it

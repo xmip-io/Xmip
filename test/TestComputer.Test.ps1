@@ -816,7 +816,6 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
 
             [string] $both = '-p pkg-module/one -p pkg-module/two'
             $script:Ran | Should -Be @(
-                "fmt --check $both"
                 "clippy --all-targets --all-features --keep-going $both"
                 "test --no-fail-fast $both"
                 "clippy --all-targets --keep-going $both"

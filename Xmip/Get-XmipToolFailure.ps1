@@ -5,8 +5,8 @@ using namespace System.Collections.Generic
 
 <#
 .SYNOPSIS
-    What cargo or dotnet said failed, read from its lines: each crate or
-    project, the test or the place, and the words that say why.
+    What cargo, dotnet or dprint said failed, read from its lines: each crate
+    or project, the test or the place, and the words that say why.
 
 .DESCRIPTION
     The one reading of a tool's failure, for the landing and Xmip.Internal
@@ -42,7 +42,7 @@ function Get-XmipToolFailure {
             file a compiler or a formatter named, empty where none was.
 
         .PARAMETER Tool
-            Whose lines: cargo or dotnet.
+            Whose lines: cargo, dotnet or dprint.
 
         .PARAMETER Line
             What it said, every line.
@@ -51,7 +51,7 @@ function Get-XmipToolFailure {
     [OutputType('Xmip.ToolFailure')]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('cargo', 'dotnet')]
+        [ValidateSet('cargo', 'dotnet', 'dprint')]
         [string] $Tool,
 
         [Parameter(Mandatory)]
@@ -64,7 +64,58 @@ function Get-XmipToolFailure {
         return Get-XmipCargoFailure -Line $Line
     }
 
+    if ($Tool -eq 'dprint') {
+        return Get-XmipDprintFailure -Line $Line
+    }
+
     return Get-XmipDotnetFailure -Line $Line
+}
+
+
+function Get-XmipDprintFailure {
+    <#
+        .SYNOPSIS
+            Get-XmipToolFailure for dprint: each file `dprint check` would
+            change, from the first line its difference shows, and each it
+            could not format, with dprint's reason.
+    #>
+    [CmdletBinding()]
+    [OutputType('Xmip.ToolFailure')]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [AllowEmptyString()]
+        [string[]] $Line
+    )
+
+    # The file a difference is of, until its first changed line says where:
+    # a line's number, in the column of the side it is on, then `|-` where
+    # it is taken away or `|+` where it is put in. Colored where a terminal
+    # reads it.
+    [string] $file = ''
+
+    foreach ($one in $Line) {
+        switch -Regex ($one -replace '\x1b\[[0-9;]*m', '') {
+            '^from (.+):$' {
+                $file = $Matches[1]
+                break
+            }
+            '^\s*(\d+)\s*\|[-+]' {
+                if ($file) {
+                    New-XmipToolFailure -Path $file -Message (
+                        "not formatted as dprint formats it, from line $($Matches[1])")
+                    $file = ''
+                }
+
+                break
+            }
+            '^Error formatting (.+?)\. Message: (.+)$' {
+                New-XmipToolFailure -Path $Matches[1] -Message (
+                    "dprint could not format it: $($Matches[2])")
+                break
+            }
+        }
+    }
 }
 
 
