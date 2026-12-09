@@ -300,8 +300,9 @@ Describe 'What this host gives' {
                     $Estate)
             } } | Should -Throw '*which is not there: Build-XmipService -Site personal-computer*'
         [string] $built = Split-Path (New-Estate -Folder (Join-Path $TestDrive 'built') -Built)
-        [hashtable] $facts = InModuleScope Xmip -Parameters @{ Content = (Read-Cluster)
-            Estate                                                     = $built
+        [hashtable] $facts = InModuleScope Xmip -Parameters @{
+            Content = (Read-Cluster)
+            Estate  = $built
         } {
             param($Content, $Estate)
             [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)

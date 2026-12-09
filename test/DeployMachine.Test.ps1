@@ -53,7 +53,9 @@ Describe 'What a machine is' {
         [string] $kickstart = Get-MachineKickstart -Machine ([pscustomobject] @{
                 name = 'XMIP-IN01'; domainName = 'xmip.test'; address = '10.77.0.61'
                 linuxAccount = 'account'
-                network      = @{ prefixLength = 24; gateway = '10.77.0.1'; dnsServer = '10.77.0.1' }
+                network      = @{
+                    prefixLength = 24; gateway = '10.77.0.1'; dnsServer = '10.77.0.1'
+                }
             }) -PublicKey 'ssh-ed25519 AAAA' -MacAddress '5254004D003D' -GuestPackage (
             'qemu-guest-agent') -HostKey $key
         [string] $post = $kickstart.Substring($kickstart.IndexOf('%post'))

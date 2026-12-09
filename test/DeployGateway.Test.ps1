@@ -122,9 +122,11 @@ BeforeAll {
                 @('xmip.test', 'XMIP-DC01', '10.77.0.10'), @('xmip.test', 'XMIP-DC01', '192.0.2.50')
                 @('xmip.test', '@', '10.77.0.10'), @('xmip.test', '@', '192.0.2.50')
                 @('xmip.test', 'web', '10.77.0.41'), @('_msdcs.xmip.test', 'gc', '192.0.2.50'))) {
-            $script:Gw.Records.Add([pscustomobject] @{ ZoneName = $record[0]
-                    HostName = $record[1]; RecordType = 'A'
-                    RecordData                                  = [pscustomobject] @{ IPv4Address = $record[2] }
+            $script:Gw.Records.Add([pscustomobject] @{
+                    ZoneName   = $record[0]
+                    HostName   = $record[1]
+                    RecordType = 'A'
+                    RecordData = [pscustomobject] @{ IPv4Address = $record[2] }
                 })
         }
         $script:Done = [Collections.Generic.List[string]]::new()
@@ -171,8 +173,9 @@ BeforeAll {
     function Get-CimInstance {
         param([string] $ClassName, [string] $Filter)
         [int] $index = $Filter -replace '^InterfaceIndex = ', ''
-        return [pscustomobject] @{ Index = $index
-            TcpipNetbiosOptions          = $script:Gw.Netbios[$index]
+        return [pscustomobject] @{
+            Index               = $index
+            TcpipNetbiosOptions = $script:Gw.Netbios[$index]
         }
     }
 

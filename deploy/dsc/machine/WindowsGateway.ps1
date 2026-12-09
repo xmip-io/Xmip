@@ -106,7 +106,8 @@ function Get-WindowsGatewayRecord {
 
     [string[]] $named = @($env:COMPUTERNAME, '@', 'gc')
     [object[]] $zones = @(Get-DnsServerZone | Where-Object {
-            -not $_.IsReverseLookupZone -and -not $_.IsAutoCreated -and "$($_.ZoneType)" -eq 'Primary'
+            "$($_.ZoneType)" -eq 'Primary' -and
+            -not ($_.IsReverseLookupZone -or $_.IsAutoCreated)
         })
     foreach ($zone in $zones) {
         foreach ($record in @(Get-DnsServerResourceRecord -ZoneName $zone.ZoneName | Where-Object {
@@ -143,8 +144,9 @@ function Get-WindowsGatewayDns {
         [string] $Address
     )
 
-    [hashtable] $dns = @{ Listening = ''
-        Serves                      = $null -ne (Get-Service -Name DNS -ErrorAction SilentlyContinue)
+    [hashtable] $dns = @{
+        Listening = ''
+        Serves    = $null -ne (Get-Service -Name DNS -ErrorAction SilentlyContinue)
     }
     [hashtable] $asked = @{}
     foreach ($each in @($Adapter.Inner, $Adapter.Uplink)) {

@@ -980,8 +980,9 @@ function global:Start-Service {
     Write-Warning "Waiting for service '$Name' to start..."
 }
 '@
-        [hashtable] $node = @{ node = 'in01'
-            machine                 = @{ name = 'XMIP-IN01'; address = '10.77.0.61'; family = 'Windows' }
+        [hashtable] $node = @{
+            node    = 'in01'
+            machine = @{ name = 'XMIP-IN01'; address = '10.77.0.61'; family = 'Windows' }
         }
         [hashtable] $instance = @{ nodes = @($node); window = 60; login = 'a'; keyPath = 'k'
             knownHosts = 'h'

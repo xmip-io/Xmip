@@ -124,7 +124,8 @@ function Stop-XmipTest {
         [Parameter(ParameterSetName = 'Filter')]
         [SupportsWildcards()]
         [ArgumentCompleter({
-                param($commandName, $parameterName, $wordToComplete, $commandAst, $fakeBoundParameters)
+                param($commandName, $parameterName, $wordToComplete, $commandAst,
+                    $fakeBoundParameters)
 
                 # The tests running now (ADR-0055 clause 4). A completer runs in
                 # the caller's scope, so the whole-suite list is asked of the

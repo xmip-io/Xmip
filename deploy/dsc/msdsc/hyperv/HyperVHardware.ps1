@@ -142,12 +142,15 @@ function Get-HyperVAdapterPlan {
     [hashtable] $mac = @{ Address = $Instance['address']; Prefix = $script:HyperVMacPrefix }
     [object[]] $adapters = @($Vm.NetworkAdapters)
     return @{
-        Own    = @{ Switch = $Instance['network']['name']; Mac = Get-MachineMacAddress @mac
-            Held = @($adapters | Where-Object { $_.Name -ne $script:HyperVUplinkAdapter })
+        Own    = @{
+            Switch = $Instance['network']['name']
+            Mac    = Get-MachineMacAddress @mac
+            Held   = @($adapters | Where-Object { $_.Name -ne $script:HyperVUplinkAdapter })
         }
-        Uplink = @{ Switch = [string] $Instance['network']['uplink']
-            Mac            = Get-MachineMacAddress @mac -Uplink
-            Held           = @($adapters | Where-Object { $_.Name -eq $script:HyperVUplinkAdapter })
+        Uplink = @{
+            Switch = [string] $Instance['network']['uplink']
+            Mac    = Get-MachineMacAddress @mac -Uplink
+            Held   = @($adapters | Where-Object { $_.Name -eq $script:HyperVUplinkAdapter })
         }
     }
 }

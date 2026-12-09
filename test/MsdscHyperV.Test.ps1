@@ -168,8 +168,9 @@ BeforeAll {
 
     function New-FakeBoot {
         param([int] $Location)
-        return [pscustomobject] @{ BootType = 'Drive'
-            Device                          = [pscustomobject] @{ ControllerLocation = $Location }
+        return [pscustomobject] @{
+            BootType = 'Drive'
+            Device   = [pscustomobject] @{ ControllerLocation = $Location }
         }
     }
 
@@ -229,21 +230,27 @@ BeforeAll {
             MemoryMaximum   = $(if ($on) { [long] $dynamic['maximumMB'] * 1MB } else { 1TB })
             AutomaticCheckpointsEnabled = $false; Notes = $Instance['description']
             HardDrives      = @(New-FakeDrive -Location 0 -Path $disk)
-            DVDDrives       = @(New-FakeDrive -Location 1 -Path ''; New-FakeDrive -Location 2 -Path '')
+            DVDDrives       = @(
+                New-FakeDrive -Location 1 -Path ''
+                New-FakeDrive -Location 2 -Path ''
+            )
             NetworkAdapters = @([pscustomobject] @{ Name = 'Network Adapter'
                     SwitchName = $Instance['network'].name; MacAddress = $mac
                 })
         }
         if ([string] $Instance['network']['uplink']) {
-            $script:Fake.Vm[-1].NetworkAdapters += [pscustomobject] @{ Name = 'Uplink'
-                SwitchName                                                  = $Instance['network']['uplink']
-                MacAddress                                                  = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
-                    $script:HyperVMacPrefix) -Uplink
+            [string] $uplink = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
+                $script:HyperVMacPrefix) -Uplink
+            $script:Fake.Vm[-1].NetworkAdapters += [pscustomobject] @{
+                Name       = 'Uplink'
+                SwitchName = $Instance['network']['uplink']
+                MacAddress = $uplink
             }
         }
-        $script:Fake.Firmware = [pscustomobject] @{ SecureBoot = 'On'
-            SecureBootTemplate                                 = $Instance['image'].secureBootTemplate
-            BootOrder                                          = @(0, 1, 2 | ForEach-Object { New-FakeBoot -Location $_ })
+        $script:Fake.Firmware = [pscustomobject] @{
+            SecureBoot         = 'On'
+            SecureBootTemplate = $Instance['image'].secureBootTemplate
+            BootOrder          = @(0, 1, 2 | ForEach-Object { New-FakeBoot -Location $_ })
         }
         $script:Fake.Tpm = [bool] $Instance['image'].tpm
     }
@@ -393,8 +400,11 @@ BeforeAll {
         param([string] $VMName, [int] $ControllerNumber, [int] $ControllerLocation,
             [string] $Path)
         $script:Called.Add("Set-VMDvdDrive $ControllerLocation")
-        @($script:Fake.Vm[0].DVDDrives | Where-Object {
-                $_.ControllerLocation -eq $ControllerLocation }) | ForEach-Object { $_.Path = $Path }
+        foreach ($drive in @($script:Fake.Vm[0].DVDDrives)) {
+            if ($drive.ControllerLocation -eq $ControllerLocation) {
+                $drive.Path = $Path
+            }
+        }
     }
 
     function Get-VMHardDiskDrive {
@@ -928,8 +938,9 @@ Describe 'The machine, every Hyper-V command a stub' {
         [hashtable] $windows = New-FakeInstance -Family 'Windows'
         function Get-CimInstance {
             param([string] $Namespace, [string] $ClassName, [string] $Filter)
-            return [pscustomobject] @{ Class = $ClassName
-                ElementName                  = $Filter -replace "^ElementName = '(.*)'$", '$1'
+            return [pscustomobject] @{
+                Class       = $ClassName
+                ElementName = $Filter -replace "^ElementName = '(.*)'$", '$1'
             }
         }
         function Get-CimAssociatedInstance {
@@ -951,11 +962,13 @@ Describe 'The machine, every Hyper-V command a stub' {
         $script:Slept = 0
         [hashtable] $set = Invoke-HyperVResource -Kind Machine -Operation set -Instance $windows
         [string[]] $press = @('Msvm_Keyboard of Msvm_ComputerSystem XMIP-DEV01 TypeKey 13') * 40
-        $script:Called | Should -Be (@('New-VHD', 'New-VM', 'Set-VM', 'Connect-VMNetworkAdapter',
-                'Set-VMNetworkAdapter 00155D4D001E', 'Add-VMDvdDrive 1', 'Add-VMDvdDrive 2',
-                'Set-VMFirmware 0,1,2', 'Set-VMKeyProtector', 'Enable-VMTPM',
-                'New-MachineAnswerMedium XMIP', 'Set-VMDvdDrive 1', 'Set-VMDvdDrive 2', 'Start-VM') +
-            $press)
+        [string[]] $made = @(
+            'New-VHD', 'New-VM', 'Set-VM', 'Connect-VMNetworkAdapter'
+            'Set-VMNetworkAdapter 00155D4D001E', 'Add-VMDvdDrive 1', 'Add-VMDvdDrive 2'
+            'Set-VMFirmware 0,1,2', 'Set-VMKeyProtector', 'Enable-VMTPM'
+            'New-MachineAnswerMedium XMIP', 'Set-VMDvdDrive 1', 'Set-VMDvdDrive 2', 'Start-VM'
+        )
+        $script:Called | Should -Be ($made + $press)
         $script:Slept | Should -Be 20000
         $set.installation | Should -Be 'Installing'
         $set.findings | Should -Be @('XMIP-DEV01: Installing, running True.')

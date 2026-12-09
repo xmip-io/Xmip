@@ -62,7 +62,9 @@ function New-XmipTransactionReport {
         owner               = [string](Get-XmipPropertyValue -Object $Manifest -Name 'owner')
         desiredCount        = $desired.Count
         actualCount         = @($actualMap.Keys | Where-Object { $desired.ContainsKey($_) }).Count
-        missing             = @($desired.Keys | Where-Object { -not $actualMap.ContainsKey($_) } | Sort-Object)
+        missing             = @(
+            $desired.Keys | Where-Object { -not $actualMap.ContainsKey($_) } | Sort-Object
+        )
 
         unexpected          = @(Get-XmipUnexpectedName @unexpectedQuery)
         operations          = [ordered]@{

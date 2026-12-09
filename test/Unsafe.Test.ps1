@@ -43,16 +43,20 @@ BeforeAll {
     # Every other crate: exactly one file, and why it crosses a C interface.
     $script:Allowed = [ordered]@{
         # The far side of xmip_module.h: the conforming module a loader probes.
-        'module/foundation/abi/examples/conforming.rs'                 = 'ADR-0012, the probe fixture'
+        'module/foundation/abi/examples/conforming.rs'                 =
+        'ADR-0012, the probe fixture'
         # A contract's export table (ADR-0061).
         'module/core/capability/contract/.src/export.rs'               = 'ADR-0061 clause 8'
         # A Work Process unit's export table, xmip_module.h section 13.
-        'module/core/capability/process/.src/export.rs'                = 'ADR-0066, amendment 2026-10-22'
+        'module/core/capability/process/.src/export.rs'                =
+        'ADR-0066, amendment 2026-10-22'
         # The language server loads the runtime's library.
-        'module/core/operation/gui/vscode/.src/runtime.rs'             = 'ADR-0014, amendment 2026-09-10'
+        'module/core/operation/gui/vscode/.src/runtime.rs'             =
+        'ADR-0014, amendment 2026-09-10'
         # Ctrl+C handed to the command line, so a follow ends cleanly:
         # SetConsoleCtrlHandler on Windows, sigaction elsewhere.
-        'module/core/operation/cli/src/system/interrupt.rs'            = 'ADR-0014, amendment 2026-11-17'
+        'module/core/operation/cli/src/system/interrupt.rs'            =
+        'ADR-0014, amendment 2026-11-17'
         # The Windows Event Log and the registry (ADR-0062), audit's
         # windows-event-log technology (amendment 2026-11-16).
         'module/core/operation/audit/windows-event-log/src/system.rs'  =
@@ -68,7 +72,8 @@ BeforeAll {
         # reads, writes and WaitCommEvent, each waited for by net's one
         # overlapped wait (src/system/overlapped.rs, in net's folder); on
         # Unix the descriptor its watch lends to poll.
-        'module/core/capability/transport/serial/src/system.rs'        = 'ADR-0064, amendment 2026-11-15'
+        'module/core/capability/transport/serial/src/system.rs'        =
+        'ADR-0064, amendment 2026-11-15'
         # The kernel's L2CAP socket address on Linux, `struct sockaddr_l2`,
         # which rustix does not write: handed to bind and connect, and read
         # back from accept; every call on the socket is rustix's own.
@@ -83,7 +88,8 @@ BeforeAll {
         # event and high-resolution timer on Windows, the processor time tests
         # measure with, and the one counting allocator every test of bounded
         # memory installs (`xcore::held`), the runtime's Ledger tests' too.
-        'module/foundation/core/src/system.rs'                         = 'ADR-0050, amendment 2026-10-17'
+        'module/foundation/core/src/system.rs'                         =
+        'ADR-0050, amendment 2026-10-17'
     }
 
     # The crate a file belongs to: the nearest directory above it with a

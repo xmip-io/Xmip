@@ -220,11 +220,13 @@ function New-XmipTestEnvironment {
             Windows = @{ path = Join-Path $Folder 'xmip.zip' }
         }
         Programs     = @{
-            Linux   = @{ path = Join-Path $Folder 'xmip-system-test-external'
-                file        = 'xmip-system-test-external'
+            Linux   = @{
+                path = Join-Path $Folder 'xmip-system-test-external'
+                file = 'xmip-system-test-external'
             }
-            Windows = @{ path = Join-Path $Folder 'xmip-system-test-external.exe'
-                file          = 'xmip-system-test-external.exe'
+            Windows = @{
+                path = Join-Path $Folder 'xmip-system-test-external.exe'
+                file = 'xmip-system-test-external.exe'
             }
         }
         Slicer       = Join-Path $Folder 'xmip-service'

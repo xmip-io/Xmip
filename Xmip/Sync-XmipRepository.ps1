@@ -297,13 +297,15 @@ function Sync-XmipRepository {
                 branch      = $branchName
                 branches    = $branches
                 status      = $statusValue
-                clean       = if ($repositoryStatus) { $repositoryStatus.Clean } else { $null }
-                detached    = if ($repositoryStatus) { $repositoryStatus.Detached } else { $null }
-                changed     = if ($repositoryStatus) { $repositoryStatus.Changed } else { $null }
-                untracked   = if ($repositoryStatus) { $repositoryStatus.Untracked } else { $null }
-                hasUpstream = if ($repositoryStatus) { $repositoryStatus.HasUpstream } else { $null }
-                ahead       = if ($repositoryStatus) { $repositoryStatus.AheadBy } else { $null }
-                behind      = if ($repositoryStatus) { $repositoryStatus.BehindBy } else { $null }
+                # Each $null where the status was not read: an if without
+                # an else yields nothing, which a hashtable holds as $null.
+                clean       = if ($repositoryStatus) { $repositoryStatus.Clean }
+                detached    = if ($repositoryStatus) { $repositoryStatus.Detached }
+                changed     = if ($repositoryStatus) { $repositoryStatus.Changed }
+                untracked   = if ($repositoryStatus) { $repositoryStatus.Untracked }
+                hasUpstream = if ($repositoryStatus) { $repositoryStatus.HasUpstream }
+                ahead       = if ($repositoryStatus) { $repositoryStatus.AheadBy }
+                behind      = if ($repositoryStatus) { $repositoryStatus.BehindBy }
             })
     }
 
@@ -325,8 +327,12 @@ function Sync-XmipRepository {
         withoutUpstream = @(
             $results | Where-Object { $_.operation -eq 'status' -and $_.hasUpstream -eq $false }
         ).Count
-        ahead           = @($results | Where-Object { $_.operation -eq 'status' -and $_.ahead -gt 0 }).Count
-        behind          = @($results | Where-Object { $_.operation -eq 'status' -and $_.behind -gt 0 }).Count
+        ahead           = @(
+            $results | Where-Object { $_.operation -eq 'status' -and $_.ahead -gt 0 }
+        ).Count
+        behind          = @(
+            $results | Where-Object { $_.operation -eq 'status' -and $_.behind -gt 0 }
+        ).Count
         cloned          = @($results | Where-Object status -eq 'cloned').Count
         pulled          = @($results | Where-Object status -eq 'pulled').Count
         listed          = @($results | Where-Object status -eq 'listed').Count

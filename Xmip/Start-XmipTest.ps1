@@ -295,7 +295,8 @@ function Start-XmipTest {
         [SupportsWildcards()]
         [ArgumentCompleter({
                 & (Get-Module -Name Xmip | Select-Object -First 1) {
-                    Get-XmipTestChoice -Suite $args[0] -Word $args[1] } "$($args[4]['Suite'])" $args[2]
+                    Get-XmipTestChoice -Suite $args[0] -Word $args[1]
+                } "$($args[4]['Suite'])" $args[2]
             })]
         [string[]] $Test = @(),
 

@@ -51,7 +51,9 @@ function New-XmipGitHubRepository {
     }
 
     $settings = [ordered]@{
-        has_issues   = [bool](Get-XmipPropertyValue -Object $wanted -Name 'hasIssues' -Default $true)
+        has_issues   = [bool](
+            Get-XmipPropertyValue -Object $wanted -Name 'hasIssues' -Default $true
+        )
         has_projects = [bool](
             Get-XmipPropertyValue -Object $wanted -Name 'hasProjects' -Default $false
         )
@@ -209,7 +211,9 @@ function Set-XmipRepository {
             has_projects = [bool](
                 Get-XmipPropertyValue -Object $wanted -Name 'hasProjects' -Default $false
             )
-            has_wiki     = [bool](Get-XmipPropertyValue -Object $wanted -Name 'hasWiki' -Default $false)
+            has_wiki     = [bool](
+                Get-XmipPropertyValue -Object $wanted -Name 'hasWiki' -Default $false
+            )
         }
 
         if (-not $PSCmdlet.ShouldProcess("$owner/$name", 'Configure repository')) {

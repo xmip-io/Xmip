@@ -147,7 +147,9 @@ function Get-HyperVMachinePlan {
         answer    = Get-HyperVMachineFile -Instance $Instance -Name 'answer.iso'
         installed = Get-HyperVMachineFile -Instance $Instance -Name 'installed'
         mac       = Get-MachineMacAddress @mac
-        uplink    = @{ name = $script:HyperVUplinkAdapter; mac = Get-MachineMacAddress @mac -Uplink }
+        uplink    = @{
+            name = $script:HyperVUplinkAdapter; mac = Get-MachineMacAddress @mac -Uplink
+        }
         location  = @{
             disk    = $script:HyperVDiskLocation
             install = $script:HyperVInstallLocation
