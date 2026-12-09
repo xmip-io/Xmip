@@ -8,8 +8,9 @@
   `xmip-core-diagnose`), ADR-0065 (Events are subscribed from any
   language), ADR-0018 (the bulkhead; `[tuning]`; amendment 2026-12-03,
   what a node bounds says its pressure), ADR-0031 (amendment 2026-12-03,
-  pressure: the two `[tuning]` keys), ADR-0017 (exclusiveness),
-  ADR-0022 (identity separation in placement), ADR-0034 (provisioning is
+  pressure: the two `[tuning]` keys), ADR-0024 (a claim at the endpoint;
+  amendment 2026-10-27, Correlations are Xmip's exclusiveness), ADR-0022
+  (identity separation in placement), ADR-0034 (provisioning is
   certificates'), open problem 238 (diagnosis and migration have no code)
 
 ## In brief
@@ -130,9 +131,9 @@ on, and says capacity does not help, and what would, where it waits on:
   Storage, a certificate, a secret, a member that does not answer;
 - a step over its millisecond (`step_cost`'s advice): a faster step;
 - work held in sequence — a Receive Location carrying one Stream at a
-  time, a Correlation's key, an exclusive Location (ADR-0017): where the
-  configuration may spread it, how; where order is the point, that more
-  nodes will not carry it faster.
+  time, a Correlation's key, an exclusive Location (ADR-0024, amendment
+  2026-10-27): where the configuration may spread it, how; where order is
+  the point, that more nodes will not carry it faster.
 
 Only pressure on a resource the cluster can add to is answered with
 capacity.

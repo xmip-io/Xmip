@@ -234,7 +234,8 @@ derived from configuration and records, never authored by hand (ADR-0072,
 amendment 2026-11-10). A Report presents existing data; a Quest probes for
 data to present in a Report (the owner, 2026-11-07; `doc/terminology.md`,
 *Report and Quest*). Each entry says which it is: a **Report**, presenting
-data that already exists — the Audit and the Dead Messages among them — or
+data that already exists — the Audit and the Dead Message Queue (DMQ)
+among them — or
 a **Probing report**, presenting what a Quest probes first, with how long
 its last probe took. An entry not built yet is listed and says *not yet
 available*. Two are mandatory, because a security review board and an
@@ -244,7 +245,8 @@ list on every installation and both not yet available. Which Reports there
 are, which are available, and how each is derived, is
 `module/core/operation/report/doc/reports.md`. Every
 Quest probes an installation handed to it and changes nothing; the first is
-the Regulation Quest, its regulation a parameter and GDPR the first, and
+the Regulation Quest, its regulation a parameter — GDPR, PDL, the CLOUD
+Act, e-Evidence, the Data Act and the AI Act (amendment 2026-12-08) — and
 the Regulation Report presents what it probes: evidence and gaps per
 requirement, never a verdict (ADR-0072;
 [built, not in the assembled service](estate-map.md#regulation-quest)).

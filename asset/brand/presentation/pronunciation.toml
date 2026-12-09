@@ -156,6 +156,11 @@ spoken = "G-D-P-R"
 basis = "convention"
 
 [[term]]
+written = "DMQ"
+spoken = "D-M-Q"
+basis = "convention"
+
+[[term]]
 written = "CEO"
 spoken = "C-E-O"
 basis = "convention"

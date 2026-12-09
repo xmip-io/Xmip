@@ -8,7 +8,7 @@
   mounts at `module/<domain>/<leaf>`, everything else at
   `module/<provider>/<domain>/<leaf>`
 - Amended: 2026-11-20, decision 4 — the estate is one Cargo workspace;
-  resolved: path dependencies win, and a repository alone still builds
+  resolved: path dependencies win
 - Amended: 2026-11-27, decision 4 — a module takes what every crate shares
   from the root and builds only inside the estate; its workflow is the one
   file it keeps, written from its template; *What it costs* corrected
@@ -77,8 +77,8 @@ Three things already in `main` disagree with that:
 **1. Two levels, each owned by the repository that pins.**
 
 ```
-Xmip                     module/transport   -> xmip-core-transport
-xmip-core-transport      kafka              -> xmip-core-transport-kafka
+Xmip                     module/core/capability/transport   -> xmip-core-transport
+xmip-core-transport      kafka                              -> xmip-core-transport-kafka
 ```
 
 *Amended 2026-09-07.* The second line read `module/kafka`. Inside a module
@@ -114,9 +114,10 @@ standards. Recursion is git's job, not the manifest's.
 
 **2. The path is the manifest key, not the repository name.**
 
-`module/transport`, not `module/xmip-core-transport`. The path mirrors the
-TOML tree exactly, so a reader who knows one knows the other. The submodule
-*name* stays the full repository name, which is what `git config` keys on.
+`module/core/capability/transport`, not
+`module/core/capability/xmip-core-transport`. The path mirrors the TOML tree
+exactly, so a reader who knows one knows the other. The submodule *name* stays
+the full repository name, which is what `git config` keys on.
 
 **3. Composition is gated by existence, not by maturity.**
 
@@ -125,43 +126,13 @@ nothing to say about pinning: you cannot pin what does not exist, and anything
 that does exist is worth pinning. `Sync-XmipRepository -Submodule` reports the absent
 ones and carries on.
 
-**4. How Cargo sees `module/` is UNRESOLVED and blocks the rest.**
+**4. Cargo sees the estate as one workspace.**
 
-*Resolved 2026-11-20 by the amendment at the end: path dependencies win, and a
-repository checked out alone still builds. Narrowed 2026-11-27: a repository
-alone no longer builds; a module builds only inside the estate.*
-
-Two decisions taken separately turn out to contradict each other.
-
-*Exclude from the workspace* was chosen so root CI stays fast and independent:
-
-```toml
-[workspace]
-exclude = ["module"]
-```
-
-*Path dependencies through submodules* was chosen so a recursive clone builds
-with no publishing step:
-
-```toml
-[dependencies]
-xmip-core-route = { path = "module/route" }
-```
-
-These pull opposite ways. A path dependency means the root cannot compile
-without the submodules present, so CI must check out recursively and a broken
-submodule breaks the root — precisely what the exclusion was meant to prevent.
-
-Resolve it one of two ways, and this ADR is not final until it is:
-
-- **Path dependencies win.** `module/*` become workspace members, CI checks
-  out with `--recurse-submodules`, the exclusion goes. The assembly always
-  builds; root CI is slower and coupled to thirty-six repositories.
-- **Independence wins.** Module crates are consumed as versioned dependencies
-  from a registry, not paths. Root CI stays fast; publishing has to exist
-  before anything compiles, and iteration across two modules gets slow.
-
-Everything else in this ADR holds either way.
+Every crate of the estate is a member of the root's one Cargo workspace, and a
+module builds only inside the estate (amendments 2026-11-20 and 2026-11-27).
+Estate crates depend on each other by path, through the root's
+`[workspace.dependencies]` (ADR-0005, amendment 2026-11-28), and the
+workspace's `Cargo.lock` is committed with the root (amendment 2026-12-02).
 
 **5. Submodules track `main`; the pin is still a commit.**
 
@@ -183,8 +154,9 @@ not match were aliases of entries that do exist — `apache-kafka` for `kafka`,
 Eight handler-era documents were deliberately left behind pending a decision:
 `handler-taxonomy.md`, `handler-lineage.md`, `handler-specification-map.md`,
 the three `*-handler-lineage.md`, `content-handlers.md` and
-`handler-implementation-plan.md`. `ADR-0004-handler-universe.md` stays and
-should be marked superseded rather than deleted.
+`handler-implementation-plan.md`. The handler universe record, which ADR-0010
+replaced, is deleted: the owner, 2026-12-08, *You have to delete or archive bad
+ADR that has been dismissed. I'm not perfect.* Git history is the archive.
 
 ## Consequences
 
@@ -215,10 +187,6 @@ to read, and `--recursive` becomes unnecessary. Rejected: it puts the root in
 charge of what a module contains, which is exactly the coupling the tree
 removes, and it makes every clone of a module repository useless on its own.
 
-**Submodules as full workspace members.** Cross-crate breakage caught in one
-`cargo check`. Rejected: thirty-six clones per CI run, and a red submodule
-turns the root red for something the root did not do.
-
 **Keep `Invoke-SynchronizeSubmodules` and teach it schema 2.0.** Rejected: it
 is entangled with repository creation and reporting. Composition is a
 separate job from reconciliation, and it reads better beside the other git
@@ -236,23 +204,19 @@ changes and agreements.* The design and the build are the assistant's, at
 the coordinator's order; every choice below that quotes no word of the
 owner's was decided by the assistant while building, told to the owner.
 
-**Decision 4 is resolved: path dependencies win, and a repository alone
-still builds.** The root's `Cargo.toml` lists every crate of the estate as
-a member — 281 of them, every crate under `module/`, `test/core/system-test`,
-`test/core/module` and `sdk` — and excludes `template`. Its `[patch]` maps
-each estate crate a manifest names by its git URL to its folder, 208 of
-them, by a relative path, so one committed manifest serves every machine. A
-member keeps its git dependencies on `branch = "main"` (ADR-0005) and has no
-`[workspace]` or `[profile]` of its own: checked out alone, with no
-workspace above it, a crate is its own root and resolves its dependencies
-from GitHub as before. In the estate there is one resolution, one
-`Cargo.lock`, still not committed, and one build directory, and cargo
-rebuilds what changed and what depends on it. `Sync-XmipEstate -Compose`
-writes the members and the `[patch]` as it mounts a crate
-(`Update-XmipWorkspace`), in place of the empty `[workspace]` it wrote into
-every crate it mounted; `test/Sync-XmipEstate.Test.ps1`, *The estate is one
-Cargo workspace, its root holding every crate*, holds the committed members
-and `[patch]` to `Get-XmipWorkspacePlan` over the tree on disk.
+**Decision 4 is resolved: path dependencies win.** The root's `Cargo.toml`
+lists every crate of the estate as a member — every crate under `module/`,
+`test/core/system-test`, `test/core/module`, `sdk` and `template` (amendment
+2026-11-27). A member has no `[workspace]` or `[profile]` of its own and
+takes an estate crate by path, through the root's `[workspace.dependencies]`
+(ADR-0005, amendment 2026-11-28). In the estate there is one resolution, one
+`Cargo.lock`, committed with the root (amendment 2026-12-02), and one build
+directory, and cargo rebuilds what changed and what depends on it.
+`Sync-XmipEstate -Compose` writes the members and the
+`[workspace.dependencies]` as it mounts a crate (`Update-XmipWorkspace`);
+`test/Sync-XmipEstate.Test.ps1`, *The estate is one Cargo workspace, its
+root holding every crate*, holds the committed members to
+`Get-XmipWorkspacePlan` over the tree on disk.
 
 The root does not list `"."`: cargo ignores `exclude` whenever `members`
 holds `"."`, since every path under the root starts with `<root>/.` — which
@@ -282,14 +246,11 @@ default features — the only build that compiles what a feature leaves out,
 which a workspace-wide build never does — and its tests with every feature
 it declares, where it declares one (`Test-XmipDeclaredFeature`, as the
 per-module landing did). A changed crate the workspace's plan does not hold
-as a member — the Rust template, which the workspace excludes — is
-verified the way a repository alone builds, through its own manifest
-(`--manifest-path`: format, its lints and tests with its default features
-and with every feature); whether a crate is a member is the plan's
-(`Get-XmipWorkspacePlan`), never its folder's name. The first landing of
-this change stopped at its first step, `cargo fmt --check -p
-xmip-template-rust`, with "package `xmip-template-rust` is not a member of
-the workspace" (decided by the assistant, told to the owner). Each timing
+as a member is verified through its own manifest (`--manifest-path`:
+format, its lints and tests with its default features and with every
+feature); whether a crate is a member is the plan's
+(`Get-XmipWorkspacePlan`), never its folder's name, and no crate of the
+estate is one (amendment 2026-11-27). Each timing
 program then runs once, alone. Like
 for like with round 17's 366, a landing of the same reach runs 43: 3 at
 the root, 13 test and 13 lint runs, 8 every-feature test runs and 6 timing
@@ -653,10 +614,8 @@ differ, the brand's copies' (`Write-XmipBrand`, which kept it as
 build: cargo finds no workspace root to take the values from.
 
 - The shared workflow every module's calls, `rust-verify.yml@v1` in
-  `xmip-io/.github`, builds a repository alone, and now fails at its
-  first cargo step. It runs only when started by hand and lives outside
-  the estate's tree; verifying a module there means checking out the
-  estate and verifying the crate in it. Left to the owner.
+  `xmip-io/.github`, checks out the estate and verifies the crate in it
+  (amendment 2026-12-05).
 - A crate of the estate taken by its git URL alone, as a developer outside
   the estate could until ADR-0075 (*the Rust crates at `branch = "main"`*),
   no longer resolves, and still does not: its manifest inherits from a
@@ -793,10 +752,7 @@ the landed lock did not.
   `.github/workflows/rust.yml`, generates no lock: every cargo step that
   resolves, and every site `Build-XmipService` builds, passes `--locked`,
   so a lock that no longer fits the manifests fails the run rather than
-  being resolved again; `cargo fmt` resolves nothing. The shared workflow
-  every module's calls, `rust-verify.yml@v1` in `xmip-io/.github`, is
-  outside the estate's tree and unchanged (*What it costs*, amendment
-  2026-11-27).
+  being resolved again; `cargo fmt` resolves nothing.
 - **Build output is told by what holds it.** `Test-XmipBuildOutput` read a
   `Cargo.lock` at every repository's root as build output, which would
   have refused every landing that moved the root's (ADR-0060, amendment

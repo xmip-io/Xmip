@@ -477,7 +477,7 @@ start = 0.1
 duration = 3.775
 
 [[scene.caption]]
-text = "The Audit Report shows what every Xmip program recorded, and the Dead Messages Report shows the messages no Subscription matched."
+text = "The Audit Report shows what every Xmip program recorded, and the Dead Message Queue (DMQ) Report shows the messages no Subscription matched."
 start = 3.825
 duration = 7.337000000000001
 

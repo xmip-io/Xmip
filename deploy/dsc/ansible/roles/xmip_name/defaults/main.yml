@@ -1,7 +1,8 @@
 ---
 # The names of a cluster and its nodes on the environment's DNS server
-# (README.md). A node finds another by its name, and the Systems Tests use a
-# node whose name resolves (ADR-0028, amendment 2026-10-21).
+# (README.md). A node finds another by its name; the Systems Tests reach each
+# node at the address the deployed state gives it and resolve no name
+# (ADR-0028, amendment 2026-11-23).
 #
 # The DNS domain the names are in.
 xmip_domain: ""

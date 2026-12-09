@@ -1,6 +1,6 @@
 # What Xmip has decided
 
-Seventy-seven decisions, read as one document.
+Seventy-four decisions, read as one document.
 
 **Generated from the records by `New-XmipDecisionIndex`.** Every summary
 below is the `## In brief` section of the record it links to, so the two
@@ -91,21 +91,6 @@ through it.** It loads no Modules and executes no Extensions.
 
 → [The Service and the Host Services, in full](ADR-0018-service-and-host.md)
 
-### Exclusiveness, which is not locking
-
-A lock protects a critical section and callers block on it. Runtime
-exclusiveness decides *which running instance owns a unit of work* — nobody
-blocks, a node that doesn't get it goes and finds other work, and it is held by
-renewal, so a runtime that stops being live stops being the owner.
-
-Receive Locations, Processes and Send Locations are treated alike. **The
-transport declares whether it is exclusive by default, and the default follows
-the resource:** a discrete claimable artifact is, a query or queue or connection
-is not. Leases live in `xmip-core-persist`, which Xmip already requires — no
-Consul, etcd, Redis or ZooKeeper.
-
-→ [Exclusiveness, in full](ADR-0017-exclusiveness.md) — **superseded by [ADR-0024](ADR-0024-resource-claim-replaces-exclusiveness.md)**
-
 ### A claim at the endpoint, not a lease inside Xmip
 
 `xmip-core-exclusiveness` is retired — the module, the repository, the four
@@ -187,17 +172,16 @@ the parent is displeased and reports `Holding` — drill in. A parent is only ev
 ### What a node says it can do, in the terms work is matched against
 
 **A node declares its capabilities, and work is placed on a node whose
-capabilities satisfy what the work requires. There are four kinds: online,
-feature, authentication and runtime. They are the criteria placement works
-with, and a requirement no node satisfies is refused with both sides
-named, never placed somewhere that cannot serve it.**
+capabilities satisfy what the work requires. A node declares its roles,
+which give the stages of the message path it serves, and its Node
+capabilities, words naming what its environment gives it, `online` one of
+them. They are the criteria placement works with, and a requirement no node
+satisfies is refused with both sides named, never placed somewhere that
+cannot serve it.**
 
-*Amended 2026-12-05: what a node declares today is its roles, which give
-the stages it serves (amendment 2026-10-01), and its Node capabilities,
-words naming what its environment gives it, which work names in `requires`
-(amendment 2026-11-24). Online is one Node capability, no kind of its own.
-Feature, authentication and runtime capability are not modeled
-(`node::Capability`).*
+Work requires a stage served and the Node capabilities it names in
+`requires` (amendments 2026-10-01 and 2026-11-24). Feature, authentication
+and runtime capability are not modeled (`node::Capability`).
 
 → [A node declares what it can do, in full](ADR-0056-a-node-declares-what-it-can-do.md)
 
@@ -234,29 +218,26 @@ audited.**
 
 ### When each kind of design becomes something that runs, and the one expression language they share
 
-**A route is configuration: its filter is text in the Xmip Application's
-TOML, compiled once when a node starts and evaluated from the compiled form.
-A transform and an Xmip Process are code: what a developer
-designs is compiled at design time into an artifact a node loads, so a
-mistake in one is found when it is built, not when a Message arrives. Both
-use one expression language, Xmip's own and deliberately small, owned by one
-crate.**
-
-*Amended 2026-12-05: the filter is text in the cluster's `cluster.xmip`,
-where the Xmip Application's section moved (ADR-0064, amendment
-2026-10-03); an Xmip Process is an Xmip Work Process since 2026-10-06
-(ADR-0018), designed in BPMN 2.0 and compiled to a unit (amendment
-2026-10-22); and the crate is the expression capability,
-`xmip-core-expression` (amendment 2026-11-28).*
+**A route is configuration: its filter is text in the cluster's
+`cluster.xmip`, in the Xmip Application's section (ADR-0064, amendment
+2026-10-03), compiled once when a node starts and evaluated from the
+compiled form. A transform and a Work Process are code: what a developer
+designs is compiled at design time into an artifact a node loads — a
+Work Process designed in BPMN 2.0 and compiled to a unit (amendment
+2026-10-22) — so a mistake in one is found when it is built, not when a
+Message arrives. Both use one expression language, Xmip's own and
+deliberately small, owned by one crate, the expression capability
+`xmip-core-expression` (amendment 2026-11-28).**
 
 → [Routes are configured; transforms and processes are compiled, in full](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md)
 
 ### How many network addresses a node needs, and which
 
 **A node needs one IP address, and by default it is the host's own. Its
-planes — operate (the operator surfaces), sync (node to node: claims, state,
-Events) and alive (the heartbeat) — are separate listeners on that address,
-each its own port and socket, so none waits behind another. An operator may
+planes — operate (the operator surfaces, and a monitoring node reading its
+members), Storage (Xmip Storage, and a node's wait on another's writes),
+sync (node to node) and alive (the heartbeat) — are separate listeners on
+that address, each its own port and socket, so none waits behind another. An operator may
 give Xmip a dedicated address, or any listener its own, and may add a second
 link for the heartbeat; nothing requires either. There is no floating cluster
 address: the cluster is reached through a name that lists its nodes, and any
@@ -301,7 +282,7 @@ none, it inherits from its parent Send Port.
 
 Four classes — `highAssurance`, `federated`, `sharedSecret`, `anonymous` —
 derived from *how an identity is proven*, never configured. **Different identity
-contexts must not share a host process.** Constrained and unconstrained Kerberos
+contexts must not share a Host Service.** Constrained and unconstrained Kerberos
 delegation are distinct contexts even for the same principal. The `regulated`
 profile isolates `highAssurance` at the node. A violation blocks startup.
 
@@ -323,8 +304,8 @@ is what a runtime entity is able to do. Neither implies the other.
 
 **Certificate identity is the first authentication mechanism Xmip implements,
 on both directions: a Receive Location verifies the certificate a caller
-presents, and a Send Location presents one. And provisioning those certificates
-prioritizes ACME — Let's Encrypt — among the identity protocols.** Twenty-eight
+presents, and a Send Location presents one. Those certificates are provisioned
+by ACME, Let's Encrypt one option a node chooses and never the default.** Twenty-eight
 mechanisms are declared and none is built (the survey, 2026-09-05); this picks
 the order, starting with certificates.
 
@@ -340,22 +321,19 @@ not the pipeline, and not universal.
 
 → [Certificate provisioning versus usage, in full](ADR-0034-certificate-provisioning-versus-usage.md)
 
-### What the fifty-one technologies under `identify`, `authenticate` and `authorize` are, and which trait each implements
+### What the fifty-six technologies under `identify`, `authenticate` and `authorize` are, and which trait each implements
 
 **ADR-0019 orders three gates — who is claimed, is the claim true, may this
 true identity do this — and the capabilities behind them already carry one
 trait each. An identity technology is one mechanism at one of those gates and
 nothing at the others. An identify technology reads one mechanism's claim out
 of an arrival or a Message and proves nothing. An authenticate technology
-verifies one mechanism's presented claim, and only a proven or vouched
+verifies one mechanism's presented claim and presents its mechanism outward
+as well (ADR-0019, amendment 2026-12-04), and only a proven or vouched
 identity is resolved to a Party (ADR-0019, amendment 2026-11-11, and the
 amendment of that day below). An authorize technology is one policy that
-decides an attempt at one layer. Nineteen, eighteen and fourteen of them,
-each its own repository.**
-
-*Amended 2026-12-05: twenty-three authenticate technologies, fifty-six in
-all, and an authenticate technology presents its mechanism outward as well
-as checking it inward (ADR-0019, amendment 2026-12-04).*
+decides an attempt at one layer. Nineteen, twenty-three and fourteen of them,
+fifty-six in all, each its own repository.**
 
 → [An identity technology is one mechanism at one gate, in full](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md)
 
@@ -380,8 +358,9 @@ archives — is encrypted by one layer in `xmip-core-persist`, authenticated
 encryption per record, whatever engine holds the bytes. A database that
 belongs to someone else, which a transport only reads or writes, is
 encrypted or not as its owner configures. The keys come from one key home: a
-new `secret` capability, the operating system's key store by default, and
-PKCS#11 and vaults as further technologies of it.**
+new `secret` capability — by default DPAPI on Windows and a file only the
+Service Identity reads on every Unix — and PKCS#11 and vaults as further
+technologies of it.**
 
 → [Xmip encrypts its own traffic and its own storage, in full](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md)
 
@@ -441,7 +420,7 @@ Load timing is configuration, per Module. The default comes from
 because they are on the path a Message travels, and Operations load **delayed**
 because they observe the path rather than carry it. Nothing new to declare.
 
-**Load timing is not placement.** ADR-0022 decides which host process a Module
+**Load timing is not placement.** ADR-0022 decides which Host Service a Module
 is loaded into; this decides when. Neither constrains the other.
 
 → [When a Module loads, in full](ADR-0025-when-a-module-loads.md)
@@ -470,8 +449,9 @@ named: a Receive or Send Location that refers to a contract with a schema,
 pattern, layout, rules or message type bound has every Stream validated against
 it, and each departure is reported with where it happened and what refused it.
 Versions of a contract language live together in that technology's repository.
-A contract is authored in Rust or .NET; no other runtime is hosted in an Xmip
-process unless configuration invites it (amendment 2026-10-05).**
+A contract of one's own is an external module behind the C ABI, compiled by its
+author; no other runtime is hosted in an Xmip process unless configuration
+invites it (amendments 2026-10-05 and 2026-11-05).**
 
 → [A contract holds well-formedness always and conformance when named, in full](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md)
 
@@ -487,21 +467,18 @@ or a fault travels back on the same reply channel.**
 
 → [Logic is the method, in full](ADR-0043-logic-is-the-method.md)
 
-### What the eight route technologies are, and the trait they implement
+### What the seven route technologies are, and the trait they implement
 
 **A Subscription's filter names properties. Each property is read from one
 source, and a route technology is one source: `context` reads a context value,
 `content` follows a path into the content, `contract` names the contract the
-content is bound to and the type it announces, `expression` evaluates a
-predicate over other properties, `header` reads what the transport delivered
-beside the bytes, `metadata` reads what the Message knows about itself,
-`party` reads who sent or will receive it, and `regex` extracts a capture from
-any text value. The prefix on a property names its source; no prefix is
-context, which is what routing has always read. The capability owns the split
-and the gathering; a technology owns one reading.**
-
-*Amended 2026-09-26: seven. `expression` is retired, because a filter is
-itself one line of Xmip's expression language (ADR-0066).*
+content is bound to and the type it announces, `header` reads what the
+transport delivered beside the bytes, `metadata` reads what the Message knows
+about itself, `party` reads who sent or will receive it, and `regex` extracts a
+capture from any text value. The prefix on a property names its source; no
+prefix is context, which is what routing has always read. The capability owns
+the split and the gathering; a technology owns one reading. A filter is itself
+one line of Xmip's expression language (ADR-0066).**
 
 → [A route technology is a source the filter reads, in full](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md)
 
@@ -525,7 +502,7 @@ may go, must wait, is refused, or is answered by the fallback instead; and
 after each attempt whether the outcome stands, the attempt is repeated, or
 the operation is given up. Retry, timeout, circuit breaker, rate limit,
 bulkhead and fallback are six guards with those two questions each. The
-platform runs the loop and asks the guards in order; a guard never runs the
+capability runs the loop and asks the guards in order; a guard never runs the
 operation and never sees its value, only whether it failed and how long it
 took.**
 
@@ -561,11 +538,8 @@ declares its modules in core's `architecture.toml`. The SDK, `xmip-core-sdk`
 at the estate root, `sdk/`, holds only what a module is tested on:
 simulators, emulators and, for now, the local ACME server.**
 
-*As first decided the same day, the SDK held the traits and the export; the
-owner then ruled that it holds simulators only. Decisions 1, 2, 4, 8 and 10
-below record the first ruling and are superseded by the amendment at the
-end; 3, 6, 7 and 9 stand. No local ACME server was written into the SDK:
-the cluster's own authority answers ACME (amendment 2026-12-05).*
+*No local ACME server was written into the SDK: the cluster's own authority
+answers ACME (amendment 2026-12-05).*
 
 → [A provider builds against the capabilities; the SDK simulates, in full](ADR-0061-a-provider-builds-against-the-sdk.md)
 
@@ -610,30 +584,6 @@ commits, and reconciliation never uses `git submodule update --remote`.
 
 → [Submodule composition, in full](ADR-0016-submodule-composition.md)
 
-### Repository naming, first attempt
-
-Names are derived from rules rather than chosen. The original scheme was
-`xmip-handler-<technology-or-family>`.
-
-**Superseded by *One naming rule for the whole namespace***, which retired
-`handler` as a name segment. Kept because the rule it states — a name is
-derived, never chosen — survived the scheme that expressed it, and ADR-0011
-is that same rule with the segment removed.
-
-→ [The original naming rules, in full](ADR-0001-repository-naming-rules.md) — **superseded by [ADR-0011](ADR-0011-module-naming.md)**
-
-### The handler universe
-
-Organized handler support by technology, protocol and industry space, across
-integration, business, cloud, healthcare, industrial, energy, finance,
-logistics, government, database, file, network, messaging and device.
-
-**Superseded by *Contract, transport and representation stay separate*.** Kept
-because its reasoning produced the technology lists `architecture.toml` now
-carries. Nothing in it is current — do not implement from it.
-
-→ [The handler universe, in full](ADR-0004-handler-universe.md) — **superseded by [ADR-0010](ADR-0010-contract-transport-repository-boundaries.md)**
-
 ### The `xmip` prefix belongs where a name meets the outside world
 
 **A name carries the `xmip`/`Xmip` prefix when, and only when, it is external —
@@ -665,16 +615,12 @@ first word this governs; the same three moves handle the next.
 
 ### A repository may declare its mount and mark itself optional
 
-**The System Tests are a repository of their own (`xmip-test-system-test`), and they are
-not a capability the runtime loads — they are what exercises Xmip. So they mount at the
-estate root as `test/system-test`, not under `module/`, and they are declared
-optional: the estate builds and runs without them.** Two new manifest keys carry
-this: `mount` overrides the computed path, `optional` marks a repository the core
-gate does not require.
-
-*Amended 2026-12-05: since 2026-09-23 the repository is
-`xmip-core-test-system-test`, mounted under its provider at
-`test/core/system-test`; the two keys stand.*
+**The System Tests are a repository of their own (`xmip-core-test-system-test`), and
+they are not a capability the runtime loads — they are what exercises Xmip. So they
+mount under their provider as `test/core/system-test`, not under `module/`, and they
+are declared optional: the estate builds and runs without them.** Two manifest keys
+carry this: `mount` overrides the computed path, `optional` marks a repository the
+core gate does not require.
 
 → [The System Tests are optional scaffolding, in full](ADR-0036-system-test-is-optional-scaffolding.md)
 
@@ -683,7 +629,8 @@ gate does not require.
 **Thirteen crates hand-rolled the identical error boilerplate — a
 `{ message: String }` struct, a `Display` that writes the message, an empty
 `Error` impl. That is now one macro in `xmip-core`: `declare_error!`, and
-`declare_retryable_error!` for the two that also carry a `retryable` flag.** The
+`declare_retryable_error!` for a crate's own name for the one retryable failure,
+`Failure`.** The
 estate already centralizes shared types in `foundation/core` (`Severity`,
 `Mechanism`, the id types); these errors were the anomaly.
 
@@ -711,15 +658,11 @@ the same rule through the System Tests' own shared modules.**
 ### Where a Capability crate's own source lives once its directory also holds the Technology repositories mounted under it
 
 **A directory that holds more than one kind of thing does not put its own
-source in `src`. `module/capability/transport` is eighty-four transport
+source in `src`. `module/core/capability/transport` is the transport
 repositories and, beside them, the crate that defines what a transport is.
 The crate's source steps aside as `.src`, so the listing reads as the
 technologies it mounts and the one directory that is not a technology says
 so by its name. A crate that hosts nothing keeps `src`.**
-
-*The transport directory is `module/core/capability/transport` since
-ADR-0016's mount rule of 2026-09-23, and it holds more transports than it
-did; the rule is unchanged.*
 
 → [A crate that hosts technologies keeps its source in `.src`, in full](ADR-0049-a-crate-that-hosts-technologies-keeps-its-source-in-dot-src.md)
 
@@ -729,8 +672,8 @@ did; the rule is unchanged.*
 the traffic whether or not anything is running. Platform is what a running
 node needs to keep those definitions alive: it acts — it reads a document,
 opens a store, spawns a host, fires a timer — and the subject of that verb is
-the node itself. A Foundation crate depends only on Foundation. Platform is
-not the default: a crate that answers to the message-path test or the
+the node itself. A Foundation crate depends only on Foundation and Library.
+Platform is not the default: a crate that answers to the message-path test or the
 observation test is placed there first, and only what is left is Platform.**
 
 → [Foundation is a noun; Platform is a lifecycle, in full](ADR-0058-foundation-is-a-noun-platform-is-a-lifecycle.md)
@@ -779,9 +722,9 @@ Across a language boundary everything goes through the C ABI; Rust to Rust,
 through traits (amendment 2026-10-12). The command line, `xmip`, is Rust
 on the runtime's traits, so it runs where .NET does not; the PowerShell module
 and the GUIs, a MAUI desktop and a Blazor web, are .NET 11 through the C ABI
-(`Xmip.Abi`). The four stay, each for its purpose; the desktop runs on Windows
-and macOS, and on Linux only through Microsoft's experimental GTK4 backend
-(amendment 2026-10-13).
+(`Xmip.Abi`). The four stay, each for its purpose (amendment 2026-10-13); the
+desktop runs on Windows, macOS and Linux, Linux through Avalonia's backend for
+.NET MAUI (amendment 2026-10-19).
 
 **No surface goes through another surface to reach Xmip.** `xmip-core-abi` is the interface *into* Xmip —
 configuration, runtime, observing, eventing, auditing — and not only the
@@ -833,26 +776,22 @@ launchd daemon, and every package installs by running
 `.rpm` on Linux, the macOS `.pkg` not yet (amendments 2026-10-13 and
 2026-11-11). Every package carries `xmip`, the command line, and puts it
 on `PATH` where it has an installer (amendment 2026-11-19). Every database records its schema version, and a
-release's upgrade scripts only add (amendment 2026-10-20). One environment
-file names the technology, Microsoft DSC v3 or Ansible, that makes an
-environment's machines and its nodes, in one command, and the environment
-keeps it: the other one is refused there (amendment 2026-11-11).
-
-*Amended 2026-12-05: since 2026-11-25 no environment file is left. Where a
+release's upgrade scripts only add (amendment 2026-10-20). Where a
 cluster runs on virtual machines is its cluster file's `[environment]`
-table; the technology is `Deploy-XmipEnvironment`'s `-Technology`,
-Microsoft DSC v3 where left out, still kept by the environment; and the
-environment is named for the cluster its file names (amendments 2026-11-25
-and 2026-11-28).*
+table; the technology that makes an environment's machines and its nodes,
+Microsoft DSC v3 or Ansible, is `Deploy-XmipEnvironment`'s `-Technology`,
+Microsoft DSC v3 where left out, and the environment keeps it: the other
+one is refused there; the environment is named for the cluster its file
+names (amendments 2026-11-11, 2026-11-25 and 2026-11-28).
 
 → [Packaging and distribution, in full](ADR-0015-packaging.md)
 
 ### Current platforms only
 
-Xmip tracks the newest release of every platform it depends on and carries
+Xmip tracks the newest release of every platform it depends on, a release
+candidate or a preview included until the first Linear release, and carries
 no compatibility with superseded ones. PowerShell 7.7.0 Core, .NET 11, latest
-stable Rust, Pester 6 (the amendments of 2026-10-19 and 2026-11-02 have every
-version).
+stable Rust, Pester 6 (the amendments below have every version).
 
 **The version numbers are not the decision** — they will be history soon enough.
 The decision is the rule that produced them, which is why `prerequisite.toml`
@@ -879,15 +818,15 @@ apart from it, sharing only the primitives — `XmipStr`, `XmipStatus` and the
 reader and writer pair. Above those the two have nothing in common: a Module
 implements a table Xmip calls; a surface calls functions Xmip implements.
 
-It carries four things an operator needs. **Health** as
-observability-model.md already defines it, green through red, worst state
-winning upward, every state drilling to its evidence. **Measurement**, which is
+It carries four things an operator needs. **Health** as a mood, as ADR-0041
+decided: a leaf's mood does not propagate, a parent is only `Fine` or
+`Holding`, and every state drills to its evidence. **Measurement**, which is
 never a bare number: a scope, the thing counted, its unit and the window it
-covers, because a Stream at a Receive Location and a Journey in a Process are
-not the same quantity and Xmip does not pretend they are. **Reports**, the
-historical counterpart. And **configuration** read, validated and reloaded —
-never authored, because the node configuration format is still an open question
-and a boundary that picks one closes it by accident.
+covers, because a Stream at a Receive Location and a Journey in a Work Process
+are not the same quantity and Xmip does not pretend they are. **Reports**, the
+historical counterpart. And **configuration** read, validated, reloaded and
+authored: TOML, one `cluster.xmip` per cluster, edited through this boundary
+(ADR-0031).
 
 **Scope is one tree, and it is the execution tree** ADR-0018 already builds and
 validates at startup. A Party is a filter across that tree rather than a level
@@ -898,21 +837,18 @@ boundary reads them, which is section 6's rule — the thing that watches must
 not be able to stop the thing it watches — stated as a property of the boundary
 rather than as an aspiration in a document.
 
-*Amended 2026-12-05: health is a mood, and a parent is only `Fine` or
-`Holding`, as ADR-0041 decided; the configuration format is TOML, and the
-cluster's file is edited through this boundary (ADR-0031).*
-
 → [The operator boundary, in full](ADR-0027-the-operator-boundary.md)
 
 ### The System Tests exercise everything, all the time
 
-**`xmip-test-system-test` exercises Xmip continuously.** It spawns Development
-nodes as System Processes on one machine — no virtualization — and drives every
-transport and every content contract through them: a Receive Location for each
-transport fed with generated Streams for each contract, a Send Location watched
-for what arrives, and a **verdict per (transport, contract) pair** — arrived,
-routed, delivered, contract held — published as health on its own scope. The
-pair that breaks turns red on the same page as everything else, and is named.
+**`xmip-core-test-system-test` exercises Xmip continuously.** It runs
+Development nodes as System Processes on one computer, or on virtual machines or
+in containers where a switch says so, and drives every transport and every
+content contract through them: a Receive Location for each transport fed with
+generated Streams for each contract, a Send Location watched for what arrives,
+and a **verdict per (transport, contract) pair** — arrived, routed, delivered,
+contract held — published as health on its own scope. The pair that breaks is
+Done on the same page as everything else, and is named.
 
 It is a **node role, not a test suite**. `NodeRole::Development` already exists
 beside Operational, Monitoring and the stage roles; a System Tests node is a Development
@@ -922,8 +858,8 @@ It is also **the source of real measurement**: Streams in, Journeys through,
 Messages out, per stage and per pair, into the snapshot the operator boundary
 reads. Until it runs, a throughput card shows a dash.
 
-*Amended since: the repository is `xmip-core-test-system-test`, mounted at
-`test/core/system-test` (amendments 2026-09-23 and 2026-11-23). One suite,
+*Amended since: the repository is mounted at `test/core/system-test`
+(amendments 2026-09-23 and 2026-11-23). One suite,
 `Xmip.ReferenceEnvironment`, runs the Reference Environment in full, every
 node, Location, Send Port and transport, with checks of its coverage and of
 every surface over the roll; `-Process`, `-VirtualMachine` and `-Container`
@@ -972,23 +908,19 @@ constructor in its crate and one line in the System Tests' list.**
 
 **Every operator surface reads the same operator boundary and shows the same
 tree of scopes, moods and evidence. What they share — the surface over the
-ABI, the snapshot surface, the scope tree and its rollup, how the runtime
-library is found, how a status is said in English, how a TOML document is
-read — is one .NET library, `Xmip.Surface`, beside the binding in
-`xmip-core-abi`, and every .NET surface is a thin face over it. A scope that
+ABI, the snapshot surface, the scope tree and its rollup, how a status is
+said in English — is decided once in Rust, `operate::surface` in
+xmip-core-operate, which the command line calls and the .NET surfaces reach
+through `xmip_operate.h` section 28; `Xmip.Surface`, beside it, keeps only
+the shapes .NET reads, and every .NET surface is a thin face over it. A TOML
+document is read and written by the runtime, through section 27, and the
+runtime library is the one an invocation states, else
+`XMIP_RUNTIME_LIBRARY`, else the one beside the executable. A scope that
 is Holding says why on the spot: the worst leaf beneath it and that leaf's
 evidence, at the banner, at the tile, at the row. The web GUI offers what
-the desktop offers, by role (amendment 2026-09-14). Paused is a mood. The surface a host reads is chosen in
-its configuration, never guessed from a file in a temp directory.**
-
-*Amended 2026-11-16 to 2026-11-18: `Xmip.Surface` lives in
-xmip-core-operate, not beside the binding in `xmip-core-abi`, and keeps
-only the shapes .NET reads. What every surface shares is decided once in
-Rust, `operate::surface`, which the command line calls and the .NET
-surfaces reach through `xmip_operate.h` section 28; a TOML document is read
-and written by the runtime, through section 27; and the runtime library is
-the one an invocation states, else `XMIP_RUNTIME_LIBRARY`, else the one
-beside the executable.*
+the desktop offers, by role (amendment 2026-09-14). Paused is a mood. The
+surface a host reads is chosen in its configuration, never guessed from a
+file in a temp directory.**
 
 *Amended 2026-12-09: an action belongs to the type of an object, and the
 type implements the trait that declares its actions, `Actionable`. A Report
@@ -1013,24 +945,21 @@ and every answer is audited as the command it is.**
 
 **Installation, operation and the runtime work with no internet at all.
 Packaging may happen online — a package is built where the world is
-reachable — and what it produces installs and runs where it is not. Every
-cluster and every node carries one switch, `online`, false unless the operator
-says otherwise, and a test that needs the internet reads that switch and stays
-silent without it: the estate's tests work offline, and only the ones that
-need the internet run online.**
-
-*Amended 2026-11-24: the switch is the Node capability `online`, which a
-node with internet access declares in its cluster's file; a node that
-declares nothing is offline. A test reads its own switch, `XMIP_ONLINE`.*
+reachable — and what it produces installs and runs where it is not. A node
+with internet access declares the Node capability `online` in its cluster's
+file, and a node that declares nothing is offline. A test that needs the
+internet reads its own switch, `XMIP_ONLINE`, and stays silent without it: the
+estate's tests work offline, and only the ones that need the internet run
+online.**
 
 → [Offline is the default, in full](ADR-0045-offline-is-the-default.md)
 
 ### What a System Process Xmip owns is called, and what it says of itself
 
-**Every System Process and every service Xmip owns is named `xmip-<what>`,
-and declares three things about itself: its name, its location and its
-purpose, which is Test or Runtime. One line finds them all, and one line
-stops them all: `Get-Process xmip-* | Stop-Process -Force`.**
+**Every System Process and every service Xmip owns is named `xmip` or
+`xmip-<what>`, and declares three things about itself: its name, its
+location and its purpose, which is Test or Runtime. One line finds them all,
+and one line stops them all: `Get-Process xmip, xmip-* | Stop-Process -Force`.**
 
 → [Every System Process Xmip owns says whose it is, in full](ADR-0053-every-system-process-xmip-owns-says-whose-it-is.md)
 
@@ -1093,7 +1022,10 @@ citing its article, it shows evidence, a gap or not applicable, what is
 behind it, and the actions that close a gap, which the operator applies. It
 reads at three levels — the regulation with its tally, a row per
 requirement, one requirement in full — and never judges whether an
-installation meets the regulation. GDPR is the first regulation. The
+installation meets the regulation. GDPR is the first regulation; PDL, the
+CLOUD Act, e-Evidence, the Data Act and the AI Act follow, the three that
+reach or shield what Xmip keeps probing its exposure, never a verdict
+(amendment 2026-12-08). The
 Dependency Quest shows how things are connected within Xmip, at three
 levels too: only integrations work or not, never the installation, and
 every gap is reported with the action that closes it (amendment 2026-11-11;
@@ -1261,6 +1193,7 @@ You have a word. This gives you the decision that governs it.
 | door, an operator's act's | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | dotnet new template | [Packages for developers](ADR-0075-packages-for-developers.md) |
 | Durable, a Publication answered before its sync | [The Service and the Host Services](ADR-0018-service-and-host.md) |
+| e-Evidence | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | encryption at rest | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
 | encryption in transit | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
 | environment template, environment table | [Packaging and distribution](ADR-0015-packaging.md) |
@@ -1273,6 +1206,7 @@ You have a word. This gives you the decision that governs it.
 | every Report in one list | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | evidence | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Exclusiveness, leases, renewal | retired — [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
+| exposure, never a verdict | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | expression | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
 | fallback | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | far end | [A transport brings its own far end](ADR-0051-a-transport-brings-its-own-far-end.md) |
@@ -1357,6 +1291,7 @@ You have a word. This gives you the decision that governs it.
 | part | [A message technology is the shape of content](ADR-0047-a-message-technology-is-the-shape-of-content.md) |
 | Parties' far end, placing Locations on nodes | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | Party | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md) |
+| PDL | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Pester, PowerShell, .NET, Rust versions | [Current platforms only](ADR-0021-current-platforms-only.md) |
 | Phone app, APK | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | placement | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
@@ -1394,7 +1329,6 @@ You have a word. This gives you the decision that governs it.
 | requirement | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md), [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | resilience technology | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | Retention | [Xmip retains and archives, it does not delete](ADR-0040-xmip-retains-and-archives-it-does-not-delete.md) |
-| retention hold | [An audit record holds what it audits](ADR-0070-an-audit-record-holds-what-it-audits.md) |
 | Retention window | [Observation has history](ADR-0029-observation-has-history.md) |
 | Retry | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
 | Rotation | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
@@ -1437,9 +1371,12 @@ You have a word. This gives you the decision that governs it.
 | target, site | [Packaging and distribution](ADR-0015-packaging.md) |
 | Test and Demo mode | [Security roles versus Actor capabilities](ADR-0009-security-roles-vs-actor-capabilities.md) |
 | test scaffolding | [The System Tests are optional scaffolding](ADR-0036-system-test-is-optional-scaffolding.md) |
+| the AI Act | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the archive owner | [Xmip retains and archives, it does not delete](ADR-0040-xmip-retains-and-archives-it-does-not-delete.md) |
 | the capability crate | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
 | the carrier technology | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
+| the CLOUD Act | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| the Data Act | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the data boundary | [Locale-neutral internally](ADR-0038-locale-neutral-internally.md) |
 | the Dependency Quest | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the Event wire form | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |
@@ -1506,30 +1443,27 @@ is nowhere else.
 
 | | Subject | |
 | --- | --- | --- |
-| [0001](ADR-0001-repository-naming-rules.md) | The original naming rules | superseded by 0011 |
 | [0002](ADR-0002-saved-state-and-way-forward.md) | Saved state and way forward | |
 | [0003](ADR-0003-runtime-flow.md) | Runtime flow | |
-| [0004](ADR-0004-handler-universe.md) | The handler universe | superseded by 0010 |
 | [0005](ADR-0005-pre-alpha-refactor-discipline.md) | Pre-alpha refactor discipline | |
 | [0006](ADR-0006-send-side-identity-inheritance.md) | Send-side identity inheritance | |
 | [0007](ADR-0007-communication-domain-model.md) | The Communication Domain model | |
 | [0008](ADR-0008-xmip-entities-as-actors.md) | Entities as Actors | |
 | [0009](ADR-0009-security-roles-vs-actor-capabilities.md) | Security roles versus Actor capabilities | |
-| [0010](ADR-0010-contract-transport-repository-boundaries.md) | Contract and transport boundaries | supersedes ADR-0004 |
-| [0011](ADR-0011-module-naming.md) | Module and repository naming | supersedes ADR-0001 |
+| [0010](ADR-0010-contract-transport-repository-boundaries.md) | Contract and transport boundaries | |
+| [0011](ADR-0011-module-naming.md) | Module and repository naming | |
 | [0012](ADR-0012-module-boundary.md) | The module boundary | |
 | [0013](ADR-0013-journey-model.md) | The Journey model | **Proposed** |
 | [0014](ADR-0014-operator-surfaces.md) | The operator surfaces | |
 | [0015](ADR-0015-packaging.md) | Packaging and distribution | |
 | [0016](ADR-0016-submodule-composition.md) | Submodule composition | |
-| [0017](ADR-0017-exclusiveness.md) | Exclusiveness | superseded by 0024 |
 | [0018](ADR-0018-service-and-host.md) | The Service and the Host Services | |
 | [0019](ADR-0019-identity-parties-and-direction.md) | Identity, Parties and direction | |
 | [0020](ADR-0020-documentation-structure.md) | The documentation structure | |
 | [0021](ADR-0021-current-platforms-only.md) | Current platforms only | |
 | [0022](ADR-0022-identity-classes-and-runtime-isolation.md) | Identity classes and runtime isolation | |
 | [0023](ADR-0023-licensing-model.md) | AGPL-3.0-or-later | |
-| [0024](ADR-0024-resource-claim-replaces-exclusiveness.md) | A claim at the endpoint | supersedes ADR-0017 |
+| [0024](ADR-0024-resource-claim-replaces-exclusiveness.md) | A claim at the endpoint | |
 | [0025](ADR-0025-when-a-module-loads.md) | When a Module loads | refines ADR-0018 phase 6 |
 | [0026](ADR-0026-bounding-a-publication-chain.md) | Bounding a publication chain | |
 | [0027](ADR-0027-the-operator-boundary.md) | The operator boundary | |

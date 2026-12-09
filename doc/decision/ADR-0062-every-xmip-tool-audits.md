@@ -10,9 +10,7 @@
   the Audit, since the amendment of 2026-09-29), ADR-0053 (the processes
   Xmip owns, their names and the location each declares, which every record
   carries since 2026-09-29), ADR-0059 (a test suite carries its
-  provider), ADR-0028 (a hidden run's records said `hidden = "true"` and were
-  read only when a query included them, from its amendment 2026-09-30 until
-  its amendment 2026-11-25), ADR-0015
+  provider), ADR-0028 (the hidden run deleted, its amendment 2026-11-25), ADR-0015
   (amendment 2026-10-01: Xmip Storage, where audit is written since this
   record's amendment of that date), `doc/architecture/observability-model.md`,
   `module/core/operation/audit/doc/audit-record.md`
@@ -70,12 +68,13 @@ PowerShell modules call it. No program writes an audit record of its own.
 
 ### 3. The operating system's log is the fallback, not a second sink
 
-When audit cannot persist — no sink configured, the sink unreachable, the
-runtime's library not loadable — the record goes to the operating system's
-log, written by the same capability: the Windows Event Log (source `Xmip`),
-the systemd journal or syslog on Linux, the unified log on macOS. A program
-that cannot reach even the audit capability writes to the operating system's
-log itself, with the one sentence that says why, and nothing else.
+When audit cannot persist — no sink configured, the sink unreachable — the
+record goes to the operating system's log, written by the same capability: the
+Windows Event Log (source `Xmip`), the systemd journal or syslog on Linux, the
+unified log on macOS. A .NET program reaches that log only through the
+runtime's library; one that cannot load the library at all has its record
+refused in words that say why (`ProgramAudit.Unreached`; the amendment of
+2026-11-16).
 
 ### 4. A failure is never only on a screen
 
@@ -99,26 +98,32 @@ record behind it is a defect.
 ## Where it is written, 2026-09-25
 
 - **The capability.** `xmip-core-audit`: `Audit` decides by policy and
-  keeps failures always, persists to the sink, and sends what the sink could
-  not keep — or everything, with no sink — to `OperatingSystemLog`; clause
-  3's rule is written there once. `ProgramAudit` is a program's audit, and
-  its default sink is `FileSink`, `audit.toml` in the directory the program
-  was told, else `XMIP_AUDIT_DIRECTORY`, else none. An address's user and
-  password never reach a record (`redaction.rs`).
+  keeps failures always, persists to the sink the program handed in
+  (`AuditSink`), and sends what the sink could not keep — or everything, with
+  no sink — to the operating system's log the program handed in
+  (`operating_system_log::OperatingSystemLog`); clause 3's rule is written
+  there once. `ProgramAudit` is a program's audit,
+  `ProgramAudit::new(program, sink)`. The file sink, `xmip-core-audit-file`,
+  writes `audit.toml` in the directory the program was told, else
+  `XMIP_AUDIT_DIRECTORY`, else none (the amendment of 2026-11-16). An
+  address's user and password never reach a record (`redaction.rs`).
 - **The operating system's log.** On Unix one datagram to the local syslog
-  socket — the journal's own on a systemd machine, the unified log's on
-  macOS. On Windows an entry under the source `Xmip` — `XMIP_EVENT_SOURCE`
-  in `xmip_operate.h`, declared once and bound in both bindings — through
-  the Event Log's C interface, from `windows_event_log.rs`, the one file in
-  the crate that may hold unsafe code (ADR-0050, amendment 2026-09-25).
+  socket, `xmip-core-audit-syslog` — the journal's own on a systemd machine,
+  the unified log's on macOS. On Windows an entry under the source `Xmip` —
+  `XMIP_EVENT_SOURCE` in `xmip_operate.h`, declared once and bound in both
+  bindings — through the Event Log's C interface,
+  `xmip-core-audit-windows-event-log`, whose `src/system.rs` is the one file
+  of that crate that may hold unsafe code (ADR-0050, amendment 2026-09-25).
+  Each is a dependency of its own platform alone (the amendment of
+  2026-11-19).
   `Install-XmipPrerequisite` reads the name from the header and registers
   the source when run elevated with `-Install`, and otherwise prints the
   line. No test writes to the machine's log or to `.local-work/audit`.
 - **The crossing.** `xmip_operate.h` section 9, `xmip_audit_v1`, forwarded
   by the runtime and bound once by `Xmip.Abi` (ADR-0027, amendment of this
-  date); `Xmip.Surface`'s `ProgramAudit` is every .NET program's call, and
-  its `OperatingSystemLog` the one .NET writer, for a program that cannot
-  load the runtime's library at all (ADR-0052, amendment of this date).
+  date); `Xmip.Surface`'s `ProgramAudit` is every .NET program's call, which
+  falls back to the log the runtime's library handed audit (ADR-0052,
+  amendments of this date and 2026-11-16).
 - **The programs.** The web host and the desktop host (every error they
   log, their start and stop, the desktop's validate and start); the command
   line (each command and its exit); the PowerShell module (every cmdlet's
@@ -202,8 +207,8 @@ section 9, the header's JSON in memory), `Xmip.Abi`'s `RuntimeAudit.Read`
 binds it once, and `Xmip.Surface`'s `ProgramAudit.Read(AuditQuery)` is every
 .NET surface's call, reading where that program's own records go:
 
-- **The views** (web and desktop, which share `Xmip.Gui`): a fourth view,
-  **Audit**, beside Configuration, Monitor and Topology. The drill is
+- **The views** (web and desktop, which share `Xmip.Gui`): the **Audit**
+  view (its place on the bar: ADR-0052, amendment 2026-11-12). The drill is
   cluster → node → program → one record, each level listing the groups
   beneath with their counts, errors and warnings, then the records — time,
   node, program, action, phase, severity, summary — newest first, a column's
@@ -321,9 +326,7 @@ Who a record is, by the location its process declared, and the scope
 `pattern` the read filters by are asked of `xmip-core-node`'s `Scope` and
 `wildcard` (ADR-0027, amendment of this date): the rule an Event's filter
 asks too, placed once in Foundation. The audit capability depends on
-`xmip-core-node` for both, and on `xmip-core-observe` for one rule only,
-whether what a hidden run made is shown (`observe::run::shown`). What the
-reader answers is unchanged.
+`xmip-core-node` for both. What the reader answers is unchanged.
 
 ## Amendment, 2026-11-13: a record is on the disk before it is said written, and records waiting together share one flush
 
@@ -396,8 +399,8 @@ sink or which log it writes to. What stands:
   words. Nothing chooses a sink or a log by name: the program links what it
   writes to. `xmip-service`, the language server, the System Tests' processes
   and the runtime's library each hand in the file sink and, on Windows, the
-  Event Log, on Unix, syslog; each log's crate is empty off its own
-  platform, so both are linked and each builds where it works.
+  Event Log, on Unix, syslog; each log's crate is a dependency of its own
+  platform alone (the amendment of 2026-11-19).
 - **The three technologies.** `xmip-core-audit-file`
   (`module/core/operation/audit/file`): `FileSink`, its one writer in a
   process and where each writer's chain stands under `audit.lock`

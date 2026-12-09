@@ -1,4 +1,4 @@
-# ADR-0036: The System Tests are optional scaffolding, mounted at the estate root
+# ADR-0036: The System Tests are optional scaffolding, mounted under their provider
 
 - Status: Accepted
 - Date: 2026-09-06
@@ -17,16 +17,12 @@
 - Order: 8
 - Concepts: Mount, declared versus computed; optional repository; test scaffolding
 
-**The System Tests are a repository of their own (`xmip-test-system-test`), and they are
-not a capability the runtime loads — they are what exercises Xmip. So they mount at the
-estate root as `test/system-test`, not under `module/`, and they are declared
-optional: the estate builds and runs without them.** Two new manifest keys carry
-this: `mount` overrides the computed path, `optional` marks a repository the core
-gate does not require.
-
-*Amended 2026-12-05: since 2026-09-23 the repository is
-`xmip-core-test-system-test`, mounted under its provider at
-`test/core/system-test`; the two keys stand.*
+**The System Tests are a repository of their own (`xmip-core-test-system-test`), and
+they are not a capability the runtime loads — they are what exercises Xmip. So they
+mount under their provider as `test/core/system-test`, not under `module/`, and they
+are declared optional: the estate builds and runs without them.** Two manifest keys
+carry this: `mount` overrides the computed path, `optional` marks a repository the
+core gate does not require.
 
 ## Context
 
@@ -46,9 +42,10 @@ wrong thing.
 `Get-XmipMountPath` computes `module/<domain>/<leaf>` for a module, which is
 right for a capability. A repository that is not a capability may declare
 `mount`, and the declared value wins. The System Tests declare
-`mount = "test/system-test"`: the estate root, beside the estate's own tests,
-not under `module/`. This is the first non-`module/` submodule mount, and the
-mechanism is general — any future non-module repository uses the same key.
+`mount = "test/core/system-test"`: under their provider, beside the estate's own
+tests, not under `module/`; another provider's System Tests mount at
+`test/<theirs>/system-test` (the amendment of 2026-12-05). The mechanism is
+general — any non-module repository uses the same key.
 
 ### 2. Optional is declared, and recorded now
 
@@ -61,18 +58,19 @@ states the intent before the machinery arrives, which is the estate's habit.
 
 ### 3. The provider namespace was already right
 
-`[xmip.test]` is the namespace for what exercises Xmip, open to other providers
-(ADR-0028's note). Nothing there changes. Only the mount and the optional flag
-are added; the repository, its name, and its dependencies are untouched.
+The System Tests are core's, declared under `[xmip.core.test.system-test]`
+(ADR-0028, amendments 2026-09-23 and 2026-09-24; ADR-0061 decision 7). This
+record adds only the mount and the optional flag; the repository, its name and
+its dependencies are ADR-0028's.
 
 ## Consequences
 
-- `architecture.toml` gains `mount` and `optional` on `[xmip.test.system-test]`;
-  `Resolve-XmipNodeFacts`, `Expand-XmipEstate` and `New-XmipRepositoryEntry` carry
-  them onto the manifest, and `Get-XmipMountPath` honors `mount`.
-- `.gitmodules` mounts the submodule at `test/system-test`; the working tree moves
-  there by `git mv`.
-- ADR-0028's path reference is updated to `test/system-test`.
+- `architecture.toml` carries `mount` and `optional` on
+  `[xmip.core.test.system-test]`; `Resolve-XmipNodeFacts`, `Expand-XmipEstate` and
+  `New-XmipRepositoryEntry` carry them onto the manifest, and `Get-XmipMountPath`
+  honors `mount`.
+- `.gitmodules` mounts the submodule at `test/core/system-test`.
+- ADR-0028 names the same path.
 - No module repository changes: this is a superproject move plus the resolver.
 
 ## Provenance

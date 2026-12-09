@@ -62,8 +62,8 @@ video have to be updated to current status.*). A primary of Xmip Storage
 stopped in order hands over and waits for as long as it hears its standby
 working (ADR-0056); the System Tests and the Systems Tests each run as local
 processes, in containers and on virtual machines; the web and the desktop
-show the same ten views, Instances among them; Audit, Dead Messages and
-Regulation are the Reports available; every sign-in mechanism is a module of
+show the same ten views, Instances among them; Audit, Dead Message Queue
+(DMQ) and Regulation are the Reports available; every sign-in mechanism is a module of
 its own that checks an identity coming in and presents one going out
 (ADR-0019, ADR-0068); the decision records number 76; the two Send Ports to
 the ERP require erp-direct, which only the node serving all three stages
@@ -79,8 +79,8 @@ rates; the other nine tracks were kept as they were.
 Later on 2026-12-05 the overview was made certain (the owner, 2026-12-05:
 *I want the presentation and video to be certain. No more 'has to be built'
 or 'has to be designed'*). The Reports scene shows the three Reports Xmip
-has, Audit, Dead Messages and Regulation with GDPR, each with what it shows,
-and no longer the ones not built; *Measured* counts the 86 transports in the
+has, Audit, Dead Message Queue (DMQ) and Regulation with GDPR, each with
+what it shows, and no longer the ones not built; *Measured* counts the 86 transports in the
 service, not 86 of 88; the closing drops its general-availability sentence
 and its *not GA yet*. Scenes 12, 15 and 16 were voiced again with the same
 service, voices and rates. `tools/prepare.ps1` refuses, in every mode, a
@@ -158,6 +158,16 @@ scenes 5, 7 and 8 were drawn again from the deck's slides in the look of
 scene's own progress bar, and spliced in; the other thirteen scenes keep
 their frames, their timing and their captions, and the whole was encoded once
 at CRF 20.
+
+Later on 2026-12-08 the Report of the Dead Message Queue took the name the
+bar's DMQ is read by (the owner, 2026-12-08: *Maybe under Reports it should
+state Dead Message Queue (DMQ)*; ADR-0072, amendment 2026-12-08), and the
+passages above use it. Scene 12's narration, its captions and the Reports
+slide's alternative text say *the Dead Message Queue (DMQ) Report*, and the
+narration says DMQ as D-M-Q (`pronunciation.toml`). Scene 12's track is to
+be voiced again and the Reports slide drawn again with it: until then the
+video and the deck's slide say *Dead Messages*, and the caption timing is
+the old track's.
 
 ### Logo credits
 

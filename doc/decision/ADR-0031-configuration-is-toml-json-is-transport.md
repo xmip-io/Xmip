@@ -201,7 +201,8 @@ Application, refused at startup phase 3; the execution tree holds the
 Receive Ports a node's bound Receive Locations are at and the Send Ports
 it takes, with their policy. How a Send Port's `send_locations` relate to
 the one Send Location its binding gives it is not yet decided. The node's
-keys — `[[parties]]`, `[retention]`, `[audit]` — are not read yet.
+`[[parties]]` are read (`configure::party`; ADR-0028, amendment
+2026-10-13); its `[retention]` and `[audit]` are not read yet.
 
 
 ## Amendment, 2026-10-02: Subscriptions are shared through Xmip Storage
@@ -369,9 +370,13 @@ names are the assistant's drafting.
   designer writes the same: `validate = true` when a Contract is added on
   the receive side, the choice left open on the send side.
 - **A Transform is compiled at design time** (ADR-0066 clause 1); the
-  artifact names it. **Promote and Demote** use Content Selectors
-  (`module/core/capability/promote/doc/content-selector.md`); the Port
-  promotes and demotes in its format, the Location in its own.
+  artifact names it. **Prepare, Promote, Demote and Transform are calls to
+  compiled units** (the amendment of 2026-10-22 below; ADR-0066, amendment
+  2026-10-22), each an entry of `[[preparation_steps]]`, `[[promotions]]`,
+  `[[demotions]]` or `[[transformations]]` with `name`, `module`, `unit`
+  and `settings`, and an artifact attaches entries by name: `prepare =
+  [...]` in order, `transform`, `promote` on receive, `demote` on send. The
+  Port promotes and demotes in its format, the Location in its own.
 - **Startup checks the chain**: what a Location hands its Receive Port, a
   Transform's output and what a Send Port hands its Send Location must be
   what the next Contract names, where both are named; a mismatch is refused
@@ -384,29 +389,54 @@ names are the assistant's drafting.
 name     = "Orders"
 contract = "xmip-core-contract-json-schema"     # the Port's one format
 contract_settings = { reference = "schemas/order.json" }
-promote  = { OrderNumber = "order.number" }     # Content Selectors
+promote  = "OrderNumber"                        # an entry's name
 
 [[receive_locations]]
 name         = "OrdersEdi"
 receive_port = "Orders"
 contract     = "xmip-core-contract-edifact"     # the Party's format
 validate     = false                            # receive: true unless said
+prepare      = ["Unzip"]                        # in order
 transform    = "EdifactOrderToOrder"            # compiled at design time
-
-[[receive_locations.prepare]]                   # in order
-step     = "xmip-core-prepare-decompress"
-settings = { format = "gzip" }
 
 [[send_ports]]
 name      = "ErpOut"
 transform = "OrderToErpOrder"
-demote    = { OrderNumber = "order.number" }
+demote    = "ErpOrderNumber"
 
 [[send_locations]]
 name     = "ErpPrimary"
 contract = "xmip-core-contract-xml-schema"
 validate = true                                 # send: off unless said
-demote   = { OrderNumber = "headers['X-Order']" }
+
+[[preparation_steps]]
+name     = "Unzip"
+module   = "codecs"
+unit     = "Codec"
+settings = { format = "gzip" }
+
+[[promotions]]
+name     = "OrderNumber"
+module   = "xmip"
+unit     = "Promote"
+settings = { property = "OrderNumber", language = "jsonpath", expression = "$.order.number" }
+
+[[demotions]]
+name     = "ErpOrderNumber"
+module   = "xmip"
+unit     = "Demote"
+settings = { property = "OrderNumber", language = "xpath", expression = "/ErpOrder/Number" }
+
+[[transformations]]
+name     = "EdifactOrderToOrder"
+module   = "orders"
+unit     = "EdifactToOrder"
+settings = { version = "D96A" }
+
+[[transformations]]
+name     = "OrderToErpOrder"
+module   = "orders"
+unit     = "OrderToErpOrder"
 ```
 
 This replaces `runtime-model.md`'s single receive gate and single send
@@ -518,11 +548,8 @@ owner's mapping of 2026-10-22:
 call to a compiled unit, an entry of `[[preparation_steps]]`,
 `[[promotions]]`, `[[demotions]]` or `[[transformations]]`, and a Port or
 Location attaches entries by name — `prepare = [...]`, `transform`,
-`promote` on receive, `demote` on send. The inline `promote` and `demote`
-tables of Content Selectors and the `[[…prepare]]` tables of a step and its
-settings drafted on 2026-10-05 are replaced by them. `contract`,
-`contract_settings` and `validate` stay as drafted; reading them is still
-decided, not built.
+`promote` on receive, `demote` on send. `contract`, `contract_settings` and
+`validate` stay as drafted; reading them is still decided, not built.
 
 **Debatching, on both sides.** Asked whether debatching belongs in the
 receive or in an Xmip Work Process, the owner, 2026-10-22: *I'm not sure,
@@ -618,22 +645,16 @@ The owner, 2026-11-04: *It should be .xmip but it is toml inside.* Asked
 which files and whether their names change, he chose every TOML file Xmip
 owns, and names without the prefix the extension now says.
 
-- **Every file Xmip owns ends in `.xmip`** and is TOML inside, read and
-  written as TOML as before: a cluster's `cluster.xmip` (was `xmip.toml`), a
-  node's slice `node.xmip` (was `xmip-node.toml`), the surfaces' `gui.xmip`,
-  `cli.xmip` and `powershell.xmip`, the deploy profiles and sites, what the
-  runtime and the System Tests persist, and the estate's own
-  `architecture.xmip`, `prerequisite.xmip`, `asset/brand/brand.xmip` and
-  `doc/planning/allocation.xmip`.
+- **What describes an installation ends in `.xmip`** and is TOML inside,
+  read and written as TOML: a cluster's `cluster.xmip`, a node's slice
+  `node.xmip`, a snapshot and a site. Everything else Xmip keeps is `.toml`
+  (the amendment of 2026-11-10, which lists both).
 - **What another tool names stays**: `Cargo.toml`, `rust-toolchain.toml`,
   `.cargo/config.toml`. The `toml` Contract technology checks TOML content,
   not Xmip's files, and keeps its name.
 - **Editors read it as TOML**: the VS Code extension maps `.xmip` to TOML and
   validates every `.xmip` document; `.gitattributes` has GitHub show it as
   TOML.
-
-Narrowed by the amendment of 2026-11-10: only what describes an installation
-ends in `.xmip`.
 
 ## Amendment, 2026-11-05: one module reads, handles and saves configuration
 
@@ -645,13 +666,14 @@ installed reads `prerequisite.toml`: *Do your best.*
   and `.toml` alike (amendment 2026-11-10): it knows each
   file's name and place, reads it, validates it, and saves an edit with
   `toml_edit`, keeping comments and layout. The surfaces reach it in the
-  order ABI, CLI, PowerShell, GUI; nothing else parses TOML or builds a
-  file's path.
+  order ABI, CLI, PowerShell, GUI; nothing else parses a configuration Xmip
+  runs or builds its path.
 - A machine without cargo takes the module prebuilt, from Xmip's own
   release, as it later takes `xmip-service`; the estate builds its own once
   cargo is there. There is one reader either way.
-- Not built: the estate's PowerShell still reads through `Read-XmipToml`
-  and PSToml. Their replacement follows.
+- The estate's own files — its manifests, records, profiles, sites and
+  deployment environments — stay on PSToml, read by `Read-XmipToml`: the
+  tool that builds the runtime reads them (the amendment of 2026-11-17).
 
 ## Amendment, 2026-11-06: a node runs only the slice its cluster signed
 
@@ -676,14 +698,17 @@ the node itself refuses:
    as it is installed and signs its starter slice by the same code.
 2. **A node runs only a slice that verifies.** As it starts, a node checks
    its `node.xmip` against the authority's certificate in the `authority`
-   folder beside it, a certificate the file itself never names. One that
-   verifies is kept as the node's accepted slice,
-   `<node>.accepted.xmip` in its data directory. One that does not —
+   folder beside the configuration, the one its pin names, a certificate
+   the file itself never names (the amendments of 2026-11-07, 2026-11-12
+   and 2026-11-19). The last slice that ran is its active configuration,
+   `<stem>.active.xmip` in its data directory. One that does not verify —
    edited by hand, unsigned, signed by another authority — is refused in
-   words and audited, and the node runs its accepted slice instead; with
-   none accepted, it does not start (`runtime::signed`, `start::read`).
-3. **Every node says which save it runs.** A node reports `cluster` from
-   its accepted slice; the Monitor flags one whose save is not its peers'.
+   words and audited, and the node runs its active configuration instead;
+   with none, it does not start (`runtime::signed::admitted`,
+   `start::read`).
+3. **Every node says which save it runs.** A node reports `cluster` of the
+   slice it runs; the Monitor flags one whose save is not its peers' (the
+   amendment of 2026-11-13).
 4. **The file is the node's alone to write.** The install makes
    `node.xmip` writable by the node's service account and administrators
    only.
@@ -722,9 +747,7 @@ it, out of the desired state where it differs. The virtual account's SID
 is computed in the resource as Windows computes it, since the account
 exists only once the package has registered the service. DSC's own
 `Microsoft.Filesystem/ACL` is not used: it takes the whole access list as
-SDDL, and 3.4.0-preview.2 ships it in none of its packages.
-
-Not built: point 3.
+SDDL (the amendment of 2026-11-21).
 
 ## Amendment, 2026-11-07: the node pins its authority, its name and its serial
 
@@ -744,29 +767,30 @@ anchor and keeping:
    last it gave where the clock has not moved); and `issued`, Unix seconds.
    The signature is over the text and every one of them but `by` and
    `value`. A slice naming no node is not signed.
-2. **The node holds its trust outside the configuration folder.** Its
-   accepted slice is `<stem>.accepted.xmip`, after the configuration file's
-   stem, in the default data directory, `../data` from the configuration
-   folder: found from where the configuration is and never from what a
-   slice says, and written by the node alone, as a private file
-   (`secret::private_file`). That folder is the node's own and the slice's
-   writers — the deploying machine, the Operation Desktop, an administrator
-   — write the configuration folder, so a file that changes the one cannot
-   change the other. The accepted slice's signature is the pin: its `by`,
-   the authority's fingerprint; its `node`, the node's name; its `serial`,
-   the last accepted.
+2. **The node holds its trust outside the configuration folder.** Its pin,
+   `<stem>.pin.toml`, and its active configuration, `<stem>.active.xmip`,
+   after the configuration file's stem, are in the default data directory,
+   `../data` from the configuration folder: found from where the
+   configuration is and never from what a slice says, and written by the
+   node alone, as private files (`secret::private_file`). That folder is
+   the node's own and the slice's writers — the deploying machine, the
+   Operation Desktop, an administrator — write the configuration folder, so
+   a file that changes the one cannot change the other. The pin holds the
+   authority's fingerprint (`by`), the node's name (`node`), the highest
+   serial seen in a slice that verified (`serial`) and that slice's file's
+   SHA-256 (`slice`) (the amendment of 2026-11-12).
 3. **A slice runs only where it follows the pin.** The certificate beside
    the configuration must be the one the pin names, or the node does not
    start and says so. The slice must verify against it, be signed for the
-   node the pin names, and carry a serial above the pin's, or be the
-   accepted slice itself again. Anything else is refused in words and the
-   node runs its accepted slice.
-4. **The first slice a node accepts pins all three.** Every deployment
+   node the pin names, and carry a serial above the pin's, or the pinned
+   serial and the pinned slice's digest. Anything else is refused in words
+   and the node runs its active configuration.
+4. **The first slice a node admits pins all three.** Every deployment
    starts the node as it installs it, so that slice is the administrator's.
-   An authority replaced on purpose is taken by removing the node's
-   accepted slice, which pins the next.
-5. **Only the running node keeps.** `runtime::signed::accepted` checks and
-   keeps; `runtime::signed::checked` checks the same and writes nothing,
+   An authority replaced on purpose is taken by removing the node's pin,
+   which pins the next.
+5. **Only the running node keeps.** `runtime::signed::admitted` checks and
+   pins; `runtime::signed::checked` checks the same and writes nothing,
    and is what `start::read` uses: a plan, `xmip-service --install` running
    as an administrator, and a surface.
 
@@ -786,12 +810,12 @@ The owner, 2026-11-10: *I did not want to change the extension from .toml to
 .xmip for all .toml files, just the ones that need to be associated with VS
 Code designer and other tools.* `.xmip` is for what describes an
 installation, the files the designer and Xmip's tools open; everything else
-Xmip keeps is `.toml` again. The amendment of 2026-11-04 stands as the record
-of what was done; this one narrows it.
+Xmip keeps is `.toml` again.
 
 - **`.xmip`, unchanged**: a cluster's `cluster.xmip` (and the System Tests'
   `<cluster>.xmip`, the test clusters' and the samples'), a node's slice
-  `node.xmip` and its accepted copy `<stem>.accepted.xmip`, a node
+  `node.xmip` and its active configuration `<stem>.active.xmip` (the
+  amendment of 2026-11-12), a node
   configuration the runtime reads (the System Tests' `authority/operator.xmip`),
   a snapshot (`snapshot.xmip`, `<cluster>-snapshot.xmip`, a node's
   publication), and a site, `deploy/site/<name>.xmip`.
@@ -831,14 +855,12 @@ startup owns all of it. The policy for a failed activation (point 5) is
 the assistant's, decided while designing, for the owner to change.
 
 Until this day the running node kept a slice that verified as its accepted
-slice before anything read it (amendment 2026-11-07, point 2), and only
-then ran ADR-0018's phases over it. A correctly signed slice naming a
+slice before anything read it, and only then ran ADR-0018's phases over
+it. A correctly signed slice naming a
 technology the build lacks replaced the accepted slice and was then
 refused at phase 3, and the slice that ran before could not be placed back,
 its serial now below the pin's. The fallback protected against a bad
-signature, not against a configuration the node cannot run. The
-amendments of 2026-11-06 and 2026-11-07 stand as the record of what was
-done; this one narrows 2026-11-06 point 2 and 2026-11-07 points 2 to 5.
+signature, not against a configuration the node cannot run.
 
 1. **Three states, two files the node writes.** The *candidate* is
    `node.xmip`, which the deployer writes and the node never does. The
@@ -861,7 +883,7 @@ done; this one narrows 2026-11-06 point 2 and 2026-11-07 points 2 to 5.
    never runs. A candidate above the pin is pinned as seen before anything
    reads it; a node with no pin pins the first slice it admits, the
    candidate, or else the active configuration. Removing the pin re-pins on
-   purpose, as removing the accepted slice did.
+   purpose.
 3. **An attempt, serving nothing.** Every startup phase runs over the
    candidate, and then the program's own steps that can refuse: the
    operate listeners, the cluster authority's serving and the orders watch.
@@ -892,9 +914,9 @@ done; this one narrows 2026-11-06 point 2 and 2026-11-07 points 2 to 5.
    the candidate runs and could not be kept. A stopped node keeps it. Every
    surface reads the snapshot, so none keeps words of its own. The
    activation is audited as `configuration`, a refused candidate as its
-   failure. Point 3 of 2026-11-06 is built in part: a node says which save
-   it runs; the Monitor's comparison of peers needs a structured value and
-   is not built.
+   failure. Point 3 of 2026-11-06: a node says which save it runs, and the
+   Monitor's comparison of peers needs a structured value (the amendment of
+   2026-11-13).
 7. **The deployer can tell.** `xmip-service --configuration <path>
    --activation` says the node's standing in its words, from its
    publication, and exits 0 only where the slice at `<path>` is the active
@@ -1032,12 +1054,10 @@ test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 
 ## Amendment, 2026-11-21: DSC's ACL resource ships, and the slice still sets its own permissions
 
-The amendment of 2026-11-06 gave two reasons Microsoft DSC's own
-`Microsoft.Filesystem/ACL` is not used for `node.xmip`: it takes the whole
-access list as SDDL, and 3.4.0-preview.2 shipped it in none of its
-packages. The second no longer holds. The absence was a packaging defect,
-PowerShell/DSC#1793, filed by Xmip: preview.2's binaries were built before
-the commit its tag points to. The maintainer closed it on 2026-11-09, *"I
+Microsoft DSC's own `Microsoft.Filesystem/ACL` ships. PowerShell/DSC#1793,
+filed by Xmip, found it in none of 3.4.0-preview.2's packages, a packaging
+defect: preview.2's binaries were built before the commit its tag points
+to. The maintainer closed it on 2026-11-09, *"I
 believe we should be back in sync with next preview planned this week"*,
 and 3.4.0-preview.3, released 2026-11-11 and the floor since (ADR-0021,
 amendment 2026-11-21), ships it on Windows and on Linux, in
@@ -1049,8 +1069,8 @@ Microsoft.Filesystem.File/Content 0.1.0
 Microsoft.Filesystem/ACL          0.1.0
 ```
 
-The first reason still decides it, and the decision stands:
-`Xmip.Node/Slice` sets the slice's permissions as it places the slice.
+That it takes the whole access list as SDDL decides it, and the decision
+of 2026-11-06 stands: `Xmip.Node/Slice` sets the slice's permissions as it places the slice.
 The resource's one property beside the path is the whole list; its
 manifest says *"The complete discretionary access control list in SDDL
 form. Setting this property replaces the existing DACL, including its

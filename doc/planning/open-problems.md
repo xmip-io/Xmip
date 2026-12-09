@@ -177,7 +177,7 @@ worse than none, because it is trusted exactly when nobody is checking.
 
 Three of its items are still open, and this register is where they belong:
 
-- **Tracking and message search.** Finding a Message by a promoted
+- **Message search.** Finding a Message by a promoted
   property is not built: the laid-out columns a search reads wait on the
   owner (`deployment-model.md`, *Proposed 2026-10-09: laid-out columns, in
   the clear*; the amendment drafted for ADR-0063).
@@ -219,7 +219,7 @@ Three of its items are still open, and this register is where they belong:
 
 # The operator surfaces
 
-## 20. An operator session is a host process, and nobody has said which
+## 20. An operator session is a Host Service, and nobody has said which
 
 **At GA:** not needed. Close it: every surface operates a node through the
 node's operate listener and holds no runtime state, option C in effect, so no
@@ -227,7 +227,7 @@ operator session sits beside a node's identity contexts.
 
 ADR-0014's amendment of 2026-08-26 made every operator surface a client of
 the ABI, loaded in-process. So a PowerShell session calling it holds runtime
-state, which makes it a host process — and ADR-0022 clause 3 says different
+state, which makes it a Host Service — and ADR-0022 clause 3 says different
 identity contexts must not share one.
 
 The amendment recorded this in one sentence and left it: *that needs settling
@@ -4681,8 +4681,8 @@ PR's*; and *We do not have any Issues or PR's yet*. Recommended: GitHub,
 under an organization of Xmip's own rather than a person's account, a pull
 request landing only when the test computers (pluto, the Mac, a Windows
 computer) pass it as self-hosted runners, private vulnerability reporting
-and security advisories for the Cyber Resilience Act's reporting, live for
-manufacturers since 2026-09-11. Weighed: Codeberg (EU, its hosted CI limited),
+and security advisories for the reporting the Cyber Resilience Act asks
+(problem 453). Weighed: Codeberg (EU, its hosted CI limited),
 GitLab, a self-hosted Forgejo. Open: the estate is some 300 nested
 repositories, so one change is a pull request in each and its parents' pins,
 unless `Publish-XmipChange` opens and merges the chain or the estate becomes
@@ -5176,8 +5176,8 @@ data in the Administration Database is the owner's.
 ## 280. No release is signed as a whole or carries an SBOM
 
 **At GA:** required. A buyer's security review asks for a software bill of
-materials and a release it can verify, and the Cyber Resilience Act asks a
-manufacturer for an SBOM, where no Xmip release carries one or a signature.
+materials and a release it can verify, and the Cyber Resilience Act asks
+for an SBOM (problem 453), where no Xmip release carries one or a signature.
 
 Found 2026-12-03 marking the register for GA: named in phase D since
 2026-09-23 (`market-position.md` section 8, item 12) and recorded nowhere
@@ -5189,10 +5189,8 @@ release, and where reports go at GA is problem 274's (where Xmip lives at
 GA). Not found: an SBOM in any form, CycloneDX or SPDX; a checksum or a
 signature over a release's files; and a step in a landing or the root
 workflow (`.github/workflows/rust.yml`) checking the crates against the
-RustSec advisory database. The Cyber Resilience Act asks a manufacturer to
-draw up an SBOM in a commonly used, machine-readable format (Regulation
-(EU) 2024/2847, Annex I, Part II, point 1); its reporting duties began
-2026-09-11 (`market-position.md` section 8).
+RustSec advisory database. What the Cyber Resilience Act asks of the SBOM
+and of the rest is problem 453's.
 
 Needed: an SBOM of every crate, .NET package and native library a release
 ships, made by the landing that builds it; the release's files checksummed
@@ -5205,9 +5203,8 @@ recorded with its reason.
 | **A. The landing makes the SBOM and signs a checksum file of the release with a key the owner keeps** | checked offline, as an estate behind an air gap needs; the key is one more to keep |
 | **B. A signing service with a public transparency log** | nothing to keep; checking it needs the network, which an air-gapped estate lacks |
 
-**Lean: A.** For the owner: whether Xmip is placed on the market by a
-manufacturer or is free software an open-source steward looks after, which
-the Act treats differently and which decides its duties.
+**Lean: A.** Whose duties the Act lays on Xmip, a manufacturer's or an
+open-source software steward's, is problem 453's first question.
 
 ## 281. A stored record that fails its tag is refused and audited nowhere
 
@@ -5365,7 +5362,7 @@ delegation, or resource-based on the target). To look at:
   to the SPNs it is allowed, so a Send Location asks it only where its
   Party is authorized to, each ticket audited;
 - ADR-0022 clause 2: constrained and unconstrained delegation are distinct
-  identity contexts and run in distinct host processes.
+  identity contexts and run in distinct Host Services.
 
 ## 291. The SFTP far end answers a key query with a refusal
 
@@ -8690,8 +8687,7 @@ contact).
 ## 448. The System Tests' authority may sign for any name, and a tester trusts it
 
 **At GA:** required. An authority a tester must trust signs for nothing
-but the names a roll uses, as the Cyber Resilience Act's secure defaults
-ask.
+but the names a roll uses, a secure default (problem 453).
 
 The owner, 2026-12-08, after trusting the System Tests' authority in his
 own Windows store so that Edge would open the web tool: *That worked,
@@ -8734,6 +8730,127 @@ computer, its snapshot read across the two over Xmip's own mutual
 Transport Layer Security.
 
 Size: medium, about a day.
+
+## 450. No Location, Party or node says whose jurisdiction it is under
+
+**At GA:** after GA. The Regulation Quest shows where Messages are sent as a
+gap not yet available in Xmip, and an installation answers it outside Xmip
+meanwhile.
+
+Found 2026-12-08 adding the CLOUD Act, e-Evidence and the Data Act to the
+Regulation Quest (ADR-0072, amendment 2026-12-08). Each asks who may order
+a provider to produce or disclose what it holds, and a Send Location's
+destination is run by someone: under which jurisdiction is not said
+anywhere in a configuration, and Xmip never reads it from an address or a
+name (nothing at runtime reads meaning from a name). A database server
+someone else runs, and the machines a node runs on, are the same question.
+
+Needed: a declared jurisdiction, on a Party (beside problem 446, whom to
+ask on Locations and Parties) or on the Location, Storage node or database
+server itself, which the exposure requirements read: a destination under
+a declared jurisdiction evidence or a gap by what the installation
+declares, never by guess.
+
+Size: medium, about a day, with 446.
+
+## 451. No Location says that it reaches an AI system or carries its output
+
+**At GA:** after GA. The AI Act's deployer duties fall on the organization,
+and the Quest shows which flows reach an AI system as a gap not yet
+available in Xmip.
+
+Found 2026-12-08 adding the AI Act to the Regulation Quest (ADR-0072,
+amendment 2026-12-08). Whether a Location's far end is an AI system
+(Article 3, points (1) and (4)), and whether a Send Location carries
+content an AI system generated (Article 50(4)), cannot be declared; human
+oversight (Article 26(2)) has no way to hold a Message for a person's
+review before a flow sends it on.
+
+Needed: a declaration on the Location that its far end is an AI system,
+which the Quest reads for Article 3 and Article 26; a declaration on a
+Send Location that it carries generated content, with a marking the Send
+Port may add; and a hold for review, a Message waiting on a person's act as
+a suspended Message waits on a Resume.
+
+Size: medium, a few days.
+
+## 452. No Stream says the personal or patient data it carries
+
+**At GA:** after GA. GDPR's right of access, erasure and records of
+processing, and PDL's access logged by patient, show as gaps not yet
+available in Xmip.
+
+Found 2026-12-08 adding PDL to the Regulation Quest (ADR-0072, amendment
+2026-12-08). Which Streams carry personal data, or patient data, and which
+field names the person or the patient, cannot be declared, so no record
+of the audit names the patient whose data was read (4 kap. 9 a §
+HSLF-FS 2016:40), nobody can be told who accessed their data (8 kap. 5 §
+PDL), one data subject's data cannot be found (GDPR Article 15), and the
+flows carrying personal data cannot be listed (Article 30). ADR-0072's
+*Erasure is of the identity* (decided 2026-11-08, not built) rests on the
+same declaration: a Stream declares its identifying fields, which are
+sealed under the person's own key.
+
+Needed: a Stream declares that it carries personal or patient data and
+the fields that identify the person, as Promote declares what it reads;
+the audit records the identity a reading concerned; the Quest reads the
+declaration for every requirement above.
+
+Size: large, a week with the per-subject keys.
+
+## 453. Xmip conformant as a product: the Cyber Resilience Act's duties
+
+**At GA:** required. Placed on the market, Xmip owes the reporting of
+Article 14 from that day, and its other duties from 2027-12-11; which
+duties, a manufacturer's or an open-source software steward's, is decided
+before.
+
+Gathered 2026-12-08 from problems 274, 280 and 448, which point here
+(ADR-0072, amendment 2026-12-08). The owner, 2026-12-08: *If Xmip is going
+anywhere it has to be conformant and help end users to be conformant.*
+The Regulation Quest helps an installation; this is Xmip itself, as a
+product with digital elements under Regulation (EU) 2024/2847, the Cyber
+Resilience Act. In force since 2024-12-10; Article 14 applies from
+2026-09-11, Chapter IV from 2026-06-11 and the rest from 2027-12-11
+(Article 71). On 2026-12-08 EUR-Lex lists it amended by Regulation (EU)
+2025/327 from 2027-03-26 (Articles 13(4), 31(3) and 32(5a), on electronic
+health record systems), completed by Commission Regulations (EU) 2025/1535
+and 2026/881, and an amendment proposed, COM(2026) 590.
+
+First, for the owner: whether Xmip is placed on the market by a
+manufacturer, or is free software an open-source software steward looks
+after (Article 24), which the Act treats differently and which decides the
+duties below. And its class: Xmip's core function is integration, not one
+of Annex III; its cluster authority issues certificates, as Annex III,
+class I, point 9 names, and Article 7(1) says integrating such a function
+does not in itself make the product important. Unless the owner reads it
+otherwise, the manufacturer's own assessment (Article 32(1)) applies.
+
+| Duty | Article | What Xmip has | What is missing |
+| --- | --- | --- | --- |
+| Designed to the essential requirements, on a documented risk assessment kept through the support period | 13(1) to (4); Annex I, Part I | Encryption of its own traffic and storage (ADR-0063), operator identity and roles (ADR-0009), an audit chained record to record (ADR-0062, ADR-0070), offline by default (ADR-0045) | The cybersecurity risk assessment, written and kept |
+| Secure by default | Annex I, Part I, (2)(b) | Offline by default; a node's slice signed and a hand edit refused | Problem 448, the System Tests' authority; problem 410, a node's key left readable by deploy |
+| Confidentiality and data minimization | Annex I, Part I, (2)(e) and (g) | Records sealed at rest; Xmip's own TLS | Masking personal data in logs and traces (ADR-0072's GDPR row) |
+| Permanent removal of data and settings | Annex I, Part I, (2)(m) | Retention and archiving built (ADR-0040) | Retention not in the node; erasure of the identity (problem 452) |
+| Due diligence on third-party components; a component's vulnerability reported to its maintainer | 13(5) and (6) | — | The diligence recorded per component, and a way of reporting upstream |
+| An SBOM; dependencies checked against advisories | Annex I, Part II, (1) | — | Problem 280 |
+| Vulnerabilities handled for a support period of at least five years, a coordinated disclosure policy | 13(8); Annex I, Part II, (2) and (5) | `SECURITY.md`: private reports through GitHub, coordinated disclosure | The support period set; problem 274, advisories at GA |
+| Security updates distributed securely, kept available ten years | 13(9); Annex I, Part II, (7) and (8) | — | Problems 42 and 280, signed packages and a signed release |
+| Identification, contact, a single point of contact, instructions, the support period's end | 13(15) to (19); Annex II | `README.md` names a Linear release's support end (`release-model.md`); the organization xmip-io | Problem 270, the manual; the single point of contact |
+| Technical documentation, conformity assessment, EU declaration of conformity, CE marking | 13(12) and (13); 28; 30; 31; 32; Annex VII | — | All of it |
+| Reporting an actively exploited vulnerability and a severe incident: early warning in 24 hours, notification in 72 hours, final report | 14 | — | The procedure, to the coordinating CSIRT and ENISA through the single reporting platform |
+
+The AI Act lays no provider duty on Xmip: neither Forgiving Floating
+Predictive Design nor the Xmip MCP Server is an AI system under Article 3,
+point (1) (ADR-0072, amendment 2026-12-08).
+
+Needed: the owner's answer to the first question; then each missing duty,
+most of it in the problems named, the rest — the risk assessment, the
+support period, the single point of contact, the technical documentation
+and declaration, the Article 14 procedure — written once, beside
+`SECURITY.md`.
+
+Size: large, a week of records once the first question is answered.
 
 # Decided in a record, not built
 
@@ -9054,15 +9171,15 @@ The four options as they were recorded:
 | option | effect |
 |---|---|
 | **A. One node holds the cluster lease store** | simple; that node is now a single point of failure and a shared write path for exactly the thing that must not have one |
-| **B. Consensus among nodes** | correct and honest about the problem. It is also a distributed-consensus implementation, which ADR-0017 spent its entire argument avoiding |
-| **C. Cluster scope requires an external store, declared as such** | the five coordinators ADR-0017 removed, readmitted for one narrow purpose and only when Cluster scope is actually used |
+| **B. Consensus among nodes** | correct and honest about the problem. It is also a distributed-consensus implementation, which the exclusiveness record ADR-0024 replaced spent its entire argument avoiding |
+| **C. Cluster scope requires an external store, declared as such** | the five coordinators that record removed, readmitted for one narrow purpose and only when Cluster scope is actually used |
 | **D. Cluster scope is not offered** | Node scope and resource-native claims cover more than expected — the file case is already handled by claiming the artifact itself |
 
-**Lean: D first, C as the escape hatch.** ADR-0017 clause 2 already says a
-transport addressing a discrete claimable artifact claims the artifact, and that
-claim is cluster-wide without any lease at all. The remaining need for true
-Cluster scope may be small enough to make B's cost absurd. Worth counting the
-real cases before building anything.
+**Lean: D first, C as the escape hatch.** The exclusiveness record ADR-0024
+replaced already said a transport addressing a discrete claimable artifact
+claims the artifact, and that claim is cluster-wide without any lease at all.
+The remaining need for true Cluster scope may be small enough to make B's cost
+absurd. Worth counting the real cases before building anything.
 
 ## 43. A Message waiting for a retry holds a place every Port shares — **Resolved**
 

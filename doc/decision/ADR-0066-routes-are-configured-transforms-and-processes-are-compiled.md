@@ -15,20 +15,16 @@
 - Order: 16
 - Concepts: expression; compiled at start; compiled at design time; compiled unit
 
-**A route is configuration: its filter is text in the Xmip Application's
-TOML, compiled once when a node starts and evaluated from the compiled form.
-A transform and an Xmip Process are code: what a developer
-designs is compiled at design time into an artifact a node loads, so a
-mistake in one is found when it is built, not when a Message arrives. Both
-use one expression language, Xmip's own and deliberately small, owned by one
-crate.**
-
-*Amended 2026-12-05: the filter is text in the cluster's `cluster.xmip`,
-where the Xmip Application's section moved (ADR-0064, amendment
-2026-10-03); an Xmip Process is an Xmip Work Process since 2026-10-06
-(ADR-0018), designed in BPMN 2.0 and compiled to a unit (amendment
-2026-10-22); and the crate is the expression capability,
-`xmip-core-expression` (amendment 2026-11-28).*
+**A route is configuration: its filter is text in the cluster's
+`cluster.xmip`, in the Xmip Application's section (ADR-0064, amendment
+2026-10-03), compiled once when a node starts and evaluated from the
+compiled form. A transform and a Work Process are code: what a developer
+designs is compiled at design time into an artifact a node loads — a
+Work Process designed in BPMN 2.0 and compiled to a unit (amendment
+2026-10-22) — so a mistake in one is found when it is built, not when a
+Message arrives. Both use one expression language, Xmip's own and
+deliberately small, owned by one crate, the expression capability
+`xmip-core-expression` (amendment 2026-11-28).**
 
 ## Context
 
@@ -49,27 +45,25 @@ items, compiled at runtime startup. If you do not have a better idea.*
 ### 1. Two moments of compilation
 
 - **Routes** are configuration (ADR-0031): a Subscription's filter is text
-  in the Application's TOML, read by `configure`, compiled when the node
-  starts, and refused then — not at the first Message — if it names what no
-  loaded technology provides or compares a value to the wrong kind.
-- **Transforms and Xmip Processes** are code: the designer's
+  in the Xmip Application's section of `cluster.xmip`, read by `configure`,
+  compiled when the node starts, and refused then — not at the first
+  Message — if it names what no loaded technology provides or compares a
+  value to the wrong kind.
+- **Transforms and Work Processes** are code: the designer's
   document is compiled at design time into an artifact a node loads through
   the module boundary; the node never interprets a design.
 
 Built 2026-09-26, for routes. A Subscription's `filter` is the compiled
-`path::expression::Expression`, read from its text as `configure` reads the
+`expression::Expression`, read from its text as `configure` reads the
 Application, so an Application whose filter does not parse, or compares a
 value with the wrong kind (`Amount > 'x' + 1`, `1 = 'x'`), is refused by
 `application_problems`, by `xmip_validate_v1` for every surface, and by the
 runtime as the node starts (`start.rs`,
-`a_filter_that_does_not_compile_refuses_the_node_at_start`). A name no
-loaded technology reads is still refused at arrival, before any Journey
-opens, as the owner confirmed in ADR-0046 the same day: the runtime holds no
-set of loaded route technologies at start yet (the `Runtime`'s
-`gathering` is compiled only where a `Runtime` is built; ADR-0046, amended
-2026-09-27), so that half
-of this clause waits for the runtime to load route technologies as modules
-(ADR-0018 phases 4 to 9). Transforms and Xmip Processes: not built.
+`a_filter_that_does_not_compile_refuses_the_node_at_start`). A filter
+naming what none of the route technologies the program linked reads
+refuses the node at start too (amendment 2026-09-28). Work Processes are
+built by the amendment of 2026-10-22; a transform compiled from a design is
+not built.
 
 ### 2. One expression language, Xmip's own
 
@@ -82,24 +76,18 @@ silent false. It replaces `route::Predicate`, the `expression:` technology
 and `path/predicate`'s grammar; a subscriber's filter in the Event wire
 form's own language (ADR-0065) is read into the same tree.
 
-Built 2026-09-26. **The crate is `xmip-core-path`**, the path capability
-itself — its `expression` module; no new repository. Chosen by who must
-depend on whom: route's filters use it now, `configure` reads its tree for
-the designer's rows, and a transform and an Xmip Process will generate Rust
-that builds and evaluates the same tree, so the tree lives below all of
-them. Not in route: a transform depending on route for its expressions
-would depend on the wrong capability. Not in `path/predicate`, where the
-grammar was: that is a technology, and `configure` is a platform service,
-which `architecture.toml`'s policy lets depend on a capability and never on
-a technology. Path is what route (its `content` technology) and transform
-already build on, and its parser cursor is shared with FHIRPath
-(ADR-0044); FHIRPath stays its own language. `xmip-core-path-predicate`,
-whose one caller was the retired `expression` technology, is undeclared
-and unmounted; its GitHub repository is untouched.
-
-*Amended 2026-11-28: the language is a capability of its own,
-`xmip-core-expression`, that repository renamed; it uses path, and path
-never uses it. The amendment of that date.*
+Built 2026-09-26. **The crate is `xmip-core-expression`**, a Capability of
+its own mounted at `module/core/capability/expression` (amendment
+2026-11-28); it uses path, and path never uses it. Chosen by who must
+depend on whom: route's filters use it, `configure` reads its tree for the
+designer's rows, a Work Process compiled from a design reaches it through
+process, and a transform compiled from one will build the same tree, so
+the tree lives below all of them. Not in route: a transform depending on
+route for its expressions would depend on the wrong capability. Not a
+technology: `configure` is a platform service, which
+`architecture.toml`'s policy lets depend on a capability and never on a
+technology. Its parser walks path's cursor, which FHIRPath walks too
+(ADR-0044); FHIRPath stays its own language.
 
 - **The grammar.** Names bare with their prefixes, a run of `.`, `:`, `/`
   or `-` joining two word characters, so `header:http.x-channel` is one
@@ -161,7 +149,7 @@ never uses it. The amendment of that date.*
 ### 3. What the designer shows
 
 Every filter has rows: the language is kept to what rows can hold. A transform's
-values and an Xmip Process's decisions are edited in their own designers;
+values and a Work Process's decisions are edited in their own designers;
 a Decide is a decision table (DMN's shape, not its grammar), and anything a
 builder cannot draw opens the text.
 
@@ -183,7 +171,7 @@ server's.
 ### 4. Compiled to a native module, through Xmip's own ABI
 
 The owner, 2026-09-26, from two (a native module in Rust, or WebAssembly):
-**a native module.** A transform or an Xmip Process is generated as Rust and
+**a native module.** A transform or a Work Process is generated as Rust and
 compiled into a library a node loads through the C ABI, as every other
 module is (ADR-0012) — memory-safe, at native speed, built once per target
 platform as Xmip itself is, and needing no WebAssembly runtime in a node.
@@ -192,9 +180,9 @@ platform as Xmip itself is, and needing no WebAssembly runtime in a node.
 
 - The three grammars become one; the parse happens once, at start or at
   build, never per evaluation.
-- The filter in the Application file becomes one readable line; the
+- The filter in `cluster.xmip` becomes one readable line; the
   designer's rows are a view of it (ADR-0064 clause 4).
-- A transform and an Xmip Process need a compile step in the developer's tooling
+- A transform and a Work Process need a compile step in the developer's tooling
   — generate Rust, build the library, check it against the module boundary —
   and the developer's machine needs the Rust toolchain the estate already
   declares.
@@ -243,8 +231,9 @@ is a call to it with arguments.
   own stage words, read by `xmip-core-node`'s `Stage` and never listed again;
   called, it is handed the stage it is called at, so one unit may compress
   on send and decompress on receive. Promote serves receive alone and Demote
-  send alone, by definition; a Work Process's flow, a Debatch, may serve
-  receive as well as process. A prepare unit at each stage is a Receive
+  send alone, by definition; a Debatch, a `debatch` unit of its own
+  capability, serves receive and process alone (amendment 2026-10-27). A
+  prepare unit at each stage is a Receive
   Preparation, a Process Preparation or a Send Preparation; *A transformation is not a prepare, just so
   we are clear*: the other kinds have stages and are never called
   Preparation.
@@ -460,10 +449,9 @@ user's request, after a review.*
 - A document type declaration is refused, so no entity of anyone else's is
   expanded. Neither the compiler nor the engine opens a connection.
 - A compiled unit's manifest says `offline = true`.
-- **The XML reader is quick-xml** (0.42, MIT, no default features; its one
-  dependency is memchr, MIT or Unlicense). Neither holds network code: their
-  sources were searched for `std::net`, sockets and HTTP clients on
-  2026-10-22 and hold none. Validating a design against the shipped schemas
+- **The XML reader is the estate's one**, `codec::xml::tree` in
+  `xmip-core-library-codec`, whose backend, quick-xml, `codec` alone names
+  (amendment 2026-11-13); it holds no network code. Validating a design against the shipped schemas
   waits for `xmip-core-contract-xml-schema` to read `import` and `include`,
   which it refuses today.
 
@@ -636,9 +624,8 @@ stages to as it holds Promote to `receive` and Demote to `send`
 (`configure::modules::fixed_stages`). A fifth list of calls,
 `[[debatches]]`, is attached on receive by `debatch = "<entry>"` and
 called from a Work Process by `xmip:debatch` (clause 3 of the amendment of
-2026-10-22). The amendment of 2026-10-22's *a Work Process's flow, a
-Debatch, may serve receive as well as process* is read so: a Debatch is a
-`debatch` unit, never a `work-process` one. What a debatch does with its
+2026-10-22). A Debatch is a `debatch` unit, never a `work-process` one.
+What a debatch does with its
 records is ADR-0031's, amendment of this date.
 
 ## Amendment, 2026-10-27: Correlations are how Xmip does exclusiveness
@@ -717,10 +704,8 @@ own (ADR-0018, amendment 2026-11-12):
   the winner's turn asked had passed over it while it was still held. Until
   now the next scan took it up, a second later; with the scan an hour in
   the runtime's test it never came.
-- **Not yet: a turn waiting for an Instance another node moves on** is
-  taken up at the next `work_scan`, since the turn that moves the Instance
-  there puts nothing in the waiting Journey's queue and no wait is answered
-  (open problem 46).
+- **A turn waiting for an Instance another node moves on** is taken up
+  through the same wait (the amendment below).
 
 Tested in the runtime (`tests/ledger/woken.rs`: a client's Messages
 published on a node that runs no Work Process, once the node that runs it
@@ -732,10 +717,10 @@ again are the assistant's, 2026-11-12.
 
 ## Amendment, 2026-11-12: a turn waits on what holds it back
 
-Superseding the last bullet of the amendment above, **Not yet: a turn
-waiting for an Instance another node moves on**: built the same day, through
-the one wait (ADR-0018, second amendment 2026-11-12; open problem 46), never
-a second mechanism beside it, the sync plane (ADR-0067) not built for it.
+A turn waiting for an Instance another node moves on is built the same day,
+through the one wait (ADR-0018, second amendment 2026-11-12; open problem
+46), never a second mechanism beside it, the sync plane (ADR-0067) not built
+for it.
 
 - **A turn its Instance does not take waits on that Instance as it read
   it** (`work_step::Turned::Waits`): no step of it waits for the Message —
@@ -794,17 +779,10 @@ admission bounds its own (`runtime::send_step`):
   pool's (`work_step::WORK_THREADS_PER_HARDWARE_THREAD`; ADR-0031), its
   idle time a send thread's. Until now it was sized by
   `send_threads_per_hardware_thread`.
-- **A queue is read a page a round** (`work_step::reading`): each
-  Work Process keeps where its pass of its queue stands, the page a wake
-  brought, whether its head is to be read and whether to go again from the
-  start. Each round, every Work Process with something to read, in
-  rotation, reads one page of its pass and, with the places left, the head
-  of its queue where it was asked while its pass was under way; an entry
-  already in a turn here, or failed, is moved past without a turn. A
-  backlog in one Work Process holds back another's first turn by one turn
-  at most, never by the backlog. The place a pass stands at is the node's
-  convenience, never the truth (`runtime-model.md` section 22): lost on a
-  restart, it costs a read again.
+- **A queue is read a page a round from where its reads have gone**
+  (`work_step::reading`), the Work Processes in rotation, so a backlog in
+  one holds back no turn of another; what waits behind a sequence's head is
+  kept by the head (amendment 2026-11-22).
 - **A turn that panics ends Failed with what the panic said**
   (`work_step::Turned::Failed`): everything after its claim is caught at
   the turn's boundary, the flow, a unit's call or split, the runtime's own
@@ -828,15 +806,6 @@ admission bounds its own (`runtime::send_step`):
   let it go: a refused or panicked turn under `skip` held its key's
   sequence, every later Message of it waiting behind a Journey written
   Failed.
-- **On the pool the pass is read before the head.** A head read first,
-  whose page began with turns that only wait, took each place as it freed
-  and kept the pass behind it from moving on for good, found as it was
-  built by the test of turns another node holds. A head that finds no
-  place is left to the pass from the start its ask began. A Work Process
-  whose turns are taken on the dispatching thread, naming a Correlation,
-  reads its head first, in its queue's order: each of its turns gives its
-  place back before the next is offered, so its head never starves its
-  pass.
 
 Tested in the runtime (`tests/ledger/work_panicked.rs`: a turn whose unit
 panics written Failed with what it said and its claim ended; the other
@@ -870,7 +839,7 @@ not-equals, in and starts-with over an attribute, all-of and any-of — and
 decided it with its own evaluator, beside the one language clause 2 makes
 every condition in Xmip.
 
-- **An abac rule's condition is an `Expression`**, `path::expression`'s,
+- **An abac rule's condition is an `Expression`**, `xmip-core-expression`'s,
   compiled once and decided from its tree (`abac::Rule::permit` and
   `deny`). Its names are the attributes': `mechanism`, `class`,
   `assurance`, `party`, `value`, `action`, `artifact`, `location`,
@@ -879,7 +848,7 @@ every condition in Xmip.
   identity's facts and the attempt. The old operators are the language's:
   equals `=`, not-equals `<>`, in `in (…)`, all-of `and`, any-of `or`, and
   starts-with `abac::Attribute::starts_with`, which writes
-  `like 'prefix%' escape '\'` through `path::expression::Condition::starts_with`.
+  `like 'prefix%' escape '\'` through `expression::Condition::starts_with`.
 - **`like` takes SQL's `ESCAPE` clause**, which clause 2 left out:
   `value [not] like pattern escape 'c'`, the escape one character in single
   quotes, before `%`, `_` or itself that character as itself, and before
@@ -889,7 +858,7 @@ every condition in Xmip.
   word only after a pattern, so a name may still be `escape`; the canonical
   text writes it lower case. A designer's row holds the pattern and its
   escape as the value written as an expression (`'a\_b%' escape '\'`), read
-  back by `path::expression::pattern`, so a row loses nothing.
+  back by `expression::pattern`, so a row loses nothing.
   `Condition::starts_with` is the one place a text becomes a pattern that
   matches it as written: a starts-with rule wrote `like 'prefix%'` without
   it, and a `%` or `_` in a Party name or a value's prefix matched more than
@@ -900,12 +869,12 @@ every condition in Xmip.
 - **A name that is no attribute is refused when the rule is made**, in
   words naming the rule and the name, never left unknown at every attempt.
 - `abac::Condition`, `abac::Operator` and their evaluator are deleted;
-  `architecture.toml`'s abac row depends on `xmip-core-path`, a
-  capability, which the policy allows a technology. Tested in the crate:
-  each old operator as the language writes it, absence under `=`, `<>`
-  and `not`, `and` and `or` with `true` and `false`, a misspelled
-  attribute refused, and a prefix's `_`, `%` and `\` matching only
-  themselves; in path, the escape read, printed, refused and decided, and a
+  `architecture.toml`'s abac row depends on `xmip-core-expression`, a
+  capability, which the policy allows a technology (amendment 2026-11-28).
+  Tested in the crate: each old operator as the language writes it,
+  absence under `=`, `<>` and `not`, `and` and `or` with `true` and
+  `false`, a misspelled attribute refused, and a prefix's `_`, `%` and `\`
+  matching only themselves; in expression, the escape read, printed, refused and decided, and a
   prefix matched as written; in `configure`, an escaped pattern's row
   written back byte for byte.
 
@@ -916,10 +885,8 @@ the same day, for the owner to overrule.
 
 The owner, 2026-11-13: *Do we have all code in the modules, repos that we
 should. This is a refactoring statement*, and then *Good that you found it,
-fix it*. The amendment of 2026-10-22 named the BPMN technology's reader,
-**the XML reader is quick-xml**, linked by the technology itself, while
-Convert linked `quick-xml` of its own and four other crates read XML
-through `roxmltree`.
+fix it*. The BPMN technology linked quick-xml itself, Convert linked
+`quick-xml` of its own, and four other crates read XML through `roxmltree`.
 
 - **A design is read by `codec::xml::tree`**, the estate's one XML reader
   in `xmip-core-library-codec` (ADR-0044, amendment 2026-11-13). What the
@@ -948,11 +915,12 @@ technology read the whole interchange into a tree, every segment cut into
 owned elements and components, to answer one path, and the node promoted
 each Message two or three times.
 
-- **A read cuts only its segment.** Each syntax has one walk,
-  `walk::Walk`: `xmip-core-contract-edi-edifact`'s in the service
-  characters the `UNA` advises or the default set, a segment ended by the
-  first terminator no release stands before, and `-edi-x12`'s with the
-  separators the `ISA` declares. It yields a segment at a time, its tag
+- **A read cuts only its segment.** One walk, `message::segment` in
+  `xmip-core-message` (amendment 2026-11-15), walks the interchange in the
+  delimiters its syntax hands it: for EDIFACT the service characters the
+  `UNA` advises or the default set, a segment ended by the first terminator
+  no release stands before; for X12 the separators the `ISA` declares. It
+  yields a segment at a time, its tag
   read at once and its elements cut only when asked. A path walks the
   Stream's own text (`Content::text`, borrowed) and cuts only a segment of
   its tag, to compare a qualifier or to answer. Every path form reads as
@@ -1000,18 +968,16 @@ each Message two or three times.
 
 Provenance: the coordinator's brief of 2026-11-14 under the millisecond
 rule, and its follow-up the same day that what is refused stays refused and
-nothing on the message path gets slower; placing the walk in the contract
-technologies, one per syntax that the parse and the path both walk, is the
-assistant's, for the owner to overrule.
+nothing on the message path gets slower; a read cutting only its segment,
+one walk that the parse and the path both walk, is the assistant's, for the
+owner to overrule.
 
 ## Amendment, 2026-11-15: one segment walk, and an `hl7-v2` path cuts only its field
 
-The amendment of 2026-11-14 gave each syntax a walk of its own,
-`walk::Walk` in `xmip-core-contract-edi-edifact` and in `-edi-x12`, beside
-the Foundation's `message::segment`, which the EDI and ER7 shapes section
-by: three walks of one rule. That no longer stands, and the `hl7-v2` path,
-which read every Message whole into a tree of owned fields, now reads as
-the `edi` path does.
+The EDIFACT and X12 syntaxes and the EDI and ER7 shapes walk by one rule,
+the Foundation's `message::segment`, and the `hl7-v2` path, which read
+every Message whole into a tree of owned fields, now reads as the `edi`
+path does.
 
 - **One walk, in the lowest layer that has it.** `message::segment` in
   `xmip-core-message` walks a UN/EDIFACT, ASC X12 or TRADACOMS interchange
@@ -1122,10 +1088,9 @@ same way, the runtime blocked before it could end. That no longer stands.
   without colors (`-OutputFormat Text` and `$PSStyle.OutputRendering =
   'PlainText'`): started with an encoded command, PowerShell wrote it as
   CLIXML with color codes, which no operator reads and a cut tail breaks.
-- **Dropped, ended.** A runtime whose step is dropped is killed and reaped,
-  then its drain joined once the pipe has ended. A process the script
-  started that inherited the standard error holds the pipe open past the
-  runtime, and the drop or the last words wait for it (open problem 74).
+- **Dropped, ended.** A runtime whose step is dropped is ended with every
+  process it started, then its drain joined once the pipe has ended
+  (amendment 2026-11-20).
 - **Cost.** One thread per warm runtime, started with it; nothing per
   Message, and the message path is unchanged.
 
@@ -1161,10 +1126,10 @@ is the assistant's, for the owner to overrule.
 
 ## Amendment, 2026-11-20: a script's runtime is ended with every process it started
 
-The amendment of 2026-11-19 killed and reaped Script's runtime alone. A
-process the script started inherited the runtime's standard error and held
-that pipe open past it, so the drain, the step's last words and its drop
-waited until that process ended on its own. That no longer stands.
+A process the script starts inherits the runtime's standard error, and,
+the runtime killed and reaped alone, would hold that pipe open past it, so
+the drain, the step's last words and its drop would wait until that
+process ended on its own (open problem 74).
 
 - **One tree, ended as one.** `script::process_tree` in
   `xmip-core-transform`, the one implementation, Script's runtime its one
@@ -1330,11 +1295,6 @@ its head, so no read pages the whole queue again, is the coordinator's
 correction of the same day; how it is kept, its bounds and its names are
 the assistant's, for the owner to overrule.
 
-This supersedes, in the third amendment of 2026-11-12, the bullet **A queue
-is read a page a round** — each ask beginning a pass from the start — and
-the bullet **On the pool the pass is read before the head**: there is no
-pass and no head read beside it any more.
-
 - **A queue's entry names the places its Stream holds end to end**, each with
   its holder, before the identity it arrived with (`sequence::Kept`, one
   writer and one reader): a step reads an entry's sequences from its
@@ -1375,13 +1335,10 @@ in the optimized build, 2,000 Messages each a sequence of its own drained at
 89.5 µs a Message, and 2,000 behind four sequences at 713 µs a sequence's
 next once the one ahead of it was done, each the fastest of five drains.
 
-Not built: the send step on the same implementation (open problem 101). It
-drained faster since it remembers what it found behind a head
-(`send_step::behind`) and takes the next of a sequence up beside the send
-ahead of it (ADR-0018, amendment 2026-11-15), but its scan still reads its
-queue whole, for its figures, and claims again, at each `send_scan`, every
-Message it found behind. Nor the Work Process step's figures beside its
-Journeys: a turn that waits is said nowhere yet.
+The send step reads its queues on and keeps what waits behind a Stream's
+own head by the same implementation (amendment 2026-12-05; ADR-0018,
+amendment of that date). Not built: the Work Process step's figures beside
+its Journeys: a turn that waits is said nowhere yet.
 
 Tested in the runtime (`tests/ledger/work_backlog.rs`: 1,000 Messages over
 four sequences each claimed and its Journey read once, each in its
@@ -1448,7 +1405,7 @@ and no test ran a flow back to its wait. Built the same day.
   reference to one, its assignment's `from` a value in Xmip's expression
   language, its `to`, where it says one, the data object's name
   (`Step::Keep`). A value is compiled once as the unit opens, through the
-  language's one value compiler (`path::expression::Computed`: names,
+  language's one value compiler (`expression::Computed`: names,
   literals, arithmetic, `||` and `coalesce`, its kinds checked), and
   computed in the turn over the current Message and the Instance's own
   values; it makes no Message, so it is no Assignment. One that cannot be
@@ -1668,3 +1625,73 @@ The wording below is the worker's, for the owner to strike.
 - **In the Reference Environment** *Order approval* runs on WP1 alone, the
   node its module is installed on (ADR-0028, amendments 2026-11-24 and
   2026-12-08).
+
+## Amendment, 2026-12-08: an Instance is headed by its kind, its Definition and its identifier
+
+**Provenance.** The owner, 2026-12-08, of the Instances view: *The
+instances views need more. What instance*, then *They have to have more
+than a guid as header, more like Receive, Send (location) and then guid*.
+Each Instance was headed by its bare identifier, the Journey of the Message
+that started it, and nothing in the heading said what it was a run of.
+
+- **One heading on every surface.** An Instance is headed by its kind, the
+  name of the Definition it runs, then its identifier after a middle dot:
+  `Work Process Order in parts · 0198…`. Beside it, as its tooltip, what
+  each part is: the kind, the Definition by its configured name, and the
+  identifier, the Journey of the Message that started it. Said once, in the
+  runtime: `operate::surface::instance_heading` (`InstanceHeading`,
+  `InstanceKind`), which `xmip instances` asks Rust to Rust.
+- **Across the ABI.** `xmip_operate.h` section 29 carries each Instance's
+  `heading` and `heading_title`, the runtime's words, from the Ledger and
+  from a read publication alike, so .NET composes none:
+  `WorkProcessInstanceRecord.Heading` and `HeadingTitle`.
+- **Each surface.** `xmip instances` heads each row so and writes the
+  tooltip's words in parentheses beneath the heading of the one opened, and
+  `--json` carries both members; `Get-XmipInstance`'s table shows the
+  heading, its opened list the heading and its title; the Instances view on
+  the web, the desktop and the phone heads each row's link, the one opened
+  and its crumb so, each with the tooltip.
+- **Kinds.** A Work Process's Instances are the ones kept today, so its
+  kind is the one built. A Receive Location's and a Send Location's
+  Instances, which the owner names, take the same heading when the runtime
+  keeps them (open problem 445), their kind added to `InstanceKind`.
+
+Who decided what. The owner's: the kind and the name before the
+identifier. The assistant's, for the owner to change: the middle dot, the
+tooltip's words, and the identifier written whole.
+
+## Amendment, 2026-12-08: Instances open newest started first, and every column sorts them
+
+**Provenance.** The owner, 2026-12-08: *The instances, sorted by id does not
+help*. The Instances were listed newest written first within each
+Work Process, then by identifier, a Journey's; neither says which ran
+last.
+
+- **When it started, when it stopped.** An Instance keeps when the Message
+  that started it was handled, `started_unix_nanos`, in the Process Instance
+  form the Ledger keeps; the history may drop its Started entry, the time
+  stays. It stopped at the last Message it handled once completed, failed
+  or dismissed; running or waiting, it has not stopped. Its duration runs to
+  its stop, or to now. No table changes: the form is the one the node
+  writes anyway, at each turn.
+- **One order, said once.** `operate::surface::instance_query` orders the
+  Instances across every Work Process chosen: newest started first unless
+  asked; by `name` (kind, Definition), `state`, `started` or `duration`
+  when asked, a time or a duration greatest first, a word ascending; the
+  identifier only breaks a tie. `xmip_operate.h` section 28's list query
+  answers the order taken, so no surface composes one; section 29 carries
+  `started_unix_nanos`, `stopped_unix_nanos`, `duration_nanos` and
+  `duration`, said as every surface says it (`1m`).
+- **Each surface.** `xmip instances` lists one table, newest started first,
+  with `--sort` and `--order`, and the node, started and duration columns;
+  each Work Process's queue beneath it. `Get-XmipInstance` writes the
+  Instances in that order, with `-Sort` and `-Order`. The Instances view on
+  the web, the desktop and the phone shows one table whose name, state,
+  started and duration headings sort it by a click, a second click turning
+  the order, each heading with its tooltip.
+
+Who decided what. The owner's: newest started first, a click on a heading
+sorts, the identifier last. The assistant's, for the owner to change: the
+stop at the last Message handled, a word ascending and a time greatest
+first, one table across Work Processes with a node column, and
+`-Order ascending|descending` in PowerShell.
