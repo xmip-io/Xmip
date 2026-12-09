@@ -609,7 +609,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 466291 lines of production
+Where each repository mounts and what it holds: 466306 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -753,7 +753,7 @@ hold no source to count.
 │   │   │   │   ├── certificate                  153
 │   │   │   │   └── mutual-tls                   130
 │   │   │   ├── provision                       3946
-│   │   │   │   ├── internal-ca                 2607
+│   │   │   │   ├── internal-ca                 2599
 │   │   │   │   ├── acme                        1278
 │   │   │   │   ├── self-signed                   81
 │   │   │   │       declared, not built 1
@@ -921,7 +921,7 @@ hold no source to count.
 │   │       └── diagnose                           9
 │   ├── foundation/
 │   │   ├── abi                                 8622  C# 4805 · Rust 3437 · PowerShell 380
-│   │   ├── core                                4741
+│   │   ├── core                                4764
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
 │   │   │   ├── json                             257
