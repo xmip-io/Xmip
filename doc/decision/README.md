@@ -1086,7 +1086,10 @@ citing its article, it shows evidence, a gap or not applicable, what is
 behind it, and the actions that close a gap, which the operator applies. It
 reads at three levels — the regulation with its tally, a row per
 requirement, one requirement in full — and never judges whether an
-installation meets the regulation. GDPR is the first regulation. The
+installation meets the regulation. GDPR is the first regulation; PDL, the
+CLOUD Act, e-Evidence, the Data Act and the AI Act follow, the three that
+reach or shield what Xmip keeps probing its exposure, never a verdict
+(amendment 2026-12-08). The
 Dependency Quest shows how things are connected within Xmip, at three
 levels too: only integrations work or not, never the installation, and
 every gap is reported with the action that closes it (amendment 2026-11-11;
@@ -1252,6 +1255,7 @@ You have a word. This gives you the decision that governs it.
 | door, an operator's act's | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | dotnet new template | [Packages for developers](ADR-0075-packages-for-developers.md) |
 | Durable, a Publication answered before its sync | [The Service and the Host Services](ADR-0018-service-and-host.md) |
+| e-Evidence | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | encryption at rest | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
 | encryption in transit | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
 | environment template, environment table | [Packaging and distribution](ADR-0015-packaging.md) |
@@ -1264,6 +1268,7 @@ You have a word. This gives you the decision that governs it.
 | every Report in one list | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | evidence | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Exclusiveness, leases, renewal | retired — [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
+| exposure, never a verdict | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | expression | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
 | fallback | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | far end | [A transport brings its own far end](ADR-0051-a-transport-brings-its-own-far-end.md) |
@@ -1348,6 +1353,7 @@ You have a word. This gives you the decision that governs it.
 | part | [A message technology is the shape of content](ADR-0047-a-message-technology-is-the-shape-of-content.md) |
 | Parties' far end, placing Locations on nodes | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | Party | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md) |
+| PDL | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Pester, PowerShell, .NET, Rust versions | [Current platforms only](ADR-0021-current-platforms-only.md) |
 | Phone app, APK | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | placement | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
@@ -1428,9 +1434,12 @@ You have a word. This gives you the decision that governs it.
 | target, site | [Packaging and distribution](ADR-0015-packaging.md) |
 | Test and Demo mode | [Security roles versus Actor capabilities](ADR-0009-security-roles-vs-actor-capabilities.md) |
 | test scaffolding | [The System Tests are optional scaffolding](ADR-0036-system-test-is-optional-scaffolding.md) |
+| the AI Act | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the archive owner | [Xmip retains and archives, it does not delete](ADR-0040-xmip-retains-and-archives-it-does-not-delete.md) |
 | the capability crate | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
 | the carrier technology | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
+| the CLOUD Act | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| the Data Act | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the data boundary | [Locale-neutral internally](ADR-0038-locale-neutral-internally.md) |
 | the Dependency Quest | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the Event wire form | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |

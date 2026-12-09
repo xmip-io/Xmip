@@ -17,7 +17,7 @@
 - Subject: What a Quest is, and how the Regulation Report presents what the Regulation Quest finds: a regulation's evidence and gaps
 - Name: A Quest probes, and the regulation is a parameter
 - Order: 22
-- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest
+- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict
 
 **A Quest probes an installation handed to it and returns what it found,
 the data a Report presents; it changes nothing it probes. The first is the
@@ -27,7 +27,10 @@ citing its article, it shows evidence, a gap or not applicable, what is
 behind it, and the actions that close a gap, which the operator applies. It
 reads at three levels — the regulation with its tally, a row per
 requirement, one requirement in full — and never judges whether an
-installation meets the regulation. GDPR is the first regulation. The
+installation meets the regulation. GDPR is the first regulation; PDL, the
+CLOUD Act, e-Evidence, the Data Act and the AI Act follow, the three that
+reach or shield what Xmip keeps probing its exposure, never a verdict
+(amendment 2026-12-08). The
 Dependency Quest shows how things are connected within Xmip, at three
 levels too: only integrations work or not, never the installation, and
 every gap is reported with the action that closes it (amendment 2026-11-11;
@@ -123,7 +126,7 @@ configuration can say today:
 | Records of processing activities | Article 30 | A gap: declaring the flows that carry personal data is not yet available in Xmip. |
 | Encryption at rest | Article 32(1)(a) | Evidence where every domain this node keeps is sealed on its embedded Storage node, behind it `[store] key_store`; a gap closed outside Xmip where a domain is on a database server IT runs, whose encryption at rest is IT's (ADR-0063, amendment 2026-10-01); not applicable where the Storage nodes the node lists keep everything. |
 | Encryption in transit | Article 32(1)(a) | Per Receive and Send Location: evidence where every technology declares its wire encrypted; a gap where one is plain, closed by entering the Location as its technology encrypts, or undeclared, closed by a declaration not yet available in Xmip; not applicable with no Location. |
-| Transfers outside the European Union | Chapter V, Article 44 | A gap: probing transfers of personal data outside the European Union is not yet available in Xmip. |
+| Transfers outside the European Union | Chapter V, Articles 44 and 48 | A gap: probing transfers of personal data outside the European Union is not yet available in Xmip. Article 48, a third country's order to transfer or disclose recognized only under an international agreement, cited since the amendment of 2026-12-08. |
 
 ### Erasure is of the identity
 
@@ -168,7 +171,10 @@ actual data will be deleted when retention occurs.*
   (built by the amendment of 2026-11-10, from a configuration file; a
   running node follows); the
   other regulations — the patient data law, the Cyber Resilience Act,
-  NIS2, the AI Act — each a `Regulation` of its own.
+  NIS2, the AI Act — each a `Regulation` of its own. PDL and the AI Act
+  built by the amendment of 2026-12-08, with the CLOUD Act, e-Evidence and
+  the Data Act; the Cyber Resilience Act, which binds Xmip as a product
+  rather than an installation, is problem 453's; NIS2 follows.
 - `estate-map.md`, `regulation-quest`, says what is built.
 
 ## Provenance
@@ -511,3 +517,208 @@ Who decided what. The owner's: *Compile Time* dropped, and the list as put
 to him. The assistant's, for the owner to change: the names *Throughput and
 latency*, *Capacity* and *Resilience*, each one's covers sentence, and the
 order.
+
+## Amendment, 2026-12-08: PDL, the CLOUD Act, e-Evidence, the Data Act and the AI Act
+
+The owner, 2026-12-08: *We need CLOUD Act and AI Act from US and EU* — the
+CLOUD Act from the United States and the AI Act from the European Union; no
+United States law on AI is wanted. Why the CLOUD Act, in his words the same
+day: *The US has rules that information can be requested from whatever
+country they are stored in if there is a US company owning it.* Then: *Now
+the EU has similar rules, find them. Contemporary and regarding AI, I think
+they are called AI Act.* And: *In Sweden we had PUL, now we have GDPR. We
+still have PDL, Patient Data Law. If Xmip is going anywhere it has to be
+conformant and help end users to be conformant.*
+
+Five regulations join GDPR in `Regulations::standard()`, in the order every
+surface offers them: GDPR, PDL, CLOUD Act, e-Evidence, Data Act, AI Act.
+Each requirement cites the text in force on 2026-12-08, read from the
+published text: the United States Code at govinfo.gov, EUR-Lex, and
+riksdagen.se and Socialstyrelsen for PDL and HSLF-FS 2016:40.
+
+1. **Exposure, never a verdict** (clause 8). The CLOUD Act, e-Evidence and
+   the Data Act's Article 32 lay their duties on providers — of electronic
+   communication service or remote computing service; of services offered
+   in the Union; of data processing services — and never on an installation
+   as such. What the Quest probes for each is the installation's exposure:
+   where what Xmip keeps is kept, who holds its keys, where its Messages
+   are sent, and whether Xmip sends anything unasked. Whether an
+   installation, or a provider it uses, is reached by any of them is its
+   owner's legal judgment. No word the Quest says judges it, and the test
+   clause 8 names now holds every word of every regulation of Xmip's own.
+2. **Written once.** The four exposure requirements are one probe each
+   (`exposure.rs`), every one of the three giving them its own citations;
+   encryption in transit is one probe that GDPR and PDL cite
+   (`encryption_in_transit.rs`); where a node keeps each data domain, and
+   what is said of how long, is read once (`kept.rs`); a requirement Xmip
+   cannot support yet is one shape (`unavailable.rs`).
+3. **A record behind a finding.** What Xmip does whatever a configuration
+   says rests on a record of Xmip's own, so a finding may be behind one, by
+   its name — `{"kind":"record","record":"ADR-0045"}` in `xmip_operate.h`
+   section 25 — beside a Location, a Stream and a setting. Every surface
+   shows it as it shows the others: its kind and its value.
+
+### The three, paired
+
+The CLOUD Act is the United States' reach: a provider of electronic
+communication service or remote computing service discloses what is in its
+possession, custody, or control, whether it is located within or outside of
+the United States (18 U.S.C. § 2713, enacted 2018-03-23 as Division V of
+Public Law 115-141). e-Evidence is the European Union's reach: a judicial
+authority of a member state orders a service provider offering services in
+the Union to produce or preserve electronic evidence regardless of the
+location of the data (Regulation (EU) 2023/1543, Article 1(1), applying
+from 2026-08-18, Denmark not bound; Directive (EU) 2023/1544 has each such
+provider designate an establishment or a legal representative to receive
+the orders, by 2026-02-18). The Data Act's Article 32 is the European
+Union's shield: a provider of data processing services takes the measures
+that prevent a third country's governmental access to non-personal data
+held in the Union where it would conflict with Union or national law, and
+such an order is recognized only under an international agreement or the
+conditions of Article 32(3) (Regulation (EU) 2023/2854, applying from
+2025-09-12; on 2026-12-08 EUR-Lex lists corrigenda and no amending act,
+the Digital Omnibus of COM(2025) 837 being a proposal). GDPR's Article 48
+says the same of personal data, and the GDPR row of Chapter V cites it
+since this amendment. The Quest pairs them and weighs none against
+another.
+
+### PDL
+
+Patientdatalagen (SFS 2008:355), Sweden's Patient Data Act, as in force
+through SFS 2024:241, with Socialstyrelsen's HSLF-FS 2016:40, through
+HSLF-FS 2025:57, where PDL points to it. The care provider, vårdgivaren,
+carries every duty. Each requirement is named in English and cited in the
+Swedish form. Coherent record keeping across care providers, PDL's former
+6 kap., is lagen (2022:913) om sammanhållen vård- och
+omsorgsdokumentation since lag (2022:915), and not PDL's; a patient's right
+to be told who accessed their data is 8 kap. 5 §.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| Access granted by need | 4 kap. 2 § PDL | A gap: a role is granted for a node as a whole, each caller named in `[operate]`, behind it `operate.observers`, `operate.operators` and `operate.developers` where they name anyone; closed outside Xmip by naming only those whose work needs a role, and by limiting who may read a Message to the Streams their work needs, which is not yet available in Xmip. |
+| Access logged | 4 kap. 3 § PDL; 4 kap. 9 och 9 a §§ HSLF-FS 2016:40 | A gap: every Xmip program audits what it does, a command with the user who gave it (ADR-0062, ADR-0070), behind it `[audit] storage`; no record names the patient whose data was read, since which Streams carry patient data, and the field that names the patient, cannot be declared yet (problem 452). |
+| Access checked systematically and repeatedly | 4 kap. 3 § PDL; 4 kap. 9 b § HSLF-FS 2016:40 | A gap: every surface reads the audit and verifies its chain (ADR-0070); the checks, and their documentation, are the care provider's, outside Xmip; 9 b § asks the logs kept at least five years, and a node reads no retention window, which is not yet available in Xmip. |
+| A patient told who accessed their data | 8 kap. 5 § PDL; 4 kap. 10 § HSLF-FS 2016:40 | A gap: finding who accessed one patient's data through Xmip is not yet available in Xmip (problem 452). |
+| Encryption in transit | 3 kap. 15 § 1 HSLF-FS 2016:40 | GDPR's probe of the same name, cited here. |
+| Multifactor authentication | 3 kap. 15 § 2 HSLF-FS 2016:40 | A gap: an operator reaches what a node keeps by an operator certificate or the account its process runs as (ADR-0009), and asking for a second factor is not yet available in Xmip. |
+
+### The CLOUD Act
+
+The Clarifying Lawful Overseas Use of Data Act, Division V of Public Law
+115-141 (2018), 18 U.S.C. § 2713. Section 2711(2) defines remote computing
+service and section 2510(15) electronic communication service.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| Where what Xmip keeps is kept | 18 U.S.C. § 2713 and § 2711(2) | Evidence where every data domain is on Xmip Storage nodes the installation runs, this node's own or those it lists, behind it `storage.nodes` where it lists any; who hosts their machines is the installation's choice, which a configuration does not say. A gap closed outside Xmip where a domain is on a database server someone else runs, behind it `<domain>.storage`: under which jurisdiction that party is, it alone can say. |
+| Who holds the keys | 18 U.S.C. § 2713 | Evidence where every record this node keeps is sealed with authenticated encryption before its engine sees it, under a data key the node's key store wraps (ADR-0063), behind it `[store] key_store`. A gap closed outside Xmip where a database server someone else runs keeps a domain, which Xmip does not seal. Not applicable where the Storage nodes the node lists keep everything. |
+| Where Messages are sent | 18 U.S.C. § 2713 and § 2510(15) | A gap behind each Send Location: under which jurisdiction whoever runs its destination is cannot be declared yet, and Xmip never reads it from an address or a name (problem 450). Not applicable with no Send Location. |
+| Nothing sent unasked | 18 U.S.C. § 2713 | Evidence, behind it the record `ADR-0045`: a running node talks only to the far ends its Receive and Send Locations are configured with; it calls no license server, resolves no public name, reports nothing home and fetches no module or update by itself. |
+
+### e-Evidence
+
+Regulation (EU) 2023/1543 on European Production Orders and European
+Preservation Orders for electronic evidence, with Directive (EU) 2023/1544.
+Article 3, points (3) and (8), define a service provider and electronic
+evidence; by recital 20, data are produced encrypted or not, and no
+provider is obliged to decrypt them.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| Where what Xmip keeps is kept | Article 1(1) and Article 3, points (3) and (8) | The CLOUD Act's probe of the same name. |
+| Who holds the keys | Article 1(1); recital 20 | The CLOUD Act's probe of the same name. |
+| Where Messages are sent | Article 1(1) and Article 3, point (3) | The CLOUD Act's probe of the same name. |
+| Nothing sent unasked | Article 1(1) | The CLOUD Act's probe of the same name. |
+
+### The Data Act
+
+Regulation (EU) 2023/2854, Chapter VII, *Unlawful international
+governmental access and transfer of non-personal data*. Article 2, point
+(8), defines a data processing service; recital 102 has its provider take
+all reasonable measures to prevent access, the encryption of data among
+them.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| Where what Xmip keeps is kept | Article 32(1) and Article 2, point (8) | The CLOUD Act's probe of the same name. |
+| Who holds the keys | Article 32(1); recital 102 | The CLOUD Act's probe of the same name. |
+| Where Messages are sent | Article 32(1) and (2) | The CLOUD Act's probe of the same name. |
+| Nothing sent unasked | Article 32(1) | The CLOUD Act's probe of the same name. |
+
+### The AI Act
+
+Regulation (EU) 2024/1689, the Artificial Intelligence Act, as amended by
+the Digital Omnibus on AI, Regulation (EU) 2026/1744 of 8 July 2026,
+published 2026-07-24 and in force since 2026-07-27. Its dates as they
+stand: Article 4 since 2025-02-02, replaced by the Omnibus to measures that
+support AI literacy; the Act's general date of application 2026-08-02,
+Article 50 with it, a provider of a generating system placed on the market
+before that date marking its output by 2026-12-02; Chapter III, sections 1
+to 3, Article 26 among them, from 2027-12-02 for a high-risk AI system of
+Annex III and from 2028-08-02 for one of Annex I (Article 113, as amended).
+Xmip is not an AI system; an installation is a deployer where it uses one
+under its authority, and its flows may carry data to and from one.
+
+| Requirement | Citation | What the probe finds |
+| --- | --- | --- |
+| AI systems the flows reach | Article 3, points (1) and (4) | A gap behind every Receive and Send Location: whether a Location's far end is an AI system cannot be declared yet, and Xmip never reads it from an address or a name (problem 451); where the organization uses one through a flow, under its own authority, it is that system's deployer. Not applicable with no Location. |
+| AI literacy | Article 4, as replaced by Regulation (EU) 2026/1744 | A gap closed outside Xmip: measures for the AI literacy of the people who operate and use an AI system on the organization's behalf, an AI agent reading Xmip through `xmip mcp` among them. |
+| Human oversight | Article 26(2) | A gap: oversight is assigned by the deployer, outside Xmip; holding a Message for a person's review before it is sent on is not yet available in Xmip. |
+| Monitoring the AI system | Article 26(5) | A gap closed outside Xmip: Xmip publishes each Location's health and audits every failure (ADR-0062), and monitoring the AI system by its instructions for use, and informing its provider, is the deployer's. |
+| Logs kept at least six months | Article 26(6) | A gap behind `[audit] storage`: the audit records what each flow does, each record chained (ADR-0062, ADR-0070), and a node reads no retention window, which is not yet available in Xmip; keeping the system's logs is the deployer's. |
+| Disclosing generated content | Article 50(4) | A gap behind each Send Location: which carry an AI system's output, and marking it as generated, cannot be declared yet (problem 451); disclosing it is the deployer's. Not applicable with no Send Location. |
+
+Each Article 26 finding says when Article 26 applies.
+
+### Is anything of Xmip's an AI system
+
+Article 3, point (1), read with recital 12: an AI system infers from its
+input how to generate its output, and a system built on rules that natural
+persons alone defined, to execute operations automatically, is not one.
+
+- **Forgiving Floating Predictive Design**, the designer of ADR-0064
+  (amendments 2026-12-05, 2026-12-06 and 2026-12-08; decided, not built),
+  offers at each place what fits what comes before it, read from the
+  sample and from the modules on the path, each module's own code
+  answering by rules its authors wrote. Nothing in it learns or infers:
+  it is not an AI system. A module whose answer came from a learned model
+  would be its provider's AI system, that module's author the provider.
+- **The Xmip MCP Server**, `xmip mcp` (ADR-0071), exposes the command
+  line's read commands to an agent and infers nothing; the owner,
+  2026-10-12: *MCP is hardly AI, it just exposes functionality*. It is not
+  an AI system. The agent that reads through it is one, whoever uses that
+  agent is its deployer, Article 4 theirs, and every answer is audited as
+  its command (ADR-0071 clause 7).
+
+So the AI Act lays no provider duty on Xmip itself. What Xmip as a product
+owes the Cyber Resilience Act is problem 453.
+
+### Found and not built
+
+- Problem 450: no Location, Party or node declares whose jurisdiction it is
+  under.
+- Problem 451: no Location declares that it reaches an AI system or
+  carries its output.
+- Problem 452: no Stream declares the personal or patient data it carries,
+  or the field that names the person; it holds *Erasure is of the
+  identity* above, decided and not built.
+- Problem 453: Xmip conformant as a product, the Cyber Resilience Act's
+  manufacturer duties, gathered from problems 274, 280 and 448.
+
+### What was built
+
+In `xmip-core-report`: `pdl.rs`, `cloud_act.rs`, `e_evidence.rs`,
+`data_act.rs` and `ai_act.rs`, each a `Regulation`; `exposure.rs`,
+`encryption_in_transit.rs`, `kept.rs` and `unavailable.rs`, what they share
+with GDPR; `Behind::Record`; every state of every probe tested, and every
+word of every regulation of Xmip's own held to clause 8. Every surface
+takes each by its name, a space and all: `xmip_report_v1`, `xmip report
+--parameter`, `Get-XmipReport -Parameter` with Tab quoting a name that holds
+a space, and the GUI's choices on the web and the desktop, each tested.
+
+Who decided what. The owner's: the CLOUD Act, the AI Act and PDL, his
+words above, and the European Union's counterparts found. The assistant's,
+for the owner to change: e-Evidence and the Data Act as those counterparts;
+exposure rather than duties for the three; the four exposure requirements,
+their names and citations; each regulation's requirements, names and
+citations; the order; and the reading of Article 3, point (1).

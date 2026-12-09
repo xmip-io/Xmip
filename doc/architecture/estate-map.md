@@ -399,18 +399,22 @@ due. Open problem 27. Records: ADR-0034 (amendments 2026-10-15 and
 
 **The Regulation Quest: a regulation's evidence and gaps.** `xmip-core-report`
 holds the Quest seam and the Regulation Quest, its regulations an open set a
-module adds to, and GDPR's nine requirements, each citing its article:
-encryption at rest, encryption on each Location's wire and the audit probed in
-a node's configuration, the rest gaps not yet available in Xmip. It is listed
-as the Regulation Report in the one list of every Report (ADR-0072, amendment
-2026-11-10), which the runtime's library answers through `xmip_operate.h`
-section 25, composing the `Installation` from a node's configuration file or a
-cluster's `cluster.xmip` sliced for one node, and recording each probe in the
-audit; every surface lists and opens it: the command line as `xmip report`,
-PowerShell as `Get-XmipReport` and the GUI's Reports view, which probes the
-desktop's `cluster.xmip`. Nothing composes it from a running node yet, and
-every transport declares nothing of its wire yet, so every Location is a gap.
-Records: ADR-0072.
+module adds to, and six of Xmip's own, each requirement citing its article:
+GDPR's nine, encryption at rest, encryption on each Location's wire and the
+audit probed in a node's configuration, the rest gaps not yet available in
+Xmip; PDL's six; the AI Act's six, an installation its deployer; and the CLOUD
+Act, e-Evidence and the Data Act's Article 32, each citing the same four
+exposure probes — where what Xmip keeps is kept, who holds the keys, where
+Messages are sent, nothing sent unasked — never a verdict (ADR-0072, amendment
+2026-12-08). It is listed as the Regulation Report in the one list of every
+Report (ADR-0072, amendment 2026-11-10), which the runtime's library answers
+through `xmip_operate.h` section 25, composing the `Installation` from a
+node's configuration file or a cluster's `cluster.xmip` sliced for one node,
+and recording each probe in the audit; every surface lists and opens it: the
+command line as `xmip report`, PowerShell as `Get-XmipReport` and the GUI's
+Reports view, which probes the desktop's `cluster.xmip`. Nothing composes it
+from a running node yet, and every transport declares nothing of its wire yet,
+so every Location is a gap. Records: ADR-0072.
 
 #### `resilience-guards`
 
@@ -561,7 +565,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 457916 lines of production
+Where each repository mounts and what it holds: 459442 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -839,14 +843,17 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        53700  C# 33363 · Rust 20337
-│   │       ├── cli                            12620
-│   │       ├── gui                             9818
+│   │       ├── operate                        53702  C# 33365 · Rust 20337
+│   │       ├── cli                            12672
+│   │       ├── gui                             9885
 │   │       │   └── vscode                      3423
 │   │       ├── observe                         9348
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      3951  C# 3951 · PowerShell 0
+│   │       ├── powershell                      3952  C# 3952 · PowerShell 0
+│   │       ├── report                          3654
+│   │       │       declared, not built 6
+│   │       │       csv  html  json  pdf  prometheus  sql
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
 │   │       │   ├── windows-event-log            173
@@ -854,9 +861,6 @@ hold no source to count.
 │   │       │       declared, not built 7
 │   │       │       elasticsearch  kafka  mssql  opensearch  otlp  postgres
 │   │       │       sqlite
-│   │       ├── report                          2250
-│   │       │       declared, not built 6
-│   │       │       csv  html  json  pdf  prometheus  sql
 │   │       ├── archive                         1435
 │   │       │   ├── sql                          253
 │   │       │   ├── parquet                      204
