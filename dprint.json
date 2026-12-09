@@ -3,12 +3,15 @@
   // formatted: by VS Code's Format Document, through dprint's extension, and
   // by the landing's check (Format-XmipSource; ADR-0021, amendment
   // 2026-12-09). Each plugin is its latest release, pinned by its SHA-256.
-  // Indents are each language's .editorconfig ones. Cargo's conventions are
-  // not applied, so no manifest's keys are sorted. TOML is wrapped at no
-  // width an entry reaches: the estate reads a Cargo dependency a line at a
-  // time and refuses one written across lines (Read-XmipCargoDependency),
-  // which wrapping at 100 made of every long one. Markdown's tables and code
-  // blocks stay as written: aligned, one table ran to 300 columns.
+  // Indents are each language's .editorconfig ones; CSS, which no
+  // .editorconfig names, is indented 4, as Visual Studio's and VS Code's
+  // Format Document indent it and the GUI's stylesheet is written. Cargo's
+  // conventions are not applied, so no manifest's keys are sorted. TOML is
+  // wrapped at no width an entry reaches: the estate reads a Cargo
+  // dependency a line at a time and refuses one written across lines
+  // (Read-XmipCargoDependency), which wrapping at 100 made of every long one.
+  // Markdown's tables and code blocks stay as written: aligned, one table
+  // ran to 300 columns.
   "lineWidth": 100,
   "newLineKind": "lf",
   "useTabs": false,
@@ -19,7 +22,7 @@
     "indentWidth": 2
   },
   "malva": {
-    "indentWidth": 2
+    "indentWidth": 4
   },
   "toml": {
     "indentWidth": 4,
