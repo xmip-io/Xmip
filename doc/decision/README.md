@@ -922,6 +922,13 @@ the desktop offers, by role (amendment 2026-09-14). Paused is a mood. The
 surface a host reads is chosen in its configuration, never guessed from a
 file in a temp directory.**
 
+*Amended 2026-12-09: an action belongs to the type of an object, and the
+type implements the trait that declares its actions, `Actionable`. A Report
+or a view only finds objects; every surface takes an action through the
+one declaration, previewed, confirmed and answered per object, and the node
+that owns each object decides. A Dead Message is a Message with no Journey,
+and Retry is Resume.*
+
 → [The operator surfaces share one model, in full](ADR-0052-the-operator-surfaces-share-one-model.md)
 
 ### How an MCP client reaches a running Xmip
@@ -1120,6 +1127,8 @@ You have a word. This gives you the decision that governs it.
 | ABI, the interface into Xmip | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | ACME, Let's Encrypt | [Certificates on Receive and Send](ADR-0033-certificates-on-receive-and-send.md) |
 | act, an operator's: taken, refused or asked | [The operator surfaces](ADR-0014-operator-surfaces.md) |
+| Action, of the type of an object | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
+| Actionable | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | Activity, recent items | [Recent activity](ADR-0032-recent-activity.md) |
 | Actor | [The Communication Domain model](ADR-0007-communication-domain-model.md), [Entities as Actors](ADR-0008-xmip-entities-as-actors.md) |
 | Administrator | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |

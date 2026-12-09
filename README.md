@@ -154,8 +154,9 @@ Journey recorded, to a Work Process, a Send Port or a Send Port Group. The terms
   holding no thread while it waits (ADR-0066, amendments 2026-10-22 and
   2026-11-24). An Instance keeps values of its own across every Message it
   takes — its design's data objects — and its history of Messages, and
-  every surface lists each Work Process's Instances; a Message that failed
-  at one takes Retry and Dismiss (ADR-0066, amendment 2026-11-25).
+  every surface lists each Work Process's Instances; the Journey of a
+  Message that failed at one takes Resume and Dismiss (ADR-0066, amendment
+  2026-11-25; ADR-0052, amendment 2026-12-09).
   *Audited: the start, each step's outcome, and the answer.*
 - **Assignment.** Setting values in a Message's context, from a literal or
   from another value, in order. It belongs to a Work Process alone and
@@ -560,7 +561,7 @@ Manage (ADR-0052, amendments 2026-11-12 and 2026-12-08):
 | Monitor | The board that follows receive, process and send as the cluster moves. |
 | Dead Message Queue | The accepted Messages no Subscription matched, each with every Subscription's decline; an Operator replays one ([ADR-0052](doc/decision/ADR-0052-the-operator-surfaces-share-one-model.md), amendment 2026-10-01). |
 | Topology | The cluster's own communication, the Parties that send into it on the left and those it delivers to on the right. |
-| Instances | What each Work Process holds, as BizTalk's console shows its orchestrations' instances; a Message that failed at one takes Retry and Dismiss ([ADR-0066](doc/decision/ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md), amendment 2026-11-25). |
+| Instances | What each Work Process holds, as BizTalk's console shows its orchestrations' instances; the Journey of a Message that failed at one takes Resume and Dismiss ([ADR-0066](doc/decision/ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md), amendment 2026-11-25). |
 | Subscriptions | Every Subscription the nodes route by, active or paused, what it picked up and what it holds; an Operator pauses and resumes one, and nobody removes one: that is the TOML configuration's ([ADR-0013](doc/decision/ADR-0013-journey-model.md), amendment 2026-09-30). |
 | Event subscriptions | Who hears what Xmip did; an Operator pauses, resumes and removes one ([ADR-0065](doc/decision/ADR-0065-events-are-subscribed-from-any-language.md), amendments 2026-09-29 and 2026-09-30). |
 | Reports | Every Report in one list: a Report presents data that already exists, a Probing report what a Quest probes first, with how long its last probe took; one not built yet is listed as not yet available ([ADR-0072](doc/decision/ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md), amendments 2026-11-10 and 2026-11-12). The Regulation Report probes for GDPR, PDL, the CLOUD Act, e-Evidence, the Data Act or the AI Act, evidence and gaps and never a verdict (amendment 2026-12-08). |
@@ -761,7 +762,7 @@ was taken, and declares the file, so the operation surfaces open over it:
 ```powershell
 Get-XmipProcess -Name 'xmip-service*' | Start-XmipOperationWeb
 Start-XmipOperationWeb -Snapshot /opt/xmip/data/snapshot.xmip
-xmip subscriptions --local xmip-TX1 --location xmip:///CL1/node/TX1 --name onward --pause
+xmip subscriptions --local xmip-TX1 --location xmip:///CL1/node/TX1 --name onward --act pause --yes
 ```
 
 When the node stops, the file says it stopped.
@@ -789,22 +790,22 @@ holds, never on a node.
 The `xmip` command line answers `xmip health <scope>`, `measure`,
 `list` and `show` over a scope, `xmip validate <file>`, `xmip
 audit`, what every Xmip program recorded, filtered by the Audit view's words,
-`xmip subscriptions`, the Subscriptions the nodes route by, with
-`--pause` or `--resume` on one, and `xmip event-subscriptions`, the Event
-subscriptions the nodes hold, with `--pause`, `--resume` or `--remove` on
-one, and `xmip dead-messages`, what each node's Dead Message Queue keeps,
-with `--message` to open one and `--replay` on it, and `xmip message`,
-the Messages that failed at each Send Port, a page at a time, with
-`--retry` or `--dismiss` on one, at a Send Port or a Work Process, and
+`xmip subscriptions`, the Subscriptions the nodes route by, `xmip
+event-subscriptions`, the Event subscriptions the nodes hold, `xmip
+dead-messages`, what each node's Dead Message Queue keeps, with
+`--message` to open one, `xmip message`, the Messages that failed at
+each Send Port, a page at a time, at a Send Port or a Work Process, and
 `xmip instances`, the Instances of each Work Process with `--instance` to
-open one, and `xmip report`, every Report in one
+open one — each list takes `--act <action>`, an action of the type of what
+it lists, previewed on every one it selects and taken with `--yes`
+(ADR-0052, amendment 2026-12-09) — and `xmip report`, every Report in one
 list, each a Report or a Probing report, with `--configuration` opening one
 whose Quest probes a node's configuration; the PowerShell module answers the same
 as objects, the audit, the Subscriptions, the Event subscriptions, the Dead
 Message Queues, the failed Messages, the Work Processes' Instances and the
 Reports included, every Report
-through its one report cmdlet, and takes listing, Retry and Dismiss of
-failed Messages as parameters of its scope cmdlet. A person's
+through its one report cmdlet, and takes an action on whatever is piped
+into `Invoke-XmipAction`, the one action cmdlet. A person's
 certificate for reaching a node's operate listener, the phone first —
 client authentication alone, its subject the person — is made and signed by
 `xmip certificate --operator <person>` and `xmip certificate
@@ -829,8 +830,8 @@ up; a node no network reaches it from carries its request to it in a file
 and imports the chain back, each step checked and audited
 ([ADR-0034](doc/decision/ADR-0034-certificate-provisioning-versus-usage.md),
 amendment 2026-10-22). The operator boundary carries acts on what a node
-holds — pause and resume, a Dead Message's Replay, a failed Message's Retry
-and Dismiss, an Event subscription's removal — and none that starts, stops
+holds — pause and resume, a Message's Replay where it has no Journey, a
+failed Journey's Resume and Dismiss, an Event subscription's removal — and none that starts, stops
 or restarts a scope: the thing that watches must not be able to stop the
 thing it watches
 ([ADR-0027](doc/decision/ADR-0027-the-operator-boundary.md)). Pause and
@@ -852,7 +853,7 @@ isolation and whether the runtime fails closed
 4. Read the Audit and the persisted failure state before changing
    configuration. A monitor that showed *an unhandled error* has its record
    there too — or in the operating system's log, when audit was down.
-5. Act through the operator boundary — pause or resume, Replay, Retry or
+5. Act through the operator boundary — pause or resume, Replay, Resume or
    Dismiss — then confirm the new published state.
 
 An accepted Message that no Subscription matched is in the Dead Message
@@ -863,9 +864,9 @@ Subscription's decline, and offer Replay to an Operator. A failed
 Message keeps its Journey's position and resumes from its checkpoint; one whose every
 Send Location failed its tries waits in its Send Port's queue, listed at the
 Port's scope with why — every one, also those that failed before a restart
-or on another node — for an Operator to Retry or Dismiss: on the Monitor's
-drill at that scope, with `xmip message` or with the PowerShell module's
-scope cmdlet. A refused Stream
+or on another node — for an Operator to resume or dismiss its Journey: on the Monitor's
+drill at that scope, with `xmip message --act` or by piping it into
+`Invoke-XmipAction`. A refused Stream
 never became a Message and remains the sender's responsibility.
 
 ### Rehearsal
@@ -1404,7 +1405,11 @@ the operator module (ADR-0062): every start and stop of a test or a web
 monitor, every refusal and failure of those commands, and a landing that
 stopped or finished, into `.local-work/audit/audit.toml` — the directory it
 sets `XMIP_AUDIT_DIRECTORY` to for the session when nothing else did, so
-everything it starts records there too. On Linux and macOS it sets
+everything it starts records there too. One refusal is said and not
+recorded: a test's start in a clone whose runtime library, which the audit
+reads through, does not build, REFUSED in the compiler's words before
+anything starts; a Windows clone builds its first at Idle with at most four
+jobs (ADR-0052, amendment 2026-12-09). On Linux and macOS it sets
 `XMIP_RUNTIME_DIRECTORY` the same way, to `xmip` under `$XDG_RUNTIME_DIR` or
 `$TMPDIR`, before it starts a process or runs cargo or dotnet, so the nodes
 it starts, which no service manager started, and the surfaces beside them

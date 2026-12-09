@@ -70,6 +70,12 @@ of December. So let's say the 10th of December. So hold me back.*
 - **The System Tests' authority bound to its names** (448; the owner,
   2026-12-08). It signs only for loopback and a roll's own names, so a
   tester who trusts it trusts nothing else; a few hours.
+- **An action belongs to the type of an object** (ADR-0052, amendment
+  2026-12-09; the owner, 2026-12-09: *Do it.*). Built 2026-12-09 in a work
+  clone: every per-view act moved behind its type on every surface, one
+  action bar in both GUIs, `Invoke-XmipAction`, `--act` and `--yes`, and
+  Retry folded into Resume. A wide change: it lands when the owner takes
+  it, by the rule above.
 
 ## 3. To GA: what a BizTalk or MuleSoft user needs
 
@@ -120,8 +126,8 @@ every module pluggable, and no Message lost or held when a node stops.
 - **150.** A node opens no Promote unit a module holds
 - **151.** Only Promote and Work Process cross the module boundary
 - **196.** No network Stream without TLS is received
-- **200.** A Journey retried after its timer failed is written Active
-- **201.** A retried Journey goes to the end of its queue
+- **200.** A Journey resumed after its timer failed is written Active
+- **201.** A resumed Journey goes to the end of its queue
 - **202.** Published Instances current only for a node's own turns
 - **213.** A Google Location's bearer token expires within the hour
 - **254.** A web host's secure listener takes every connection
@@ -180,12 +186,11 @@ every module pluggable, and no Message lost or held when a node stops.
 - **375.** The cluster's own ACME and provisioning slip at their edges
 - **378.** net's HTTP reads a cut message as whole, keeps a closed
   connection
-- **379.** SSH key exchange takes an all-zero X25519 shared secret
 - **380.** Work that grows with the square of its input
 - **381.** A secret quoted in an error, a record or a Debug form
 - **384.** The web host relays a browser's certificate unchecked for
   revocation
-- **385.** A Message retried in its sequence can wait forever
+- **385.** A Message resumed in its sequence can wait forever
 - **392.** A signed configuration's signature can be split anew
 - **393.** A configuration Xmip should refuse is taken
 - **395.** The web host's secure connection bridge ends on one bad
@@ -472,7 +477,7 @@ good, when one can*):
   three truths.
 - **The Journey.** A Journey's lineage (ADR-0013), each Work Process
   Instance's values and history of Messages (open problem 192, resolved),
-  Replay and Retry, and, once built, message search (open problem 19, in
+  Replay and Resume, and, once built, message search (open problem 19, in
   the phases above). A finished Journey can then be stepped through from
   its Audit and what was retained, as BizTalk's Orchestration Debugger
   reads a tracked instance.

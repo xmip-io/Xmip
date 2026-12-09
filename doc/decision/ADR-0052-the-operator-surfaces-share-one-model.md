@@ -31,7 +31,7 @@
 - Subject: What the `xmip` executable, the two GUIs, the PowerShell module and the VS Code extension have in common, and where that lives
 - Name: The operator surfaces share one model
 - Order: 10
-- Concepts: Xmip.Surface; the scope tree; Holding says why; the surface is chosen, never guessed; runtime discovery
+- Concepts: Xmip.Surface; the scope tree; Holding says why; the surface is chosen, never guessed; runtime discovery; Action, of the type of an object; Actionable
 
 **Every operator surface reads the same operator boundary and shows the same
 tree of scopes, moods and evidence. What they share — the surface over the
@@ -48,6 +48,13 @@ evidence, at the banner, at the tile, at the row. The web GUI offers what
 the desktop offers, by role (amendment 2026-09-14). Paused is a mood. The
 surface a host reads is chosen in its configuration, never guessed from a
 file in a temp directory.**
+
+*Amended 2026-12-09: an action belongs to the type of an object, and the
+type implements the trait that declares its actions, `Actionable`. A Report
+or a view only finds objects; every surface takes an action through the
+one declaration, previewed, confirmed and answered per object, and the node
+that owns each object decides. A Dead Message is a Message with no Journey,
+and Retry is Resume.*
 
 ## Context
 
@@ -3483,3 +3490,244 @@ legend staying at the foot. The assistant's, for the owner to change:
 *Topology* as the first step, the trail's *Infrastructure* step folded into
 it, the wide view filling the window rather than the legend fixed over the
 canvas, and the meanings' words.
+
+
+## Amendment, 2026-12-09: an action belongs to the type of an object
+
+**Provenance.** The owner, 2026-12-09, of the Reports: *Reports (Querying).
+Reports (Probing), Reports (Investigating).* Of what is done to what they
+find: *An Action can be done to an item that can be handled, regardless how
+it is found. Object oriented thinking.*, then *The class of an object to be
+precise.*, *Try it out for size.* and *Or use Rust terms.* Of how to weigh
+it: *Take your pick, security, performance, usability*. Of the trial: *Do
+it.* Asked *Are you going to mess with Stream, Message and Journey
+concepts?*, then, of the two changes in clause 3: *You may if it makes it
+sound and more workable*. Agreed 2026-12-09.
+
+1. **An action belongs to the type of an object; the type implements the
+   trait that declares its actions.** In Rust terms, as the owner asked: an
+   `ObjectType` declares its `Action`s once, as static data, and a type of
+   object implements `action::Actionable`. The trait is named by
+   what it gives, that an object of the type can be acted on, and not by
+   what the object is. A Report — Querying, Probing or Investigating — or a
+   view only finds objects and owns no action: whatever found an object,
+   its type's actions apply to it. Every surface reads the one declaration,
+   the command line from the crate, the .NET surfaces through
+   `xmip_operate.h` section 30.
+2. **The types and their actions.** Existing names only: no concept
+   changes, no type renamed, no state added.
+
+   | Type | Actions | Kind |
+   | --- | --- | --- |
+   | Message | Replay, where it has no Journey | act |
+   | Journey | Resume and Dismiss, where it failed | act |
+   | Subscription | Pause where active, Resume where paused | act |
+   | Event subscription | Pause, Resume, Remove | act |
+   | Send Port, Receive Location | Pause, Resume | not yet available |
+   | Setting | Configure | configure |
+   | Identity | Export, Erase | not yet available |
+   | Firewall crossing | Open, Close | outside |
+
+   A Stream has no action, and an Instance none of its own: its failed
+   Journeys are acted on as Journeys. A module's own types number from
+   0x8000 (`action::MODULE_TYPES`).
+3. **Two changes the owner allowed.**
+   - **A Dead Message is a Message with no Journey**: a state of a Message,
+     not a type of its own. Replay is the Message's action, greyed elsewhere
+     with *has Journeys*. The view keeps its name, the Dead Message Queue
+     (DMQ), the Querying Report that finds them. ADR-0069's second way in,
+     a Message whose Journey's circumstances changed before its Replay or
+     Resume, is not built, and how it meets *a Message with no Journey* is
+     among what ADR-0069 leaves to the owner.
+   - **Retry and Resume were one act**, resuming a failed Journey from its
+     last checkpoint. Resume is kept and Retry is deleted as an operator act
+     everywhere, no alias: `action::Act` has no Retry, the audit says
+     `journey.resume`, an Instance's history says *resumed*, and no surface
+     takes `--retry` or `-Retry`. A Send Port's retry guard, its
+     configuration, keeps its name.
+4. **The kinds are a closed enum**, `action::ActionKind`: Act, Configure,
+   Outside, NotYetAvailable. An act is taken at the node that owns the
+   object. A Configure is a change to `cluster.xmip`, signed at its save and
+   rolled out: it never patches a running node. An Outside is done outside
+   Xmip by whoever owns it, and whatever changes what a machine trusts, its
+   firewall rules included, is Outside (ADR-0034). NotYetAvailable is
+   declared so a surface shows it. ADR-0072 clause 5's finding actions are
+   these kinds (`report::Action::kind`), and a finding never carries an
+   act: a Report only finds.
+5. **The checks.** An action is previewed, then confirmed. Each object
+   carries the state its asker found it in; the node that owns it checks it
+   is still so and refuses that object alone, nothing done, where it is
+   not. Each object's result is audited through the one audit writer, under
+   its type and the action's word (`message.replay`, `journey.resume`,
+   `journey.dismiss`, `subscription.pause`, `event.remove`), and reported per
+   object. Every role sees every action; only the Operator acts.
+6. **Why, by the owner's three picks.**
+   - **Security.** The owning node decides: the role check, the
+     expected-state check and the act are one step on that node, audited
+     there. An object is named by its typed identifier, an action by
+     `ActionId`, the type's number and the action's in one `u32`, never by a
+     name string. The kind enum is closed, so nothing adds a kind that
+     passes by the node.
+   - **Performance.** Actions are static data on the trait, read without
+     allocation or a call to a node. Acting on many objects is one call per
+     node carrying all of them: `Door::ask` writes every order first and then
+     waits once for all of their answers, not once per object. The
+     millisecond rule holds. A module's type
+     crosses the C ABI as a descriptor and is dispatched by its number.
+   - **Usability.** Every action is shown, grouped per type; one that does
+     not apply is greyed, its reason its tooltip; each action goes preview,
+     confirm, then a result per object.
+7. **Every surface, in ADR-0014's order.**
+   - **C ABI, changed in place** (pre-GA, no `_v2`). Section 30 is new:
+     the kinds, `xmip_action_types_v1`, the descriptor every surface draws
+     from, and `xmip_action_preview_v1`, what a confirmation asks and why
+     each object is greyed. `xmip_surface_act_v1` and `xmip_remote_act_v1`
+     take an action's identifier and the objects with the state each was
+     found in, and answer per object; `xmip_event_subscription_act_v1`
+     takes an action's identifier. Deleted: `xmip_surface_act_message_v1`,
+     `xmip_act_word_v1` and `XMIP_ACT_*`. Xmip Storage's act record carries
+     the object's type, the action and the expected state (schema v1,
+     changed in place).
+   - **Command line.** `--act <action>` on each list that finds objects of
+     one type — `subscriptions`, `event-subscriptions`, `dead-messages`,
+     `message`, `instances` — previews the action on every object the query
+     selects; `--yes` takes it. `--pause`, `--resume`, `--remove`,
+     `--replay`, `--retry` and `--dismiss` are deleted.
+   - **PowerShell.** `Invoke-XmipAction`, one cmdlet: objects piped in from
+     any Get- cmdlet, `-Action` the action's name, `-WhatIf` saying the
+     preview and `-Confirm` asking it. One cmdlet because a new act on a
+     known noun is a parameter, and here the noun is an object of any type:
+     every type's actions are this one cmdlet's one parameter, not a switch
+     on each Get- cmdlet or a cmdlet each. The Get- cmdlets' `-Replay`,
+     `-Retry`, `-Dismiss`, `-Pause`, `-Resume` and `-Remove` are deleted.
+   - **GUI, Web and Desktop.** One action bar, `ActionBar`, in the Dead
+     Message Queue, Instances, Topology, Subscriptions and Event
+     subscriptions views and under the Cluster page's failed Messages. Mixed
+     types show as separate groups. The per-view acts it replaces —
+     `MessageActs`, `FailedActs`, `SubscriptionActs`, `DeadMessageReplay` —
+     are deleted.
+8. **Not moved.** The pause and resume of a scope stay the operator
+   boundary's (ADR-0027 clause 5; the amendment of 2026-09-14): `xmip
+   pause`, `xmip resume`, `Suspend-XmipScope`, `Resume-XmipScope` and the
+   Cluster page. A Send Port's and a Receive Location's Pause and Resume are
+   declared not yet available until a node takes them at its door.
+
+Tested per type and per surface: observe's declarations and preview; the
+runtime's act watch, one call carrying two objects of which the one that
+moved since it was found is refused; the remote plane; operate's surface
+and its ABI; the command line's `--act`; the .NET binding's drift tests and
+surfaces; the GUI's action bar; and the PowerShell module's tests.
+
+## Amendment, 2026-12-09: a surface says it declines every act, the Monitor says what its Pause and Resume came to, and the action model is a repository of its own
+
+**Provenance.** The demo survey of 2026-12-09 found two defects in the GUI,
+Web and Desktop alike. Over a roll's snapshot every view drew its acts as if
+they would be taken, and each press was refused in the snapshot's words.
+On the Monitor, the node rows' Pause and Resume stood in a grid column of no
+width, and the page dropped what every Pause and Resume came to, so a press
+said nothing. The owner's rule of the same day placed the action model
+(clause 3), and his decisions of the same day settled what an act asked
+anyway over a snapshot comes to, what an Observer sees and the Audit's last
+kind check (clauses 1, 2 and 4).
+
+1. **A surface says whether it takes acts, before one is asked.**
+   `operate::surface::OperatorSurface::declines` says why a surface declines
+   every act, in its own words — a snapshot's, which is never acted on
+   (ADR-0014, amendment 2026-11-13) — and nothing where an act is asked at a
+   node's door, which still decides. Section 28.2's standing carries it
+   (`xmip_surface_standing_v1`'s `declines`), and .NET reads it as
+   `IOperatorSurface.Declines`. A surface reads this capability, never its
+   kind or its name: the action bar greys every act in those words and a
+   press asks nothing; the command line's preview says *Nothing is taken
+   here* with them and offers no `--yes`. An act asked anyway — `--yes`,
+   `-Confirm:$false` — is refused once, up front, in those words, and
+   nothing is sent: the command line says `REFUSED:` and why, and
+   `Invoke-XmipAction` writes one error, `XmipActionDeclined`, whose target
+   is every object piped in, asking no confirmation; under `-WhatIf` it says
+   them as a warning. Every act is still shown, greyed, as clause 6 of the
+   amendment above has it (the owner's decision, 2026-12-09: greyed with the
+   snapshot's words, not hidden).
+2. **The Monitor's Pause and Resume say what they came to.** They stay the
+   operator boundary's (clause 8 above). Each says what it does as its
+   tooltip and is asked through the one gate; what it came to is said above
+   the rows of its section, a refusal in red, in the one line every view
+   says an act's answer in (`ActAnswer`). A node's row gives the act the
+   column a row needing attention does. Every role sees them, greyed with
+   why by the one rule the action bar greys by (`ActSaid.Greyed`): over a
+   surface that declines every act in its words, for an Observer in the
+   gate's, and a greyed press asks nothing. Until then an Observer was shown
+   none.
+3. **The action model is a repository of its own, `xmip-core-action`**
+   (the owner, 2026-12-09: *Prefer repos, modules instead of baking things
+   into an existing module or repo where functionality, enums or objects
+   does not belong*; then *Let the rules go. As long as Xmip works on
+   2026-12-16*). The amendment above put it in `xmip-core-observe`, and
+   acting is no observation. It holds the trait `Actionable`, the types and
+   their actions, `ActionKind`, `ActionId`, the preview, `Order` and `Act`,
+   and the objects a Report finds that no node publishes, and it depends on
+   nothing. What a node publishes implements the trait where it is
+   declared, in `xmip-core-observe`. Every crate that read these through
+   `observe` reads them from `action`, with no re-export left behind.
+4. **Where a surface's cluster runs is a capability too.**
+   `IOperatorSurface.Elsewhere` says, in words, where the cluster a surface
+   reads runs where that is another machine — `RemoteOperator` names the
+   address it reaches — and is empty otherwise, the gate passing it
+   through. The Audit reads it to say that the cluster's audit stays there
+   and that what it shows is this machine's; until then it asked whether
+   its surface was a `RemoteOperator`, the last kind check of the operator
+   surfaces.
+
+Tested: operate's snapshot standing and its ABI, the command line's
+preview over a snapshot and its `--yes` refused once with nothing sent,
+the .NET surfaces' `Declines` and `Elsewhere` through the gate, the GUI's
+action bar over a snapshot in the Dead Message Queue, the Monitor's answer
+and its acts greyed over a snapshot and for an Observer, the Audit's words
+for a cluster on another machine, the stylesheet's act column,
+`Invoke-XmipAction`'s warning under `-WhatIf` and its one refusal under
+`-Confirm:$false`, and the action model's own tests in its repository.
+
+## Amendment, 2026-12-09: a Windows clone's first runtime library is built at Idle, and a start it fails is refused in the compiler's words
+
+**Provenance.** Asked for on 2026-12-09 by the lead of the round, after a
+Xmip.Core start in a clone that had no runtime library; **the owner has not
+yet ruled on it.** Amends the amendment of 2026-11-21.
+
+**What happened.** `Start-XmipTest`'s first record reached the operator
+module, which built the clone's runtime library where none was (amendment
+2026-11-21) at full speed, beside other builds on the same computer. The
+build ended with no word from the compiler but *could not compile
+`xmip-core-operate`*; the audit, which never fails what it records, warned
+that it was not reached; and the start sent the tree and started its run
+anyway. Built again with the computer quieter, the same library built in 34
+seconds.
+
+- **At Idle, with at most four jobs.** A Windows clone's first build of the
+  runtime library (`Build-XmipFirstRuntimeLibrary`) runs at Idle priority
+  (`Invoke-XmipAtIdle`, as the checks over a Reference Environment roll do,
+  ADR-0028, amendment 2026-12-08) with at most four jobs (`XMIP_TOOL_SHARE`,
+  a smaller share already told kept), so it leaves the computer to what
+  else runs there. A library already there, a `-Fresh` build of one and
+  every build on another system are built as before.
+- **By the start, before anything is recorded.** `Start-XmipTest` has it
+  built first (`Initialize-XmipRuntimeLibrary`), and where it does not build
+  the start is REFUSED: nothing is recorded, sent or started. The refusal is
+  an error of its own, not the audit's, since the audit reads through the
+  library and recording through it would build it once more. Under
+  `-WhatIf` nothing is built.
+- **In the compiler's words.** A crate's build that fails says, after the
+  command and the crate, each crate cargo named with its first error and
+  its place (`Get-XmipToolFailure`), else the last lines that say why
+  (`Invoke-XmipCrateBuild`); until then it said the command and the crate
+  alone.
+
+`test/OperatorModule.Test.ps1` holds the first build at Idle with four jobs
+and every other as before, the start building it before its first record
+and nothing under `-WhatIf`, and the refusal in the compiler's words with
+nothing recorded or started; `test/Deploy.Test.ps1` holds a failed build's
+words.
+
+Who decided what. The lead's: Idle, four jobs, and the refusal in the
+compiler's words. The assistant's, for the owner to change: the refusal said
+outside the audit, a smaller share kept, and a `-Fresh` build, a library
+there and other systems left as they were.
+

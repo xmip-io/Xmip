@@ -2670,3 +2670,23 @@ amendment of 2026-09-09) survived and the older one did not."""
 #     -> module/core/capability/transport/.src/sql/plugins.rs, once: the
 #     presenters handed in as the client's plugins, an Admit handed in as
 #     the far end's check
+
+# Code moved on 2026-12-09, the action model a repository of its own (ADR-0052,
+# amendment 2026-12-09, a surface says it declines every act, clause 3; the
+# owner, 2026-12-09: *Prefer repos, modules instead of baking things into an
+# existing module or repo where functionality, enums or objects does not
+# belong*):
+#   module/core/operation/observe/.src/action.rs
+#     -> module/core/operation/action/src/lib.rs
+#   module/core/operation/observe/.src/action/types.rs, preview.rs
+#     -> module/core/operation/action/src/types.rs, preview.rs
+#   module/core/operation/observe/.src/order.rs
+#     -> module/core/operation/action/src/order.rs
+#   module/core/operation/observe/.src/action/objects.rs, the objects no node
+#   publishes
+#     -> module/core/operation/action/src/objects.rs; the four a node
+#     publishes implement the trait where they are declared,
+#     module/core/operation/observe/.src/actionable.rs
+#   module/core/operation/observe/.src/action/tests.rs
+#     -> module/core/operation/action/src/tests.rs, and the published
+#     objects' test to .src/actionable.rs

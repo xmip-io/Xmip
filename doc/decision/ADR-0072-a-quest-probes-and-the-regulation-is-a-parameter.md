@@ -740,3 +740,14 @@ for the owner to change: e-Evidence and the Data Act as those counterparts;
 exposure rather than duties for the three; the four exposure requirements,
 their names and citations; each regulation's requirements, names and
 citations; the order; and the reading of Article 3, point (1).
+
+## Amendment, 2026-12-09: a finding's actions are of the one closed kind
+
+Clause 5's three kinds of action, `Configure`, `Outside` and
+`NotYetAvailable`, are three of the four of `action::ActionKind`, the one
+closed model every action in Xmip is (ADR-0052, amendment 2026-12-09: *An
+Action can be done to an item that can be handled, regardless how it is
+found*). `report::Action::kind` says which, and a finding's JSON says the
+kind in that model's word. A finding never carries the fourth, an act: a
+Report only finds, and the operator takes an act on the object it found,
+through its type.
