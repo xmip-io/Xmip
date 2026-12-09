@@ -1706,8 +1706,9 @@ tooltip's words, and the identifier written whole.
 ## Amendment, 2026-12-08: Instances open newest started first, and every column sorts them
 
 **Provenance.** The owner, 2026-12-08: *The instances, sorted by id does not
-help*. The Instances were listed newest written first within each Work
-Process, then by identifier, a Journey's; neither says which ran last.
+help*. The Instances were listed newest written first within each
+Work Process, then by identifier, a Journey's; neither says which ran
+last.
 
 - **When it started, when it stopped.** An Instance keeps when the Message
   that started it was handled, `started_unix_nanos`, in the Process Instance

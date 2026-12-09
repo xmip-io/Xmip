@@ -3645,7 +3645,7 @@ Open problem 418 says *the combined lane* since. Tested as the amendment of
 2026-12-05 was, in observe, the ABI's drift tests and the shared pages,
 under the new names.
 
-## Amendment, 2026-12-08: the Topology says neither when nor the cluster's name
+## Amendment, 2026-12-08: the Topology says neither when nor the cluster's name, and its legend stays at its foot
 
 **Provenance.** The owner, 2026-12-08: *I want '0s ago' and CRE gone from
 Topology. The 0s ago says nothing more than the status bar*. Above the
@@ -3664,11 +3664,33 @@ the cluster in view and where the view's records come from (amendment
   top-level thing there is, the cluster, is the top itself and never a
   step; where there are more than one, each is a step of its own after
   *Topology*, which takes the trail's *Infrastructure* step's place.
+- **The legend stays at the foot, like the status bar.** The owner,
+  2026-12-09: *The labels for working lines, in the bottom. They also have
+  to stay, like the status bar.* The legend under the canvas stood at the
+  canvas's end, out of sight while the canvas ran on beneath the fold. In a
+  window wide enough for the canvas beside the inspector, the view now fills
+  the window above the status bar: the canvas takes the room left beneath
+  the bar and the filter, its drawing scaled to it, the legend beneath the
+  drawing and the inspector scrolling on its own, so the page never scrolls
+  and the legend never stands over a node. Narrower, where the inspector
+  stands above the canvas and the page scrolls, the legend sticks just
+  above the status bar while the canvas runs on beneath it. CSS alone, no
+  markup added; the phone draws no canvas and so no legend.
+- **Each legend entry says what its line means.** On hover, in the
+  runtime's words: `observe::Pattern::meaning` and
+  `observe::Relation::meaning`, one sentence each, crossing the C ABI as
+  section 8's `xmip_topology_pattern_meaning_v1` and
+  `xmip_topology_relation_meaning_v1` and read by `English.Meaning`; until
+  then an entry said its name and nothing more, and the runtime had no
+  meaning for a pattern or a relation to give.
 
 One page, so the web and the desktop alike, the phone's too.
 `ClusterTopologyTest` holds it: the top with no time and no trail, a drill
-whose trail reads *Topology*, then the node and the stage.
+whose trail reads *Topology*, then the node and the stage; `StylesheetTest`
+holds the legend at the foot, `TopologyRolesTest` each entry's meaning.
 
-Who decided what. The owner's: the time and the cluster's name gone. The
-assistant's, for the owner to change: *Topology* as the first step, the
-trail's *Infrastructure* step folded into it.
+Who decided what. The owner's: the time and the cluster's name gone, the
+legend staying at the foot. The assistant's, for the owner to change:
+*Topology* as the first step, the trail's *Infrastructure* step folded into
+it, the wide view filling the window rather than the legend fixed over the
+canvas, and the meanings' words.

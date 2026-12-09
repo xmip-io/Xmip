@@ -561,7 +561,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 457916 lines of production
+Where each repository mounts and what it holds: 458881 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -710,7 +710,7 @@ hold no source to count.
 │   │   │   │   ├── self-signed                   81
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── process                         2876
+│   │   │   ├── process                         2886
 │   │   │   │   └── bpmn                        3498
 │   │   │   ├── prepare                         2422
 │   │   │   │   ├── rpgp                         255
@@ -839,14 +839,14 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        53700  C# 33363 · Rust 20337
-│   │       ├── cli                            12620
-│   │       ├── gui                             9818
+│   │       ├── operate                        54200  C# 33586 · Rust 20614
+│   │       ├── cli                            12755
+│   │       ├── gui                             9955
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9348
+│   │       ├── observe                         9416
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      3951  C# 3951 · PowerShell 0
+│   │       ├── powershell                      4019  C# 4019 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
 │   │       │   ├── windows-event-log            173
@@ -854,7 +854,7 @@ hold no source to count.
 │   │       │       declared, not built 7
 │   │       │       elasticsearch  kafka  mssql  opensearch  otlp  postgres
 │   │       │       sqlite
-│   │       ├── report                          2250
+│   │       ├── report                          2255
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
 │   │       ├── archive                         1435
@@ -871,7 +871,7 @@ hold no source to count.
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                 8503  C# 4719 · Rust 3404 · PowerShell 380
+│   │   ├── abi                                 8523  C# 4732 · Rust 3411 · PowerShell 380
 │   │   ├── core                                4741
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
@@ -896,7 +896,7 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            57901
+│       ├── runtime                            57923
 │       ├── persist                            26762
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
