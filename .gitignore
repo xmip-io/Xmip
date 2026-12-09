@@ -63,19 +63,17 @@ temp/
 *.local
 
 # Sibling Xmip repositories, if anyone clones them here anyway.
-# Xmip-Git clones beside this repository, not into it, but a wrong
-# -DestinationPath should not be able to put thirty repositories into your
+# Sync-XmipRepository -Clone clones beside this repository, not into it, but a
+# wrong -DestinationPath should not be able to put thirty repositories into your
 # working tree unnoticed.
 xmip-repositories/
 **/xmip-repositories/
 
 # Editors and IDEs
 #
-# .vscode/settings.json is the exception and is committed on purpose. The estate
-# is 43 submodules and VS Code stops detecting them at 10 by default, silently —
-# no error, no warning, the repositories simply are not in the Source Control
-# view. A setting every person has to discover for themselves is a setting most
-# of them will not have.
+# .vscode/settings.json is the exception and is committed on purpose: a setting
+# every person has to discover for themselves is a setting most of them will not
+# have, and its own comments say why each is there.
 .vscode/*
 !.vscode/settings.json
 .idea/
@@ -102,8 +100,8 @@ logs/
 
 # This device's working state: what building or running Xmip HERE needs and no
 # other machine should ever see — a target choice, a local node configuration,
-# build preferences. Reserved 2026-08-31 before anything writes it, so the
-# first thing that does has a home instead of inventing one.
+# build preferences. Reserved 2026-08-31; CONTRIBUTING, *The working area*,
+# says what goes there.
 .local-work/
 
 # Session working area: logs, run scripts, scratch. Deliberately untracked —

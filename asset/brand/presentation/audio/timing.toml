@@ -704,7 +704,7 @@ start = 12.7
 duration = 3.3
 
 [[scene.caption]]
-text = "The getting-started guide takes you from nothing to an Xmip node on your own computer that carries a file from one folder to another, while you watch it in the web view."
+text = "The getting-started guide takes you from nothing to a Xmip node on your own computer that carries a file from one folder to another, while you watch it in the web view."
 start = 16.0
 duration = 9.05
 

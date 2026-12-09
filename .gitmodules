@@ -165,39 +165,51 @@
 [submodule "module/core/library/asn1"]
 	path = module/core/library/asn1
 	url = https://github.com/xmip-io/xmip-core-library-asn1.git
+	ignore = dirty
 [submodule "module/core/library/codec"]
 	path = module/core/library/codec
 	url = https://github.com/xmip-io/xmip-core-library-codec.git
+	ignore = dirty
 [submodule "module/core/library/net"]
 	path = module/core/library/net
 	url = https://github.com/xmip-io/xmip-core-library-net.git
+	ignore = dirty
 [submodule "module/core/library/tls"]
 	path = module/core/library/tls
 	url = https://github.com/xmip-io/xmip-core-library-tls.git
+	ignore = dirty
 [submodule "module/foundation/sdk"]
 	path = sdk
 	url = https://github.com/xmip-io/xmip-core-sdk.git
+	ignore = dirty
 [submodule "module/core/library/ntlm"]
 	path = module/core/library/ntlm
 	url = https://github.com/xmip-io/xmip-core-library-ntlm.git
+	ignore = dirty
 [submodule "module/core/capability/secret"]
 	path = module/core/capability/secret
 	url = https://github.com/xmip-io/xmip-core-secret.git
+	ignore = dirty
 [submodule "module/core/library/ssh"]
 	path = module/core/library/ssh
 	url = https://github.com/xmip-io/xmip-core-library-ssh.git
+	ignore = dirty
 [submodule "module/core/library/sql"]
 	path = module/core/library/sql
 	url = https://github.com/xmip-io/xmip-core-library-sql.git
+	ignore = dirty
 [submodule "module/core/capability/provision"]
 	path = module/core/capability/provision
 	url = https://github.com/xmip-io/xmip-core-provision.git
+	ignore = dirty
 [submodule "module/core/library/mariadb"]
 	path = module/core/library/mariadb
 	url = https://github.com/xmip-io/xmip-core-library-mariadb.git
+	ignore = dirty
 [submodule "module/core/capability/unit"]
 	path = module/core/capability/unit
 	url = https://github.com/xmip-io/xmip-core-unit.git
+	ignore = dirty
 [submodule "test/core/module"]
 	path = test/core/module
 	url = https://github.com/xmip-io/xmip-core-test-module
@@ -205,44 +217,56 @@
 [submodule "module/core/library/postgresql"]
 	path = module/core/library/postgresql
 	url = https://github.com/xmip-io/xmip-core-library-postgresql.git
+	ignore = dirty
 [submodule "module/core/capability/schedule"]
 	path = module/core/capability/schedule
 	url = https://github.com/xmip-io/xmip-core-schedule.git
+	ignore = dirty
 [submodule "module/core/library/jose"]
 	path = module/core/library/jose
 	url = https://github.com/xmip-io/xmip-core-library-jose.git
+	ignore = dirty
 [submodule "module/core/operation/operate"]
 	path = module/core/operation/operate
 	url = https://github.com/xmip-io/xmip-core-operate.git
+	ignore = dirty
 [submodule "module/core/library/file"]
 	path = module/core/library/file
 	url = https://github.com/xmip-io/xmip-core-library-file.git
-	branch = main
+	ignore = dirty
 [submodule "module/core/operation/declaration"]
 	path = module/core/operation/declaration
 	url = https://github.com/xmip-io/xmip-core-declaration.git
-	branch = main
+	ignore = dirty
 [submodule "example/contract-c_cpp"]
 	path = example/contract-c_cpp
 	url = https://github.com/xmip-io/xmip-core-contract-c_cpp.git
+	ignore = dirty
 [submodule "example/contract-go"]
 	path = example/contract-go
 	url = https://github.com/xmip-io/xmip-core-contract-go.git
+	ignore = dirty
 [submodule "example/contract-java"]
 	path = example/contract-java
 	url = https://github.com/xmip-io/xmip-core-contract-java.git
+	ignore = dirty
 [submodule "example/contract-python"]
 	path = example/contract-python
 	url = https://github.com/xmip-io/xmip-core-contract-python.git
+	ignore = dirty
 [submodule "module/core/operation/diagnose"]
 	path = module/core/operation/diagnose
 	url = https://github.com/xmip-io/xmip-core-diagnose.git
+	ignore = dirty
 [submodule "module/core/capability/expression"]
 	path = module/core/capability/expression
 	url = https://github.com/xmip-io/xmip-core-expression.git
+	ignore = dirty
 [submodule "module/core/capability/migrate"]
 	path = module/core/capability/migrate
 	url = https://github.com/xmip-io/xmip-core-migrate.git
+	ignore = dirty
 [submodule "module/core/operation/action"]
 	path = module/core/operation/action
 	url = https://github.com/xmip-io/xmip-core-action.git
+	ignore = dirty

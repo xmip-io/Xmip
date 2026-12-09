@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# A newer push or pull-request update supersedes the run on the same ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # .cargo/config.toml links the RocksDB kept under .local-work, which a runner
 # does not have: here it is compiled from source in every job that links it,
 # and the cache keeps it until the RocksDB version changes.
@@ -33,10 +38,10 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      # The toolchain and components the estate's rust-toolchain.toml names,
+      # as the modules' shared workflow installs them.
+      - name: Install the estate's toolchain
+        run: rustup toolchain install
 
       # The workspace's Cargo.lock is committed with the root, moved to the
       # latest releases by the landing that verified it (.gitignore says
@@ -72,8 +77,8 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install the estate's toolchain
+        run: rustup toolchain install
 
       # The committed lock, as in the job above: each site builds it with
       # --locked.
@@ -89,9 +94,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = 'v7.7.0'
+          $archive = "PowerShell-$($tag.TrimStart('v'))-win-x64.zip"
           $to = Join-Path $env:RUNNER_TEMP 'pwsh'
-          gh release download $tag --repo PowerShell/PowerShell --pattern "PowerShell-$($tag.TrimStart('v'))-win-x64.zip" --dir $env:RUNNER_TEMP
-          Expand-Archive -Path (Join-Path $env:RUNNER_TEMP "PowerShell-$($tag.TrimStart('v'))-win-x64.zip") -DestinationPath $to
+          gh release download $tag --repo PowerShell/PowerShell --pattern $archive --dir $env:RUNNER_TEMP
+          Expand-Archive -Path (Join-Path $env:RUNNER_TEMP $archive) -DestinationPath $to
           Add-Content -Path $env:GITHUB_PATH -Value $to
 
       - name: Install PSToml
