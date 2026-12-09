@@ -1073,6 +1073,18 @@ opt-level = 3
 [profile.dev.package.xmip-core-test-system-test]
 incremental = false
 
+# What ships: one codegen unit across every crate (fat LTO), a panic that
+# unwinds (a Rust panic is caught at the C boundary, never aborts the node),
+# line tables for a backtrace, and overflow checked as the tests check it
+# (the Cargo Book, "Profiles"; the Rust Performance Book, "Build
+# Configuration", whose panic = "abort" Xmip does not take).
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+debug = "line-tables-only"
+overflow-checks = true
+
 # The millisecond rule is measured on the optimized build: `measured`,
 # every crate at opt-level 3, debug assertions and overflow checks kept
 # as the estate tests with them (rust-style.md section 5c). Every timing
@@ -1081,6 +1093,8 @@ incremental = false
 # profile that inherits `dev` inherits its package overrides too.
 [profile.measured]
 inherits = "release"
+# Release's fat LTO would make every timing build a whole-program link.
+lto = false
 opt-level = 3
 debug = "line-tables-only"
 debug-assertions = true
