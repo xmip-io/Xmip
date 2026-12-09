@@ -250,6 +250,22 @@ Describe 'The Desktop operations app over a roll' {
         }
     }
 
+    It "is told the tester directory over a roll's node at its local endpoint" {
+        # ADR-0028, amendment 2026-12-09: the demo follows the roll's
+        # monitoring node, since a snapshot is never acted on.
+        InModuleScope Xmip {
+            Mock -CommandName Get-XmipRollNode -MockWith {
+                [PSCustomObject]@{ Endpoint = 'xmip-pester-beta' }
+            }
+
+            Start-XmipOperationWeb -Desktop -Local 'xmip-pester-beta'
+
+            $script:Opened.Roll | Should -BeTrue
+            $script:Opened.Local | Should -Be @('xmip-pester-beta')
+            $script:Opened.Snapshot | Should -BeNullOrEmpty
+        }
+    }
+
     It "is told no directory over a snapshot that is no roll's" {
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
             param($Area)
