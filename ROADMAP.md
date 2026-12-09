@@ -67,6 +67,10 @@ of December. So let's say the 10th of December. So hold me back.*
 - **The System Tests' authority bound to its names** (448; the owner,
   2026-12-08). It signs only for loopback and a roll's own names, so a
   tester who trusts it trusts nothing else; a few hours.
+- **What the machine's firewall drops** (454; the owner, 2026-12-08). On
+  machines, a node counts the inbound attempts its machine's firewall logs
+  as dropped, so the Firewall Report sees a closed crossing knocked on;
+  about three hours.
 
 ## 3. To GA: what a BizTalk or MuleSoft user needs
 
@@ -247,6 +251,7 @@ from BizTalk.
 - **448.** The System Tests' authority may sign for any name, and a tester trusts it
 - **453.** Xmip conformant as a product: the Cyber Resilience Act's duties;
   first the owner's answer, a manufacturer's or a steward's
+- **454.** An inbound attempt the machine's firewall drops is counted nowhere
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
@@ -383,9 +388,7 @@ frames. By the suite fold of 2026-12-08: 449, the Desktop check cannot
 follow a roll on another computer. By the regulations round of
 2026-12-08: 450, no Location, Party or node says whose jurisdiction it is
 under; 451, no Location says that it reaches an AI system or carries its
-output; 452, no Stream says the personal or patient data it carries. By
-the firewall round of 2026-12-08: 454, an inbound attempt the machine's
-firewall drops is counted nowhere.
+output; 452, no Stream says the personal or patient data it carries.
 
 ## 5. Vision
 
