@@ -7450,7 +7450,6 @@ dependencies = [
  "xmip-core-provision",
  "xmip-core-provision-acme",
  "xmip-core-secret",
- "zeroize",
 ]
 
 [[package]]
@@ -7461,7 +7460,6 @@ dependencies = [
  "xmip-core-library-codec",
  "xmip-core-library-tls",
  "xmip-core-provision",
- "zeroize",
 ]
 
 [[package]]

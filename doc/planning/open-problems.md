@@ -9147,6 +9147,295 @@ Size: small, a day with its designer and documents.
 
 ---
 
+# Found by the redo of the capabilities and libraries
+
+What the redo of every line under `module/core/capability` (transport
+aside) and `module/core/library` found on 2026-12-09 and did not fix: a fix
+that changes behavior or a signature others call, or that is not one line.
+What it fixed is in its commits.
+
+## 560. A Unix named pipe's timed-out open can wait forever
+
+**At GA:** required. A Location over a named pipe on Linux or macOS whose
+path is removed while it waits for its peer hangs a thread for good, where
+a BizTalk or MuleSoft user expects a timeout.
+
+Found in `module/core/library/net/src/pipe/unix.rs:146`. A FIFO's open
+blocks until its other end opens, so the open runs on an opener thread and
+the caller waits `within` for it. On a timeout the caller opens the other
+end itself, so that the opener's open returns, and joins the opener. That
+releasing open's result is dropped: where it fails, because the path was
+removed or its mode changed, nothing meets the opener's open, and the join
+waits forever.
+
+Options: (a) where the releasing open fails, the timeout is answered and
+the opener left to end when a peer comes or the process does; (b) the FIFO
+opened without blocking and its peer awaited another way. Lean: (a), which
+changes one arm.
+
+Size: small, with a test that removes the path during the wait.
+
+## 561. A named pipe's server thread keeps its client's identity when the revert fails
+
+**At GA:** required. On Windows a node that impersonated a pipe's client to
+learn its account goes on as that client where reverting fails, with that
+account's rights instead of its own.
+
+Found in `module/core/library/net/src/system/pipe/instance.rs:172`. The
+instance impersonates with `ImpersonateNamedPipeClient`, runs what it was
+given and calls `RevertToSelf`, whose result is ignored. An impersonation
+lasts until the thread exits or reverts (Microsoft's documentation of
+`ImpersonateLoggedOnUser`), so a failed revert leaves the thread as the
+client for whatever it runs next.
+
+Options: (a) a failed revert ends the process, said in the audit; (b) the
+impersonation runs on a thread made for it, which ends either way. Lean:
+(a), one line and an audit record.
+
+Size: small. Windows only, built on Windows.
+
+## 562. Accepting a connection polls every 200 microseconds
+
+**At GA:** after GA. A listener answers within 200 microseconds and spends a
+little processor while idle; a moving user meets no difference at GA.
+
+Found in `module/core/library/net/src/accepting.rs:103`. The accept loop
+sleeps 200 microseconds between non-blocking accepts so that it sees its
+stop. Wanted: its caller hands it a handle that wakes it, so the loop
+blocks until a connection or a stop.
+
+Size: medium, every listener's caller.
+
+## 563. A build's icon read takes any failure for a missing icon
+
+**At GA:** after GA. A build whose icon cannot be read for a reason other than
+its absence links no icon and says nothing; the operator sees a plain icon.
+
+Found in `module/core/library/file/src/linked.rs:47`: `icons` answers
+`std::fs::read(..).ok()`, so a permission or input/output failure reads as
+an icon not there. Wanted: `None` for `NotFound` alone, and the build's
+failure for the rest.
+
+Size: small.
+
+## 564. The directory sync catches a panic inside the library
+
+**At GA:** after GA. Nothing a user meets: a panicking sync fails its callers
+as it should. The estate's rule places a caught panic at the export edge
+only, and this is the one place in the share that catches one elsewhere.
+
+Found in `module/core/library/file/src/synced.rs:146`. The round's runner
+catches the sync's panic so that the callers waiting on the round are
+failed, not left waiting. Options: (a) keep it and record it in the rule as
+the one place a panic must not strand its waiters; (b) a guard whose drop
+wakes the waiters with a failure, with no catch. Lean: (b).
+
+Size: small.
+
+## 565. Five wire writers cut or panic on a value past their length field
+
+**At GA:** after GA. Each needs a value past what its protocol carries in
+use: an NTLM field over 64 KiB, an SSH string over 4 GiB, a form of over
+four billion items.
+
+Found in:
+
+- `module/core/library/codec/src/form.rs:108`: a list of more than
+  `u32::MAX` items writes `u32::MAX` as its count, a form read back short.
+- `module/core/library/ntlm/src/field.rs:97` and
+  `src/client_challenge.rs:232`: a value over 65,535 bytes is cut to
+  65,535 without a word.
+- `module/core/library/tls/src/possession/bound.rs:77`: a nonce over 65,535
+  bytes is bound with its length held at 65,535.
+- `module/core/library/ssh/src/write.rs:44`, `:54` and `:78`: `SshWrite`
+  panics on a string over 4 GiB, said under `# Panics`.
+- `module/core/library/postgresql/src/backend.rs:62`: `encode_backend`
+  panics on a message past the wire's 16-bit counts or 32-bit lengths, said
+  under `# Panics`.
+
+Wanted: each refuses with the size, a `Result` its callers pass on, as
+net's frame and HTTP/2 encoders do since this round.
+
+Size: small each; the signatures change for their callers.
+
+## 566. Secrets lie unwiped in memory in eight places
+
+**At GA:** required. A node's memory, dumped or swapped, holds passwords and
+keys after their use; a buyer's security review looks for exactly this.
+
+The round wiped those in authenticate and its technologies, each through
+`authenticate::zeroed` (`module/core/capability/authenticate/.src/zeroed.rs`,
+one zeroed buffer of the length needed). Left:
+
+- `module/core/capability/authenticate/scram/src/client.rs:27`: the
+  client's password is a plain `String`.
+- `module/core/capability/identify/.src/authorization.rs:47`: `basic`
+  answers the password as a plain `String`, and `Presented` keeps its
+  proofs as plain `String`s.
+- `module/core/library/net/src/http/request.rs:43`: a request's headers,
+  `Authorization` among them, are plain `String`s.
+- `module/core/library/codec/src/digest.rs`: `HmacSha256`'s pads, derived
+  from its key, are not wiped.
+- `module/core/library/codec/src/base64.rs:45`: `encode` may reallocate
+  while it pads, leaving a copy of what it encodes.
+- `module/core/capability/authenticate/ldap/src/bind.rs:98`: the password
+  goes into asn1 buffers that grow by reallocation.
+- `module/core/capability/authenticate/ntlm/src/binding.rs:243`: RC4's
+  output is not wiped.
+- `module/core/capability/authenticate/kerberos/src/crypto.rs:127`:
+  `n_fold`'s blocks on the stack are not wiped.
+
+Lean: each through `authenticate::zeroed`, or codec's own wiping for the
+libraries beneath it; the pads through an HMAC that wipes, the crate's own
+where it offers one.
+
+Size: medium.
+
+## 567. Authorization by transport tells an address by a mechanism's name
+
+**At GA:** required. Xmip reads no meaning from a name: a mechanism other than
+`ip` that carries a client's address is judged to carry none, and a
+transport policy refuses or admits by the name alone.
+
+Found in `module/core/capability/authorize/transport/src/lib.rs:131`:
+`address_of` asks `identity.mechanism.name() == "ip"`. `xcore::Mechanism`
+records its class, layer and assurance, and ip, mac and dns share all
+three, so no declared fact says that a value is an address.
+
+Options: (a) a mechanism declares that its value is a network address, and
+identify's ip technology declares it; (b) the ip technology records the
+address under an evidence name the policy reads, which changes its claim.
+Lean: (a).
+
+Size: small: xcore, identify's ip and authorize's transport.
+
+## 568. internal-ca's renewal tells a revoked certificate by its refusal's words
+
+**At GA:** after GA. A refusal reworded makes the renewal of a revoked
+certificate fail loudly, not wrongly; nothing reaches a user unseen.
+
+Found in `module/core/capability/provision/internal-ca/src/renewals.rs:131`:
+`refused.message.contains("revoked already")`. Wanted: provision's
+`Issuer::revoke` answers a typed outcome that says the certificate was
+revoked already.
+
+Size: small.
+
+## 569. A contract's type refusal lowercases its path and names
+
+**At GA:** after GA. The refusal still says what is wrong; only its case is.
+
+Found in `module/core/capability/contract/.src/layout.rs:75`:
+`Required::mismatched` lowercases the whole message, the path, the
+notation's own name for the type and the layout's kind included, so
+`Order/ShipTo` reads `order/shipto`. Wanted: the message as written.
+
+Size: small, with the technologies' tests that read the message.
+
+## 570. An XML Schema's unreadable minOccurs or maxOccurs is taken as 1
+
+**At GA:** required. A schema whose `minOccurs` or `maxOccurs` does not read
+loads, and validates against one occurrence, admitting or refusing
+Messages its author did not mean to; BizTalk refuses such a schema when it
+is deployed.
+
+Found in
+`module/core/capability/contract/xml-schema/src/schema.rs:233`: `occurs`
+answers `text.parse().unwrap_or(1)`. Wanted: the schema refused at load,
+naming the attribute and its text.
+
+Size: small.
+
+## 571. An HL7 v2 acknowledgement breaks on a separator in its text
+
+**At GA:** required. An `ACK` whose reason holds a `|` or a `^` splits MSA-3,
+and the Party reads a malformed acknowledgement.
+
+Found in `module/core/capability/contract/hl7-v2/src/lib.rs:212` and
+`:220`: `acknowledge` writes `text` into MSA-3 unescaped, with the
+original's encoding characters and with the default ones where the
+original does not parse. Wanted: MSA-3 escaped by the encoding characters
+the `ACK` itself declares, through er7's escape.
+
+Size: small.
+
+## 572. A COBOL copybook's OCCURS has no ceiling
+
+**At GA:** after GA. A copybook is a developer's, not a Party's, and a
+copybook asking for a billion occurrences is a mistake its author sees at
+once.
+
+Found in `module/core/capability/contract/fixed-width/src/copybook.rs:118`:
+each occurrence of an `OCCURS n TIMES` item is a field of its own, so a
+large `n`, whose offsets this round checks for overflow, still makes `n`
+fields. Wanted: a ceiling on occurrences, said where the copybook is
+bound.
+
+Size: small.
+
+## 573. zstd compression panics on a Stream that fails
+
+**At GA:** required. A Preparation Step compressing with zstd over a Stream
+that fails to read or write panics, where every other path answers a
+refusal the node records.
+
+Found in `module/core/capability/prepare/.src/compression.rs:156`:
+ruzstd 0.9's `compress`, the version prepare takes, unwraps every read and
+`write_all` it makes. Options: (a) the Stream read whole first and
+compressed from memory into memory, so no input or output happens inside
+the compressor; (b) a report upstream, signed Xmip, and the release that
+answers it. Lean: both, (a) at once.
+
+Size: small.
+
+## 574. A Work Process unit's refused turn says no reason
+
+**At GA:** after GA. The operator sees the status, `MALFORMED`, without why;
+the unit's own tests say why.
+
+Found in `module/core/capability/process/.src/export.rs`, `advance`: a turn
+that does not read answers `MALFORMED` alone, and `last_error` is always
+empty. `create` writes its refusal into the host's log since this round,
+but `advance` runs on many threads at once (header section 13), so no
+single error is the last. Options: (a) the reason into the host's log, as
+`create` does; (b) the reason written into the turn's answer. The header's
+owner decides.
+
+Size: small.
+
+## 575. Three helpers placed more than once
+
+**At GA:** after GA. Nothing a user meets; a fix lands in one place instead
+of several.
+
+- A lock that recovers a poisoned guard: net (`src/lib.rs`, `Locked` and
+  `ReadWriteLocked`) and file (`src/lib.rs`, `Locked`) each place one,
+  because xcore's is not reachable from a library. Wanted: one home at the
+  library level.
+- `request_into`, nearly the same in
+  `module/core/capability/provision/.src/carried.rs:97` and
+  `.src/operator.rs:131`.
+- The `Again` test guard, copied in resilience's bulkhead, circuit-breaker,
+  fallback, rate-limit and timeout.
+
+Size: small.
+
+## 576. OpenPGP session keys come from a generator the process seeds
+
+**At GA:** after GA. rand's `thread_rng` is a cryptographic generator seeded
+from the operating system, so nothing is weak; the estate's own rule is
+broken.
+
+Found in `module/core/capability/prepare/rpgp/src/lib.rs:29`: rpgp's session
+keys are drawn from `thread_rng`, while codec's `random` says a secret never
+comes from a generator this process seeds
+(`module/core/library/codec/src/random.rs`). Wanted: a rand 0.8 `RngCore`
+over `codec::random::fill`, handed to rpgp.
+
+Size: small.
+
+---
+
 # Resolved
 
 Kept because a problem and its answer are one document. Each says what resolved

@@ -208,6 +208,12 @@ every module pluggable, and no Message lost or held when a node stops.
   validated on receive
 - **434.** A Peppol Send Location finds an access point only in its own
   directory
+- **560.** A Unix named pipe's timed-out open can wait forever
+- **561.** A named pipe's server thread keeps its client's identity when the
+  revert fails
+- **570.** An XML Schema's unreadable minOccurs or maxOccurs is taken as 1
+- **571.** An HL7 v2 acknowledgement breaks on a separator in its text
+- **573.** zstd compression panics on a Stream that fails
 
 ### D. What a buyer checks
 
@@ -268,6 +274,8 @@ from BizTalk.
 - **458.** A Receive Location cannot name the Party it takes without
   narrowing its authentication; decided, a word that names without
   narrowing, built in the round after the demo blockers
+- **566.** Secrets lie unwiped in memory in eight places
+- **567.** Authorization by transport tells an address by a mechanism's name
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
