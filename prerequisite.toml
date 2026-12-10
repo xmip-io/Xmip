@@ -6,8 +6,8 @@
 # release rather than pinning a version, which is why these declare a channel
 # and a floor rather than a target. The floor states what would break; it does
 # not freeze anything. Xmip integrates with ancient systems — see
-# architecture/identity-by-technology.md, where the protocols go back to the
-# 1970s — but it does not run on them.
+# module/core/capability/authenticate/doc/identity-by-technology.md, where the
+# protocols go back to the 1970s — but it does not run on them.
 #
 # PowerShell runs on Windows, Linux and macOS, so a prerequisite is declared
 # per operating system and per package manager. A key under an operating system
@@ -71,8 +71,9 @@ windows = { file = "PowerShell-7.7.0-win-x64.zip", sha256 = "7c74e03b20a75b59715
 [prerequisite.git]
 role = "operator"
 probe = "git --version"
-# The latest release, 2.56.0 of 2026-09-28 (ADR-0021, amendment 2026-11-07); the
-# estate needs 2.41's for-each-ref %(ahead-behind:) at the least.
+# The latest release is 2.56.1 (checked 2026-12-09 on git's own tags; ADR-0021,
+# amendment 2026-11-07); the estate needs 2.41's for-each-ref
+# %(ahead-behind:) at the least.
 minimum = "2.56"
 
 [prerequisite.git.windows]
@@ -98,7 +99,7 @@ role = "developer"
 source = "psgallery"
 id = "Pester"
 channel = "stable"
-minimum = "6.2.0"
+minimum = "6.3.0"
 note = """
 The latest release, the floor of every gallery module while Xmip is designed:
 Install-XmipPrerequisite compares what is installed with the gallery's newest
@@ -112,16 +113,14 @@ first Pester it finds, so the old one wins unless told otherwise. Pester 3 has
 no -Output parameter and does not understand BeforeAll or -Because, so test/
 fails to run at all rather than reporting anything useful:
 
-    Import-Module Pester -MinimumVersion 6.2.0 -Force
+    Import-Module Pester -MinimumVersion 6.3.0 -Force
 
 Installing needs -SkipPublisherCheck, because the Pester 3 already in the
 module path carries a different Microsoft signature.
 
-The tests use the classic Should -Be syntax. Pester 6 adds a Should-* family
-(note the dash) and the old syntax still ships and still works, so both are
-valid and can be mixed while migrating. When Xmip commits to the new style,
-$config.Should.DisableV5 = $true makes the old syntax throw so it cannot be
-used by accident.
+The tests assert with Pester 6's Should-* family (note the dash) alone:
+$config.Should.DisableV5 = $true makes the classic Should -Be syntax throw,
+so it cannot come back by accident (ADR-0021, amendment 2026-12-09).
 """
 
 [prerequisite.psscriptanalyzer]
@@ -130,10 +129,11 @@ source = "psgallery"
 id = "PSScriptAnalyzer"
 minimum = "1.25.0"
 note = """
-Formats the estate's PowerShell: Invoke-Formatter, the engine the VS Code
-PowerShell extension's Format Document runs, with the rules of
-PSScriptAnalyzerSettings.psd1 at the root (Format-XmipSource; ADR-0021,
-amendment 2026-12-09). 1.25.0 of 2026-03-20 is the latest release
+The analyzer every PowerShell file of the estate is checked with, and its
+formatter: Invoke-Formatter, the engine the VS Code PowerShell extension's
+Format Document runs, with the rules of PSScriptAnalyzerSettings.psd1 at the
+root, which .vscode's settings mirror (Format-XmipSource; ADR-0021,
+amendments 2026-12-09). 1.25.0 of 2026-03-20 is the latest release
 (https://github.com/PowerShell/PSScriptAnalyzer/releases/tag/1.25.0). The
 landing refuses a PowerShell file it would change, so a machine that lands
 needs it. Operating system independent, so it carries no per-system table.
@@ -242,7 +242,7 @@ command = "dotnet workload install maui maui-android maui-ios"
 
 [prerequisite.maui.linux]
 command = "dotnet workload install maui-android"
-note = "Android alone: Linux has no MAUI desktop target. Run it as the user who builds, never with sudo: a .NET whose SDK folder only root may write, as the dotnet snap's /var/snap/dotnet/common/dotnet, installs workloads per user into ~/.dotnet, so sudo puts them in root's home. Where a build still stops at NETSDK1147, dotnet workload repair installs the packs the first install left out (pluto, 2026-11-27)."
+note = "Android alone: Linux has no MAUI desktop target. Run it as the user who builds, never with sudo: a .NET whose SDK folder only root may write, as the dotnet snap's /var/snap/dotnet/common/dotnet, installs workloads per user into ~/.dotnet, so sudo puts them in root's home. Where a build still stops at NETSDK1147, dotnet workload repair installs the packs the first install left out (found on a Linux build computer, 2026-11-27)."
 
 [prerequisite.android-sdk]
 role = "developer"
@@ -265,12 +265,12 @@ note = "The Android NDK, whose clang links the Rust runtime library for Android 
 [prerequisite.android-ndk.windows]
 present_path = ['%ANDROID_HOME%\ndk\*\toolchains\llvm\prebuilt\windows-x86_64', '%LOCALAPPDATA%\Android\Sdk\ndk\*\toolchains\llvm\prebuilt\windows-x86_64']
 fallback = "https://developer.android.com/ndk/downloads"
-note = "The latest LTS is r30, 30.0.16248370 (checked 2026-10-22 on developer.android.com/ndk/downloads)."
+note = "The latest LTS is r30, 30.0.16248370 (checked 2026-12-09 on developer.android.com/ndk/downloads)."
 
 [prerequisite.android-ndk.linux]
 present_path = ["%ANDROID_HOME%/ndk/*/toolchains/llvm/prebuilt/linux-x86_64", "%HOME%/Android/Sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64"]
 command = "JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/Android/Sdk 'ndk;30.0.16248370' && rustup target add aarch64-linux-android x86_64-linux-android"
-note = "Per user and without sudo, by the SDK's own sdkmanager, which android-sdk.linux's command puts in ~/Android/Sdk/cmdline-tools/latest and which runs on the Android JDK; it downloads Google's zip and checks it. The latest LTS is r30, 30.0.16248370 (checked 2026-11-27 on developer.android.com/ndk/downloads); on pluto 2026-11-27."
+note = "Per user and without sudo, by the SDK's own sdkmanager, which android-sdk.linux's command puts in ~/Android/Sdk/cmdline-tools/latest and which runs on the Android JDK; it downloads Google's zip and checks it. The latest LTS is r30, 30.0.16248370 (checked 2026-12-09 on developer.android.com/ndk/downloads)."
 
 [prerequisite.android-jdk]
 role = "developer"
@@ -338,7 +338,7 @@ optional = true
 probe = "ansible --version"
 minimum = "2.22"
 channel = "stable"
-note = "ansible-core (2.22.0 the current release on 2026-11-02, with four security fixes over 2.21), the controller of deploy/dsc/ansible; 2.21 is the first to run Windows modules in PowerShell 7. 2.22 needs Python 3.13: where the system's python3 is older, as AlmaLinux 10.2's 3.12, the venv is made with python3.13, from EPEL there, and pip on 3.12 stops at 2.21. A distribution's own package may be older, so it is installed with Python's pip into a folder of its own, its bin on PATH, with pywinrm for the Windows machines. The collections: ansible.windows, ansible.posix, community.libvirt, which needs libvirt's Python binding and lxml in the libvirt host's system Python (python3-libvirt and python3-lxml), and microsoft.hyperv. Python is Ansible's, never Xmip's."
+note = "ansible-core (2.22.1 the current release, 2026-11-30; 2.22.0 brought four security fixes over 2.21), the controller of deploy/dsc/ansible; 2.21 is the first to run Windows modules in PowerShell 7. 2.22 needs Python 3.13: where the system's python3 is older, as AlmaLinux 10.2's 3.12, the venv is made with python3.13, from EPEL there, and pip on 3.12 stops at 2.21. A distribution's own package may be older, so it is installed with Python's pip into a folder of its own, its bin on PATH, with pywinrm for the Windows machines. The collections: ansible.windows, ansible.posix, community.libvirt, which needs libvirt's Python binding and lxml in the libvirt host's system Python (python3-libvirt and python3-lxml), and microsoft.hyperv. Python is Ansible's, never Xmip's."
 
 [prerequisite.ansible.linux]
 command = "python3.13 -m venv ~/.local/share/xmip-ansible && ~/.local/share/xmip-ansible/bin/pip install ansible-core pywinrm && ~/.local/share/xmip-ansible/bin/ansible-galaxy collection install ansible.windows ansible.posix community.libvirt microsoft.hyperv"
@@ -393,7 +393,7 @@ optional = true
 probe = "python --version"
 minimum = "3.15"
 channel = "stable"
-note = "For the Python event binding in xmip-core-abi: ctypes over the runtime library, tested with python -m unittest. A perimeter program in its own process (ADR-0065). Python 3.15.0 is the current release (2026-10-09)."
+note = "For the Python event binding in xmip-core-abi: ctypes over the runtime library, tested with python -m unittest. A perimeter program in its own process (ADR-0065). Python 3.15.3 is the current release (2026-12-08)."
 
 [prerequisite.python.windows]
 command = "winget install --id Python.PythonInstallManager --exact; py install 3.15"
@@ -483,8 +483,8 @@ role = "build"
 probe = "nfpm --version"
 note = """
 Linux only: builds the .deb and the .rpm from deploy/package/linux/nfpm.yaml
-(ADR-0015, amendment 2026-10-13), 2.48.0 the current release (checked
-2026-11-11), its release tarball unpacked into a folder of the account's own
+(ADR-0015, amendment 2026-10-13), 2.49.0 the current release (checked
+2026-12-09), its release tarball unpacked into a folder of the account's own
 on PATH, no sudo: Build-XmipService -Package rpm on a Linux machine made the
 .rpm an environment's AlmaLinux machines are installed from (ADR-0015,
 amendment 2026-11-11). The Windows MSI needs nothing here beyond the .NET SDK above: dotnet

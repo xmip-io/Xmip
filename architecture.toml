@@ -643,7 +643,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.transport.knx]
             dependency = ["xmip-core-library-net", "xmip-core"]
             maturity = "scaffolded"
-            description = "KNX transport: KNXnet/IP tunnelling over UDP — a connection, tunnelling requests acknowledged in sequence, cEMI L_Data frames to a group address; a Stream longer than one telegram travels as a sequence of extended frames; an in-process tunnelling server stands in for the interface. A xmip-core-transport technology."
+            description = "KNX transport: KNXnet/IP tunneling over UDP — a connection, tunneling requests acknowledged in sequence, cEMI L_Data frames to a group address; a Stream longer than one telegram travels as a sequence of extended frames; an in-process tunnelling server stands in for the interface. A xmip-core-transport technology."
             specification = "EN 50090, also ISO/IEC 14543-3"
         [xmip.core.transport.lorawan]
             dependency = ["xmip-core-library-codec", "xmip-core-library-net", "xmip-core"]
@@ -2091,7 +2091,7 @@ dependency = ["xmip-core-library-codec"]
     # Surfaces, ADR-0014. abi is above. These three were named in surface and had
     # no module, so they were invisible to repository creation.
     #
-    # language overrides [crate].language for a module that is not a Rust crate.
+    # primaryLanguage overrides [crate].primaryLanguage for a module that is not a Rust crate.
     # ADR-0011 governs module and repository names; it does not govern the name of
     # a command a person types, nor .NET project names.
 

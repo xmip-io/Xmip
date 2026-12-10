@@ -516,12 +516,12 @@ path = "doc/architecture/protocol-landscape.md"
 replacedBy = "architecture.toml and doc/architecture/module-model.md"
 why = """
 Held back through two consolidation passes because its taxonomy was absorbed
-into module-model.md section 6 while its **catalogue** was not — it named
+into module-model.md section 6 while its **catalog** was not — it named
 protocols that the manifest had never heard of, and deleting it would have
 deleted the only record they were intended.
 
 Twenty repositories added to architecture.toml on 2026-08-26, at which point
-the catalogue was in the manifest and the document had nothing left to hold.
+the catalog was in the manifest and the document had nothing left to hold.
 
 Transports: bacnet, bluetooth, canopen, coap, dds, dicom, ethernet-ip, j1939,
 lorawan, matter, mdns, nats-jetstream, obd-ii, peppol, profinet, redpanda,
@@ -1287,7 +1287,7 @@ path = "doc/architecture/queue-handler-lineage.md"
 replacedBy = "doc/architecture/module-model.md"
 why = """
 Section 7, the Queue family row: queue, topic, subject, stream and partition
-identity, consumer group, durable subscription, acknowledgement, visibility
+identity, consumer group, durable subscription, acknowledgment, visibility
 timeout, offset, cursor, dead-letter, competing consumers, ordering.
 """
 
@@ -1297,7 +1297,7 @@ replacedBy = "doc/architecture/module-model.md"
 why = """
 Section 7, the Industrial and IoT family row, together with the UDP note that
 follows it — a UDP Module needing reliability, ordering, de-duplication,
-acknowledgement, replay or persistence declares and implements those itself and
+acknowledgment, replay or persistence declares and implements those itself and
 may not assume the runtime supplies them.
 """
 
@@ -1802,7 +1802,7 @@ amendment of 2026-09-09) survived and the older one did not."""
 #     target, the payload column and the fixed table
 #   module/core/capability/transport/.src/sql/accept.rs
 #     the parameter bound in by text -> src/parameter.rs; the file keeps the
-#     acknowledgement and the rows read
+#     acknowledgment and the rows read
 #   module/core/capability/transport/mssql/src/insert.rs, binary.rs and
 #   client.rs's quote_literal
 #     T-SQL's identifiers, literals and binary form -> src/tsql.rs

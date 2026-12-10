@@ -924,18 +924,20 @@ Shown by `xmip-core-runtime`'s `operator_certificate` tests, written first
 and run against the code before this change on 2026-11-19 on Windows
 (`cargo test -j 4 --config .local-work/landing/patch.toml --lib
 operator_certificate -- --test-threads 4` in `module/platform/runtime`),
-each chain trimmed:
+each chain trimmed. The two certificates the failures print are ones the
+tests make as they run, an operator certificate signed by a throwaway
+authority, and their bodies are left out here:
 
 ```text
 test operator_certificate::tests::a_hand_edited_lifetime_is_refused_where_no_slice_ran ... FAILED
 test operator_certificate::tests::a_hand_edited_authority_signs_by_no_other ... FAILED
 test operator_certificate::tests::a_hand_edited_lifetime_signs_by_the_active_slice ... FAILED
 test operator_certificate::tests::an_unsigned_operator_table_is_refused ... FAILED
-a hand edit: "-----BEGIN CERTIFICATE-----\nMIIBrTCCAVOgAwIBAgIQaWywqgAPwg9PlVWWk91thzAKBggqhkjOPQQDAjAcMRow…
+a hand edit: "-----BEGIN CERTIFICATE-----\n…
 signed, by the other: true
   left: 3153600000
  right: 3600
-unsigned: "-----BEGIN CERTIFICATE-----\nMIIBqzCCAVGgAwIBAgIQQ93auIG0Wj/vf99TNL0aqzAKBggqhkjOPQQDAjAcMRow…
+unsigned: "-----BEGIN CERTIFICATE-----\n…
 test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 315 filtered out; finished in 0.30s
 ```
 

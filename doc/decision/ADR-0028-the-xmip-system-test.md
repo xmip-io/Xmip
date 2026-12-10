@@ -1415,7 +1415,7 @@ file says so beside the Subscriptions). What the rig does with it:
 ## Amendment, 2026-11-21: the demo check proves what the Desktop opened
 
 **Provenance.** The owner, 2026-11-21, on the finish list of rounds to the
-demo: *Use pluto and get done.* Decided by the assistant while building.
+demo: *Use [the Linux test computer] and get done.* Decided by the assistant while building.
 
 The demo check's *desktop* part proved only that the app stayed up: the app
 declared the scope tree's root as its location and recorded no surface it
@@ -2169,7 +2169,7 @@ run holds the copy, run on every system; the probe's refusal naming each
 tool missing; and, where rsync is, a start that holds its copy and slot
 until the run's last process has ended and refuses a second, and a wait for
 a slot that says who holds it and then starts — and by Core.Internal and
-Core.Estate run through `-ComputerName` on pluto, Linux, and on a macOS 15
+Core.Estate run through `-ComputerName` on a Linux test computer and on a macOS 15
 computer. On macOS, Core.Estate's failures are the estate's own there, not
 the test computer's: open problems 215 (a copy fails the offline tests until
 fetched), 220 (macOS's git is below the estate's floor) and 221 (the

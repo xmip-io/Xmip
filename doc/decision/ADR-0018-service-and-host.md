@@ -3362,7 +3362,7 @@ read (`transport::made`) and its far end in the process digesting what
 arrives as it comes (`http::fixture::drained`, `fixture::sent`); and by
 `net`'s tests of a body longer than any buffer, over HTTP/1.1 and over
 HTTP/2 past its frame size and window, and the capability's of a line
-straddling two pieces and a period opening one. Measured on pluto, each
+straddling two pieces and a period opening one. Measured on a Linux test computer, each
 the most the test process held above what it held before, its far end
 included: 16 MiB posted by http, 25.8 KB; put by WebDAV, 26.5 KB; put by
 Azure Blob, 27.8 KB; uploaded to Google Cloud Storage, 27.3 KB; put by S3,

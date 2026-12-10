@@ -579,14 +579,14 @@ setting moved here. Not `dotnet build-server shutdown` after the build: it
 stops every build server of the account, one a build beside this one is
 using among them.
 
-The price is the tooling's, never a running Xmip's. On pluto on 2026-12-06 a
+The price is the tooling's, never a running Xmip's. On a Linux test computer on 2026-12-06 a
 whole build of `Xmip.Surface` took 4.8 s with the servers kept and reused,
 12.4 s with none, the median of four rounds taken in turn; dotnet's own
 `--disable-build-servers` took 10.7 s. `test/Publish-XmipChange.Test.ps1`
 holds the three, that each is put back, absent where it was absent, and
 that no Pester file, the estate's or a module's, runs `dotnet` but through
 `Invoke-XmipTool`: the PowerShell module's own file did, and left MSBuild's
-server and VBCSCompiler running on pluto after the first run of this
+server and VBCSCompiler running on the Linux test computer after the first run of this
 amendment.
 
 `Xmip.Module.Entry`, the program a module's .NET build runs to write its
