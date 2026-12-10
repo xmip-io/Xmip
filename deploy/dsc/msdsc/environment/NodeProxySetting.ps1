@@ -1,12 +1,12 @@
 <#
     A node's proxy settings on its machine (node.resource.ps1, kind
-    ProxySetting; ADR-0078): what Deploy-XmipEnvironment gives the node from
+    ProxySetting; ADR-0079): what Deploy-XmipEnvironment gives the node from
     the proxy settings its cluster file names, set where the infrastructure
     sets them (Add-XmipDeployProxy). On AlmaLinux a systemd drop-in of the
     node's service, /etc/systemd/system/xmip-<node>.service.d/proxy.conf,
     giving it the environment's variables in both cases; on Windows WinHTTP's
     machine setting, as netsh winhttp set proxy sets it, which the node reads
-    after its own [proxy] and the environment's variables (ADR-0078, clause
+    after its own [proxy] and the environment's variables (ADR-0079, clause
     1). A node given none has neither: its drop-in removed, WinHTTP reaching
     directly. The node reads them as it starts, so one changed while it runs
     leaves its Service step a restart (Request-NodeFileRestart).

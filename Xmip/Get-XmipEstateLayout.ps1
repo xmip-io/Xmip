@@ -22,6 +22,11 @@
 [string] $script:XmipManifestName = 'architecture.toml'
 [string] $script:XmipPrerequisiteName = 'prerequisite.toml'
 
+# What the formatters read at the root, for every repository of the estate
+# (Format-XmipSource): each the name its tool and its editor look for.
+[string] $script:XmipDprintName = 'dprint.json'
+[string] $script:XmipScriptAnalyzerName = 'PSScriptAnalyzerSettings.psd1'
+
 # The working area's folder name, at the estate's root.
 [string] $script:XmipWorkName = '.local-work'
 
@@ -52,6 +57,8 @@ function Get-XmipEstateLayout {
         else { Join-Path -Path $Root -ChildPath 'target' }
         Manifest     = Join-Path -Path $Root -ChildPath $script:XmipManifestName
         Prerequisite = Join-Path -Path $Root -ChildPath $script:XmipPrerequisiteName
+        Dprint       = Join-Path -Path $Root -ChildPath $script:XmipDprintName
+        Analyzer     = Join-Path -Path $Root -ChildPath $script:XmipScriptAnalyzerName
         Work         = $work
         SystemTest   = Join-Path -Path $work -ChildPath 'system-test'
         Estate       = Join-Path -Path $work -ChildPath 'estate'

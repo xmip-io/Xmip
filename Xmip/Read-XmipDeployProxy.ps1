@@ -4,10 +4,10 @@ Set-StrictMode -Version Latest
 
 # The environment's names of a node's proxy settings, in lower case: each is
 # read lower case first and upper case after, as curl reads them and the
-# node does (ADR-0078, clause 1; xmip-core-library-proxy, environment.rs).
+# node does (ADR-0079, clause 1; xmip-core-library-proxy, environment.rs).
 [string[]] $script:XmipDeployProxyVariable = @('http_proxy', 'https_proxy', 'all_proxy', 'no_proxy')
 
-# How a reverse proxy tells a node whom a connection is for (ADR-0078,
+# How a reverse proxy tells a node whom a connection is for (ADR-0079,
 # clause 4): the PROXY protocol v2, or a header it writes.
 [string[]] $script:XmipDeployProxyTell = @('proxy-protocol', 'forwarded', 'x-forwarded-for')
 
@@ -16,7 +16,7 @@ function Read-XmipDeployProxy {
         .SYNOPSIS
             The proxies of a cluster file's environment and each node's proxy
             settings, read from the file its [environment] proxy names beside
-            it, the stand-in for the infrastructure's settings (ADR-0078,
+            it, the stand-in for the infrastructure's settings (ADR-0079,
             clause 5); $null where the cluster file names neither that file
             nor [environment.far_ends] proxies.
 
@@ -175,7 +175,7 @@ function ConvertFrom-XmipDeployProxyUrl {
             'not ask: write its host and port alone.')
     }
     [string] $pattern = '^(?:(?<scheme>[A-Za-z][A-Za-z0-9+.-]*)://)?' +
-        '(?<host>\[[^\]]+\]|[^:/\[\]]+)(?::(?<port>\d{1,5}))?/?$'
+    '(?<host>\[[^\]]+\]|[^:/\[\]]+)(?::(?<port>\d{1,5}))?/?$'
     [Text.RegularExpressions.Match] $match = [regex]::Match($Text.Trim(), $pattern)
     if (-not $match.Success) {
         throw "REFUSED: $Where is no proxy's URL: [scheme://]host[:port]."
@@ -216,7 +216,7 @@ function Get-XmipDeployProxyUrl {
     foreach ($node in @($Nodes.Keys)) {
         foreach ($variable in @($Nodes[$node].Keys | Where-Object { $_ -ne 'no_proxy' })) {
             [hashtable] $named = @{
-                Text = $Nodes[$node][$variable]
+                Text  = $Nodes[$node][$variable]
                 Where = "$node's $variable in $Source"
             }
             [hashtable] $url = ConvertFrom-XmipDeployProxyUrl @named

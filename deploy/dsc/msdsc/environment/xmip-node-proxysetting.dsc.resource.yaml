@@ -1,8 +1,8 @@
 $schema: https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json
 type: Xmip.Node/ProxySetting
-version: '0.1.0'
+version: "0.1.0"
 description: >-
-  The node's proxy settings as the infrastructure sets them (ADR-0078): a
+  The node's proxy settings as the infrastructure sets them (ADR-0079): a
   systemd drop-in of its service on AlmaLinux, WinHTTP's machine setting on
   Windows; neither where it is given none.
 tags:
@@ -53,47 +53,47 @@ set:
   implementsPretest: true
   return: state
 exitCodes:
-  '0': Success
-  '1': Error
+  "0": Success
+  "1": Error
 schema: !embedded
-    $schema: https://json-schema.org/draft/2020-12/schema
-    type: object
-    required:
-      - node
-      - family
-      - configuration
-      - dropIn
-      - server
-      - bypass
-    properties:
-      node:
-        description: 'The node this machine is.'
-        type: string
-      family:
-        description: 'The machine''s operating system.'
-        type: string
-        enum: [Windows, Linux]
-      configuration:
-        description: >-
-          Its configuration folder, where its Service step finds a restart
-          left it.
-        type: string
-      dropIn:
-        description: >-
-          On AlmaLinux, the drop-in's text; empty where it is given no
-          setting.
-        type: string
-      server:
-        description: >-
-          On Windows, WinHTTP's proxy server: host:port, or http=, https= and
-          socks= each host:port; empty where it reaches directly.
-        type: string
-      bypass:
-        description: 'On Windows, WinHTTP''s bypass list, separated by semicolons.'
-        type: string
-      _exist:
-        type: boolean
-        readOnly: true
-      _inDesiredState:
-        type: boolean
-        readOnly: true
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required:
+    - node
+    - family
+    - configuration
+    - dropIn
+    - server
+    - bypass
+  properties:
+    node:
+      description: "The node this machine is."
+      type: string
+    family:
+      description: 'The machine''s operating system.'
+      type: string
+      enum: [Windows, Linux]
+    configuration:
+      description: >-
+        Its configuration folder, where its Service step finds a restart
+        left it.
+      type: string
+    dropIn:
+      description: >-
+        On AlmaLinux, the drop-in's text; empty where it is given no
+        setting.
+      type: string
+    server:
+      description: >-
+        On Windows, WinHTTP's proxy server: host:port, or http=, https= and
+        socks= each host:port; empty where it reaches directly.
+      type: string
+    bypass:
+      description: 'On Windows, WinHTTP''s bypass list, separated by semicolons.'
+      type: string
+    _exist:
+      type: boolean
+      readOnly: true
+    _inDesiredState:
+      type: boolean
+      readOnly: true

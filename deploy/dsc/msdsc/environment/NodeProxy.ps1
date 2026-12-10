@@ -2,7 +2,7 @@
 #requires -Version 7.7.0
 
 <#
-    A proxy's machine (node.resource.ps1, kind Proxy; ADR-0078, clause 7):
+    A proxy's machine (node.resource.ps1, kind Proxy; ADR-0079, clause 7):
     an AlmaLinux machine of the environment's own running one proxy, Squid,
     Dante's sockd or HAProxy, each from its distribution's repository, the
     configuration Deploy-XmipEnvironment wrote from the proxy settings

@@ -171,8 +171,8 @@ function Install-EnvironmentTool {
         [string] $from = ConvertTo-EnvironmentShellWord -Value "$Staging/tools/$name.tar.gz"
         [string] $mark = ConvertTo-EnvironmentShellWord -Value "$Staging/tools/$name/.sha256"
         $unpack += "if [ `"`$(cat $mark 2>/dev/null)`" != '$sha256' ]; then " +
-            "rm -rf $into && mkdir -p $into && tar -xzf $from -C $into && " +
-            "echo '$sha256' > $mark; fi"
+        "rm -rf $into && mkdir -p $into && tar -xzf $from -C $into && " +
+        "echo '$sha256' > $mark; fi"
     }
     Send-EnvironmentFile -Instance $Instance -File $tarball -Folder "$Staging/tools"
     Invoke-EnvironmentSsh -Instance $Instance -Command ('set -e; ' + ($unpack -join '; ')) |
@@ -221,7 +221,8 @@ function Invoke-EnvironmentSshDocument {
     Send-EnvironmentFile -Instance $Instance -File $template -Folder "$Staging/template"
     Send-EnvironmentFile -Instance $Instance -File $Instance.files -Folder "$Staging/files"
     Send-EnvironmentFile -Instance $Instance -File ([ordered] @{
-            'parameters.yaml' = $Parameters }) -Folder $Staging
+            'parameters.yaml' = $Parameters
+        }) -Folder $Staging
     [string[]] $path = @(Install-EnvironmentTool -Instance $Instance -Staging $Staging) + @(
         "$Staging/template", '/usr/local/sbin', '/usr/local/bin', '/usr/sbin', '/usr/bin')
     # What the node is given, its key among it, is read by this login and
@@ -244,7 +245,7 @@ function Invoke-EnvironmentSshDocument {
     }
     catch {
         [string] $why = (Get-Content -LiteralPath $trace | Where-Object { $_ -match 'ERROR' } |
-            Select-Object -Last 3) -join ' '
+                Select-Object -Last 3) -join ' '
         throw "$($_.Exception.Message) $why"
     }
     finally {

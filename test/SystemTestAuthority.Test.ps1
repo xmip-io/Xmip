@@ -49,7 +49,7 @@ Describe "The System Tests' authority" {
             # as https://127.0.0.1 does (ADR-0009, amendment 2026-12-08).
             $named = $leaf.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }
             [type] $alternative = 'System.Security.Cryptography.X509Certificates.' +
-                'X509SubjectAlternativeNameExtension'
+            'X509SubjectAlternativeNameExtension'
             $names = $alternative::new($named.RawData, $named.Critical)
             ($names.EnumerateDnsNames() -join ',') | Should -Be 'localhost'
             ($names.EnumerateIPAddresses() -join ',') | Should -Be '127.0.0.1,::1'
@@ -247,6 +247,22 @@ Describe 'The Desktop operations app over a roll' {
             $script:Opened.Snapshot | Should -Be @([System.IO.Path]::GetFullPath($script:Snapshot))
             $script:Opened.PassThru | Should -BeTrue
             Should -Invoke -CommandName Start-XmipOperationWebHost -Times 0
+        }
+    }
+
+    It "is told the tester directory over a roll's node at its local endpoint" {
+        # ADR-0028, amendment 2026-12-09: the demo follows the roll's
+        # monitoring node, since a snapshot is never acted on.
+        InModuleScope Xmip {
+            Mock -CommandName Get-XmipRollNode -MockWith {
+                [PSCustomObject]@{ Endpoint = 'xmip-pester-beta' }
+            }
+
+            Start-XmipOperationWeb -Desktop -Local 'xmip-pester-beta'
+
+            $script:Opened.Roll | Should -BeTrue
+            $script:Opened.Local | Should -Be @('xmip-pester-beta')
+            $script:Opened.Snapshot | Should -BeNullOrEmpty
         }
     }
 

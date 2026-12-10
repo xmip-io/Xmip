@@ -180,8 +180,8 @@ function Get-EnvironmentSlice {
     [string] $openings = $files[2]
     [string] $anchor = Join-Path -Path $Instance.authority -ChildPath 'authority.pem'
     [bool] $placed = (Test-Path -LiteralPath $slice -PathType Leaf) -and
-        (Test-Path -LiteralPath $certificate -PathType Leaf) -and
-        (Test-Path -LiteralPath $openings -PathType Leaf)
+    (Test-Path -LiteralPath $certificate -PathType Leaf) -and
+    (Test-Path -LiteralPath $openings -PathType Leaf)
     $state._exist = $false
 
     if ($placed) {
@@ -189,7 +189,7 @@ function Get-EnvironmentSlice {
         [string] $fresh = Get-EnvironmentSignedText -Slice (Get-EnvironmentSliced -Instance $Instance)
         [bool] $same = [IO.File]::ReadAllText($certificate) -ceq [IO.File]::ReadAllText($anchor)
         [bool] $opened = [IO.File]::ReadAllText($openings) -ceq
-            (Get-EnvironmentOpenings -Instance $Instance)
+        (Get-EnvironmentOpenings -Instance $Instance)
         $state._exist = $same -and $opened -and ($have -ceq $fresh)
     }
 
@@ -227,10 +227,10 @@ function Set-EnvironmentSlice {
     # signed text is the one there is kept, signature and all, so the node
     # is shipped the same bytes and never restarted for a new signature.
     [bool] $kept = (Test-Path -LiteralPath $slice -PathType Leaf) -and
-        (Test-Path -LiteralPath $certificate -PathType Leaf) -and
-        ((Get-EnvironmentSignedText -Slice ([IO.File]::ReadAllText($slice))) -ceq
-            (Get-EnvironmentSignedText -Slice $sliced)) -and
-        ([IO.File]::ReadAllText($certificate) -ceq [IO.File]::ReadAllText($anchor))
+    (Test-Path -LiteralPath $certificate -PathType Leaf) -and
+    ((Get-EnvironmentSignedText -Slice ([IO.File]::ReadAllText($slice))) -ceq
+    (Get-EnvironmentSignedText -Slice $sliced)) -and
+    ([IO.File]::ReadAllText($certificate) -ceq [IO.File]::ReadAllText($anchor))
     if ($kept) {
         return
     }

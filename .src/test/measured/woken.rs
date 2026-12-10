@@ -75,6 +75,7 @@ fn publication(number: u64) -> Publication {
         },
         claims: Vec::new(),
         lease_nanos: 0,
+        hop: None,
     }
 }
 
@@ -103,6 +104,7 @@ fn handed_on(writing: &StorageClient, holder: &str, number: u64) {
         cleared: Vec::new(),
         waits: None,
         kept_for_nanos: None,
+        hop: None,
     };
     assert!(writing.hand_on(hand_on).expect("handed on").0);
 }

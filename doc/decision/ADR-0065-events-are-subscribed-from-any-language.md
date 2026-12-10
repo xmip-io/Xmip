@@ -380,7 +380,7 @@ potential perfect Rust code.*
   invitation; the bindings in `xmip-core-abi` and
   `verify-event-bindings.ps1` stay.
 - What the ruling removed is the other direction: another runtime hosted
-  inside an Xmip process. The C, C++, Go, Java and Python contract
+  inside a Xmip process. The C, C++, Go, Java and Python contract
   technologies did that and are gone, with the reserved transform and
   process entries in C, C++, Go, Java, Lua, PowerShell and Python (ADR-0042,
   amendment 2026-10-05).

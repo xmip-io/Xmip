@@ -1,7 +1,7 @@
 # Xmip machines on Hyper-V, with Microsoft DSC v3
 
 A template, in Microsoft Desired State Configuration (DSC) v3, for the
-virtual machines an Xmip environment runs on, for one virtualization
+virtual machines a Xmip environment runs on, for one virtualization
 technology: Hyper-V on a Windows host. It makes the network and, for each
 machine, a virtual machine (VM) that installs its operating system
 unattended from the publisher's installation image, an ISO file. Another
@@ -38,7 +38,7 @@ account Hyper-V does not let manage VMs, is an error.
 The `[environment]` table of the Reference Environment, which
 `Deploy-XmipEnvironment` reads (`deploy/dsc/README.md`, *The environment
 table*), describes 24 machines, the 21 of the owner's node plan of
-2026-11-22 and the three proxies of ADR-0078: the machines of their own,
+2026-11-22 and the three proxies of ADR-0079: the machines of their own,
 the far ends, the proxies and every node of the file, OP1 on
 the plan's operator machine (ADR-0028, amendment 2026-11-25). Windows Server is Server Core, Linux is installed minimal but
 on the one developer machine with a desktop. Memory is what a machine

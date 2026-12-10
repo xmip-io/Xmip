@@ -69,12 +69,12 @@ parameters:
     type: object
     description: >-
       The node's proxy settings, as Add-XmipDeployProxy wrote them from the
-      proxy settings the cluster file names (ADR-0078): dropIn, server and
+      proxy settings the cluster file names (ADR-0079): dropIn, server and
       bypass, each empty where it is given none.
     defaultValue:
-      dropIn: ''
-      server: ''
-      bypass: ''
+      dropIn: ""
+      server: ""
+      bypass: ""
 resources:
   - name: Node slice
     type: Xmip.Environment/Slice

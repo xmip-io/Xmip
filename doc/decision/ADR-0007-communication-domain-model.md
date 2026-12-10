@@ -1,6 +1,7 @@
 # ADR-0007: Communication Domain Model
 
 ## Status
+
 Accepted.
 
 ## In brief
@@ -17,9 +18,11 @@ follows the same communication rules. The recursion is the point — a Node, a
 Receive Port and a Receive Location obey one set of rules, not three.
 
 ## Context
+
 Xmip is not fundamentally an integration engine. Its primary responsibility is to move authenticated, authorized, immutable information between communicating actors. The same communication pattern appears recursively across organizations, companies, fleets, ships, departments, applications, systems, devices and sensors.
 
 ## Decision
+
 Xmip adopts a recursive Communication Domain model.
 
 An Actor is any entity that can communicate.
@@ -36,20 +39,21 @@ Every Domain follows the same communication rules:
 Examples:
 
 Fleet owner
- -> Ship owner
-   -> Ship
-      -> Captain
-         -> Crew
-      -> Ship control
-         -> Navigation system
-         -> Engine system
-         -> NMEA 2000 network
-            -> Devices
-               -> Sensors
+-> Ship owner
+-> Ship
+-> Captain
+-> Crew
+-> Ship control
+-> Navigation system
+-> Engine system
+-> NMEA 2000 network
+-> Devices
+-> Sensors
 
 The runtime shall not distinguish between these entity types. It only understands Actors, Domains, Identities, Policies and Messages.
 
 ## Core responsibilities
+
 - Identity
 - Authentication
 - Authorization
@@ -61,7 +65,9 @@ The runtime shall not distinguish between these entity types. It only understand
 - Recovery
 
 ## Consequences
+
 The same runtime architecture applies at every level of the hierarchy. Handlers remain technology specific implementations. Xmip Core remains technology agnostic and communication centric.
 
 ## Guiding principle
+
 If a feature does not improve communication between actors or domains, it probably does not belong in Xmip Core.

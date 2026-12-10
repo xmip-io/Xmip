@@ -71,7 +71,7 @@ BeforeAll {
     [hashtable[]] $script:Steps = @(Get-XmipTestDeployStep -Environment $script:Made -Run (
             [string] $TestDrive) | Where-Object {
             [IO.Path]::GetFullPath((Split-Path -Path $_.Document -Parent)) -eq
-                [IO.Path]::GetFullPath($script:Template) })
+            [IO.Path]::GetFullPath($script:Template) })
     $script:Nodes = @{}
     foreach ($step in $script:Steps | Where-Object { $_.Value.ContainsKey('node') }) {
         $script:Nodes[$step.Name] = $step.Value.machine
@@ -186,9 +186,9 @@ Describe 'The documents' {
         'proxy-software.dsc.yaml') {
         [string] $text = Get-Content -LiteralPath (Join-Path $script:Template $_) -Raw
         [string[]] $used = @(@([regex]::Matches($text, "parameters\('(\w+)'\)") |
-            ForEach-Object { $_.Groups[1].Value }) + 'staging' | Sort-Object -Unique)
+                    ForEach-Object { $_.Groups[1].Value }) + 'staging' | Sort-Object -Unique)
         [string[]] $declared = @(@($script:Parsed[$_].parameters.Keys) + 'staging' |
-            Sort-Object -Unique)
+                Sort-Object -Unique)
         ($used -join ',') | Should -Be ($declared -join ',')
     }
 
@@ -229,8 +229,8 @@ Describe 'The documents' {
         [hashtable] $manifest = Read-XmipTestYaml -Path (
             Join-Path $script:Template "$file.dsc.resource.yaml")
         [string[]] $found = @('get', 'set', 'test' | Where-Object {
-            $manifest[$_]['requireSecurityContext'] -eq 'elevated'
-        })
+                $manifest[$_]['requireSecurityContext'] -eq 'elevated'
+            })
 
         ($found -join ',') | Should -Be ($Elevated -join ',')
     }
@@ -248,7 +248,7 @@ Describe 'The documents' {
         try {
             $env:PATH = "$script:Template$([System.IO.Path]::PathSeparator)$path"
             [string[]] $found = @(dsc resource list 'Xmip.*' | ConvertFrom-Json |
-                ForEach-Object { $_.type } | Sort-Object)
+                    ForEach-Object { $_.type } | Sort-Object)
         }
         finally {
             $env:PATH = $path
@@ -284,7 +284,7 @@ Describe 'The System Tests'' cluster file' {
         # On the domain controller, the network's DNS server.
         $names.name | Should -Be "XMIP-$($script:Made.Content['environment']['domain_controller'])"
         [string[]] $addresses = @($script:Nodes.Values | ForEach-Object { $_.address } |
-            Sort-Object)
+                Sort-Object)
         [string] $named = $script:Read.Cluster
         $cluster = $names.parameters.records | Where-Object { $_.name -eq $named }
         @($cluster.addresses | Sort-Object) | Should -Be $addresses
@@ -357,7 +357,7 @@ Describe 'The System Tests'' cluster file' {
     }
 
     It 'gives each proxy its machine and what it runs, and no file' {
-        # ADR-0078: the far ends [environment.far_ends] proxies lists, each
+        # ADR-0079: the far ends [environment.far_ends] proxies lists, each
         # running what the proxy settings beside the file say.
         [string[]] $proxies = @($script:Made.Content['environment']['far_ends']['proxies'] |
                 Where-Object { $_ })
@@ -383,7 +383,7 @@ Describe 'The Ansible role xmip_node' {
         $script:Role = @{}
         foreach ($family in 'linux', 'windows') {
             $script:Role[$family] = @(Read-XmipTestYaml -Path (
-                Join-Path $script:Tasks "$family.yml"))
+                    Join-Path $script:Tasks "$family.yml"))
         }
         [bool] $script:HasAnsible = $null -ne (
             Get-Command -Name ansible-playbook -ErrorAction SilentlyContinue)
@@ -391,13 +391,13 @@ Describe 'The Ansible role xmip_node' {
 
     It 'makes node.xmip on Linux the node account''s and root''s, mode 0640' {
         [object[]] $held = @($script:Role.linux | Where-Object {
-            $_.Contains('ansible.builtin.file') -and
-            $_['ansible.builtin.file'].path -like '*/node.xmip'
-        })
+                $_.Contains('ansible.builtin.file') -and
+                $_['ansible.builtin.file'].path -like '*/node.xmip'
+            })
         [object[]] $written = @($script:Role.linux | Where-Object {
-            $_.Contains('ansible.builtin.copy') -and
-            $_['ansible.builtin.copy'].dest -like '*/node.xmip'
-        })
+                $_.Contains('ansible.builtin.copy') -and
+                $_['ansible.builtin.copy'].dest -like '*/node.xmip'
+            })
 
         $held.Count | Should -Be 1
         $written.Count | Should -Be 1
@@ -444,8 +444,8 @@ Describe 'The Ansible role xmip_node' {
 
         [string] $roles = Join-Path $script:Root 'deploy/dsc/ansible/roles'
         [string[]] $named = @(Get-ChildItem -LiteralPath $roles -Recurse -File -Filter '*.yml' |
-            Select-String -Pattern '^\s+(?:- )?([a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+):\s*$' |
-            ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
+                Select-String -Pattern '^\s+(?:- )?([a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+):\s*$' |
+                ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
         [hashtable] $listed = & ansible-doc --list --json 2>$null | ConvertFrom-Json -AsHashtable
         [string[]] $known = @($listed.Keys)
         $named | Should -Contain 'microsoft.hyperv.hv_vm'
@@ -467,7 +467,8 @@ Describe 'The Ansible role xmip_node' {
             # A Linux host makes AlmaLinux machines alone (ADR-0015, the third
             # amendment of 2026-11-22).
             [hashtable] $asked = @{ Folder = $folder; Technology = 'ansible'
-                Hypervisor = $hypervisor; Linux = $hypervisor -eq 'libvirt' }
+                Hypervisor = $hypervisor; Linux = $hypervisor -eq 'libvirt'
+            }
             [hashtable] $made = New-XmipTestEnvironment @asked
             [string] $inventory = Write-XmipTestInventory -Environment $made -Run $folder
             [string[]] $said = @(& ansible-playbook $_ -i $inventory $playbook 2>&1)
@@ -497,7 +498,8 @@ Describe 'The Xmip resources'' own steps' {
         Set-Content -LiteralPath $source -Value 'authority'
         [IO.File]::SetUnixFileMode($source, [IO.UnixFileMode] 'UserRead, UserWrite')
         [hashtable] $file = @{ path = Join-Path $TestDrive 'authority/authority.pem'
-            source = $source; private = $false }
+            source = $source; private = $false
+        }
         Set-NodeFile -Instance $file -Confirm:$false
         (Get-Item -LiteralPath $file.path).UnixMode | Should -Be '-rw-r--r--'
         (Get-NodeFileState -Instance $file)._exist | Should -BeTrue
@@ -540,7 +542,8 @@ Describe 'The Xmip resources'' own steps' {
         New-Item -ItemType Directory -Force -Path $authority | Out-Null
         Set-Content -LiteralPath (Join-Path $authority 'authority.pem') -Value 'authority'
         [hashtable] $asked = @{ program = 'xmip-service'; configuration = 'cluster.xmip'
-            node = 'n'; cluster = 'c'; authority = $authority; into = Join-Path $TestDrive 'n' }
+            node = 'n'; cluster = 'c'; authority = $authority; into = Join-Path $TestDrive 'n'
+        }
         Set-EnvironmentSlice -Instance $asked -Confirm:$false
         [string] $slice = Join-Path $TestDrive 'n/node.xmip'
         [string] $first = Get-Content -LiteralPath $slice -Raw
@@ -832,9 +835,11 @@ Describe 'The Xmip resources'' own steps' {
         function Send-EnvironmentFile { param($Instance, $File, $Folder) }
         function Install-EnvironmentTool { param($Instance, $Staging) '/s/tools/dsc' }
         [hashtable] $instance = @{ name = 'XMIP-IN01'; document = 'node.dsc.yaml'
-            files = [ordered] @{ 'node.key' = 'node.key' } }
+            files = [ordered] @{ 'node.key' = 'node.key' }
+        }
         [hashtable] $asked = @{ Instance = $instance; Operation = 'test'; Staging = '/s'
-            Parameters = 'parameters.yaml' }
+            Parameters = 'parameters.yaml'
+        }
         Invoke-EnvironmentSshDocument @asked | Out-Null
         # Made 0700, and refused where another account owns it.
         $script:Said[0] | Should -BeLike "mkdir -p -m 0700 '/s' && { ``[ -O '/s' ``]*exit 3*"
@@ -846,7 +851,8 @@ Describe 'The Xmip resources'' own steps' {
 
     It 'reaches an AlmaLinux machine with its key and known_hosts, checked strictly' {
         [string[]] $option = Get-EnvironmentSshOption -Instance @{
-            keyPath = 'state/ssh/id_ed25519'; knownHosts = 'state/known_hosts' }
+            keyPath = 'state/ssh/id_ed25519'; knownHosts = 'state/known_hosts'
+        }
         ($option -join ' ') | Should -Be ('-i state/ssh/id_ed25519 -o ' +
             'UserKnownHostsFile=state/known_hosts -o StrictHostKeyChecking=yes ' +
             '-o BatchMode=yes -o ConnectTimeout=10')
@@ -860,7 +866,8 @@ Describe 'The Xmip resources'' own steps' {
         function scp { $script:Reached = $true }
         [hashtable] $instance = @{ name = 'XMIP-IN01'; address = '10.77.0.61'; login = 'a'
             keyPath = 'k'; knownHosts = 'h'
-            tools = @{ pwsh = @{ path = $tarball; sha256 = ('0' * 64) } } }
+            tools = @{ pwsh = @{ path = $tarball; sha256 = ('0' * 64) } }
+        }
         { Install-EnvironmentTool -Instance $instance -Staging '/var/tmp/xmip-environment' } |
             Should -Throw "REFUSED: $tarball has SHA-256 *, not $('0' * 64)."
         $script:Reached | Should -BeFalse -Because 'nothing is sent before the check'
@@ -908,7 +915,8 @@ Describe 'The Xmip resources'' own steps' {
             throw 'No secret is read for a machine that does not answer.'
         }
         [hashtable] $instance = @{ name = 'XMIP-DC01'; address = '10.77.0.10'
-            domain = 'xmip.test'; controller = $true; secretPath = 'secret.xml' }
+            domain = 'xmip.test'; controller = $true; secretPath = 'secret.xml'
+        }
         [hashtable] $state = Get-EnvironmentDomain -Instance $instance
         $state._exist | Should -BeFalse
         $state.answering | Should -BeFalse
@@ -957,7 +965,8 @@ function global:Add-Computer {
 }
 '@
         [hashtable] $instance = @{ name = 'XMIP-IN01'; address = '10.77.0.61'
-            domain = 'xmip.test'; controller = $false }
+            domain = 'xmip.test'; controller = $false
+        }
         [hashtable] $asked = @{ Kind = 'Domain'; Instance = $instance; Machine = $machine }
         [hashtable] $said = Invoke-EnvironmentResourceHere @asked
         $said.Out.Count | Should -Be 1 -Because "standard output was: $($said.Out -join ' | ')"
@@ -979,10 +988,13 @@ function global:Start-Service {
     Write-Warning "Waiting for service '$Name' to start..."
 }
 '@
-        [hashtable] $node = @{ node = 'in01'
-            machine = @{ name = 'XMIP-IN01'; address = '10.77.0.61'; family = 'Windows' } }
+        [hashtable] $node = @{
+            node    = 'in01'
+            machine = @{ name = 'XMIP-IN01'; address = '10.77.0.61'; family = 'Windows' }
+        }
         [hashtable] $instance = @{ nodes = @($node); window = 60; login = 'a'; keyPath = 'k'
-            knownHosts = 'h' }
+            knownHosts = 'h'
+        }
         [hashtable] $asked = @{ Kind = 'Started'; Instance = $instance; Machine = $machine }
         [hashtable] $said = Invoke-EnvironmentResourceHere @asked
         $said.Out.Count | Should -Be 1 -Because "standard output was: $($said.Out -join ' | ')"
@@ -1000,7 +1012,8 @@ function global:Start-Service {
     It 'answers the openings absent, never refused, before the package is installed' {
         [hashtable] $state = Get-NodeMachineState -Kind 'Opening' -Instance @{
             program = (Join-Path $TestDrive 'no-such-xmip-service'); node = 'n'
-            configuration = 'node.xmip' }
+            configuration = 'node.xmip'
+        }
         $state._exist | Should -BeFalse
         @($state.ports).Count | Should -Be 0
     }
@@ -1037,7 +1050,8 @@ function global:Start-Service {
         function Wait-NodeReadiness { param([hashtable] $Instance) $script:Ran.Add('ready') }
         [string] $configuration = Join-Path $TestDrive 'package-config'
         [hashtable] $package = @{ node = 'n'; path = 'xmip.rpm'; cluster = 'c'; account = 'xmip'
-            configuration = $configuration }
+            configuration = $configuration
+        }
         Install-NodePackage -Instance $package -Confirm:$false
         Get-NodePending -Configuration $configuration | Should -BeNullOrEmpty
         $script:Installed = 'aa'
@@ -1060,7 +1074,8 @@ Describe 'A far end''s program, every command its machine runs a stub' {
         Set-Content -LiteralPath $source -Value 'a far end'
         [string] $path = Join-Path $TestDrive 'far-end/xmip-system-test-external'
         [hashtable] $instance = @{ path = $path; source = $source; node = 'far-end-a'
-            arguments = @('--name', 'far-end-a', '--install', '--configuration', 'tls') }
+            arguments = @('--name', 'far-end-a', '--install', '--configuration', 'tls')
+        }
         $script:Registered = $false
         $script:Ran = [Collections.Generic.List[string]]::new()
         function Test-NodeServiceRegistered { param([string] $Name) $script:Registered }

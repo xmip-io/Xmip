@@ -201,11 +201,11 @@ function New-XmipMapTechnologyState {
 
     if (-not $Parent.Mounted) {
         $said = 'The parent is not composed here, so what it composes cannot ' +
-                'be read; every technology below is declared only.'
+        'be read; every technology below is declared only.'
     }
     elseif ($Mounted -eq 0) {
         $said = "Declared, and none composed: ``$($Parent.Mount)`` has no " +
-                '`.gitmodules`.'
+        '`.gitmodules`.'
     }
     elseif ($Mounted -eq $Hosted.Count -and $Mounted -eq 1) {
         $said = "Composed in ``$($Parent.Mount)``."
@@ -215,8 +215,8 @@ function New-XmipMapTechnologyState {
     }
     else {
         $said = "$Mounted of $($Hosted.Count) composed in " +
-                "``$($Parent.Mount)``; " + 'a name marked `*` is one the ' +
-                'parent does not compose.'
+        "``$($Parent.Mount)``; " + 'a name marked `*` is one the ' +
+        'parent does not compose.'
     }
 
     return @(Format-XmipMapLine -Text $said -Indent '') + ''

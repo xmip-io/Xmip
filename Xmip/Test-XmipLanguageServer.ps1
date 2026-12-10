@@ -69,7 +69,7 @@ function Test-XmipLanguageServer {
         [System.IO.Stream] $heard = $server.StandardOutput.BaseStream
         [hashtable] $asked = @{
             jsonrpc = '2.0'; id = 1; method = 'initialize'
-            params  = @{ processId = $PID; rootUri = $null; capabilities = @{} }
+            params = @{ processId = $PID; rootUri = $null; capabilities = @{} }
         }
         [System.Diagnostics.Stopwatch] $clock = [System.Diagnostics.Stopwatch]::StartNew()
         Write-XmipLspFrame -Stream $told -Message $asked
@@ -159,7 +159,7 @@ function Test-XmipLanguageServerRuntime {
     [string] $file = [System.IO.Path]::GetFileName($Document)
     [hashtable] $asked = @{
         jsonrpc = '2.0'; id = 2; method = 'xmip/validate'
-        params  = @{ text = (Get-Content -Raw -LiteralPath $Document) }
+        params = @{ text = (Get-Content -Raw -LiteralPath $Document) }
     }
     [System.Diagnostics.Stopwatch] $clock = [System.Diagnostics.Stopwatch]::StartNew()
     Write-XmipLspFrame -Stream $Told -Message $asked

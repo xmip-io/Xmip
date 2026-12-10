@@ -294,7 +294,6 @@ is now one rule.
 Provenance: the case rule is the owner's, 2026-09-24. The rest is the
 assistant's drafting of problem 25's row.
 
-
 ## Amendment, 2026-10-01: a node declares its roles, and the stages are theirs
 
 The owner, 2026-10-01, on the node roles: *That's it and I want to add
@@ -1646,8 +1645,7 @@ test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 ```
 
 The command line's 27 test programs passed 130, none failing. On the Linux
-build machine (`cargo test -j 8 --config <the local patch> --all-features
--- --test-threads 8` in the first five, and the root's `cargo test --test
+build machine (`cargo test -j 8 --config <the local patch> --all-features -- --test-threads 8` in the first five, and the root's `cargo test --test
 database --features persist`, the scripts held to the schema):
 
 ```text

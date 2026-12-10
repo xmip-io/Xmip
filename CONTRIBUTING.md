@@ -119,13 +119,13 @@ and it cost real work.
 - **Xmip's configuration is TOML first, YAML later, never JSON or XML; JSON
   and XML are for transfer.** Every setting Xmip and its tooling read
   — the Cluster TOML, the estate's manifests, a module's settings — is TOML,
-  and a new one is too. YAML is not an Xmip configuration syntax: it is
+  and a new one is too. YAML is not a Xmip configuration syntax: it is
   written only where a deployment tool needs it, Microsoft DSC and Ansible
   beside it in `deploy/dsc`, and a tool that takes neither TOML nor YAML is
   not used. JSON, XML and the like are for transfer: what a program hands
   another on its input and output. The owner, 2026-11-02: *JSON is for
   transfer, not configuration*; *Xmip prefers TOML*; *MS DSC takes YAML or
-  it is out*; *YAML is not an Xmip configuration syntax but needed for DSC.
+  it is out*; *YAML is not a Xmip configuration syntax but needed for DSC.
   JSON is for transfer*; *TOML first, YAML later, never JSON or XML for
   configuration. JSON and XML are for transfer*; *It is general: TOML for
   configuration, YAML is an excuse. JSON and XML are for transfer of
@@ -202,9 +202,13 @@ The estate is one Cargo workspace (ADR-0016, amendment 2026-11-20), and an
 estate crate depends on another by path, its working tree, through the
 root's `[workspace.dependencies]`: `x = { workspace = true }` (ADR-0005,
 amendment 2026-11-28). The landing verifies the whole tree before anything
-is pushed: Rust, .NET and Pester side by side, then each changed crate's
-timing program alone in the optimized `measured` build (ADR-0018,
-amendment 2026-11-20). Before that, a landing that verifies moves the
+is pushed: Rust, .NET, Pester and Format side by side, then each changed
+crate's timing program alone in the optimized `measured` build (ADR-0018,
+amendment 2026-11-20). Format refuses a file of any repository that lands
+that is not laid out as Visual Studio's and VS Code's Format Document lays
+it out (ADR-0021, amendment 2026-12-09): format in the editor, which the
+estate's `.vscode/settings.json` does on save, or run `Sync-XmipEstate
+-Format`. Before that, a landing that verifies moves the
 workspace's `Cargo.lock` to the latest release of every dependency
 (`cargo update`); a module keeps no lock, since it builds only in the
 workspace (ADR-0016, amendment 2026-12-02). The first failure stops the run
@@ -226,8 +230,11 @@ with `-ComputerName <name>`, as the same section of `README.md` says.
 
 **The toolchain** (ADR-0021, amendment 2026-10-19), each at its latest
 release, and `prerequisite.toml` has each with its floor. PowerShell 7.7.0
-or newer, Core edition, with PSToml, powershell-yaml, posh-git and
-Pester 6. Rust builds with stable cargo, 1.100.0 (ADR-0021, amendment
+or newer, Core edition, with PSToml, powershell-yaml, posh-git,
+PSScriptAnalyzer, whose `Invoke-Formatter` formats PowerShell, and Pester
+6. dprint, a program of its own that needs no Node.js, formats TypeScript,
+JSON, CSS, TOML, YAML and Markdown, unpacked by `Install-XmipPrerequisite`
+from a release archive checked by its SHA-256. Rust builds with stable cargo, 1.100.0 (ADR-0021, amendment
 2026-11-19), edition 2024. C# builds with the .NET 11 SDK, 11.0.100,
 generally available since 2026-11-10 (ADR-0014, amendment 2026-11-12), and
 every project targets net11.0, the PowerShell binary module included,
@@ -245,6 +252,14 @@ whoever writes, the owner's own words quoted included, corrected where he
 misspelled (the
 owner, 2026-11-02: *I think we can take away the _typos, I'll just let you
 do the spellchecking*).
+
+**The article before Xmip is *a*.** Xmip is said with a consonant's sound,
+as the brand's presentation conventions have it
+(`asset/brand/presentation/README.md`, *Presentation conventions*: *Pronounce
+Xmip as **Smip**, one syllable*), so it is *a Xmip node* and *A Xmip
+domain*, never *an*, in every form the name takes — `xmip`, `XmipHost`,
+`XMIP_RUNTIME_DIRECTORY` — and in the owner's words quoted. The owner,
+2026-12-09, naming ADR-0078: *I like it, From nothing to a Xmip cluster*.
 
 **Writing PowerShell.** Every script must remain cross-platform. Use advanced
 functions and native PowerShell parameter sets, and support `ShouldProcess`

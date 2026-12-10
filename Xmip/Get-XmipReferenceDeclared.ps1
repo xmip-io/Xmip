@@ -87,10 +87,8 @@ function Get-XmipCoverageFact {
         .DESCRIPTION
             Read by the surfaces' own snapshot reader, as Get-XmipTestResult
             reads it: this module keeps no reader of its own and counts
-            nothing (ADR-0027 clause 6). The node is its own name and the
-            item the last segment of its scope, as the cluster file names
-            them; a surface's row name is the path beneath the cluster.
-            Carried is the figure the stage counts, as the runtime says
+            nothing (ADR-0027 clause 6). Carried is the figure the stage
+            counts, as the runtime says
             (observe::Counted::at): Streams received, Messages sent.
 
         .PARAMETER Snapshot
@@ -107,26 +105,33 @@ function Get-XmipCoverageFact {
     $surface = [Xmip.Surface.SnapshotOperator]::new($Snapshot)
 
     try {
-        [string] $root = $surface.Root()
+        $index = $surface.Index()
 
-        foreach ($node in @($surface.Children("$root/node"))) {
-            foreach ($stage in 'receive', 'send') {
-                $kind = [Xmip.Surface.ScopeTree]::CountedAt($stage)
+        # Each scope of the kind its stage configures, a Receive Location
+        # beneath its Receive Port or alone, a Send Port, on every node, read
+        # by its name as configured (ADR-0027, amendment 2026-12-09), and
+        # what its stage counts carried there.
+        foreach ($stage in 'receive', 'send') {
+            $kind = [Xmip.Surface.ScopeTree]::CountedAt($stage)
 
-                foreach ($item in @($surface.Children("$($node.Scope)/$stage"))) {
-                    $verdict = @($surface.Health("$($item.Scope)/delivery")) |
-                        Select-Object -First 1
-                    $counted = $surface.Figures($item.Scope).Of($kind)
-                    [bool] $judged = $null -ne $verdict
+            foreach ($at in @($index.Configured($stage))) {
+                [string] $node = [Xmip.Surface.ScopeTree]::Node($at)
 
-                    [pscustomobject]@{
-                        Node     = [Xmip.Surface.ScopeTree]::Node($node.Scope)
-                        Stage    = $stage
-                        Name     = [Xmip.Surface.ScopeTree]::Parts($item.Scope)[-1]
-                        Carried  = if ($null -eq $counted) { [uint64] 0 } else { [uint64] $counted }
-                        Delivery = if ($judged) { "$($verdict.State)" } else { '' }
-                        Evidence = if ($judged) { [string] $verdict.Evidence } else { '' }
-                    }
+                if ($node -eq '') {
+                    continue
+                }
+
+                $verdict = @($surface.Health("$at/delivery")) | Select-Object -First 1
+                $counted = $surface.Figures($at).Of($kind)
+                [bool] $judged = $null -ne $verdict
+
+                [pscustomobject]@{
+                    Node     = $node
+                    Stage    = $stage
+                    Name     = [string] $index.Label($at)
+                    Carried  = if ($null -eq $counted) { [uint64] 0 } else { [uint64] $counted }
+                    Delivery = if ($judged) { "$($verdict.State)" } else { '' }
+                    Evidence = if ($judged) { [string] $verdict.Evidence } else { '' }
                 }
             }
         }

@@ -85,9 +85,9 @@ function Invoke-XmipDistribution {
     $planned = [Collections.Generic.List[object]]::new()
     foreach ($entry in @(Get-TomlValue -Node $map -Name 'move' -Default @())) {
         $planned.Add([pscustomobject]@{
-                From = [string](Get-TomlValue -Node $entry -Name 'from')
-                To = [string](Get-TomlValue -Node $entry -Name 'to')
-                Path = [string](Get-TomlValue -Node $entry -Name 'path')
+                From   = [string](Get-TomlValue -Node $entry -Name 'from')
+                To     = [string](Get-TomlValue -Node $entry -Name 'to')
+                Path   = [string](Get-TomlValue -Node $entry -Name 'path')
                 Source = 'move'
             })
     }
@@ -95,9 +95,9 @@ function Invoke-XmipDistribution {
         $to = [string](Get-TomlValue -Node $entry -Name 'to')
         if (-not $to) { continue }
         $planned.Add([pscustomobject]@{
-                From = [string](Get-TomlValue -Node $entry -Name 'path')
-                To = $to
-                Path = [string](Get-TomlValue -Node $entry -Name 'newPath')
+                From   = [string](Get-TomlValue -Node $entry -Name 'path')
+                To     = $to
+                Path   = [string](Get-TomlValue -Node $entry -Name 'newPath')
                 Source = "decision $([string](Get-TomlValue -Node $entry -Name 'question'))"
             })
     }

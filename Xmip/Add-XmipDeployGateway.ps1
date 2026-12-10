@@ -10,7 +10,7 @@ function Add-XmipDeployGateway {
             machine's name, address and family, and the uplink its second
             adapter is on; nothing where it names none, the host's own NAT
             then the way out of every machine whose node is online and of
-            each proxy's (ADR-0078).
+            each proxy's (ADR-0079).
 
         .DESCRIPTION
             The gateway is a Windows machine of the environment, the domain's
@@ -78,6 +78,6 @@ function Add-XmipDeployGateway {
     }
     $Read['Gateway'] = @{
         machine = @{ name = $gateway['name']; address = $gateway['address']; family = 'Windows' }
-        uplink = $Uplink
+        uplink  = $Uplink
     }
 }

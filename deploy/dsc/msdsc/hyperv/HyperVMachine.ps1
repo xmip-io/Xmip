@@ -88,12 +88,12 @@ function New-HyperVMachine {
         New-VHD -Path $disk -SizeBytes ([long] $Instance['diskGB'] * 1GB) -Dynamic | Out-Null
     }
     [hashtable] $vm = @{
-        Name = $name
-        Generation = 2
+        Name               = $name
+        Generation         = 2
         MemoryStartupBytes = [long] $Instance['memoryGB'] * 1GB
-        VHDPath = $disk
-        SwitchName = $Instance['network'].name
-        Path = $Instance['root']
+        VHDPath            = $disk
+        SwitchName         = $Instance['network'].name
+        Path               = $Instance['root']
     }
     New-VM @vm | Out-Null
 }

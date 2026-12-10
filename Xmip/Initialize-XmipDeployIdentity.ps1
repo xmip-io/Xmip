@@ -50,7 +50,8 @@ function Initialize-XmipDeployIdentity {
         }
         New-Item -Path $folder -ItemType Directory -Force | Out-Null
         [hashtable] $issued = @{ Node = $name; Cluster = $Read.Cluster
-            Authority = $Facts.Authority; Path = $folder }
+            Authority = $Facts.Authority; Path = $folder
+        }
         New-XmipCertificate @issued -Confirm:$false | Out-Null
     }
     [string] $operator = $Facts.Operator
@@ -63,10 +64,12 @@ function Initialize-XmipDeployIdentity {
         New-XmipCertificate -Operator $person -Path $operator -Confirm:$false | Out-Null
     }
     [hashtable] $slicing = @{ File = $Read.File; Cluster = $Read.Cluster
-        Authority = $Facts.Authority }
+        Authority = $Facts.Authority
+    }
     [string] $configuration = Write-XmipOperatorSlice @slicing
     [hashtable] $signed = @{ Request = Join-Path $operator 'operator.csr'
-        Configuration = $configuration; Path = Join-Path $operator 'operator.pem' }
+        Configuration = $configuration; Path = Join-Path $operator 'operator.pem'
+    }
     New-XmipCertificate @signed -Confirm:$false | Out-Null
     Copy-Item -LiteralPath (Join-Path $Facts.Authority 'authority.pem') -Destination (
         Join-Path $operator 'anchors.pem') -Force

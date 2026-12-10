@@ -124,6 +124,21 @@ $config.Should.DisableV5 = $true makes the old syntax throw so it cannot be
 used by accident.
 """
 
+[prerequisite.psscriptanalyzer]
+role = "developer"
+source = "psgallery"
+id = "PSScriptAnalyzer"
+minimum = "1.25.0"
+note = """
+Formats the estate's PowerShell: Invoke-Formatter, the engine the VS Code
+PowerShell extension's Format Document runs, with the rules of
+PSScriptAnalyzerSettings.psd1 at the root (Format-XmipSource; ADR-0021,
+amendment 2026-12-09). 1.25.0 of 2026-03-20 is the latest release
+(https://github.com/PowerShell/PSScriptAnalyzer/releases/tag/1.25.0). The
+landing refuses a PowerShell file it would change, so a machine that lands
+needs it. Operating system independent, so it carries no per-system table.
+"""
+
 [prerequisite.pstoml]
 role = "operator"
 source = "psgallery"
@@ -253,7 +268,7 @@ fallback = "https://developer.android.com/ndk/downloads"
 note = "The latest LTS is r30, 30.0.16248370 (checked 2026-10-22 on developer.android.com/ndk/downloads)."
 
 [prerequisite.android-ndk.linux]
-present_path = ['%ANDROID_HOME%/ndk/*/toolchains/llvm/prebuilt/linux-x86_64', '%HOME%/Android/Sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64']
+present_path = ["%ANDROID_HOME%/ndk/*/toolchains/llvm/prebuilt/linux-x86_64", "%HOME%/Android/Sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64"]
 command = "JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/Android/Sdk 'ndk;30.0.16248370' && rustup target add aarch64-linux-android x86_64-linux-android"
 note = "Per user and without sudo, by the SDK's own sdkmanager, which android-sdk.linux's command puts in ~/Android/Sdk/cmdline-tools/latest and which runs on the Android JDK; it downloads Google's zip and checks it. The latest LTS is r30, 30.0.16248370 (checked 2026-11-27 on developer.android.com/ndk/downloads); on pluto 2026-11-27."
 
@@ -550,3 +565,50 @@ executable = "package/lib/tsc"
 url = "https://github.com/microsoft/typescript-go/releases/download/typescript/v7.0.2/typescript-darwin-arm64.tgz"
 sha256 = "902e2fe1cf0799198ef902c6b8c310a450fef629a6baba41d45641ef75c04ebd"
 executable = "package/lib/tsc"
+
+[archive.dprint]
+role = "developer"
+version = "0.66.3"
+note = """
+dprint, one Rust program and its WebAssembly plugins, which formats the
+estate's TypeScript, JSON, CSS, TOML, YAML and Markdown as dprint.json at the
+root says (Format-XmipSource; ADR-0021, amendment 2026-12-09): 0.66.3 of
+2026-12-08, the latest release, each asset's SHA-256 from the release's own
+checksums (https://github.com/dprint/dprint/releases/tag/0.66.3). Not
+optional: the landing refuses a file it would change. dprint.json pins every
+plugin by its own SHA-256, and dprint fetches each once, from
+plugins.dprint.dev, into its cache. Node.js is needed nowhere. VS Code's
+dprint extension runs the program `dprint.path` names in the user's
+settings: the path this table unpacks it at, which Install-XmipPrerequisite
+says.
+"""
+
+[archive.dprint.windows-x64]
+url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-x86_64-pc-windows-msvc.zip"
+sha256 = "34001aea3d812540374353547ff039a4a83ee9f75d1c5f022a57c632dea215e0"
+executable = "dprint.exe"
+
+[archive.dprint.windows-arm64]
+url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-aarch64-pc-windows-msvc.zip"
+sha256 = "cc2643f24af6f6d0f99b591be181bec5efdbc0b323c7c1bdc8dc9726b0b2b606"
+executable = "dprint.exe"
+
+[archive.dprint.linux-x64]
+url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-x86_64-unknown-linux-gnu.zip"
+sha256 = "37f4cbae7c51762ab373f0bf9629fa24238d163423640af8fbf9be9ef1c57ae0"
+executable = "dprint"
+
+[archive.dprint.linux-arm64]
+url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-aarch64-unknown-linux-gnu.zip"
+sha256 = "434c0da674ecd9202e7cafc3058c19d31d60703eece6a25def5f57e6c6a0a4e8"
+executable = "dprint"
+
+[archive.dprint.macos-x64]
+url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-x86_64-apple-darwin.zip"
+sha256 = "505fdfc552f8a86589767389ce147dfd8b4837b2b6ad43eafdbd0ea35875fcb6"
+executable = "dprint"
+
+[archive.dprint.macos-arm64]
+url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-aarch64-apple-darwin.zip"
+sha256 = "7a02f05da0df1604dafa796bf0ad59dc124d83a47721ccbb6841c9682925e34c"
+executable = "dprint"

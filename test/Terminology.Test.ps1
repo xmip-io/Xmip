@@ -29,7 +29,7 @@ BeforeAll {
 
     $script:Watchwords = @(
         [pscustomobject]@{
-            Word = 'Process'
+            Word    = 'Process'
             Pattern = [regex]($mtn + $qual + '\bProcess\b' + $mtnAfter + $axis + $prepared)
             # Frozen 2026-09-06 at the count then present across docs. It may
             # fall, never rise. Qualify a new one (Work Process / Host Subprocess /
@@ -121,7 +121,7 @@ Describe 'Terminology: the System Tests and the Systems Tests' {
         # third party's name keeps it: MAUI's package.
         [string[]] $kept = @(
             ('(?s)## Amendment, 2026-11-23: the System Tests, local, and the Systems Tests, ' +
-                'on machines.*?(?=\n## |\z)')
+            'on machines.*?(?=\n## |\z)')
             'Microsoft\.Maui\.Essentials'
         )
         $found = Find-RetiredName -Pattern 'essentials|playground' -Kept $kept
@@ -143,7 +143,7 @@ Describe 'Terminology: the Reference Environment' {
             Join-Path $script:DocsRoot 'terminology.md')
         [string[]] $kept = @(
             ('(?s)## Amendment, 2026-11-26: the Reference Environment, Xmip''s one ' +
-                'definition of an environment.*?(?=\n## |\z)')
+            'definition of an environment.*?(?=\n## |\z)')
             '(?m)^\| \*\*Reference Environment\*\* \|.*$'
         )
         $found = Find-RetiredName -Pattern 'test estate|estate cluster' -Kept $kept
@@ -189,11 +189,11 @@ Describe 'Terminology: Forgiving Floating Predictive Design' {
             Join-Path $script:DocsRoot 'terminology.md')
         [string[]] $kept = @(
             ('(?s)## Amendment, 2026-12-05: the designers are Floating Predictable ' +
-                'Designers.*?(?=\n## |\z)')
+            'Designers.*?(?=\n## |\z)')
             '\*That is Floating Predictable Design, FPD\*'
             '\*FPD, now called FFPD\. Forgiving Floating Predictive Design\*'
             ('(?s)## Amendment, 2026-12-08: Forgiving Floating Predictive Design, ' +
-                'FFPD.*?(?=\n## |\z)')
+            'FFPD.*?(?=\n## |\z)')
             '(?m)^\| \*\*Floating Predictable Designer\*\*, FPD \|.*$'
         )
         [hashtable] $retired = @{
@@ -225,9 +225,9 @@ Describe 'Terminology: Receiving, Work Processing and Sending, and the nodes WPn
         # the license's own sentence.
         $script:RoleKept = @(
             ('(?s)\A# ADR-\d{4}:.*?(?=\n## Amendment, ' +
-                '(?:2026-12-(?:0[89]|[12]\d|3[01])|20(?:2[7-9]|[3-9]\d)-)|\z)')
+            '(?:2026-12-(?:0[89]|[12]\d|3[01])|20(?:2[7-9]|[3-9]\d)-)|\z)')
             ('(?s)\n## Amendment, 2026-12-08: (?:Work Processing, and Executing retired|' +
-                'WPn names the nodes between)[^\n]*.*?(?=\n## |\z)')
+            'WPn names the nodes between)[^\n]*.*?(?=\n## |\z)')
             '(?<![*\w/])\*(?=[^*\s])(?:[^*\n]|\n(?![ \t]*\n))*?(?<=[^*\s])\*(?![*\w])'
             '(?m)^\| \*\*Executing\*\*, the node role \|.*$'
             'except\s+executing\s+it\s+on\s+a'
@@ -237,11 +237,11 @@ Describe 'Terminology: Receiving, Work Processing and Sending, and the nodes WPn
         # a node, role or lane named by it.
         $script:RoleFile = 'executing|\b(ex|px)([0-9]+|n)\b|processing'
         $script:RoleUse = '(?i:\bexecuting\b)|\b(?:EX|PX)(?:[0-9]+|n)\b|' +
-            'NodeRole::Processing|(?i:(?<![\w-])processing\.toml\b|role/processing\b)|' +
-            '(?<![\w-])["''`]processing["''`]|(?<![\w-])processing[,+]sending\b|' +
-            '(?<=\broles?\s*=[^\n]*)(?<![\w-])processing\b|' +
-            '(?<=--role[ =]\S*)(?<![\w-])processing\b|' +
-            '(?i:(?<!work[ -])(?<![\w-])processing (?:node|role|lane)s?\b)'
+        'NodeRole::Processing|(?i:(?<![\w-])processing\.toml\b|role/processing\b)|' +
+        '(?<![\w-])["''`]processing["''`]|(?<![\w-])processing[,+]sending\b|' +
+        '(?<=\broles?\s*=[^\n]*)(?<![\w-])processing\b|' +
+        '(?<=--role[ =]\S*)(?<![\w-])processing\b|' +
+        '(?i:(?<!work[ -])(?<![\w-])processing (?:node|role|lane)s?\b)'
     }
 
     It 'keeps the retired role words and EXn out of every file but the records of them' {
@@ -307,8 +307,8 @@ Describe 'Terminology: a settled but overloaded word stays qualified' {
             [int] $count = Measure-Watchword -Pattern $w.Pattern
 
             [string] $because =
-                "bare unqualified '$($w.Word)' is frozen at $($w.Ceiling); a new " +
-                'one must be qualified, not added to the ceiling'
+            "bare unqualified '$($w.Word)' is frozen at $($w.Ceiling); a new " +
+            'one must be qualified, not added to the ceiling'
 
             $count | Should -BeLessOrEqual $w.Ceiling -Because $because
         }
@@ -319,8 +319,8 @@ Describe 'Terminology: a settled but overloaded word stays qualified' {
             [int] $count = Measure-Watchword -Pattern $w.Pattern
 
             [string] $because =
-                "bare '$($w.Word)' is now $count; lower the ceiling to match so " +
-                'the next unqualified use is caught'
+            "bare '$($w.Word)' is now $count; lower the ceiling to match so " +
+            'the next unqualified use is caught'
 
             $w.Ceiling | Should -BeLessOrEqual $count -Because $because
         }

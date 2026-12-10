@@ -100,7 +100,8 @@ function Write-XmipTestEchoDocument {
     $document.resources = @(foreach ($instance in $document.resources) {
             [hashtable] $output = @{ type = $instance.type; properties = $instance.properties }
             [hashtable] $echo = @{ name = $instance.name; type = 'Microsoft.DSC.Debug/Echo'
-                properties = @{ output = $output } }
+                properties = @{ output = $output }
+            }
             if ($instance.Contains('condition')) {
                 $echo.condition = $instance.condition
             }
@@ -225,7 +226,7 @@ function New-XmipTestEnvironment {
     & (Get-Module -Name Xmip) { param($Path, $Value) Write-XmipToml -Path $Path -Value $Value } (
         $file) $content
     # The proxy settings it names, beside it, where Read-XmipDeployProxy
-    # reads them (ADR-0078).
+    # reads them (ADR-0079).
     [string] $proxy = [string] $content['environment']['proxy']
     if ($proxy) {
         Copy-Item -LiteralPath (Join-Path (Split-Path -Path $source -Parent) $proxy) -Destination (
@@ -236,43 +237,48 @@ function New-XmipTestEnvironment {
         $images[$os] = Join-Path $Folder 'image.iso'
     }
     [hashtable] $facts = @{
-        Network = '10.77.0.0/24'
-        Root = Join-Path $Folder 'disks'
-        Uplink = 'Uplink'
-        WindowsHost = '127.0.0.1'
-        Operators = @('CN=tester')
+        Network      = '10.77.0.0/24'
+        Root         = Join-Path $Folder 'disks'
+        Uplink       = 'Uplink'
+        WindowsHost  = '127.0.0.1'
+        Operators    = @('CN=tester')
         LinuxAccount = 'account'
-        Authority = Join-Path $Folder 'state/authority'
-        Identity = Join-Path $Folder 'state/identity'
-        Operator = Join-Path $Folder 'state/operator'
-        Secret = Join-Path $Folder 'state/secret.xml'
-        Images = $images
-        Tools = @{
-            Linux = @{
+        Authority    = Join-Path $Folder 'state/authority'
+        Identity     = Join-Path $Folder 'state/identity'
+        Operator     = Join-Path $Folder 'state/operator'
+        Secret       = Join-Path $Folder 'state/secret.xml'
+        Images       = $images
+        Tools        = @{
+            Linux   = @{
                 pwsh = @{ path = Join-Path $Folder 'pwsh.tar.gz'; sha256 = 'ab' }
-                dsc = @{ path = Join-Path $Folder 'dsc.tar.gz'; sha256 = 'cd' }
+                dsc  = @{ path = Join-Path $Folder 'dsc.tar.gz'; sha256 = 'cd' }
             }
             Windows = @{
                 pwsh = @{ path = Join-Path $Folder 'pwsh.zip'; sha256 = 'ef' }
-                dsc = @{ path = Join-Path $Folder 'dsc.zip'; sha256 = '01' }
+                dsc  = @{ path = Join-Path $Folder 'dsc.zip'; sha256 = '01' }
             }
         }
-        Packages = @{
-            Linux = @{ path = Join-Path $Folder 'xmip.rpm' }
+        Packages     = @{
+            Linux   = @{ path = Join-Path $Folder 'xmip.rpm' }
             Windows = @{ path = Join-Path $Folder 'xmip.zip' }
         }
-        Programs = @{
-            Linux = @{ path = Join-Path $Folder 'xmip-system-test-external'
-                file = 'xmip-system-test-external' }
-            Windows = @{ path = Join-Path $Folder 'xmip-system-test-external.exe'
-                file = 'xmip-system-test-external.exe' }
+        Programs     = @{
+            Linux   = @{
+                path = Join-Path $Folder 'xmip-system-test-external'
+                file = 'xmip-system-test-external'
+            }
+            Windows = @{
+                path = Join-Path $Folder 'xmip-system-test-external.exe'
+                file = 'xmip-system-test-external.exe'
+            }
         }
-        Slicer = Join-Path $Folder 'xmip-service'
-        Hashes = @{}
-        Given = @{}
+        Slicer       = Join-Path $Folder 'xmip-service'
+        Hashes       = @{}
+        Given        = @{}
     }
     return @{ Content = $content; File = $file; Facts = $facts; Technology = $Technology
-        Hypervisor = $Hypervisor; Folder = $Folder }
+        Hypervisor = $Hypervisor; Folder = $Folder
+    }
 }
 
 function Read-XmipTestEnvironment {
@@ -297,7 +303,8 @@ function Read-XmipTestEnvironment {
         [hashtable] $reading = @{ Cluster = $Environment.Content; Name = $Cluster
             File = $Environment.File; Technology = $Environment.Technology
             Hypervisor = $Environment.Hypervisor; Facts = $Environment.Facts; Estate = $Estate
-            Run = $Run }
+            Run = $Run
+        }
         Get-XmipDeployEnvironment @reading
     } $Environment $script:Root $Run $cluster
 }
@@ -323,7 +330,8 @@ function Get-XmipTestDeployStep {
     & (Get-Module -Name Xmip) {
         param($Read, $Estate, $Run)
         [hashtable] $state = @{ Folder = $Run; Key = 'key'; KnownHosts = 'known_hosts'
-            HostKey = @{} }
+            HostKey = @{}
+        }
         Get-XmipDeployStep -Read $Read -State $state -Estate $Estate
     } $read $script:Root $Run
 }
@@ -349,7 +357,8 @@ function Write-XmipTestInventory {
     & (Get-Module -Name Xmip) {
         param($Read, $Estate, $Run)
         [hashtable] $state = @{ Folder = $Run; Key = 'key'; KnownHosts = 'known_hosts'
-            HostKey = @{} }
+            HostKey = @{}
+        }
         Write-XmipDeployInventory -Read $Read -State $state -Estate $Estate -Run $Run
     } $read $script:Root $Run
 }

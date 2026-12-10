@@ -3,13 +3,15 @@
 
 <#
 .SYNOPSIS
-    Every cargo and dotnet the module runs, and the one place what they share
-    is decided: how much of the machine they take, how their lines are shown,
-    whether they passed, and that a test running a minute fails.
+    Every cargo, dotnet and dprint the module runs, and the one place what
+    they share is decided: how much of the machine they take, how their lines
+    are shown, whether they passed, and that a test running a minute fails.
 
 .DESCRIPTION
-    Nothing else in the module calls cargo or dotnet. The ceiling on how
-    much of the machine a run takes is set here and nowhere else.
+    Nothing else in the module calls cargo, dotnet or dprint. The ceiling on
+    how much of the machine a run takes is set here and nowhere else. dprint
+    is run from where Install-XmipPrerequisite unpacked it, never from PATH
+    (Install-XmipArchive).
 
     A test that runs a minute is a defect by the millisecond rule
     (rust-style.md 5d): the first time libtest says one has, the run is ended
@@ -27,8 +29,9 @@
 [int] $script:XmipCeiling = 12
 
 # The landing's parts side by side (Invoke-XmipLandingPart): the Rust part
-# compiles and takes most; .NET and Pester build little and mostly wait.
-[hashtable] $script:XmipShare = @{ Rust = 8; '.NET' = 2; Pester = 2 }
+# compiles and takes most; .NET and Pester build little and mostly wait, and
+# Format reads files.
+[hashtable] $script:XmipShare = @{ Rust = 8; '.NET' = 2; Pester = 2; Format = 1 }
 
 # No .NET build server outlives the build that started it: MSBuild's nodes
 # are not kept for reuse, MSBuild's own server is not started, and the
@@ -53,13 +56,13 @@
 function Invoke-XmipTool {
     <#
         .SYNOPSIS
-            Runs cargo or dotnet with the arguments given and says whether it
+            Runs cargo, dotnet or dprint with the arguments given and says whether it
             passed, and what it said where -Output Keep asks for it; where it
             failed, what failed (Failure, Get-XmipToolFailure) and the last
             lines that say why (Telling).
 
         .PARAMETER Tool
-            `cargo` or `dotnet`.
+            `cargo`, `dotnet` or `dprint`.
 
         .PARAMETER Argument
             Everything after the tool's name: its subcommand first.
@@ -75,7 +78,7 @@ function Invoke-XmipTool {
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('cargo', 'dotnet')]
+        [ValidateSet('cargo', 'dotnet', 'dprint')]
         [string] $Tool,
 
         [Parameter(Mandatory)]
@@ -90,6 +93,19 @@ function Invoke-XmipTool {
 
     [string[]] $given = @($Argument)
     [string] $subcommand = if ($given.Count -gt 0) { $given[0] } else { '' }
+    [string] $program = Resolve-XmipToolProgram -Tool $Tool
+
+    # A tool that is not installed fails the call in words, never as a
+    # command PowerShell cannot find.
+    if (-not $program) {
+        [string] $missing = "$Tool is not installed: Install-XmipPrerequisite -Install"
+        return [pscustomobject]@{
+            Passed  = $false
+            Said    = [string[]] @()
+            Failure = @(New-XmipToolFailure -Message $missing)
+            Telling = [string[]] @($missing)
+        }
+    }
 
     [string[]] $parallel = @('build', 'test', 'publish', 'pack', 'restore')
     [int] $jobs = Get-XmipToolParallel
@@ -109,7 +125,7 @@ function Invoke-XmipTool {
         $env:CARGO_BUILD_JOBS = "$jobs"
         $env:RUST_TEST_THREADS = "$jobs"
     }
-    else {
+    elseif ($Tool -eq 'dotnet') {
         foreach ($server in $script:XmipBuildServer.GetEnumerator()) {
             [Environment]::SetEnvironmentVariable($server.Key, $server.Value)
         }
@@ -127,7 +143,7 @@ function Invoke-XmipTool {
     try {
         # ForEach-Object runs its block in this scope, so $hung and $said are
         # this function's.
-        & $Tool @given 2>&1 | ForEach-Object {
+        & $program @given 2>&1 | ForEach-Object {
             [string] $line = "$_"
             $said.Add($line)
 
@@ -145,10 +161,12 @@ function Invoke-XmipTool {
     finally {
         # One that was absent is removed: PowerShell hands a .NET method an
         # empty string for $null, which Linux keeps as a variable set empty
-        # (pluto, 2026-12-06).
+        # (pluto, 2026-12-06). Under a caller's -WhatIf too, which a check run
+        # under it hands down (Sync-XmipEstate -Format -WhatIf), and which
+        # left the variables set (2026-12-09).
         foreach ($name in $before.Keys) {
             if ($null -eq $before[$name]) {
-                Remove-Item -LiteralPath "Env:$name" -ErrorAction Ignore
+                Remove-Item -LiteralPath "Env:$name" -ErrorAction Ignore -WhatIf:$false
             }
             else {
                 [Environment]::SetEnvironmentVariable($name, $before[$name])
@@ -177,6 +195,34 @@ function Invoke-XmipTool {
             }
         )
     }
+}
+
+
+function Resolve-XmipToolProgram {
+    <#
+        .SYNOPSIS
+            What Invoke-XmipTool runs for -Tool: cargo and dotnet by name,
+            from PATH; dprint where Install-XmipPrerequisite unpacked it,
+            prerequisite.toml's [archive.dprint]; empty where it is not.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Tool
+    )
+
+    if ($Tool -ne 'dprint') {
+        return $Tool
+    }
+
+    [pscustomobject] $kept = Get-XmipArchiveTool -Root (Get-XmipRepositoryRoot) -Name $Tool
+
+    if ($kept.Present) {
+        return $kept.Executable
+    }
+
+    return ''
 }
 
 

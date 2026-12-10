@@ -252,3 +252,6 @@
 [submodule "module/core/operation/proxy"]
 	path = module/core/operation/proxy
 	url = https://github.com/xmip-io/xmip-core-proxy.git
+[submodule "module/core/operation/action"]
+	path = module/core/operation/action
+	url = https://github.com/xmip-io/xmip-core-action.git

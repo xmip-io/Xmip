@@ -30,7 +30,7 @@ function Deploy-XmipEnvironment {
             document on its own: the network; each machine, one installation
             at a time; the domain; the way out; the names; each far end; each
             proxy, as the proxy settings the cluster file names say
-            (ADR-0078); each node, its configuration sliced and signed here,
+            (ADR-0079); each node, its configuration sliced and signed here,
             given its proxy settings; and last every node started together.
             ansible writes inventory.yml and runs
             deploy/dsc/ansible/environment.yml; its controller does not run
@@ -155,11 +155,13 @@ function Deploy-XmipEnvironment {
         [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $content)
         [hashtable] $hosted = @{ Cluster = $Cluster; Content = $content; Machines = $machines
             Hypervisor = $kind; Technology = $Technology; Given = $PSBoundParameters
-            Kept = (Read-XmipDeployHost -Folder $folder); Estate = $estate; State = $folder }
+            Kept = (Read-XmipDeployHost -Folder $folder); Estate = $estate; State = $folder
+        }
         [hashtable] $facts = Get-XmipDeployHost @hosted
         [hashtable] $reading = @{ Cluster = $content; Name = $Cluster; File = $file
             Technology = $Technology; Hypervisor = $kind; Facts = $facts; Estate = $estate
-            Run = $log }
+            Run = $log
+        }
         [hashtable] $read = Get-XmipDeployEnvironment @reading
         Write-XmipDeployHost -Folder $folder -Facts $facts
         [hashtable] $state = Initialize-XmipDeployState -Read $read -Folder $folder -Technology (
@@ -173,12 +175,13 @@ function Deploy-XmipEnvironment {
             [bool] $windows = $kind -eq 'hyperv' -or @($read.Machines |
                     Where-Object { $_['image'].family -eq 'Windows' }).Count -gt 0
             # The machines a play goes to: each that runs a node, the DNS
-            # server, and each proxy's (ADR-0078).
+            # server, and each proxy's (ADR-0079).
             [string[]] $named = @($read.Nodes | ForEach-Object { $_.machine.name }) + @(
                 $read.NameServer | Where-Object { $_ } | ForEach-Object { $_.name }) + @(
                 $read['Proxies'] | Where-Object { $_ } | ForEach-Object { $_.machine.name })
             [hashtable] $played = @{ Inventory = $inventory; Estate = $estate; Log = $log
-                Named = $named }
+                Named = $named
+            }
             [object[]] $hosts = @(Invoke-XmipDeployPlaybook @played -Check:(-not $apply) -AskPass:(
                     $windows))
             if ($apply -and @($hosts | Where-Object { -not $_.InDesiredState }).Count -eq 0) {
@@ -250,7 +253,7 @@ function Invoke-XmipDeployRun {
     # Each step's last result, once, after the lines, so a table never splits them.
     $last
     [string[]] $differ = @($last | Where-Object { -not $_.InDesiredState } |
-        ForEach-Object { $_.Step })
+            ForEach-Object { $_.Step })
     if ($Apply -and $differ.Count -gt 0) {
         throw "FAILED: not in their desired state after set: $($differ -join ', ') ($Log)."
     }
@@ -298,7 +301,7 @@ function Get-XmipDeployWslHost {
 
     return [string] (@(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
                 Where-Object { $_.InterfaceAlias -like 'vEthernet (WSL*' }) |
-            Select-Object -First 1 | ForEach-Object { $_.IPAddress })
+                Select-Object -First 1 | ForEach-Object { $_.IPAddress })
 }
 
 function Test-XmipDeployElevated {

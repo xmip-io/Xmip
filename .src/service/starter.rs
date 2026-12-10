@@ -16,7 +16,7 @@ use crate::install::NODE_FILE;
 pub fn starter(cluster: &str, node: &str, operator: &str) -> String {
     let service = node_service_name(node);
     format!(
-        "# The cluster's configuration, cluster.xmip, as an Xmip package starts it:\n\
+        "# The cluster's configuration, cluster.xmip, as a Xmip package starts it:\n\
          # one node, offline, operated from this machine on its local endpoint,\n\
          # {service}, which always starts (ADR-0015, amendment 2026-10-13;\n\
          # ADR-0014, amendments 2026-10-13). The node's configuration,\n\

@@ -50,7 +50,7 @@
     - a file a cluster's file names beside it in its [environment]: the
       firewall, whose openings join the far ends to its nodes by name
       (ADR-0028, amendment 2026-12-08), and the proxy settings, which set
-      each node's by its name (ADR-0078): that file alone, as the cluster's
+      each node's by its name (ADR-0079): that file alone, as the cluster's
       file names it, never its folder or its kind ($script:Walled);
     - a README.md, and doc/getting-started.md, the first run the README links
       first (ADR-0056, amendment 2026-10-20, drafted);
@@ -115,7 +115,7 @@ BeforeAll {
     # them (ADR-0056, amendment 2026-10-01): a name beside either stands where
     # a node's name stands.
     [string] $role = 'operational|monitoring|receiving|work-processing|sending|' +
-        'development|storage|receive|process|send'
+    'development|storage|receive|process|send'
     [string] $flag = '-Cluster|-Nodes|-Node|--cluster|--nodes|--node|--capabilities'
 
     # Where a name stands, each place named for the failure message. Every
@@ -127,22 +127,22 @@ BeforeAll {
         # A name a test makes unique, a prefix and a value it formats in,
         # is not written: the prefix alone is no name.
         'a scope'                  =
-            "(?i:xmip):///(?!(?:$kind)/)(?>(?<n>$literal))(?![{`$])"
+        "(?i:xmip):///(?!(?:$kind)/)(?>(?<n>$literal))(?![{`$])"
         'a node in a scope'        =
-            "(?:[})]|xmip:///[^/\s]*|\$\w+)/node/(?<n>$literal)|(?<!\w)${quote}node/(?<n>$literal)"
+        "(?:[})]|xmip:///[^/\s]*|\$\w+)/node/(?<n>$literal)|(?<!\w)${quote}node/(?<n>$literal)"
         'a process name'           = "(?<!\w)(?:node|handoff)[/-](?<n>$known)\b"
         'a handoff'                =
-            "\b(?<n>$known)->|->(?<n>$known)\b|$quote(?<n>$literal)->(?<n>$literal)$quote"
+        "\b(?<n>$known)->|->(?<n>$known)\b|$quote(?<n>$literal)->(?<n>$literal)$quote"
         # A query's parameter, ?phase=receive, is no declaration.
         'a declaration'            = "(?<![\w`$\{?&])(?<n>$literal)=(?:$role)\b"
         'a -NodeRole entry'        = "(?<![\w`$])(?<n>$known)\s*=\s*$quote(?:$role)"
         'a configured name'        =
-            "\b(?:cluster_name|node_name)\s*[=:]\s*\\?$quote(?<n>$literal)|" +
-            "\[nodes\.(?<n>$literal)\]"
+        "\b(?:cluster_name|node_name)\s*[=:]\s*\\?$quote(?<n>$literal)|" +
+        "\[nodes\.(?<n>$literal)\]"
         'a parameter naming nodes' =
-            "(?:$flag|-Name|--name)\s+$quote?(?<n>$known)\b|" +
-            "(?:$flag)\s+$quote(?<n>$literal)$quote|" +
-            "$quote--(?:cluster|nodes?|online)$quote\s*,\s*$quote(?<n>$literal)$quote"
+        "(?:$flag|-Name|--name)\s+$quote?(?<n>$known)\b|" +
+        "(?:$flag)\s+$quote(?<n>$literal)$quote|" +
+        "$quote--(?:cluster|nodes?|online)$quote\s*,\s*$quote(?<n>$literal)$quote"
         'a quoted name'            = "(?<!\w)$quote(?<n>$known)$quote"
         'a scope''s part'          = "(?<![\w-])(?<n>$known)/(?=\w)"
     }
@@ -208,7 +208,7 @@ BeforeAll {
         The files the searched clusters' files name beside themselves in
         their [environment], each a path relative to the cluster's file —
         the firewall's (ADR-0028, amendment 2026-12-08) and the proxy
-        settings' (ADR-0078), which stand in for the network's own and name
+        settings' (ADR-0079), which stand in for the network's own and name
         its nodes — as paths relative to the estate root: a cluster's file
         told by the nodes it declares, read by the module's one TOML reader,
         and a file told by being there, never by the key that names it.
@@ -327,11 +327,11 @@ BeforeAll {
         [bool] $test = $Path -like 'test/*' -or $leaf -like '*.Test.ps1'
 
         [bool] $cluster = $extension -eq '.xmip' -and
-            @($Line | Where-Object { $_ -match '^\s*\[nodes\.' }).Count -gt 0
+        @($Line | Where-Object { $_ -match '^\s*\[nodes\.' }).Count -gt 0
 
         # A file a cluster's file names beside it, the firewall's or the proxy
         # settings', is that cluster's configuration (ADR-0028, amendment
-        # 2026-12-08; ADR-0078), the file it names alone.
+        # 2026-12-08; ADR-0079), the file it names alone.
         [bool] $walled = $Path -in $script:Walled
 
         if ($leaf -eq 'README.md' -or $Path -eq 'doc/getting-started.md' -or $cluster -or
@@ -467,7 +467,7 @@ Describe 'No cluster or node is named in code or tests' {
 
         $found | Should -BeNullOrEmpty -Because (
             ('a name is configuration: take it from the test cluster''s cluster.xmip ' +
-                'through the fixture, by role or place (ADR-0056, amendment 2026-10-03)'))
+            'through the fixture, by role or place (ADR-0056, amendment 2026-10-03)'))
     }
 
     It 'writes the owner''s two-letter designations where a name may stand, never one letter' {
@@ -577,9 +577,9 @@ Describe 'No cluster or node is named in code or tests' {
         [string] $struck = 'al' + 'pha'
         [string] $any = 'la' + 'b'
         [string[]] $sample = @(
-            "scope = `"$($cluster.Scope)/node/$node/receive`""
+            "scope = `"$($cluster.Scope)/node/$node/ReceiveLocation`""
             "scope = `"xmip:///$any`""
-            "format!(`"{}/node/$any/receive`", cluster.scope())"
+            "format!(`"{}/node/$any/ReceiveLocation`", cluster.scope())"
             "`"node/$any/process`""
             "xmip-system-test-$($cluster.Name)-node-$node"
             "--nodes $any=receiving,$other=sending"
@@ -592,7 +592,7 @@ Describe 'No cluster or node is named in code or tests' {
             "cluster_name = \`"$any\`""
             "[nodes.$any]"
             "holder: `"$struck`".into()"
-            "`"$struck/receive/tcp`""
+            "`"$struck/ReceiveLocation/tcp`""
             "TestNode::join(`"$('N' + '2')`", &authority, &roster)"
         )
 
@@ -689,7 +689,7 @@ Describe 'No cluster or node is named in code or tests' {
             $script:Value.Keys | Where-Object {
                 [string] $path = Join-Path $script:Root $_
                 -not (Test-Path -LiteralPath $path) -or
-                    -not (Find-NodeName -Path $_ -Line (Get-Content -LiteralPath $path))
+                -not (Find-NodeName -Path $_ -Line (Get-Content -LiteralPath $path))
             }
         )
 

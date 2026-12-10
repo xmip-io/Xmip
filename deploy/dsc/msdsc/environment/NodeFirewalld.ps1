@@ -111,7 +111,7 @@ function ConvertTo-NodeRichRule {
     [string] $number, [string] $protocol = $Port -split '/'
 
     return "rule family=`"ipv4`" source ipset=`"$Set`" port port=`"$number`" " +
-        "protocol=`"$protocol`" accept"
+    "protocol=`"$protocol`" accept"
 }
 
 function Set-NodeLinuxOpened {

@@ -1,7 +1,7 @@
 # One proxy of the environment on a machine of its own, from this host:
 # proxy-software.dsc.yaml applied on its machine, given what the proxy runs
 # as Deploy-XmipEnvironment wrote it from the proxy settings the cluster
-# file's [environment] proxy names (Add-XmipDeployProxy; ADR-0078, clause
+# file's [environment] proxy names (Add-XmipDeployProxy; ADR-0079, clause
 # 7). Deploy-XmipEnvironment applies it once for each proxy
 # [environment.far_ends] proxies lists, after the far ends and before the
 # nodes that reach through it or are reached through it (README.md).

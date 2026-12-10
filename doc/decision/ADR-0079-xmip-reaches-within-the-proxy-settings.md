@@ -1,4 +1,4 @@
-# ADR-0078: Xmip reaches within the proxy settings, and accepts through the proxies it trusts
+# ADR-0079: Xmip reaches within the proxy settings, and accepts through the proxies it trusts
 
 - Status: Proposed
 - Date: 2026-12-09

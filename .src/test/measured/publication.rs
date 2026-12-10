@@ -15,6 +15,10 @@ use super::*;
 /// How many pauses are timed, each but the first after a resume.
 const PAUSES: usize = 10;
 
+/// The Receive Location `In` beneath its Receive Port, by kind and name as
+/// the node publishes it (ADR-0027, amendment 2026-12-09).
+const IN: &str = "ReceivePort/Loopback/ReceiveLocation/In";
+
 /// A pause asked at the door of the node publishing at `snapshot`, as a
 /// surface asks it, and resumed between rounds: each taken by its act
 /// watch, which tells the service, and published at once, not a round of a
@@ -105,9 +109,9 @@ fn as_it_starts(first: &Publication) {
         node.clone(),
         format!("{node}/system-process"),
         format!("{node}/capability"),
-        format!("{node}/receive/In"),
-        format!("{node}/send/Out"),
-        format!("{node}/process/onward"),
+        format!("{node}/{IN}"),
+        format!("{node}/SendPort/Out/SendLocation/Out"),
+        format!("{node}/Subscription/onward"),
     ] {
         assert_eq!(mood(first, &scope), Some(Health::Fine), "{scope}");
     }
@@ -174,14 +178,15 @@ fn the_node_publishes_its_snapshot_and_a_pause_asked_at_its_door_shows_in_the_ne
     as_it_starts(&first);
 
     // What it received is counted at the Receive Location that took it,
-    // beneath the stage that counts it — the stage keeping only what no
-    // Location counted (ADR-0018, amendment 2026-11-11) — and what its gate
-    // refused as failed, in a publication within a round.
+    // beneath its Receive Port, by kind and name — the kind the stage
+    // configures keeping only what no Location counted (ADR-0018, amendment
+    // 2026-11-11; ADR-0027, amendment 2026-12-09) — and what its gate refused
+    // as failed, in a publication within a round.
     for message in 0..MESSAGES {
         deliver(&receive, format!("order {message}").as_bytes());
     }
     let (received, _) = published_until(&snapshot, Duration::from_secs(5), |publication| {
-        count(publication, &format!("{node}/receive/In"), Counted::Streams) == MESSAGES
+        count(publication, &format!("{node}/{IN}"), Counted::Streams) == MESSAGES
             && count(publication, &node, Counted::Failed) == MESSAGES
     });
     // And they move its drawing, over the window the service keeps
@@ -201,7 +206,7 @@ fn the_node_publishes_its_snapshot_and_a_pause_asked_at_its_door_shows_in_the_ne
 
     let paused = paused_at_the_door(&directory, &snapshot);
     assert_eq!(
-        mood(&paused, &format!("{node}/process/onward")),
+        mood(&paused, &format!("{node}/Subscription/onward")),
         Some(Health::Paused)
     );
     let by = paused

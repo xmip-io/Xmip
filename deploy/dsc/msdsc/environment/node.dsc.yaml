@@ -3,7 +3,7 @@
 # signed it, writable by its account and the administrators alone (ADR-0031,
 # amendment 2026-11-06, point 4), with the certificate of the authority
 # that signed it, its certificate from the cluster's own authority, its proxy
-# settings as the infrastructure sets them (ADR-0078), the estate's package, which
+# settings as the infrastructure sets them (ADR-0079), the estate's package, which
 # installs and starts its service, the firewall openings its configuration
 # listens on, each held to the far ends the environment's firewall opens it
 # for (ADR-0028, amendment 2026-12-08), and its service running, restarted
@@ -14,7 +14,7 @@
 # (machine.dsc.yaml), which copies this folder and the files
 # below to the machine's staging folder first; README.md says how.
 #
-# Every resource is an Xmip resource of this folder (node.resource.ps1),
+# Every resource is a Xmip resource of this folder (node.resource.ps1),
 # because the rules it applies — the ports, the layout — are xmip-service's,
 # which it asks, and because one document serves both families: DSC refuses
 # a document naming a resource its machine has none of, a condition
@@ -73,14 +73,14 @@ parameters:
   proxy:
     type: object
     description: >-
-      The node's proxy settings as the infrastructure sets them (ADR-0078):
+      The node's proxy settings as the infrastructure sets them (ADR-0079):
       dropIn, its service's systemd drop-in on AlmaLinux; server and bypass,
       WinHTTP's machine setting on Windows; each empty where it is given
       none.
     defaultValue:
-      dropIn: ''
-      server: ''
-      bypass: ''
+      dropIn: ""
+      server: ""
+      bypass: ""
 resources:
   - name: Account
     type: Xmip.Node/Account
@@ -130,7 +130,7 @@ resources:
       configuration: "[parameters('layout').configuration]"
   # Before the package, whose install starts the node, so it starts reaching
   # as the infrastructure says; changed while it runs, it is restarted by
-  # its Service step (ADR-0078).
+  # its Service step (ADR-0079).
   - name: Proxy settings
     type: Xmip.Node/ProxySetting
     requireVersion: ^0.1

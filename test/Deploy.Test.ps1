@@ -111,7 +111,7 @@ BeforeAll {
 
             if ($source -and (Test-Path -LiteralPath $source)) {
                 $text = (Get-ChildItem -LiteralPath $source -Filter '*.rs' -File -Recurse |
-                    Get-Content -Raw) -join "`n"
+                        Get-Content -Raw) -join "`n"
                 break
             }
         }
@@ -186,7 +186,7 @@ BeforeAll {
         param([string] $Expression, [string] $Package, [int] $Depth = 0)
 
         [string] $made = 'Form::new\(\s*(?:\w+::)*Frame::(?<frame>\w+)\s*,' +
-            '\s*(?<name>[^,)]+?)\s*,?\s*\)'
+        '\s*(?<name>[^,)]+?)\s*,?\s*\)'
         $written = [regex]::Matches($Expression, $made)
 
         foreach ($one in $written) {
@@ -247,7 +247,8 @@ BeforeAll {
 
             if ($frame.Count -gt 0) {
                 $frame
-            } elseif ($value -match '^\s*(?<key>\w+)::[\w:]*\bFRAMES\s*$' -and
+            }
+            elseif ($value -match '^\s*(?<key>\w+)::[\w:]*\bFRAMES\s*$' -and
                 $script:Read.Workspace.ContainsKey($Matches['key'])) {
                 Get-XmipTestFrame -Package $script:Read.Workspace[$Matches['key']]
             }
@@ -279,7 +280,8 @@ BeforeAll {
 
             if ($named.Count -gt 0) {
                 $named
-            } else {
+            }
+            else {
                 [pscustomobject] @{ Frame = $frame; Name = '*' }
             }
         }
@@ -704,10 +706,12 @@ Describe 'The packages under deploy/package' {
         }
         try {
             [string] $made = InModuleScope Xmip -Parameters @{ Kind = $_; Stage = $stage
-                Root = $script:Root; Output = [string] $TestDrive } {
+                Root = $script:Root; Output = [string] $TestDrive
+            } {
                 param($Kind, $Stage, $Root, $Output)
                 [hashtable] $made = @{ Root = $Root; Site = 'personal-computer'; Version = '0.1.1'
-                    Architecture = 'x64'; Stage = $Stage; Output = $Output; Kind = $Kind }
+                    Architecture = 'x64'; Stage = $Stage; Output = $Output; Kind = $Kind
+                }
                 New-XmipLinuxPackage @made 6> $null
             }
         }
@@ -954,17 +958,41 @@ Describe 'The packages under deploy/package' {
         }
     }
 
-    It 'gives both back when cargo fails, saying the command and the crate in words' {
+    # Until 2026-12-09 a failed build said the command and the crate alone, and a
+    # Windows clone's first runtime library failed with no reason given.
+    It 'gives both back when cargo fails, saying the command, the crate and <Kind>' -ForEach @(
+        @{
+            Kind     = 'the compiler''s words'
+            Failure  = @([pscustomobject] @{
+                    Package = 'xmip'
+                    Message = 'error[E0425]: cannot find value `x` at src/main.rs:3:5'
+                })
+            Telling  = @('error: could not compile `xmip` (bin "xmip")')
+            Expected = 'xmip: error[E0425]: cannot find value `x` at src/main.rs:3:5'
+        }
+        @{
+            Kind     = 'its last telling lines where it named nothing'
+            Failure  = @()
+            Telling  = @('error: linking failed', 'error: could not compile `xmip`')
+            Expected = 'error: linking failed | error: could not compile `xmip`'
+        }
+    ) {
         [string] $before = (Get-Location).Path
         [string] $was = $env:CARGO_TARGET_DIR
         [string] $crate = [IO.Path]::GetFullPath($TestDrive)
         Remove-Item -Path 'env:CARGO_TARGET_DIR' -ErrorAction SilentlyContinue
+        [hashtable] $ran = @{ Root = [string] $TestDrive; Failure = $Failure; Telling = $Telling }
 
         try {
-            {
-                InModuleScope Xmip -Parameters @{ Root = [string] $TestDrive } {
-                    param($Root)
-                    Mock Invoke-XmipTool { [pscustomobject] @{ Passed = $false; Said = @() } }
+            [string] $said = ''
+
+            try {
+                InModuleScope Xmip -Parameters $ran {
+                    param($Root, $Failure, $Telling)
+                    $script:Ran = [pscustomobject] @{
+                        Passed = $false; Said = @(); Failure = $Failure; Telling = $Telling
+                    }
+                    Mock Invoke-XmipTool { $script:Ran }
                     [hashtable] $building = @{
                         Root            = $Root
                         Folder          = '.'
@@ -973,8 +1001,12 @@ Describe 'The packages under deploy/package' {
                     }
                     Invoke-XmipCrateBuild @building
                 }
-            } | Should -Throw "FAILED: cargo build --bin xmip, in $crate."
+            }
+            catch {
+                $said = $_.Exception.Message
+            }
 
+            $said | Should -Be "FAILED: cargo build --bin xmip, in $crate. $Expected"
             $env:CARGO_TARGET_DIR | Should -BeNullOrEmpty
             (Get-Location).Path | Should -Be $before
         }

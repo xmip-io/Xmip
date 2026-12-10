@@ -113,11 +113,11 @@ function New-HyperVAnswerMedium {
     )
 
     [hashtable] $asked = @{
-        Machine = [pscustomobject] $Instance
-        MacAddress = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
+        Machine      = [pscustomobject] $Instance
+        MacAddress   = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
             $script:HyperVMacPrefix)
         GuestPackage = $script:HyperVGuestPackage
-        Clock = $script:HyperVClock
+        Clock        = $script:HyperVClock
     }
     if ($PSCmdlet.ShouldProcess($Path, 'Write the answer medium')) {
         [hashtable] $medium = Get-MachineAnswerMedium @asked
@@ -143,16 +143,18 @@ function Get-HyperVMachinePlan {
     [bool] $windows = $Instance['image'].family -eq 'Windows'
     [hashtable] $mac = @{ Address = $Instance['address']; Prefix = $script:HyperVMacPrefix }
     return @{
-        disk = Get-HyperVMachineDisk -Instance $Instance
-        answer = Get-HyperVMachineFile -Instance $Instance -Name 'answer.iso'
+        disk      = Get-HyperVMachineDisk -Instance $Instance
+        answer    = Get-HyperVMachineFile -Instance $Instance -Name 'answer.iso'
         installed = Get-HyperVMachineFile -Instance $Instance -Name 'installed'
-        mac = Get-MachineMacAddress @mac
-        uplink = @{ name = $script:HyperVUplinkAdapter; mac = Get-MachineMacAddress @mac -Uplink }
-        location = @{
-            disk = $script:HyperVDiskLocation
-            install = $script:HyperVInstallLocation
-            answer = $script:HyperVAnswerLocation
+        mac       = Get-MachineMacAddress @mac
+        uplink    = @{
+            name = $script:HyperVUplinkAdapter; mac = Get-MachineMacAddress @mac -Uplink
         }
-        port = if ($windows) { 5985 } else { 22 }
+        location  = @{
+            disk    = $script:HyperVDiskLocation
+            install = $script:HyperVInstallLocation
+            answer  = $script:HyperVAnswerLocation
+        }
+        port      = if ($windows) { 5985 } else { 22 }
     }
 }

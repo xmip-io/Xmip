@@ -135,7 +135,7 @@ function ConvertTo-XmipTomlTable {
     foreach ($key in @(Get-TomlKey -Node $Node)) {
         $value = Get-TomlValue -Node $Node -Name $key
         [bool] $nested = $value -is [System.Collections.IDictionary] -or
-            $value -is [System.Management.Automation.PSCustomObject]
+        $value -is [System.Management.Automation.PSCustomObject]
 
         # Assigned in each branch: an if's output would unroll a list of one.
         if ($nested) {

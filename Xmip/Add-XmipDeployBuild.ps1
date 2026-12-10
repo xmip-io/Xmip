@@ -55,7 +55,7 @@ function Add-XmipDeployBuild {
     [bool] $modules = @(Get-TomlValue -Node $Content -Name 'modules' -Default @()).Count -gt 0
     $Facts['Packages'] = @{}
     foreach ($family in @($Machines | Where-Object { $_.kind -eq 'node' } |
-            ForEach-Object { $_.family } | Sort-Object -Unique)) {
+                ForEach-Object { $_.family } | Sort-Object -Unique)) {
         [hashtable] $built = Get-XmipBuiltProgram -Estate $Estate -Family $family
         if (-not (Test-Path -LiteralPath $built.Package -PathType Leaf)) {
             throw ("REFUSED: a $family node is installed from $($built.Package), which is not " +
@@ -73,7 +73,7 @@ function Add-XmipDeployBuild {
     }
     $Facts['Programs'] = @{}
     foreach ($family in @($Machines | Where-Object { $_.kind -eq 'far end' } |
-            ForEach-Object { $_.family } | Sort-Object -Unique)) {
+                ForEach-Object { $_.family } | Sort-Object -Unique)) {
         [string] $path = (Get-XmipBuiltProgram -Estate $Estate -Family $family).FarEnd
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
             throw ("REFUSED: a far end on a $family machine runs $path, which is not there: " +

@@ -29,7 +29,7 @@ function Resolve-XmipDeployMachine {
             declares the Node capability online (ADR-0056, amendment
             2026-11-24), and where it is a proxy, which installs its software
             from AlmaLinux's repositories and is the way its nodes reach
-            beyond it (ADR-0078); and says in one line its role, from what the
+            beyond it (ADR-0079); and says in one line its role, from what the
             file declares, and its operating system, in its image's own words:
             its description, which Hyper-V keeps as the VM's notes and
             libvirt as the domain's description (the owner, 2026-11-25:
@@ -87,7 +87,8 @@ function Resolve-XmipDeployMachine {
         }
         else {
             $listed.Add(@{ name = $name; kind = 'proxy'
-                    role = Get-XmipDeployProxyRole -Name $name -Proxy $Proxy })
+                    role = Get-XmipDeployProxyRole -Name $name -Proxy $Proxy
+                })
         }
     }
     foreach ($name in $nodeNames) {

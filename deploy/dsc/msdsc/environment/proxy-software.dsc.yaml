@@ -4,7 +4,7 @@
 # repositories, Dante's from EPEL's; its configuration as
 # Deploy-XmipEnvironment wrote it from the proxy settings; the SELinux
 # booleans it needs on; a firewall opening for exactly the ports it listens
-# on; and its service running and started with the machine (ADR-0078,
+# on; and its service running and started with the machine (ADR-0079,
 # clause 7; README.md). A proxy is no node and no far end of the System
 # Tests: it takes no slice, no package, no certificate and no program of
 # Xmip's.

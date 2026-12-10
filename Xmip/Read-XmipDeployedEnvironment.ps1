@@ -54,7 +54,8 @@ function Read-XmipDeployedEnvironment {
     $read = Read-XmipToml -Path $path
     [hashtable] $deployed = @{ Folder = $folder; Path = $path }
     [hashtable] $named = @{ Cluster = 'cluster'; File = 'file'; Sha256 = 'sha256'
-        Technology = 'technology'; Hypervisor = 'hypervisor'; Operator = 'operator' }
+        Technology = 'technology'; Hypervisor = 'hypervisor'; Operator = 'operator'
+    }
     foreach ($key in $named.Keys) {
         $deployed[$key] = [string] (Get-TomlValue -Node $read -Name $named[$key] -Default '')
     }
@@ -102,7 +103,7 @@ function Write-XmipDeployedEnvironment {
         $farEnds[$far.name] = $far.machine.address
     }
     # Each proxy at its machine's address, where a person reaches it; the
-    # roll is told the nodes and the far ends alone (ADR-0078).
+    # roll is told the nodes and the far ends alone (ADR-0079).
     [Collections.Specialized.OrderedDictionary] $proxies = [ordered] @{}
     foreach ($proxy in @($Read['Proxies'] | Where-Object { $_ })) {
         $proxies[$proxy.name] = $proxy.machine.address

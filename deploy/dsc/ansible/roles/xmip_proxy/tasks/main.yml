@@ -1,6 +1,6 @@
 ---
 # One proxy of the environment on its machine, an AlmaLinux machine of the
-# environment's own (ADR-0078, clause 7): Squid for an HTTP CONNECT proxy,
+# environment's own (ADR-0079, clause 7): Squid for an HTTP CONNECT proxy,
 # Dante's sockd for a SOCKS5 one, HAProxy for a reverse proxy, from the
 # distribution's repositories, Dante's from EPEL's; its configuration as
 # Deploy-XmipEnvironment wrote it from the proxy settings
@@ -37,7 +37,7 @@
   ansible.builtin.copy:
     content: "{{ xmip_proxy_software.configuration }}"
     dest: "{{ xmip_proxy_software.path }}"
-    mode: '0644'
+    mode: "0644"
   notify: Restart the proxy
   become: true
 

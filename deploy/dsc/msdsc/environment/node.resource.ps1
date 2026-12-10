@@ -32,10 +32,10 @@
       until it is ready, as xmip-service --readiness says, before the next
       node is deployed (ADR-0056, amendment 2026-11-24).
     - ProxySetting: the node's proxy settings as the infrastructure sets
-      them (ADR-0078): a systemd drop-in of its service on AlmaLinux,
+      them (ADR-0079): a systemd drop-in of its service on AlmaLinux,
       WinHTTP's machine setting on Windows; none where it is given none.
     - Proxy: on a proxy's machine, an AlmaLinux machine of the environment's
-      own, its proxy installed, configured, opened and running (ADR-0078,
+      own, its proxy installed, configured, opened and running (ADR-0079,
       clause 7).
 
     Every rule about the node is xmip-service's; this only asks it and puts

@@ -140,7 +140,7 @@ Describe 'firewalld''s rules, every firewall-cmd a stub' {
 
     It 'says a rich rule as firewalld lists it' {
         [string] $listed = 'rule family="ipv4" source ipset="xmip-n-7480-tcp" ' +
-            'port port="7480" protocol="tcp" accept'
+        'port port="7480" protocol="tcp" accept'
         $script:Rule | Should -Be $listed
     }
 
@@ -184,7 +184,7 @@ Describe 'The openings written beside each node''s slice' {
         }
 
         [string] $asking = '--configuration cluster.xmip --node n --cluster c ' +
-            '--bind EXTRX1,EXTRX2 --nodes n,m --listen --openings'
+        '--bind EXTRX1,EXTRX2 --nodes n,m --listen --openings'
         Get-EnvironmentOpenings -Instance $asked | Should -Be "$asking`n"
         Mock -CommandName Invoke-DscProgram -MockWith { @() }
         Get-EnvironmentOpenings -Instance $asked | Should -Be ''
@@ -202,7 +202,8 @@ Describe 'The openings written beside each node''s slice' {
         New-Item -ItemType Directory -Force -Path $authority | Out-Null
         Set-Content -LiteralPath (Join-Path $authority 'authority.pem') -Value 'authority'
         [hashtable] $asked = @{ program = 'xmip-service'; configuration = 'cluster.xmip'
-            node = 'n'; cluster = 'c'; authority = $authority; into = Join-Path $TestDrive 'n' }
+            node = 'n'; cluster = 'c'; authority = $authority; into = Join-Path $TestDrive 'n'
+        }
 
         Set-EnvironmentSlice -Instance $asked -Confirm:$false
         [string] $openings = Join-Path $TestDrive 'n/openings'

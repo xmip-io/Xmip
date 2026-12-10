@@ -1,6 +1,6 @@
 # The Xmip estate
 
-344 repositories are declared and 300 of them are
+374 repositories are declared and 330 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -33,17 +33,17 @@ the estate tree, and are counted nowhere below.
 | Foundation | 9 | 9 | 0 |
 | Library | 1 | 0 | 1 |
 | Capability | 25 | 25 | 0 |
-| Operation | 13 | 12 | 1 |
+| Operation | 14 | 13 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 288 | 246 | 42 |
-| **Total** | 344 | 300 | 44 |
+| Technology | 317 | 275 | 42 |
+| **Total** | 374 | 330 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 300 | 300 | 0 |
+| scaffolded | 330 | 330 | 0 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -96,6 +96,19 @@ password-shaped mechanism is refused as the node starts (open problem 33).
 Records: ADR-0019 (amendments 2026-10-19 and 2026-10-20), ADR-0024 (amendment
 2026-10-20), ADR-0033 (amendments 2026-10-19 and 2026-10-20), ADR-0050
 (amendment 2026-10-20), runtime-model.md section 5.
+
+#### `artifact-scope`
+
+**A reading names its artifact by kind and name.** Every scope a node
+publishes names its artifact by kind and name beneath its node, each name
+percent-encoded (`node::artifact`): a Receive Location beneath its Receive
+Port, `…/ReceivePort/<name>/ReceiveLocation/<name>`, a Send Location beneath
+the Send Port it leaves by, `…/Subscription/<name>`, `…/WorkProcess/<name>`,
+an Instance beneath its Definition; a scope's stage is its kind's
+(`Stage::kinds`), every surface reads a kind by its title and a name decoded,
+and the Topology draws each stage where it begins. Not built: a scope that
+leaves the node out, and a reading showing the Party involved. Records:
+ADR-0027 (amendments 2026-10-06, 2026-12-09).
 
 #### `certificate-usage`
 
@@ -234,20 +247,37 @@ technology is linked by feature, so adding one means running
 `Build-XmipService` again. Records: ADR-0025, ADR-0057, ADR-0066 (amendments
 2026-10-22, 2026-11-24).
 
+#### `object-actions`
+
+**An action belongs to the type of an object.** A type of object implements
+`action::Actionable`, `xmip-core-action`'s, and declares its actions once, as
+static data, each named by a typed identifier and of one closed kind: an act,
+a change to `cluster.xmip`, one done outside Xmip, or one not yet available. A
+Report or a view only finds objects; every surface reads the one declaration —
+the C ABI's section 30, the command line's `--act` and `--yes`, the PowerShell
+module's `Invoke-XmipAction`, the GUIs' one action bar — and previews,
+confirms and answers per object. One call per node carries every object of
+that node, each with the state it was found in; the node that owns it refuses
+one that has moved since, nothing done, and audits each. A Report's finding
+names its actions in the same kinds. Records: ADR-0052 (amendment 2026-12-09),
+ADR-0072 (amendment 2026-12-09), doc/terminology.md, Action.
+
 #### `operator-acts-through-storage`
 
-**An operator's act written to Xmip Storage, honored by every node.** A pause,
-resume, retry, dismiss or replay reaching any node's operate listener is
-admitted there by the caller's own role and written to the administration
-database's `operator_act` table, asked of the node that owns what it acts on,
-with who, how proven, the role, the relay, the door and when: through that
-node's Xmip Storage where it runs in the door's process, and otherwise only at
-a door declaring the operational role, every other refusing in words. Every
-node's act watch in `xmip-service` is told at once by its wait on Xmip
-Storage, judges the caller again by its own `[operate]` lists, takes the act
-by the one apply, decides it once and audits it; an act asked of a node that
-is not running stays asked, never expiring, and is taken as it starts. The
-door answers the decision, or `asked` past `[tuning] operate_act`, which every
+**An operator's act written to Xmip Storage, honored by every node.** An act,
+an action of the type of what it acts on — a Subscription's or an Event
+subscription's pause, resume or removal, a Journey's resume or dismissal, a
+Message's replay — reaching any node's operate listener is admitted there by
+the caller's own role and written to the administration database's
+`operator_act` table, asked of the node that owns what it acts on, with who,
+how proven, the role, the relay, the door and when: through that node's Xmip
+Storage where it runs in the door's process, and otherwise only at a door
+declaring the operational role, every other refusing in words. Every node's
+act watch in `xmip-service` is told at once by its wait on Xmip Storage,
+judges the caller again by its own `[operate]` lists, takes the act by the one
+apply, decides it once and audits it; an act asked of a node that is not
+running stays asked, never expiring, and is taken as it starts. The door
+answers the decision, or `asked` past `[tuning] operate_act`, which every
 surface says. Every act reaches its node through a door and Xmip Storage
 alone, and a snapshot is never acted on. Records: ADR-0014 (amendments
 2026-10-13, acts through Xmip Storage, and 2026-11-13), ADR-0052 (note of
@@ -305,8 +335,8 @@ ADR-0062, ADR-0070.
 built as the retry guard its node's program linked (`xmip-service` links
 `xmip-core-resilience-retry`); after each failed try the guard decides whether
 and when it is tried again, and a Message whose every Location failed its
-tries is written Failed and waits for Retry or Dismiss. Records: ADR-0013,
-ADR-0048 (amendment 2026-11-14), runtime-model.md section 10.
+tries is written Failed and its Journey waits for Resume or Dismiss. Records:
+ADR-0013, ADR-0048 (amendment 2026-11-14), runtime-model.md section 10.
 
 #### `storage-nodes`
 
@@ -410,23 +440,23 @@ the `placed::Gate` seam the firewall implements, and never names it.
 row per crossing every node of the cluster makes, its operate and Storage
 listeners and each Location placed on it, open, closed or not declared as the
 firewall says, with what the nodes attempted across it, and each row refused,
-undeclared, unused, used, closed, not declared or not counted, at two levels,
-every answer naming its columns. The runtime counts each send as its transport
-is tried, refused where `transport::refusal` met a refusal on its way, and
-each Stream as it arrives (`runtime::crossed`), carries the counts in Xmip
-Storage's `crossing` table with the commits a node makes anyway, and publishes
-them (`observe::Crossing`); the runtime's library composes the crossings from
-a cluster's `cluster.xmip` and the firewall beside it and the publication a
-surface hands in, through `xmip_operate.h` section 25, and every surface opens
-it: `xmip report`, `Get-XmipReport` and the Reports view. The System Tests'
-far ends enforce the Reference Environment's firewall as local processes and
-try every refused pair in a run's first round, and the fault every fifty
-seconds makes one Send Port's folder unwritable for ten, so refused rows
-appear on processes; `xmip-service --openings` gives Deploy-XmipEnvironment
-the same openings as the machines' firewall rules. An inbound attempt a
-machine's firewall drops is counted nowhere yet (open problem 454). Records:
-ADR-0028 (amendment 2026-12-08), ADR-0072 (amendments 2026-12-08 and
-2026-12-09).
+undeclared, unused, used, closed, not declared or not counted, at three
+levels, in the one shape every opened Report answers. The runtime counts each
+send as its transport is tried, refused where `transport::refusal` met a
+refusal on its way, and each Stream as it arrives (`runtime::crossed`),
+carries the counts in Xmip Storage's `crossing` table with the commits a node
+makes anyway, and publishes them (`observe::Crossing`); the runtime's library
+composes the crossings from a cluster's `cluster.xmip` and the firewall beside
+it and the publication a surface hands in, through `xmip_operate.h` section
+25, and every surface opens it: `xmip report`, `Get-XmipReport` and the
+Reports view. The System Tests' far ends enforce the Reference Environment's
+firewall as local processes and try every refused pair in a run's first round,
+and the fault every fifty seconds makes one Send Port's folder unwritable for
+ten, so refused rows appear on processes; `xmip-service --openings` gives
+Deploy-XmipEnvironment the same openings as the machines' firewall rules. An
+inbound attempt a machine's firewall drops is counted nowhere yet (open
+problem 465). Records: ADR-0028 (amendment 2026-12-08), ADR-0072 (amendments
+2026-12-08 and 2026-12-09).
 
 #### `proxy-quest`
 
@@ -454,28 +484,70 @@ view. The System Tests run the Reference Environment's forward proxies as
 processes and probe every crossing through them in a run's first round;
 Deploy-XmipEnvironment sets the machines' settings and deploys the proxies. A
 crossing does not carry its far end's port, so a probe asks for its protocol's
-(open problem 478). Records: ADR-0078, ADR-0072 (amendment 2026-12-09).
+(open problem 478). Records: ADR-0079, ADR-0072 (amendment 2026-12-09).
 
 #### `regulation-quest`
 
 **The Regulation Quest: a regulation's evidence and gaps.** `xmip-core-report`
-holds the Quest seam and the Regulation Quest, its regulations an open set a
-module adds to, and six of Xmip's own, each requirement citing its article:
-GDPR's nine, encryption at rest, encryption on each Location's wire and the
-audit probed in a node's configuration, the rest gaps not yet available in
-Xmip; PDL's six; the AI Act's six, an installation its deployer; and the CLOUD
-Act, e-Evidence and the Data Act's Article 32, each citing the same four
-exposure probes — where what Xmip keeps is kept, who holds the keys, where
-Messages are sent, nothing sent unasked — never a verdict (ADR-0072, amendment
-2026-12-08). It is listed as the Regulation Report in the one list of every
-Report (ADR-0072, amendment 2026-11-10), which the runtime's library answers
-through `xmip_operate.h` section 25, composing the `Installation` from a
-node's configuration file or a cluster's `cluster.xmip` sliced for one node,
-and recording each probe in the audit; every surface lists and opens it: the
+holds the Quest seam and the Regulation Quest, its regulations an open set,
+and names none: each regulation is a technology of its own, 23 in all, which
+`xmip-core-operate` hands to the runtime's Regulation Report for every
+surface, each requirement citing its article, never a verdict (ADR-0072,
+amendments 2026-12-08 and 2026-12-09). GDPR, PDL, the CLOUD Act, e-Evidence,
+the Data Act's Chapter VII and the AI Act; the laws of other states that
+compel a provider or a host to hand data over — FISA's Section 702, FISA,
+Executive Order 12333, National Security Letters, the Investigatory Powers
+Act, China's National Intelligence Law, Russia's Yarovaya Law, Australia's
+Assistance and Access Act and India's IT Act; NIS2, DORA, eIDAS, the EHDS and
+the rules for EU classified information; and Sweden's Säkerhetsskyddslagen,
+Försvarsmakten's KSF and Bokföringslagen. What more than one asks is probed
+once, in `xmip-core-report-exposure` — where what Xmip keeps is kept, who
+holds the keys, where Messages are sent, nothing sent unasked — and
+`xmip-core-report-safeguard` — the audit, identities, roles, a second factor,
+backup, security updates, approved cryptography and duties outside Xmip. It is
+listed as the Regulation Report in the one list of every Report (ADR-0072,
+amendment 2026-11-10), which the runtime's library answers through
+`xmip_operate.h` section 25, composing the `Installation` from a node's
+configuration file or a cluster's `cluster.xmip` sliced for one node, and
+recording each probe in the audit; every surface lists and opens it: the
 command line as `xmip report`, PowerShell as `Get-XmipReport` and the GUI's
-Reports view, which probes the desktop's `cluster.xmip`. Nothing composes it
-from a running node yet, and every transport declares nothing of its wire yet,
-so every Location is a gap. Records: ADR-0072.
+Reports view, which probes the desktop's `cluster.xmip` and the one a web
+host's `gui.toml` names. Nothing composes it from a running node yet, and
+every transport declares nothing of its wire yet, so every Location is a gap.
+Records: ADR-0072.
+
+#### `reports-read`
+
+**Reports the runtime reads: Parties, Expiring certificates and secrets,
+Throughput and latency, and Capacity.** Each Report of data that already
+exists and no view presents, which section 25 reads itself (`Data::Read`), is
+a module of its own beneath `xmip-core-report`, answering through its opening
+the one shape every opened Report answers (`Sheet`; ADR-0072, amendment
+2026-12-09), and listed with Xmip's own by `xmip-core-operate` (`reports`),
+which carries them into the runtime's list, a platform service depending on no
+technology: the Parties Report (`xmip-core-report-parties`), each Party a
+node's configuration declares, how the node reaches it — a Receive Location
+taking it, a Send Location presenting its send identities, as
+`configure::presenting::presents` reads it — and its identities, a secret by
+its name and never its value; and the Expiring certificates and secrets Report
+(`xmip-core-report-expiring`), each certificate the node presents, read by the
+runtime where its configuration names it, with the standing
+`provision::renewal::Standing` says, and each secret the configuration names,
+for which Xmip records no end. The runtime's library opens them through
+`xmip_report_v1`, auditing each as `report.read`, and every surface lists and
+opens them: `xmip report`, `Get-XmipReport` and the GUI's Reports view on the
+desktop and on a web host whose `gui.toml` names a cluster's file. Two read
+what the node running on this computer publishes now, asked once at the local
+endpoint its configuration names and read into rows once by the capability
+(`report::published`): the Throughput and latency Report
+(`xmip-core-report-throughput`), what moved through each Receive Location,
+Subscription and Send Port and the median from a document's drop to its
+arrival, which the runtime measures once as each send ends and publishes as
+`latency_us` at the Send Port; and the Capacity Report
+(`xmip-core-report-capacity`), the bytes Xmip Storage keeps and how fast they
+grow (`stored_bytes`, `growth_bytes_per_hour`, published beside `room_bytes`)
+and what waits in each queue. Records: ADR-0072 (amendment 2026-12-09),
+ADR-0034, ADR-0019, ADR-0027, ADR-0076.
 
 #### `resilience-guards`
 
@@ -502,16 +574,6 @@ yet (`xmip-core-runtime`'s `startup.rs`). The contract technologies validate,
 and the System Tests hold their generated content to them in their own
 harness, not at a node's Location. Records: ADR-0042, ADR-0031 (amendment
 2026-10-05).
-
-#### `artifact-scope`
-
-**A reading names its artifact by kind and name.** Every scope a node
-publishes still writes a stage and a Location or Work Process beneath its
-node, `…/receive/<Location>`, `…/process/<name>` and `…/send/<Location>`; none
-writes `ReceivePort`, `ReceiveLocation`, `WorkProcess`, `SendPortGroup`,
-`SendPort` or `SendLocation`, no Port is a level, no scope leaves the node
-out, and no reading shows the Party involved. Records: ADR-0027 (amendment
-2026-10-06).
 
 #### `artifact-steps`
 
@@ -554,11 +616,16 @@ record kept apart. Records: audit-record.md, Performance.
 #### `configuration-delivery`
 
 **Delivering a slice to its node, its acceptance, and restarting only what
-changed.** No Xmip path puts a slice on another node: the desktop delivers
-only to the node it starts, a node answers no accepted or refused, and a save
-is not versioned, watched for drift or applied by restarting only the threads
-or Host Services that changed. Open problem 31. Records: ADR-0031 (amendments
-2026-10-05).
+changed.** No Xmip path puts a slice on another node: the desktop writes each
+node's signed slice into a folder, an export, and starts only its own node
+from it; a node answers no sender accepted or refused; and a save is not
+versioned or applied by restarting only the threads or Host Services that
+changed. Drift is seen: every node says which save it runs and is Stressed
+where its peers run another (ADR-0031, amendment 2026-11-13). Decided
+2026-12-09: the surface where the cluster's authority is held sends each node
+its signed slice at its operate listener, over mutual TLS from a person's
+operator certificate. Open problem 31. Records: ADR-0031 (amendments
+2026-10-05, 2026-11-13 and 2026-12-09), ADR-0078 (clause 5).
 
 #### `database-server`
 
@@ -574,13 +641,35 @@ since no Storage node connects to any kind yet. Records: ADR-0015 (amendments
 2026-10-01 and 2026-10-20), ADR-0070 (amendments 2026-10-10 and 2026-10-12),
 deployment-model.md section 7.
 
+#### `first-node-install`
+
+**The first node from one package and the command line's `install`.** No
+`install` on the command line and no module `xmip-core-install`: a newcomer
+builds from source, or unpacks the archive and runs `xmip-service --install`,
+which signs with an authority kept beside the node's configuration; the
+cluster's authority is kept in three places; no MSIX, winget, apt, dnf or brew
+package installs Xmip; no installing account is made the first Administrator;
+and no install puts the VS Code extension in place. Open problems 454, 455 and
+42. Records: ADR-0078 (clauses 1, 4 and 7), ADR-0015 (amendment 2026-12-09),
+ADR-0031 (amendment 2026-12-09).
+
 #### `host-subprocess`
 
-**An Xmip Host Subprocess, named for its parent.** Nothing spawns an Xmip Host
+**A Xmip Host Subprocess, named for its parent.** Nothing spawns a Xmip Host
 Subprocess: a node runs its one in-process Host Service and refuses a Module
 that needs another (`xmip-core-runtime`'s `startup.rs`), so no process is
 named for its parent plus a dash and a short readable word. Records: ADR-0018
 (amendment 2026-10-06), ADR-0053 (amendment 2026-10-06).
+
+#### `node-adding`
+
+**A node added to a machine that exists, and removed, from the extension.** A
+node is added only to a virtual machine `Deploy-XmipEnvironment` makes on
+Hyper-V or libvirt: no template reaches a machine that exists by its address
+and a login, the extension adds no node, and nothing takes a node out of
+`cluster.xmip`, uninstalls it, revokes its certificate and archives what it
+held. Open problems 456 and 457. Records: ADR-0078 (clauses 3 and 6), ADR-0015
+(amendment 2026-12-09).
 
 #### `node-listeners`
 
@@ -626,7 +715,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 470519 lines of production
+Where each repository mounts and what it holds: 486002 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -657,7 +746,7 @@ hold no source to count.
 │   ├── core/
 │   │   ├── capability/
 │   │   │   ├── transport                      12306
-│   │   │   │   ├── kafka                       3833
+│   │   │   │   ├── kafka                       3824
 │   │   │   │   ├── ibm-mq                      3098
 │   │   │   │   ├── amqp                        2936
 │   │   │   │   ├── http                        2681
@@ -770,14 +859,14 @@ hold no source to count.
 │   │   │   │   ├── certificate                  153
 │   │   │   │   └── mutual-tls                   130
 │   │   │   ├── provision                       3946
-│   │   │   │   ├── internal-ca                 2607
+│   │   │   │   ├── internal-ca                 2599
 │   │   │   │   ├── acme                        1278
 │   │   │   │   ├── self-signed                   81
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
 │   │   │   ├── process                         2886
 │   │   │   │   └── bpmn                        3498
-│   │   │   ├── prepare                         2422
+│   │   │   ├── prepare                         2420
 │   │   │   │   ├── rpgp                         255
 │   │   │   │       declared, not built 9
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
@@ -868,7 +957,7 @@ hold no source to count.
 │   │   │   │   ├── rbac                         163
 │   │   │   │   ├── acl                          147
 │   │   │   │   └── party                        130
-│   │   │   ├── unit                             485
+│   │   │   ├── unit                             479
 │   │   │   ├── schedule                         264
 │   │   │   ├── receive                          178
 │   │   │   ├── demote                           175
@@ -895,7 +984,7 @@ hold no source to count.
 │   │   │   ├── net                            10551
 │   │   │   ├── codec                           6948
 │   │   │   ├── tls                             4910
-│   │   │   ├── ssh                             2769
+│   │   │   ├── ssh                             2819
 │   │   │   ├── proxy                           2658
 │   │   │   ├── mariadb                         1941
 │   │   │   ├── sql                             1304
@@ -905,17 +994,46 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        54558  C# 33886 · Rust 20672
-│   │       ├── cli                            12988
-│   │       ├── gui                            10129
+│   │       ├── operate                        56626  C# 34992 · Rust 21634
+│   │       ├── cli                            14172
+│   │       ├── gui                            11494
 │   │       │   └── vscode                      3423
-│   │       ├── observe                         9503
+│   │       ├── observe                        10096
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── report                          5071
+│   │       ├── powershell                      4669  C# 4282 · PowerShell 387
+│   │       ├── report                          4208
+│   │       │   ├── safeguard                    505
+│   │       │   ├── parties                      467
+│   │       │   ├── expiring                     452
+│   │       │   ├── ai-act                       402
+│   │       │   ├── gdpr                         357
+│   │       │   ├── exposure                     349
+│   │       │   ├── capacity                     345
+│   │       │   ├── throughput                   324
+│   │       │   ├── pdl                          306
+│   │       │   ├── ksf                          263
+│   │       │   ├── nis2                         191
+│   │       │   ├── eidas                        183
+│   │       │   ├── accounting-act               171
+│   │       │   ├── ehds                         160
+│   │       │   ├── euci                         159
+│   │       │   ├── protective-security-act      147
+│   │       │   ├── dora                         145
+│   │       │   ├── national-intelligence-law    117
+│   │       │   ├── yarovaya-law                 110
+│   │       │   ├── fisa-702                     107
+│   │       │   ├── investigatory-powers-act     106
+│   │       │   ├── assistance-and-access-act    105
+│   │       │   ├── information-technology-act   103
+│   │       │   ├── national-security-letter      96
+│   │       │   ├── fisa                          95
+│   │       │   ├── executive-order-12333         93
+│   │       │   ├── data-act                      89
+│   │       │   ├── e-evidence                    87
+│   │       │   ├── cloud-act                     85
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
-│   │       ├── powershell                      4054  C# 4054 · PowerShell 0
 │   │       ├── audit                           3596
 │   │       │   ├── file                         866
 │   │       │   ├── windows-event-log            173
@@ -934,13 +1052,14 @@ hold no source to count.
 │   │       │   ├── mariadb                      101
 │   │       │   ├── postgresql                    62
 │   │       │   └── mssql                         59
+│   │       ├── action                          1127
 │   │       ├── proxy                            882
 │   │       ├── firewall                         648
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                 8529  C# 4735 · Rust 3414 · PowerShell 380
-│   │   ├── core                                4741
+│   │   ├── abi                                 8651  C# 4823 · Rust 3448 · PowerShell 380
+│   │   ├── core                                4813
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
 │   │   │   ├── json                             257
@@ -957,24 +1076,24 @@ hold no source to count.
 │   │   │   ├── text                              59
 │   │   │   ├── edi-tradacoms                     56
 │   │   │   └── binary                            38
-│   │   ├── node                                1689
+│   │   ├── node                                1984
 │   │   ├── event                               1392
 │   │   ├── context                             1149
 │   │   ├── journey                              751
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            58955
-│       ├── persist                            27504
+│       ├── runtime                            61051
+│       ├── persist                            27958
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6850
-│       └── cluster                             5218
+│       ├── configure                           6967
+│       └── cluster                             5230
 └── test/
     └── core/
-        ├── system-test                        21135
+        ├── system-test                        21217
         └── module                                83
 ```
 
@@ -1186,6 +1305,7 @@ Running and governing Xmip.
 
 | Repository | Maturity | Mount | Technologies |
 | --- | --- | --- | ---: |
+| `xmip-core-action` | scaffolded | `module/core/operation/action` | — |
 | `xmip-core-archive` | scaffolded | `module/core/operation/archive` | 10 |
 | `xmip-core-audit` | scaffolded | `module/core/operation/audit` | 10 |
 | `xmip-core-cli` | scaffolded | `module/core/operation/cli` | — |
@@ -1197,7 +1317,7 @@ Running and governing Xmip.
 | `xmip-core-operate` | scaffolded | `module/core/operation/operate` | — |
 | `xmip-core-powershell` | scaffolded | `module/core/operation/powershell` | — |
 | `xmip-core-proxy` | scaffolded | `module/core/operation/proxy` | — |
-| `xmip-core-report` | scaffolded | `module/core/operation/report` | 6 |
+| `xmip-core-report` | scaffolded | `module/core/operation/report` | 35 |
 | `xmip-core-test` | reserved | not mounted | 2 |
 
 ### `xmip-core-archive`, 10 technologies
@@ -1228,12 +1348,18 @@ All 2 composed in `module/core/operation/observe`.
 
 - **scaffolded**, 2 — otlp, prometheus
 
-### `xmip-core-report`, 6 technologies
+### `xmip-core-report`, 35 technologies
 
-Declared, and none composed: `module/core/operation/report` has no
-`.gitmodules`.
+29 of 35 composed in `module/core/operation/report`; a name marked `*` is one
+the parent does not compose.
 
-- **reserved**, 6 — csv, html, json, pdf, prometheus, sql
+- **reserved**, 6 — csv*, html*, json*, pdf*, prometheus*, sql*
+- **scaffolded**, 29 — accounting-act, ai-act, assistance-and-access-act,
+  capacity, cloud-act, data-act, dora, e-evidence, ehds, eidas, euci,
+  executive-order-12333, expiring, exposure, fisa, fisa-702, gdpr,
+  information-technology-act, investigatory-powers-act, ksf,
+  national-intelligence-law, national-security-letter, nis2, parties, pdl,
+  protective-security-act, safeguard, throughput, yarovaya-law
 
 ### `xmip-core-test`, 2 technologies
 

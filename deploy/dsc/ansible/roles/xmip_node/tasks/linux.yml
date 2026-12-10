@@ -29,7 +29,7 @@
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
-    mode: '0755'
+    mode: "0755"
   loop:
     - "{{ xmip_configuration }}"
     - "{{ xmip_staging }}"
@@ -39,7 +39,7 @@
   ansible.builtin.file:
     path: "{{ xmip_configuration }}/authority"
     state: directory
-    mode: '0755'
+    mode: "0755"
   when: xmip_slice is not skipped
   become: true
 
@@ -47,7 +47,7 @@
   ansible.builtin.copy:
     src: "{{ xmip_authority }}/authority.pem"
     dest: "{{ xmip_configuration }}/authority/authority.pem"
-    mode: '0644'
+    mode: "0644"
   when: xmip_slice is not skipped
   notify: Restart the Xmip node
   become: true
@@ -66,7 +66,7 @@
     dest: "{{ xmip_configuration }}/node.xmip"
     owner: "{{ xmip_account }}"
     group: root
-    mode: '0640'
+    mode: "0640"
   when: >-
     xmip_slice is not skipped and (xmip_held.content is not defined
     or (xmip_held.content | b64decode).split('\n[signature]\n')[0]
@@ -96,7 +96,7 @@
     dest: "{{ xmip_configuration }}/"
     owner: root
     group: root
-    mode: '0644'
+    mode: "0644"
   with_fileglob: "{{ xmip_modules }}/*"
   when: xmip_modules is defined and xmip_slice is not skipped
   notify: Restart the Xmip node
@@ -126,7 +126,7 @@
     path: "{{ xmip_configuration }}/tls"
     state: directory
     owner: "{{ xmip_account }}"
-    mode: '0700'
+    mode: "0700"
   when: xmip_identity | length > 0
   become: true
 
@@ -135,7 +135,7 @@
     src: "{{ xmip_identity }}/{{ item }}"
     dest: "{{ xmip_configuration }}/tls/{{ item }}"
     owner: "{{ xmip_account }}"
-    mode: '0644'
+    mode: "0644"
   loop:
     - node.pem
     - anchors.pem
@@ -150,7 +150,7 @@
     content: "{{ xmip_node_key }}"
     dest: "{{ xmip_configuration }}/tls/node.key"
     owner: "{{ xmip_account }}"
-    mode: '0600'
+    mode: "0600"
   vars:
     xmip_node_key: >-
       {{ lookup('ansible.builtin.file', xmip_identity ~ '/node.key', rstrip=false)
@@ -164,13 +164,13 @@
 # The node's proxy settings as the infrastructure sets them, the environment
 # of its service, a systemd drop-in, before the package whose install starts
 # it, so it starts reaching as they say, and none where it is given none
-# (ADR-0078). systemd reads a drop-in changed once it is told; the node, as
+# (ADR-0079). systemd reads a drop-in changed once it is told; the node, as
 # it starts again.
 - name: The folder of the node's service's drop-ins
   ansible.builtin.file:
     path: "/etc/systemd/system/xmip-{{ xmip_node_name }}.service.d"
     state: directory
-    mode: '0755'
+    mode: "0755"
   when: xmip_proxy_setting.dropIn | length > 0
   become: true
 
@@ -178,7 +178,7 @@
   ansible.builtin.copy:
     content: "{{ xmip_proxy_setting.dropIn }}"
     dest: "/etc/systemd/system/xmip-{{ xmip_node_name }}.service.d/proxy.conf"
-    mode: '0644'
+    mode: "0644"
   when: xmip_proxy_setting.dropIn | length > 0
   register: xmip_proxy_placed
   notify: Restart the Xmip node
@@ -208,7 +208,7 @@
   ansible.builtin.copy:
     src: "{{ xmip_package }}"
     dest: "{{ xmip_staging }}/xmip.rpm"
-    mode: '0644'
+    mode: "0644"
   register: xmip_shipped
   become: true
 
@@ -268,7 +268,7 @@
     state: file
     owner: "{{ xmip_account }}"
     group: root
-    mode: '0640'
+    mode: "0640"
   become: true
 
 - name: The ports the node's configuration listens on

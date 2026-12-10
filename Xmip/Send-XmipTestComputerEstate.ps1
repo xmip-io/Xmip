@@ -216,7 +216,7 @@ function Copy-XmipTestComputerFile {
     # By name from the folder itself: scp reads a drive letter as a host. No
     # option after `--`, whatever a name or the destination begins with.
     [string[]] $argument = @(Get-XmipTestComputerOption -Computer $Computer) + '-q' + '--' +
-        $Name + "$($Computer.User)@$($Computer.Host):$($Computer.Folder)/"
+    $Name + "$($Computer.User)@$($Computer.Host):$($Computer.Folder)/"
     Push-Location -LiteralPath $Computer.State
 
     try {

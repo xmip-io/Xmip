@@ -122,7 +122,7 @@
 # The node's proxy settings as the infrastructure sets them, WinHTTP's
 # machine setting, before the package whose install starts it, so it starts
 # reaching as they say, and reset to reaching directly where it is given
-# none (ADR-0078). What it is, is NodeProxySetting.ps1's, the one script
+# none (ADR-0079). What it is, is NodeProxySetting.ps1's, the one script
 # both technologies run, read on the controller and handed whole as
 # win_powershell's script; under --check it reads and says whether it would
 # change.
@@ -185,7 +185,6 @@
     - { user: SYSTEM, rights: FullControl }
     - { user: Administrators, rights: FullControl }
     - { user: "{{ xmip_account }}", rights: Modify }
-
 
 - name: The ports the node's configuration listens on
   ansible.windows.win_command:

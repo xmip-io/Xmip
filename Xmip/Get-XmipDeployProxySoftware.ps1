@@ -66,22 +66,25 @@ function Get-XmipDeployProxySoftware {
         'http' {
             return @{ packages = @('squid'); repository = ''; service = 'squid'
                 path = '/etc/squid/squid.conf'; ports = @("$($Proxy.port)/tcp")
-                booleans = @('squid_connect_any')
-                configuration = Get-XmipDeployConnectProxyText @asked }
+                booleans      = @('squid_connect_any')
+                configuration = Get-XmipDeployConnectProxyText @asked
+            }
         }
         'socks5' {
             return @{ packages = @('dante-server'); repository = 'epel-release'
                 service = 'sockd'; path = '/etc/sockd.conf'; ports = @("$($Proxy.port)/tcp")
-                booleans = @()
-                configuration = Get-XmipDeploySocksProxyText @asked -Address $Address }
+                booleans      = @()
+                configuration = Get-XmipDeploySocksProxyText @asked -Address $Address
+            }
         }
         default {
             [int] $last = $script:XmipDeployReceiveFirst + $script:XmipDeployReceiveCount - 1
             return @{ packages = @('haproxy'); repository = ''; service = 'haproxy'
-                path = '/etc/haproxy/haproxy.cfg'
-                ports = @("$script:XmipDeployReceiveFirst-$last/tcp")
-                booleans = @('haproxy_connect_any')
-                configuration = Get-XmipDeployReverseProxyText @asked }
+                path          = '/etc/haproxy/haproxy.cfg'
+                ports         = @("$script:XmipDeployReceiveFirst-$last/tcp")
+                booleans      = @('haproxy_connect_any')
+                configuration = Get-XmipDeployReverseProxyText @asked
+            }
         }
     }
 }
@@ -106,7 +109,7 @@ function Get-XmipDeployProxyRefused {
     [string] $domain = $Read.Common.domainName
     [string[]] $refuses = @($Proxy.refuses)
     return @{
-        names = @($refuses | ForEach-Object {
+        names     = @($refuses | ForEach-Object {
                 $_.ToLowerInvariant()
                 "$($_.ToLowerInvariant()).$domain"
             })
@@ -155,7 +158,7 @@ function Get-XmipDeployConnectProxyText {
     }
     [string[]] $lines = @(
         "# $Name, an HTTP CONNECT proxy of the Xmip environment: Squid, as"
-        "# Deploy-XmipEnvironment writes it from $Source (ADR-0078). Every crossing"
+        "# Deploy-XmipEnvironment writes it from $Source (ADR-0079). Every crossing"
         '# is a tunnel to a far end''s port, and nothing is cached.'
         "http_port $($Proxy.port)"
         "append_domain .$($Read.Common.domainName)"
@@ -205,7 +208,7 @@ function Get-XmipDeploySocksProxyText {
     [string] $network = $Read.Common.network.prefix
     [string[]] $lines = @(
         "# $Name, a SOCKS5 proxy of the Xmip environment: Dante's sockd, as"
-        "# Deploy-XmipEnvironment writes it from $Source (ADR-0078). Every crossing"
+        "# Deploy-XmipEnvironment writes it from $Source (ADR-0079). Every crossing"
         '# is a CONNECT to a far end''s port.'
         'logoutput: syslog'
         "internal: 0.0.0.0 port = $($Proxy.port)"
@@ -254,11 +257,12 @@ function Get-XmipDeployReverseProxyText {
     [int] $last = $script:XmipDeployReceiveFirst + $script:XmipDeployReceiveCount - 1
     [hashtable] $told = @{ 'proxy-protocol' = @('tcp', '', ' send-proxy-v2')
         forwarded = @('http', '    option forwarded', ''); 'x-forwarded-for' = @(
-            'http', '    option forwardfor', '') }
+            'http', '    option forwardfor', '')
+    }
     [string[]] $tell = $told[$Proxy.tells]
     [string[]] $lines = @(
         "# $Name, a reverse proxy of the Xmip environment: HAProxy, as"
-        "# Deploy-XmipEnvironment writes it from $Source (ADR-0078), in front of"
+        "# Deploy-XmipEnvironment writes it from $Source (ADR-0079), in front of"
         "# $($Proxy.in_front_of -join ', '), telling by $($Proxy.tells)."
         'global', '    log /dev/log local0', '    user haproxy', '    group haproxy'
         '    maxconn 4096', ''

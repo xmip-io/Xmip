@@ -292,7 +292,7 @@ function Set-NodeNamesBlock {
             }
         })
     [string[]] $written = $kept + $script:NodeNamesBegin + ($wanted -split "`n") +
-        $script:NodeNamesEnd
+    $script:NodeNamesEnd
     Set-Content -LiteralPath $path -Value $written
 }
 

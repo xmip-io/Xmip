@@ -66,7 +66,7 @@ $ErrorActionPreference = 'Stop'
 [string] $script:Work = Join-Path $script:Root '.ai-interaction/presentation'
 [System.Text.Encoding] $script:Utf8 = [System.Text.UTF8Encoding]::new($false)
 [string] $script:Uncertain = '(?i)\b(not yet|(has|have|is|are) to be|(will|would|shall) be|yet to|planned|roadmap|' +
-    'general availability|not GA|in development|under development|coming soon|eventually|in the future|toward GA)\b'
+'general availability|not GA|in development|under development|coming soon|eventually|in the future|toward GA)\b'
 
 function Read-PresentationToml {
     # The estate's one TOML reader, in the module's own scope.

@@ -74,7 +74,7 @@ xmip_staging: "{{ 'C:\\ProgramData\\Xmip\\ansible' if ansible_facts['os_family']
 # The ports the node's configuration listens on, which its firewalld service
 # holds on an AlmaLinux machine (tasks/linux.yml, the role xmip_opening).
 xmip_listened_ports: "{{ xmip_listening.stdout_lines | map('split') | map('first') | list }}"
-# The node's proxy settings as the infrastructure sets them (ADR-0078), as
+# The node's proxy settings as the infrastructure sets them (ADR-0079), as
 # Deploy-XmipEnvironment's inventory gives them from the proxy settings the
 # cluster file names: dropIn, its service's systemd drop-in on AlmaLinux;
 # server and bypass, WinHTTP's machine setting on Windows; each empty where

@@ -150,7 +150,7 @@ function Get-XmipDecisionRecord {
             Number     = ($record.BaseName -replace '^ADR-(\d{4}).*$', '$1')
             File       = $record.Name
             Title      = ((Get-Content -LiteralPath $record.FullName -TotalCount 1) -replace
-                          '^#\s*ADR-\d{4}:\s*', '')
+                '^#\s*ADR-\d{4}:\s*', '')
             Status     = Get-XmipDecisionStatus -Text $text
             Theme      = $brief['Theme']
             Subject    = $brief['Subject']

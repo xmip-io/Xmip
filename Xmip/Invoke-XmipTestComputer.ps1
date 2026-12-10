@@ -190,7 +190,7 @@ function Invoke-XmipTestComputerShell {
     $layout = Get-XmipEstateLayout
     [hashtable] $asking = @{
         Asked = $Asked; Folder = $Computer.Folder; Slots = $Computer.Slots; Given = $Given
-        Work  = Split-Path -Leaf -Path $layout.Work
+        Work = Split-Path -Leaf -Path $layout.Work
     }
 
     # A probe asks for git at the floor prerequisite.toml sets (open problem
@@ -211,7 +211,7 @@ function Invoke-XmipTestComputerShell {
         "exec pwsh -NoProfile -NonInteractive -Command '$command' < /dev/null")
     # No option after `--`, whatever the account or the host begins with.
     [string[]] $argument = @(Get-XmipTestComputerOption -Computer $Computer) + '--' +
-        "$($Computer.User)@$($Computer.Host)" + $remote
+    "$($Computer.User)@$($Computer.Host)" + $remote
 
     [System.Collections.Generic.List[string]] $out = @()
     [System.Collections.Generic.List[string]] $err = @()

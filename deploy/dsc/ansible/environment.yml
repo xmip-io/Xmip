@@ -1,10 +1,10 @@
 ---
-# An Xmip environment, its machines and the node each runs (README.md):
+# A Xmip environment, its machines and the node each runs (README.md):
 # the machines made on the host their hypervisor runs on, one installation
 # at a time; the network's way out through its gateway machine, where the
 # environment names one; the names of the cluster and its nodes on the DNS
 # server, where the environment has one; each proxy on its machine, as the
-# proxy settings the cluster file names say (ADR-0078); then each node on
+# proxy settings the cluster file names say (ADR-0079); then each node on
 # its machine, given its proxy settings, Windows and AlmaLinux alike, one
 # machine at a time, the Storage nodes first. Deploy-XmipEnvironment writes
 # the inventory from the cluster file's [environment]:

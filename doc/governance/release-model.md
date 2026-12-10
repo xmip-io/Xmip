@@ -63,7 +63,8 @@ something to protect.
 
 Until then, what replaces review is the landing and the architectural change
 permission (`architectural-change-permission.md`). `Publish-XmipChange` refuses
-to land a module that fails `cargo fmt --check`, clippy with every warning an
+to land a module holding a file not laid out as Format Document lays it out
+(ADR-0021, amendment 2026-12-09), or failing clippy with every warning an
 error, or its tests, and `Start-XmipTest -Suite Xmip.Core` runs before
 anything non-trivial lands (`CONTRIBUTING.md`, *How work lands*).
 

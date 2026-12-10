@@ -2,7 +2,7 @@
 # A firewalld service of a machine's own holding exactly the ports it
 # listens on, and none it no longer does (README.md): a node's, the ports
 # `xmip-service --listening` says; a proxy's, the ports it runs on
-# (ADR-0078). The role that imports it gives both values.
+# (ADR-0079). The role that imports it gives both values.
 #
 # The service, xmip-<node> or xmip-<proxy>.
 xmip_opening_service: ""

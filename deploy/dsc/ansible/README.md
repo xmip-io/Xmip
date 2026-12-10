@@ -1,6 +1,6 @@
-# An Xmip environment, with Ansible
+# A Xmip environment, with Ansible
 
-The same set of templates as `deploy/dsc/msdsc`, in Ansible: an Xmip
+The same set of templates as `deploy/dsc/msdsc`, in Ansible: a Xmip
 environment's machines, made on the host their hypervisor runs on, the
 names of the cluster and its nodes on the Domain Name System (DNS) server,
 and on each node machine, Windows and AlmaLinux alike, its node. Both
@@ -98,7 +98,7 @@ lacks it, as a run that stopped before its handlers leaves it (the role
 `xmip_opening`, which a proxy's machine is opened by too); its
 certificate, key and anchors from the cluster's own authority into
 `config/tls`, the key private; its proxy settings, `xmip_proxy_setting`,
-the ones the cluster file's file of proxy settings writes for it (ADR-0078,
+the ones the cluster file's file of proxy settings writes for it (ADR-0079,
 clause 1): on AlmaLinux the systemd drop-in of its service,
 `/etc/systemd/system/xmip-<node>.service.d/proxy.conf`, removed where it is
 given none, systemd reloaded after either; on Windows WinHTTP's machine
@@ -146,7 +146,7 @@ Modify, set once the package has registered the service its virtual account
 exists with.
 
 The role `xmip_proxy` gives each proxy's machine, where the cluster file's
-`[environment]` names a `proxy` file (ADR-0078; the owner, 2026-12-09:
+`[environment]` names a `proxy` file (ADR-0079; the owner, 2026-12-09:
 *Xmip may reach, but firewall and proxy settings make the rules for reach
 of Xmip.*), before any node is deployed: the repository its packages come
 from, where one is named, `epel-release` for Dante; its packages, `squid`,

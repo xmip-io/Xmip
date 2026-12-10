@@ -1,7 +1,7 @@
-# An Xmip environment's machines, with Microsoft DSC v3
+# A Xmip environment's machines, with Microsoft DSC v3
 
 A template, in Microsoft Desired State Configuration (DSC) v3, for what runs
-inside an Xmip environment's machines once they are installed: the names of
+inside a Xmip environment's machines once they are installed: the names of
 the cluster and its nodes on the Domain Name System (DNS) server, and on
 each node machine — Windows and AlmaLinux alike — its node. It is the part
 the hypervisors' templates (`deploy/dsc/msdsc/hyperv` and
@@ -42,7 +42,7 @@ Storage nodes the file lists, DS1 and DS2, run on machines of their own:
 neither serves until both answer (ADR-0056, amendment 2026-11-08). A
 machine's address is the network's, the nodes after the machines of their
 own, the far ends and the proxies, in the file's order (ADR-0015, amendment
-2026-11-25; ADR-0078).
+2026-11-25; ADR-0079).
 
 ## What each machine is given
 
@@ -115,7 +115,7 @@ address `deployed.toml` gives it.
 **Each proxy's machine** (`proxy-software.dsc.yaml`, from the host's
 `proxy.dsc.yaml`), for each proxy `[environment.far_ends] proxies` lists,
 as the file of proxy settings its `[environment] proxy` names describes it
-(ADR-0078, clause 7; the owner, 2026-12-09: *Xmip may reach, but firewall
+(ADR-0079, clause 7; the owner, 2026-12-09: *Xmip may reach, but firewall
 and proxy settings make the rules for reach of Xmip.*): Squid for an HTTP
 CONNECT proxy, Dante's `sockd` for a SOCKS5 one and HAProxy for a reverse
 one, each configuration written by `Deploy-XmipEnvironment` from that file
@@ -158,7 +158,7 @@ of Xmip's, and no file is sent to its machine.
    `[operate]` names them, the key private; one placed while the node runs
    is left to its Service step to restart;
 4. its proxy settings, the ones the file of proxy settings writes for it
-   (ADR-0078, clause 1; `Xmip.Node/ProxySetting`, `NodeProxySetting.ps1`):
+   (ADR-0079, clause 1; `Xmip.Node/ProxySetting`, `NodeProxySetting.ps1`):
    on AlmaLinux the systemd drop-in of its service,
    `/etc/systemd/system/xmip-<node>.service.d/proxy.conf`, each setting in
    lower and upper case, removed where it is given none, systemd reloaded
@@ -220,7 +220,7 @@ DSC v3 is a standalone command, and its resources are executables that
 speak JavaScript Object Notation (JSON); the release Xmip takes, a preview
 as Xmip adopts previews, is `prerequisite.toml`'s `[prerequisite.dsc]`. The
 documents use a built-in
-resource wherever one fits and an Xmip resource of this folder for the rest:
+resource wherever one fits and a Xmip resource of this folder for the rest:
 PowerShell 7 scripts behind resource manifests, on Windows and AlmaLinux
 alike. The Windows PowerShell adapter is used nowhere here.
 
@@ -242,7 +242,7 @@ alike. The Windows PowerShell adapter is used nowhere here.
 | a document applied on another machine | `Xmip.Environment/Machine` |
 | every node started together | `Xmip.Environment/Started` |
 
-The firewall is an Xmip resource rather than the built-in
+The firewall is a Xmip resource rather than the built-in
 `Microsoft.Windows/FirewallRuleList` because its ports are what the node's
 configuration listens on and its addresses what the environment's firewall
 opens, which the built-in would take typed. DSC applies
@@ -354,7 +354,7 @@ upgrade.
 template (`deploy/dsc/README.md`). A machine needs nothing more, Windows and
 AlmaLinux alike: DSC is brought to it, as above.
 
-Then, not elevated, in an Xmip PowerShell Console at the root of the clone,
+Then, not elevated, in a Xmip PowerShell Console at the root of the clone,
 the build the command takes the packages, the module libraries, the far
 ends' program and the slicer from (`deploy/package/README.md`: the portable
 archive on Windows, the `.rpm` on a Linux machine), and the images and the

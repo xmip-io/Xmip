@@ -12,7 +12,7 @@ function Add-XmipDeployProxy {
             stand-in names none for it.
 
         .DESCRIPTION
-            ADR-0078, clauses 5 and 7: the forward proxies run Squid for an
+            ADR-0079, clauses 5 and 7: the forward proxies run Squid for an
             http:// URL and Dante for a socks5:// one, and a reverse proxy
             HAProxy, from AlmaLinux's repositories and, for Dante, EPEL's;
             each configuration is written here from the stand-in, the one
@@ -42,9 +42,11 @@ function Add-XmipDeployProxy {
     [string] $source = if ($null -ne $Proxy) { Split-Path -Path $Proxy.Path -Leaf } else { '' }
     $Read['Proxies'] = @($Read.Listed | Where-Object { $_.kind -eq 'proxy' } | ForEach-Object {
             [hashtable] $asked = @{ Name = $_.name; Proxy = $Proxy.Proxies[$_.name]
-                Address = $_.address; Read = $Read; Source = $source }
+                Address = $_.address; Read = $Read; Source = $source
+            }
             @{ name = $_.name; software = Get-XmipDeployProxySoftware @asked
-                machine = @{ name = $_.machine; address = $_.address; family = $_.family } }
+                machine = @{ name = $_.machine; address = $_.address; family = $_.family }
+            }
         })
     [hashtable] $settings = @{}
     foreach ($node in @($Read.Nodes)) {
@@ -108,7 +110,7 @@ function Get-XmipDeployProxySetting {
         })
     [string] $dropIn = if ($lines.Count -gt 0) {
         (@("# $Node's proxy settings, as Deploy-XmipEnvironment gives them from $Source",
-                '# (ADR-0078): the node reads them as it starts.', '[Service]') + $lines) -join "`n"
+            '# (ADR-0079): the node reads them as it starts.', '[Service]') + $lines) -join "`n"
     }
     else { '' }
     [string[]] $parts = @(foreach ($variable in 'all_proxy', 'https_proxy', 'http_proxy') {
@@ -126,5 +128,6 @@ function Get-XmipDeployProxySetting {
     }
     else { '' }
     return @{ dropIn = if ($dropIn) { "$dropIn`n" } else { '' }
-        server = @($parts | Select-Object -Unique) -join ';'; bypass = $bypass }
+        server = @($parts | Select-Object -Unique) -join ';'; bypass = $bypass
+    }
 }

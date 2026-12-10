@@ -73,7 +73,7 @@ function Install-XmipNativeLibrary {
     <#
         .SYNOPSIS
             Reports, and with -Install compiles, the RocksDB library; returns
-            what it found as an Xmip.Prerequisite line, nothing where the
+            what it found as a Xmip.Prerequisite line, nothing where the
             roles build nothing.
 
         .PARAMETER Manifest
