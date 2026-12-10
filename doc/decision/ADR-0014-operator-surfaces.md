@@ -1755,8 +1755,8 @@ this amendment). For the .NET surfaces that meant:
   tests pass, and the assemblies carry the runtime's async methods where the
   compiler's state machines were. The MAUI heads, `net11.0-windows`,
   `-android` and `-ios`, were not built in this round, so they compile their
-  own code without it until a build of them is proven; the `net11.0`
-  libraries they load carry it.
+  own code without it until a build of them is proven (open problem 590);
+  the `net11.0` libraries they load carry it.
 - **A secret never becomes a .NET string.** `Set-XmipSecret`, the GUI's
   Secrets page and the secure surface's private key hand the runtime UTF-8
   bytes in a pinned buffer that is wiped after the call.

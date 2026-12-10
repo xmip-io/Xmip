@@ -426,6 +426,28 @@ verified the same hour.
 
 *Option C in part, 2026-11-25:* a real port is driven through a pseudo-terminal, serial's `terminal::Terminal`, and serial, M-Bus, HART and IO-Link Send Locations are proven through a node on Linux; com0com on Windows stays open. On 2026-11-27 wireless M-Bus joined them: its air is a receiver stick on a serial port, framed by SLIP (`Framing::Slip`), and a node's Send Location is proven through the stick its crate stands on the pair (ADR-0015, amendment 2026-11-27; open problem 218).
 
+## 590. The MAUI heads have not been built since the .NET redo
+
+**At GA:** before GA. Xmip Operations ships on Windows, Android and iOS from
+them.
+
+Found 2026-12-10 finishing the .NET redo (ADR-0014, amendment 2026-12-09).
+`Xmip.Operations` targets `net11.0-windows10.0.19041.0`, `net11.0-android`
+and, on a Mac, `net11.0-ios`, and no computer the redo built on has the MAUI
+workload: pluto and the WSL guest have none, and anyverse builds nothing
+since 2026-12-02. What `Xmip.Operations.Test` compiles by link — the editing
+components, the Configure page and `CngKeeper` — is built and passes; the
+rest is not: the start-up of each head, the Android and iOS keepers, the
+pages the test does not link, and the project file itself, which now reads
+the estate root's build settings and central package versions. Its
+`packages.lock.json` is still the one written before the redo, and runtime
+async stays off for the three platform targets, since none has been proven.
+
+Needed: build and run each head where its workload is (anyverse at Idle for
+Windows and Android, XMIP-MAC01 for iOS); regenerate its lock file with SDK
+11.0.101; and turn runtime async on for each target whose build and tests
+pass with it, in the root `Directory.Build.props`.
+
 # Consolidation
 
 ## 25. The estate still says one thing in several places
