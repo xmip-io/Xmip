@@ -272,10 +272,11 @@ bites when the default *computes* something.
 ## 5. Behavior
 
 **Strict mode and `'Stop'` once.** Xmip.psm1 sets `Set-StrictMode -Version
-3.0`, `$ErrorActionPreference = 'Stop'` and `$PSNativeCommandUseErrorActionPreference
-= $true` at module scope, and every function of the module runs under all
-three; a script outside the module sets them on its first lines. `Latest` is
-not used: it means whatever the next release makes it.
+3.0`, `$ErrorActionPreference = 'Stop'` and
+`$PSNativeCommandUseErrorActionPreference = $true` at module scope, and
+every function of the module runs under all three; a script outside the
+module sets them on its first lines. `Latest` is not used: it means
+whatever the next release makes it.
 
 **An operation switch means do it. `-WhatIf` means do not.** There is no
 `-Apply`. Reporting is the default and needs no ceremony to reach.

@@ -9224,38 +9224,6 @@ the tool is missing and is skipped where no extension is built.
 
 Size: small, under an hour.
 
-## 481. Start-XmipTest builds the runtime library here when the tests run on another computer
-
-**At GA:** not needed. The estate's own test command, which no user runs.
-
-Found 2026-12-10 landing the Firewall and Proxy round. A start builds the
-runtime library first where a clone has none (`Initialize-XmipRuntimeLibrary`,
-called from `Start-XmipTest`), because its audit is written through it; it
-does so on the Windows computer even when `-ComputerName` runs every test
-on another one, so a quick check of a clone on a Linux test computer builds
-the whole runtime library on the computer the owner works on.
-
-Needed: a start whose tests run on another computer builds nothing here,
-its audit written without the clone's own library.
-
-Size: small, two hours.
-
-## 482. A restore treating advisories as errors fails on WinHttpHandler 11.0.0
-
-**At GA:** required. A build of the PowerShell module fails wherever NuGet's
-audit reads the advisory, and a user building it is stopped there.
-
-Found 2026-12-10 landing the Firewall and Proxy round. `Xmip.PowerShell.csproj`
-takes `System.Net.Http.WinHttpHandler` 11.0.0 through
-`Microsoft.PowerShell.SDK` 7.7.0 (`packages.lock.json`), which NuGet's
-audit names in advisory NU1902; the module's `Directory.Build.props` treats
-every warning as an error, so the restore fails.
-
-Needed: the package at a version the advisory does not name, taken through
-the SDK's own release or pinned where the module takes it.
-
-Size: small, under an hour once a release carries the fix.
-
 ## 483. The tests of what a run says read the computer's own check runs
 
 **At GA:** not needed. Tests of the estate's own test command, which no
@@ -9951,6 +9919,58 @@ Options: (a) the three answer a refusal as their result, as the designers'
 requests do, ADR-0028 amended and `Test-XmipLanguageServer` reading the
 result; (b) keep the errors. Recommendation: (a).
 
+## 661. Publish-XmipChange does not push a repository that has no main on origin yet
+
+**At GA:** not needed. The estate's own landing command, which no user runs.
+
+Found 2026-12-10 integrating the redo with main: the landing of the
+Firewall and Proxy round could not push a repository created that round,
+whose origin has no `main` yet; `xmip-core-library-proxy` and
+`xmip-core-proxy` were pushed by hand.
+
+Needed: a repository whose origin has no `main` is pushed as its first
+push, its `main` set there, before its parent's pin moves to it; a test
+that lands a module whose origin is empty.
+
+Size: small, an hour.
+
+## 662. Two checks format PowerShell, at two analyzer versions
+
+**At GA:** not needed. The landing's own checks, which no user runs.
+
+Found 2026-12-10 integrating the redo with main: main's Format part
+(`Format-XmipSource`; ADR-0021, amendment 2026-12-09, Format Document)
+formats PowerShell with PSScriptAnalyzer 1.25.0's `Invoke-Formatter`, and
+the PowerShell redo's part (`Test-XmipPowerShellChange`, the amendment of
+the same day on the PowerShell tools) formats it with 1.24.0, the version
+the VS Code extension bundles, both by `PSScriptAnalyzerSettings.psd1`.
+The two disagreed on one file, a hashtable mixing `;`-joined lines with
+single-key lines, which 1.25.0 aligns and 1.24.0 does not; written one key
+a line, every file passes both.
+
+Options: (a) one check, at the editor's version, the Format part calling
+the PowerShell part's; (b) both at the latest, the editor's formatting
+followed when the extension moves. Recommendation: (a), the amendment's
+reason: a file is formatted by the editor.
+
+Size: small, an hour, with ADR-0021's two amendments made one.
+
+## 663. Test-XmipPowerShellFile fails on Windows when given many files
+
+**At GA:** not needed. The landing's own check, which no user runs.
+
+Found 2026-12-10 integrating the redo with main: given all 251 PowerShell
+files under `Xmip/` and `deploy/` in one call on Windows, it failed with
+*Program 'pwsh.exe' failed to run*: it passes every path to one `pwsh
+-Command` call, and the encoded arguments pass Windows' 32,767-character
+command line. Twenty files a call pass. A landing on a Linux test
+computer, whose limit is far higher, does not meet it.
+
+Needed: the paths handed over by a file or in batches; a test with more
+paths than one command line holds.
+
+Size: small, an hour.
+
 ---
 
 # Left as written by Format Document
@@ -10304,6 +10324,7 @@ comes from a generator this process seeds
 over `codec::random::fill`, handed to rpgp.
 
 Size: small.
+
 ## 510. The command line and the language server answer three edges wrongly
 
 **At GA:** after GA. Each is an edge an operator rarely meets: an argument
@@ -10550,8 +10571,6 @@ Found 2026-12-09 by the operation redo, each fixed:
   longer there (`src/stress.rs`), and the designer's tests named a Party
   by the word kept for those who invest in Xmip (`design/offered.rs`,
   `references.rs`, `view_edit.rs`); it is `example`.
-
-
 
 ## 1. Eight orphaned tests hold the build red — **Resolved**
 
@@ -13767,3 +13786,32 @@ the analyzer's race (PowerShell/PSScriptAnalyzer#2229) cannot drop a finding
 (`powershell-style.md` section 6). `Invoke-Formatter` 1.24.0 flips the case
 of a `-ScriptBlock` in two places on every pass, so no spelling of it stays
 formatted; both are splatted.
+
+## 481. Start-XmipTest builds the runtime library here when the tests run on another computer — **Resolved**
+
+*Resolved 2026-12-10* when the PowerShell redo met main: a start whose
+tests run on another computer builds nothing here, and that computer builds
+the runtime library from the copy sent and records the start itself
+(`Start-XmipTest`, `-ComputerName`; ADR-0052, amendment 2026-12-09), as
+problem 620 records.
+
+Found 2026-12-10 landing the Firewall and Proxy round. A start built the
+runtime library first where a clone had none (`Initialize-XmipRuntimeLibrary`,
+called from `Start-XmipTest`), because its audit was written through it; it
+did so on the Windows computer even when `-ComputerName` ran every test on
+another one, so a quick check of a clone on a Linux test computer built the
+whole runtime library on the computer the owner works on.
+
+## 482. A restore treating advisories as errors fails on WinHttpHandler 11.0.0 — **Resolved**
+
+*Resolved 2026-12-10* when the .NET redo met main: `Directory.Packages.props`
+pins `System.Net.Http.WinHttpHandler` at 11.0.1, the release that fixes
+CVE-2026-133287 (GHSA-8965-ccpx-x224), and transitive pinning holds it
+wherever `Microsoft.PowerShell.SDK` 7.7.0 brings 11.0.0;
+`Xmip.PowerShell`'s `packages.lock.json` takes 11.0.1.
+
+Found 2026-12-10 landing the Firewall and Proxy round. `Xmip.PowerShell.csproj`
+took `System.Net.Http.WinHttpHandler` 11.0.0 through
+`Microsoft.PowerShell.SDK` 7.7.0 (`packages.lock.json`), which NuGet's
+audit names in advisory NU1902; the module's `Directory.Build.props` treats
+every warning as an error, so the restore failed.

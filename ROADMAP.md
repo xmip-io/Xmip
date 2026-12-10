@@ -220,8 +220,6 @@ every module pluggable, and no Message lost or held when a node stops.
   port
 - **479.** The root's service and measured tests do not compile with every
   feature
-- **482.** A restore treating advisories as errors fails on WinHttpHandler
-  11.0.0
 - **485.** A Storage node started before the other refuses to accept work
 - **530.** Text compares differently on each database server
 - **531.** The administration database keeps five kinds of data in one table
