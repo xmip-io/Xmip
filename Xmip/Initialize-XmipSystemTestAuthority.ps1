@@ -78,7 +78,7 @@ function Initialize-XmipSystemTestAuthority {
     $issued = $null
     [string] $refused = ''
 
-    if (-not $hosting.Issue($full, 'Xmip System Tests authority', $HostName, $full,
+    if (-not $hosting.TryIssue($full, 'Xmip System Tests authority', $HostName, $full,
             [ref] $issued, [ref] $refused)) {
         throw [System.InvalidOperationException]::new(
             "REFUSED. The System Tests' authority at ${full}: $refused")

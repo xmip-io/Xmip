@@ -180,19 +180,32 @@ BeforeAll {
         [string] $key = Join-Path -Path $TestDrive -ChildPath 'xmip.pub'
         Set-Content -LiteralPath $key -Value (
             'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDummyKeyForTheTestOnly test')
-        [hashtable] $image = @{ path = $iso; family = $Family; tpm = $false
-            sha256 = (Get-FileHash -LiteralPath $iso -Algorithm SHA256).Hash
+        [hashtable] $image = @{
+            path               = $iso
+            family             = $Family
+            tpm                = $false
+            sha256             = (Get-FileHash -LiteralPath $iso -Algorithm SHA256).Hash
             secureBootTemplate = 'MicrosoftUEFICertificateAuthority'
         }
-        [hashtable] $instance = @{ name = 'XMIP-IN01'; address = '10.77.0.61'
-            description = "Receiving node IN01 $([char] 0x00B7) AlmaLinux 10"
-            root        = [string] $TestDrive
-            memoryGB = 4; cpu = 2; diskGB = 32; domainName = 'xmip.test'
-            network = @{ name = 'Xmip'; gateway = '10.77.0.1'; prefixLength = 24
-                dnsServer = '10.77.0.10'
+        [hashtable] $instance = @{
+            name             = 'XMIP-IN01'
+            address          = '10.77.0.61'
+            description      = "Receiving node IN01 $([char] 0x00B7) AlmaLinux 10"
+            root             = [string] $TestDrive
+            memoryGB         = 4
+            cpu              = 2
+            diskGB           = 32
+            domainName       = 'xmip.test'
+            network          = @{
+                name         = 'Xmip'
+                gateway      = '10.77.0.1'
+                prefixLength = 24
+                dnsServer    = '10.77.0.10'
             }
-            linuxAccount = 'account'; sshPublicKeyPath = $key; secretPath = ''
-            image = $image
+            linuxAccount     = 'account'
+            sshPublicKeyPath = $key
+            secretPath       = ''
+            image            = $image
         }
         if ($Family -eq 'Windows') {
             $instance['name'] = 'XMIP-DEV01'
@@ -220,18 +233,24 @@ BeforeAll {
         [Collections.IDictionary] $dynamic = Get-MachineDynamicMemory -Instance $Instance
         [bool] $on = $dynamic.Count -gt 0
         $script:Fake.Vm += [pscustomobject] @{
-            Name = $Instance['name']; State = $State; ProcessorCount = [long] $Instance['cpu']
-            MemoryStartup = [long] $Instance['memoryGB'] * 1GB; DynamicMemoryEnabled = $on
-            MemoryMinimum = $on ? [long] $dynamic['minimumMB'] * 1MB : 512MB
-            MemoryMaximum = $on ? [long] $dynamic['maximumMB'] * 1MB : 1TB
-            AutomaticCheckpointsEnabled = $false; Notes = $Instance['description']
-            HardDrives      = @(New-FakeDrive -Location 0 -Path $disk)
-            DVDDrives       = @(
+            Name                        = $Instance['name']
+            State                       = $State
+            ProcessorCount              = [long] $Instance['cpu']
+            MemoryStartup               = [long] $Instance['memoryGB'] * 1GB
+            DynamicMemoryEnabled        = $on
+            MemoryMinimum               = $on ? [long] $dynamic['minimumMB'] * 1MB : 512MB
+            MemoryMaximum               = $on ? [long] $dynamic['maximumMB'] * 1MB : 1TB
+            AutomaticCheckpointsEnabled = $false
+            Notes                       = $Instance['description']
+            HardDrives                  = @(New-FakeDrive -Location 0 -Path $disk)
+            DVDDrives                   = @(
                 New-FakeDrive -Location 1 -Path ''
                 New-FakeDrive -Location 2 -Path ''
             )
-            NetworkAdapters = @([pscustomobject] @{ Name = 'Network Adapter'
-                    SwitchName = $Instance['network'].name; MacAddress = $mac
+            NetworkAdapters             = @([pscustomobject] @{
+                    Name       = 'Network Adapter'
+                    SwitchName = $Instance['network'].name
+                    MacAddress = $mac
                 })
         }
         if ([string] $Instance['network']['uplink']) {

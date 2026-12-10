@@ -1001,8 +1001,10 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
 
             [hashtable] $run = @{
                 Record = Join-Path -Path $Area -ChildPath 'estate-20261123-120000-000.toml'
-                Suite = 'Xmip.Internal'; Path = $Root; Test = @('module/one')
-                Log = Join-Path -Path $Area -ChildPath 'estate-20261123-120000-000.log'
+                Suite  = 'Xmip.Internal'
+                Path   = $Root
+                Test   = @('module/one')
+                Log    = Join-Path -Path $Area -ChildPath 'estate-20261123-120000-000.log'
             }
             $stopped = [pscustomobject]@{ Verified = @(); Skipped = @(); Failed = 'module/one' }
             Complete-XmipInternalRun @run -Verdict $stopped -Started (Get-Date)
@@ -1030,13 +1032,19 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
 
             [hashtable] $run = @{
                 Record = Join-Path -Path $Area -ChildPath 'estate-20261124-120000-000.toml'
-                Suite = 'Xmip.Internal'; Path = $Root; Test = @('module/one', 'module/two')
-                Log = Join-Path -Path $Area -ChildPath 'estate-20261124-120000-000.log'
+                Suite  = 'Xmip.Internal'
+                Path   = $Root
+                Test   = @('module/one', 'module/two')
+                Log    = Join-Path -Path $Area -ChildPath 'estate-20261124-120000-000.log'
             }
             $verdict = [pscustomobject]@{
-                Verified = @('module/one'); Skipped = @(); Failed = 'module/two'
-                Failure = @([pscustomobject]@{
-                        Module = 'module/two'; Test = 'tests::adds_up'; Part = 'Rust'
+                Verified = @('module/one')
+                Skipped  = @()
+                Failed   = 'module/two'
+                Failure  = @([pscustomobject]@{
+                        Module  = 'module/two'
+                        Test    = 'tests::adds_up'
+                        Part    = 'Rust'
                         Message = 'the tests: panicked at src/lib.rs:10:9: two is not three'
                         Log     = '/far/part-rust.log'
                     })

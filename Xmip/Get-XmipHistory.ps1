@@ -80,11 +80,11 @@ function Get-XmipHistory {
         return
     }
 
+    $points = $null
     [string] $refusal = ''
-    $points = [Xmip.Surface.RuntimeLibrary]::Rules.Publications.Curve(
-        (Get-Content -LiteralPath $Path -Raw), [ref] $refusal)
 
-    if ($null -eq $points) {
+    if (-not [Xmip.Surface.RuntimeLibrary]::Rules.Publications.TryCurve(
+            (Get-Content -LiteralPath $Path -Raw), [ref] $points, [ref] $refusal)) {
         Write-Error -Message "The history at $Path is not one: $refusal"
         return
     }

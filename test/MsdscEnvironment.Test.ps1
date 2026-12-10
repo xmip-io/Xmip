@@ -697,9 +697,11 @@ Describe 'The Xmip resources'' own steps' {
         Mock -CommandName Invoke-DscProgram -MockWith { }
         [hashtable] $slice = @{
             configuration = Join-Path -Path $TestDrive -ChildPath 'stopped-config'
-            source = 'node.xmip'
-            certificate = 'authority.pem'; node = 'n'; account = 'xmip'
-            program = Join-Path -Path $TestDrive -ChildPath 'installed/xmip-service'
+            source        = 'node.xmip'
+            certificate   = 'authority.pem'
+            node          = 'n'
+            account       = 'xmip'
+            program       = Join-Path -Path $TestDrive -ChildPath 'installed/xmip-service'
         }
 
         Set-NodeSlice -Instance $slice -Confirm:$false

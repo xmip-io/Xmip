@@ -71,14 +71,14 @@ Describe "The System Tests' authority" {
             [string] $request = ''
             [string] $chain = ''
             [string] $refused = ''
-            $certificates.Request('alice@example.org', $Phone, [ref] $key, [ref] $request,
+            $certificates.TryRequest('alice@example.org', $Phone, [ref] $key, [ref] $request,
                 [ref] $refused) | Should-BeTrue -Because $refused
             [string] $asked = [System.IO.File]::ReadAllText($request)
-            $certificates.Sign($again.Configuration, $asked, [ref] $chain, [ref] $refused) |
+            $certificates.TrySign($again.Configuration, $asked, [ref] $chain, [ref] $refused) |
                 Should-BeTrue -Because $refused
             Set-Content -LiteralPath $again.Configuration -NoNewline -Value $signing.Replace(
                 'authority = "authority"', "authority = `"authority`"`nlifetime = `"876000h`"")
-            $certificates.Sign($again.Configuration, $asked, [ref] $chain, [ref] $refused) |
+            $certificates.TrySign($again.Configuration, $asked, [ref] $chain, [ref] $refused) |
                 Should-BeFalse
             $refused | Should-BeLikeString '*changed after it was signed*'
         }
@@ -96,7 +96,7 @@ Describe "The System Tests' authority" {
             $hosting = [Xmip.Surface.RuntimeLibrary]::Rules.Hosting
             $issued = $null
             [string] $refused = ''
-            $hosting.Issue($Folder, 'a retired name', '127.0.0.1', $Folder, [ref] $issued,
+            $hosting.TryIssue($Folder, 'a retired name', '127.0.0.1', $Folder, [ref] $issued,
                 [ref] $refused) | Should-BeTrue -Because $refused
             [string] $keyPath = Join-Path -Path $Folder -ChildPath 'authority.key'
             [string] $key = [System.IO.File]::ReadAllText($keyPath)

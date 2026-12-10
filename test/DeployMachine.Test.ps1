@@ -44,10 +44,18 @@ BeforeAll {
         param([string] $Technology = 'msdsc')
 
         return @{
-            name = 'XMIP-IN01'; environment = 'xmip'; technology = $Technology
-            address = '10.77.0.61'; memoryGB = 4; cpu = 2; diskGB = 32; pool = 'xmip'
-            network = @{ name = 'xmip'; gateway = '10.77.0.1'; prefixLength = 24 }
-            image = @{ family = 'Linux'; path = 'image.iso'
+            name        = 'XMIP-IN01'
+            environment = 'xmip'
+            technology  = $Technology
+            address     = '10.77.0.61'
+            memoryGB    = 4
+            cpu         = 2
+            diskGB      = 32
+            pool        = 'xmip'
+            network     = @{ name = 'xmip'; gateway = '10.77.0.1'; prefixLength = 24 }
+            image       = @{
+                family = 'Linux'
+                path   = 'image.iso'
                 sha256 = ('90244AC532F67C97' + ('0' * 48))
             }
         }
@@ -59,7 +67,9 @@ Describe 'What a machine is' {
         [string] $key = "-----BEGIN OPENSSH PRIVATE KEY-----`nAAAA`n" +
         '-----END OPENSSH PRIVATE KEY-----'
         [string] $kickstart = Get-MachineKickstart -Machine ([pscustomobject] @{
-                name = 'XMIP-IN01'; domainName = 'xmip.test'; address = '10.77.0.61'
+                name         = 'XMIP-IN01'
+                domainName   = 'xmip.test'
+                address      = '10.77.0.61'
                 linuxAccount = 'account'
                 network      = @{
                     prefixLength = 24; gateway = '10.77.0.1'; dnsServer = '10.77.0.1'

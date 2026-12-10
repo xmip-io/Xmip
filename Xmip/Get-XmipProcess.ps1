@@ -170,7 +170,7 @@ function Read-XmipProcessDeclaration {
             which processes still run, which only a reader that sees the
             operating system's processes can, and has the runtime take away
             the declarations of the ones that do not
-            ([Xmip.Surface.ProcessDeclaration]::Undeclare): this module
+            ([Xmip.Surface.ProcessDeclaration]::TryUndeclare): this module
             removes no file itself. Each declaration is a dictionary of what the
             file says — name, location, purpose, pid, started_unix, path, and
             whatever else the process said of itself, such as a System Tests
@@ -198,7 +198,8 @@ function Read-XmipProcessDeclaration {
 
         if ($null -eq $alive -or -not (Test-XmipProcessName -Name $alive.ProcessName)) {
             # One the runtime could not remove is dropped by the next listing.
-            $null = [Xmip.Surface.ProcessDeclaration]::Undeclare($standing.File)
+            [string] $refusal = $null
+            $null = [Xmip.Surface.ProcessDeclaration]::TryUndeclare($standing.File, [ref] $refusal)
             continue
         }
 
