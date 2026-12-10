@@ -82,8 +82,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use xmip_action::Act;
 use xmip_net::fixture::unheld;
-use xmip_observe::Act;
 
 mod started;
 use started::*;

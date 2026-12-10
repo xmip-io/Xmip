@@ -9,8 +9,8 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
+use xmip_action::{Act, SUBSCRIPTION};
 use xmip_net::fixture::unheld;
-use xmip_observe::Act;
 use xmip_runtime::directory_watch::DirectoryWatch;
 use xmip_runtime::plane::{Outcome, Remote};
 use xmip_transport::Transport;
@@ -275,10 +275,22 @@ pub(crate) fn acted(directory: &Path, act: Act, surface: Option<&Remote>) -> (Ou
         opened = Remote::local(&endpoint(directory), Duration::ZERO, clock).expect("a surface");
         &opened
     };
-    let asked = ("subscription", "onward", act.word());
-    surface
-        .act(0, &node_scope(), asked)
-        .expect("the node answers")
+    acted_at(surface, &node_scope(), act)
+}
+
+/// Ask `act` of the Subscription `onward` at the node `node` names,
+/// through `surface`, as the Subscription's own action (ADR-0052,
+/// amendment 2026-12-09): what came of it and the node's sentence.
+pub(crate) fn acted_at(surface: &Remote, node: &str, act: Act) -> (Outcome, String) {
+    let action = SUBSCRIPTION
+        .actions
+        .iter()
+        .find(|action| action.act == Some(act))
+        .expect("a Subscription's own act");
+    let answered = surface
+        .act(0, node, action.id, &[("onward", "")])
+        .expect("the node answers");
+    answered.into_iter().next().expect("one answer")
 }
 
 /// `directory` watched: a word on the channel each time it changes, until

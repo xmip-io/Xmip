@@ -47,9 +47,7 @@ fn a_node_is_read_and_acted_on_over_its_operate_listener() {
     let read = Publication::read(&published).expect("a publication");
     assert_eq!(read.node, node_scope());
 
-    let (outcome, sentence) = surface
-        .act(0, &node_scope(), ("subscription", "onward", "pause"))
-        .expect("the node answers");
+    let (outcome, sentence) = acted_at(&surface, &node_scope(), Act::Pause);
     assert_eq!(outcome, Outcome::Taken, "{sentence}");
     let deadline = Instant::now() + Duration::from_secs(5);
     let mut state = surface.state();
@@ -124,9 +122,7 @@ fn operated_locally(directory: &Path, configuration: &Path, endpoint: &str) {
     let (_, published) = surface.publication().expect("the node answers");
     let read = Publication::read(&published).expect("a publication");
     assert_eq!(read.node, node_scope());
-    let (outcome, sentence) = surface
-        .act(0, &node_scope(), ("subscription", "onward", "pause"))
-        .expect("the node answers");
+    let (outcome, sentence) = acted_at(&surface, &node_scope(), Act::Pause);
     assert_eq!(outcome, Outcome::Taken, "{sentence}");
     // The node declares how long a call there waits, its `[tuning]
     // local_timeout`, which a surface opened with none takes.

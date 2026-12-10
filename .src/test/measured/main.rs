@@ -39,8 +39,8 @@ use std::process::Child;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
+use xmip_action::Act;
 use xmip_net::fixture::unheld;
-use xmip_observe::Act;
 
 #[path = "../service/started.rs"]
 mod started;
