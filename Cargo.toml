@@ -1011,9 +1011,6 @@ xmip-file = { workspace = true, features = ["test-support"] }
 # The service test's client of the cluster's authority the service serves:
 # Xmip's own ACME client, as a node on the premises asks it.
 xmip-provision-acme = { workspace = true }
-# The service test's acts on its Subscription, each the action its type
-# declares (`action::SUBSCRIPTION`; ADR-0052, amendment 2026-12-09).
-xmip-action = { workspace = true }
 
 # The service test's far end of a serial Send Location and of a protocol's
 # master on a serial line: a pseudo-terminal's device end
@@ -1490,7 +1487,6 @@ xcore = { package = "xmip-core", path = "module/foundation/core" }
 xevent = { package = "xmip-core-event", path = "module/foundation/event" }
 xfirewall = { package = "xmip-core-firewall", path = "module/core/operation/firewall" }
 xmip-abi = { package = "xmip-core-abi", path = "module/foundation/abi" }
-xmip-action = { package = "xmip-core-action", path = "module/core/operation/action" }
 xmip-archive = { package = "xmip-core-archive", path = "module/core/operation/archive" }
 xmip-assign = { package = "xmip-core-assign", path = "module/core/capability/assign" }
 xmip-audit = { package = "xmip-core-audit", path = "module/core/operation/audit" }

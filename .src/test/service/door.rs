@@ -14,14 +14,13 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use xmip_action::Act;
-use xmip_observe::{PauseState, Publication};
+use xmip_observe::{Act, PauseState, Publication};
 use xmip_runtime::plane::{Outcome, Remote};
 
 use super::failover::{
     Running, binding, certified, configured, declaring, local_of, scope, started, stopped,
 };
-use super::{acted_at, operated, operator};
+use super::{operated, operator};
 
 /// What `node` audited, as its audit file holds it.
 fn audited(directory: &Path, node: &str) -> String {
@@ -96,7 +95,9 @@ fn an_act_asked_at_the_operational_door_is_taken_by_its_node_and_asked_while_it_
     let clock = std::sync::Arc::new(xmip_core::SystemClock);
     let surface =
         Remote::local(&local_of(&directory, &door_node), Duration::ZERO, clock).expect("a surface");
-    let (outcome, said) = acted_at(&surface, &scope(&receiver), Act::Pause);
+    let (outcome, said) = surface
+        .act(0, &scope(&receiver), ("subscription", "onward", "pause"))
+        .expect("the door answers");
     assert_eq!(outcome, Outcome::Taken, "{said}");
     assert!(
         said.contains(&format!("paused by {}", operator())),
@@ -116,7 +117,13 @@ fn an_act_asked_at_the_operational_door_is_taken_by_its_node_and_asked_while_it_
 
     // Its node stopped: asked, never lost, and taken as it starts again.
     stopped(receiving_node);
-    let (outcome, said) = acted_at(&surface, &scope(&receiver), Act::Resume);
+    let (outcome, said) = surface
+        .act(
+            0,
+            &scope(&receiver),
+            ("subscription", "onward", Act::Resume.word()),
+        )
+        .expect("the door answers");
     assert_eq!(outcome, Outcome::Asked, "{said}");
     assert!(said.contains("not taken yet"), "{said}");
     let receiving_node = started(&receiving_path, &scope(&receiver));
