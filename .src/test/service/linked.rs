@@ -33,7 +33,7 @@ use std::path::Path;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use xmip_runtime::plane::{Outcome, Remote};
+use runtime::plane::{Outcome, Remote};
 
 use super::far_ends::{self, BOUND, Standing};
 #[cfg(feature = "transport-pop3")]
@@ -101,7 +101,7 @@ fn configuration(directory: &Path, inbox: &Path, standing: &[Standing]) -> Strin
 /// `directory` through its local operate endpoint, as `Set-XmipSecret` sets
 /// one, so a Location naming it presents it as it next connects.
 fn set(directory: &Path, secrets: &[(String, String)]) {
-    let clock = std::sync::Arc::new(xmip_core::SystemClock);
+    let clock = std::sync::Arc::new(xcore::SystemClock);
     let surface =
         Remote::local(&super::endpoint(directory), Duration::ZERO, clock).expect("a local surface");
     for (name, value) in secrets {
@@ -122,8 +122,8 @@ fn started(
     text: &str,
     trusted: Option<&Path>,
 ) -> (std::process::Child, Ending, mpsc::Receiver<String>) {
-    let path = xmip_runtime::fixture::configuration_folder(directory).join("node.xmip");
-    xmip_runtime::fixture::write_signed(&path, text);
+    let path = runtime::fixture::configuration_folder(directory).join("node.xmip");
+    runtime::fixture::write_signed(&path, text);
     let mut command = command(&path, directory);
     if let Some(trusted) = trusted {
         command.env("SSL_CERT_FILE", trusted);
@@ -146,7 +146,7 @@ fn judged(
     name: &str,
     document: &str,
     file: Option<&str>,
-    taken: xmip_transport::Result<xmip_transport::Taken>,
+    taken: transport::Result<transport::Taken>,
 ) -> Option<String> {
     let taken = match taken {
         Ok(taken) => taken,
@@ -181,7 +181,7 @@ pub(crate) fn carried(
     trusted: Option<&str>,
     standing: impl FnOnce(&Path) -> Vec<Standing>,
 ) {
-    let directory = xmip_file::temporary::Folder::new(test);
+    let directory = file::temporary::Folder::new(test);
     let inbox = directory.join("in");
     std::fs::create_dir_all(&inbox).expect("a drop folder");
     let trust = directory.join("trusted.pem");
@@ -207,6 +207,10 @@ pub(crate) fn carried(
         let named = one.named.then(|| one.file());
         let took = took.clone();
         std::thread::spawn(move || {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a far end answering after the test stopped reading has no one to tell"
+            )]
             let _ = took.send((one.name, one.document, named, one.far.take_one()));
         });
     }
@@ -245,17 +249,17 @@ pub(crate) fn carried(
 #[cfg(feature = "transport-pop3")]
 #[test]
 fn a_pop3_receive_location_collects_a_maildrop_through_the_node() {
-    let directory = xmip_file::temporary::Folder::new("service-pop3");
+    let directory = file::temporary::Folder::new("service-pop3");
     let out = directory.join("out");
     std::fs::create_dir_all(&out).expect("a send folder");
     let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a maildrop's port");
     let at = listener.local_addr().expect("its address").to_string();
     let password = drawn();
-    let check = xmip_net::login::only("probe", password.clone());
+    let check = net::login::only("probe", password.clone());
     let maildrop = std::thread::spawn(move || {
         let mail = vec![DOCUMENT.into()];
-        xmip_transport_pop3::Session::accept(&listener, mail, check, Some(BOUND))
-            .and_then(xmip_transport_pop3::Session::serve)
+        transport_pop3::Session::accept(&listener, mail, check, Some(BOUND))
+            .and_then(transport_pop3::Session::serve)
     });
     let (cluster, node) = (&test_cluster().name, &test_cluster().node(0).name);
     let text = format!(

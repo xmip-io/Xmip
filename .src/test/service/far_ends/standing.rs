@@ -3,7 +3,7 @@
 //! it is sent, the secret its Send Port names, and whether its far end is
 //! held to the name it took the document under (`named`).
 
-use xmip_transport::FarEnd;
+use transport::FarEnd;
 
 use super::DOCUMENT;
 

@@ -526,59 +526,59 @@ required-features = ["process"]
 # the build's.
 default = []
 
-archive = ["dep:xmip-archive"]
-assign = ["dep:xmip-assign"]
+archive = ["dep:archive"]
+assign = ["dep:assign"]
 # What a program hands its audit as it starts (ADR-0062): the file sink, and
 # the operating system's log for when audit cannot persist. Each log's crate
 # is empty off its own platform, so each is a dependency of its own platform
 # alone, in the target tables below (ADR-0062, amendment 2026-11-19).
-audit =["dep:xmip-audit", "dep:xmip-audit-file", "dep:xmip-audit-syslog", "dep:xmip-audit-windows-event-log"]
-authenticate = ["dep:xmip-authenticate"]
-authorize = ["dep:xmip-authorize"]
-cluster = ["dep:xmip-cluster"]
-contract = ["dep:xmip-contract"]
-demote = ["dep:xmip-demote"]
-event = ["dep:xmip-event"]
-identify = ["dep:xmip-identify"]
+audit =["dep:audit", "dep:audit-file", "dep:audit-syslog", "dep:audit-windows-event-log"]
+authenticate = ["dep:authenticate"]
+authorize = ["dep:authorize"]
+cluster = ["dep:xcluster"]
+contract = ["dep:contract"]
+demote = ["dep:demote"]
+event = ["dep:event"]
+identify = ["dep:identify"]
 # The node's declaration; and what xmip-service alone uses (`.src/service/`),
 # which requires this feature: its console stop and the command line's
 # document it installs; its Windows Service Control Manager is the runtime's
 # (`registration::control_manager`). A build that leaves the program out
 # links neither, which cargo refuses as unused dependencies
 # (unused_dependencies, Cargo 1.100).
-node = ["dep:xmip-node", "dep:ctrlc", "dep:xmip-operate"]
-observe =["dep:xmip-observe"]
-party = ["dep:xmip-party"]
-path = ["dep:xmip-path"]
-persist = ["dep:xmip-persist"]
-prepare = ["dep:xmip-prepare"]
-process = ["dep:xmip-process"]
-promote = ["dep:xmip-promote"]
-report = ["dep:xmip-report"]
+node = ["dep:node", "dep:ctrlc", "dep:operate"]
+observe =["dep:observe"]
+party = ["dep:party"]
+path = ["dep:path"]
+persist = ["dep:persist"]
+prepare = ["dep:prepare"]
+process = ["dep:process"]
+promote = ["dep:promote"]
+report = ["dep:report"]
 # With the retry guard, which xmip-service hands to the node it starts: a
-# Send Port's `retry` is built as it (`xmip_runtime::linked::Linked::retry`;
+# Send Port's `retry` is built as it (`runtime::linked::Linked::retry`;
 # ADR-0048, amendment 2026-11-14). Every role that sends carries it
 # (deploy/profile/role); a Send Port stating `retry` on a build without it
 # is refused as the node starts.
-resilience = ["dep:xmip-resilience", "dep:xmip-resilience-retry"]
-retain = ["dep:xmip-retain"]
-transform = ["dep:xmip-transform"]
+resilience = ["dep:resilience", "dep:retry"]
+retain = ["dep:retain"]
+transform = ["dep:transform"]
 
 # The identify technologies xmip-service links and hands to the node it
-# starts (`xmip_runtime::linked::Linked`): the first gate, which reads the
+# starts (`runtime::linked::Linked`): the first gate, which reads the
 # claim a Stream carries on its transport (ADR-0019 clause 5, ADR-0050
 # section 3). Each reads what a linked transport writes on its arrival and
 # needs no configuration: the socket peer (`ip`), a bearer token's subject
 # (`jwt`), an `X-API-Key` (`api-key`), a Basic credential's user
 # (`username`), a TLS peer certificate (`certificate`). A site links those
 # it names (deploy/site).
-identify-api-key = ["identify", "dep:xmip-identify-api-key"]
-identify-ip = ["identify", "dep:xmip-identify-ip"]
-identify-jwt = ["identify", "dep:xmip-identify-jwt"]
-identify-username = ["identify", "dep:xmip-identify-username"]
+identify-api-key = ["identify", "dep:identify-api-key"]
+identify-ip = ["identify", "dep:identify-ip"]
+identify-jwt = ["identify", "dep:identify-jwt"]
+identify-username = ["identify", "dep:identify-username"]
 # The peer certificate a transport that terminates TLS reports (`tls.peer.*`),
 # claimed as `mutual-tls` where its handshake verified it.
-identify-certificate = ["identify", "dep:xmip-identify-certificate"]
+identify-certificate = ["identify", "dep:identify-certificate"]
 
 # The authenticate and authorize technologies xmip-service links, each set
 # up by what the node's configuration says and nothing else (ADR-0068):
@@ -590,23 +590,23 @@ identify-certificate = ["identify", "dep:xmip-identify-certificate"]
 # mechanism, which the build collects into the mechanisms it knows (the
 # owner, 2026-12-04: *Each authentication should be in its module aka repo*;
 # ADR-0068, amendment 2026-12-04).
-authenticate-api-key = ["authenticate", "dep:xmip-authenticate-api-key"]
+authenticate-api-key = ["authenticate", "dep:authenticate-api-key"]
 authenticate-aws-sigv4 = ["authenticate", "dep:xmip-authenticate-aws-sigv4"]
-authenticate-azure-sas = ["authenticate", "dep:xmip-authenticate-azure-sas"]
+authenticate-azure-sas = ["authenticate", "dep:authenticate-azure-sas"]
 authenticate-azure-shared-key = ["authenticate", "dep:xmip-authenticate-azure-shared-key"]
-authenticate-basic = ["authenticate", "dep:xmip-authenticate-basic"]
-authenticate-bearer = ["authenticate", "dep:xmip-authenticate-bearer"]
+authenticate-basic = ["authenticate", "dep:authenticate-basic"]
+authenticate-bearer = ["authenticate", "dep:authenticate-bearer"]
 authenticate-caching-sha2-password = ["authenticate", "dep:xmip-authenticate-caching-sha2-password"]
-authenticate-mutual-tls = ["authenticate", "dep:xmip-authenticate-mutual-tls"]
+authenticate-mutual-tls = ["authenticate", "dep:authenticate-mutual-tls"]
 authenticate-mysql-native-password = ["authenticate", "dep:xmip-authenticate-mysql-native-password"]
-authenticate-ntlm = ["authenticate", "dep:xmip-authenticate-ntlm"]
-authenticate-password = ["authenticate", "dep:xmip-authenticate-password"]
-authenticate-scram = ["authenticate", "dep:xmip-authenticate-scram"]
-authenticate-ssh-key = ["authenticate", "dep:xmip-authenticate-ssh-key"]
-authorize-location = ["authorize", "dep:xmip-authorize-location"]
+authenticate-ntlm = ["authenticate", "dep:authenticate-ntlm"]
+authenticate-password = ["authenticate", "dep:authenticate-password"]
+authenticate-scram = ["authenticate", "dep:authenticate-scram"]
+authenticate-ssh-key = ["authenticate", "dep:authenticate-ssh-key"]
+authorize-location = ["authorize", "dep:authorize-location"]
 
 # The transports xmip-service links and hands to the node it starts
-# (`xmip_runtime::linked::Linked`); a Location naming one the build left out
+# (`runtime::linked::Linked`); a Location naming one the build left out
 # is refused as the node starts. A site links the ones it names
 # (deploy/site). Each is chosen by the scheme a Location's address is
 # entered with, the schemes its own `Configured::SCHEMES` declares — a path
@@ -663,181 +663,181 @@ authorize-location = ["authorize", "dep:xmip-authorize-location"]
 # `linked.rs`, from the first of two virtual controllers its crate makes
 # over the kernel's `/dev/vhci` to a far end on the second (ADR-0015,
 # amendment 2026-11-27).
-transport-activemq = ["dep:xmip-transport-activemq", "authenticate-password"]
-transport-amqp = ["dep:xmip-transport-amqp", "authenticate-password"]
-transport-as2 = ["dep:xmip-transport-as2", "xmip-transport-as2/tls"]
-transport-as4 = ["dep:xmip-transport-as4", "xmip-transport-as4/tls"]
+transport-activemq = ["dep:transport-activemq", "authenticate-password"]
+transport-amqp = ["dep:transport-amqp", "authenticate-password"]
+transport-as2 = ["dep:transport-as2", "transport-as2/tls"]
+transport-as4 = ["dep:transport-as4", "transport-as4/tls"]
 transport-aws-kinesis = [
-    "dep:xmip-transport-aws-kinesis",
-    "xmip-transport-aws-kinesis/tls",
+    "dep:transport-aws-kinesis",
+    "transport-aws-kinesis/tls",
     "authenticate-aws-sigv4",
 ]
 transport-aws-s3 = [
-    "dep:xmip-transport-aws-s3",
-    "xmip-transport-aws-s3/tls",
+    "dep:transport-aws-s3",
+    "transport-aws-s3/tls",
     "authenticate-aws-sigv4",
 ]
 transport-aws-sns = [
-    "dep:xmip-transport-aws-sns",
-    "xmip-transport-aws-sns/tls",
+    "dep:transport-aws-sns",
+    "transport-aws-sns/tls",
     "authenticate-aws-sigv4",
 ]
 transport-aws-sqs = [
-    "dep:xmip-transport-aws-sqs",
-    "xmip-transport-aws-sqs/tls",
+    "dep:transport-aws-sqs",
+    "transport-aws-sqs/tls",
     "authenticate-aws-sigv4",
 ]
 transport-azure-blob = [
-    "dep:xmip-transport-azure-blob",
-    "xmip-transport-azure-blob/tls",
+    "dep:transport-azure-blob",
+    "transport-azure-blob/tls",
     "authenticate-azure-shared-key",
 ]
 transport-azure-event-grid = [
-    "dep:xmip-transport-azure-event-grid",
-    "xmip-transport-azure-event-grid/tls",
+    "dep:transport-azure-event-grid",
+    "transport-azure-event-grid/tls",
     "authenticate-api-key",
 ]
 transport-azure-event-hubs = [
-    "dep:xmip-transport-azure-event-hubs",
-    "xmip-transport-azure-event-hubs/tls",
+    "dep:transport-azure-event-hubs",
+    "transport-azure-event-hubs/tls",
     "authenticate-azure-sas",
 ]
 transport-azure-service-bus = [
-    "dep:xmip-transport-azure-service-bus",
-    "xmip-transport-azure-service-bus/tls",
+    "dep:transport-azure-service-bus",
+    "transport-azure-service-bus/tls",
     "authenticate-azure-sas",
 ]
-transport-bacnet = ["dep:xmip-transport-bacnet"]
-transport-bluetooth = ["dep:xmip-transport-bluetooth"]
-transport-can-bus = ["dep:xmip-transport-can-bus", "xmip-transport-can-bus/socketcan"]
-transport-canopen = ["dep:xmip-transport-canopen", "xmip-transport-can-bus/socketcan"]
-transport-coap = ["dep:xmip-transport-coap"]
-transport-cotp = ["dep:xmip-transport-cotp"]
+transport-bacnet = ["dep:transport-bacnet"]
+transport-bluetooth = ["dep:transport-bluetooth"]
+transport-can-bus = ["dep:transport-can-bus", "transport-can-bus/socketcan"]
+transport-canopen = ["dep:transport-canopen", "transport-can-bus/socketcan"]
+transport-coap = ["dep:transport-coap"]
+transport-cotp = ["dep:transport-cotp"]
 transport-db2 = [
-    "dep:xmip-transport-db2",
-    "xmip-transport-db2/tls",
+    "dep:transport-db2",
+    "transport-db2/tls",
     "authenticate-mutual-tls",
     "authenticate-password",
 ]
-transport-dds = ["dep:xmip-transport-dds"]
-transport-dhcp = ["dep:xmip-transport-dhcp"]
-transport-dicom = ["dep:xmip-transport-dicom"]
-transport-dnp3 = ["dep:xmip-transport-dnp3"]
-transport-dns = ["dep:xmip-transport-dns"]
-transport-ethercat = ["dep:xmip-transport-ethercat", "xmip-transport-ethernet/packet"]
-transport-ethernet = ["dep:xmip-transport-ethernet", "xmip-transport-ethernet/packet"]
-transport-ethernet-ip = ["dep:xmip-transport-ethernet-ip"]
-transport-file = ["dep:xmip-transport-file"]
+transport-dds = ["dep:transport-dds"]
+transport-dhcp = ["dep:transport-dhcp"]
+transport-dicom = ["dep:transport-dicom"]
+transport-dnp3 = ["dep:transport-dnp3"]
+transport-dns = ["dep:transport-dns"]
+transport-ethercat = ["dep:transport-ethercat", "transport-ethernet/packet"]
+transport-ethernet = ["dep:transport-ethernet", "transport-ethernet/packet"]
+transport-ethernet-ip = ["dep:transport-ethernet-ip"]
+transport-file = ["dep:transport-file"]
 transport-ftp = [
-    "dep:xmip-transport-ftp",
-    "xmip-transport-ftp/tls",
+    "dep:transport-ftp",
+    "transport-ftp/tls",
     "authenticate-mutual-tls",
     "authenticate-password",
 ]
 transport-google-cloud-storage = [
-    "dep:xmip-transport-google-cloud-storage",
-    "xmip-transport-google-cloud-storage/tls",
+    "dep:transport-google-cloud-storage",
+    "transport-google-cloud-storage/tls",
     "authenticate-bearer",
 ]
 transport-google-pub-sub = [
-    "dep:xmip-transport-google-pub-sub",
-    "xmip-transport-google-pub-sub/tls",
+    "dep:transport-google-pub-sub",
+    "transport-google-pub-sub/tls",
     "authenticate-bearer",
 ]
-transport-hart = ["dep:xmip-transport-hart"]
-transport-http = ["dep:xmip-transport-http", "xmip-transport-http/tls", "authenticate-basic"]
+transport-hart = ["dep:transport-hart"]
+transport-http = ["dep:transport-http", "transport-http/tls", "authenticate-basic"]
 transport-ibm-mq = [
-    "dep:xmip-transport-ibm-mq",
-    "xmip-transport-ibm-mq/tls",
+    "dep:transport-ibm-mq",
+    "transport-ibm-mq/tls",
     "authenticate-mutual-tls",
     "authenticate-password",
 ]
-transport-iec-60870-5-104 = ["dep:xmip-transport-iec-60870-5-104"]
-transport-iec-61850 = ["dep:xmip-transport-iec-61850"]
-transport-imap = ["dep:xmip-transport-imap", "authenticate-password"]
+transport-iec-60870-5-104 = ["dep:transport-iec-60870-5-104"]
+transport-iec-61850 = ["dep:transport-iec-61850"]
+transport-imap = ["dep:transport-imap", "authenticate-password"]
 # IO-Link takes its line's framing from serial without serial's port, so a
 # build that links IO-Link brings serial's port too, as the serial crate's
 # own default feature does, whether or not it links serial itself.
-transport-io-link = ["dep:xmip-transport-io-link", "dep:xmip-transport-serial"]
-transport-iso-tp = ["dep:xmip-transport-iso-tp", "xmip-transport-can-bus/socketcan"]
-transport-j1939 = ["dep:xmip-transport-j1939", "xmip-transport-can-bus/socketcan"]
+transport-io-link = ["dep:transport-io-link", "dep:transport-serial"]
+transport-iso-tp = ["dep:transport-iso-tp", "transport-can-bus/socketcan"]
+transport-j1939 = ["dep:transport-j1939", "transport-can-bus/socketcan"]
 transport-kafka = [
-    "dep:xmip-transport-kafka",
-    "xmip-transport-kafka/tls",
+    "dep:transport-kafka",
+    "transport-kafka/tls",
     "authenticate-mutual-tls",
     "authenticate-password",
     "authenticate-scram",
 ]
-transport-knx = ["dep:xmip-transport-knx"]
-transport-lorawan = ["dep:xmip-transport-lorawan"]
-transport-m-bus = ["dep:xmip-transport-m-bus"]
+transport-knx = ["dep:transport-knx"]
+transport-lorawan = ["dep:transport-lorawan"]
+transport-m-bus = ["dep:transport-m-bus"]
 transport-mariadb = [
-    "dep:xmip-transport-mariadb",
+    "dep:transport-mariadb",
     "authenticate-caching-sha2-password",
     "authenticate-mutual-tls",
     "authenticate-mysql-native-password",
 ]
-transport-mdns = ["dep:xmip-transport-mdns"]
-transport-mllp =["dep:xmip-transport-mllp"]
-transport-modbus = ["dep:xmip-transport-modbus"]
-transport-mqtt = ["dep:xmip-transport-mqtt", "authenticate-password"]
-transport-msmq = ["dep:xmip-transport-msmq", "xmip-transport-msmq/tls"]
-transport-mssql = ["dep:xmip-transport-mssql", "authenticate-password"]
+transport-mdns = ["dep:transport-mdns"]
+transport-mllp =["dep:transport-mllp"]
+transport-modbus = ["dep:transport-modbus"]
+transport-mqtt = ["dep:transport-mqtt", "authenticate-password"]
+transport-msmq = ["dep:transport-msmq", "transport-msmq/tls"]
+transport-mssql = ["dep:transport-mssql", "authenticate-password"]
 transport-mysql = [
-    "dep:xmip-transport-mysql",
+    "dep:transport-mysql",
     "authenticate-caching-sha2-password",
     "authenticate-mutual-tls",
     "authenticate-mysql-native-password",
 ]
-transport-named-pipe = ["dep:xmip-transport-named-pipe"]
-transport-nats = ["dep:xmip-transport-nats"]
-transport-nats-jetstream = ["dep:xmip-transport-nats-jetstream"]
-transport-nfs = ["dep:xmip-transport-nfs"]
-transport-obd-ii = ["dep:xmip-transport-obd-ii", "xmip-transport-can-bus/socketcan"]
-transport-opc-ua = ["dep:xmip-transport-opc-ua"]
-transport-oracle = ["dep:xmip-transport-oracle", "authenticate-password"]
-transport-peppol = ["dep:xmip-transport-peppol", "xmip-transport-peppol/tls"]
-transport-pop3 = ["dep:xmip-transport-pop3", "authenticate-password"]
-transport-postgresql = ["dep:xmip-transport-postgresql", "authenticate-password"]
-transport-profinet = ["dep:xmip-transport-profinet", "xmip-transport-ethernet/packet"]
-transport-rabbitmq = ["dep:xmip-transport-rabbitmq", "authenticate-password"]
-transport-redis-streams = ["dep:xmip-transport-redis-streams"]
+transport-named-pipe = ["dep:transport-named-pipe"]
+transport-nats = ["dep:transport-nats"]
+transport-nats-jetstream = ["dep:transport-nats-jetstream"]
+transport-nfs = ["dep:transport-nfs"]
+transport-obd-ii = ["dep:transport-obd-ii", "transport-can-bus/socketcan"]
+transport-opc-ua = ["dep:transport-opc-ua"]
+transport-oracle = ["dep:transport-oracle", "authenticate-password"]
+transport-peppol = ["dep:transport-peppol", "transport-peppol/tls"]
+transport-pop3 = ["dep:transport-pop3", "authenticate-password"]
+transport-postgresql = ["dep:transport-postgresql", "authenticate-password"]
+transport-profinet = ["dep:transport-profinet", "transport-ethernet/packet"]
+transport-rabbitmq = ["dep:transport-rabbitmq", "authenticate-password"]
+transport-redis-streams = ["dep:transport-redis-streams"]
 transport-redpanda = [
-    "dep:xmip-transport-redpanda",
-    "xmip-transport-redpanda/tls",
+    "dep:transport-redpanda",
+    "transport-redpanda/tls",
     "authenticate-mutual-tls",
     "authenticate-password",
     "authenticate-scram",
 ]
-transport-s7comm = ["dep:xmip-transport-s7comm"]
-transport-secs-gem = ["dep:xmip-transport-secs-gem"]
-transport-serial = ["dep:xmip-transport-serial"]
+transport-s7comm = ["dep:transport-s7comm"]
+transport-secs-gem = ["dep:transport-secs-gem"]
+transport-serial = ["dep:transport-serial"]
 transport-sftp = [
-    "dep:xmip-transport-sftp",
+    "dep:transport-sftp",
     "authenticate-password",
     "authenticate-ssh-key",
 ]
-transport-smb = ["dep:xmip-transport-smb", "authenticate-ntlm"]
-transport-smtp = ["dep:xmip-transport-smtp"]
-transport-snmp = ["dep:xmip-transport-snmp"]
-transport-sqlite = ["dep:xmip-transport-sqlite"]
-transport-ssdp = ["dep:xmip-transport-ssdp"]
-transport-syslog = ["dep:xmip-transport-syslog"]
-transport-tcp = ["dep:xmip-transport-tcp", "xmip-transport-tcp/tls"]
-transport-thread = ["dep:xmip-transport-thread"]
-transport-udp = ["dep:xmip-transport-udp"]
-transport-uds = ["dep:xmip-transport-uds", "xmip-transport-can-bus/socketcan"]
-transport-unix-socket = ["dep:xmip-transport-unix-socket"]
-transport-webdav = ["dep:xmip-transport-webdav", "xmip-transport-webdav/tls"]
-transport-websocket = ["dep:xmip-transport-websocket"]
-transport-wireless-hart = ["dep:xmip-transport-wireless-hart"]
+transport-smb = ["dep:transport-smb", "authenticate-ntlm"]
+transport-smtp = ["dep:transport-smtp"]
+transport-snmp = ["dep:transport-snmp"]
+transport-sqlite = ["dep:transport-sqlite"]
+transport-ssdp = ["dep:transport-ssdp"]
+transport-syslog = ["dep:transport-syslog"]
+transport-tcp = ["dep:transport-tcp", "transport-tcp/tls"]
+transport-thread = ["dep:transport-thread"]
+transport-udp = ["dep:transport-udp"]
+transport-uds = ["dep:transport-uds", "transport-can-bus/socketcan"]
+transport-unix-socket = ["dep:transport-unix-socket"]
+transport-webdav = ["dep:transport-webdav", "transport-webdav/tls"]
+transport-websocket = ["dep:transport-websocket"]
+transport-wireless-hart = ["dep:transport-wireless-hart"]
 # Wireless M-Bus reaches a receiver stick on a serial port, through IMST's
 # host controller interface, and brings serial's port with its own code.
-transport-wireless-m-bus = ["dep:xmip-transport-wireless-m-bus"]
-transport-zigbee = ["dep:xmip-transport-zigbee"]
+transport-wireless-m-bus = ["dep:transport-wireless-m-bus"]
+transport-zigbee = ["dep:transport-zigbee"]
 
 # The route technologies xmip-service links and hands to the node it starts
-# (`xmip_runtime::linked::Linked::sources`): each the source a Subscription
+# (`runtime::linked::Linked::sources`): each the source a Subscription
 # filter's prefix names (ADR-0046). A property with no prefix is the
 # context's, which every node reads. `content` follows a path into the
 # Message's first section, `content:<language>:<expression>`, in the path
@@ -846,16 +846,16 @@ transport-zigbee = ["dep:xmip-transport-zigbee"]
 # filter naming a source or a language the build left out is refused as the
 # node starts. A site links those it names (deploy/site). The source and the
 # list of the languages it carries are made in one place,
-# `xmip_route_content::ContentSource::linked`, by the route technology's own
+# `route_content::ContentSource::linked`, by the route technology's own
 # features, which a language's feature here turns on.
-route-content = ["dep:xmip-route-content"]
-path-edi = ["dep:xmip-path-edi", "route-content", "xmip-route-content/edi"]
+route-content = ["dep:route_content"]
+path-edi = ["dep:path_edi", "route-content", "route_content/edi"]
 
 # The cluster's authority, served by the node whose `[provision.node]` names
 # it with `serve`: the premises' own ACME service, with renewal information
 # and revocation, and its revocation list published over plain HTTP
 # (ADR-0034, amendment 2026-10-22). A site that keeps the authority links it.
-provision-internal-ca = ["dep:xmip-provision", "dep:xmip-provision-internal-ca"]
+provision-internal-ca = ["dep:provision", "dep:provision-internal-ca"]
 
 # The embedded engines (ADR-0015, amendments 2026-09-25 and 2026-10-01):
 # RocksDB, the runtime database's one engine, which the node opens its
@@ -864,200 +864,204 @@ provision-internal-ca = ["dep:xmip-provision", "dep:xmip-provision-internal-ca"]
 # administration database, which the storage role links
 # (deploy/profile/role/storage.toml). Each brings the key home with it: a
 # store is always sealed (ADR-0063).
-persist-rocksdb = ["persist", "secret", "dep:xmip-persist-rocksdb"]
-persist-sqlite = ["persist", "secret", "dep:xmip-persist-sqlite"]
+persist-rocksdb = ["persist", "secret", "dep:rocksdb"]
+persist-sqlite = ["persist", "secret", "dep:sqlite"]
 # The key stores (ADR-0063 clause 4, amendment 2026-12-06): DPAPI on Windows
 # and a private file on every Unix, each its platform's default, and the
 # keychain on macOS where a node's [store] names it. Each crate is empty
 # off its own platform, so each is a dependency of its own platform alone, in
 # the target tables below (ADR-0062, amendment 2026-11-19).
-secret =["dep:xmip-secret", "dep:xmip-secret-dpapi", "dep:xmip-secret-file", "dep:xmip-secret-keychain"]
+secret =["dep:secret", "dep:secret-dpapi", "dep:secret-file", "dep:secret-keychain"]
 
 [dependencies]
-xmip-abi = { workspace = true }
-xmip-archive = { workspace = true, optional = true }
-xmip-assign = { workspace = true, optional = true }
-xmip-audit = { workspace = true, optional = true }
-xmip-audit-file = { workspace = true, optional = true }
-xmip-authenticate = { workspace = true, optional = true }
-xmip-authenticate-api-key = { workspace = true, optional = true }
-xmip-authenticate-aws-sigv4 = { workspace = true, optional = true }
-xmip-authenticate-azure-sas = { workspace = true, optional = true }
-xmip-authenticate-azure-shared-key = { workspace = true, optional = true }
-xmip-authenticate-basic = { workspace = true, optional = true }
-xmip-authenticate-bearer = { workspace = true, optional = true }
-xmip-authenticate-caching-sha2-password = { workspace = true, optional = true }
-xmip-authenticate-mutual-tls = { workspace = true, optional = true }
-xmip-authenticate-mysql-native-password = { workspace = true, optional = true }
-xmip-authenticate-ntlm = { workspace = true, optional = true }
-xmip-authenticate-password = { workspace = true, optional = true }
-xmip-authenticate-scram = { workspace = true, optional = true }
-xmip-authenticate-ssh-key = { workspace = true, optional = true }
-xmip-authorize = { workspace = true, optional = true }
-xmip-authorize-location = { workspace = true, optional = true }
-xmip-cluster = { workspace = true, optional = true }
-xmip-configure = { workspace = true }
-xmip-context = { workspace = true }
-xmip-contract = { workspace = true, optional = true }
-xmip-core = { workspace = true }
-xmip-demote = { workspace = true, optional = true }
-xmip-event = { workspace = true, optional = true }
-xmip-identify = { workspace = true, optional = true }
-xmip-identify-api-key = { workspace = true, optional = true }
-xmip-identify-certificate = { workspace = true, optional = true }
-xmip-identify-ip = { workspace = true, optional = true }
-xmip-identify-jwt = { workspace = true, optional = true }
-xmip-identify-username = { workspace = true, optional = true }
-xmip-journey = { workspace = true }
-xmip-message = { workspace = true }
-xmip-node = { workspace = true, optional = true }
-xmip-observe = { workspace = true, optional = true }
-# The command line's document `xmip-service --install` writes beside the
-# programs, in the words the command line reads it by
-# (`surface::choice::table`); a surface's build, which runs no node.
-xmip-operate = { workspace = true, default-features = false, features = ["remote"], optional = true }
-xmip-party = { workspace = true, optional = true }
-xmip-path = { workspace = true, optional = true }
-xmip-path-edi = { workspace = true, optional = true }
-xmip-persist = { workspace = true, optional = true }
-xmip-persist-rocksdb = { workspace = true, optional = true }
-xmip-persist-sqlite = { workspace = true, optional = true }
-xmip-prepare = { workspace = true, optional = true }
-xmip-provision = { workspace = true, optional = true }
-xmip-provision-internal-ca = { workspace = true, optional = true }
-xmip-process = { workspace = true, optional = true }
-xmip-promote = { workspace = true, optional = true }
-xmip-receive = { workspace = true }
-xmip-report = { workspace = true, optional = true }
-xmip-resilience = { workspace = true, optional = true }
-xmip-resilience-retry = { workspace = true, optional = true }
-xmip-retain = { workspace = true, optional = true }
-xmip-route = { workspace = true }
-xmip-route-content = { workspace = true, optional = true }
-# Opening Modules from their libraries, a compiled Work Process unit among
-# them (ADR-0066, amendment 2026-10-22).
-xmip-runtime = { workspace = true, features = ["dynamic-loading"] }
-xmip-secret = { workspace = true, optional = true }
-xmip-send = { workspace = true }
-xmip-stream = { workspace = true }
-xmip-transform = { workspace = true, optional = true }
-xmip-transport = { workspace = true }
-xmip-transport-activemq = { workspace = true, optional = true }
-xmip-transport-amqp = { workspace = true, optional = true }
-xmip-transport-as2 = { workspace = true, optional = true }
-xmip-transport-as4 = { workspace = true, optional = true }
-xmip-transport-aws-kinesis = { workspace = true, optional = true }
-xmip-transport-aws-s3 = { workspace = true, optional = true }
-xmip-transport-aws-sns = { workspace = true, optional = true }
-xmip-transport-aws-sqs = { workspace = true, optional = true }
-xmip-transport-azure-blob = { workspace = true, optional = true }
-xmip-transport-azure-event-grid = { workspace = true, optional = true }
-xmip-transport-azure-event-hubs = { workspace = true, optional = true }
-xmip-transport-azure-service-bus = { workspace = true, optional = true }
-xmip-transport-bacnet = { workspace = true, optional = true }
-xmip-transport-coap = { workspace = true, optional = true }
-xmip-transport-cotp = { workspace = true, optional = true }
-xmip-transport-db2 = { workspace = true, optional = true }
-xmip-transport-dds = { workspace = true, optional = true }
-xmip-transport-dhcp = { workspace = true, optional = true }
-xmip-transport-dicom = { workspace = true, optional = true }
-xmip-transport-dnp3 = { workspace = true, optional = true }
-xmip-transport-dns = { workspace = true, optional = true }
-xmip-transport-ethernet-ip = { workspace = true, optional = true }
-xmip-transport-file = { workspace = true, optional = true }
-xmip-transport-ftp = { workspace = true, optional = true }
-xmip-transport-google-cloud-storage = { workspace = true, optional = true }
-xmip-transport-google-pub-sub = { workspace = true, optional = true }
-xmip-transport-hart = { workspace = true, optional = true }
-xmip-transport-http = { workspace = true, optional = true }
-xmip-transport-ibm-mq = { workspace = true, optional = true }
-xmip-transport-iec-60870-5-104 = { workspace = true, optional = true }
-xmip-transport-iec-61850 = { workspace = true, optional = true }
-xmip-transport-imap = { workspace = true, optional = true }
-xmip-transport-io-link = { workspace = true, optional = true }
-xmip-transport-kafka = { workspace = true, optional = true }
-xmip-transport-knx = { workspace = true, optional = true }
-xmip-transport-lorawan = { workspace = true, optional = true }
-xmip-transport-m-bus = { workspace = true, optional = true }
-xmip-transport-mariadb = { workspace = true, optional = true }
-xmip-transport-mdns = { workspace = true, optional = true }
-xmip-transport-mllp = { workspace = true, optional = true }
-xmip-transport-modbus = { workspace = true, optional = true }
-xmip-transport-mqtt = { workspace = true, optional = true }
-xmip-transport-msmq = { workspace = true, optional = true }
-xmip-transport-mssql = { workspace = true, optional = true }
-xmip-transport-mysql = { workspace = true, optional = true }
-xmip-transport-named-pipe = { workspace = true, optional = true }
-xmip-transport-nats = { workspace = true, optional = true }
-xmip-transport-nats-jetstream = { workspace = true, optional = true }
-xmip-transport-nfs = { workspace = true, optional = true }
-xmip-transport-opc-ua = { workspace = true, optional = true }
-xmip-transport-oracle = { workspace = true, optional = true }
-xmip-transport-peppol = { workspace = true, optional = true }
-xmip-transport-pop3 = { workspace = true, optional = true }
-xmip-transport-postgresql = { workspace = true, optional = true }
-xmip-transport-rabbitmq = { workspace = true, optional = true }
-xmip-transport-redis-streams = { workspace = true, optional = true }
-xmip-transport-redpanda = { workspace = true, optional = true }
-xmip-transport-s7comm = { workspace = true, optional = true }
-xmip-transport-secs-gem = { workspace = true, optional = true }
-xmip-transport-serial = { workspace = true, optional = true }
-xmip-transport-sftp = { workspace = true, optional = true }
-xmip-transport-smb = { workspace = true, optional = true }
-xmip-transport-smtp = { workspace = true, optional = true }
-xmip-transport-snmp = { workspace = true, optional = true }
-xmip-transport-sqlite = { workspace = true, optional = true }
-xmip-transport-ssdp = { workspace = true, optional = true }
-xmip-transport-syslog = { workspace = true, optional = true }
-xmip-transport-tcp = { workspace = true, optional = true }
-xmip-transport-udp = { workspace = true, optional = true }
-xmip-transport-unix-socket = { workspace = true, optional = true }
-xmip-transport-webdav = { workspace = true, optional = true }
-xmip-transport-websocket = { workspace = true, optional = true }
-xmip-transport-wireless-m-bus = { workspace = true, optional = true }
+abi = { workspace = true }
+archive = { workspace = true, optional = true }
+assign = { workspace = true, optional = true }
+audit = { workspace = true, optional = true }
+audit-file = { workspace = true, optional = true }
+authenticate = { workspace = true, optional = true }
+authenticate-api-key = { workspace = true, optional = true }
+authenticate-azure-sas = { workspace = true, optional = true }
+authenticate-basic = { workspace = true, optional = true }
+authenticate-bearer = { workspace = true, optional = true }
+authenticate-mutual-tls = { workspace = true, optional = true }
+authenticate-ntlm = { workspace = true, optional = true }
+authenticate-password = { workspace = true, optional = true }
+authenticate-scram = { workspace = true, optional = true }
+authenticate-ssh-key = { workspace = true, optional = true }
+authorize = { workspace = true, optional = true }
+authorize-location = { workspace = true, optional = true }
+configure = { workspace = true }
+context = { workspace = true }
+contract = { workspace = true, optional = true }
 # xmip-service's console stop on every platform: Ctrl+C and Ctrl+Break in a
 # Windows console, SIGINT, SIGTERM and SIGHUP on Linux and macOS, which is how
 # systemd and launchd stop a service. Its unsafe is its own; this crate has none.
 ctrlc = { version = "3.5", features = ["termination"], optional = true }
+demote = { workspace = true, optional = true }
+event = { workspace = true, optional = true }
+identify = { workspace = true, optional = true }
+identify-api-key = { workspace = true, optional = true }
+identify-certificate = { workspace = true, optional = true }
+identify-ip = { workspace = true, optional = true }
+identify-jwt = { workspace = true, optional = true }
+identify-username = { workspace = true, optional = true }
+journey = { workspace = true }
+message = { workspace = true }
+node = { workspace = true, optional = true }
+observe = { workspace = true, optional = true }
+# The command line's document `xmip-service --install` writes beside the
+# programs, in the words the command line reads it by
+# (`surface::choice::table`); a surface's build, which runs no node.
+operate = { workspace = true, default-features = false, features = ["remote"], optional = true }
+party = { workspace = true, optional = true }
+path = { workspace = true, optional = true }
+path_edi = { workspace = true, optional = true }
+persist = { workspace = true, optional = true }
+prepare = { workspace = true, optional = true }
+process = { workspace = true, optional = true }
+promote = { workspace = true, optional = true }
+provision = { workspace = true, optional = true }
+provision-internal-ca = { workspace = true, optional = true }
+receive = { workspace = true }
+report = { workspace = true, optional = true }
+resilience = { workspace = true, optional = true }
+retain = { workspace = true, optional = true }
+retry = { workspace = true, optional = true }
+rocksdb = { workspace = true, optional = true }
+route = { workspace = true }
+route_content = { workspace = true, optional = true }
+# Opening Modules from their libraries, a compiled Work Process unit among
+# them (ADR-0066, amendment 2026-10-22).
+runtime = { workspace = true, features = ["dynamic-loading"] }
+secret = { workspace = true, optional = true }
+send = { workspace = true }
+sqlite = { workspace = true, optional = true }
+stream = { workspace = true }
+transform = { workspace = true, optional = true }
+transport = { workspace = true }
+transport-activemq = { workspace = true, optional = true }
+transport-amqp = { workspace = true, optional = true }
+transport-as2 = { workspace = true, optional = true }
+transport-as4 = { workspace = true, optional = true }
+transport-aws-kinesis = { workspace = true, optional = true }
+transport-aws-s3 = { workspace = true, optional = true }
+transport-aws-sns = { workspace = true, optional = true }
+transport-aws-sqs = { workspace = true, optional = true }
+transport-azure-blob = { workspace = true, optional = true }
+transport-azure-event-grid = { workspace = true, optional = true }
+transport-azure-event-hubs = { workspace = true, optional = true }
+transport-azure-service-bus = { workspace = true, optional = true }
+transport-bacnet = { workspace = true, optional = true }
+transport-coap = { workspace = true, optional = true }
+transport-cotp = { workspace = true, optional = true }
+transport-db2 = { workspace = true, optional = true }
+transport-dds = { workspace = true, optional = true }
+transport-dhcp = { workspace = true, optional = true }
+transport-dicom = { workspace = true, optional = true }
+transport-dnp3 = { workspace = true, optional = true }
+transport-dns = { workspace = true, optional = true }
+transport-ethernet-ip = { workspace = true, optional = true }
+transport-file = { workspace = true, optional = true }
+transport-ftp = { workspace = true, optional = true }
+transport-google-cloud-storage = { workspace = true, optional = true }
+transport-google-pub-sub = { workspace = true, optional = true }
+transport-hart = { workspace = true, optional = true }
+transport-http = { workspace = true, optional = true }
+transport-ibm-mq = { workspace = true, optional = true }
+transport-iec-60870-5-104 = { workspace = true, optional = true }
+transport-iec-61850 = { workspace = true, optional = true }
+transport-imap = { workspace = true, optional = true }
+transport-io-link = { workspace = true, optional = true }
+transport-kafka = { workspace = true, optional = true }
+transport-knx = { workspace = true, optional = true }
+transport-lorawan = { workspace = true, optional = true }
+transport-m-bus = { workspace = true, optional = true }
+transport-mariadb = { workspace = true, optional = true }
+transport-mdns = { workspace = true, optional = true }
+transport-mllp = { workspace = true, optional = true }
+transport-modbus = { workspace = true, optional = true }
+transport-mqtt = { workspace = true, optional = true }
+transport-msmq = { workspace = true, optional = true }
+transport-mssql = { workspace = true, optional = true }
+transport-mysql = { workspace = true, optional = true }
+transport-named-pipe = { workspace = true, optional = true }
+transport-nats = { workspace = true, optional = true }
+transport-nats-jetstream = { workspace = true, optional = true }
+transport-nfs = { workspace = true, optional = true }
+transport-opc-ua = { workspace = true, optional = true }
+transport-oracle = { workspace = true, optional = true }
+transport-peppol = { workspace = true, optional = true }
+transport-pop3 = { workspace = true, optional = true }
+transport-postgresql = { workspace = true, optional = true }
+transport-rabbitmq = { workspace = true, optional = true }
+transport-redis-streams = { workspace = true, optional = true }
+transport-redpanda = { workspace = true, optional = true }
+transport-s7comm = { workspace = true, optional = true }
+transport-secs-gem = { workspace = true, optional = true }
+transport-serial = { workspace = true, optional = true }
+transport-sftp = { workspace = true, optional = true }
+transport-smb = { workspace = true, optional = true }
+transport-smtp = { workspace = true, optional = true }
+transport-snmp = { workspace = true, optional = true }
+transport-sqlite = { workspace = true, optional = true }
+transport-ssdp = { workspace = true, optional = true }
+transport-syslog = { workspace = true, optional = true }
+transport-tcp = { workspace = true, optional = true }
+transport-udp = { workspace = true, optional = true }
+transport-unix-socket = { workspace = true, optional = true }
+transport-webdav = { workspace = true, optional = true }
+transport-websocket = { workspace = true, optional = true }
+transport-wireless-m-bus = { workspace = true, optional = true }
+xcluster = { workspace = true, optional = true }
+xcore = { workspace = true }
+xmip-authenticate-aws-sigv4 = { workspace = true, optional = true }
+xmip-authenticate-azure-shared-key = { workspace = true, optional = true }
+xmip-authenticate-caching-sha2-password = { workspace = true, optional = true }
+xmip-authenticate-mysql-native-password = { workspace = true, optional = true }
 
 # What xmip-service says it is, linked into it by `.src/build.rs`: its
 # words and the bytes of its resource file are xmip-core-node's
 # `executable`, the file written and linked by xmip-core-library-file's
 # `linked` (ADR-0053, amendment 2026-12-06).
 [build-dependencies]
-xmip-node = { workspace = true }
-xmip-file = { workspace = true }
+file = { workspace = true }
+node = { workspace = true }
 
 [dev-dependencies]
-# The test cluster's names, from its `cluster.xmip` (`configure::fixture`;
-# ADR-0056, amendment 2026-10-03): no test writes a cluster or node name.
-xmip-configure = { workspace = true, features = ["test-support"] }
-# The deploy test walks a rendered configuration's keys, as configure's reader
-# writes them back, with the same TOML reader configure uses.
-toml = "1.2.1"
-# The storage test's certificate authority and the identities it issues, for
-# a node and a Storage node over mutual TLS: the library's identity, and
-# certificates made for the test alone.
-xmip-tls = { workspace = true }
-rcgen = "0.14"
+# The service test's client of the cluster's authority the service serves:
+# Xmip's own ACME client, as a node on the premises asks it.
+acme = { workspace = true }
+# The act the service test asks of a Subscription, and the action its type
+# declares for it, which the act is addressed by (ADR-0052, amendment
+# 2026-12-09).
+action = { workspace = true }
 # The storage test reads an audit record's body back in its one binary form
 # (`codec::form::Form`).
-xmip-codec = { workspace = true }
+codec = { workspace = true }
+# The test cluster's names, from its `cluster.xmip` (`configure::fixture`;
+# ADR-0056, amendment 2026-10-03): no test writes a cluster or node name.
+configure = { workspace = true, features = ["test-support"] }
+# A test's own temporary folder (`file::temporary`); for the tests only.
+file = { workspace = true, features = ["test-support"] }
+# A loopback address no one holds, for the service a test starts to bind
+# (`fixture::unheld`).
+net = { workspace = true, features = ["test-support"] }
+rcgen = "0.14"
 # The service test's operate listener reached as a surface reaches it: the
 # runtime's remote surface, and its test authority (`fixture::Authority`),
 # which only the test-support feature turns on.
-xmip-runtime = { workspace = true, features = ["test-support"] }
-# A loopback address no one holds, for the service a test starts to bind
-# (`fixture::unheld`).
-xmip-net = { workspace = true, features = ["test-support"] }
+runtime = { workspace = true, features = ["test-support"] }
+# The storage test's certificate authority and the identities it issues, for
+# a node and a Storage node over mutual TLS: the library's identity, and
+# certificates made for the test alone.
+tls = { workspace = true }
+# The deploy test walks a rendered configuration's keys, as configure's reader
+# writes them back, with the same TOML reader configure uses.
+toml = "1.2.1"
 # The service test's figure for an order and the plain wake it is held
 # beside (`latency`).
-xmip-core = { workspace = true, features = ["test-support"] }
-# A test's own temporary folder (`xmip_file::temporary`); for the tests only.
-xmip-file = { workspace = true, features = ["test-support"] }
-# The service test's client of the cluster's authority the service serves:
-# Xmip's own ACME client, as a node on the premises asks it.
-xmip-provision-acme = { workspace = true }
+xcore = { workspace = true, features = ["test-support"] }
 
 # The service test's far end of a serial Send Location and of a protocol's
 # master on a serial line: a pseudo-terminal's device end
@@ -1065,50 +1069,50 @@ xmip-provision-acme = { workspace = true }
 # device answering on it as the SDK's bus in process has it answer
 # (`sdk::serial::Device`).
 [target.'cfg(unix)'.dev-dependencies]
-xmip-transport-serial = { workspace = true, features = ["test-support"] }
-xmip-sdk = { workspace = true }
+sdk = { workspace = true }
+transport-serial = { workspace = true, features = ["test-support"] }
 
 # The service test's far end of a Bluetooth Send Location: a transport
 # listening on the second of two virtual controllers the kernel makes over
 # `/dev/vhci`, the first the node's (`controller::Paired`), Linux's, which
 # only test-support turns on.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-xmip-transport-bluetooth = { workspace = true, features = ["test-support"] }
+transport-bluetooth = { workspace = true, features = ["test-support"] }
 
 [target.'cfg(windows)'.dependencies]
 # The operating system's log and the key store on Windows (features audit and
 # secret).
-xmip-audit-windows-event-log = { workspace = true, optional = true }
-xmip-secret-dpapi = { workspace = true, optional = true }
+audit-windows-event-log = { workspace = true, optional = true }
+secret-dpapi = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # The transports on a link of the kernel's, which Linux alone has: a CAN
 # interface, an Ethernet interface's raw socket, a Bluetooth controller's
 # L2CAP sockets and an IEEE 802.15.4 interface (`built.rs`,
 # `kernel_transports`), so no other build carries them.
-xmip-transport-bluetooth = { workspace = true, optional = true }
-xmip-transport-can-bus = { workspace = true, optional = true }
-xmip-transport-canopen = { workspace = true, optional = true }
-xmip-transport-ethercat = { workspace = true, optional = true }
-xmip-transport-ethernet = { workspace = true, optional = true }
-xmip-transport-iso-tp = { workspace = true, optional = true }
-xmip-transport-j1939 = { workspace = true, optional = true }
-xmip-transport-obd-ii = { workspace = true, optional = true }
-xmip-transport-profinet = { workspace = true, optional = true }
-xmip-transport-thread = { workspace = true, optional = true }
-xmip-transport-uds = { workspace = true, optional = true }
-xmip-transport-wireless-hart = { workspace = true, optional = true }
-xmip-transport-zigbee = { workspace = true, optional = true }
+transport-bluetooth = { workspace = true, optional = true }
+transport-can-bus = { workspace = true, optional = true }
+transport-canopen = { workspace = true, optional = true }
+transport-ethercat = { workspace = true, optional = true }
+transport-ethernet = { workspace = true, optional = true }
+transport-iso-tp = { workspace = true, optional = true }
+transport-j1939 = { workspace = true, optional = true }
+transport-obd-ii = { workspace = true, optional = true }
+transport-profinet = { workspace = true, optional = true }
+transport-thread = { workspace = true, optional = true }
+transport-uds = { workspace = true, optional = true }
+transport-wireless-hart = { workspace = true, optional = true }
+transport-zigbee = { workspace = true, optional = true }
 
 [target.'cfg(unix)'.dependencies]
 # The operating system's log and the key store on Linux and every Unix
 # (features audit and secret).
-xmip-audit-syslog = { workspace = true, optional = true }
-xmip-secret-file = { workspace = true, optional = true }
+audit-syslog = { workspace = true, optional = true }
+secret-file = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # The key store on macOS (feature secret).
-xmip-secret-keychain = { workspace = true, optional = true }
+secret-keychain = { workspace = true, optional = true }
 
 # The assembly writes no unsafe; what crosses a C interface does so in the
 # crates the estate lists (ADR-0050).
@@ -1201,9 +1205,17 @@ audit-file = { package = "xmip-core-audit-file", path = "module/core/operation/a
 audit-syslog = { package = "xmip-core-audit-syslog", path = "module/core/operation/audit/syslog" }
 audit-windows-event-log = { package = "xmip-core-audit-windows-event-log", path = "module/core/operation/audit/windows-event-log" }
 authenticate = { package = "xmip-core-authenticate", path = "module/core/capability/authenticate" }
+authenticate-api-key = { package = "xmip-core-authenticate-api-key", path = "module/core/capability/authenticate/api-key" }
+authenticate-azure-sas = { package = "xmip-core-authenticate-azure-sas", path = "module/core/capability/authenticate/azure-sas" }
+authenticate-basic = { package = "xmip-core-authenticate-basic", path = "module/core/capability/authenticate/basic" }
+authenticate-bearer = { package = "xmip-core-authenticate-bearer", path = "module/core/capability/authenticate/bearer" }
+authenticate-mutual-tls = { package = "xmip-core-authenticate-mutual-tls", path = "module/core/capability/authenticate/mutual-tls" }
+authenticate-ntlm = { package = "xmip-core-authenticate-ntlm", path = "module/core/capability/authenticate/ntlm" }
 authenticate-password = { package = "xmip-core-authenticate-password", path = "module/core/capability/authenticate/password" }
+authenticate-scram = { package = "xmip-core-authenticate-scram", path = "module/core/capability/authenticate/scram" }
 authenticate-ssh-key = { package = "xmip-core-authenticate-ssh-key", path = "module/core/capability/authenticate/ssh-key" }
 authorize = { package = "xmip-core-authorize", path = "module/core/capability/authorize" }
+authorize-location = { package = "xmip-core-authorize-location", path = "module/core/capability/authorize/location" }
 authorize-party = { package = "xmip-core-authorize-party", path = "module/core/capability/authorize/party" }
 avro = { package = "xmip-core-contract-avro", path = "module/core/capability/contract/avro" }
 aws = { package = "xmip-core-transport-aws", path = "module/core/capability/transport/aws" }
@@ -1258,6 +1270,11 @@ hl7_v2 = { package = "xmip-core-contract-hl7-v2", path = "module/core/capability
 hl7_v2_path = { package = "xmip-core-path-hl7-v2", path = "module/core/capability/path/hl7-v2" }
 http = { package = "xmip-core-transport-http", path = "module/core/capability/transport/http" }
 identify = { package = "xmip-core-identify", path = "module/core/capability/identify" }
+identify-api-key = { package = "xmip-core-identify-api-key", path = "module/core/capability/identify/api-key" }
+identify-certificate = { package = "xmip-core-identify-certificate", path = "module/core/capability/identify/certificate" }
+identify-ip = { package = "xmip-core-identify-ip", path = "module/core/capability/identify/ip" }
+identify-jwt = { package = "xmip-core-identify-jwt", path = "module/core/capability/identify/jwt" }
+identify-username = { package = "xmip-core-identify-username", path = "module/core/capability/identify/username" }
 index = { package = "xmip-core-path-index", path = "module/core/capability/path/index" }
 iso_tp = { package = "xmip-core-transport-iso-tp", path = "module/core/capability/transport/iso-tp" }
 jose = { package = "xmip-core-library-jose", path = "module/core/library/jose" }
@@ -1296,6 +1313,7 @@ process_bpmn = { package = "xmip-core-process-bpmn", path = "module/core/capabil
 promote = { package = "xmip-core-promote", path = "module/core/capability/promote" }
 protobuf = { package = "xmip-core-contract-protobuf", path = "module/core/capability/contract/protobuf" }
 provision = { package = "xmip-core-provision", path = "module/core/capability/provision" }
+provision-internal-ca = { package = "xmip-core-provision-internal-ca", path = "module/core/capability/provision/internal-ca" }
 provision_self_signed = { package = "xmip-core-provision-self-signed", path = "module/core/capability/provision/self-signed" }
 receive = { package = "xmip-core-receive", path = "module/core/capability/receive" }
 regex = { package = "xmip-core-contract-regex", path = "module/core/capability/contract/regex" }
@@ -1320,6 +1338,7 @@ sdk = { package = "xmip-core-sdk", path = "sdk" }
 secret = { package = "xmip-core-secret", path = "module/core/capability/secret" }
 secret-dpapi = { package = "xmip-core-secret-dpapi", path = "module/core/capability/secret/dpapi" }
 secret-file = { package = "xmip-core-secret-file", path = "module/core/capability/secret/file" }
+secret-keychain = { package = "xmip-core-secret-keychain", path = "module/core/capability/secret/keychain" }
 secret_dpapi = { package = "xmip-core-secret-dpapi", path = "module/core/capability/secret/dpapi" }
 secret_file = { package = "xmip-core-secret-file", path = "module/core/capability/secret/file" }
 send = { package = "xmip-core-send", path = "module/core/capability/send" }
@@ -1514,166 +1533,10 @@ xaudit = { package = "xmip-core-audit", path = "module/core/operation/audit" }
 xcluster = { package = "xmip-core-cluster", path = "module/platform/cluster" }
 xcore = { package = "xmip-core", path = "module/foundation/core" }
 xevent = { package = "xmip-core-event", path = "module/foundation/event" }
-xmip-abi = { package = "xmip-core-abi", path = "module/foundation/abi" }
-xmip-archive = { package = "xmip-core-archive", path = "module/core/operation/archive" }
-xmip-assign = { package = "xmip-core-assign", path = "module/core/capability/assign" }
-xmip-audit = { package = "xmip-core-audit", path = "module/core/operation/audit" }
-xmip-audit-file = { package = "xmip-core-audit-file", path = "module/core/operation/audit/file" }
-xmip-audit-syslog = { package = "xmip-core-audit-syslog", path = "module/core/operation/audit/syslog" }
-xmip-audit-windows-event-log = { package = "xmip-core-audit-windows-event-log", path = "module/core/operation/audit/windows-event-log" }
-xmip-authenticate = { package = "xmip-core-authenticate", path = "module/core/capability/authenticate" }
-xmip-authenticate-api-key = { package = "xmip-core-authenticate-api-key", path = "module/core/capability/authenticate/api-key" }
 xmip-authenticate-aws-sigv4 = { package = "xmip-core-authenticate-aws-sigv4", path = "module/core/capability/authenticate/aws-sigv4" }
-xmip-authenticate-azure-sas = { package = "xmip-core-authenticate-azure-sas", path = "module/core/capability/authenticate/azure-sas" }
 xmip-authenticate-azure-shared-key = { package = "xmip-core-authenticate-azure-shared-key", path = "module/core/capability/authenticate/azure-shared-key" }
-xmip-authenticate-basic = { package = "xmip-core-authenticate-basic", path = "module/core/capability/authenticate/basic" }
-xmip-authenticate-bearer = { package = "xmip-core-authenticate-bearer", path = "module/core/capability/authenticate/bearer" }
 xmip-authenticate-caching-sha2-password = { package = "xmip-core-authenticate-caching-sha2-password", path = "module/core/capability/authenticate/caching-sha2-password" }
-xmip-authenticate-mutual-tls = { package = "xmip-core-authenticate-mutual-tls", path = "module/core/capability/authenticate/mutual-tls" }
 xmip-authenticate-mysql-native-password = { package = "xmip-core-authenticate-mysql-native-password", path = "module/core/capability/authenticate/mysql-native-password" }
-xmip-authenticate-ntlm = { package = "xmip-core-authenticate-ntlm", path = "module/core/capability/authenticate/ntlm" }
-xmip-authenticate-password = { package = "xmip-core-authenticate-password", path = "module/core/capability/authenticate/password" }
-xmip-authenticate-scram = { package = "xmip-core-authenticate-scram", path = "module/core/capability/authenticate/scram" }
-xmip-authenticate-ssh-key = { package = "xmip-core-authenticate-ssh-key", path = "module/core/capability/authenticate/ssh-key" }
-xmip-authorize = { package = "xmip-core-authorize", path = "module/core/capability/authorize" }
-xmip-authorize-location = { package = "xmip-core-authorize-location", path = "module/core/capability/authorize/location" }
-xmip-cluster = { package = "xmip-core-cluster", path = "module/platform/cluster" }
-xmip-codec = { package = "xmip-core-library-codec", path = "module/core/library/codec" }
-xmip-configure = { package = "xmip-core-configure", path = "module/platform/configure" }
-xmip-context = { package = "xmip-core-context", path = "module/foundation/context" }
-xmip-contract = { package = "xmip-core-contract", path = "module/core/capability/contract" }
-xmip-core = { path = "module/foundation/core" }
-xmip-demote = { package = "xmip-core-demote", path = "module/core/capability/demote" }
-xmip-event = { package = "xmip-core-event", path = "module/foundation/event" }
-xmip-file = { package = "xmip-core-library-file", path = "module/core/library/file" }
-xmip-identify = { package = "xmip-core-identify", path = "module/core/capability/identify" }
-xmip-identify-api-key = { package = "xmip-core-identify-api-key", path = "module/core/capability/identify/api-key" }
-xmip-identify-certificate = { package = "xmip-core-identify-certificate", path = "module/core/capability/identify/certificate" }
-xmip-identify-ip = { package = "xmip-core-identify-ip", path = "module/core/capability/identify/ip" }
-xmip-identify-jwt = { package = "xmip-core-identify-jwt", path = "module/core/capability/identify/jwt" }
-xmip-identify-username = { package = "xmip-core-identify-username", path = "module/core/capability/identify/username" }
-xmip-journey = { package = "xmip-core-journey", path = "module/foundation/journey" }
-xmip-message = { package = "xmip-core-message", path = "module/foundation/message" }
-xmip-net = { package = "xmip-core-library-net", path = "module/core/library/net" }
-xmip-node = { package = "xmip-core-node", path = "module/foundation/node" }
-xmip-observe = { package = "xmip-core-observe", path = "module/core/operation/observe" }
-xmip-operate = { package = "xmip-core-operate", path = "module/core/operation/operate" }
-xmip-party = { package = "xmip-core-party", path = "module/foundation/party" }
-xmip-path = { package = "xmip-core-path", path = "module/core/capability/path" }
-xmip-path-edi = { package = "xmip-core-path-edi", path = "module/core/capability/path/edi" }
-xmip-persist = { package = "xmip-core-persist", path = "module/platform/persist" }
-xmip-persist-rocksdb = { package = "xmip-core-persist-rocksdb", path = "module/platform/persist/rocksdb" }
-xmip-persist-sqlite = { package = "xmip-core-persist-sqlite", path = "module/platform/persist/sqlite" }
-xmip-prepare = { package = "xmip-core-prepare", path = "module/core/capability/prepare" }
-xmip-process = { package = "xmip-core-process", path = "module/core/capability/process" }
-xmip-promote = { package = "xmip-core-promote", path = "module/core/capability/promote" }
-xmip-provision = { package = "xmip-core-provision", path = "module/core/capability/provision" }
-xmip-provision-acme = { package = "xmip-core-provision-acme", path = "module/core/capability/provision/acme" }
-xmip-provision-internal-ca = { package = "xmip-core-provision-internal-ca", path = "module/core/capability/provision/internal-ca" }
-xmip-receive = { package = "xmip-core-receive", path = "module/core/capability/receive" }
-xmip-report = { package = "xmip-core-report", path = "module/core/operation/report" }
-xmip-resilience = { package = "xmip-core-resilience", path = "module/core/capability/resilience" }
-xmip-resilience-retry = { package = "xmip-core-resilience-retry", path = "module/core/capability/resilience/retry" }
-xmip-retain = { package = "xmip-core-retain", path = "module/core/capability/retain" }
-xmip-route = { package = "xmip-core-route", path = "module/core/capability/route" }
-xmip-route-content = { package = "xmip-core-route-content", path = "module/core/capability/route/content" }
-xmip-runtime = { package = "xmip-core-runtime", path = "module/platform/runtime" }
-xmip-sdk = { package = "xmip-core-sdk", path = "sdk" }
-xmip-secret = { package = "xmip-core-secret", path = "module/core/capability/secret" }
-xmip-secret-dpapi = { package = "xmip-core-secret-dpapi", path = "module/core/capability/secret/dpapi" }
-xmip-secret-file = { package = "xmip-core-secret-file", path = "module/core/capability/secret/file" }
-xmip-secret-keychain = { package = "xmip-core-secret-keychain", path = "module/core/capability/secret/keychain" }
-xmip-send = { package = "xmip-core-send", path = "module/core/capability/send" }
-xmip-stream = { package = "xmip-core-stream", path = "module/foundation/stream" }
-xmip-tls = { package = "xmip-core-library-tls", path = "module/core/library/tls" }
-xmip-transform = { package = "xmip-core-transform", path = "module/core/capability/transform" }
-xmip-transport = { package = "xmip-core-transport", path = "module/core/capability/transport" }
-xmip-transport-activemq = { package = "xmip-core-transport-activemq", path = "module/core/capability/transport/activemq" }
-xmip-transport-amqp = { package = "xmip-core-transport-amqp", path = "module/core/capability/transport/amqp" }
-xmip-transport-as2 = { package = "xmip-core-transport-as2", path = "module/core/capability/transport/as2" }
-xmip-transport-as4 = { package = "xmip-core-transport-as4", path = "module/core/capability/transport/as4" }
-xmip-transport-aws-kinesis = { package = "xmip-core-transport-aws-kinesis", path = "module/core/capability/transport/aws-kinesis" }
-xmip-transport-aws-s3 = { package = "xmip-core-transport-aws-s3", path = "module/core/capability/transport/aws-s3" }
-xmip-transport-aws-sns = { package = "xmip-core-transport-aws-sns", path = "module/core/capability/transport/aws-sns" }
-xmip-transport-aws-sqs = { package = "xmip-core-transport-aws-sqs", path = "module/core/capability/transport/aws-sqs" }
-xmip-transport-azure-blob = { package = "xmip-core-transport-azure-blob", path = "module/core/capability/transport/azure-blob" }
-xmip-transport-azure-event-grid = { package = "xmip-core-transport-azure-event-grid", path = "module/core/capability/transport/azure-event-grid" }
-xmip-transport-azure-event-hubs = { package = "xmip-core-transport-azure-event-hubs", path = "module/core/capability/transport/azure-event-hubs" }
-xmip-transport-azure-service-bus = { package = "xmip-core-transport-azure-service-bus", path = "module/core/capability/transport/azure-service-bus" }
-xmip-transport-bacnet = { package = "xmip-core-transport-bacnet", path = "module/core/capability/transport/bacnet" }
-xmip-transport-bluetooth = { package = "xmip-core-transport-bluetooth", path = "module/core/capability/transport/bluetooth" }
-xmip-transport-can-bus = { package = "xmip-core-transport-can-bus", path = "module/core/capability/transport/can-bus" }
-xmip-transport-canopen = { package = "xmip-core-transport-canopen", path = "module/core/capability/transport/canopen" }
-xmip-transport-coap = { package = "xmip-core-transport-coap", path = "module/core/capability/transport/coap" }
-xmip-transport-cotp = { package = "xmip-core-transport-cotp", path = "module/core/capability/transport/cotp" }
-xmip-transport-db2 = { package = "xmip-core-transport-db2", path = "module/core/capability/transport/db2" }
-xmip-transport-dds = { package = "xmip-core-transport-dds", path = "module/core/capability/transport/dds" }
-xmip-transport-dhcp = { package = "xmip-core-transport-dhcp", path = "module/core/capability/transport/dhcp" }
-xmip-transport-dicom = { package = "xmip-core-transport-dicom", path = "module/core/capability/transport/dicom" }
-xmip-transport-dnp3 = { package = "xmip-core-transport-dnp3", path = "module/core/capability/transport/dnp3" }
-xmip-transport-dns = { package = "xmip-core-transport-dns", path = "module/core/capability/transport/dns" }
-xmip-transport-ethercat = { package = "xmip-core-transport-ethercat", path = "module/core/capability/transport/ethercat" }
-xmip-transport-ethernet = { package = "xmip-core-transport-ethernet", path = "module/core/capability/transport/ethernet" }
-xmip-transport-ethernet-ip = { package = "xmip-core-transport-ethernet-ip", path = "module/core/capability/transport/ethernet-ip" }
-xmip-transport-file = { package = "xmip-core-transport-file", path = "module/core/capability/transport/file" }
-xmip-transport-ftp = { package = "xmip-core-transport-ftp", path = "module/core/capability/transport/ftp" }
-xmip-transport-google-cloud-storage = { package = "xmip-core-transport-google-cloud-storage", path = "module/core/capability/transport/google-cloud-storage" }
-xmip-transport-google-pub-sub = { package = "xmip-core-transport-google-pub-sub", path = "module/core/capability/transport/google-pub-sub" }
-xmip-transport-hart = { package = "xmip-core-transport-hart", path = "module/core/capability/transport/hart" }
-xmip-transport-http = { package = "xmip-core-transport-http", path = "module/core/capability/transport/http" }
-xmip-transport-ibm-mq = { package = "xmip-core-transport-ibm-mq", path = "module/core/capability/transport/ibm-mq" }
-xmip-transport-iec-60870-5-104 = { package = "xmip-core-transport-iec-60870-5-104", path = "module/core/capability/transport/iec-60870-5-104" }
-xmip-transport-iec-61850 = { package = "xmip-core-transport-iec-61850", path = "module/core/capability/transport/iec-61850" }
-xmip-transport-imap = { package = "xmip-core-transport-imap", path = "module/core/capability/transport/imap" }
-xmip-transport-io-link = { package = "xmip-core-transport-io-link", path = "module/core/capability/transport/io-link" }
-xmip-transport-iso-tp = { package = "xmip-core-transport-iso-tp", path = "module/core/capability/transport/iso-tp" }
-xmip-transport-j1939 = { package = "xmip-core-transport-j1939", path = "module/core/capability/transport/j1939" }
-xmip-transport-kafka = { package = "xmip-core-transport-kafka", path = "module/core/capability/transport/kafka" }
-xmip-transport-knx = { package = "xmip-core-transport-knx", path = "module/core/capability/transport/knx" }
-xmip-transport-lorawan = { package = "xmip-core-transport-lorawan", path = "module/core/capability/transport/lorawan" }
-xmip-transport-m-bus = { package = "xmip-core-transport-m-bus", path = "module/core/capability/transport/m-bus" }
-xmip-transport-mariadb = { package = "xmip-core-transport-mariadb", path = "module/core/capability/transport/mariadb" }
-xmip-transport-mdns = { package = "xmip-core-transport-mdns", path = "module/core/capability/transport/mdns" }
-xmip-transport-mllp = { package = "xmip-core-transport-mllp", path = "module/core/capability/transport/mllp" }
-xmip-transport-modbus = { package = "xmip-core-transport-modbus", path = "module/core/capability/transport/modbus" }
-xmip-transport-mqtt = { package = "xmip-core-transport-mqtt", path = "module/core/capability/transport/mqtt" }
-xmip-transport-msmq = { package = "xmip-core-transport-msmq", path = "module/core/capability/transport/msmq" }
-xmip-transport-mssql = { package = "xmip-core-transport-mssql", path = "module/core/capability/transport/mssql" }
-xmip-transport-mysql = { package = "xmip-core-transport-mysql", path = "module/core/capability/transport/mysql" }
-xmip-transport-named-pipe = { package = "xmip-core-transport-named-pipe", path = "module/core/capability/transport/named-pipe" }
-xmip-transport-nats = { package = "xmip-core-transport-nats", path = "module/core/capability/transport/nats" }
-xmip-transport-nats-jetstream = { package = "xmip-core-transport-nats-jetstream", path = "module/core/capability/transport/nats-jetstream" }
-xmip-transport-nfs = { package = "xmip-core-transport-nfs", path = "module/core/capability/transport/nfs" }
-xmip-transport-obd-ii = { package = "xmip-core-transport-obd-ii", path = "module/core/capability/transport/obd-ii" }
-xmip-transport-opc-ua = { package = "xmip-core-transport-opc-ua", path = "module/core/capability/transport/opc-ua" }
-xmip-transport-oracle = { package = "xmip-core-transport-oracle", path = "module/core/capability/transport/oracle" }
-xmip-transport-peppol = { package = "xmip-core-transport-peppol", path = "module/core/capability/transport/peppol" }
-xmip-transport-pop3 = { package = "xmip-core-transport-pop3", path = "module/core/capability/transport/pop3" }
-xmip-transport-postgresql = { package = "xmip-core-transport-postgresql", path = "module/core/capability/transport/postgresql" }
-xmip-transport-profinet = { package = "xmip-core-transport-profinet", path = "module/core/capability/transport/profinet" }
-xmip-transport-rabbitmq = { package = "xmip-core-transport-rabbitmq", path = "module/core/capability/transport/rabbitmq" }
-xmip-transport-redis-streams = { package = "xmip-core-transport-redis-streams", path = "module/core/capability/transport/redis-streams" }
-xmip-transport-redpanda = { package = "xmip-core-transport-redpanda", path = "module/core/capability/transport/redpanda" }
-xmip-transport-s7comm = { package = "xmip-core-transport-s7comm", path = "module/core/capability/transport/s7comm" }
-xmip-transport-secs-gem = { package = "xmip-core-transport-secs-gem", path = "module/core/capability/transport/secs-gem" }
-xmip-transport-serial = { package = "xmip-core-transport-serial", path = "module/core/capability/transport/serial" }
-xmip-transport-sftp = { package = "xmip-core-transport-sftp", path = "module/core/capability/transport/sftp" }
-xmip-transport-smb = { package = "xmip-core-transport-smb", path = "module/core/capability/transport/smb" }
-xmip-transport-smtp = { package = "xmip-core-transport-smtp", path = "module/core/capability/transport/smtp" }
-xmip-transport-snmp = { package = "xmip-core-transport-snmp", path = "module/core/capability/transport/snmp" }
-xmip-transport-sqlite = { package = "xmip-core-transport-sqlite", path = "module/core/capability/transport/sqlite" }
-xmip-transport-ssdp = { package = "xmip-core-transport-ssdp", path = "module/core/capability/transport/ssdp" }
-xmip-transport-syslog = { package = "xmip-core-transport-syslog", path = "module/core/capability/transport/syslog" }
-xmip-transport-tcp = { package = "xmip-core-transport-tcp", path = "module/core/capability/transport/tcp" }
-xmip-transport-thread = { package = "xmip-core-transport-thread", path = "module/core/capability/transport/thread" }
-xmip-transport-udp = { package = "xmip-core-transport-udp", path = "module/core/capability/transport/udp" }
-xmip-transport-uds = { package = "xmip-core-transport-uds", path = "module/core/capability/transport/uds" }
-xmip-transport-unix-socket = { package = "xmip-core-transport-unix-socket", path = "module/core/capability/transport/unix-socket" }
-xmip-transport-webdav = { package = "xmip-core-transport-webdav", path = "module/core/capability/transport/webdav" }
-xmip-transport-websocket = { package = "xmip-core-transport-websocket", path = "module/core/capability/transport/websocket" }
-xmip-transport-wireless-hart = { package = "xmip-core-transport-wireless-hart", path = "module/core/capability/transport/wireless-hart" }
-xmip-transport-wireless-m-bus = { package = "xmip-core-transport-wireless-m-bus", path = "module/core/capability/transport/wireless-m-bus" }
-xmip-transport-zigbee = { package = "xmip-core-transport-zigbee", path = "module/core/capability/transport/zigbee" }
 xmip_core_abi = { package = "xmip-core-abi", path = "module/foundation/abi" }
 xml_schema = { package = "xmip-core-contract-xml-schema", path = "module/core/capability/contract/xml-schema" }
 xpath = { package = "xmip-core-path-xpath", path = "module/core/capability/path/xpath" }

@@ -25,21 +25,21 @@
 
 use std::process::ExitCode;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_runtime::registration::REFUSED;
+use audit::program_audit::ProgramAudit;
+use runtime::registration::REFUSED;
 
 use crate::arguments::Arguments;
-use crate::audit;
+use crate::self_audit;
 
 /// Print the slice, or refuse in words.
-pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
+pub(crate) fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
     match sliced(arguments) {
         Ok(text) => {
             print!("{text}");
             ExitCode::SUCCESS
         }
         Err(problem) => {
-            audit::fail(audit, "slice", &format!("xmip-service: {problem}"));
+            self_audit::fail(audit, "slice", &format!("xmip-service: {problem}"));
             ExitCode::from(REFUSED)
         }
     }
@@ -53,15 +53,15 @@ fn sliced(arguments: &Arguments) -> Result<String, String> {
     let mut cluster = std::fs::read_to_string(&arguments.configuration)
         .map_err(|error| format!("cannot read {}: {error}", arguments.configuration))?;
     if !arguments.bind.is_empty() {
-        cluster = xmip_configure::placed::at_far_ends(
+        cluster = configure::placed::at_far_ends(
             &cluster,
             &arguments.nodes,
             &arguments.bind,
             arguments.listen,
         )?;
     }
-    cluster = xmip_configure::observers::operated_by(&cluster, &arguments.operators)?;
-    xmip_runtime::signed::sliced_signed(
+    cluster = configure::observers::operated_by(&cluster, &arguments.operators)?;
+    runtime::signed::sliced_signed(
         &cluster,
         node,
         arguments.cluster.as_deref(),

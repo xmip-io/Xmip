@@ -11,7 +11,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::Arc;
 
-use xmip_runtime::fixture::Authority;
+use runtime::fixture::Authority;
 
 use super::*;
 
@@ -36,7 +36,7 @@ fn subject(party: &str) -> String {
 /// a client on a loaded machine whose handshake messages come a tenth
 /// apart is not dropped before any gate (the millisecond rule: a longer
 /// receive wait was never the fix; 2026-10-20).
-fn guarded(directory: &Path, authority: &Authority, receive: &str) -> std::path::PathBuf {
+fn guarded(directory: &Path, authority: &Authority, receive: &str) -> PathBuf {
     let configuration = written(directory, receive);
     let folder = configuration.parent().expect("its folder");
     let (certificate, key, anchors) = authority.pem("localhost");
@@ -54,13 +54,13 @@ fn guarded(directory: &Path, authority: &Authority, receive: &str) -> std::path:
             format!(
                 "[[parties]]\nid = \"{}\"\nname = \"{party}\"\nidentities = [\
                  {{ mechanism = \"mutual-tls\", purpose = \"receive\", value = \"CN={}\" }}]\n\n",
-                xmip_configure::party::mint(),
+                configure::party::mint(),
                 subject(party)
             )
         })
         .collect::<Vec<_>>()
         .concat();
-    let text = xmip_runtime::fixture::unsigned(&configuration);
+    let text = runtime::fixture::unsigned(&configuration);
     let text = text
         .replacen(
             "[[applications]]",
@@ -82,17 +82,21 @@ fn guarded(directory: &Path, authority: &Authority, receive: &str) -> std::path:
              anchors = \"parties.pem\"\n\n[operate]",
             1,
         );
-    xmip_runtime::fixture::write_signed(&configuration, &text);
+    runtime::fixture::write_signed(&configuration, &text);
     configuration
 }
 
 /// `client` sends a Stream to `address` in TLS, connecting once — the
 /// Location listens from the moment the node says it accepts work (the
 /// owner, 2026-11-16, *Bind at open*) — and reads to the node's close.
-fn send(address: &str, client: xmip_tls::ClientConfig) {
-    let tcp = xmip_transport::socket::connect_tcp(address, Some(Duration::from_secs(5)))
+#[expect(
+    clippy::let_underscore_must_use,
+    reason = "the node may close the connection at any gate: what it did is what the test reads"
+)]
+fn send(address: &str, client: tls::ClientConfig) {
+    let tcp = transport::socket::connect_tcp(address, Some(Duration::from_secs(5)))
         .unwrap_or_else(|failed| panic!("the node took nothing at {address}: {failed:?}"));
-    let Ok(mut stream) = xmip_tls::client_with("localhost", tcp, Arc::new(client)) else {
+    let Ok(mut stream) = tls::client_with("localhost", tcp, Arc::new(client)) else {
         return;
     };
     let _ = stream.write_all(b"<order/>");
@@ -103,7 +107,7 @@ fn send(address: &str, client: xmip_tls::ClientConfig) {
 
 #[test]
 fn a_configured_party_is_accepted_over_tls_and_another_refused_and_audited() {
-    let directory = xmip_file::temporary::Folder::new("service-accepted");
+    let directory = file::temporary::Folder::new("service-accepted");
     let authority = Authority::new();
     let receive = unheld().to_string();
     let configuration = guarded(&directory, &authority, &receive);

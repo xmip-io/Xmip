@@ -15,8 +15,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xmip_transport::error::protocol_error;
-use xmip_transport::{Configured, FarEnd, Taken, Transport, arrived::next_arrival, held::Held};
+use transport::error::protocol_error;
+use transport::{Configured, FarEnd, Taken, Transport, arrived::next_arrival, held::Held};
 
 use super::{BOUND, Standing};
 
@@ -84,8 +84,8 @@ pub(crate) fn kernel() -> Vec<Standing> {
     feature = "transport-obd-ii",
     feature = "transport-uds"
 ))]
-fn bus(interface: &str) -> Arc<dyn xmip_transport_can_bus::Bus> {
-    xmip_transport_can_bus::open_bus(interface).unwrap_or_else(|why| panic!("{interface}: {why}"))
+fn bus(interface: &str) -> Arc<dyn transport_can_bus::Bus> {
+    transport_can_bus::open_bus(interface).unwrap_or_else(|why| panic!("{interface}: {why}"))
 }
 
 /// The Ethernet interface `interface`, as a node's Location opens it, which
@@ -95,8 +95,8 @@ fn bus(interface: &str) -> Arc<dyn xmip_transport_can_bus::Bus> {
     feature = "transport-ethernet",
     feature = "transport-profinet"
 ))]
-fn link(interface: &str) -> Arc<dyn xmip_transport_ethernet::Link> {
-    xmip_transport_ethernet::open_link(interface).unwrap_or_else(|why| panic!("{interface}: {why}"))
+fn link(interface: &str) -> Arc<dyn transport_ethernet::Link> {
+    transport_ethernet::open_link(interface).unwrap_or_else(|why| panic!("{interface}: {why}"))
 }
 
 /// A socket on the interface taking the one frame a can-bus Send Location
@@ -116,8 +116,8 @@ fn frame(interface: &str) -> Box<dyn FarEnd> {
 /// the master puts on the interface until the object holds a whole Stream.
 #[cfg(feature = "transport-canopen")]
 fn node(interface: &str) -> Box<dyn FarEnd> {
-    use xmip_transport_can_bus::Bus as _;
-    use xmip_transport_canopen::{Node, STREAM_OBJECT};
+    use transport_can_bus::Bus as _;
+    use transport_canopen::{Node, STREAM_OBJECT};
     let bus = bus(interface);
     let (index, subindex) = STREAM_OBJECT;
     let node = Node::new(NODE).with_object(index, subindex, Vec::new());
@@ -141,7 +141,7 @@ fn node(interface: &str) -> Box<dyn FarEnd> {
 /// An ECU collecting the one message an ISO-TP Send Location segments.
 #[cfg(feature = "transport-iso-tp")]
 fn ecu(interface: &str) -> Box<dyn FarEnd> {
-    use xmip_transport_iso_tp::{ECU_ID, IsoTpTransport};
+    use transport_iso_tp::{ECU_ID, IsoTpTransport};
     let bus = bus(interface);
     let ecu = IsoTpTransport::new(Arc::clone(&bus), bus, ECU_ID).timing_out_after(BOUND);
     Box::new(Held::new(interface, move || ecu.collect()))
@@ -151,8 +151,8 @@ fn ecu(interface: &str) -> Box<dyn FarEnd> {
 #[cfg(feature = "transport-j1939")]
 fn receiver(interface: &str) -> Box<dyn FarEnd> {
     let bus = bus(interface);
-    let node = xmip_transport_j1939::J1939Transport::new(Arc::clone(&bus), bus, 33)
-        .timing_out_after(BOUND);
+    let node =
+        transport_j1939::J1939Transport::new(Arc::clone(&bus), bus, 33).timing_out_after(BOUND);
     Box::new(Held::new(interface, move || node.collect()?.taken()))
 }
 
@@ -160,9 +160,9 @@ fn receiver(interface: &str) -> Box<dyn FarEnd> {
 /// ECU: its request waits in the node's socket for the send.
 #[cfg(feature = "transport-obd-ii")]
 fn tester(interface: &str) -> Box<dyn FarEnd> {
-    use xmip_transport_obd_ii::{FUNCTIONAL, ObdTransport};
+    use transport_obd_ii::{FUNCTIONAL, ObdTransport};
     let bus = bus(interface);
-    let link = xmip_transport_iso_tp::IsoTpTransport::new(Arc::clone(&bus), bus, FUNCTIONAL)
+    let link = transport_iso_tp::IsoTpTransport::new(Arc::clone(&bus), bus, FUNCTIONAL)
         .timing_out_after(BOUND);
     let tester = ObdTransport::new(link);
     Box::new(Held::new(interface, move || {
@@ -174,10 +174,10 @@ fn tester(interface: &str) -> Box<dyn FarEnd> {
 /// answering its write once taken.
 #[cfg(feature = "transport-uds")]
 fn server(interface: &str) -> Box<dyn FarEnd> {
-    use xmip_transport_iso_tp::{ECU_ID, IsoTpTransport};
+    use transport_iso_tp::{ECU_ID, IsoTpTransport};
     let bus = bus(interface);
     let link = IsoTpTransport::new(Arc::clone(&bus), bus, ECU_ID).timing_out_after(BOUND);
-    let ecu = xmip_transport_uds::UdsTransport::new(link);
+    let ecu = transport_uds::UdsTransport::new(link);
     Box::new(Held::new(interface, move || ecu.serve()?.taken()))
 }
 
@@ -185,7 +185,7 @@ fn server(interface: &str) -> Box<dyn FarEnd> {
 /// Send Location puts on it under Xmip's `EtherType`.
 #[cfg(feature = "transport-ethernet")]
 fn wire(interface: &str) -> Box<dyn FarEnd> {
-    use xmip_transport_ethernet::XMIP_ETHERTYPE;
+    use transport_ethernet::XMIP_ETHERTYPE;
     let link = link(interface);
     Box::new(Held::new(interface, move || {
         loop {
@@ -205,8 +205,8 @@ fn wire(interface: &str) -> Box<dyn FarEnd> {
 /// read.
 #[cfg(feature = "transport-ethercat")]
 fn ring(interface: &str) -> Box<dyn FarEnd> {
-    use xmip_transport_ethercat::{STREAM_OBJECT, Segment, Slave};
-    use xmip_transport_ethernet::Link as _;
+    use transport_ethercat::{STREAM_OBJECT, Segment, Slave};
+    use transport_ethernet::Link as _;
     let link = link(interface);
     let (index, subindex) = STREAM_OBJECT;
     let ring = Segment::new(vec![Slave::new(STATION).with_object(
@@ -240,9 +240,9 @@ fn ring(interface: &str) -> Box<dyn FarEnd> {
 /// address is the device's, as cycles are taken by who they are sent to.
 #[cfg(feature = "transport-profinet")]
 fn device(interface: &str) -> Box<dyn FarEnd> {
-    use xmip_transport_ethernet::Mac;
+    use transport_ethernet::Mac;
     let link = link(interface);
-    let device = xmip_transport_profinet::ProfinetTransport::new(
+    let device = transport_profinet::ProfinetTransport::new(
         link,
         Mac([0x02, 0, 0, 0, 0, 2]),
         Mac([0x02, 0, 0, 0, 0, 1]),

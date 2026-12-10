@@ -39,75 +39,75 @@ use super::{Standing, stood};
 /// their names.
 pub(super) fn every(all: &mut Vec<Standing>) {
     standing! {all, "transport-activemq", "activemq",
-    |drawn| stood(xmip_transport_activemq::ActiveMqTransport::loopback()
-        .logging_in(xmip_transport::Login::new("probe", &drawn))),
+    |drawn| stood(transport_activemq::ActiveMqTransport::loopback()
+        .logging_in(transport::Login::new("probe", &drawn))),
     "activemq://{far}", ["destination" = "/queue/probe", "user" = "probe"], false}
     standing! {all, "transport-amqp", "amqp",
-    |drawn| stood(xmip_transport_amqp::AmqpTransport::loopback()
-        .logging_in(xmip_transport::Login::new("probe", &drawn))),
+    |drawn| stood(transport_amqp::AmqpTransport::loopback()
+        .logging_in(transport::Login::new("probe", &drawn))),
     "amqp://{far}", ["user" = "probe"], false}
     standing! {all, "transport-aws-kinesis", "aws-kinesis",
-    |drawn| stood(xmip_transport_aws_kinesis::KinesisTransport::loopback()
+    |drawn| stood(transport_aws_kinesis::KinesisTransport::loopback()
         .with_access_key("probe-key")
         .admitting(admitting::sigv4("probe-key", &drawn))),
     "aws-kinesis://http://{far}",
     ["region" = "eu-north-1", "stream" = "orders", "access_key_id" = "probe-key"], false}
     standing! {all, "transport-aws-s3", "aws-s3",
-    |drawn| stood(xmip_transport_aws_s3::S3Transport::loopback()
+    |drawn| stood(transport_aws_s3::S3Transport::loopback()
         .with_access_key("probe-key")
         .admitting(admitting::sigv4("probe-key", &drawn))),
     "aws-s3://http://{far}",
     ["region" = "eu-north-1", "bucket" = "probe", "access_key_id" = "probe-key"], false, named}
     standing! {all, "transport-aws-sns", "aws-sns",
-    |drawn| stood(xmip_transport_aws_sns::SnsTransport::loopback()
+    |drawn| stood(transport_aws_sns::SnsTransport::loopback()
         .with_access_key("probe-key")
         .admitting(admitting::sigv4("probe-key", &drawn))),
     "aws-sns://http://{far}",
     ["region" = "eu-north-1", "topic_arn" = "arn:aws:sns:eu-north-1:123456789012:loopback",
      "access_key_id" = "probe-key"], false}
     standing! {all, "transport-aws-sqs", "aws-sqs",
-    |drawn| stood(xmip_transport_aws_sqs::SqsTransport::loopback()
+    |drawn| stood(transport_aws_sqs::SqsTransport::loopback()
         .with_access_key("probe-key")
         .admitting(admitting::sigv4("probe-key", &drawn))),
     "aws-sqs://{far}", ["region" = "eu-north-1", "access_key_id" = "probe-key"], false}
     standing! {all, "transport-azure-blob", "azure-blob",
-    |drawn| stood(xmip_transport_azure_blob::AzureBlobTransport::loopback()
+    |drawn| stood(transport_azure_blob::AzureBlobTransport::loopback()
         .admitting(admitting::shared_key("probe", &drawn))),
     "azure-blob://http://{far}", ["account" = "probe", "container" = "probe"], false, named}
     standing! {all, "transport-azure-event-grid", "azure-event-grid",
-    |drawn| stood(xmip_transport_azure_event_grid::EventGridTransport::loopback()
+    |drawn| stood(transport_azure_event_grid::EventGridTransport::loopback()
         .with_key(&drawn)),
     "azure-event-grid://http://{far}/api/events", [], false}
     standing! {all, "transport-azure-event-hubs", "azure-event-hubs",
-    |drawn| stood(xmip_transport_azure_event_hubs::EventHubsTransport::loopback()
+    |drawn| stood(transport_azure_event_hubs::EventHubsTransport::loopback()
         .with_policy("RootManageSharedAccessKey")
         .admitting(admitting::sas("RootManageSharedAccessKey", &drawn))),
     "azure-event-hubs://http://{far}",
     ["hub" = "telemetry", "key_name" = "RootManageSharedAccessKey"], false}
     standing! {all, "transport-azure-service-bus", "azure-service-bus",
-    |drawn| stood(xmip_transport_azure_service_bus::ServiceBusTransport::loopback()
+    |drawn| stood(transport_azure_service_bus::ServiceBusTransport::loopback()
         .with_policy("RootManageSharedAccessKey")
         .admitting(admitting::sas("RootManageSharedAccessKey", &drawn))),
     "azure-service-bus://http://{far}",
     ["queue" = "orders", "key_name" = "RootManageSharedAccessKey"], false}
     standing! {all, "transport-ftp", "ftp",
-    |drawn| stood(xmip_transport_ftp::FtpTransport::loopback()
-        .logging_in(xmip_transport::Login::new("xmip", &drawn))),
+    |drawn| stood(transport_ftp::FtpTransport::loopback()
+        .logging_in(transport::Login::new("xmip", &drawn))),
     "ftp://xmip@{far}", [], false, named}
     standing! {all, "transport-google-cloud-storage", "google-cloud-storage",
-    |drawn| stood(xmip_transport_google_cloud_storage::GcsTransport::loopback()
+    |drawn| stood(transport_google_cloud_storage::GcsTransport::loopback()
         .with_token(&drawn)),
     "google-cloud-storage://http://{far}", ["bucket" = "probe"], false, named}
     standing! {all, "transport-google-pub-sub", "google-pub-sub",
-    |drawn| stood(xmip_transport_google_pub_sub::PubSubTransport::loopback()
+    |drawn| stood(transport_google_pub_sub::PubSubTransport::loopback()
         .with_token(&drawn)),
     "google-pub-sub://http://{far}", ["project" = "probe", "topic" = "probe"], false}
     standing! {all, "transport-rabbitmq", "rabbitmq",
-    |drawn| stood(xmip_transport_rabbitmq::RabbitMqTransport::loopback()
-        .logging_in(xmip_transport::Login::new("probe", &drawn))),
+    |drawn| stood(transport_rabbitmq::RabbitMqTransport::loopback()
+        .logging_in(transport::Login::new("probe", &drawn))),
     "rabbitmq://{far}", ["queue" = "probe", "user" = "probe"], false}
     standing! {all, "transport-smb", "smb",
-    |drawn| stood(xmip_transport_smb::SmbTransport::loopback()
-        .admitting(xmip_transport::Login::new("probe", &drawn))),
+    |drawn| stood(transport_smb::SmbTransport::loopback()
+        .admitting(transport::Login::new("probe", &drawn))),
     "smb://{far}", ["share" = "xmip", "user" = "probe"], false, named}
 }

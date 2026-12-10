@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use xmip_transport::FarEnd;
+use transport::FarEnd;
 
 use super::BOUND;
 
@@ -33,11 +33,15 @@ impl FarEnd for Table {
     /// The first row, as soon as the file holds one, taken as a Receive
     /// Location takes it; told by the file's folder changing, never by a
     /// poll.
-    fn take_one(self: Box<Self>) -> xmip_transport::Result<xmip_transport::Taken> {
+    #[expect(
+        clippy::unwrap_in_result,
+        reason = "a test's far end: a folder it cannot make is the test failing"
+    )]
+    fn take_one(self: Box<Self>) -> transport::Result<transport::Taken> {
         let folder = self.path.parent().expect("the file's folder").to_path_buf();
         std::fs::create_dir_all(&folder).expect("the file's folder");
         let (changed, _watch) = crate::watched(&folder);
-        let queue = xmip_transport_sqlite::SqliteTransport::new(&self.path);
+        let queue = transport_sqlite::SqliteTransport::new(&self.path);
         let found = std::cell::RefCell::new(None);
         let deadline = std::time::Instant::now() + BOUND;
         crate::told(&changed, deadline, || {
@@ -48,8 +52,8 @@ impl FarEnd for Table {
             found.borrow().is_some()
         });
         found.into_inner().map_or_else(
-            || Err(xmip_transport::TransportError::permanent("no row arrived")),
-            xmip_transport::Arrived::taken,
+            || Err(transport::TransportError::permanent("no row arrived")),
+            transport::Arrived::taken,
         )
     }
 }

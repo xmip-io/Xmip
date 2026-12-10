@@ -1,13 +1,13 @@
 //! A stop drains the node and the service exits 0; what it cannot start is
 //! refused with exit 2; a paused Subscription outlives a restart.
 
-use xmip_runtime::plane::Outcome;
+use runtime::plane::Outcome;
 
 use super::*;
 
 #[test]
 fn a_stop_drains_the_node_and_the_service_exits_zero() {
-    let directory = xmip_file::temporary::Folder::new("service-stop");
+    let directory = file::temporary::Folder::new("service-stop");
     let receive = unheld().to_string();
     let configuration = written(&directory, &receive);
 
@@ -78,14 +78,14 @@ fn a_stop_drains_the_node_and_the_service_exits_zero() {
 
 #[test]
 fn a_node_it_cannot_start_is_refused_with_exit_code_two() {
-    let directory = xmip_file::temporary::Folder::new("service-refused");
+    let directory = file::temporary::Folder::new("service-refused");
     let configuration = written(&directory, &unheld().to_string());
-    let text = xmip_runtime::fixture::unsigned(&configuration);
+    let text = runtime::fixture::unsigned(&configuration);
     // A transport no build of xmip-service links: a feature of its own for
     // it would make this node start (sftp was this test's until it was
     // linked, 2026-10-22, and smb until 2026-11-24, and each time the node
     // then ran on instead of being refused).
-    xmip_runtime::fixture::write_signed(&configuration, &text.replacen("tcp://", UNLINKED, 1));
+    runtime::fixture::write_signed(&configuration, &text.replacen("tcp://", UNLINKED, 1));
 
     let said = refused(&configuration, &directory);
     assert!(
@@ -131,7 +131,7 @@ fn served(configuration: &Path, directory: &Path, acts: &[(Act, &str)]) {
 
 #[test]
 fn a_paused_subscription_is_paused_still_after_the_service_restarts() {
-    let directory = xmip_file::temporary::Folder::new("service-store");
+    let directory = file::temporary::Folder::new("service-store");
     let configuration = written(&directory, &unheld().to_string());
     operated(&configuration);
     let operator = operator();
@@ -173,12 +173,12 @@ fn a_paused_subscription_is_paused_still_after_the_service_restarts() {
 
 #[test]
 fn a_storage_node_the_build_did_not_link_or_that_does_not_open_is_refused() {
-    let directory = xmip_file::temporary::Folder::new("service-unstored");
+    let directory = file::temporary::Folder::new("service-unstored");
     let configuration = written(&directory, &unheld().to_string());
-    let text = xmip_runtime::fixture::unsigned(&configuration);
+    let text = runtime::fixture::unsigned(&configuration);
 
     // The engine is no node's choice (ADR-0015, amendment 2026-10-01).
-    xmip_runtime::fixture::write_signed(
+    runtime::fixture::write_signed(
         &configuration,
         &format!("{text}\n[store]\nengine = \"xmip-core-persist-lmdb\"\n"),
     );
@@ -188,7 +188,7 @@ fn a_storage_node_the_build_did_not_link_or_that_does_not_open_is_refused() {
     let unlinked = "[store]
 key_store = \"xmip-core-secret-vault\"
 ";
-    xmip_runtime::fixture::write_signed(
+    runtime::fixture::write_signed(
         &configuration,
         &format!(
             "{text}
@@ -202,7 +202,7 @@ key_store = \"xmip-core-secret-vault\"
     );
 
     // A place is no node's choice either: the Storage node is the layout's.
-    xmip_runtime::fixture::write_signed(
+    runtime::fixture::write_signed(
         &configuration,
         &format!(
             "{text}
@@ -220,7 +220,7 @@ place = \"taken\"
         "roles = \"receiving, work-processing, sending, storage\"",
         "roles = \"receiving, work-processing, sending\"",
     );
-    xmip_runtime::fixture::write_signed(&configuration, &roleless);
+    runtime::fixture::write_signed(&configuration, &roleless);
     let said = refused(&configuration, &directory);
     assert!(
         said.contains("storage role") && said.contains("[storage] nodes"),
@@ -228,7 +228,7 @@ place = \"taken\"
     );
 
     // A file where its Storage node wants its directory.
-    xmip_runtime::fixture::write_signed(&configuration, &text);
+    runtime::fixture::write_signed(&configuration, &text);
     std::fs::create_dir_all(directory.join("data")).expect("its data");
     std::fs::write(directory.join("data").join("storage"), "not a Storage node").expect("writes");
     let said = refused(&configuration, &directory);

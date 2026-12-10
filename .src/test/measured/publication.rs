@@ -7,8 +7,8 @@
 //! published at once and not a round later (ADR-0014, amendment
 //! 2026-11-13); the stop leaves the node Done and the pause standing.
 
-use xmip_observe::{Counted, Health, NodeKind, PauseState, Publication};
-use xmip_runtime::plane::Outcome;
+use observe::{Counted, Health, NodeKind, PauseState, Publication};
+use runtime::plane::Outcome;
 
 use super::*;
 
@@ -19,7 +19,7 @@ const PAUSES: usize = 10;
 /// surface asks it, and resumed between rounds: each taken by its act
 /// watch, which tells the service, and published at once, not a round of a
 /// quarter of a second later; the fastest of five over the rounds
-/// (`xmip_core::latency::spread`), where until 2026-11-14 one pause was
+/// (`xcore::latency::spread`), where until 2026-11-14 one pause was
 /// timed once. The last round leaves it paused: its publication.
 fn paused_at_the_door(directory: &Path, snapshot: &Path) -> Publication {
     let mut took = Vec::new();
@@ -41,7 +41,7 @@ fn paused_at_the_door(directory: &Path, snapshot: &Path) -> Publication {
         took.push(after);
         paused = Some(publication);
     }
-    let took = xmip_core::latency::spread("a pause published", took);
+    let took = xcore::latency::spread("a pause published", took);
     assert!(
         took.fastest_of_five < Duration::from_millis(250),
         "published paused: {took:?}"
@@ -145,7 +145,7 @@ fn count(publication: &Publication, scope: &str, counted: Counted) -> u64 {
 
 #[test]
 fn the_node_publishes_its_snapshot_and_a_pause_asked_at_its_door_shows_in_the_next() {
-    let directory = xmip_file::temporary::Folder::new("service-publication");
+    let directory = file::temporary::Folder::new("service-publication");
     let receive = unheld().to_string();
     let configuration = written(&directory, &receive);
     operated(&configuration);
@@ -187,10 +187,10 @@ fn the_node_publishes_its_snapshot_and_a_pause_asked_at_its_door_shows_in_the_ne
     // And they move its drawing, over the window the service keeps
     // (ADR-0018, amendment 2026-11-10): the Party sending in, at a rate, and
     // the node, at what moved through it.
-    let into = xmip_observe::topology::link_id(
+    let into = observe::topology::link_id(
         &format!("party/sending/node/{}", node_name()),
         &format!("node/{}/receive", node_name()),
-        xmip_observe::Relation::Traffic,
+        observe::Relation::Traffic,
     );
     let drawn = received.topology.expect("the node is drawn");
     let link = drawn.links.iter().find(|link| link.id == into);

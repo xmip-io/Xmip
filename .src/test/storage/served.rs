@@ -15,15 +15,15 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use xmip_codec::form::Form;
-use xmip_core::AuditId;
-use xmip_persist::storage::client::PASS_OVER;
-use xmip_persist::storage::{
+use codec::form::Form;
+use persist::storage::client::PASS_OVER;
+use persist::storage::{
     AuditBody, AuditEntry, Audited, ChunkReader, StorageClient, StorageServer, StreamChunk,
     StreamDigest, StreamRecord, XmipStorage,
 };
-use xmip_persist_sqlite::Sqlite;
-use xmip_runtime::ledger::CHUNK;
+use runtime::ledger::CHUNK;
+use sqlite::Sqlite;
+use xcore::AuditId;
 
 use super::authority::{authority, issue, nodes};
 use super::{
@@ -35,7 +35,7 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// `node` served on a port of its own, presenting an identity the
 /// authority in `place` issued, to the cluster's one node.
-pub fn serve(node: Arc<TestNode>, place: &Path) -> StorageServer {
+pub(crate) fn serve(node: Arc<TestNode>, place: &Path) -> StorageServer {
     let authority = place.parent().expect("the test's directory");
     let listener = TcpListener::bind("127.0.0.1:0").expect("bound");
     StorageServer::start(node, listener, &issue(authority), &nodes()).expect("served")
@@ -56,21 +56,21 @@ fn a_node_reaches_storage_over_tls_and_carries_on_past_a_killed_storage_node() {
         StorageClient::new(&addresses, &issue(&test), TIMEOUT, PASS_OVER).expect("a client");
     for number in 0..10 {
         client
-            .write_journey(&xmip_persist::storage::JourneyRecord {
+            .write_journey(&persist::storage::JourneyRecord {
                 journey: journey(number),
                 body: b"before".to_vec(),
-                facts: xmip_persist::storage::JourneyFacts::default(),
+                facts: persist::storage::JourneyFacts::default(),
             })
             .expect("written");
     }
     one.kill().expect("killed");
-    let _ = one.wait();
+    one.wait().expect("reaped");
     for number in 10..20 {
         client
-            .write_journey(&xmip_persist::storage::JourneyRecord {
+            .write_journey(&persist::storage::JourneyRecord {
                 journey: journey(number),
                 body: b"after".to_vec(),
-                facts: xmip_persist::storage::JourneyFacts::default(),
+                facts: persist::storage::JourneyFacts::default(),
             })
             .expect("carried on through the other Storage node");
         let read = client.read_journey(journey(number)).expect("read");
@@ -100,7 +100,7 @@ fn the_audit_keeper_moves_each_record_once_over_the_real_engines() {
             id: AuditId::new(0x0199_0000_0000_7000_a000_0000_0000_0000 | id),
             body: format!("audited {id}").into_bytes(),
             audited: None,
-            facts: xmip_persist::storage::AuditFacts::default(),
+            facts: persist::storage::AuditFacts::default(),
         })
         .collect();
     for entry in &entries {
@@ -151,7 +151,7 @@ fn body(node: &TestNode, id: AuditId) -> AuditBody {
 fn an_audited_stream_is_kept_beside_its_record_over_the_real_engines() {
     let place = directory("audited");
     let node = test_node(&place);
-    let stream = xmip_core::StreamId::new(0x0199_0000_0000_7000_b000_0000_0000_0001);
+    let stream = xcore::StreamId::new(0x0199_0000_0000_7000_b000_0000_0000_0001);
     let content: Vec<u8> = (0..10_000u32).flat_map(u32::to_be_bytes).collect();
     let mut digest = StreamDigest::default();
     let pieces: Vec<&[u8]> = content.chunks(16_384).collect();
@@ -183,7 +183,7 @@ fn an_audited_stream_is_kept_beside_its_record_over_the_real_engines() {
             message: b"the Message".to_vec(),
             streams: vec![stream],
         }),
-        facts: xmip_persist::storage::AuditFacts::default(),
+        facts: persist::storage::AuditFacts::default(),
     };
     node.write_audit(&entry).expect("written");
     assert_eq!(node.keep_audit(10, CHUNK).expect("kept"), 1);
@@ -224,10 +224,10 @@ fn the_latency_of_a_write_is_measured_and_reported() {
             let (node, body) = (Arc::clone(&local), body.clone());
             std::thread::spawn(move || {
                 for number in 0..100u64 {
-                    let record = xmip_persist::storage::JourneyRecord {
+                    let record = persist::storage::JourneyRecord {
                         journey: journey(100_000 + thread * 1000 + number),
                         body: body.clone(),
-                        facts: xmip_persist::storage::JourneyFacts::default(),
+                        facts: persist::storage::JourneyFacts::default(),
                     };
                     node.write_journey(&record).expect("written");
                 }
@@ -247,5 +247,5 @@ fn the_latency_of_a_write_is_measured_and_reported() {
     let (median, slowest) = percentiles(&timed(&client, 500, &body));
     eprintln!("LATENCY embedded, over TLS: median {median:?}, 99th percentile {slowest:?}");
     drop(child.stdin.take());
-    let _ = child.wait();
+    child.wait().expect("ended");
 }

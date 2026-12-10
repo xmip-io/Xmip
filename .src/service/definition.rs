@@ -7,22 +7,22 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use xmip_audit::audit_store::DIRECTORY_VARIABLE;
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_runtime::registration::{
+use audit::audit_store::DIRECTORY_VARIABLE;
+use audit::program_audit::ProgramAudit;
+use runtime::registration::{
     REFUSED, ServiceDefinition, ServiceManager, launchd_plist, local_endpoint, systemd_unit,
     windows_service_arguments, windows_service_settings,
 };
 
 use crate::arguments::Arguments;
-use crate::audit;
+use crate::self_audit;
 
 /// The directory under the node's data directory its audit is written in,
 /// which the service is told through `XMIP_AUDIT_DIRECTORY` (ADR-0062).
-pub const AUDIT: &str = "audit";
+pub(crate) const AUDIT: &str = "audit";
 
 /// Print the definition, or refuse in words.
-pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
+pub(crate) fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
     match node_service(Path::new(&arguments.configuration))
         .and_then(|(_, service)| render(ServiceManager::for_target(), &service))
     {
@@ -31,7 +31,7 @@ pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(problem) => {
-            audit::fail(audit, "definition", &format!("xmip-service: {problem}"));
+            self_audit::fail(audit, "definition", &format!("xmip-service: {problem}"));
             ExitCode::from(REFUSED)
         }
     }
@@ -46,9 +46,9 @@ pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
 ///
 /// # Errors
 /// The configuration does not read, or a path cannot be said.
-pub fn node_service(configuration: &Path) -> Result<(String, ServiceDefinition), String> {
+pub(crate) fn node_service(configuration: &Path) -> Result<(String, ServiceDefinition), String> {
     let shown = configuration.display().to_string();
-    let (document, _, _) = xmip_runtime::start::read(&shown).map_err(|unread| unread.reason)?;
+    let (document, _, _) = runtime::start::read(&shown).map_err(|unread| unread.reason)?;
     let executable = std::env::current_exe()
         .map_err(|error| format!("cannot say where this executable is: {error}"))?;
     let configuration =
@@ -74,7 +74,7 @@ pub fn node_service(configuration: &Path) -> Result<(String, ServiceDefinition),
 ///
 /// # Errors
 /// The path cannot be made absolute.
-pub fn audit_directory(data: &Path) -> Result<PathBuf, String> {
+pub(crate) fn audit_directory(data: &Path) -> Result<PathBuf, String> {
     std::path::absolute(data.join(AUDIT)).map_err(|error| format!("{}: {error}", data.display()))
 }
 
@@ -118,7 +118,7 @@ fn installed_root(executable: &Path) -> PathBuf {
 }
 
 /// `path` as the text a service manager is told.
-pub fn text(path: &Path) -> String {
+pub(crate) fn text(path: &Path) -> String {
     path.display().to_string()
 }
 
@@ -138,7 +138,7 @@ mod tests {
 
     #[test]
     fn each_manager_gets_its_own_form_of_the_one_definition() {
-        let cluster = xmip_configure::fixture::test_cluster();
+        let cluster = configure::fixture::test_cluster();
         let node = cluster.node(0).name.clone();
         let service = ServiceDefinition::for_node(
             (&cluster.name, &node),

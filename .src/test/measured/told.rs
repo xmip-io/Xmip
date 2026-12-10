@@ -6,9 +6,9 @@
 //! (`acted.rs`), beside Xmip Storage's own writes, reads and wakes, which
 //! this program cannot measure apart inside the service.
 
-use xmip_core::fastest::FIVE;
-use xmip_core::latency::spread;
-use xmip_file::temporary::Folder;
+use file::temporary::Folder;
+use xcore::fastest::FIVE;
+use xcore::latency::spread;
 
 use super::*;
 
@@ -27,8 +27,8 @@ fn started(name: &str, starts: bool) -> (Folder, Child, Ending, Receiver<String>
     let directory = Folder::new(&format!("service-{name}"));
     let configuration = written(&directory, &unheld().to_string());
     if !starts {
-        let text = xmip_runtime::fixture::unsigned(&configuration);
-        xmip_runtime::fixture::write_signed(
+        let text = runtime::fixture::unsigned(&configuration);
+        runtime::fixture::write_signed(
             &configuration,
             &text.replace("address = ", "start = false\naddress = "),
         );
@@ -64,7 +64,7 @@ fn a_service_nothing_tells_uses_next_to_no_processor() {
     // second reading is taken as PowerShell starts, which on a busy machine
     // is seconds past the sleep. A poll is in every window, another
     // program's turn on the service's processor in some only: the fastest
-    // of five (`xmip_core::latency::spread`). Processor time wakes nothing,
+    // of five (`xcore::latency::spread`). Processor time wakes nothing,
     // so no plain wake is measured beside it. Until 2026-11-15 one window
     // was read.
     let used = (0..FIVE)

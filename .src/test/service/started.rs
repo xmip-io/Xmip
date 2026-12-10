@@ -9,11 +9,11 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
-use xmip_net::fixture::unheld;
-use xmip_observe::Act;
-use xmip_runtime::directory_watch::DirectoryWatch;
-use xmip_runtime::plane::{Outcome, Remote};
-use xmip_transport::Transport;
+use action::{Act, ActionId, SUBSCRIPTION};
+use net::fixture::unheld;
+use runtime::directory_watch::DirectoryWatch;
+use runtime::plane::{Outcome, Remote};
+use transport::Transport;
 
 /// The Loopback Application, as its section of the node's configuration.
 pub(crate) const APPLICATION: &str = r#"
@@ -38,9 +38,9 @@ filter = "xmip.transport.mechanism = 'circumstance'"
 "#;
 
 /// The test cluster, read once: a publication's poll asks for its node.
-pub(crate) fn test_cluster() -> &'static xmip_configure::fixture::TestCluster {
-    static CLUSTER: std::sync::LazyLock<xmip_configure::fixture::TestCluster> =
-        std::sync::LazyLock::new(xmip_configure::fixture::test_cluster);
+pub(crate) fn test_cluster() -> &'static configure::fixture::TestCluster {
+    static CLUSTER: std::sync::LazyLock<configure::fixture::TestCluster> =
+        std::sync::LazyLock::new(configure::fixture::test_cluster);
     &CLUSTER
 }
 
@@ -57,7 +57,7 @@ pub(crate) fn node_scope() -> String {
 /// Who acts at the node's local endpoint: the account this test runs as,
 /// as the operating system names it.
 pub(crate) fn operator() -> String {
-    xmip_runtime::plane::local::running_as().expect("this test's account")
+    runtime::plane::local::running_as().expect("this test's account")
 }
 
 /// `[operate]`'s line listing [`operator`] as an Operator.
@@ -68,8 +68,8 @@ pub(crate) fn operating() -> String {
 /// The configuration at `configuration`, as [`written`] wrote it, listing
 /// [`operator`] as an Operator, signed again.
 pub(crate) fn operated(configuration: &Path) {
-    let text = xmip_runtime::fixture::unsigned(configuration);
-    xmip_runtime::fixture::write_signed(configuration, &format!("{text}{}", operating()));
+    let text = runtime::fixture::unsigned(configuration);
+    runtime::fixture::write_signed(configuration, &format!("{text}{}", operating()));
 }
 
 /// The test cluster's first node takes both ends: a tcp Receive Location
@@ -140,6 +140,10 @@ pub(crate) fn exited(child: Child, bound: Duration) -> ExitStatus {
     let (done, exit) = mpsc::channel();
     let mut child = child;
     std::thread::spawn(move || {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "an exit after the bound passed has no one left to tell"
+        )]
         let _ = done.send(child.wait());
     });
     exit.recv_timeout(bound)
@@ -227,6 +231,10 @@ impl Drop for Ending {
     fn drop(&mut self) {
         if let Some(pid) = self.0 {
             let pid = pid.to_string();
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a drop does not fail: the process may have ended on its own already"
+            )]
             let _ = if cfg!(windows) {
                 Command::new("taskkill").args(["/F", "/PID", &pid]).status()
             } else {
@@ -243,18 +251,18 @@ impl Drop for Ending {
 /// tests running at once never meet on `xmip-<node>`. `[operate]` is its
 /// last table: a test adds a key to it by adding a line.
 pub(crate) fn written(directory: &Path, receive: &str) -> PathBuf {
-    let path = xmip_runtime::fixture::configuration_folder(directory).join("node.xmip");
+    let path = runtime::fixture::configuration_folder(directory).join("node.xmip");
     let text = format!(
         "{}\n[operate]\nlocal = \"{}\"\n",
         node(receive, &unheld().to_string()),
         endpoint(directory)
     );
-    xmip_runtime::fixture::write_signed(&path, &text);
+    runtime::fixture::write_signed(&path, &text);
     path
 }
 
 /// The local endpoint the node configured in `directory` is called: the
-/// random end of the name `xmip_file::temporary::Folder` gave the
+/// random end of the name `file::temporary::Folder` gave the
 /// directory, the test's own and short enough for a Unix socket's path,
 /// which holds the name twice.
 pub(crate) fn endpoint(directory: &Path) -> String {
@@ -271,14 +279,31 @@ pub(crate) fn acted(directory: &Path, act: Act, surface: Option<&Remote>) -> (Ou
     let surface = if let Some(surface) = surface {
         surface
     } else {
-        let clock = std::sync::Arc::new(xmip_core::SystemClock);
+        let clock = std::sync::Arc::new(xcore::SystemClock);
         opened = Remote::local(&endpoint(directory), Duration::ZERO, clock).expect("a surface");
         &opened
     };
-    let asked = ("subscription", "onward", act.word());
     surface
-        .act(0, &node_scope(), asked)
+        .act(0, &node_scope(), subscription(act), &ONWARD)
         .expect("the node answers")
+        .remove(0)
+}
+
+/// The Subscription `onward`, as an act names the objects it is asked of:
+/// its name, and no state its asker found it in (ADR-0052, amendment
+/// 2026-12-09).
+pub(crate) const ONWARD: [(&str, &str); 1] = [("onward", "")];
+
+/// The action a Subscription declares for `act`: what an act on one is
+/// addressed by.
+pub(crate) fn subscription(act: Act) -> ActionId {
+    let declared = SUBSCRIPTION
+        .actions
+        .iter()
+        .find(|action| action.act == Some(act));
+    declared
+        .expect("a Subscription declares Pause and Resume")
+        .id
 }
 
 /// `directory` watched: a word on the channel each time it changes, until
@@ -286,6 +311,10 @@ pub(crate) fn acted(directory: &Path, act: Act, surface: Option<&Remote>) -> (Ou
 pub(crate) fn watched(directory: &Path) -> (Receiver<()>, DirectoryWatch) {
     let (tell, told) = mpsc::channel();
     let watch = DirectoryWatch::spawn(directory, move || {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a change after the watcher stopped reading has no one left to tell"
+        )]
         let _ = tell.send(());
     })
     .expect("watched");
@@ -317,7 +346,7 @@ pub(crate) const MESSAGES: u64 = 50;
 /// Send one Message, once: a node's Receive Location listens from the
 /// moment it says it accepts work (the owner, 2026-11-16, *Bind at open*).
 pub(crate) fn deliver(address: &str, payload: &[u8]) {
-    xmip_transport_tcp::TcpTransport::loopback()
+    transport_tcp::TcpTransport::loopback()
         .send(address, payload)
         .unwrap_or_else(|failed| panic!("nothing took it at {address}: {failed:?}"));
 }

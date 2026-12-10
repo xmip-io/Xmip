@@ -33,23 +33,30 @@
 //! What it starts and opens is the other programs' own, shared, not
 //! copied: the service's `started.rs`, and the Storage tests' `node.rs`
 //! and `authority.rs`.
+#![expect(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a timing program's helpers: a failed expect or a panic is the run failing"
+)]
 
 use std::path::Path;
 use std::process::Child;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
-use xmip_net::fixture::unheld;
-use xmip_observe::Act;
+use action::Act;
+use net::fixture::unheld;
 
 #[path = "../service/started.rs"]
 mod started;
 use started::*;
 
-#[allow(dead_code)]
 #[path = "../storage/authority.rs"]
 mod authority;
-#[allow(dead_code)]
+#[expect(
+    dead_code,
+    reason = "the timing program takes the Storage tests' nodes, not their own timing"
+)]
 #[path = "../storage/node.rs"]
 mod node;
 

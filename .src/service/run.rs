@@ -13,7 +13,7 @@
 //! processor: by a stop — the Service Control Manager's, a signal from
 //! systemd or launchd, the console's Ctrl+C — by the node's act watch
 //! that it took an act asked of it through Xmip Storage
-//! (`xmip_runtime::act_watch`), and by its own Storage node of several that
+//! (`runtime::act_watch`), and by its own Storage node of several that
 //! what it is changed (`StorageNode::telling`; ADR-0056, amendment
 //! 2026-11-24), which a deployment waiting for it to be ready reads at once.
 //! Each wakes it the moment it arrives; only the publication's round,
@@ -23,28 +23,28 @@ use std::process::ExitCode;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_core::ExecutionPhase;
-use xmip_node::Declaration;
-use xmip_runtime::declared::declare;
-use xmip_runtime::outcome::Outcomes;
-use xmip_runtime::plane::deadline;
-use xmip_runtime::registration::REFUSED;
-use xmip_runtime::running::Running;
-use xmip_runtime::running::activation;
+use audit::program_audit::ProgramAudit;
+use node::Declaration;
+use runtime::declared::declare;
+use runtime::outcome::Outcomes;
+use runtime::plane::deadline;
+use runtime::registration::REFUSED;
+use runtime::running::Running;
+use runtime::running::activation;
+use xcore::ExecutionPhase;
 
 use crate::arguments::Arguments;
-use crate::audit::{fail, record};
 use crate::opened::{Opened, configured, opened};
 use crate::publication::{self, Publisher};
+use crate::self_audit::{fail, record};
 use crate::{authority, built};
 
 /// Who stopped the node, as the stop record says it.
-pub type StoppedBy = &'static str;
+pub(crate) type StoppedBy = &'static str;
 
 /// What the service is told while it serves.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Told {
+pub(crate) enum Told {
     /// Stop, by whom.
     Stop(StoppedBy),
     /// Its act watch took an act asked of it.
@@ -56,7 +56,7 @@ pub enum Told {
 
 /// How a run ended.
 #[derive(Debug)]
-pub enum Ended {
+pub(crate) enum Ended {
     /// Stopped and drained.
     Stopped,
     /// Refused before anything served.
@@ -65,7 +65,7 @@ pub enum Ended {
 
 impl Ended {
     /// The process's exit code: 0 for a drain, [`REFUSED`] for a refusal.
-    pub fn code(&self) -> ExitCode {
+    pub(crate) fn code(&self) -> ExitCode {
         match self {
             Self::Stopped => ExitCode::SUCCESS,
             Self::Refused => ExitCode::from(REFUSED),
@@ -77,7 +77,7 @@ impl Ended {
 /// tells the service while it serves is given `tell`, the sender of
 /// `told`. `ready` is told once the node accepts work, `stopping` once a
 /// stop has arrived and before the drain.
-pub fn serve(
+pub(crate) fn serve(
     program: &str,
     audit: &ProgramAudit,
     arguments: &Arguments,
@@ -122,7 +122,7 @@ pub fn serve(
     // of which cluster, in words, as its service is named and, in the System
     // Tests, its image says it on Windows (amendment 2026-12-06); the file
     // goes when `declared` does, after the drain.
-    let said = xmip_node::executable::node(running.node(), running.cluster(), arguments.purpose);
+    let said = node::executable::node(running.node(), running.cluster(), arguments.purpose);
     let declared = Declaration::new(program, location.as_str(), arguments.purpose)
         .map(|declaration| declaration.described(said.description))
         .and_then(|declaration| declaration.with("node", running.node()))
@@ -188,7 +188,7 @@ fn served(
     program: &str,
     audit: &ProgramAudit,
     running: &Running,
-    publisher: &mut Publisher,
+    publisher: &mut Publisher<'_>,
     told: &Receiver<Told>,
 ) -> StoppedBy {
     // The authority's list, kept current where the node keeps it (ADR-0034).

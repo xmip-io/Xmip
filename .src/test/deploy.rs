@@ -4,9 +4,9 @@
 //! test runs whether its nodes are local processes or on virtual machines of
 //! their own (ADR-0028, amendments 2026-10-21 and 2026-11-25), which the
 //! environment templates under `deploy/dsc` put on each node's machine —
-//! sliced to every node it declares by `xmip_configure::slice_named`, as
+//! sliced to every node it declares by `configure::slice_named`, as
 //! `xmip-service --slice --cluster` prints it, then
-//! `xmip_runtime::start::read` and the execution tree against the
+//! `runtime::start::read` and the execution tree against the
 //! technologies the runtime carries. The reader keeps no key it does not
 //! know, so each key the slice writes must also come back when the document
 //! the reader made of it is written out: a file naming a key the reader
@@ -21,12 +21,17 @@
 //! `[environment.far_ends]` and each Receive Location listening on its
 //! node, in a slice the runtime reads. The Microsoft DSC v3 documents are
 //! held by `test/MsdscEnvironment.Test.ps1`.
+#![expect(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test's helpers: a failed expect or a panic is the test failing"
+)]
 
 use std::path::{Path, PathBuf};
 
-use xmip_configure::XmipConfigurationDocument;
-use xmip_runtime::catalogue;
-use xmip_runtime::execution_tree::build_execution_tree;
+use configure::XmipConfigurationDocument;
+use runtime::catalogue;
+use runtime::execution_tree::build_execution_tree;
 
 const SYSTEM_TEST: &str = "test/core/system-test/configuration/Xmip-reference-environment.xmip";
 const TASKS_WINDOWS: &str = "deploy/dsc/ansible/roles/xmip_node/tasks/windows.yml";
@@ -89,11 +94,11 @@ fn holds(table: &toml::Table, path: &str) -> bool {
 /// Write `text` where an installed node keeps it, read it as `xmip-service`
 /// does, and hold every key it writes to what the reader kept.
 fn read(directory: &Path, name: &str, text: &str) -> XmipConfigurationDocument {
-    let config = xmip_runtime::fixture::configuration_folder(&directory.join(name));
+    let config = runtime::fixture::configuration_folder(&directory.join(name));
     let path: PathBuf = config.join("node.xmip");
-    xmip_runtime::fixture::write_signed(&path, text);
+    runtime::fixture::write_signed(&path, text);
 
-    let (document, applications, _) = xmip_runtime::start::read(&path.to_string_lossy())
+    let (document, applications, _) = runtime::start::read(&path.to_string_lossy())
         .unwrap_or_else(|unread| panic!("{name} is refused: {}\n{text}", unread.reason));
     if let Err(report) =
         build_execution_tree(document.clone(), &applications, &catalogue::declarations())
@@ -165,7 +170,7 @@ fn the_controller_slices_and_signs_and_a_node_never_slices() {
 
 #[test]
 fn every_node_configuration_deploy_writes_is_the_one_the_runtime_reads() {
-    let directory = xmip_file::temporary::Folder::new("deploy");
+    let directory = file::temporary::Folder::new("deploy");
 
     // The System Tests' file is the one a test runs whether its nodes are
     // simulated or on machines of their own (ADR-0028, amendment
@@ -173,16 +178,16 @@ fn every_node_configuration_deploy_writes_is_the_one_the_runtime_reads() {
     // 2026-11-28): every node it declares slices as that cluster and reads
     // as xmip-service reads it.
     let cluster = source(SYSTEM_TEST);
-    let environment = xmip_configure::fixture::test_cluster().name;
+    let environment = configure::fixture::test_cluster().name;
     assert_eq!(
-        xmip_configure::cluster::cluster_name(&cluster).expect("reads"),
+        configure::cluster::cluster_name(&cluster).expect("reads"),
         Some(environment.clone()),
         "{SYSTEM_TEST} names its cluster, and the test cluster is it"
     );
-    let nodes = xmip_configure::cluster::nodes(&cluster).expect("declares its nodes");
+    let nodes = configure::cluster::nodes(&cluster).expect("declares its nodes");
     assert!(!nodes.is_empty(), "{SYSTEM_TEST} declares its nodes");
     for node in &nodes {
-        let text = xmip_configure::slice_named(&cluster, node, &environment)
+        let text = configure::slice_named(&cluster, node, &environment)
             .unwrap_or_else(|problem| panic!("{node} does not slice: {problem}"));
         let sliced: toml::Table = text.parse().expect("a slice is TOML");
         assert!(
@@ -209,11 +214,11 @@ fn every_node_configuration_deploy_writes_is_the_one_the_runtime_reads() {
     // amendment 2026-11-22), reads as xmip-service reads it, and every
     // Location the file designs is placed on one of them.
     assert!(source(DEFAULTS).contains("'--bind', xmip_far_end, '--nodes'"));
-    let bound = xmip_configure::placed::at_far_ends(&cluster, &nodes, &receivers(&cluster), true)
+    let bound = configure::placed::at_far_ends(&cluster, &nodes, &receivers(&cluster), true)
         .expect("places over every node");
     let mut placed = 0;
     for node in &nodes {
-        let text = xmip_configure::slice_named(&bound, node, &environment)
+        let text = configure::slice_named(&bound, node, &environment)
             .unwrap_or_else(|problem| panic!("{node} does not slice bound: {problem}"));
         let document = read(&directory, &format!("bound-{node}"), &text);
         placed += document
@@ -223,7 +228,7 @@ fn every_node_configuration_deploy_writes_is_the_one_the_runtime_reads() {
             .filter(|bound| bound.node == *node)
             .count();
     }
-    let designed: usize = xmip_configure::applications(&cluster)
+    let designed: usize = configure::applications(&cluster)
         .expect("designs")
         .iter()
         .map(|one| one.receive_locations.len() + one.send_ports.len())

@@ -12,16 +12,16 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xmip_core::latency::spread;
-use xmip_persist::Engine;
-use xmip_persist::storage::client::PASS_OVER;
-use xmip_persist::storage::standby::{BEAT, KEPT, SILENCE, Timings};
-use xmip_persist::storage::{
+use persist::Engine;
+use persist::storage::client::PASS_OVER;
+use persist::storage::standby::{BEAT, KEPT, SILENCE, Timings};
+use persist::storage::{
     StorageClient, StorageNode, StorageServer, UNWAITED, WRITER_KEPT, XmipStorage,
 };
-use xmip_persist_rocksdb::RocksDb;
-use xmip_persist_sqlite::Sqlite;
-use xmip_secret::KekName;
+use rocksdb::RocksDb;
+use secret::KekName;
+use sqlite::Sqlite;
+use xcore::latency::spread;
 
 use super::authority::{authority, issue, nodes};
 use super::node::{directory, journey, keys, test_node};
@@ -38,7 +38,7 @@ const CALLS: u64 = 500;
 pub(super) fn storage_node(
     place: &Path,
     (listener, listed): (TcpListener, &[String]),
-    identity: &xmip_tls::Identity,
+    identity: &tls::Identity,
 ) -> (Arc<StorageNode>, StorageServer) {
     std::fs::create_dir_all(place).expect("its directory");
     let runtime: Arc<dyn Engine> =
@@ -100,7 +100,7 @@ pub(super) fn primary_and_standby(
 /// Each of `CALLS` calls `call` makes of the node in process and then of
 /// the one over the wire, in turn, so each sees the machine as the other
 /// does: each call's time, in the order measured, printed under `what`, and
-/// the fastest of five of each (`xmip_core::latency::spread`). Until
+/// the fastest of five of each (`xcore::latency::spread`). Until
 /// 2026-11-15 the in-process calls were timed before the wire's, and the
 /// medians held.
 fn beside(
@@ -125,10 +125,10 @@ fn beside(
 
 /// Journey `number` written with `body`.
 fn write(node: &dyn XmipStorage, number: u64, body: &[u8]) {
-    let record = xmip_persist::storage::JourneyRecord {
+    let record = persist::storage::JourneyRecord {
         journey: journey(number),
         body: body.to_vec(),
-        facts: xmip_persist::storage::JourneyFacts::default(),
+        facts: persist::storage::JourneyFacts::default(),
     };
     node.write_journey(&record).expect("written");
 }

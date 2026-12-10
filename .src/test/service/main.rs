@@ -77,13 +77,20 @@
 //! configuration declares no `accept`, it accepts nothing: every Message is
 //! refused at authentication, by name, counted, and audited with the claim
 //! it carried.
+#![expect(
+    clippy::expect_used,
+    clippy::panic,
+    clippy::print_stdout,
+    reason = "a test's helpers: a failed expect or a panic is the test failing, and a far end \
+              it could not stand is said where the run is read"
+)]
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use xmip_net::fixture::unheld;
-use xmip_observe::Act;
+use action::Act;
+use net::fixture::unheld;
 
 mod started;
 use started::*;

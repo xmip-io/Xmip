@@ -14,16 +14,16 @@
 
 use std::process::ExitCode;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_core::SystemClock;
-use xmip_runtime::registration::REFUSED;
-use xmip_runtime::running::activation::{awaited, readiness};
+use audit::program_audit::ProgramAudit;
+use runtime::registration::REFUSED;
+use runtime::running::activation::{awaited, readiness};
+use xcore::SystemClock;
 
 use crate::arguments::Arguments;
-use crate::audit;
+use crate::self_audit;
 
 /// Say whether the node is ready, waiting for it `--within` where given.
-pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
+pub(crate) fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
     let path = &arguments.configuration;
     let asked = match arguments.within {
         Some(within) => awaited(path, within, &SystemClock),
@@ -39,7 +39,7 @@ pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
     let bound = arguments.within.map_or_else(String::new, |within| {
         format!(" within {} s", within.as_secs())
     });
-    audit::fail(
+    self_audit::fail(
         audit,
         "readiness",
         &format!("xmip-service: REFUSED{bound}: {said}"),

@@ -10,7 +10,7 @@
 //! sequence waits. What it holds: how long after the write was answered the
 //! waiting node is told, the fastest of five under the millisecond plus a
 //! plain wake measured beside each round for each thread the telling wakes
-//! (`xmip_core::latency::woke_beside_a_plain_wake`). Until 2026-11-12 the
+//! (`xcore::latency::woke_beside_a_plain_wake`). Until 2026-11-12 the
 //! waiting node found it at its next scan, a second by default; until
 //! 2026-11-15 the median was held under a millisecond flat.
 //!
@@ -23,13 +23,13 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use xmip_core::latency::{PlainWake, spread, woke_beside_a_plain_wake};
-use xmip_core::{AuditId, MessageId};
-use xmip_persist::storage::client::PASS_OVER;
-use xmip_persist::storage::{
+use persist::storage::client::PASS_OVER;
+use persist::storage::{
     AuditEntry, AuditFacts, HandOn, Hold, JourneyFacts, JourneyRecord, MessageFacts, MessageRecord,
     Position, Publication, StorageClient, Waiter, Watched, XmipStorage,
 };
+use xcore::latency::{PlainWake, spread, woke_beside_a_plain_wake};
+use xcore::{AuditId, MessageId};
 
 use super::authority::{authority, issue};
 use super::node::{directory, journey};

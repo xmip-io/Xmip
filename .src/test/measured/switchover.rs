@@ -26,17 +26,17 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use xmip_core::latency::{spin, spread};
-use xmip_persist::Engine;
-use xmip_persist::storage::client::{PASS_OVER, TIMEOUT};
-use xmip_persist::storage::standby::{BEAT, Bootstrap, KEPT, SILENCE, Timings};
-use xmip_persist::storage::{
+use persist::Engine;
+use persist::storage::client::{PASS_OVER, TIMEOUT};
+use persist::storage::standby::{BEAT, Bootstrap, KEPT, SILENCE, Timings};
+use persist::storage::{
     JourneyFacts, JourneyRecord, Position, StorageClient, StorageNode, StorageServer, UNWAITED,
     WRITER_KEPT, Waiter, XmipStorage,
 };
-use xmip_persist_rocksdb::RocksDb;
-use xmip_persist_sqlite::Sqlite;
-use xmip_secret::KekName;
+use rocksdb::RocksDb;
+use secret::KekName;
+use sqlite::Sqlite;
+use xcore::latency::{spin, spread};
 
 use super::authority::{authority, issue, nodes};
 use super::node::{directory, journey, keys};
@@ -80,7 +80,7 @@ fn until(holds: impl Fn() -> bool) -> bool {
 fn deployed(
     place: &Path,
     (listener, listed): (TcpListener, &[String]),
-    identity: &xmip_tls::Identity,
+    identity: &tls::Identity,
 ) -> Served {
     std::fs::create_dir_all(place).expect("its directory");
     let runtime: Arc<dyn Engine> =
@@ -118,7 +118,7 @@ struct Cluster {
     nodes: Vec<Option<Served>>,
     listed: Vec<String>,
     places: Vec<PathBuf>,
-    identities: Vec<xmip_tls::Identity>,
+    identities: Vec<tls::Identity>,
 }
 
 /// The cluster: every Storage node served before any starts, each in its
@@ -134,7 +134,7 @@ fn cluster(test: &Path) -> Cluster {
     let places: Vec<PathBuf> = (0..NODES)
         .map(|at| test.join(format!("storage-{at}")))
         .collect();
-    let identities: Vec<xmip_tls::Identity> = (0..NODES).map(|_| issue(test)).collect();
+    let identities: Vec<tls::Identity> = (0..NODES).map(|_| issue(test)).collect();
     let nodes: Vec<Option<Served>> = listeners
         .into_iter()
         .enumerate()

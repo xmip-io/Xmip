@@ -41,20 +41,20 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use xmip_audit::audit_store::DIRECTORY_VARIABLE;
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_core::ExecutionPhase;
-use xmip_runtime::registration::{REFUSED, ServiceDefinition, apply, node_service_name};
+use audit::audit_store::DIRECTORY_VARIABLE;
+use audit::program_audit::ProgramAudit;
+use runtime::registration::{REFUSED, ServiceDefinition, apply, node_service_name};
+use xcore::ExecutionPhase;
 
 use crate::account::{self, Given};
 use crate::arguments::Arguments;
-use crate::audit;
 use crate::command_line;
 use crate::definition::{self, text};
+use crate::self_audit;
 use crate::starter::starter;
 
 /// The node's configuration, sliced beside its cluster's `cluster.xmip`.
-pub const NODE_FILE: &str = "node.xmip";
+pub(crate) const NODE_FILE: &str = "node.xmip";
 
 /// The installed layout's folders beside `config` that nothing else makes
 /// (ADR-0015 clause 10): `data` is the node configuration's to say, and
@@ -62,12 +62,12 @@ pub const NODE_FILE: &str = "node.xmip";
 const LAYOUT: [&str; 2] = ["modules", "logs"];
 
 /// Install, or refuse in words.
-pub fn install(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
+pub(crate) fn install(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
     ended(audit, "install", installed(audit, arguments))
 }
 
 /// Uninstall, or refuse in words.
-pub fn uninstall(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
+pub(crate) fn uninstall(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
     ended(audit, "uninstall", uninstalled(audit, arguments))
 }
 
@@ -75,11 +75,11 @@ fn ended(audit: &ProgramAudit, action: &str, outcome: Result<String, String>) ->
     match outcome {
         Ok(said) => {
             println!("OK: {said}");
-            audit::record(audit, action, ExecutionPhase::Finished, &[("said", &said)]);
+            self_audit::record(audit, action, ExecutionPhase::Finished, &[("said", &said)]);
             ExitCode::SUCCESS
         }
         Err(problem) => {
-            audit::fail(audit, action, &format!("xmip-service: {problem}"));
+            self_audit::fail(audit, action, &format!("xmip-service: {problem}"));
             ExitCode::from(REFUSED)
         }
     }
@@ -95,7 +95,7 @@ fn installed(audit: &ProgramAudit, arguments: &Arguments) -> Result<String, Stri
         .parent()
         .unwrap_or_else(|| Path::new("."))
         .to_path_buf();
-    audit::record(audit, "install", ExecutionPhase::Begin, &[("node", node)]);
+    self_audit::record(audit, "install", ExecutionPhase::Begin, &[("node", node)]);
     std::fs::create_dir_all(&directory).map_err(|error| said(&directory, &error))?;
 
     let node_file = directory.join(NODE_FILE);
@@ -106,17 +106,17 @@ fn installed(audit: &ProgramAudit, arguments: &Arguments) -> Result<String, Stri
         if !cluster_file.exists() {
             // Whoever installs operates the node: a caller no list names
             // holds no role (ADR-0009, amendment 2026-11-07).
-            let operator = xmip_runtime::plane::local::running_as()?;
+            let operator = runtime::plane::local::running_as()?;
             write(&cluster_file, &starter(cluster, node, &operator))?;
         }
         let source =
             std::fs::read_to_string(&cluster_file).map_err(|error| said(&cluster_file, &error))?;
-        let sliced = if xmip_configure::cluster::cluster_name(&source)?.is_some() {
-            xmip_configure::slice(&source, node)?
+        let sliced = if configure::cluster::cluster_name(&source)?.is_some() {
+            configure::slice(&source, node)?
         } else {
-            xmip_configure::slice_named(&source, node, cluster)?
+            configure::slice_named(&source, node, cluster)?
         };
-        let signed = xmip_runtime::signed::signed_beside(&node_file, cluster, &source, &sliced)?;
+        let signed = runtime::signed::signed_beside(&node_file, cluster, &source, &sliced)?;
         write(&node_file, &signed)?;
     }
 
@@ -148,10 +148,10 @@ fn installed(audit: &ProgramAudit, arguments: &Arguments) -> Result<String, Stri
 
 fn uninstalled(audit: &ProgramAudit, arguments: &Arguments) -> Result<String, String> {
     let (document, _, _) =
-        xmip_runtime::start::read(&arguments.configuration).map_err(|unread| unread.reason)?;
+        runtime::start::read(&arguments.configuration).map_err(|unread| unread.reason)?;
     let node = document.service.node_name;
     let name = node_service_name(&node);
-    audit::record(
+    self_audit::record(
         audit,
         "uninstall",
         ExecutionPhase::Begin,

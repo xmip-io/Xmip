@@ -11,17 +11,17 @@
 use std::process::ExitCode;
 use std::sync::mpsc;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_runtime::registration::REFUSED;
-use xmip_runtime::registration::control_manager::{self, Reporter};
+use audit::program_audit::ProgramAudit;
+use runtime::registration::REFUSED;
+use runtime::registration::control_manager::{self, Reporter};
 
 use crate::arguments::Arguments;
 use crate::run::{self, Ended};
-use crate::{PROGRAM, audit};
+use crate::{PROGRAM, self_audit};
 
 /// Hand the process to the Service Control Manager, which runs the node and
 /// returns when it has stopped.
-pub fn run(program: String, audit: ProgramAudit, arguments: Arguments) -> ExitCode {
+pub(crate) fn run(program: String, audit: ProgramAudit, arguments: Arguments) -> ExitCode {
     let (tell, stops) = mpsc::channel();
     let stop = tell.clone();
     let refused = (program.clone(), audit.clone());
@@ -48,7 +48,7 @@ pub fn run(program: String, audit: ProgramAudit, arguments: Arguments) -> ExitCo
         Ok(code) => ExitCode::from(code),
         Err(problem) => {
             let (program, audit) = refused;
-            audit::fail(
+            self_audit::fail(
                 &audit,
                 "start",
                 &format!("{program}: {problem}; --console runs it in a terminal"),

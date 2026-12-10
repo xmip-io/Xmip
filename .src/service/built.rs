@@ -1,5 +1,5 @@
 //! The technologies this build of `xmip-service` linked, handed to the node
-//! it starts (`xmip_runtime::linked::Linked`). The site it was built for
+//! it starts (`runtime::linked::Linked`). The site it was built for
 //! decides which (ADR-0015, amendment 2026-10-01): each is a feature of this
 //! crate, set by `Build-XmipService` from the site's target, roles and
 //! technologies, and the node takes only what its
@@ -14,7 +14,7 @@
 //! storage role builds (`deploy/profile/role/storage.toml`), sealed under a
 //! key store this build carries; one built without either engine, or
 //! naming a key store it left out, is refused as it starts
-//! (`xmip_runtime::storage`).
+//! (`runtime::storage`).
 //!
 //! The identify technologies whose claim a linked transport carries, with
 //! no configuration (ADR-0019 clause 5, ADR-0050 section 3): a TLS peer
@@ -53,14 +53,14 @@
 
 mod authenticate;
 
-use xmip_audit::program_audit::ProgramAudit;
+use audit::program_audit::ProgramAudit;
 #[cfg(feature = "identify")]
-use xmip_identify::TransportIdentifier;
-use xmip_runtime::linked::{Linked, LinkedEngine, LinkedKeyStore, LinkedTransport, LocationPolicy};
+use identify::TransportIdentifier;
+use runtime::linked::{Linked, LinkedEngine, LinkedKeyStore, LinkedTransport, LocationPolicy};
 
 /// What this build carries, and the audit an operator's act on a
 /// Subscription is recorded in.
-pub fn linked(audit: &ProgramAudit) -> Linked {
+pub(crate) fn linked(audit: &ProgramAudit) -> Linked {
     authenticate::authenticating(Linked {
         transports: transports(),
         sources: sources(),
@@ -81,21 +81,16 @@ pub fn linked(audit: &ProgramAudit) -> Linked {
 /// `tries` in all, `backoff` after each that failed, flat (ADR-0048,
 /// amendment 2026-11-14).
 #[cfg(feature = "resilience")]
-fn retry(tries: u32, backoff: std::time::Duration) -> Box<dyn xmip_resilience::Guard> {
-    Box::new(xmip_resilience_retry::Retry::new(tries, backoff))
+fn retry(tries: u32, backoff: std::time::Duration) -> Box<dyn resilience::Guard> {
+    Box::new(retry::Retry::new(tries, backoff))
 }
 
 /// The policies this build sets up from the Locations a node starts.
-#[allow(
-    unused_mut,
-    clippy::vec_init_then_push,
-    reason = "each push is a feature this build may leave out"
-)]
-pub fn location_policies() -> Vec<LocationPolicy> {
-    let mut policies: Vec<LocationPolicy> = Vec::new();
-    #[cfg(feature = "authorize-location")]
-    policies.push(location);
-    policies
+pub(crate) fn location_policies() -> Vec<LocationPolicy> {
+    vec![
+        #[cfg(feature = "authorize-location")]
+        location,
+    ]
 }
 
 /// The `location` policy (ADR-0050 section 5): each Receive Location the
@@ -107,8 +102,8 @@ pub fn location_policies() -> Vec<LocationPolicy> {
 /// hours and the identities it admits by value have no key in a node's
 /// configuration yet.
 #[cfg(feature = "authorize-location")]
-fn location(started: xmip_runtime::linked::Started<'_>) -> Box<dyn xmip_authorize::Authorizer> {
-    use xmip_authorize_location::{Admission, LocationPolicy};
+fn location(started: runtime::linked::Started<'_>) -> Box<dyn authorize::Authorizer> {
+    use authorize_location::{Admission, LocationPolicy};
     let receive = started
         .receive
         .iter()
@@ -129,29 +124,27 @@ fn location(started: xmip_runtime::linked::Started<'_>) -> Box<dyn xmip_authoriz
 /// The route technologies this build carries: `content` where the site
 /// links it, over the path languages the build links — the source and its
 /// languages made where they are made once,
-/// `xmip_route_content::ContentSource::linked`.
-#[allow(
-    unused_mut,
-    clippy::vec_init_then_push,
-    reason = "each push is a feature this build may leave out"
-)]
-pub fn sources() -> Vec<Box<dyn xmip_route::Source>> {
-    let mut sources: Vec<Box<dyn xmip_route::Source>> = Vec::new();
-    #[cfg(feature = "route-content")]
-    sources.push(Box::new(xmip_route_content::ContentSource::linked()));
-    sources
+/// `route_content::ContentSource::linked`.
+pub(crate) fn sources() -> Vec<Box<dyn route::Source>> {
+    vec![
+        #[cfg(feature = "route-content")]
+        Box::new(route_content::ContentSource::linked()),
+    ]
 }
 
 /// The runtime database's engine, where this build carries it.
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "a build without persist-rocksdb carries no engine"
+#[cfg_attr(
+    feature = "persist-rocksdb",
+    expect(
+        clippy::unnecessary_wraps,
+        reason = "a build without persist-rocksdb carries no engine"
+    )
 )]
-pub fn engine() -> Option<LinkedEngine> {
+pub(crate) fn engine() -> Option<LinkedEngine> {
     cfg_select! {
         feature = "persist-rocksdb" => {
-            Some(LinkedEngine::new(xmip_configure::store::ENGINE, |place| {
-                Ok(Box::new(xmip_persist_rocksdb::RocksDb::open(place)?))
+            Some(LinkedEngine::new(configure::store::ENGINE, |place| {
+                Ok(Box::new(rocksdb::RocksDb::open(place)?))
             }))
         }
         _ => None,
@@ -159,15 +152,18 @@ pub fn engine() -> Option<LinkedEngine> {
 }
 
 /// The administration database's engine, where this build carries it.
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "a build without persist-sqlite carries no administration database"
+#[cfg_attr(
+    feature = "persist-sqlite",
+    expect(
+        clippy::unnecessary_wraps,
+        reason = "a build without persist-sqlite carries no administration database"
+    )
 )]
-pub fn administration() -> Option<LinkedEngine> {
+pub(crate) fn administration() -> Option<LinkedEngine> {
     cfg_select! {
         feature = "persist-sqlite" => Some(LinkedEngine::new(
-            xmip_runtime::storage::ADMINISTRATION,
-            |place| Ok(Box::new(xmip_persist_sqlite::Sqlite::open(place)?)),
+            runtime::storage::ADMINISTRATION,
+            |place| Ok(Box::new(sqlite::Sqlite::open(place)?)),
         )),
         _ => None,
     }
@@ -175,73 +171,59 @@ pub fn administration() -> Option<LinkedEngine> {
 
 /// The key stores this build carries, each where its crate is more than
 /// empty: the platform's default, DPAPI on Windows and the private file on
-/// every Unix (`xmip_configure::store::PLATFORM_KEY_STORE`), and on macOS
+/// every Unix (`configure::store::PLATFORM_KEY_STORE`), and on macOS
 /// the keychain, a node's where its `[store]` names it (ADR-0063 clause 4,
 /// amendment 2026-12-06).
-#[allow(
-    unused_mut,
-    clippy::vec_init_then_push,
-    reason = "each push is a platform or a feature this build may leave out"
-)]
-pub fn key_stores() -> Vec<LinkedKeyStore> {
-    let mut stores = Vec::new();
-    #[cfg(all(feature = "secret", windows))]
-    stores.push(LinkedKeyStore::new("xmip-core-secret-dpapi", |keys| {
-        Box::new(xmip_secret::Held::new(xmip_secret_dpapi::Dpapi::new(keys)))
-    }));
-    #[cfg(all(feature = "secret", unix))]
-    stores.push(LinkedKeyStore::new("xmip-core-secret-file", |keys| {
-        Box::new(xmip_secret::Held::new(xmip_secret_file::KeyFile::new(keys)))
-    }));
-    // The keychain keeps its keys as items of one service, not in a
-    // directory: `keys` is not its to read.
-    #[cfg(all(feature = "secret", target_os = "macos"))]
-    stores.push(LinkedKeyStore::new("xmip-core-secret-keychain", |_| {
-        Box::new(xmip_secret::Held::new(xmip_secret_keychain::Keychain::new(
-            "Xmip",
-        )))
-    }));
-    stores
+pub(crate) fn key_stores() -> Vec<LinkedKeyStore> {
+    vec![
+        #[cfg(all(feature = "secret", windows))]
+        LinkedKeyStore::new("xmip-core-secret-dpapi", |keys| {
+            Box::new(secret::Held::new(secret_dpapi::Dpapi::new(keys)))
+        }),
+        #[cfg(all(feature = "secret", unix))]
+        LinkedKeyStore::new("xmip-core-secret-file", |keys| {
+            Box::new(secret::Held::new(secret_file::KeyFile::new(keys)))
+        }),
+        // The keychain keeps its keys as items of one service, not in a
+        // directory: `keys` is not its to read.
+        #[cfg(all(feature = "secret", target_os = "macos"))]
+        LinkedKeyStore::new("xmip-core-secret-keychain", |_| {
+            Box::new(secret::Held::new(secret_keychain::Keychain::new("Xmip")))
+        }),
+    ]
 }
 
 /// The first gate's technologies this build carries, in the order the gate
 /// asks them: the first claim an arrival carries is the one authenticated
-/// (`xmip_runtime::arrival`), so a credential the sender presented comes
+/// (`runtime::arrival`), so a credential the sender presented comes
 /// before the peer it connected from, and the certificate a TLS handshake
 /// verified before a credential sent inside the connection, and the sender
 /// a broker delivered a message as before the peer address.
-#[allow(
-    unused_mut,
-    clippy::vec_init_then_push,
-    reason = "each push is a feature this build may leave out"
-)]
 #[cfg(feature = "identify")]
-pub fn transport_identifiers() -> Vec<Box<dyn TransportIdentifier>> {
-    let mut identifiers: Vec<Box<dyn TransportIdentifier>> = Vec::new();
-    #[cfg(feature = "identify-certificate")]
-    identifiers.push(Box::new(xmip_identify_certificate::Certificate));
-    #[cfg(feature = "identify-jwt")]
-    identifiers.push(Box::new(xmip_identify_jwt::Jwt::bearer()));
-    #[cfg(feature = "identify-api-key")]
-    identifiers.push(Box::new(xmip_identify_api_key::ApiKey::default()));
-    #[cfg(feature = "identify-username")]
-    identifiers.push(Box::new(xmip_identify_username::Username::default()));
-    identifiers.push(Box::new(xmip_identify::broker::Broker));
-    #[cfg(feature = "identify-ip")]
-    identifiers.push(Box::new(xmip_identify_ip::IpIdentifier::new()));
-    identifiers
+pub(crate) fn transport_identifiers() -> Vec<Box<dyn TransportIdentifier>> {
+    vec![
+        #[cfg(feature = "identify-certificate")]
+        Box::new(identify_certificate::Certificate),
+        #[cfg(feature = "identify-jwt")]
+        Box::new(identify_jwt::Jwt::bearer()),
+        #[cfg(feature = "identify-api-key")]
+        Box::new(identify_api_key::ApiKey::default()),
+        #[cfg(feature = "identify-username")]
+        Box::new(identify_username::Username::default()),
+        Box::new(identify::broker::Broker),
+        #[cfg(feature = "identify-ip")]
+        Box::new(identify_ip::IpIdentifier::new()),
+    ]
 }
 
 /// Each transport this build carries, by the feature that links it.
 macro_rules! linked {
-    ($($feature:literal => $technology:ty),* $(,)?) => {{
-        let mut transports: Vec<LinkedTransport> = Vec::new();
-        $(
+    ($($feature:literal => $technology:ty),* $(,)?) => {
+        vec![$(
             #[cfg(feature = $feature)]
-            transports.push(LinkedTransport::of::<$technology>());
-        )*
-        transports
-    }};
+            LinkedTransport::of::<$technology>(),
+        )*]
+    };
 }
 
 /// The transports this build carries, each by its own declaration, in the
@@ -253,86 +235,81 @@ macro_rules! linked {
 /// forwarder over UDP (ADR-0015, amendments 2026-11-24, 2026-11-25 and
 /// 2026-11-27); and after them those on a link of the kernel's, Bluetooth's
 /// among them ([`kernel_transports`]).
-#[allow(
-    unused_mut,
-    clippy::vec_init_then_push,
-    reason = "each push is a feature this build may leave out"
-)]
-pub fn transports() -> Vec<LinkedTransport> {
-    let mut transports = linked![
-        "transport-activemq" => xmip_transport_activemq::ActiveMqTransport,
-        "transport-amqp" => xmip_transport_amqp::AmqpTransport,
-        "transport-as2" => xmip_transport_as2::As2Transport,
-        "transport-as4" => xmip_transport_as4::As4Transport,
-        "transport-aws-kinesis" => xmip_transport_aws_kinesis::KinesisTransport,
-        "transport-aws-s3" => xmip_transport_aws_s3::S3Transport,
-        "transport-aws-sns" => xmip_transport_aws_sns::SnsTransport,
-        "transport-aws-sqs" => xmip_transport_aws_sqs::SqsTransport,
-        "transport-azure-blob" => xmip_transport_azure_blob::AzureBlobTransport,
-        "transport-azure-event-grid" => xmip_transport_azure_event_grid::EventGridTransport,
-        "transport-azure-event-hubs" => xmip_transport_azure_event_hubs::EventHubsTransport,
-        "transport-azure-service-bus" => xmip_transport_azure_service_bus::ServiceBusTransport,
-        "transport-bacnet" => xmip_transport_bacnet::BacnetTransport,
-        "transport-coap" => xmip_transport_coap::CoapTransport,
-        "transport-cotp" => xmip_transport_cotp::CotpTransport,
-        "transport-db2" => xmip_transport_db2::Db2Transport,
-        "transport-dds" => xmip_transport_dds::DdsTransport,
-        "transport-dhcp" => xmip_transport_dhcp::DhcpTransport,
-        "transport-dicom" => xmip_transport_dicom::DicomTransport,
-        "transport-dnp3" => xmip_transport_dnp3::Dnp3Transport,
-        "transport-dns" => xmip_transport_dns::DnsTransport,
-        "transport-ethernet-ip" => xmip_transport_ethernet_ip::EtherNetIpTransport,
-        "transport-file" => xmip_transport_file::FileTransport,
-        "transport-ftp" => xmip_transport_ftp::FtpTransport,
-        "transport-google-cloud-storage" => xmip_transport_google_cloud_storage::GcsTransport,
-        "transport-google-pub-sub" => xmip_transport_google_pub_sub::PubSubTransport,
-        "transport-hart" => xmip_transport_hart::HartTransport,
-        "transport-http" => xmip_transport_http::HttpTransport,
-        "transport-ibm-mq" => xmip_transport_ibm_mq::IbmMqTransport,
-        "transport-iec-60870-5-104" => xmip_transport_iec_60870_5_104::Iec104Transport,
-        "transport-iec-61850" => xmip_transport_iec_61850::Iec61850Transport,
-        "transport-imap" => xmip_transport_imap::ImapTransport,
-        "transport-io-link" => xmip_transport_io_link::IoLinkTransport,
-        "transport-kafka" => xmip_transport_kafka::KafkaTransport,
-        "transport-knx" => xmip_transport_knx::KnxTransport,
-        "transport-lorawan" => xmip_transport_lorawan::LorawanTransport,
-        "transport-m-bus" => xmip_transport_m_bus::MBusTransport,
-        "transport-mariadb" => xmip_transport_mariadb::MariaDbTransport,
-        "transport-mdns" => xmip_transport_mdns::MdnsTransport,
-        "transport-mllp" => xmip_transport_mllp::MllpTransport,
-        "transport-modbus" => xmip_transport_modbus::ModbusTransport,
-        "transport-mqtt" => xmip_transport_mqtt::MqttTransport,
-        "transport-msmq" => xmip_transport_msmq::MsmqTransport,
-        "transport-mssql" => xmip_transport_mssql::MssqlTransport,
-        "transport-mysql" => xmip_transport_mysql::MySqlTransport,
-        "transport-named-pipe" => xmip_transport_named_pipe::NamedPipeTransport,
-        "transport-nats" => xmip_transport_nats::NatsTransport,
-        "transport-nats-jetstream" => xmip_transport_nats_jetstream::JetStreamTransport,
-        "transport-nfs" => xmip_transport_nfs::NfsTransport,
-        "transport-opc-ua" => xmip_transport_opc_ua::OpcUaTransport,
-        "transport-oracle" => xmip_transport_oracle::OracleTransport,
-        "transport-peppol" => xmip_transport_peppol::PeppolTransport,
-        "transport-pop3" => xmip_transport_pop3::Pop3Transport,
-        "transport-postgresql" => xmip_transport_postgresql::PostgresTransport,
-        "transport-rabbitmq" => xmip_transport_rabbitmq::RabbitMqTransport,
-        "transport-redis-streams" => xmip_transport_redis_streams::RedisStreamsTransport,
-        "transport-redpanda" => xmip_transport_redpanda::RedpandaTransport,
-        "transport-s7comm" => xmip_transport_s7comm::S7Transport,
-        "transport-secs-gem" => xmip_transport_secs_gem::SecsGemTransport,
-        "transport-serial" => xmip_transport_serial::SerialTransport,
-        "transport-sftp" => xmip_transport_sftp::SftpTransport,
-        "transport-smb" => xmip_transport_smb::SmbTransport,
-        "transport-smtp" => xmip_transport_smtp::SmtpTransport,
-        "transport-snmp" => xmip_transport_snmp::SnmpTransport,
-        "transport-sqlite" => xmip_transport_sqlite::SqliteTransport,
-        "transport-ssdp" => xmip_transport_ssdp::SsdpTransport,
-        "transport-syslog" => xmip_transport_syslog::SyslogTransport,
-        "transport-tcp" => xmip_transport_tcp::TcpTransport,
-        "transport-udp" => xmip_transport_udp::UdpTransport,
-        "transport-unix-socket" => xmip_transport_unix_socket::UnixSocketTransport,
-        "transport-webdav" => xmip_transport_webdav::WebDavTransport,
-        "transport-websocket" => xmip_transport_websocket::WebSocketTransport,
-        "transport-wireless-m-bus" => xmip_transport_wireless_m_bus::WirelessMBusTransport,
+pub(crate) fn transports() -> Vec<LinkedTransport> {
+    let mut transports: Vec<LinkedTransport> = linked![
+        "transport-activemq" => transport_activemq::ActiveMqTransport,
+        "transport-amqp" => transport_amqp::AmqpTransport,
+        "transport-as2" => transport_as2::As2Transport,
+        "transport-as4" => transport_as4::As4Transport,
+        "transport-aws-kinesis" => transport_aws_kinesis::KinesisTransport,
+        "transport-aws-s3" => transport_aws_s3::S3Transport,
+        "transport-aws-sns" => transport_aws_sns::SnsTransport,
+        "transport-aws-sqs" => transport_aws_sqs::SqsTransport,
+        "transport-azure-blob" => transport_azure_blob::AzureBlobTransport,
+        "transport-azure-event-grid" => transport_azure_event_grid::EventGridTransport,
+        "transport-azure-event-hubs" => transport_azure_event_hubs::EventHubsTransport,
+        "transport-azure-service-bus" => transport_azure_service_bus::ServiceBusTransport,
+        "transport-bacnet" => transport_bacnet::BacnetTransport,
+        "transport-coap" => transport_coap::CoapTransport,
+        "transport-cotp" => transport_cotp::CotpTransport,
+        "transport-db2" => transport_db2::Db2Transport,
+        "transport-dds" => transport_dds::DdsTransport,
+        "transport-dhcp" => transport_dhcp::DhcpTransport,
+        "transport-dicom" => transport_dicom::DicomTransport,
+        "transport-dnp3" => transport_dnp3::Dnp3Transport,
+        "transport-dns" => transport_dns::DnsTransport,
+        "transport-ethernet-ip" => transport_ethernet_ip::EtherNetIpTransport,
+        "transport-file" => transport_file::FileTransport,
+        "transport-ftp" => transport_ftp::FtpTransport,
+        "transport-google-cloud-storage" => transport_google_cloud_storage::GcsTransport,
+        "transport-google-pub-sub" => transport_google_pub_sub::PubSubTransport,
+        "transport-hart" => transport_hart::HartTransport,
+        "transport-http" => transport_http::HttpTransport,
+        "transport-ibm-mq" => transport_ibm_mq::IbmMqTransport,
+        "transport-iec-60870-5-104" => transport_iec_60870_5_104::Iec104Transport,
+        "transport-iec-61850" => transport_iec_61850::Iec61850Transport,
+        "transport-imap" => transport_imap::ImapTransport,
+        "transport-io-link" => transport_io_link::IoLinkTransport,
+        "transport-kafka" => transport_kafka::KafkaTransport,
+        "transport-knx" => transport_knx::KnxTransport,
+        "transport-lorawan" => transport_lorawan::LorawanTransport,
+        "transport-m-bus" => transport_m_bus::MBusTransport,
+        "transport-mariadb" => transport_mariadb::MariaDbTransport,
+        "transport-mdns" => transport_mdns::MdnsTransport,
+        "transport-mllp" => transport_mllp::MllpTransport,
+        "transport-modbus" => transport_modbus::ModbusTransport,
+        "transport-mqtt" => transport_mqtt::MqttTransport,
+        "transport-msmq" => transport_msmq::MsmqTransport,
+        "transport-mssql" => transport_mssql::MssqlTransport,
+        "transport-mysql" => transport_mysql::MySqlTransport,
+        "transport-named-pipe" => transport_named_pipe::NamedPipeTransport,
+        "transport-nats" => transport_nats::NatsTransport,
+        "transport-nats-jetstream" => transport_nats_jetstream::JetStreamTransport,
+        "transport-nfs" => transport_nfs::NfsTransport,
+        "transport-opc-ua" => transport_opc_ua::OpcUaTransport,
+        "transport-oracle" => transport_oracle::OracleTransport,
+        "transport-peppol" => transport_peppol::PeppolTransport,
+        "transport-pop3" => transport_pop3::Pop3Transport,
+        "transport-postgresql" => transport_postgresql::PostgresTransport,
+        "transport-rabbitmq" => transport_rabbitmq::RabbitMqTransport,
+        "transport-redis-streams" => transport_redis_streams::RedisStreamsTransport,
+        "transport-redpanda" => transport_redpanda::RedpandaTransport,
+        "transport-s7comm" => transport_s7comm::S7Transport,
+        "transport-secs-gem" => transport_secs_gem::SecsGemTransport,
+        "transport-serial" => transport_serial::SerialTransport,
+        "transport-sftp" => transport_sftp::SftpTransport,
+        "transport-smb" => transport_smb::SmbTransport,
+        "transport-smtp" => transport_smtp::SmtpTransport,
+        "transport-snmp" => transport_snmp::SnmpTransport,
+        "transport-sqlite" => transport_sqlite::SqliteTransport,
+        "transport-ssdp" => transport_ssdp::SsdpTransport,
+        "transport-syslog" => transport_syslog::SyslogTransport,
+        "transport-tcp" => transport_tcp::TcpTransport,
+        "transport-udp" => transport_udp::UdpTransport,
+        "transport-unix-socket" => transport_unix_socket::UnixSocketTransport,
+        "transport-webdav" => transport_webdav::WebDavTransport,
+        "transport-websocket" => transport_websocket::WebSocketTransport,
+        "transport-wireless-m-bus" => transport_wireless_m_bus::WirelessMBusTransport,
     ];
     transports.extend(kernel_transports());
     transports
@@ -352,27 +329,22 @@ pub fn transports() -> Vec<LinkedTransport> {
 /// pair of radios, one at a time (`aired.rs`; amendments 2026-11-27).
 /// Elsewhere none: a CAN Location there would open a bus inside the node
 /// alone, and a Bluetooth or 802.15.4 one reach only a radio in it.
-#[allow(
-    unused_mut,
-    clippy::vec_init_then_push,
-    reason = "each push is a feature this build may leave out"
-)]
 fn kernel_transports() -> Vec<LinkedTransport> {
     cfg_select! {
         target_os = "linux" => linked![
-            "transport-bluetooth" => xmip_transport_bluetooth::BluetoothTransport,
-            "transport-can-bus" => xmip_transport_can_bus::CanTransport,
-            "transport-canopen" => xmip_transport_canopen::CanOpenTransport,
-            "transport-ethercat" => xmip_transport_ethercat::EtherCatTransport,
-            "transport-ethernet" => xmip_transport_ethernet::EthernetTransport,
-            "transport-iso-tp" => xmip_transport_iso_tp::IsoTpTransport,
-            "transport-j1939" => xmip_transport_j1939::J1939Transport,
-            "transport-obd-ii" => xmip_transport_obd_ii::ObdTransport,
-            "transport-profinet" => xmip_transport_profinet::ProfinetTransport,
-            "transport-thread" => xmip_transport_thread::ThreadTransport,
-            "transport-uds" => xmip_transport_uds::UdsTransport,
-            "transport-wireless-hart" => xmip_transport_wireless_hart::WirelessHartTransport,
-            "transport-zigbee" => xmip_transport_zigbee::ZigbeeTransport,
+            "transport-bluetooth" => transport_bluetooth::BluetoothTransport,
+            "transport-can-bus" => transport_can_bus::CanTransport,
+            "transport-canopen" => transport_canopen::CanOpenTransport,
+            "transport-ethercat" => transport_ethercat::EtherCatTransport,
+            "transport-ethernet" => transport_ethernet::EthernetTransport,
+            "transport-iso-tp" => transport_iso_tp::IsoTpTransport,
+            "transport-j1939" => transport_j1939::J1939Transport,
+            "transport-obd-ii" => transport_obd_ii::ObdTransport,
+            "transport-profinet" => transport_profinet::ProfinetTransport,
+            "transport-thread" => transport_thread::ThreadTransport,
+            "transport-uds" => transport_uds::UdsTransport,
+            "transport-wireless-hart" => transport_wireless_hart::WirelessHartTransport,
+            "transport-zigbee" => transport_zigbee::ZigbeeTransport,
         ],
         _ => Vec::new(),
     }
@@ -425,16 +397,15 @@ mod tests {
     #[cfg(all(feature = "authorize-location", feature = "authenticate"))]
     #[test]
     fn each_location_the_node_starts_admits_what_its_gates_authenticated() {
-        use xmip_authorize::{Action, Attempt};
-        use xmip_context::{Alignment, AuthenticatedIdentity, IdentityFacts, Verified};
-        use xmip_runtime::linked::Started;
-        use xmip_runtime::receiving::ReceiveGate;
+        // The crate, not this file's `authenticate` module.
+        use ::authenticate::{Acceptance, mechanism};
+        use authorize::{Action, Attempt};
+        use context::{Alignment, AuthenticatedIdentity, IdentityFacts, Verified};
+        use runtime::linked::Started;
+        use runtime::receiving::ReceiveGate;
 
-        let gates = [ReceiveGate::new(
-            "In",
-            xmip_authenticate::Acceptance::closed(),
-        )];
-        let node = xmip_configure::parse_toml(
+        let gates = [ReceiveGate::new("In", Acceptance::closed())];
+        let node = configure::parse_toml(
             "[service]\nname = \"n\"\ncluster_name = \"c\"\nnode_name = \"d\"\n\n\
              [[send_locations]]\nname = \"Out\"\naddress = \"a\"\n",
         )
@@ -451,9 +422,9 @@ mod tests {
         let facts = IdentityFacts::evaluate(
             Alignment::None,
             AuthenticatedIdentity::new(
-                xmip_authenticate::mechanism::mutual_tls(),
+                mechanism::mutual_tls(),
                 "CN=anyone.example",
-                xmip_core::Established::Passed,
+                xcore::Established::Passed,
                 Verified::Proven,
             ),
             None,
@@ -499,16 +470,16 @@ mod tests {
     #[cfg(feature = "resilience")]
     #[test]
     fn a_send_ports_retry_is_the_retry_guard_this_build_links() {
+        use resilience::{Attempt, Decision};
         use std::time::Duration;
-        use xmip_resilience::{Attempt, Decision};
 
         let failed = |number| Attempt {
             number,
             elapsed: Duration::ZERO,
-            failure: Some(xmip_core::Failure::retryable("the far end is down")),
+            failure: Some(xcore::Failure::retryable("the far end is down")),
         };
         // As the node is handed it (`Linked::retry`): two tries, 5 s apart.
-        let built: xmip_runtime::linked::RetryGuard = retry;
+        let built: runtime::linked::RetryGuard = retry;
         let guard = built(2, Duration::from_secs(5));
 
         assert_eq!(guard.technology(), "retry");
@@ -528,9 +499,9 @@ mod tests {
             .map(LinkedKeyStore::technology)
             .collect();
 
-        assert_eq!(engine, Some(xmip_configure::store::ENGINE));
+        assert_eq!(engine, Some(configure::store::ENGINE));
         assert!(
-            stores.contains(&xmip_configure::store::PLATFORM_KEY_STORE),
+            stores.contains(&configure::store::PLATFORM_KEY_STORE),
             "{stores:?}"
         );
     }

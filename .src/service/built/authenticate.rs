@@ -7,9 +7,9 @@
 
 use std::sync::Arc;
 
-use xmip_authenticate::Authenticator;
-use xmip_authenticate::present::{Presenter, Presenters};
-use xmip_runtime::linked::Linked;
+use authenticate::Authenticator;
+use authenticate::present::{Presenter, Presenters};
+use runtime::linked::Linked;
 
 /// The authenticators this build carries, each taken where a Receive
 /// Location the node starts accepts its mechanism: `circumstance` in every
@@ -17,18 +17,13 @@ use xmip_runtime::linked::Linked;
 /// presented (ADR-0019 clause 7); `broker` in every build, which answers
 /// for the sender a broker delivered a message as (ADR-0019, amendment
 /// 2026-10-31); and those the site linked.
-#[allow(
-    unused_mut,
-    clippy::vec_init_then_push,
-    reason = "each push after the first is a feature this build may leave out"
-)]
 fn authenticators() -> Vec<Box<dyn Authenticator>> {
-    let mut authenticators: Vec<Box<dyn Authenticator>> = Vec::new();
-    authenticators.push(Box::new(xmip_authenticate::Circumstance));
-    authenticators.push(Box::new(xmip_authenticate::Broker));
-    #[cfg(feature = "authenticate-mutual-tls")]
-    authenticators.push(Box::new(xmip_authenticate_mutual_tls::Verifier::new()));
-    authenticators
+    vec![
+        Box::new(authenticate::Circumstance),
+        Box::new(authenticate::Broker),
+        #[cfg(feature = "authenticate-mutual-tls")]
+        Box::new(authenticate_mutual_tls::Verifier::new()),
+    ]
 }
 
 /// The presenters this build carries, each its mechanism module's: what a
@@ -36,56 +31,46 @@ fn authenticators() -> Vec<Box<dyn Authenticator>> {
 /// form its transport carries (ADR-0019 clause 3). A Location whose
 /// identity names a mechanism this build presents by none is refused as
 /// the node starts.
-#[allow(
-    unused_mut,
-    clippy::vec_init_then_push,
-    reason = "each push is a feature this build may leave out"
-)]
 fn presenters() -> Presenters {
-    let mut presenters: Vec<Arc<dyn Presenter>> = Vec::new();
-    #[cfg(feature = "authenticate-api-key")]
-    presenters.push(Arc::new(xmip_authenticate_api_key::ApiKeyPresenter));
-    #[cfg(feature = "authenticate-aws-sigv4")]
-    presenters.push(Arc::new(xmip_authenticate_aws_sigv4::SigV4Presenter));
-    #[cfg(feature = "authenticate-azure-sas")]
-    presenters.push(Arc::new(xmip_authenticate_azure_sas::SasPresenter));
-    #[cfg(feature = "authenticate-azure-shared-key")]
-    presenters.push(Arc::new(
-        xmip_authenticate_azure_shared_key::SharedKeyPresenter,
-    ));
-    #[cfg(feature = "authenticate-basic")]
-    presenters.push(Arc::new(xmip_authenticate_basic::BasicPresenter));
-    #[cfg(feature = "authenticate-bearer")]
-    presenters.push(Arc::new(xmip_authenticate_bearer::BearerPresenter));
-    #[cfg(feature = "authenticate-caching-sha2-password")]
-    presenters.push(Arc::new(
-        xmip_authenticate_caching_sha2_password::CachingSha2Presenter,
-    ));
-    #[cfg(feature = "authenticate-mutual-tls")]
-    presenters.push(Arc::new(xmip_authenticate_mutual_tls::MutualTlsPresenter));
-    #[cfg(feature = "authenticate-mysql-native-password")]
-    presenters.push(Arc::new(
-        xmip_authenticate_mysql_native_password::NativePasswordPresenter,
-    ));
-    // NTLM's logon is made at the time the node's Clock reads, the
-    // system's, where the server says none (ADR-0068, amendment 2026-11-15).
-    #[cfg(feature = "authenticate-ntlm")]
-    presenters.push(Arc::new(xmip_authenticate_ntlm::NtlmPresenter::timed_by(
-        Arc::new(xmip_core::SystemClock),
-    )));
-    #[cfg(feature = "authenticate-password")]
-    presenters.push(Arc::new(xmip_authenticate_password::PasswordPresenter));
-    #[cfg(feature = "authenticate-scram")]
-    presenters.push(Arc::new(xmip_authenticate_scram::ScramPresenter));
-    #[cfg(feature = "authenticate-ssh-key")]
-    presenters.push(Arc::new(xmip_authenticate_ssh_key::SshKeyPresenter));
+    let presenters: Vec<Arc<dyn Presenter>> = vec![
+        #[cfg(feature = "authenticate-api-key")]
+        Arc::new(authenticate_api_key::ApiKeyPresenter),
+        #[cfg(feature = "authenticate-aws-sigv4")]
+        Arc::new(xmip_authenticate_aws_sigv4::SigV4Presenter),
+        #[cfg(feature = "authenticate-azure-sas")]
+        Arc::new(authenticate_azure_sas::SasPresenter),
+        #[cfg(feature = "authenticate-azure-shared-key")]
+        Arc::new(xmip_authenticate_azure_shared_key::SharedKeyPresenter),
+        #[cfg(feature = "authenticate-basic")]
+        Arc::new(authenticate_basic::BasicPresenter),
+        #[cfg(feature = "authenticate-bearer")]
+        Arc::new(authenticate_bearer::BearerPresenter),
+        #[cfg(feature = "authenticate-caching-sha2-password")]
+        Arc::new(xmip_authenticate_caching_sha2_password::CachingSha2Presenter),
+        #[cfg(feature = "authenticate-mutual-tls")]
+        Arc::new(authenticate_mutual_tls::MutualTlsPresenter),
+        #[cfg(feature = "authenticate-mysql-native-password")]
+        Arc::new(xmip_authenticate_mysql_native_password::NativePasswordPresenter),
+        // NTLM's logon is made at the time the node's Clock reads, the
+        // system's, where the server says none (ADR-0068, amendment 2026-11-15).
+        #[cfg(feature = "authenticate-ntlm")]
+        Arc::new(authenticate_ntlm::NtlmPresenter::timed_by(Arc::new(
+            xcore::SystemClock,
+        ))),
+        #[cfg(feature = "authenticate-password")]
+        Arc::new(authenticate_password::PasswordPresenter),
+        #[cfg(feature = "authenticate-scram")]
+        Arc::new(authenticate_scram::ScramPresenter),
+        #[cfg(feature = "authenticate-ssh-key")]
+        Arc::new(authenticate_ssh_key::SshKeyPresenter),
+    ];
     Presenters::new(presenters)
 }
 
 /// `linked` with what it authenticates and presents by, and the mechanisms
 /// both sides declare: a name two modules declare is refused as the node
 /// starts (`Linked::clashes`).
-pub fn authenticating(linked: Linked) -> Linked {
+pub(crate) fn authenticating(linked: Linked) -> Linked {
     let (authenticators, presenters) = (authenticators(), presenters());
     let inward = authenticators
         .iter()

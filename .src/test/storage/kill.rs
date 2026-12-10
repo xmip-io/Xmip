@@ -13,7 +13,7 @@
 
 use std::time::Duration;
 
-use xmip_persist::storage::{JourneyRecord, XmipStorage};
+use persist::storage::{JourneyRecord, XmipStorage};
 
 use super::{directory, hand_on, heard, journey, message, say, spawn, test_node};
 
@@ -21,12 +21,12 @@ use super::{directory, hand_on, heard, journey, message, say, spawn, test_node};
 const STARTED: Duration = Duration::from_secs(60);
 
 /// Writes a Journey after another, saying each once it is acknowledged.
-pub fn write_until_killed(node: &dyn XmipStorage) {
+pub(crate) fn write_until_killed(node: &dyn XmipStorage) {
     for number in 0..1_000_000 {
         let record = JourneyRecord {
             journey: journey(number),
             body: format!("written {number}").into_bytes(),
-            facts: xmip_persist::storage::JourneyFacts::default(),
+            facts: persist::storage::JourneyFacts::default(),
         };
         node.write_journey(&record).expect("written");
         say(&format!("written {number}"));
@@ -34,9 +34,9 @@ pub fn write_until_killed(node: &dyn XmipStorage) {
 }
 
 /// Claims a Message and hands it on, one after another, saying each.
-pub fn hand_on_until_killed(node: &dyn XmipStorage) {
+pub(crate) fn hand_on_until_killed(node: &dyn XmipStorage) {
     let lease = Duration::from_secs(300);
-    let holder = xmip_configure::fixture::test_cluster().node_scope(0);
+    let holder = configure::fixture::test_cluster().node_scope(0);
     for number in 0..1_000_000 {
         let token = u128::from(number) + 1;
         let claim = node
@@ -58,7 +58,7 @@ fn killed_after(what: &str, place: &std::path::Path, said: &str, enough: u64) ->
         last = heard(&lines, said, STARTED).parse().expect("a number");
     }
     child.kill().expect("killed");
-    let _ = child.wait();
+    child.wait().expect("reaped");
     // What it said before it died, all of it.
     while let Ok(line) = lines.recv_timeout(Duration::from_secs(1)) {
         if let Some(number) = line.strip_prefix(said) {
@@ -87,7 +87,7 @@ fn a_hand_on_killed_at_any_moment_is_all_there_or_not_at_all() {
     let last = killed_after("hand-on", &place, "handed ", 200);
     let node = test_node(&place);
     let (mut whole, mut absent) = (0, 0);
-    let other = xmip_configure::fixture::test_cluster().node_scope(1);
+    let other = configure::fixture::test_cluster().node_scope(1);
     for number in 0..last + 3 {
         let result = node.read_journey(journey(number)).expect("read");
         let messages: Vec<bool> = (0..3)

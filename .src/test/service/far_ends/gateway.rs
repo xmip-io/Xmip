@@ -3,7 +3,7 @@
 //! own packet forwarder, speaking Semtech's UDP protocol to the node, and
 //! the device the technology's own, with the frame, the keys and the
 //! fragments the node's side is written with
-//! (`xmip_transport_lorawan::BehindGateway`). The node listens where its
+//! (`transport_lorawan::BehindGateway`). The node listens where its
 //! Send Location's address says, a port this far end asks the operating
 //! system for and gives back; the session's keys are drawn for it and set on
 //! the node as the secret its Send Port names (`linked.rs`).
@@ -11,7 +11,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use xmip_transport_lorawan::{BehindGateway, Device, EndDevice, Forwarder, Keys};
+use transport_lorawan::{BehindGateway, Device, EndDevice, Forwarder, Keys};
 
 use super::{BOUND, Standing};
 
@@ -29,8 +29,8 @@ const KEEPALIVE: Duration = Duration::from_millis(100);
 
 /// The device behind its gateway, and the Send Port reaching it.
 pub(super) fn device() -> Standing {
-    let drawn = xmip_codec::random::array::<32>();
-    let keys = Keys::from_hex(&xmip_codec::hex::encode(&drawn)).expect("32 bytes are keys");
+    let drawn = codec::random::array::<32>();
+    let keys = Keys::from_hex(&codec::hex::encode(&drawn)).expect("32 bytes are keys");
     let node = vacant();
     let gateway = Forwarder::pointed_at(&node, GATEWAY, BOUND)
         .expect("a gateway's socket")

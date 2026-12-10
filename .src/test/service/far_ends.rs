@@ -52,7 +52,7 @@
 use std::path::Path;
 use std::time::Duration;
 
-use xmip_transport::{Configured, FarEnd, Loopback};
+use transport::{Configured, FarEnd, Loopback};
 
 mod announced;
 mod controller;
@@ -79,7 +79,7 @@ pub(crate) const BOUND: Duration = Duration::from_secs(20);
 /// the operating system's random source, in base64, which an Azure account
 /// key is and every other secret here may be.
 pub(crate) fn drawn() -> String {
-    xmip_codec::base64::encode(&xmip_codec::random::array::<32>())
+    codec::base64::encode(&codec::random::array::<32>())
 }
 
 /// `loopback`'s far end, waiting [`BOUND`]; none where this machine cannot
@@ -185,166 +185,162 @@ mod admitting;
 /// Every far end this build's linked transports have, in the order of their
 /// names, and after them those checking a secret (`secured::every`); a
 /// database file's under `directory`.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one far end a transport, each its few lines"
-)]
 pub(crate) fn every(
     #[cfg_attr(not(feature = "transport-sqlite"), allow(unused_variables))] directory: &Path,
 ) -> Vec<Standing> {
     let mut all = Vec::new();
     standing! {all, "transport-as2", "as2",
-    stood(xmip_transport_as2::As2Transport::loopback()),
+    stood(transport_as2::As2Transport::loopback()),
     "as2://{far}/as2", ["as2_id" = "Buyer", "to_party_id" = "Seller"], false}
     standing! {all, "transport-as4", "as4",
-    stood(xmip_transport_as4::As4Transport::loopback()),
+    stood(transport_as4::As4Transport::loopback()),
     "as4://{far}/msh", ["party_id" = "Xmip", "to_party_id" = "Xmip"], false}
     standing! {all, "transport-bacnet", "bacnet",
-    stood(xmip_transport_bacnet::BacnetTransport::loopback()), "bacnet://{far}", [], false}
+    stood(transport_bacnet::BacnetTransport::loopback()), "bacnet://{far}", [], false}
     all.extend(controller::paired());
     standing! {all, "transport-coap", "coap",
-    stood(xmip_transport_coap::CoapTransport::loopback()), "coap://{far}/probe", [], false}
+    stood(transport_coap::CoapTransport::loopback()), "coap://{far}/probe", [], false}
     standing! {all, "transport-cotp", "cotp",
-    stood(xmip_transport_cotp::CotpTransport::loopback()), "cotp://{far}", [], false}
+    stood(transport_cotp::CotpTransport::loopback()), "cotp://{far}", [], false}
     standing! {all, "transport-db2", "db2",
-    stood(xmip_transport_db2::Db2Transport::loopback()),
+    stood(transport_db2::Db2Transport::loopback()),
     "db2://{far}/PROBE/PROBE/PAYLOAD", ["database" = "PROBE", "user" = "xmip"], false}
     standing! {all, "transport-dds", "dds",
-    stood(xmip_transport_dds::DdsTransport::loopback()),
+    stood(transport_dds::DdsTransport::loopback()),
     "dds://127.0.0.1:0", ["locator" = "{far}"], false}
     standing! {all, "transport-dhcp", "dhcp", Some(announced::client()),
     "dhcp://{far}?xid=0x786d6970&mac=02:00:00:78:6d:69&type=offer", [], false,
     announced::LEASE}
     standing! {all, "transport-dicom", "dicom",
-    stood(xmip_transport_dicom::DicomTransport::loopback()),
+    stood(transport_dicom::DicomTransport::loopback()),
     "dicom://{far}", ["called" = "XMIP"], false}
     standing! {all, "transport-dnp3", "dnp3",
-    stood(xmip_transport_dnp3::Dnp3Transport::loopback()),
+    stood(transport_dnp3::Dnp3Transport::loopback()),
     "dnp3://{far}", ["source" = 1, "destination" = 1024], false}
     standing! {all, "transport-dns", "dns",
-    stood(xmip_transport_dns::DnsTransport::loopback()),
+    stood(transport_dns::DnsTransport::loopback()),
     "dns://{far}", ["zone" = "xmip.example.", "name" = "probe.xmip.example."], false}
     standing! {all, "transport-ethernet-ip", "ethernet-ip",
-    stood(xmip_transport_ethernet_ip::EtherNetIpTransport::loopback()),
+    stood(transport_ethernet_ip::EtherNetIpTransport::loopback()),
     "enip://{far}", [], true}
     standing! {all, "transport-hart", "hart", terminal::field_device(),
     "hart://{far}", ["device" = "0"], false}
     standing! {all, "transport-http", "http",
-    stood(xmip_transport_http::HttpTransport::loopback()), "http://{far}/probe", [], false}
+    stood(transport_http::HttpTransport::loopback()), "http://{far}/probe", [], false}
     standing! {all, "transport-ibm-mq", "ibm-mq",
-    stood(xmip_transport_ibm_mq::IbmMqTransport::loopback()),
+    stood(transport_ibm_mq::IbmMqTransport::loopback()),
     "ibm-mq://{far}", ["queue_manager" = "QM1", "queue" = "ORDERS"], true}
     standing! {all, "transport-iec-60870-5-104", "iec-60870-5-104",
-    stood(xmip_transport_iec_60870_5_104::Iec104Transport::loopback()),
+    stood(transport_iec_60870_5_104::Iec104Transport::loopback()),
     "iec104://{far}", [], true}
     standing! {all, "transport-iec-61850", "iec-61850",
-    stood(xmip_transport_iec_61850::Iec61850Transport::loopback()),
+    stood(transport_iec_61850::Iec61850Transport::loopback()),
     "iec61850://{far}", [], true}
     standing! {all, "transport-imap", "imap",
-    stood(xmip_transport_imap::ImapTransport::loopback()),
+    stood(transport_imap::ImapTransport::loopback()),
     "imap://{far}", ["mailbox" = "INBOX", "user" = "probe"], false}
     standing! {all, "transport-io-link", "io-link", terminal::io_link_device(),
     "iolink://{far}", ["rate" = "com2"], false}
     standing! {all, "transport-kafka", "kafka",
-    stood(xmip_transport_kafka::KafkaTransport::loopback()),
+    stood(transport_kafka::KafkaTransport::loopback()),
     "kafka://{far}", ["topic" = "probe"], false}
     standing! {all, "transport-knx", "knx",
-    stood(xmip_transport_knx::KnxTransport::loopback()),
+    stood(transport_knx::KnxTransport::loopback()),
     "knx://{far}", ["local" = "127.0.0.1:0", "timeout" = "10s"], false}
     #[cfg(feature = "transport-lorawan")]
     all.push(gateway::device());
     standing! {all, "transport-m-bus", "m-bus", terminal::meter(),
     "mbus://{far}", ["meter" = 1], false}
     standing! {all, "transport-mariadb", "mariadb",
-    stood(xmip_transport_mariadb::MariaDbTransport::loopback().with_wire(
-        xmip_transport_mariadb::MariaDb::default().admitting(admitting::plugin_account("xmip")),
+    stood(transport_mariadb::MariaDbTransport::loopback().with_wire(
+        transport_mariadb::MariaDb::default().admitting(admitting::plugin_account("xmip")),
     )),
     "mariadb://{far}/probe/inbox/payload", ["database" = "probe", "user" = "xmip"], false}
     standing! {all, "transport-mdns", "mdns", Some(announced::browser()),
     "mdns://{far}/Probe._xmip._tcp.local?port=8080", [], false, announced::SERVICE}
     standing! {all, "transport-mllp", "mllp",
-    stood(xmip_transport_mllp::MllpTransport::loopback()), "mllp://{far}", [], false}
+    stood(transport_mllp::MllpTransport::loopback()), "mllp://{far}", [], false}
     standing! {all, "transport-modbus", "modbus",
-    stood(xmip_transport_modbus::ModbusTransport::loopback()), "modbus://{far}", [], true}
+    stood(transport_modbus::ModbusTransport::loopback()), "modbus://{far}", [], true}
     standing! {all, "transport-mqtt", "mqtt",
-    stood(xmip_transport_mqtt::MqttTransport::loopback()),
+    stood(transport_mqtt::MqttTransport::loopback()),
     "mqtt://{far}", ["topic" = "probe"], false}
     standing! {all, "transport-msmq", "msmq",
-    stood(xmip_transport_msmq::MsmqTransport::loopback()),
+    stood(transport_msmq::MsmqTransport::loopback()),
     "msmq://{far}/round-trip", ["host" = "xmip-test"], false}
     standing! {all, "transport-mssql", "mssql",
-    stood(xmip_transport_mssql::MssqlTransport::loopback()),
+    stood(transport_mssql::MssqlTransport::loopback()),
     "mssql://{far}/probe/inbox/payload", ["database" = "probe", "user" = "xmip"], false}
     standing! {all, "transport-mysql", "mysql",
-    stood(xmip_transport_mysql::MySqlTransport::loopback().with_wire(
-        xmip_transport_mysql::MySql::default().admitting(admitting::plugin_account("xmip")),
+    stood(transport_mysql::MySqlTransport::loopback().with_wire(
+        transport_mysql::MySql::default().admitting(admitting::plugin_account("xmip")),
     )),
     "mysql://{far}/probe/inbox/payload", ["database" = "probe", "user" = "xmip"], false}
     standing! {all, "transport-named-pipe", "named-pipe",
-    stood(xmip_transport_named_pipe::NamedPipeTransport::loopback()),
+    stood(transport_named_pipe::NamedPipeTransport::loopback()),
     "pipe://{far}", [], false}
     standing! {all, "transport-nats", "nats",
-    stood(xmip_transport_nats::NatsTransport::loopback()),
+    stood(transport_nats::NatsTransport::loopback()),
     "nats://{far}", ["subject" = "probe"], false}
     standing! {all, "transport-nats-jetstream", "nats-jetstream",
-    stood(xmip_transport_nats_jetstream::JetStreamTransport::loopback()),
+    stood(transport_nats_jetstream::JetStreamTransport::loopback()),
     "nats-jetstream://{far}", ["subject" = "probe"], false}
     standing! {all, "transport-nfs", "nfs",
-    stood(xmip_transport_nfs::NfsTransport::loopback()),
+    stood(transport_nfs::NfsTransport::loopback()),
     "nfs://{far}", ["export" = "/probe"], false, named}
     standing! {all, "transport-opc-ua", "opc-ua",
-    stood(xmip_transport_opc_ua::OpcUaTransport::loopback()),
+    stood(transport_opc_ua::OpcUaTransport::loopback()),
     "opc.tcp://{far}/xmip#ns=2;s=Probe", [], false}
     standing! {all, "transport-oracle", "oracle",
-    stood(xmip_transport_oracle::OracleTransport::loopback()),
+    stood(transport_oracle::OracleTransport::loopback()),
     "oracle://{far}/XMIP/inbox/payload", ["service" = "XMIP", "user" = "xmip"], false}
     standing! {all, "transport-peppol", "peppol",
-    stood(xmip_transport_peppol::PeppolTransport::loopback()),
+    stood(transport_peppol::PeppolTransport::loopback()),
     "peppol://{far}/as4",
     ["participant" = "0088:7300010000001", "party" = "0088:7300010000001"], false}
     standing! {all, "transport-postgresql", "postgresql",
-    stood(xmip_transport_postgresql::PostgresTransport::loopback()),
+    stood(transport_postgresql::PostgresTransport::loopback()),
     "postgresql://{far}/probe/inbox/payload", ["database" = "probe", "user" = "probe"],
     false}
     standing! {all, "transport-redis-streams", "redis-streams",
-    stood(xmip_transport_redis_streams::RedisStreamsTransport::loopback()),
+    stood(transport_redis_streams::RedisStreamsTransport::loopback()),
     "redis://{far}", ["stream" = "probe"], false}
     standing! {all, "transport-redpanda", "redpanda",
-    stood(xmip_transport_redpanda::RedpandaTransport::loopback()),
+    stood(transport_redpanda::RedpandaTransport::loopback()),
     "redpanda://{far}", ["topic" = "probe"], false}
     standing! {all, "transport-s7comm", "s7comm",
-    stood(xmip_transport_s7comm::S7Transport::loopback()),
+    stood(transport_s7comm::S7Transport::loopback()),
     "s7comm://{far}", ["variable" = "DB1.DBB0"], true}
     standing! {all, "transport-secs-gem", "secs-gem",
-    stood(xmip_transport_secs_gem::SecsGemTransport::loopback()),
+    stood(transport_secs_gem::SecsGemTransport::loopback()),
     "secs-gem://{far}", [], true}
     standing! {all, "transport-serial", "serial", terminal::line(),
     "serial://{far}", ["baud" = 9600], false}
     standing! {all, "transport-smtp", "smtp",
-    stood(xmip_transport_smtp::SmtpTransport::loopback()),
+    stood(transport_smtp::SmtpTransport::loopback()),
     "smtp://{far}", ["from" = "xmip@example.com", "to" = "round-trip@example.com"], true}
     standing! {all, "transport-snmp", "snmp",
-    stood(xmip_transport_snmp::SnmpTransport::loopback()),
+    stood(transport_snmp::SnmpTransport::loopback()),
     "snmp+set://{far}/1.3.6.1.4.1.0.1.0", [], false}
     standing! {all, "transport-sqlite", "sqlite",
     Some(table::Table::under(directory)), "sqlite://{far}", [], false}
     standing! {all, "transport-ssdp", "ssdp", Some(announced::control_point()),
     "ssdp://{far}", [], false, announced::DEVICE}
     standing! {all, "transport-syslog", "syslog",
-    stood(xmip_transport_syslog::SyslogTransport::loopback()),
+    stood(transport_syslog::SyslogTransport::loopback()),
     "syslog+tcp://{far}", ["carrier" = "tcp", "hostname" = "xmip-test"], false}
     standing! {all, "transport-tcp", "tcp",
-    stood(xmip_transport_tcp::TcpTransport::loopback()), "tcp://{far}", [], false}
+    stood(transport_tcp::TcpTransport::loopback()), "tcp://{far}", [], false}
     standing! {all, "transport-udp", "udp",
-    stood(xmip_transport_udp::UdpTransport::loopback()), "udp://{far}", [], false}
+    stood(transport_udp::UdpTransport::loopback()), "udp://{far}", [], false}
     standing! {all, "transport-unix-socket", "unix-socket",
-    stood(xmip_transport_unix_socket::UnixSocketTransport::loopback()),
+    stood(transport_unix_socket::UnixSocketTransport::loopback()),
     "unix://{far}", [], false}
     standing! {all, "transport-webdav", "webdav",
-    stood(xmip_transport_webdav::WebDavTransport::loopback()),
+    stood(transport_webdav::WebDavTransport::loopback()),
     "webdav://{far}", [], false, named}
     standing! {all, "transport-websocket", "websocket",
-    stood(xmip_transport_websocket::WebSocketTransport::loopback()),
+    stood(transport_websocket::WebSocketTransport::loopback()),
     "ws://{far}/probe", [], false}
     standing! {all, "transport-wireless-m-bus", "wireless-m-bus", terminal::receiver(),
     "wmbus://{far}", ["manufacturer" = "XMP", "ident" = 12345678, "version" = 1, "medium" = 7],

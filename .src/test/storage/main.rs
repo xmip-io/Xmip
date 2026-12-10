@@ -20,6 +20,11 @@
 //! A child is this same test program, started again with
 //! [`CHILD`] naming what it does: [`child`] is the test that does it, and
 //! does nothing where nothing is named.
+#![expect(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a test's helpers: a failed expect or a panic is the test failing"
+)]
 
 mod authority;
 mod kill;
@@ -34,8 +39,8 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
 use node::{TestNode, directory, journey, percentiles, test_node, test_node_over, timed};
-use xmip_core::MessageId;
-use xmip_persist::storage::{HandOn, JourneyRecord, MessageRecord, StorageServer};
+use persist::storage::{HandOn, JourneyRecord, MessageRecord, StorageServer};
+use xcore::MessageId;
 
 /// The environment variable naming what a child does.
 const CHILD: &str = "XMIP_STORAGE_CHILD";
@@ -44,25 +49,25 @@ const PLACE: &str = "XMIP_STORAGE_PLACE";
 
 /// The hand-on of the Message of the Journey `number`: its result, three
 /// Messages it made, and the Journey of the one that goes on from it.
-fn hand_on(number: u64, claim: xmip_persist::storage::Claim) -> HandOn {
+fn hand_on(number: u64, claim: persist::storage::Claim) -> HandOn {
     HandOn {
         claim,
         result: JourneyRecord {
             journey: journey(number),
             body: format!("routed {number}").into_bytes(),
-            facts: xmip_persist::storage::JourneyFacts::default(),
+            facts: persist::storage::JourneyFacts::default(),
         },
         messages: (0..3)
             .map(|part| MessageRecord {
                 message: message(number, part),
                 body: vec![b'm'; 512],
-                facts: xmip_persist::storage::MessageFacts::default(),
+                facts: persist::storage::MessageFacts::default(),
             })
             .collect(),
         next: vec![JourneyRecord {
             journey: journey(number + 1_000_000),
             body: format!("to send {number}").into_bytes(),
-            facts: xmip_persist::storage::JourneyFacts::default(),
+            facts: persist::storage::JourneyFacts::default(),
         }],
         leaves: Vec::new(),
         queued: Vec::new(),
@@ -126,8 +131,8 @@ fn heard(lines: &Receiver<String>, opening: &str, within: Duration) -> String {
 /// A line said and on its way at once.
 fn say(line: &str) {
     let mut out = std::io::stdout().lock();
-    let _ = writeln!(out, "{line}");
-    let _ = out.flush();
+    writeln!(out, "{line}").expect("the line said");
+    out.flush().expect("the line on its way");
 }
 
 /// The child: does what [`CHILD`] names, and nothing where nothing is named.

@@ -6,9 +6,9 @@
 //! weakened — an older serial is still refused, even one above the
 //! configuration that runs.
 
-use xmip_configure::signed::{Pin, active_at, pin_at, split};
-use xmip_observe::{Health, Publication};
-use xmip_runtime::fixture::{unsigned, write_signed};
+use configure::signed::{Pin, active_at, pin_at, split};
+use observe::{Health, Publication};
+use runtime::fixture::{unsigned, write_signed};
 
 use super::*;
 
@@ -87,7 +87,7 @@ fn activation(configuration: &Path, directory: &Path) -> (Option<i32>, String) {
 /// node — and not before it has published, nor once it has stopped.
 #[test]
 fn a_node_is_ready_while_it_runs_its_slice_and_its_storage_stands_fine() {
-    let directory = xmip_file::temporary::Folder::new("service-readiness");
+    let directory = file::temporary::Folder::new("service-readiness");
     let receive = unheld().to_string();
     let configuration = written(&directory, &receive);
     let (code, said) = asked(&configuration, &directory, &["--readiness"]);
@@ -132,7 +132,7 @@ fn a_node_is_ready_while_it_runs_its_slice_and_its_storage_stands_fine() {
 
 #[test]
 fn a_signed_slice_the_node_cannot_start_leaves_its_active_configuration_running_and_recoverable() {
-    let directory = xmip_file::temporary::Folder::new("service-activation");
+    let directory = file::temporary::Folder::new("service-activation");
     let receive = unheld().to_string();
 
     // 1. The first start: the slice runs, and is pinned and active.

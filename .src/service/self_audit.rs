@@ -4,17 +4,17 @@
 
 use std::collections::BTreeMap;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_core::{ExecutionPhase, Severity};
+use audit::program_audit::ProgramAudit;
+use xcore::{ExecutionPhase, Severity};
 
 /// Say `problem` on stderr and record it as the failure of `action`: a
 /// failure is never only on a screen (ADR-0062 clause 4).
-pub fn fail(audit: &ProgramAudit, action: &str, problem: &str) {
+pub(crate) fn fail(audit: &ProgramAudit, action: &str, problem: &str) {
     eprintln!("{problem}");
     kept(audit.failed(action, problem));
 }
 
-pub fn record(
+pub(crate) fn record(
     audit: &ProgramAudit,
     action: &str,
     phase: ExecutionPhase,
@@ -29,7 +29,7 @@ pub fn record(
 
 /// A record neither the sink nor the operating system's log kept is said on
 /// stderr, the last place left.
-fn kept<T>(outcome: Result<T, xmip_audit::AuditError>) {
+fn kept<T>(outcome: Result<T, audit::AuditError>) {
     if let Err(error) = outcome {
         eprintln!("audit: {error}");
     }
