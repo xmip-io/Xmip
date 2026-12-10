@@ -17,7 +17,7 @@
 - Subject: What a Quest is, and how the Regulation Report presents what the Regulation Quest finds: a regulation's evidence and gaps
 - Name: A Quest probes, and the regulation is a parameter
 - Order: 22
-- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict; the foreign laws that reach what a provider holds; NIS2; DORA; eIDAS; EHDS; EUCI; Säkerhetsskyddslagen; KSF; Bokföringslagen; each regulation a module of its own; safeguards written once
+- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict; a Report the runtime reads; one shape for every opened Report; the foreign laws that reach what a provider holds; NIS2; DORA; eIDAS; EHDS; EUCI; Säkerhetsskyddslagen; KSF; Bokföringslagen; each regulation a module of its own; safeguards written once
 
 **A Quest probes an installation handed to it and returns what it found,
 the data a Report presents; it changes nothing it probes. The first is the
@@ -98,9 +98,9 @@ Being the first Quest, it defines the seam every later Quest uses.
    Stream by its identifier, a setting by its key and value — and the
    `Action`s that close it. Only a gap carries actions, at least one: a
    change to the configuration (`Configure`, the setting and what to make
-   it say), something done outside Xmip by whoever owns it (`Outside`), or
-   `NotYetAvailable`, saying that what would close it is not yet available
-   in Xmip.
+   it say), or something done outside Xmip by whoever owns it (`Outside`);
+   a third kind, saying that what would close it is not yet available in
+   Xmip, is gone (amendment 2026-12-09).
 6. **Three levels.** What the Quest returns, `Probed`, is the first level:
    the regulation's name and title and its `Tally`. `rows()` is the second,
    a `Row` per requirement with its citation and state. `requirement(name)`
@@ -108,9 +108,9 @@ Being the first Quest, it defines the seam every later Quest uses.
 7. **Where a regulation's requirements come from.** From the regulation's
    own text: each requirement cites the article it rests on, checked
    against the published text, and its probe reads only what the
-   installation can answer. A requirement Xmip cannot support is shown as a
-   gap whose action says *not yet available in Xmip*, never left out and
-   never answered by guess.
+   installation can answer. A requirement Xmip does not close itself is
+   shown as a gap whose action says what closes it outside Xmip today
+   (amendment 2026-12-09), never left out and never answered by guess.
 8. **No verdict.** No name, finding or action says the installation meets,
    satisfies or is approved under a regulation; a test holds every word
    the GDPR Quest says to it.
@@ -258,10 +258,10 @@ and quicker*; and, the list below put to him, *Agreed, go ahead.*
 | --- | --- | --- |
 | Audit | Report | Yes: `xmip_audit_read_v1` |
 | Dead Message Queue (DMQ) | Report | Yes: `xmip_dead_messages_v1` |
-| Throughput and latency | Report | Not yet: the nodes measure it |
-| Capacity | Report | Not yet |
-| Expiring certificates and secrets | Report | Not yet |
-| Parties | Report | Not yet: no reader presents them; the Topology draws them |
+| Throughput and latency | Report | Yes: read by section 25 itself from the running node (amendment 2026-12-09) |
+| Capacity | Report | Yes: read by section 25 itself from the running node (amendment 2026-12-09) |
+| Expiring certificates and secrets | Report | Yes: read by section 25 itself (amendment 2026-12-09) |
+| Parties | Report | Yes: read by section 25 itself (amendment 2026-12-09) |
 | Regulation | Probing report | Yes: this record's Quest |
 | Firewall | Probing report | Not yet |
 | Security | Probing report | Not yet: takes in ADR-0022 clause 5's identity and isolation |
@@ -362,7 +362,9 @@ probed; and the view asks the runtime again only when the address moves.
    or another severity, changes the audit record and Xmip Storage, and is
    his decision.
 2. **Expiring certificates and secrets** is listed as not yet available;
-   the record that builds it sets who may open it.
+   the record that builds it sets who may open it. Settled by the
+   amendment of 2026-12-09, which builds it: whoever may read the node's
+   configuration and the certificates it names.
 3. **One noun for every Report.** `Get-XmipAudit`, `xmip audit` and the
    Audit view stay where they are, and the Audit Report opens at them.
    Whether they fold into `Get-XmipReport`, fewer cmdlets, is his call.
@@ -745,6 +747,211 @@ exposure rather than duties for the three; the four exposure requirements,
 their names and citations; each regulation's requirements, names and
 citations; the order; and the reading of Article 3, point (1).
 
+## Amendment, 2026-12-09: a finding's actions are of the one closed kind
+
+Clause 5's three kinds of action, `Configure`, `Outside` and
+`NotYetAvailable`, are three of the four of `action::ActionKind`, the one
+closed model every action in Xmip is (ADR-0052, amendment 2026-12-09: *An
+Action can be done to an item that can be handled, regardless how it is
+found*). `report::Action::kind` says which, and a finding's JSON says the
+kind in that model's word. A finding never carries the fourth, an act: a
+Report only finds, and the operator takes an act on the object it found,
+through its type.
+
+## Amendment, 2026-12-09: a Report the runtime reads, one shape for every opened Report, and every gap closed today
+
+The owner, 2026-12-09, set the round its aim: each Report that answers
+*not yet available* is built and opens with real data on every surface,
+and each action of a regulation that says *not yet available in Xmip* is
+made real or says what closes the gap today. What is presented says what
+Xmip does.
+
+**A quick Report the runtime reads.** A quick Report presented data that
+already exists at another reader's view: the audit, the Dead Message Queue
+(DMQ). One whose data no view presents is read by section 25 itself:
+`Data::Read` in `xmip-core-report`, its reader a `Probe` as a Quest's is,
+opened by `xmip_report_v1`'s `open` on the configuration it is given,
+changing nothing. It stays quick: its kind follows from what it holds,
+existing data, and it carries no time to expect. Its opening is audited as
+`report.read` (`runtime::report::READ`), a Quest's as `quest.probe`, and
+the answer says which, `done`: *read* or *probed*. An entry the runtime
+opens, either kind, names its levels and its parameter; a surface opens it
+in its own Reports view (`ReportEntry.Opens`).
+
+**One shape for every opened Report.** What the Regulation Report answered
+was worded for requirements: a row's citation, one requirement in full.
+Every opened Report now answers one shape, `Sheet` in `xmip-core-report`
+(`sheet.rs`): a title; `detail`, the word the Report calls a row's detail,
+which a surface heads that column by; a tally of each of the Report's
+states in its order, one with none in it included; a row per item, its
+name, detail and state; and one row in `full`, what was found, what is
+behind it and the actions that close it. The Regulation Report's detail is
+the citation. A surface keeps no word of any Report: in `Xmip.Surface`,
+`ReportFull` replaces `ReportRequirement` and `ReportRow` holds `Detail`;
+`xmip report`, `Get-XmipReport` and the Reports view head the column by the
+runtime's word and say *read* or *probed*.
+
+**Every gap closed today.** Clause 5's third kind of action,
+`NotYetAvailable`, and clause 7's *not yet available in Xmip* are gone: an
+action is a setting of Xmip's to configure, or what closes the gap outside
+Xmip today, said for whoever owns it, so a finding's actions are two of
+`action::ActionKind`'s kinds, `Configure` and `Outside`. Each requirement Xmip does not close itself is a `ClosedOutside`
+(`outside.rs`, replacing `unavailable.rs`), its action naming what of
+Xmip's helps where something does: GDPR's masking, by the audit spelling
+out what it holds (ADR-0070); access, from the systems of record; erasure
+and storage limitation, by the archive's owner on the retention schedule
+(ADR-0040); records of processing, from `cluster.xmip`, which names every
+flow, and the Topology, which draws them; transfers, from the record of
+jurisdiction (ADR-0045). PDL's telling the patient, and strong
+authentication by a smart card or a TPM PIN (ADR-0034). The AI Act's
+inventory, by the deployer; human oversight, an Operator pausing a
+Subscription and resuming it once reviewed; logs, kept on the retention
+schedule; disclosure, marked where the system produces its output. The
+exposure of the CLOUD Act, e-Evidence and the Data Act names who runs each
+Send Location's destination, from the agreement with that Party. A test
+holds that no word of any regulation of Xmip's own promises *not yet*.
+
+**The web opens Reports too.** A web host whose `gui.toml` names a
+cluster's file, `Xmip:ClusterConfiguration`, opens Reports on it, as the
+desktop opens them on the file it edits (`ReportHosting.Named`); one that
+names none lists every Report and says where one opens.
+
+### The Parties Report
+
+Read by section 25 itself (`xmip-core-report-parties`): a row per Party the node's
+configuration declares, in the order `[[parties]]` gives them, its detail
+its identities — each mechanism, what it is for and its value, a secret by
+its name and never its value — and its state how the node reaches it:
+*received from and sent to*, *received from*, *sent to*, *not used here*.
+In full: its identifier, each Receive Location that takes it
+(`accept.party`), each Send Location that presents its `send` identities —
+named on the Location, its Send Port or its Send Port Group, as
+`configure::presenting::presents` reads it, the one reading a node starts
+by — and each identity. The Locations are the node's own and those the
+Applications it binds put on it (`quest::bound`, `configure::bind`); where
+what it binds does not read, the Report is refused in the words a node
+starting by it is refused in.
+
+### The Expiring certificates and secrets Report
+
+Read by section 25 itself (`xmip-core-report-expiring`; ADR-0034): a row per certificate
+the node presents — `[operate]`'s, `[provision.receive]`'s, `[storage]`'s,
+named by the one reading its health takes
+(`running::certificate_standing::named`) — read by the runtime as it opens
+the Report, relative to the node's folder: a node's own file's, or, for a
+cluster's file, the node's folder beside it where there is one, as a slice
+is delivered (`<node>/node.xmip`). Its state is
+`provision::renewal::Standing`'s word: *expired*, *renewal due* from two
+thirds of its life, *current*; one that does not read is *unread*, with
+why and the setting to correct. A certificate due or expired carries the
+action that renews it, `xmip certificate`. Then a row per secret the
+configuration names — a Location's, a Party's `send` identity's,
+`[storage.database]`'s password — once each, by its name: Xmip records no
+end for a secret, so its state is *no end recorded* and its action says to
+record the end with whoever issued it and to set it again with `xmip
+secret <name> --set`. The tally is in that order, what needs doing first.
+`Installation::certificates` is the seam: whoever composes reads the
+files, and the Report reads none. Who may open it, left open when it was
+listed: whoever may read the node's configuration and the certificates it
+names, the account the surface runs as. It says of a certificate its
+subject, serial, dates and path, and of a secret its name, never a key or
+a secret's value, so it shows no one what the files do not already.
+
+### The Throughput and latency Report
+
+Read by section 25 itself (`xmip-core-report-throughput`, through `report::published`) from
+what the node publishes now, asked once of the node running on this
+computer at the local endpoint its configuration names
+(`registration::local_endpoint`; `Installation::publication` is the seam)
+— so it says what every other surface of the node says, and a node not
+running here is refused in why. A row per Receive Location, Subscription
+and Send Port the node counted at: the Streams taken, the Journeys
+routed, the Messages sent and failed since the node started, and the
+median from a document's drop to its arrival; its state the mood the node
+says of it, *done* first; in full what the node says beside it, each
+send's steps among it, and each figure behind it — a new kind of what a
+row rests on, `Behind::Figure`, by its scope, its word and its value.
+
+**The drop-to-arrival measurement**, added once in the runtime's
+publication: as a send ends, the sending node reads how long after its
+document's drop it arrives — from its transport's handover on its own
+clock where the Publication handed it on in memory, else from when its
+arrival was concluded on the receiving node, against its own clock
+(`send_step::Departure::arrived_after`) — keeps the latest hundred per
+Send Port beside its steps, and publishes their median at the Port as
+`latency_us` (`observe::Counted::Latency`, `XMIP_COUNTED_LATENCY_US`),
+which the Topology draws on the link a node delivers to a Party over. A
+clock reading and a place among a hundred is what it costs a send; the
+median is told once a publication, within the millisecond rule.
+
+### The Capacity Report
+
+Read by section 25 itself (`xmip-core-report-capacity`) from the same publication. A row
+for its Storage: the bytes Xmip Storage's files take where the node keeps
+them, `stored_bytes`, how fast they grew since the node started,
+`growth_bytes_per_hour`, both new figures published at `<node>/storage`
+beside `room_bytes` (`runtime::pressure::stored` walks the folder once a
+publication; `pressure::growth`); then a row per Send Port's queue, what
+waits in it as Xmip Storage counts it, for a retry and failed for an
+operator; then a row per Work Process whose queue holds Messages that
+failed. Its covers sentence says how fast the Storage grows, and a
+queue's depth as it is now.
+
+Who decided what. The owner's: the aim, above. The assistant's, for the
+owner to change: `Data::Read` and the word *read*; the shape and its words
+*detail* and *full*; each outside action's words; the web host's key; each
+Report's states, rows and words; reading a cluster's file's certificates
+in the node's folder beside it; who may open the Expiring certificates and
+secrets Report; reading a running node's publication at its local endpoint
+only, never across the network; the latency in microseconds, as the median
+of a Port's latest hundred sends; the Storage's growth as an average since
+the node started; and the Capacity covers sentence, which no longer
+promises how fast each queue grows.
+
+## Amendment, 2026-12-09: each Report a module of its own
+
+The owner, 2026-12-09: modules and repositories, instead of baking things
+into a module where they do not belong; and of moving the Reports out,
+*Sort it*. Each Report section 25 reads itself is a module of its own
+beneath `xmip-core-report`, a technology of it in `architecture.toml`,
+with its tests and its words: `xmip-core-report-parties`,
+`xmip-core-report-expiring`, `xmip-core-report-throughput` and
+`xmip-core-report-capacity`, at `module/core/operation/report/<leaf>`.
+Each says its name and its covers sentence, and implements the
+capability's seam, `report::Report`, reading through
+`report::quest::Installation`.
+
+`xmip-core-report` keeps only what every Report shares: the answer, the
+list and its seam (`catalog.rs`: `Report`, `Reports`, and `Listed`, an
+entry a list declares by its name alone), the finding, the sheet, the
+Quest's seam and what it reads of a configuration (`quest.rs`, with the
+certificate a composer reads for a Report, `HeldCertificate`), and what a
+running node publishes as a Report reads it (`published.rs`, read once for
+Throughput and Capacity). It depends on no Report, and holds no list of
+its own: `Reports::default()` holds none.
+
+**Whatever lists the Reports sits above them.** The runtime, a platform
+service, depends on no technology, so it lists exactly the Reports carried
+into it (`runtime::report::carry`). Xmip's own list is
+`xmip-core-operate`'s `reports` module: the Audit and the Dead Message
+Queue (DMQ), which a reader of their own presents, then Throughput and
+latency, Capacity, Expiring certificates and secrets and Parties, the
+Regulation Report, and the Quests. The library every surface loads and the
+command line carry it into the runtime once in the process, before an
+export or `xmip report` reads the list (`operate::reports::carried`), as
+the catalogue's declarations are carried (ADR-0064). A module of a third
+party's adds a Report of its own the same way, after those carried before;
+a second of one name is refused.
+
+Who decided what. The owner's: each Report a module of its own, and the
+list above them. The assistant's, for the owner to change: the list in
+`xmip-core-operate` rather than a module of its own, as the library every
+surface loads is the one place above every Report; `published.rs` and the
+certificate a composer reads kept in `xmip-core-report`, as two Reports and
+every composer share them; and the test fixture made public
+(`report::fixture`), so each Report's module tests against the same
+composed installation.
+
 ## Amendment, 2026-12-09: the foreign laws that reach what a provider holds, NIS2, DORA, eIDAS, EHDS, EUCI, Säkerhetsskyddslagen, KSF and Bokföringslagen, each regulation a module of its own
 
 The owner, 2026-12-09: *CLOUD Act and AI Act, we do not need it, but it
@@ -780,12 +987,14 @@ it was read.
    `Regulation`, `Requirement`, `Finding`, `Regulations` — and what every
    regulation shares: encryption in transit (`encryption_in_transit.rs`),
    where a node keeps each data domain (`kept.rs`), who holds a role
-   (`granted.rs`) and a requirement not yet available (`unavailable.rs`).
-   It names no regulation, and its own tests probe a sample one. The set
-   stays open, as the Decision says: `xmip-core-operate` composes the
-   regulations every surface offers, in one list (`reports.rs`, beside
-   Xmip's Reports), and hands each to the runtime's seam,
-   `report::regulate`, so the runtime, a Platform repository, depends on
+   (`granted.rs`) and what closes a requirement outside Xmip
+   (`outside.rs`). It names no regulation, and its own tests probe a
+   sample one. The set stays open, as the Decision says:
+   `xmip-core-operate` composes the regulations every surface offers, in
+   one list (`reports::regulations`), into the Regulation Report it lists
+   among Xmip's own, and a module adds one more through the runtime's seam,
+   `report::regulate`, which hands it to the Regulation Report carried
+   (`Reports::regulate`), so the runtime, a Platform repository, depends on
    no regulation (`test/Layer.Test.ps1`).
 2. **Exposure, a module of its own.** The four exposure requirements of
    2026-12-08 moved from `exposure.rs` to `xmip-core-report-exposure`. The
@@ -803,12 +1012,12 @@ it was read.
 | --- | --- |
 | Unique identities | Evidence, behind the records `ADR-0009`, `ADR-0034` and `ADR-0063`: a person is known by the operator certificate issued to them, a program by the account its process runs as, each node by its own certificate in Xmip's mutual TLS, and every act is audited with the identity that gave it. |
 | Access by role | Evidence behind each role list of `[operate]` that names anyone: a caller holds what its role allows and no more, and one no list names holds none (ADR-0009); a role is granted for the node as a whole. |
-| Multifactor authentication | A gap: asking an operator for a second factor is not yet available in Xmip (problem 456). |
+| Multifactor authentication | A gap closed where the operator's identity is held: Xmip asks no second factor of its own (problem 464), so the operator certificate's key is kept in a smart card or the TPM, unlocked by a PIN (ADR-0034), or the account the process runs as signs in with a second factor. |
 | What is logged, by the regulation's own name | Evidence behind `[audit] storage`: every Xmip program records what it does, every command with the identity that gave it, and every failure, each record chained to the one before it (ADR-0062, ADR-0070). |
-| What is kept, by the regulation's own name | A gap: how long the regulation asks it kept, and that a node reads no retention window, which is not yet available in Xmip (problem 455); kept as asked outside Xmip meanwhile. |
+| What is kept, by the regulation's own name | A gap: how long the regulation asks it kept, and that a node reads no retention window (problem 463); closed outside Xmip by the retention schedule and the archive's owner (ADR-0040), and kept as the regulation asks. |
 | Backup and restore | A gap closed outside Xmip, behind `storage.nodes`: a standby Storage node copies its primary's writes (ADR-0056) and is no backup; backing up apart from the nodes, and testing the restore, is done outside Xmip. |
 | Approved cryptography | A gap closed outside Xmip: Xmip's TLS and the sealing of what it keeps use the cryptography Xmip is built with, which no authority the regulation names approved; an approved product protects the information where its classification asks it. |
-| Security updates | A gap behind the record `ADR-0045`: Xmip fetches and applies no update by itself, so the organization installs each release that fixes a vulnerability; a release signed as a whole and carrying its software bill of materials is not yet available in Xmip (problem 280). |
+| Security updates | A gap behind the record `ADR-0045`: Xmip fetches and applies no update by itself, so the organization installs each release that fixes a vulnerability; a Xmip release carries no signature over it as a whole and no list of what it holds (problem 280), so the organization checks that it is Xmip's from where it was obtained and records what it holds. |
 | A duty, by the regulation's own name | A gap closed outside Xmip: what Xmip shows toward the duty, and what the regulation's subject does. |
 
 ### The foreign laws that reach what a provider holds
@@ -958,8 +1167,8 @@ qualified trust service provider's.
 
 | Requirement | Citation | What the probe finds |
 | --- | --- | --- |
-| Advanced seals on what is sent | Articles 35(1) and 36 | A gap behind each Send Location: whether its technology signs or seals what it sends, and with a key under the organization's sole control, cannot be declared yet (problem 454). Not applicable with no Send Location. |
-| Signatures and seals validated on receipt | Articles 32, 32a and 40 | A gap behind each Receive Location: whether it validates the signature or seal on what it receives cannot be declared yet (problem 454). Not applicable with no Receive Location. |
+| Advanced seals on what is sent | Articles 35(1) and 36 | A gap behind each Send Location: whether its technology signs or seals what it sends, and with a key under the organization's sole control, a node's configuration does not say (problem 462), so it is recorded for each from that technology's own configuration. Not applicable with no Send Location. |
+| Signatures and seals validated on receipt | Articles 32, 32a and 40 | A gap behind each Receive Location: whether it validates the signature or seal on what it receives, and against which certificates, a node's configuration does not say (problem 462), so it is recorded for each from that technology's own configuration. Not applicable with no Receive Location. |
 | Qualified seals | Articles 35(2) and 38 | A duty: a qualified certificate on a qualified seal creation device, which Xmip holds neither of, at the far end or before Xmip sends. |
 | Qualified time stamps | Articles 41(2) and 42 | A duty: a qualified trust service provider's. |
 | Qualified registered delivery | Articles 43(2) and 44 | A duty: a qualified trust service provider's. |
@@ -979,9 +1188,9 @@ Article 9's information on each access. Read beside PDL.
 | --- | --- | --- |
 | Unique identities | Annex II, point 3.1 | Unique identities. |
 | Professional rights checked | Annex II, point 3.1 | A duty: checking each professional's right to access health data is the healthcare provider's. |
-| Access logged | Annex II, point 3.2 | A gap behind `[audit] storage`: every command is audited with its identity, and no record names the person whose health data was read, which is not yet available in Xmip (problem 452). |
-| Access by origin and category | Annex II, point 3.4 | A gap: a role is granted for a node as a whole, and limiting who may read a Message to the Streams their work needs is not yet available in Xmip. |
-| A person told who accessed their data | Article 9(1) and (2) | A gap: not yet available in Xmip (problem 452). |
+| Access logged | Annex II, point 3.2 | A gap behind `[audit] storage`: every command is audited with its identity, and no record names the person whose health data was read, since which Streams carry health data is not said in a node's configuration (problem 452); closed in the healthcare provider's systems of record, which name the patient, Xmip's audit matched to them by the Messages and Streams each record names. |
+| Access by origin and category | Annex II, point 3.4 | A gap closed outside Xmip: a role is granted for a node as a whole, so the flows carrying health data of each origin or category are placed on nodes of their own, whose `[operate]` names only those whose work needs that data. |
+| A person told who accessed their data | Article 9(1) and (2) | A gap closed outside Xmip: Xmip's audit keeps no index by person (problem 452), so the person is told from the healthcare provider's access logs, Xmip's audit matched to them by the Messages each names. |
 | Access information kept | Article 9(2) | What is kept: at least three years. |
 
 ### EUCI
@@ -1061,7 +1270,7 @@ applies is the accreditation's, outside Xmip.
 | Events available for analysis | SFID_DAT; 4 kap. 5 § | What is logged. |
 | Intrusion and misuse detected | SFID_ANA; 4 kap. 5 § | A duty. |
 | Security updates | SFSK_UPD | Security updates. |
-| Software checked for integrity | SFSK_RIK; 4 kap. 16 § | A gap: a release signed as a whole is not yet available in Xmip (problem 280). |
+| Software checked for integrity | SFSK_RIK; 4 kap. 16 § | A gap closed outside Xmip: a Xmip release carries no signature over it as a whole (problem 280), so each installed release is checked by its digest against the release as it was obtained. |
 | Only approved software runs | SFSK_EXE; 4 kap. 15 § | A duty. |
 | Malicious code not spread | SFSK_KUT; 4 kap. 15 § | A duty. |
 | Malicious code kept out | SFSK_KIN; 4 kap. 15 § | A duty. |
@@ -1082,7 +1291,7 @@ information of the organization that receives or makes it.
 | --- | --- | --- |
 | Kept as received | 7 kap. 1 § bokföringslagen | A duty: a Stream may change a Message on its way, and what arrived is kept in the form it had, outside Xmip or by a Stream that delivers it unchanged to the organization's archive. |
 | Kept seven years | 7 kap. 2 § bokföringslagen | What is kept: through the seventh year after the end of the calendar year in which the fiscal year closed. |
-| Kept in Sweden, or where 3 a § allows | 7 kap. 2 och 3 a §§ bokföringslagen | A gap behind each database server, and `storage.nodes` where the node lists Storage nodes: the country each keeps its data in cannot be declared yet (problem 450); kept in Sweden, or Skatteverket told where, outside Xmip. |
+| Kept in Sweden, or where 3 a § allows | 7 kap. 2 och 3 a §§ bokföringslagen | A gap behind each database server, and `storage.nodes` where the node lists Storage nodes: the country each keeps its data in a node's configuration does not say (problem 450), so it is recorded for each, and kept in Sweden, or Skatteverket told where, outside Xmip. |
 | Transferred without change or loss | 7 kap. 6 § bokföringslagen | A duty. |
 | Invoices kept genuine, intact and legible | 17 kap. 30 § mervärdesskattelagen | A duty. |
 
@@ -1098,11 +1307,11 @@ is problem 453's, beside the Cyber Resilience Act.
   database server keeps its data (7 kap. 2 och 3 a §§ bokföringslagen),
   and whose jurisdiction the foreign laws reach.
 - Problem 453 holds the Product Liability Directive.
-- Problem 454: no Location says that it signs, seals or validates what
+- Problem 462: no Location says that it signs, seals or validates what
   crosses it (eIDAS).
-- Problem 455: a node reads no retention window (NIS2, EHDS,
+- Problem 463: a node reads no retention window (NIS2, EHDS,
   Bokföringslagen; PDL and the AI Act before them).
-- Problem 456: no operator is asked for a second factor (NIS2, DORA, KSF;
+- Problem 464: no operator is asked for a second factor (NIS2, DORA, KSF;
   PDL before them).
 
 ### What was built
@@ -1112,9 +1321,12 @@ Twenty-five modules, each its own repository under
 seventeen new, and `xmip-core-report-exposure` and
 `xmip-core-report-safeguard`. Every state of every probe is tested, and
 every word of every regulation held to clause 8 by
-`fixture::held_to_its_words`, which each module calls. `xmip-core-report`
-names no regulation; `xmip-core-operate`'s `reports::regulated()`
-composes the twenty-three, in order, through `report::regulate`. Every
+`fixture::held_to_its_words`, which each module calls, and to the
+amendment before: each gap Xmip does not close itself says what closes it
+outside Xmip today, and no word promises *not yet*. `xmip-core-report`
+names no regulation; `xmip-core-operate`'s `reports::regulations`
+composes the twenty-three, in order, into the Regulation Report of Xmip's
+own list. Every
 surface offers each by its name: `xmip_operate.h` section 25,
 `xmip report --parameter`, `Get-XmipReport -Parameter` and the GUI's
 choices, each tested over every choice.

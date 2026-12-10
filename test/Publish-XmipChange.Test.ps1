@@ -545,7 +545,7 @@ Describe 'The landing''s Rust part verifies in the one workspace' {
                 Should -BeNullOrEmpty
 
             foreach ($once in 'clippy --all-targets --all-features --workspace',
-                'fmt --check -p xmip-m -p xmip', 'test -p xmip-m -p xmip',
+                'test -p xmip-m -p xmip',
                 'check --all-targets -p xmip-m', 'check --all-targets -p xmip') {
                 Should -Invoke Invoke-XmipTool -Times 1 -Exactly -ParameterFilter {
                     ($Argument -join ' ') -eq $once
@@ -553,6 +553,10 @@ Describe 'The landing''s Rust part verifies in the one workspace' {
             }
             Should -Invoke Invoke-XmipTool -Times 1 -Exactly -ParameterFilter {
                 $Argument[0] -eq 'test'
+            }
+            # The format is the landing's Format part's (Format-XmipSource).
+            Should -Invoke Invoke-XmipTool -Times 0 -Exactly -ParameterFilter {
+                $Argument[0] -eq 'fmt'
             }
         }
     }
@@ -598,9 +602,7 @@ Describe 'The landing''s Rust part verifies in the one workspace' {
 
             [string] $own = '--manifest-path ' + (Join-Path (Join-Path $Root 'r') 'Cargo.toml')
             [string[]] $once = @(
-                'fmt --check -p xmip-m -p xmip'
                 'clippy --all-targets --all-features -p xmip-m -p xmip'
-                "fmt --check $own"
                 "clippy --all-targets --all-features $own"
                 "test $own"
                 "clippy --all-targets $own"
@@ -638,7 +640,7 @@ Describe 'The landing''s Rust part verifies in the one workspace' {
         # problem 146).
         InModuleScope Xmip {
             $ran = [pscustomobject]@{
-                Passed  = $false; Telling = @('error: x')
+                Passed = $false; Telling = @('error: x')
                 Failure = @(New-XmipToolFailure -Test 'Xmip.Surface.Test.ReadsIt' -Message 'differ')
             }
             [hashtable] $named = @{ Name = 'm'; Project = 'Xmip.Surface.Test' }
@@ -788,9 +790,9 @@ Describe 'Every cargo and dotnet the module runs takes twelve of the machine, se
 
     It 'is the only place in the module that runs cargo or dotnet' {
         [string[]] $calling = @(Get-ChildItem -LiteralPath $script:ModuleRoot -Filter '*.ps1' |
-            Where-Object { $_.Name -ne 'Invoke-XmipTool.ps1' } |
-            Select-String -Pattern '^\s*[^#]*&\s*(cargo|dotnet)\b' |
-            ForEach-Object { "$($_.Filename):$($_.LineNumber)" })
+                Where-Object { $_.Name -ne 'Invoke-XmipTool.ps1' } |
+                Select-String -Pattern '^\s*[^#]*&\s*(cargo|dotnet)\b' |
+                ForEach-Object { "$($_.Filename):$($_.LineNumber)" })
 
         $calling | Should -BeNullOrEmpty
     }
@@ -806,9 +808,9 @@ Describe 'Every cargo and dotnet the module runs takes twelve of the machine, se
                     ForEach-Object { Join-Path $Root $_.Path 'tests' }
             })
         [string[]] $calling = @($folder | Where-Object { Test-Path -LiteralPath $_ } |
-            Get-ChildItem -Filter '*.ps1' -Recurse -File |
-            Select-String -Pattern '^\s*[^#]*&\s*dotnet\b' |
-            ForEach-Object { "$($_.Path):$($_.LineNumber)" })
+                Get-ChildItem -Filter '*.ps1' -Recurse -File |
+                Select-String -Pattern '^\s*[^#]*&\s*dotnet\b' |
+                ForEach-Object { "$($_.Path):$($_.LineNumber)" })
 
         $calling | Should -BeNullOrEmpty
     }
@@ -962,7 +964,7 @@ Describe 'Get-XmipDeclaredModule sees nested submodules' {
         $script:Nest = Join-Path -Path $TestDrive -ChildPath 'nest'
 
         $files = @{
-            '.gitmodules' = @'
+            '.gitmodules'                                 = @'
 [submodule "module/core/capability/contract"]
 	path = module/core/capability/contract
 	url = https://example.invalid/contract
@@ -1063,9 +1065,9 @@ Describe 'A module the estate is about to pin is on origin first' {
         [string] $script:Source = Get-XmipLandingSource
 
         [System.Management.Automation.Language.Ast] $script:Ast =
-            [System.Management.Automation.Language.Parser]::ParseInput(
-                $script:Source, [ref] $null, [ref] $null
-            )
+        [System.Management.Automation.Language.Parser]::ParseInput(
+            $script:Source, [ref] $null, [ref] $null
+        )
     }
 
     It 'acts on the unpushed set rather than only warning about it' {
@@ -1102,7 +1104,7 @@ Describe 'A module the estate is about to pin is on origin first' {
         # Push-XmipMain throws when the push fails or origin's main is not the
         # commit, so what is held is that the push goes through it.
         [System.Management.Automation.Language.FunctionDefinitionAst] $function =
-            $script:Ast.Find({
+        $script:Ast.Find({
                 param($node)
 
                 $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
@@ -1112,11 +1114,11 @@ Describe 'A module the estate is about to pin is on origin first' {
         $function | Should -Not -BeNullOrEmpty -Because 'the function has to exist'
 
         [string] $push = [string] $function.Find({
-            param($node)
+                param($node)
 
-            $node -is [System.Management.Automation.Language.CommandAst] -and
+                $node -is [System.Management.Automation.Language.CommandAst] -and
                 $node.GetCommandName() -eq 'Push-XmipMain'
-        }, $true)
+            }, $true)
 
         $push | Should -Not -BeNullOrEmpty -Because 'the push runs through Push-XmipMain'
     }
@@ -1162,7 +1164,7 @@ Describe 'A module the estate is about to pin is on origin first' {
         # It completes a commit the operator already made. Making one here
         # would land untested work under a message nobody wrote.
         [System.Management.Automation.Language.FunctionDefinitionAst] $function =
-            $script:Ast.Find({
+        $script:Ast.Find({
                 param($node)
 
                 $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
@@ -1214,7 +1216,7 @@ Describe 'The dependency tree verifies whole before anything lands' {
         Set-Content -LiteralPath $b -Value @(
             '[package]', 'name = "xmip-core-b"', 'version = "0.1.0"', '[dependencies]',
             ('a = { package = "xmip-core-a", ' +
-                'git = "https://github.com/xmip-io/xmip-core-a", branch = "main" }'),
+            'git = "https://github.com/xmip-io/xmip-core-a", branch = "main" }'),
             '# x = { git = "https://github.com/xmip-io/xmip-core-copy" }'
         )
         Set-Content -LiteralPath (Join-Path $script:Estate 'Cargo.toml') -Value @(
@@ -1429,7 +1431,7 @@ Describe 'A change is checked against what consumes it, and nothing is pushed fi
 
     It 'fails the module whose runtime build failed rather than testing a stale library' {
         [string] $library = 'Build-XmipTestLibrary -RepositoryRoot \$RepositoryRoot ' +
-            '-Module \$library\.Folder\)\) \{\s+return \$library\.Folder'
+        '-Module \$library\.Folder\)\) \{\s+return \$library\.Folder'
         $script:Source | Should -Match $library
     }
 

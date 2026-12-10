@@ -143,7 +143,7 @@ function Assert-XmipModulePresent {
         'verified or landed:'
         $missing | ForEach-Object { "  $_" }
         ('Check each out (git submodule update --init --recursive), or unmount it on ' +
-            'purpose, then run again.')
+        'purpose, then run again.')
     )
 
     throw ($said -join "`n")

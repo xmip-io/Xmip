@@ -76,14 +76,14 @@ function Get-XmipStatus {
         $estate | Where-Object {
             [string] $at = Join-Path -Path $RepositoryRoot -ChildPath $_
             (Test-Path -LiteralPath (Join-Path -Path $at -ChildPath 'Cargo.toml')) -and
-                -not (Test-Path -LiteralPath (Join-Path -Path $at -ChildPath '.git'))
+            -not (Test-Path -LiteralPath (Join-Path -Path $at -ChildPath '.git'))
         }
     )
 
     foreach ($module in $estate) {
         $path =
-            if ($module -eq '.') { $RepositoryRoot }
-            else { Join-Path -Path $RepositoryRoot -ChildPath $module }
+        if ($module -eq '.') { $RepositoryRoot }
+        else { Join-Path -Path $RepositoryRoot -ChildPath $module }
 
         if (-not (Test-Path -LiteralPath $path)) {
             Write-Warning "$module is declared and not present. Run Sync-XmipEstate."

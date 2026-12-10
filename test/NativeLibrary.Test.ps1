@@ -36,8 +36,8 @@ Describe 'RocksDB is linked from the one library kept for its version' {
         )
 
         [string] $why = "cargo resolves RocksDB $($resolved -join ', ') and " +
-            ".cargo/config.toml links ${version}: name the new version there, then " +
-            'Install-XmipPrerequisite -Install compiles it once'
+        ".cargo/config.toml links ${version}: name the new version there, then " +
+        'Install-XmipPrerequisite -Install compiles it once'
 
         $resolved | Should -Be @($version) -Because $why
         $native.Library | Should -Exist

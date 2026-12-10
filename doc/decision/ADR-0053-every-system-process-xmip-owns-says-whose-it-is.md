@@ -374,9 +374,9 @@ after the drain, and it adds the `configuration` it was started with.
 
 The process vocabulary agreed with the owner on 2026-10-06 (ADR-0018,
 amendment of the same date) adds the **Xmip Host Subprocess**: a process for
-things we do not want to execute within an Xmip Host Service. It spawns with
+things we do not want to execute within a Xmip Host Service. It spawns with
 a name of its parent's name, a dash and something readable but short. Its
-parent is an Xmip Host Service, `xmip-host-<name>` under clause 1, so the
+parent is a Xmip Host Service, `xmip-host-<name>` under clause 1, so the
 Host Subprocess's name begins `xmip-` as every name here does, and clause 1's
 one line still finds and stops it.
 
@@ -451,7 +451,7 @@ executables carried no description: `xmip-service`, `xmip` and `xmip-lsp`
 linked the plain mark as their icon (2026-11-04) and said nothing in words,
 and the System Tests' four linked nothing. The two .NET programs said their
 assembly's name. The *.NET Host* rows were none of Xmip's programs: they were
-the MSBuild nodes and the compiler server an Xmip build started through
+the MSBuild nodes and the compiler server a Xmip build started through
 `dotnet` and left running. And the eleven nodes of the CRE roll were eleven
 rows of `xmip-service`, against clause 4: from 2026-10-22, when the System
 Tests first started nodes of the assembled service (ADR-0028, amendment

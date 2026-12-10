@@ -61,7 +61,7 @@ function Invoke-XmipDeployStep {
     $json | Add-Content -LiteralPath $trace
     [int] $seconds = ([datetime]::UtcNow - $begun).TotalSeconds
     [string[]] $errors = @(Get-Content -LiteralPath $trace -Tail 200 |
-        Where-Object { $_ -match 'ERROR' } | Select-Object -Last 3)
+            Where-Object { $_ -match 'ERROR' } | Select-Object -Last 3)
     # Every template's resources answer what is not there yet as absent, so a
     # dsc that fails is refused, tested or set.
     if ($exit -ne 0) {
@@ -70,9 +70,9 @@ function Invoke-XmipDeployStep {
     [object[]] $results = @(($json | ConvertFrom-Json -AsHashtable)['results'])
     [object[]] $differ = @($results | Where-Object { -not $_['result']['inDesiredState'] })
     return @{
-        Step = $Step.Name
+        Step           = $Step.Name
         InDesiredState = $differ.Count -eq 0
-        Seconds = $seconds
+        Seconds        = $seconds
     }
 }
 

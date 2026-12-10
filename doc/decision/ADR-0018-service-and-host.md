@@ -53,7 +53,7 @@ Host Services.
 Journey passes through it. It loads no Modules and executes no Extensions. Same
 principle as ADR-0014 clause 4 holds for observation, and for the same reason.
 
-**3. An Xmip Host Service is a long-running service, not a child process.**
+**3. A Xmip Host Service is a long-running service, not a child process.**
 Registered with the service manager, started and stopped by name, supervised by
 the operating system. Many per node. Each hosts its configured Modules and does
 the work: Receive Locations, Work Processes, Send Locations. Each holds
@@ -581,7 +581,7 @@ configurable switch. InProcess = true | false*
   that dotnet runtime was invited unless excluded.* So `InProcess`
   defaults to `true`, and .NET runs on threads within the Xmip Host Service
   unless configuration sets it `false`; a JVM, Go, Python or any other
-  runtime is never loaded into an Xmip process unless configuration
+  runtime is never loaded into a Xmip process unless configuration
   explicitly invites it. Where `InProcess` lives is not decided.
 - A program in another language at the perimeter — one that calls Xmip
   from outside, an Event subscriber among them — is its own process and
@@ -595,30 +595,30 @@ a process:
 - **Xmip Service** — the main service on each node.
 - **Xmip Host Service** — loaded according to configuration to carry out
   work on incoming, executing and outgoing payload.
-- **Xmip Host Subprocess** — for things we do not want to execute within an
+- **Xmip Host Subprocess** — for things we do not want to execute within a
   Xmip Host Service. It spawns with a name of its parent's name, a dash and
   something readable but short (ADR-0053, amendment 2026-10-06).
 - **Xmip Work Process** — a process that does work the designer, developer
-  or end user has defined; it may run in-process of an Xmip Host Service or
-  an Xmip Host Subprocess. The owner: *In this case it means a Process that
+  or end user has defined; it may run in-process of a Xmip Host Service or
+  a Xmip Host Subprocess. The owner: *In this case it means a Process that
   does work that the designer, developer or end user has defined.* The
   name is his, correcting a draft that wrote Worker the same day: *I
   requested Xmip Work Process*.
 
 What follows from it:
 
-- The Xmip Work Process is what this record and the estate called an
+- The Xmip Work Process is what this record and the estate called a
   Xmip Process: the integration process defined by configuration and artifacts.
   "Xmip Process" names nothing any more; a node's `[[xmip_processes]]` is
   `[[work_processes]]`, and every type, symbol, command word and label
   follows (`WorkProcessConfiguration`, `WorkProcess`, `work-process`).
-- The **Xmip Subprocess**, a configured child part of an Xmip Process
+- The **Xmip Subprocess**, a configured child part of a Xmip Process
   (`xmip_subprocesses`), is deleted with every use, its type, its validation
   and its tests. Pre-GA it is deleted, never deprecated (CONTRIBUTING).
 - The **Host Process**, the System Process a Host Service runs as, goes:
   the Host Service is the process.
 
-Nothing spawns an Xmip Host Subprocess yet
+Nothing spawns a Xmip Host Subprocess yet
 ([decided, not built](../architecture/estate-map.md#host-subprocess)).
 `doc/terminology.md` carries the four terms.
 
@@ -2934,8 +2934,7 @@ test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 134 filtered out
 `of_eight_simultaneous_starts_exactly_one_binds` passes on both, as it
 must.
 
-After the claim, in the guest, `cargo clippy --all-targets --all-features
--- -D warnings` is clean and `cargo test --all-features` passes in net (153
+After the claim, in the guest, `cargo clippy --all-targets --all-features -- -D warnings` is clean and `cargo test --all-features` passes in net (153
 passed), the Unix domain socket transport (10) and the named pipe transport
 (11), and `ls /tmp/xmip-*.lock` finds none after them; the runtime's
 `cargo test --lib -- plane::local` passes 12, and its

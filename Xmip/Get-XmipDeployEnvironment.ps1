@@ -118,19 +118,19 @@ function Get-XmipDeployEnvironment {
     [string] $gateway = Get-TomlValue -Node $environment -Name 'gateway' -Default ''
     [bool] $online = @($listed | Where-Object { $_.online }).Count -gt 0
     [hashtable] $common = @{
-        environment = $environmentName
-        root = $Facts.Root
-        secretPath = if ($windows.Count -gt 0) { $Facts.Secret } else { '' }
+        environment  = $environmentName
+        root         = $Facts.Root
+        secretPath   = if ($windows.Count -gt 0) { $Facts.Secret } else { '' }
         linuxAccount = $Facts.LinuxAccount
-        domainName = Get-TomlValue -Node $environment -Name 'domain' -Default 'xmip.test'
-        network = @{
-            name = $environmentName
-            bridge = "virbr-$($Name.ToLowerInvariant())"
-            prefix = $Facts.Network
-            gateway = $hostAddress
+        domainName   = Get-TomlValue -Node $environment -Name 'domain' -Default 'xmip.test'
+        network      = @{
+            name         = $environmentName
+            bridge       = "virbr-$($Name.ToLowerInvariant())"
+            prefix       = $Facts.Network
+            gateway      = $hostAddress
             prefixLength = [int] $range.Length
-            dnsServer = $dnsServer
-            enableNat = $online -and -not $gateway
+            dnsServer    = $dnsServer
+            enableNat    = $online -and -not $gateway
         }
     }
     [Collections.Generic.List[hashtable]] $machines = @()
@@ -148,7 +148,8 @@ function Get-XmipDeployEnvironment {
         $value['image']['path'] = $Facts.Images[$machine.os]
         $value['memoryGB'] = [int] $machine.memory_gb
         [hashtable] $sized = @{ name = $machine.machine; memory_gb = $machine.memory_gb
-            dynamic_memory = $machine.dynamic_memory }
+            dynamic_memory = $machine.dynamic_memory
+        }
         $value['dynamicMemory'] = Get-XmipDeployDynamicMemory -Machine $sized -Hypervisor (
             $Hypervisor) -Family $machine.family
         $value['cpu'] = [int] $machine.cpu
@@ -161,27 +162,29 @@ function Get-XmipDeployEnvironment {
     [hashtable[]] $nodes = @(@($listed | Where-Object { $_.kind -eq 'node' -and $_.storage }) +
         @($listed | Where-Object { $_.kind -eq 'node' -and -not $_.storage }) | ForEach-Object {
             @{ node = $_.name; machine = @{ name = $_.machine; address = $_.address
-                    family = $_.family } }
+                    family = $_.family
+                }
+            }
         })
     [hashtable] $read = @{
-        Name = $environmentName
+        Name       = $environmentName
         Technology = $Technology
         Hypervisor = $Hypervisor
-        Template = Split-Path -Path $template -Parent
-        Common = $common
-        Machines = $machines.ToArray()
-        Listed = $listed
-        Names = @(Get-XmipDeployName -Listed $listed -Cluster $Name)
+        Template   = Split-Path -Path $template -Parent
+        Common     = $common
+        Machines   = $machines.ToArray()
+        Listed     = $listed
+        Names      = @(Get-XmipDeployName -Listed $listed -Cluster $Name)
         NameServer = if ($named) {
             @{ name = $named.machine; address = $named.address; family = $named.family }
         }
-        Nodes = $nodes
-        Placed = (@($nodes | ForEach-Object { $_.node }) -join ',')
-        Cluster = $Name
-        File = $File
-        Sha256 = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant()
-        Host = $Facts.WindowsHost
-        Tools = $Facts.Tools
+        Nodes      = $nodes
+        Placed     = (@($nodes | ForEach-Object { $_.node }) -join ',')
+        Cluster    = $Name
+        File       = $File
+        Sha256     = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant()
+        Host       = $Facts.WindowsHost
+        Tools      = $Facts.Tools
     }
     Add-XmipDeployDomain -Environment $environment -Read $read
     Add-XmipDeployGateway -Environment $environment -Read $read -Uplink $Facts.Uplink
@@ -226,15 +229,15 @@ function Get-XmipDeployNodeValue {
     [string[]] $receivers = @(Get-TomlValue -Node $farEnds -Name 'receivers' -Default @())
     [hashtable] $given = @{
         configuration = $Read.File
-        slicer = $Facts.Slicer
-        authority = $Facts.Authority
-        identity = $Facts.Identity
-        farEnd = $receivers -join ','
-        listen = $receivers.Count -gt 0
+        slicer        = $Facts.Slicer
+        authority     = $Facts.Authority
+        identity      = $Facts.Identity
+        farEnd        = $receivers -join ','
+        listen        = $receivers.Count -gt 0
         # Who operates the nodes, each listed among every slice's [operate]
         # operators (xmip-service --slice --operators).
-        operators = @($Facts.Operators | Where-Object { $_ }) -join ','
-        slices = Join-Path $Run 'slice'
+        operators     = @($Facts.Operators | Where-Object { $_ }) -join ','
+        slices        = Join-Path $Run 'slice'
     }
     [hashtable] $packages = @{ Linux = @{}; Windows = @{} }
     foreach ($family in @($Facts.Packages.Keys)) {

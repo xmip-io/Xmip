@@ -180,14 +180,14 @@ function Get-XmipDeployHost {
     }
     $environment = Get-TomlValue -Node $Content -Name 'environment' -Default $null
     [hashtable] $facts = @{
-        Hashes = if ($Kept.Contains('Hashes')) { $Kept['Hashes'] } else { @{} }
+        Hashes       = if ($Kept.Contains('Hashes')) { $Kept['Hashes'] } else { @{} }
         LinuxAccount = $script:XmipDeployLinuxAccount
-        Authority = Join-Path $State 'authority'
-        Identity = Join-Path $State 'identity'
-        Operator = Join-Path $State 'operator'
-        Secret = Join-Path $State 'secret.xml'
-        WindowsHost = [string] (& $fact 'WindowsHost')
-        Given = @{}
+        Authority    = Join-Path $State 'authority'
+        Identity     = Join-Path $State 'identity'
+        Operator     = Join-Path $State 'operator'
+        Secret       = Join-Path $State 'secret.xml'
+        WindowsHost  = [string] (& $fact 'WindowsHost')
+        Given        = @{}
     }
     $facts.Network = [string] (& $fact 'Network')
     if (-not $facts.Network) {

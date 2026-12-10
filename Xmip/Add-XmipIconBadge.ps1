@@ -156,7 +156,7 @@ function Get-XmipBadgeDistance {
                     $far = [Math]::Min($far, [Math]::Sqrt($offX * $offX + $offY * $offY))
                     $sides += [Math]::Sign($shape[$edge + 2] * $y - $shape[$edge + 3] * $x)
                 }
-                if ([Math]::Abs($sides) -eq $shape[1]) { $far = -$far }
+                if ([Math]::Abs($sides) -eq $shape[1]) { $far = - $far }
             }
             if ($far -lt $near[$at]) { $near[$at] = $far }
         }

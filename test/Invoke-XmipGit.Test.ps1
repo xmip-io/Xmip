@@ -86,10 +86,10 @@ Describe 'Invoke-XmipGit' {
                             param($node)
 
                             $node -is [System.Management.Automation.Language.CommandAst] -and
-                                $node.GetCommandName() -eq 'git'
+                            $node.GetCommandName() -eq 'git'
                         }, $true) |
                         ForEach-Object { "${file}:$($_.Extent.StartLineNumber)" }
-                }
+                    }
         )
 
         $callers | Should -BeNullOrEmpty -Because 'git runs through Invoke-XmipGit'

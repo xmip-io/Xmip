@@ -44,17 +44,17 @@ planned = [
 ]
 
 fromOrphanCrate = [
-    "xmip-core-runtime",   # crates/xmip-runtime + -service + -host, ADR-0018
-    "xmip-core-persist",   # crates/xmip-persistence   RuntimeStore, checkpoints, recovery, leases
+    "xmip-core-runtime", # crates/xmip-runtime + -service + -host, ADR-0018
+    "xmip-core-persist", # crates/xmip-persistence   RuntimeStore, checkpoints, recovery, leases
     "xmip-core-configure", # crates/xmip-configuration parses declared configuration
 ]
 
 # Surfaces named in surface with no module, so nothing would have created a
 # repository for them. ADR-0014 clauses 7, 12 and 14.
 fromSurface = [
-    "xmip-core-cli",        # the xmip executable and the operations library
+    "xmip-core-cli", # the xmip executable and the operations library
     "xmip-core-powershell", # PowerShell Core module, cross-platform
-    "xmip-core-gui",        # .NET 11 Blazor, MAUI desktop and server-side web
+    "xmip-core-gui", # .NET 11 Blazor, MAUI desktop and server-side web
 ]
 
 # No xmip-core-track. crates/xmip-tracking is an early xmip-core-audit under
@@ -1574,7 +1574,6 @@ reason = "One document per subject, no versions in filenames, and the six-docume
 path = "doc/architecture/data-flow.md, doc/data/data-model.md, doc/data/privacy.md, doc/operations/roles.md, doc/operations/workflows.md, doc/ux/personas.md, doc/ux/principles.md, doc/ux/user-flows.md, doc/vision/problem.md, doc/vision/roadmap.md, doc/vision/value-proposition.md"
 reason = "Zero bytes. ADR-0020 clause 7."
 
-
 [count]
 # Removed 2026-08-26.
 #
@@ -1602,7 +1601,6 @@ reason = "Zero bytes. ADR-0020 clause 7."
 # *unaccounted for*, and a rule accounts for a directory without naming it.
 
 verifiedBy = "test/Allocation.Test.ps1"
-
 
 # ---------------------------------------------------------------------------
 # Planning directory consolidation, 2026-08-30. Every file below was read in
@@ -2670,3 +2668,23 @@ amendment of 2026-09-09) survived and the older one did not."""
 #     -> module/core/capability/transport/.src/sql/plugins.rs, once: the
 #     presenters handed in as the client's plugins, an Admit handed in as
 #     the far end's check
+
+# Code moved on 2026-12-09, the action model a repository of its own (ADR-0052,
+# amendment 2026-12-09, a surface says it declines every act, clause 3; the
+# owner, 2026-12-09: *Prefer repos, modules instead of baking things into an
+# existing module or repo where functionality, enums or objects does not
+# belong*):
+#   module/core/operation/observe/.src/action.rs
+#     -> module/core/operation/action/src/lib.rs
+#   module/core/operation/observe/.src/action/types.rs, preview.rs
+#     -> module/core/operation/action/src/types.rs, preview.rs
+#   module/core/operation/observe/.src/order.rs
+#     -> module/core/operation/action/src/order.rs
+#   module/core/operation/observe/.src/action/objects.rs, the objects no node
+#   publishes
+#     -> module/core/operation/action/src/objects.rs; the four a node
+#     publishes implement the trait where they are declared,
+#     module/core/operation/observe/.src/actionable.rs
+#   module/core/operation/observe/.src/action/tests.rs
+#     -> module/core/operation/action/src/tests.rs, and the published
+#     objects' test to .src/actionable.rs

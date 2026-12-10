@@ -4,16 +4,20 @@
 <#
 .SYNOPSIS
     The Web check over a Reference Environment roll: the web operations tool started
-    over the roll's snapshot, answering over https at its address under the
-    System Tests' authority.
+    over the roll's monitoring node at its local endpoint, answering over https at its
+    address under the System Tests' authority, and an act pressed over that node
+    taken.
 
 .DESCRIPTION
     The host is started as the demo starts it, Start-XmipOperationWeb over
-    the snapshot with -Tester, so it is built, served in Xmip's own TLS under
-    the System Tests' authority and audited as every start of it is (ADR-0009,
-    amendment 2026-10-21; ADR-0063). What is checked is what a browser on the
-    demo machine meets: the address answers https, with a certificate that
-    reaches the anchor the tester's browser trusts.
+    the node of the roll that declares the monitoring role, at its local
+    endpoint, with -Tester (ADR-0028, amendment 2026-12-09): a snapshot is
+    never acted on, and the demo acts from the Web. So it is built, served
+    in Xmip's own TLS under the System Tests' authority and audited as every
+    start of it is (ADR-0009, amendment 2026-10-21; ADR-0063). What is
+    checked is what a browser on the demo machine meets: the address answers
+    https, with a certificate that reaches the anchor the tester's browser
+    trusts.
 
     The check stands where the browser stands, so it reaches the host as a
     browser does, through .NET's own TLS client and not Xmip's: the runtime's
@@ -23,7 +27,9 @@
     The chain is built over the System Tests' anchor alone, with no operating
     system store (ADR-0063), and presents no certificate, which proves no one:
     the host serves such a browser and lets it act on nothing (ADR-0009,
-    amendment 2026-10-06).
+    amendment 2026-10-06). An act is then pressed over the node the host
+    follows, through the library it acts through, and must be Taken or
+    Asked (Test-XmipRollAct).
 
     Style: doc/governance/powershell-style.md
 #>
@@ -37,9 +43,10 @@
 function Test-XmipWebPart {
     <#
         .SYNOPSIS
-            Starts the web operations tool over the run's snapshot and checks
-            it answers over https under the System Tests' authority; returns
-            what it found in words, or throws why not.
+            Starts the web operations tool over the run's monitoring node and
+            checks it answers over https under the System Tests' authority and
+            an act over that node is taken; returns what it found in words, or
+            throws why not.
 
         .PARAMETER Run
             The run, from New-XmipReferenceCheckState: its snapshot and tester, and
@@ -52,8 +59,9 @@ function Test-XmipWebPart {
         [System.Collections.IDictionary] $Run
     )
 
+    $monitoring = Get-XmipRollMonitoringNode -Snapshot $Run['snapshot']
     [hashtable] $asked = @{
-        Snapshot    = @($Run['snapshot'])
+        Local       = @($monitoring.Endpoint)
         PassThru    = $true
         ErrorAction = 'Stop'
     }
@@ -73,6 +81,7 @@ function Test-XmipWebPart {
 
     [string] $anchor = Get-XmipWebPartAnchor -Id $web.Id
     [string] $answered = Test-XmipWebPartHttps -Url $web.Url -TrustAnchor $anchor
+    [string] $acted = Test-XmipRollAct -Node $monitoring
     [string] $for = if ($Run['tester'] -ne '') {
         "for the tester $($Run['tester'])"
     }
@@ -81,7 +90,8 @@ function Test-XmipWebPart {
     }
 
     return ("$($web.Url) $answered, its certificate issued under the System Tests' " +
-        "authority ($anchor); the host is pid $($web.Id), $for")
+        "authority ($anchor); the host is pid $($web.Id) over $($monitoring.Endpoint), " +
+        "$for; $acted")
 }
 
 
@@ -117,10 +127,10 @@ function Get-XmipWebPartAnchor {
     # Inside the folder, never beside it: authority-old\ca.pem shares the
     # folder's name as a prefix, and a separator after it tells them apart.
     [string] $inside = [System.IO.Path]::TrimEndingDirectorySeparator($authority) +
-        [System.IO.Path]::DirectorySeparatorChar
+    [System.IO.Path]::DirectorySeparatorChar
     [System.StringComparison] $case = [System.StringComparison]::OrdinalIgnoreCase
     [bool] $under = $anchor -ne '' -and
-        [System.IO.Path]::GetFullPath($anchor).StartsWith($inside, $case)
+    [System.IO.Path]::GetFullPath($anchor).StartsWith($inside, $case)
 
     if (-not $under) {
         throw "the web host trusts '$anchor', not the System Tests' authority under $authority."

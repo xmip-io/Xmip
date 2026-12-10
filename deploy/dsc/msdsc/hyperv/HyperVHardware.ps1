@@ -1,6 +1,6 @@
 #requires -PSEdition Core
 #requires -Version 7.7.0
-# The hardware of an Xmip.HyperV/Machine's VM (HyperVMachine.ps1): its
+# The hardware of a Xmip.HyperV/Machine's VM (HyperVMachine.ps1): its
 # settings (its memory, static, or dynamic between the least and the most
 # its machine names, its processors, no automatic checkpoints, the
 # environment's name in its notes), its devices (the machine's disk at
@@ -28,8 +28,8 @@ function Get-HyperVMachineSetting {
 
     [Collections.IDictionary] $dynamic = Get-MachineDynamicMemory -Instance $Instance
     [Collections.Specialized.OrderedDictionary] $setting = [ordered] @{
-        ProcessorCount = [long] $Instance['cpu']
-        MemoryStartup = [long] $Instance['memoryGB'] * 1GB
+        ProcessorCount       = [long] $Instance['cpu']
+        MemoryStartup        = [long] $Instance['memoryGB'] * 1GB
         DynamicMemoryEnabled = $dynamic.Count -gt 0
     }
     if ($dynamic.Count -gt 0) {
@@ -88,9 +88,9 @@ function Test-HyperVMachineDisk {
 
     [string] $disk = Get-HyperVMachineDisk -Instance $Instance
     return @($Vm.HardDrives | Where-Object {
-        $_.ControllerNumber -eq 0 -and
+            $_.ControllerNumber -eq 0 -and
             $_.ControllerLocation -eq $script:HyperVDiskLocation -and $_.Path -eq $disk
-    }).Count -eq 1
+        }).Count -eq 1
 }
 
 function Get-HyperVDeviceFinding {
@@ -115,7 +115,7 @@ function Get-HyperVDeviceFinding {
     }
     Get-HyperVAdapterFinding -Instance $Instance -Vm $Vm
     [int[]] $dvd = @($Vm.DVDDrives | Where-Object { $_.ControllerNumber -eq 0 } |
-        ForEach-Object { $_.ControllerLocation } | Sort-Object)
+            ForEach-Object { $_.ControllerLocation } | Sort-Object)
     if (($dvd -join ',') -ne "$script:HyperVInstallLocation,$script:HyperVAnswerLocation") {
         Write-Output -InputObject "${name}: has not its two DVD drives at SCSI 0:1 and 0:2."
     }
@@ -142,11 +142,16 @@ function Get-HyperVAdapterPlan {
     [hashtable] $mac = @{ Address = $Instance['address']; Prefix = $script:HyperVMacPrefix }
     [object[]] $adapters = @($Vm.NetworkAdapters)
     return @{
-        Own = @{ Switch = $Instance['network']['name']; Mac = Get-MachineMacAddress @mac
-            Held = @($adapters | Where-Object { $_.Name -ne $script:HyperVUplinkAdapter }) }
-        Uplink = @{ Switch = [string] $Instance['network']['uplink']
-            Mac = Get-MachineMacAddress @mac -Uplink
-            Held = @($adapters | Where-Object { $_.Name -eq $script:HyperVUplinkAdapter }) }
+        Own    = @{
+            Switch = $Instance['network']['name']
+            Mac    = Get-MachineMacAddress @mac
+            Held   = @($adapters | Where-Object { $_.Name -ne $script:HyperVUplinkAdapter })
+        }
+        Uplink = @{
+            Switch = [string] $Instance['network']['uplink']
+            Mac    = Get-MachineMacAddress @mac -Uplink
+            Held   = @($adapters | Where-Object { $_.Name -eq $script:HyperVUplinkAdapter })
+        }
     }
 }
 
@@ -207,7 +212,7 @@ function Get-HyperVFirmwareFinding {
         Write-Output -InputObject "${name}: Secure Boot is off or not $($image.secureBootTemplate)."
     }
     [int[]] $order = @($firmware.BootOrder | Where-Object { "$($_.BootType)" -eq 'Drive' } |
-        ForEach-Object { $_.Device.ControllerLocation })
+            ForEach-Object { $_.Device.ControllerLocation })
     [int[]] $wanted = @($script:HyperVDiskLocation, $script:HyperVInstallLocation,
         $script:HyperVAnswerLocation)
     if (($order -join ',') -ne ($wanted -join ',')) {
@@ -256,11 +261,11 @@ function Set-HyperVHardware {
     }
     [Collections.IDictionary] $want = Get-HyperVMachineSetting -Instance $Instance
     [hashtable] $setting = @{
-        Name = $name
-        ProcessorCount = $want.ProcessorCount
-        MemoryStartupBytes = $want.MemoryStartup
+        Name                        = $name
+        ProcessorCount              = $want.ProcessorCount
+        MemoryStartupBytes          = $want.MemoryStartup
         AutomaticCheckpointsEnabled = $want.AutomaticCheckpointsEnabled
-        Notes = $want.Notes
+        Notes                       = $want.Notes
     }
     if ($want.DynamicMemoryEnabled) {
         $setting['DynamicMemory'] = $true
@@ -309,8 +314,8 @@ function Set-HyperVDevice {
     }
     foreach ($location in $script:HyperVInstallLocation, $script:HyperVAnswerLocation) {
         if (@($Vm.DVDDrives | Where-Object {
-            $_.ControllerNumber -eq 0 -and $_.ControllerLocation -eq $location
-        }).Count -eq 0) {
+                    $_.ControllerNumber -eq 0 -and $_.ControllerLocation -eq $location
+                }).Count -eq 0) {
             Add-VMDvdDrive -VMName $name -ControllerNumber 0 -ControllerLocation $location
         }
     }
@@ -340,10 +345,10 @@ function Set-HyperVFirmware {
             $_.Name -ne $script:HyperVUplinkAdapter }
     )
     [hashtable] $firmware = @{
-        VMName = $name
-        EnableSecureBoot = 'On'
+        VMName             = $name
+        EnableSecureBoot   = 'On'
         SecureBootTemplate = $Instance['image'].secureBootTemplate
-        BootOrder = $order
+        BootOrder          = $order
     }
     Set-VMFirmware @firmware
     if ($Instance['image'].tpm -and -not (Get-VMSecurity -VMName $name).TpmEnabled) {

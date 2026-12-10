@@ -126,15 +126,15 @@ function Read-XmipModuleManifest {
                 [string[]] $written = @(
                     [regex]::Matches($projectText, 'Include="(?<path>[^"$*;]+)"') |
                         ForEach-Object { $_.Groups['path'].Value }
-                    [regex]::Matches($projectText,
-                        '\$\(MSBuildThisFileDirectory\)(?<path>[^"$*;<]+)') |
-                        ForEach-Object { $_.Groups['path'].Value }
-                )
+                        [regex]::Matches($projectText,
+                            '\$\(MSBuildThisFileDirectory\)(?<path>[^"$*;<]+)') |
+                            ForEach-Object { $_.Groups['path'].Value }
+                        )
 
-                $written | ForEach-Object {
-                    [System.IO.Path]::GetFullPath((Join-Path -Path $folder -ChildPath $_))
-                }
-            }
+                        $written | ForEach-Object {
+                            [System.IO.Path]::GetFullPath((Join-Path -Path $folder -ChildPath $_))
+                        }
+                    }
     )
 
     # No manifest, no declared Cargo dependencies.
@@ -246,7 +246,7 @@ function Get-XmipModuleConsumer {
             Sort-Object -Property Length -Descending |
             ForEach-Object {
                 [System.IO.Path]::GetFullPath((Join-Path -Path $RepositoryRoot -ChildPath $_)) +
-                    [System.IO.Path]::DirectorySeparatorChar
+                [System.IO.Path]::DirectorySeparatorChar
             }
     )
     [string[]] $names = @($read.Keys | Sort-Object -Property Length -Descending)
@@ -287,7 +287,7 @@ function Get-XmipModuleConsumer {
             )
 
             [bool] $uses = @($entry.Needs | Where-Object { $reached.Contains($_) }).Count -gt 0 -or
-                @($owners | Where-Object { $reached.Contains($_) }).Count -gt 0
+            @($owners | Where-Object { $reached.Contains($_) }).Count -gt 0
 
             if ($uses) {
                 $consumers.Add($name)
@@ -341,7 +341,7 @@ function Sort-XmipModuleDependency {
 
     foreach ($name in $Module) {
         [pscustomobject] $read =
-            Read-XmipModuleManifest -RepositoryRoot $RepositoryRoot -Module $name
+        Read-XmipModuleManifest -RepositoryRoot $RepositoryRoot -Module $name
 
         if ($read.Package) {
             $package[$read.Package] = $name
@@ -371,21 +371,21 @@ function Sort-XmipModuleDependency {
                     $needs[$candidate] |
                         ForEach-Object { $package[$_] } |
                         Where-Object { $_ -and $_ -ne $candidate -and $waiting.Contains($_) }
-                )
+                    )
 
-                $blockers.Count -eq 0
+                    $blockers.Count -eq 0
+                }
+            )
+
+            if ($ready.Count -eq 0) {
+                throw "The manifests declare a dependency cycle among: $($waiting -join ', ')"
             }
-        )
 
-        if ($ready.Count -eq 0) {
-            throw "The manifests declare a dependency cycle among: $($waiting -join ', ')"
+            foreach ($name in $ready) {
+                $placed.Add($name)
+                [void] $waiting.Remove($name)
+            }
         }
 
-        foreach ($name in $ready) {
-            $placed.Add($name)
-            [void] $waiting.Remove($name)
-        }
+        $placed
     }
-
-    $placed
-}

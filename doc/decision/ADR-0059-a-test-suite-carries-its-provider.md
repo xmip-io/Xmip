@@ -446,7 +446,7 @@ to say so.**
   untouched. ADR-0055 clause 5 forbids silence, not judgment; a warning
   naming the file and the fault is not silence. Corrected the same day it
   was written, before landing.
-- ADR-0055's consequence note that ``-Suite`` is a set is superseded by
+- ADR-0055's consequence note that `-Suite` is a set is superseded by
   clauses 3, 16 and 20 here; the parameter is a filter with a completer,
   checked in the body, which is the same ruling applied to a set that is
   open.
@@ -717,7 +717,7 @@ owner to strike.
   does not trust, is refused saying how to sign it: as its provider, a
   detached signature over the file in the file's name with `.p7s` added.
   Its suite is not there.
-- **A third party naming an `Xmip.*` suite.** A declaration whose provider
+- **A third party naming a `Xmip.*` suite.** A declaration whose provider
   is `Xmip`, or `core`, Xmip's provider in ADR-0011, is refused saying to
   name the provider who publishes the suite, as `<Provider>.Xmip.<Purpose>`.
   One whose purpose is `ReferenceEnvironment`, `Core` or `Internal` is

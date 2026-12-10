@@ -11,6 +11,8 @@ Set-StrictMode -Version Latest
 [string[]] $script:XmipOperatorModuleSource = @(
     'module/core/operation/powershell/global.json'
     'module/core/operation/powershell/src/Xmip.PowerShell'
+    # What writes the module's help after it builds (New-CmdletHelp.ps1).
+    'module/core/operation/powershell/build'
     'module/foundation/abi/dotnet/Directory.Build.props'
     'module/foundation/abi/dotnet/global.json'
     'module/foundation/abi/dotnet/Xmip.Abi'
@@ -44,7 +46,7 @@ function Get-XmipOperatorModuleKey {
 
     [System.IO.FileInfo[]] $file = Get-XmipOperatorModuleInput -Root $Root
     [string] $listing = (@($file.FullName) -join "`n") + "`n" +
-        (@($file.Length) -join "`n") + "`n" + (@($file.LastWriteTimeUtc.Ticks) -join "`n")
+    (@($file.Length) -join "`n") + "`n" + (@($file.LastWriteTimeUtc.Ticks) -join "`n")
     [byte[]] $hash = [System.Security.Cryptography.SHA256]::HashData(
         [System.Text.Encoding]::UTF8.GetBytes($listing))
 
@@ -79,9 +81,9 @@ function Get-XmipOperatorModuleInput {
     )
 
     [System.Collections.Generic.List[System.IO.FileInfo]] $found =
-        [System.Collections.Generic.List[System.IO.FileInfo]]::new()
+    [System.Collections.Generic.List[System.IO.FileInfo]]::new()
     [System.Collections.Generic.Stack[System.IO.DirectoryInfo]] $pending =
-        [System.Collections.Generic.Stack[System.IO.DirectoryInfo]]::new()
+    [System.Collections.Generic.Stack[System.IO.DirectoryInfo]]::new()
 
     foreach ($source in $script:XmipOperatorModuleSource) {
         [string] $path = [System.IO.Path]::Combine($Root, $source)
@@ -279,7 +281,7 @@ function Build-XmipOperatorModule {
     # The runtime library it copies, built first where no landing built one.
     $null = Build-XmipRuntimeLibrary -Root $Root
 
-    [string] $id =[System.Guid]::NewGuid().ToString('n').Substring(0, 8)
+    [string] $id = [System.Guid]::NewGuid().ToString('n').Substring(0, 8)
     [string] $staging = "$Output.build-$id"
     [string[]] $building = @(
         'build', $project, '--output', $staging, '--verbosity', 'quiet', '--nologo'

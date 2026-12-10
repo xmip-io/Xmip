@@ -62,7 +62,7 @@ function Get-XmipWorkspacePlan {
     [hashtable] $current = Get-XmipWorkspaceEntry -Root $root -Mount $mount
 
     [string[]] $manifests = @(Join-Path $root 'Cargo.toml') +
-        @($folders | ForEach-Object { Join-Path (Join-Path $root $_) 'Cargo.toml' })
+    @($folders | ForEach-Object { Join-Path (Join-Path $root $_) 'Cargo.toml' })
     [hashtable] $read = @{ Mount = $mount; Current = $current }
     [pscustomobject[]] $edges = @(
         foreach ($manifest in $manifests) {
@@ -306,7 +306,7 @@ function Get-XmipWorkspaceKey {
     )
 
     [SortedDictionary[string, object]] $keys =
-        [SortedDictionary[string, object]]::new([StringComparer]::Ordinal)
+    [SortedDictionary[string, object]]::new([StringComparer]::Ordinal)
 
     foreach ($group in @($Edge | Group-Object -Property Key -CaseSensitive)) {
         [string[]] $packages = @($group.Group | ForEach-Object { $_.Package } | Sort-Object -Unique)

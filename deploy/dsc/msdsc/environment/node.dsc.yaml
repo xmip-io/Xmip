@@ -11,7 +11,7 @@
 # (machine.dsc.yaml), which copies this folder and the files
 # below to the machine's staging folder first; README.md says how.
 #
-# Every resource is an Xmip resource of this folder (node.resource.ps1),
+# Every resource is a Xmip resource of this folder (node.resource.ps1),
 # because the rules it applies — the ports, the layout — are xmip-service's,
 # which it asks, and because one document serves both families: DSC refuses
 # a document naming a resource its machine has none of, a condition

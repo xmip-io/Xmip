@@ -1,0 +1,62 @@
+{
+  // How the estate's TypeScript, JSON, CSS, TOML, YAML and Markdown are
+  // formatted: by VS Code's Format Document, through dprint's extension, and
+  // by the landing's check (Format-XmipSource; ADR-0021, amendment
+  // 2026-12-09). Each plugin is its latest release, pinned by its SHA-256.
+  // Indents are each language's .editorconfig ones; CSS, which no
+  // .editorconfig names, is indented 4, as Visual Studio's and VS Code's
+  // Format Document indent it and the GUI's stylesheet is written. Cargo's
+  // conventions are not applied, so no manifest's keys are sorted. TOML is
+  // wrapped at no width an entry reaches: the estate reads a Cargo
+  // dependency a line at a time and refuses one written across lines
+  // (Read-XmipCargoDependency), which wrapping at 100 made of every long one.
+  // Markdown's tables and code blocks stay as written: aligned, one table
+  // ran to 300 columns.
+  "lineWidth": 100,
+  "newLineKind": "lf",
+  "useTabs": false,
+  "typescript": {
+    "indentWidth": 2
+  },
+  "json": {
+    "indentWidth": 2
+  },
+  "malva": {
+    "indentWidth": 4
+  },
+  "toml": {
+    "indentWidth": 4,
+    "lineWidth": 1000,
+    "cargo.applyConventions": false
+  },
+  "yaml": {
+    "indentWidth": 2
+  },
+  "markdown": {
+    "textWrap": "maintain",
+    "emphasisKind": "asterisks",
+    "strongKind": "asterisks",
+    "table.skipFormat": true,
+    "codeBlock.skipFormat": true
+  },
+  "excludes": [
+    "**/target",
+    "**/target-*",
+    "**/bin",
+    "**/obj",
+    "**/node_modules",
+    "**/.ai-interaction",
+    "**/.ai-work",
+    "**/.local-work",
+    "**/packages.lock.json",
+    "**/package-lock.json"
+  ],
+  "plugins": [
+    "https://plugins.dprint.dev/typescript-0.104.1.wasm@320b81a5b2fe4af3f492432ff1fd6f83a01fd424f7e7ab36642eea6ddd1543d7",
+    "https://plugins.dprint.dev/json-0.28.3.wasm@0e7f3720a7ed49349697692011eda675af1b66b199b0be83dd422de578c3e629",
+    "https://plugins.dprint.dev/markdown-0.31.1.wasm@6025e8b44d529ab34bbdaa6763d817920b516106c9ec99ded2b647bf3ff87f53",
+    "https://plugins.dprint.dev/toml-0.11.3.wasm@7dc6be89a3ecdce3297c95d0ef49e5776426e092a73dc4669e225e60c2683510",
+    "https://plugins.dprint.dev/g-plane/malva-v0.16.2.wasm@6664e89b8e1960252b4e7f1fbe3783380fbf354b35e531fd3fec47ba256c6ac8",
+    "https://plugins.dprint.dev/g-plane/pretty_yaml-v0.6.0.wasm@40a2fdda7040317eb1b23520f3a00769a5571eedb049c4ca9175c1b9eeba01ae"
+  ]
+}

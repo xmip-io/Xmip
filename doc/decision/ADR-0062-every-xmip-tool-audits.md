@@ -32,7 +32,7 @@ program and PowerShell reach it through the runtime's library, as they reach
 every other rule (ADR-0052, ADR-0027). When audit cannot persist a record,
 the record goes to the operating system's log instead: the Windows Event
 Log, the systemd journal or syslog on Linux, the unified log on macOS.
-Nothing an Xmip program does fails silently.**
+Nothing a Xmip program does fails silently.**
 
 ## Context
 
@@ -277,7 +277,7 @@ speed, SQLite for persistence over time.*
 
 **A program outside a node writes to the cluster's Storage nodes too.**
 Asked whether the cmdlets, the operation web and the command line reach
-Xmip Storage, the owner, 2026-10-01: *It is going to be in the cluster as an
+Xmip Storage, the owner, 2026-10-01: *It is going to be in the cluster as a
 Xmip Node with Role/Type Storage.* A tool's audit is written to the
 cluster's Storage nodes, never to a file. A tool already works against a
 cluster or a node — the operation web follows a cluster, a cmdlet or
@@ -308,7 +308,7 @@ returned, and the keeper's inbox had no bound.
   configuration, so the budget is the code's constant and not `[tuning]`.
 - **A full keeper makes the writer wait.** The keeper's inbox holds at most
   4,096 hand-overs; one handed over while it is full waits for room, and
-  none is dropped or refused. A record is evidence: *nothing an Xmip program
+  none is dropped or refused. A record is evidence: *nothing a Xmip program
   does fails silently* (the decision), and a writer's chain proves its log
   complete (ADR-0070 clause 5), which a record left out would break without
   a word. Failing the caller instead would leave it a record with nowhere to

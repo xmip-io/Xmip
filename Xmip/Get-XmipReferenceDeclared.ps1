@@ -103,24 +103,30 @@ function Get-XmipCoverageFact {
     $surface = [Xmip.Surface.SnapshotOperator]::new($Snapshot)
 
     try {
-        [string] $root = $surface.Root()
+        $index = $surface.Index()
 
-        foreach ($node in @($surface.Children("$root/node"))) {
-            foreach ($stage in 'receive', 'send') {
-                foreach ($item in @($surface.Children("$($node.Scope)/$stage"))) {
-                    $verdict = @($surface.Health("$($item.Scope)/delivery")) |
-                        Select-Object -First 1
-                    $counted = $surface.Figures($item.Scope).Messages
-                    [bool] $judged = $null -ne $verdict
+        # Each scope of the kind its stage configures, a Receive Location
+        # beneath its Receive Port or alone, a Send Port, on every node, read
+        # by its name as configured (ADR-0027, amendment 2026-12-09).
+        foreach ($stage in 'receive', 'send') {
+            foreach ($at in @($index.Configured($stage))) {
+                [string] $node = [Xmip.Surface.ScopeTree]::Node($at)
 
-                    [pscustomobject]@{
-                        Node     = [string] $node.Name
-                        Stage    = $stage
-                        Name     = [string] $item.Name
-                        Messages = if ($null -eq $counted) { [uint64] 0 } else { [uint64] $counted }
-                        Delivery = if ($judged) { "$($verdict.State)" } else { '' }
-                        Evidence = if ($judged) { [string] $verdict.Evidence } else { '' }
-                    }
+                if ($node -eq '') {
+                    continue
+                }
+
+                $verdict = @($surface.Health("$at/delivery")) | Select-Object -First 1
+                $counted = $surface.Figures($at).Messages
+                [bool] $judged = $null -ne $verdict
+
+                [pscustomobject]@{
+                    Node     = $node
+                    Stage    = $stage
+                    Name     = [string] $index.Label($at)
+                    Messages = if ($null -eq $counted) { [uint64] 0 } else { [uint64] $counted }
+                    Delivery = if ($judged) { "$($verdict.State)" } else { '' }
+                    Evidence = if ($judged) { [string] $verdict.Evidence } else { '' }
                 }
             }
         }

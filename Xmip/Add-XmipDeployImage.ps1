@@ -81,7 +81,7 @@ function Add-XmipDeployImage {
         return
     }
     [string[]] $applied = @(Get-TomlValue -Node $Content -Name 'domain_controller' -Default '') +
-        @(Get-TomlValue -Node $Content -Name 'gateway' -Default '')
+    @(Get-TomlValue -Node $Content -Name 'gateway' -Default '')
     [string[]] $families = @($Machines | Where-Object {
             $_.kind -ne 'machine' -or $_.name -in $applied } | ForEach-Object { $_.family } |
         Sort-Object -Unique)
@@ -137,14 +137,15 @@ function Find-XmipDeployFile {
         return ''
     }
     foreach ($file in @(Get-ChildItem -LiteralPath $Folder -Recurse -File -Filter $Filter |
-            Sort-Object FullName)) {
+                Sort-Object FullName)) {
         [string] $written = $file.LastWriteTimeUtc.Ticks.ToString()
         $known = if ($Hashes.ContainsKey($file.FullName)) { $Hashes[$file.FullName] }
         if ($null -eq $known -or [string] $known['written'] -ne $written -or
             [long] $known['length'] -ne $file.Length) {
             [string] $read = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
             $known = @{ length = $file.Length; written = $written
-                sha256 = $read.ToLowerInvariant() }
+                sha256 = $read.ToLowerInvariant()
+            }
             $Hashes[$file.FullName] = $known
         }
         if ([string] $known['sha256'] -eq $Sha256) {

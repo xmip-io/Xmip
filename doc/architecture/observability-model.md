@@ -186,7 +186,7 @@ an action happens *in* a Location or a Process, so neither is a level of
 containment in its own right; and Parties and Endpoints are the second axis
 of section 6 (ADR-0027 clause 4).
 
-**The written form is an Xmip URI**, RFC 3986 compliant:
+**The written form is a Xmip URI**, RFC 3986 compliant:
 
 ```text
 xmip://[userinfo@][host][:port]/path?query#fragment
@@ -200,7 +200,7 @@ with two defaults that make the common case short:
 So `xmip:///transport/ftp?phase=receive` addresses the FTP transport across
 every node, as whoever is asking.
 
-Two things this is not. It is **not a transport** — nothing is sent to an
+Two things this is not. It is **not a transport** — nothing is sent to a
 `xmip://` address, and it does not compete with the operate plane's gRPC.
 And it is **not a replacement for trace context**: a Trace carries standard
 correlation identifiers, and the URI names the component the span belongs to.
@@ -222,9 +222,12 @@ Without the node it is that artifact on every node of the cluster running
 it. A Port contains its Locations and is a level; a Send Port Group stands
 beside its Send Ports, a fan-out and not containment; a Party is never a
 segment, and a reading shows the configured Party involved on its face or in
-a tooltip. It replaces the stage segments a node writes today,
-`…/receive/<Location>`, `…/send/<Location>` and `…/process/<name>`
-([decided, not built](estate-map.md#artifact-scope)).
+a tooltip. Each name is percent-encoded and read decoded, a Subscription
+stands at `…/Subscription/<name>` beside the Work Processes, and a scope's
+stage is its kind's (ADR-0027, amendment 2026-12-09). It replaced the stage
+segments a node wrote until 2026-12-09, `…/receive/<Location>`,
+`…/send/<Location>` and `…/process/<name>`
+([built, in the assembled service](estate-map.md#artifact-scope)).
 
 ## 8. Reports
 
@@ -243,7 +246,11 @@ auditor need them before they know to ask: the Firewall Report and the
 Security Report, identity and isolation (ADR-0022 clause 5), both in the
 list on every installation and both not yet available. Which Reports there
 are, which are available, and how each is derived, is
-`module/core/operation/report/doc/reports.md`. Every
+`module/core/operation/report/doc/reports.md`. Those whose data no view
+presents — Parties, Expiring certificates and secrets, Throughput and
+latency, and Capacity — are read by section 25 itself, each a module of
+its own beneath `xmip-core-report` (ADR-0072, amendment 2026-12-09;
+[built, not in the assembled service](estate-map.md#reports-read)). Every
 Quest probes an installation handed to it and changes nothing; the first is
 the Regulation Quest, its regulation a parameter — GDPR, PDL, the CLOUD
 Act, e-Evidence, the Data Act and the AI Act (amendment 2026-12-08); the

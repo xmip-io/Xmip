@@ -54,16 +54,16 @@ BeforeAll {
     [string] $script:Cluster = $script:TestCluster.Name
 
     $script:Network = @{
-        name = 'xmip'
-        bridge = 'virbr-xmip'
-        gateway = '10.77.0.1'
+        name         = 'xmip'
+        bridge       = 'virbr-xmip'
+        gateway      = '10.77.0.1'
         prefixLength = 24
-        nat = $true
-        machines = @(
+        nat          = $true
+        machines     = @(
             @{ name = 'XMIP-IN01'; address = '10.77.0.61' }
             @{ name = 'XMIP-APP01'; address = '10.77.0.51' }
         )
-        names = @(
+        names        = @(
             @{ name = $script:Node; addresses = @('10.77.0.61') }
             @{ name = $script:Cluster; addresses = @('10.77.0.61', '10.77.0.51') }
         )
@@ -75,15 +75,15 @@ BeforeAll {
         [string] $system = if ($Family -eq 'Windows') { 'Windows Server 2025' }
         else { 'AlmaLinux 10' }
         return @{
-            name = 'XMIP-IN01'
+            name        = 'XMIP-IN01'
             description = "Receiving node IN01 $([char] 0x00B7) $system"
-            address = '10.77.0.61'
-            memoryGB = 4
-            cpu = 2
-            diskGB = 32
-            pool = 'xmip'
-            network = @{ name = 'xmip'; gateway = '10.77.0.1'; prefixLength = 24 }
-            image = @{ family = $Family; sha256 = ('90244AC532F67C97' + ('0' * 48)) }
+            address     = '10.77.0.61'
+            memoryGB    = 4
+            cpu         = 2
+            diskGB      = 32
+            pool        = 'xmip'
+            network     = @{ name = 'xmip'; gateway = '10.77.0.1'; prefixLength = 24 }
+            image       = @{ family = $Family; sha256 = ('90244AC532F67C97' + ('0' * 48)) }
         }
     }
 }
@@ -223,7 +223,7 @@ Describe 'The answer' {
         [hashtable] $asked = @{ Instance = New-Machine -Family 'Linux'; Path = 'answer.iso' }
         New-LibvirtAnswerMedium @asked -Confirm:$false
         [string] $refclock = "echo 'refclock PHC /dev/ptp_kvm poll 3 dpoll -2 offset 0 " +
-            "stratum 2' >> /etc/chrony.conf"
+        "stratum 2' >> /etc/chrony.conf"
         $script:Clock | Should -Be @('echo ptp_kvm > /etc/modules-load.d/ptp_kvm.conf', $refclock)
     }
 }
@@ -256,9 +256,9 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
         [hashtable[]] $script:Steps = @(Get-XmipTestDeployStep -Environment $script:Made -Run (
                 [string] $TestDrive) | Where-Object {
                 [IO.Path]::GetFullPath((Split-Path -Path $_.Document -Parent)) -eq
-                    [IO.Path]::GetFullPath($script:Template) })
+                [IO.Path]::GetFullPath($script:Template) })
         [hashtable[]] $script:Machines = @($script:Steps | Select-Object -Skip 1 |
-            ForEach-Object { $_.Value })
+                ForEach-Object { $_.Value })
     }
 
     It 'applies the network, then each machine, with every parameter declared' {
@@ -288,8 +288,8 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
                 'online' -in @($nodes[$_]['capabilities']) } | ForEach-Object { "XMIP-$_" })
         $online | Should -Not -BeNullOrEmpty
         @($script:Machines | Where-Object { $_.network.gateway } |
-            ForEach-Object { "$($_.name) $($_.network.gateway)" }) |
-            Should -Be @($online | ForEach-Object { "$_ 10.77.0.1" })
+                ForEach-Object { "$($_.name) $($_.network.gateway)" }) |
+                Should -Be @($online | ForEach-Object { "$_ 10.77.0.1" })
         # No domain controller and no gateway machine: nothing on an uplink.
         $script:Read.NameServer | Should -BeNullOrEmpty
         $script:Read.Gateway | Should -BeNullOrEmpty
@@ -300,7 +300,7 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
 
     It 'gives the developer a desktop' {
         @($script:Machines | Where-Object { $_.image['environment'] } |
-            ForEach-Object { $_.name }) | Should -Be @('XMIP-DEV02')
+                ForEach-Object { $_.name }) | Should -Be @('XMIP-DEV02')
     }
 
     It 'defines every machine''s domain, its description, a TPM for Windows 11 alone' {
@@ -332,7 +332,8 @@ Describe 'A Windows machine on a Linux host' {
 
     It 'is refused dynamic memory on libvirt, Windows having no balloon driver of its own' {
         [hashtable] $sized = @{ name = 'XMIP-DC01'; memory_gb = 2
-            dynamic_memory = @{ minimum_gb = 1; maximum_gb = 4 } }
+            dynamic_memory = @{ minimum_gb = 1; maximum_gb = 4 }
+        }
         {
             InModuleScope Xmip -Parameters @{ Sized = $sized } {
                 param($Sized)

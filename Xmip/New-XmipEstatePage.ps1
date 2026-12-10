@@ -101,14 +101,14 @@ function New-XmipEstatePageModule {
         lines      = $lines
         languages  = $spoken
         uses       = @($uses | Where-Object { $_ -in $Module } |
-            ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
+                ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
         technology = @($uses | Where-Object { $_ -notin $Module }).Count
         nested     = @($beneath | Where-Object { $_.Mounted }).Count
         notBuilt   = @($beneath | Where-Object { -not $_.Mounted }).Count
         undeclared = @($uses | Where-Object { $_ -notin $declared } |
-            ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
+                ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
         unused     = @($declared | Where-Object { $_ -notin $uses } |
-            ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
+                ForEach-Object { ConvertTo-XmipEstateShortName -Name $_ })
     }
 }
 
@@ -213,15 +213,15 @@ function New-XmipEstatePage {
     }
 
     [hashtable] $data = @{
-        commit    = @(Invoke-XmipGit -At $Root -Arguments @('rev-parse', '--short', 'HEAD'))[0]
-        built     = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC'
-        declared  = $Repository.Count
-        mounted   = $mounted.Count
-        lines     = $total
-        notBuilt  = @($Repository | Where-Object { -not $_.Mounted }).Count
-        tree      = $tree
-        modules   = $drawn
-        outside   = $outside
+        commit   = @(Invoke-XmipGit -At $Root -Arguments @('rev-parse', '--short', 'HEAD'))[0]
+        built    = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC'
+        declared = $Repository.Count
+        mounted  = $mounted.Count
+        lines    = $total
+        notBuilt = @($Repository | Where-Object { -not $_.Mounted }).Count
+        tree     = $tree
+        modules  = $drawn
+        outside  = $outside
     }
 
     # Inside a <script>, `</` would end it. JSON allows the escaped slash.

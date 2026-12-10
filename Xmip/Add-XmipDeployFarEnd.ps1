@@ -39,7 +39,9 @@ function Add-XmipDeployFarEnd {
     $Read['FarEnds'] = @($Read.Listed | Where-Object { $_.kind -eq 'far end' } |
             ForEach-Object {
                 @{ name = $_.name; machine = @{ name = $_.machine; address = $_.address
-                        family = $_.family } }
+                        family = $_.family
+                    }
+                }
             })
     $Read['Programs'] = if ($Read.FarEnds.Count -gt 0) { $Facts.Programs } else { @{} }
     $Read['Identity'] = if ($Read.FarEnds.Count -gt 0) { $Facts.Identity } else { '' }

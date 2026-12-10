@@ -1,5 +1,5 @@
 ---
-# An Xmip environment, its machines and the node each runs (README.md):
+# A Xmip environment, its machines and the node each runs (README.md):
 # the machines made on the host their hypervisor runs on, one installation
 # at a time; the network's way out through its gateway machine, where the
 # environment names one; the names of the cluster and its nodes on the DNS

@@ -60,12 +60,12 @@ Describe 'Rust style, section 5: a file is named for what it defines' {
                 Path  = $_.Path
                 Name  = [IO.Path]::GetFileNameWithoutExtension($_.Path)
                 Crate = if ($parts[0] -eq 'sdk') { 'sdk' }
-                        elseif ($parts[0] -eq '.src') { 'xmip' }
-                        elseif ($parts[0] -eq 'module' -and
-                            $parts[1] -notin 'foundation', 'platform' -and
-                            $parts.Count -ge 4) { $parts[3] }
-                        elseif ($parts.Count -ge 3) { $parts[2] }
-                        else { $parts[0] }
+                elseif ($parts[0] -eq '.src') { 'xmip' }
+                elseif ($parts[0] -eq 'module' -and
+                    $parts[1] -notin 'foundation', 'platform' -and
+                    $parts.Count -ge 4) { $parts[3] }
+                elseif ($parts.Count -ge 3) { $parts[2] }
+                else { $parts[0] }
             }
         }
     }
@@ -171,7 +171,7 @@ Describe 'Rust style, section 5f: a test''s temporary folder is file::temporary:
             # The System Tests roll's own working folder, named for its cluster
             # so a second cluster beside it neither wipes nor shares it: a
             # program, not a test, built without test-support.
-            'test/core/system-test/src/bin/roll.rs'                    = 1
+            'test/core/system-test/src/bin/roll.rs'                   = 1
         }
 
         # A call, not a word in a comment.
@@ -210,7 +210,7 @@ Describe 'Rust style, section 5f: a test''s temporary folder is file::temporary:
 
                 if ($made.Count -ne $allowed) {
                     "$name makes $($made.Count) where $allowed is allowed, at " +
-                        ($made.Line -join ', ')
+                    ($made.Line -join ', ')
                 }
             }
         )

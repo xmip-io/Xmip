@@ -47,7 +47,7 @@ function Start-XmipOperationDesktop {
             The full path of each snapshot to read, one cluster each.
 
         .PARAMETER Roll
-            A snapshot is a System Tests roll's: the app is told the System
+            A snapshot or node named is a System Tests roll's: the app is told the System
             Tests' tester directory.
 
         .PARAMETER PassThru
@@ -101,7 +101,7 @@ function Start-XmipOperationDesktop {
     # Over a roll Configure edits the roll's own cluster file, the one its
     # record names (ADR-0028, amendment 2026-12-08).
     if ($Roll) {
-        $document.Cluster = Get-XmipRollClusterFile -Snapshot $Snapshot
+        $document.Cluster = Get-XmipRollClusterFile -Snapshot $Snapshot -Local $Local
     }
 
     Set-XmipOperationDesktopDocument @document -Confirm:$false
@@ -194,7 +194,7 @@ function Build-XmipOperationDesktop {
 
     if (-not $built.Passed) {
         [string] $first = @($said | Where-Object { $_ -match '\berror\b' }) +
-            @($said) | Select-Object -First 1
+        @($said) | Select-Object -First 1
 
         throw "the Desktop operations app did not build: $first"
     }
@@ -244,8 +244,8 @@ function Select-XmipBuiltTarget {
     [string[]] $paths = @(
         $Said | ForEach-Object { "$_".Trim() } | Where-Object {
             $_.EndsWith('.dll', [System.StringComparison]::OrdinalIgnoreCase) -and
-                [System.IO.Path]::IsPathFullyQualified($_) -and
-                (Test-Path -LiteralPath $_ -PathType Leaf)
+            [System.IO.Path]::IsPathFullyQualified($_) -and
+            (Test-Path -LiteralPath $_ -PathType Leaf)
         }
     )
 
@@ -277,7 +277,7 @@ function Set-XmipOperationDesktopDocument {
             Each snapshot to read, one cluster each; written by its full path.
 
         .PARAMETER Roll
-            A snapshot is a System Tests roll's.
+            A snapshot or node named is a System Tests roll's.
 
         .PARAMETER Cluster
             Over a roll, the roll's own cluster file, as its record names it

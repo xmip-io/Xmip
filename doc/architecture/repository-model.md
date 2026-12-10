@@ -375,7 +375,7 @@ warranties, and a half-implemented RFC that says it implements the RFC is worse
 than one that says nothing.
 
 Most repositories have no `specification`, and that is correct: a capability
-implements an Xmip contract rather than an external standard, and vendor
+implements a Xmip contract rather than an external standard, and vendor
 technologies have documentation rather than specifications. The field is for
 where a normative external document exists.
 

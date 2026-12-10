@@ -30,7 +30,7 @@ BeforeAll {
     . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
     [int] $script:MaximumLineLength = 100
     [int] $script:MaximumFunctionLines = 35
-. (Join-Path $PSScriptRoot 'Initialize-XmipStyleLimit.ps1')
+    . (Join-Path $PSScriptRoot 'Initialize-XmipStyleLimit.ps1')
 
     # Named once: both the file walk and the nesting calculation ask the same
     # question of the AST, and a predicate defined twice drifts.
@@ -300,11 +300,11 @@ BeforeAll {
             param($node)
 
             return $node -is [System.Management.Automation.Language.IfStatementAst] -or
-                $node -is [System.Management.Automation.Language.LoopStatementAst] -or
-                $node -is [System.Management.Automation.Language.SwitchStatementAst] -or
-                $node -is [System.Management.Automation.Language.CatchClauseAst] -or
-                $node -is [System.Management.Automation.Language.TernaryExpressionAst] -or
-                $node -is [System.Management.Automation.Language.BinaryExpressionAst]
+            $node -is [System.Management.Automation.Language.LoopStatementAst] -or
+            $node -is [System.Management.Automation.Language.SwitchStatementAst] -or
+            $node -is [System.Management.Automation.Language.CatchClauseAst] -or
+            $node -is [System.Management.Automation.Language.TernaryExpressionAst] -or
+            $node -is [System.Management.Automation.Language.BinaryExpressionAst]
         }
 
         foreach ($node in $Function.FindAll($isBranch, $true)) {
@@ -429,9 +429,9 @@ Describe 'PowerShell style, section 1: layout' {
             in the same change — that is the ratchet ratcheting.
         #>
         $script:LineRatchet = @{
-            'Decision.Test.ps1'           = 1
-            'Documentation.Test.ps1'      = 4
-            'Sync-XmipEstate.Test.ps1'    = 4
+            'Decision.Test.ps1'        = 1
+            'Documentation.Test.ps1'   = 4
+            'Sync-XmipEstate.Test.ps1' = 4
         }
     }
 
@@ -464,7 +464,7 @@ Describe 'PowerShell style, section 1: layout' {
             [int] $actual = @($long | Where-Object { $_.Path -eq $name }).Count
 
             [string] $because =
-                "$name changed; move its entry to $actual, or remove it at zero"
+            "$name changed; move its entry to $actual, or remove it at zero"
 
             $actual | Should -Be $script:LineRatchet[$name] -Because $because
         }
@@ -545,7 +545,7 @@ Describe 'PowerShell style: a loop variable is not a parameter' {
                 if ($errors) { continue }
 
                 [type] $functionAst =
-                    [System.Management.Automation.Language.FunctionDefinitionAst]
+                [System.Management.Automation.Language.FunctionDefinitionAst]
 
                 foreach ($function in $ast.FindAll({ $args[0] -is $functionAst }, $true)) {
 
@@ -556,7 +556,7 @@ Describe 'PowerShell style: a loop variable is not a parameter' {
                     if ($parameters.Count -eq 0) { continue }
 
                     [type] $loopAst =
-                        [System.Management.Automation.Language.ForEachStatementAst]
+                    [System.Management.Automation.Language.ForEachStatementAst]
 
                     foreach ($loop in $function.FindAll({ $args[0] -is $loopAst }, $true)) {
 
@@ -606,9 +606,9 @@ Describe 'PowerShell style: a loop variable is not a parameter' {
                 if ($errors) { continue }
 
                 [type] $functionAst =
-                    [System.Management.Automation.Language.FunctionDefinitionAst]
+                [System.Management.Automation.Language.FunctionDefinitionAst]
                 [type] $assignmentAst =
-                    [System.Management.Automation.Language.AssignmentStatementAst]
+                [System.Management.Automation.Language.AssignmentStatementAst]
 
                 foreach ($function in $ast.FindAll({ $args[0] -is $functionAst }, $true)) {
                     [string[]] $parameters = @(
@@ -633,9 +633,9 @@ Describe 'PowerShell style: a loop variable is not a parameter' {
                         [object] $target = $assignment.Left
 
                         [type] $convert =
-                            [System.Management.Automation.Language.ConvertExpressionAst]
+                        [System.Management.Automation.Language.ConvertExpressionAst]
                         [type] $variable =
-                            [System.Management.Automation.Language.VariableExpressionAst]
+                        [System.Management.Automation.Language.VariableExpressionAst]
 
                         if ($target -is $convert) { $target = $target.Child }
 
@@ -711,7 +711,7 @@ Describe 'PowerShell style, section 2: functions' {
         [object[]] $long = @(
             Get-XmipStyleFinding |
                 Where-Object { $_.Rule -eq 'FunctionLength' } |
-                Sort-Object { -$_.Branches }
+                Sort-Object { - $_.Branches }
         )
 
         foreach ($finding in $long) {
@@ -782,7 +782,7 @@ Describe 'PowerShell style, section 5: a temporary folder is the platform''s' {
 
                 if ($made.Count -ne $allowed) {
                     "$name makes $($made.Count) where $allowed is allowed, at " +
-                        ($made.Line -join ', ')
+                    ($made.Line -join ', ')
                 }
             }
         )

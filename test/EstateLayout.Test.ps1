@@ -60,17 +60,17 @@ Describe 'The estate layout' {
         # is; a string in code asks the layout.
         [string] $named = '\.local-work|architecture\.toml|prerequisite\.toml'
         [string[]] $spelled = @(Get-ChildItem -LiteralPath $script:ModuleFolder -Filter '*.ps1' |
-            Where-Object { $_.Name -ne 'Get-XmipEstateLayout.ps1' } |
-            ForEach-Object {
-                [System.Management.Automation.Language.Token[]] $tokens = $null
-                $null = [System.Management.Automation.Language.Parser]::ParseFile(
-                    $_.FullName, [ref] $tokens, [ref] $null)
-                [string] $file = $_.Name
-                $tokens | Where-Object {
-                    $_.Kind -in 'StringLiteral', 'StringExpandable', 'HereStringLiteral',
+                Where-Object { $_.Name -ne 'Get-XmipEstateLayout.ps1' } |
+                ForEach-Object {
+                    [System.Management.Automation.Language.Token[]] $tokens = $null
+                    $null = [System.Management.Automation.Language.Parser]::ParseFile(
+                        $_.FullName, [ref] $tokens, [ref] $null)
+                    [string] $file = $_.Name
+                    $tokens | Where-Object {
+                        $_.Kind -in 'StringLiteral', 'StringExpandable', 'HereStringLiteral',
                         'HereStringExpandable' -and $_.Text -match $named
-                } | ForEach-Object { "${file}:$($_.Extent.StartLineNumber)" }
-            })
+                    } | ForEach-Object { "${file}:$($_.Extent.StartLineNumber)" }
+                })
 
         $spelled | Should -BeNullOrEmpty
     }

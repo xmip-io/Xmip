@@ -11,11 +11,12 @@
     which every landing runs (ADR-0028, amendment 2026-11-23). Xmip.Core is
     the root's Pester files; Xmip.Internal is the landing's own verification
     of the modules named (Test-XmipChangeTree -Alone): what their tests load,
-    built first; the crates' format, their lints with every feature, their
-    tests and lints with their default features and their tests with every
-    feature, one cargo command for each over every crate named, then each
-    crate built alone (Test-XmipRustChange); each module's .NET projects,
-    extension shell and Event bindings. Every step runs to its end, so a
+    built first; the crates' lints with every feature, their tests and
+    lints with their default features and their tests with every feature,
+    one cargo command for each over every crate named, then each crate
+    built alone (Test-XmipRustChange); each module's .NET projects,
+    extension shell and Event bindings; every file of each module as its
+    formatter formats it (Format-XmipSource). Every step runs to its end, so a
     failure names every crate or project and test that failed, with the
     words that say why, in the run's record. Not the root crate, the
     workspace's lints or the timing programs, which a landing adds for the
@@ -128,7 +129,7 @@ function Get-XmipInternalTest {
         Get-XmipSubmodule -Root $RepositoryRoot | ForEach-Object { $_.Path } | Where-Object {
             [string] $folder = Join-Path -Path $RepositoryRoot -ChildPath $_
             -not (Test-Path -LiteralPath (Join-Path $folder 'Cargo.toml')) -and
-                $null -ne (Find-XmipModuleProject -Path $folder | Select-Object -First 1)
+            $null -ne (Find-XmipModuleProject -Path $folder | Select-Object -First 1)
         }
     )
 

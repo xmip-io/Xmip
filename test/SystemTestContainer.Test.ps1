@@ -93,7 +93,7 @@ Describe 'The containers a run makes and takes away' {
                     ForEach-Object { $_.name })
             [string[]] $nodes = @(@($listed | Where-Object { $_.storage }) + @($listed |
                         Where-Object { $_.kind -eq 'node' -and -not $_.storage }) |
-                    ForEach-Object { $_.name })
+                        ForEach-Object { $_.name })
             [string] $network = "Xmip-$Cluster"
 
             # The slice's own writer is the deployment's, dot-sourced where it
@@ -115,7 +115,8 @@ Describe 'The containers a run makes and takes away' {
             Mock Get-XmipListeningPort {
                 if ($Program -eq 'listener') {
                     '7422/tcp', '7423/tcp'
-                } else {
+                }
+                else {
                     '7401/tcp', '7401/udp'
                 }
             }

@@ -154,8 +154,9 @@ Journey recorded, to a Work Process, a Send Port or a Send Port Group. The terms
   holding no thread while it waits (ADR-0066, amendments 2026-10-22 and
   2026-11-24). An Instance keeps values of its own across every Message it
   takes — its design's data objects — and its history of Messages, and
-  every surface lists each Work Process's Instances; a Message that failed
-  at one takes Retry and Dismiss (ADR-0066, amendment 2026-11-25).
+  every surface lists each Work Process's Instances; the Journey of a
+  Message that failed at one takes Resume and Dismiss (ADR-0066, amendment
+  2026-11-25; ADR-0052, amendment 2026-12-09).
   *Audited: the start, each step's outcome, and the answer.*
 - **Assignment.** Setting values in a Message's context, from a literal or
   from another value, in order. It belongs to a Work Process alone and
@@ -363,7 +364,7 @@ Rust one
 ([built, in the assembled service](doc/architecture/estate-map.md#module-loading));
 a Work Process unit's table is the one the message path calls, and no
 Location calls a loaded contract yet. Every other technology is linked into
-the build by feature. Routes are drawn in VS Code's designer and held in an
+the build by feature. Routes are drawn in VS Code's designer and held in a
 Xmip Application, a section of the cluster's one `cluster.xmip` (ADR-0064);
 Events are subscribed from any language (ADR-0065); the OpenTelemetry
 Protocol (OTLP) and Prometheus exporters are built, and `xmip-service`
@@ -520,7 +521,7 @@ Four surfaces read one operator boundary
 shared library, so they cannot disagree. A Model Context Protocol (MCP)
 client comes in the fifth way, through the command line's own: `xmip mcp`,
 an MCP server whose tools are the read commands and whose resources are
-the scopes, each an Xmip URI
+the scopes, each a Xmip URI
 ([ADR-0071](doc/decision/ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md)).
 
 | Surface | Best use |
@@ -560,7 +561,7 @@ Manage (ADR-0052, amendments 2026-11-12 and 2026-12-08):
 | Monitor | The board that follows receive, process and send as the cluster moves. |
 | Dead Message Queue | The accepted Messages no Subscription matched, each with every Subscription's decline; an Operator replays one ([ADR-0052](doc/decision/ADR-0052-the-operator-surfaces-share-one-model.md), amendment 2026-10-01). |
 | Topology | The cluster's own communication, the Parties that send into it on the left and those it delivers to on the right. |
-| Instances | What each Work Process holds, as BizTalk's console shows its orchestrations' instances; a Message that failed at one takes Retry and Dismiss ([ADR-0066](doc/decision/ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md), amendment 2026-11-25). |
+| Instances | What each Work Process holds, as BizTalk's console shows its orchestrations' instances; the Journey of a Message that failed at one takes Resume and Dismiss ([ADR-0066](doc/decision/ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md), amendment 2026-11-25). |
 | Subscriptions | Every Subscription the nodes route by, active or paused, what it picked up and what it holds; an Operator pauses and resumes one, and nobody removes one: that is the TOML configuration's ([ADR-0013](doc/decision/ADR-0013-journey-model.md), amendment 2026-09-30). |
 | Event subscriptions | Who hears what Xmip did; an Operator pauses, resumes and removes one ([ADR-0065](doc/decision/ADR-0065-events-are-subscribed-from-any-language.md), amendments 2026-09-29 and 2026-09-30). |
 | Reports | Every Report in one list: a Report presents data that already exists, a Probing report what a Quest probes first, with how long its last probe took; one not built yet is listed as not yet available ([ADR-0072](doc/decision/ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md), amendments 2026-11-10 and 2026-11-12). The Regulation Report probes for any of twenty-three regulations — GDPR, PDL, the CLOUD Act, e-Evidence, the Data Act, the AI Act, the foreign laws that reach what a provider holds, NIS2, DORA, eIDAS, EHDS, EUCI, Säkerhetsskyddslagen, KSF and Bokföringslagen — each a module of its own, evidence and gaps and never a verdict (amendments 2026-12-08 and 2026-12-09). |
@@ -638,9 +639,12 @@ backend for .NET MAUI, a preview, are its other targets
 The environment templates put a cluster's nodes on machines of their own,
 Windows and AlmaLinux alike, in either technology — both cover both
 systems, and Ansible is kept for familiarity and the project's support (the
-owner, 2026-10-21): on each node machine its account, `cluster.xmip`, its
-certificate from the cluster's own authority (`xmip certificate --node`),
-the package, its slice bound to the far ends, each far end on a virtual
+owner, 2026-10-21): on each node machine its account, its certificate from
+the cluster's own authority (`xmip certificate --node`), the package, its
+slice bound to the far ends, sliced and signed on the machine the
+environment is deployed from and given with the authority's certificate,
+never `cluster.xmip` (ADR-0031, amendments 2026-11-06 and 2026-12-09;
+ADR-0078 clause 4), each far end on a virtual
 machine of its own, the firewall openings its configuration listens on, and
 its service (ADR-0015, amendment 2026-10-21; ADR-0028, amendments
 2026-11-22 and 2026-11-25). Every rule about the node is `xmip-service`'s
@@ -761,7 +765,7 @@ was taken, and declares the file, so the operation surfaces open over it:
 ```powershell
 Get-XmipProcess -Name 'xmip-service*' | Start-XmipOperationWeb
 Start-XmipOperationWeb -Snapshot /opt/xmip/data/snapshot.xmip
-xmip subscriptions --local xmip-TX1 --location xmip:///CL1/node/TX1 --name onward --pause
+xmip subscriptions --local xmip-TX1 --location xmip:///CL1/node/TX1 --name onward --act pause --yes
 ```
 
 When the node stops, the file says it stopped.
@@ -789,22 +793,22 @@ holds, never on a node.
 The `xmip` command line answers `xmip health <scope>`, `measure`,
 `list` and `show` over a scope, `xmip validate <file>`, `xmip
 audit`, what every Xmip program recorded, filtered by the Audit view's words,
-`xmip subscriptions`, the Subscriptions the nodes route by, with
-`--pause` or `--resume` on one, and `xmip event-subscriptions`, the Event
-subscriptions the nodes hold, with `--pause`, `--resume` or `--remove` on
-one, and `xmip dead-messages`, what each node's Dead Message Queue keeps,
-with `--message` to open one and `--replay` on it, and `xmip message`,
-the Messages that failed at each Send Port, a page at a time, with
-`--retry` or `--dismiss` on one, at a Send Port or a Work Process, and
+`xmip subscriptions`, the Subscriptions the nodes route by, `xmip
+event-subscriptions`, the Event subscriptions the nodes hold, `xmip
+dead-messages`, what each node's Dead Message Queue keeps, with
+`--message` to open one, `xmip message`, the Messages that failed at
+each Send Port, a page at a time, at a Send Port or a Work Process, and
 `xmip instances`, the Instances of each Work Process with `--instance` to
-open one, and `xmip report`, every Report in one
+open one — each list takes `--act <action>`, an action of the type of what
+it lists, previewed on every one it selects and taken with `--yes`
+(ADR-0052, amendment 2026-12-09) — and `xmip report`, every Report in one
 list, each a Report or a Probing report, with `--configuration` opening one
 whose Quest probes a node's configuration; the PowerShell module answers the same
 as objects, the audit, the Subscriptions, the Event subscriptions, the Dead
 Message Queues, the failed Messages, the Work Processes' Instances and the
 Reports included, every Report
-through its one report cmdlet, and takes listing, Retry and Dismiss of
-failed Messages as parameters of its scope cmdlet. A person's
+through its one report cmdlet, and takes an action on whatever is piped
+into `Invoke-XmipAction`, the one action cmdlet. A person's
 certificate for reaching a node's operate listener, the phone first —
 client authentication alone, its subject the person — is made and signed by
 `xmip certificate --operator <person>` and `xmip certificate
@@ -829,8 +833,8 @@ up; a node no network reaches it from carries its request to it in a file
 and imports the chain back, each step checked and audited
 ([ADR-0034](doc/decision/ADR-0034-certificate-provisioning-versus-usage.md),
 amendment 2026-10-22). The operator boundary carries acts on what a node
-holds — pause and resume, a Dead Message's Replay, a failed Message's Retry
-and Dismiss, an Event subscription's removal — and none that starts, stops
+holds — pause and resume, a Message's Replay where it has no Journey, a
+failed Journey's Resume and Dismiss, an Event subscription's removal — and none that starts, stops
 or restarts a scope: the thing that watches must not be able to stop the
 thing it watches
 ([ADR-0027](doc/decision/ADR-0027-the-operator-boundary.md)). Pause and
@@ -852,7 +856,7 @@ isolation and whether the runtime fails closed
 4. Read the Audit and the persisted failure state before changing
    configuration. A monitor that showed *an unhandled error* has its record
    there too — or in the operating system's log, when audit was down.
-5. Act through the operator boundary — pause or resume, Replay, Retry or
+5. Act through the operator boundary — pause or resume, Replay, Resume or
    Dismiss — then confirm the new published state.
 
 An accepted Message that no Subscription matched is in the Dead Message
@@ -863,9 +867,9 @@ Subscription's decline, and offer Replay to an Operator. A failed
 Message keeps its Journey's position and resumes from its checkpoint; one whose every
 Send Location failed its tries waits in its Send Port's queue, listed at the
 Port's scope with why — every one, also those that failed before a restart
-or on another node — for an Operator to Retry or Dismiss: on the Monitor's
-drill at that scope, with `xmip message` or with the PowerShell module's
-scope cmdlet. A refused Stream
+or on another node — for an Operator to resume or dismiss its Journey: on the Monitor's
+drill at that scope, with `xmip message --act` or by piping it into
+`Invoke-XmipAction`. A refused Stream
 never became a Message and remains the sender's responsibility.
 
 ### Rehearsal
@@ -1104,15 +1108,16 @@ line), each also for a module that holds that one as its own, as the root
 of a test computer's copy does, which holds no submodule's `.git` (there
 `Xmip.Operations`' Android target is skipped in one line without the NDK),
 the test module's library where the runtime lands —
-then runs three parts side by side, each in a pwsh of its own with its share
-of the twelve threads it may take (Rust 8, .NET 2, Pester 2; a part alone
-all twelve), the first to fail ending the others:
+then runs four parts side by side, each in a pwsh of its own with its share
+of the twelve threads it may take (.NET 2, Pester 2, Format 1, and Rust what
+the others leave; a part alone all twelve), the first to fail ending the
+others:
 
-- **Rust:** the changed crates' `cargo fmt --check`; every member linted
-  against the change at once, `cargo clippy --workspace --all-targets
-  --all-features` (a warning fails every cargo build under the estate root:
-  `[build] warnings = "deny"` in `.cargo/config.toml`), and every timing
-  program's lint, `cargo clippy --workspace --all-features --test measured`;
+- **Rust:** every member linted against the change at once, `cargo clippy
+  --workspace --all-targets --all-features` (a warning fails every cargo
+  build under the estate root: `[build] warnings = "deny"` in
+  `.cargo/config.toml`), and every timing program's lint, `cargo clippy
+  --workspace --all-features --test measured`;
   then the changed crates and the root crate whenever a module lands, one
   cargo command for each mode over them all: `cargo test` and `cargo clippy
   --all-targets` with their default features, then `cargo test
@@ -1135,6 +1140,16 @@ all twelve), the first to fail ending the others:
   binding is not verified` — and fails nothing; one whose tool is here and
   fails stops the run.
 - **Pester:** the root's `test/`, when the root itself changed.
+- **Format:** every file of each repository that lands, laid out as Visual
+  Studio's and VS Code's Format Document lays it out (ADR-0021, amendment
+  2026-12-09): Rust by rustfmt, C# by `dotnet format whitespace`, PowerShell
+  by PSScriptAnalyzer's `Invoke-Formatter` as `PSScriptAnalyzerSettings.psd1`
+  says, and TypeScript, JSON, CSS, TOML, YAML and Markdown by dprint as
+  `dprint.json` says (`Format-XmipSource`). A file a formatter would change
+  refuses the landing, named with the formatter's words; `Sync-XmipEstate
+  -Format` formats every repository, and with `-WhatIf` says what it would
+  change. Razor, SQL and XML project files are left as written (open
+  problems 459 to 461).
 
 Then each changed crate's timing program, `measured`, and the root's, alone,
 nothing else running: `cargo test --profile measured --all-features --test
@@ -1160,7 +1175,7 @@ regenerates nothing, since it commits gitlinks alone. The root's workflow builds
 amendment 2026-12-02). A module keeps no lock: it builds only in the
 workspace. Before its parts it says how long
 the last landing's parts and timing programs took, such as `Rust, .NET,
-Pester side by side, then the timing programs alone; about 14 minutes left,
+Pester, Format side by side, then the timing programs alone; about 14 minutes left,
 as the last landing took`, and while they run, each minute, which are still
 running. The durations are kept in `.local-work/verify-time.json`.
 
@@ -1238,11 +1253,15 @@ checks' record and log under `.local-work/check` (ADR-0028, amendment
 earlier one: `Coverage` finds every node the file declares running and
 every Receive Location and Send Port it declares carrying documents, as
 the roll's snapshot publishes them; `Web` starts the web operations tool
-over the snapshot with `-Tester` and checks the address answers https
-under the System Tests' authority; `Desktop` starts the Desktop operations
-app over the same snapshot as an operator starts it, `Start-XmipOperationWeb
--Desktop`, told the System Tests' tester directory so it acts as the web
-tool does, and checks it stays up for a minute and declares that snapshot;
+over the roll's node that declares the monitoring role, at its local
+endpoint, with `-Tester`, and checks the address answers https under the
+System Tests' authority; `Desktop` starts the Desktop operations app over
+the same node as an operator starts it, `Start-XmipOperationWeb -Desktop`,
+told the System Tests' tester directory so it acts as the web tool does,
+and checks it stays up for a minute and declares that node; each then
+resumes that node over its endpoint and fails unless the node answers
+Taken or Asked, since a snapshot is never acted on (ADR-0028, amendment
+2026-12-09);
 `Extension` builds the VS Code extension, `xmip-lsp` and the runtime
 library the server loads, and asks the server to initialize and to
 validate the Reference Environment through that library. The Desktop and

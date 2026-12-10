@@ -111,7 +111,7 @@ BeforeAll {
 
             if ($source -and (Test-Path -LiteralPath $source)) {
                 $text = (Get-ChildItem -LiteralPath $source -Filter '*.rs' -File -Recurse |
-                    Get-Content -Raw) -join "`n"
+                        Get-Content -Raw) -join "`n"
                 break
             }
         }
@@ -186,7 +186,7 @@ BeforeAll {
         param([string] $Expression, [string] $Package, [int] $Depth = 0)
 
         [string] $made = 'Form::new\(\s*(?:\w+::)*Frame::(?<frame>\w+)\s*,' +
-            '\s*(?<name>[^,)]+?)\s*,?\s*\)'
+        '\s*(?<name>[^,)]+?)\s*,?\s*\)'
         $written = [regex]::Matches($Expression, $made)
 
         foreach ($one in $written) {
@@ -247,7 +247,8 @@ BeforeAll {
 
             if ($frame.Count -gt 0) {
                 $frame
-            } elseif ($value -match '^\s*(?<key>\w+)::[\w:]*\bFRAMES\s*$' -and
+            }
+            elseif ($value -match '^\s*(?<key>\w+)::[\w:]*\bFRAMES\s*$' -and
                 $script:Read.Workspace.ContainsKey($Matches['key'])) {
                 Get-XmipTestFrame -Package $script:Read.Workspace[$Matches['key']]
             }
@@ -279,7 +280,8 @@ BeforeAll {
 
             if ($named.Count -gt 0) {
                 $named
-            } else {
+            }
+            else {
                 [pscustomobject] @{ Frame = $frame; Name = '*' }
             }
         }
@@ -704,10 +706,12 @@ Describe 'The packages under deploy/package' {
         }
         try {
             [string] $made = InModuleScope Xmip -Parameters @{ Kind = $_; Stage = $stage
-                Root = $script:Root; Output = [string] $TestDrive } {
+                Root = $script:Root; Output = [string] $TestDrive
+            } {
                 param($Kind, $Stage, $Root, $Output)
                 [hashtable] $made = @{ Root = $Root; Site = 'personal-computer'; Version = '0.1.1'
-                    Architecture = 'x64'; Stage = $Stage; Output = $Output; Kind = $Kind }
+                    Architecture = 'x64'; Stage = $Stage; Output = $Output; Kind = $Kind
+                }
                 New-XmipLinuxPackage @made 6> $null
             }
         }

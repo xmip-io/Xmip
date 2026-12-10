@@ -98,7 +98,7 @@ Describe 'The machines a cluster file''s environment makes' {
         $script:Environment = $script:Content['environment']
         [string[]] $script:Nodes = @($script:Content['nodes'].Keys)
         [string[]] $script:FarEnds = @($script:Environment['far_ends']['senders']) +
-            @($script:Environment['far_ends']['receivers'])
+        @($script:Environment['far_ends']['receivers'])
     }
 
     It 'makes one for each node, each far end and each machine of its own, in address order' {
@@ -168,7 +168,8 @@ Describe 'The machines a cluster file''s environment makes' {
     It 'refuses a Windows machine whose name is longer than a Windows computer''s may be' {
         $content = Read-Cluster
         $content['environment']['machines']['ABCDEFGHIJK'] = [ordered] @{
-            os = 'WindowsServer2025' }
+            os = 'WindowsServer2025'
+        }
         { Resolve-Machine -Content $content } | Should -Throw '*longer than the 15 characters*'
     }
 }
@@ -212,13 +213,16 @@ Describe 'What this host gives' {
             [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
             [hashtable] $asked = @{ Cluster = 'X'; Content = $Content; Machines = $machines
                 Hypervisor = 'hyperv'; Technology = 'msdsc'; Estate = $Estate
-                State = (Join-Path $Estate 'state') }
+                State = (Join-Path $Estate 'state')
+            }
             [hashtable] $first = Get-XmipDeployHost @asked -Given @{
-                Uplink = 'two'; ImageFolder = $Images; Operator = @('CN=another') }
+                Uplink = 'two'; ImageFolder = $Images; Operator = @('CN=another')
+            }
             Write-XmipDeployHost -Folder $Estate -Facts $first
             [hashtable] $kept = Read-XmipDeployHost -Folder $Estate
             [hashtable] $second = Get-XmipDeployHost @asked -Kept $kept -Given @{
-                DiskFolder = 'elsewhere' }
+                DiskFolder = 'elsewhere'
+            }
             @{ First = $first; Second = $second }
         }
         $taken.First.Network | Should -Be '10.77.1.0/24'
@@ -263,7 +267,8 @@ Describe 'What this host gives' {
             [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
             [hashtable] $facts = @{ ImageFolder = $Images; Hashes = @{} }
             [hashtable] $asked = @{ Facts = $facts; Content = $Content['environment']
-                Machines = $machines; Technology = 'msdsc'; Estate = $Estate }
+                Machines = $machines; Technology = 'msdsc'; Estate = $Estate
+            }
             Add-XmipDeployImage @asked
             Mock Get-FileHash { throw 'read again' }
             Add-XmipDeployImage @asked
@@ -295,8 +300,10 @@ Describe 'What this host gives' {
                     $Estate)
             } } | Should -Throw '*which is not there: Build-XmipService -Site personal-computer*'
         [string] $built = Split-Path (New-Estate -Folder (Join-Path $TestDrive 'built') -Built)
-        [hashtable] $facts = InModuleScope Xmip -Parameters @{ Content = (Read-Cluster)
-            Estate = $built } {
+        [hashtable] $facts = InModuleScope Xmip -Parameters @{
+            Content = (Read-Cluster)
+            Estate  = $built
+        } {
             param($Content, $Estate)
             [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $Content)
             [hashtable] $facts = @{}

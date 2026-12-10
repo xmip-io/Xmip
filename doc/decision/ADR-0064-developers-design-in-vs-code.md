@@ -1,4 +1,4 @@
-# ADR-0064: Developers design in VS Code, and an Xmip Application holds what they draw
+# ADR-0064: Developers design in VS Code, and a Xmip Application holds what they draw
 
 - Status: Accepted
 - Accepted: 2026-09-26, the owner, answering each question below as asked
@@ -20,7 +20,7 @@
 - Concepts: Xmip Application; Integration; designer; binding; Send Location target, destination::OWN
 
 **A developer designs graphically in VS Code, as in BizTalk: routes first,
-then transforms, then processes. What they draw belongs to an Xmip
+then transforms, then processes. What they draw belongs to a Xmip
 Application — drawn once and deployed to whichever nodes run it — and a
 node's configuration binds it: which Application, on which node, with which
 addresses. Every design is a text document in the repository; the designer
@@ -52,7 +52,7 @@ The owner, from three: routes first — they run already, so a drawn route can
 be seen routing a Message in the System Tests the same day. Transforms follow; the
 process designer comes after the Work Process vocabulary is settled.
 
-### 2. An Xmip Application holds the design
+### 2. A Xmip Application holds the design
 
 The owner, from two (an application definition, or each node's
 configuration): **an application definition.** A route is part of an
@@ -61,7 +61,7 @@ integration, drawn once and deployed to many nodes; a node's configuration
 credentials per environment — as BizTalk's bindings do. The same route is
 never written again per node.
 
-Built 2026-09-26. An Xmip Application is a section of the cluster's file,
+Built 2026-09-26. A Xmip Application is a section of the cluster's file,
 `[[xmip_applications]]`, and nowhere else (the amendment of 2026-10-03;
 `XmipApplication` in `xmip-core-configure`'s `application.rs`): its `name`,
 and `[[receive_locations]]`, `[[work_processes]]`, `[[send_ports]]`,
@@ -213,7 +213,7 @@ one file, and every designer — Cluster, Node, Receive Port, Receive
 Location, Send Port, Send Location, Send Port Group, Prepare, Promote,
 Demote, Route, Transformation, Work Process — is a view of its own sections of it.
 
-Built 2026-10-03. An Xmip Application is a section of the cluster's file,
+Built 2026-10-03. A Xmip Application is a section of the cluster's file,
 `[[xmip_applications]]`, and nowhere else: its `name` and its lists
 (`xmip-core-configure`, `XmipApplication` in `application.rs`, `section.rs`,
 read by `parse_application`, its one reading). The separate Application
@@ -817,7 +817,7 @@ runtime's section 10 exports. Where it went is the assistant's.
 
 - **The designer lives in xmip-core-operate's `design`** (ADR-0058,
   amendment of this date): the views of the cluster's file artifact by
-  artifact, an Xmip Application's routes, a filter's rows and its text,
+  artifact, a Xmip Application's routes, a filter's rows and its text,
   every edit in place, what an editor suggests, looks up and renames by,
   and the JSON section 10 hands the language server and the Operation
   Desktop, beside the exports that carry it. What it does is unchanged,

@@ -71,7 +71,7 @@ instead where you have none.
 
 | Script | Run on | Makes |
 | --- | --- | --- |
-| `01-roles.sql` | every instance holding an Xmip database | the login `xmip_storage`, which the Storage nodes connect as, with the password policy checked |
+| `01-roles.sql` | every instance holding a Xmip database | the login `xmip_storage`, which the Storage nodes connect as, with the password policy checked |
 | `02-runtime-database.sql` | the instance holding the runtime database | `xmip_runtime`, with delayed durability disabled |
 | `02-administration-database.sql` | the instance holding the administration database | `xmip_administration`, likewise |
 | `02-audit-database.sql` | the instance holding the audit database | `xmip_audit`, likewise |

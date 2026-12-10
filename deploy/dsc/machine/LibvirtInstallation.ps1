@@ -35,7 +35,7 @@ function Invoke-Virsh {
     )
 
     [string[]] $output = @(& virsh --connect $script:LibvirtConnection @Argument 2>&1 |
-        ForEach-Object { "$_" })
+            ForEach-Object { "$_" })
     if ($LASTEXITCODE -ne 0) {
         if ($Quiet) {
             return $null

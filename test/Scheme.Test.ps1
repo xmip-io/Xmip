@@ -35,26 +35,26 @@ Describe 'A cloud technology''s scheme' {
             foreach ($folder in $script:Cloud) {
                 [string] $src = Join-Path $folder 'src'
                 [string] $source = (Get-ChildItem -LiteralPath $src -Filter '*.rs' -Recurse |
-                    Get-Content -Raw) -join "`n"
+                        Get-Content -Raw) -join "`n"
                 [string[]] $schemes = @(
                     [regex]::Matches($source, $declared) | ForEach-Object {
                         [regex]::Matches($_.Groups['schemes'].Value, '"([^"]*)"') |
                             ForEach-Object { $_.Groups[1].Value }
+                        }
+                    )
+                    if ($folder.Name -notin $schemes) {
+                        "$($folder.Name) declares SCHEMES [$($schemes -join ', ')]"
                     }
-                )
-                if ($folder.Name -notin $schemes) {
-                    "$($folder.Name) declares SCHEMES [$($schemes -join ', ')]"
                 }
-            }
-        )
+            )
 
-        $wrong | Should -BeNullOrEmpty -Because (
-            "a cloud technology's scheme is its name, the vendor included " +
-            "(ADR-0011, amendment 2026-11-19):`n" + ($wrong -join "`n"))
-    }
+            $wrong | Should -BeNullOrEmpty -Because (
+                "a cloud technology's scheme is its name, the vendor included " +
+                "(ADR-0011, amendment 2026-11-19):`n" + ($wrong -join "`n"))
+        }
 
-    It 'reads every vendor''s transports, so the check is not passing on nothing' {
-        @($script:Cloud | ForEach-Object { ($_.Name -split '-')[0] } | Sort-Object -Unique) |
-            Should -Be $script:Vendor
+        It 'reads every vendor''s transports, so the check is not passing on nothing' {
+            @($script:Cloud | ForEach-Object { ($_.Name -split '-')[0] } | Sort-Object -Unique) |
+                Should -Be $script:Vendor
     }
 }

@@ -80,7 +80,11 @@ function Start-XmipOperationWeb {
             declaring the monitoring role, the views show the whole cluster as
             that node sees it, and their source line says who gathered it and
             how many of its nodes it reached; a node that has not answered yet
-            is named when it first publishes.
+            is named when it first publishes. A roll's node at its local
+            endpoint is a roll's as its snapshot is, so the host is told the
+            tester directory over it too. The demo follows the roll's node
+            that declares the monitoring role, since a snapshot is read and
+            never acted on (ADR-0028, amendment 2026-12-09).
 
             It builds the web host first when anything it is built from
             changed since its last build, the runtime library it ships among
@@ -180,7 +184,7 @@ function Start-XmipOperationWeb {
         .EXAMPLE
             $roll = Get-XmipTestStatus | Where-Object -Property Kind -EQ -Value roll |
                 Select-Object -First 1
-            Start-XmipOperationWeb -Local "xmip-$($roll.Cluster)-OP1" -Snapshot $roll.Snapshot
+            Start-XmipOperationWeb -Local "xmip-$($roll.Cluster)-OP1" -Tester alice@example.org
 
         .EXAMPLE
             $tls = @{ Certificate = 'node.pem'; PrivateKey = 'node.key'; TrustAnchor = 'ca.pem' }
@@ -324,7 +328,7 @@ function Start-XmipOperationWeb {
         # 2026-10-21): the user the host runs as, and the subject of the
         # tester's operator certificate, which a browser proves, never by
         # reaching loopback. Anywhere else an unstated role grants nothing.
-        [bool] $rolls = Test-XmipOperationRoll -Snapshot $following
+        [bool] $rolls = Test-XmipOperationRoll -Snapshot $following -Local $reaching
 
         # The Desktop operations app over the same clusters, told the same
         # directory over a roll (ADR-0028, amendment 2026-12-05).

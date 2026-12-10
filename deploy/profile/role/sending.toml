@@ -6,16 +6,16 @@
 description = "Serves the send stage: a Send Port starts here."
 
 features = [
-  "archive",
-  "authenticate",
-  "authorize",
-  "contract",
-  "demote",
-  "identify",
-  "party",
-  "path",
-  "persist",
-  "prepare",
-  "resilience",
-  "retain",
+    "archive",
+    "authenticate",
+    "authorize",
+    "contract",
+    "demote",
+    "identify",
+    "party",
+    "path",
+    "persist",
+    "prepare",
+    "resilience",
+    "retain",
 ]

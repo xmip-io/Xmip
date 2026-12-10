@@ -117,7 +117,7 @@ Describe 'Duplication: one subject, one place' {
         New-Item -ItemType Directory -Path $estate | Out-Null
         [string] $said = 'A sentence long enough to count says one thing in two places at once.'
         [string] $quoted = 'The owner, 2026-11-27: *Every word of this quote stays where he said ' +
-            'it, in each record.*'
+        'it, in each record.*'
         [string[]] $code = @(
             'fn twice(value: u32) -> u32 {', '    let doubled = value * 2;',
             '    let checked = doubled.max(1);', '    let kept = checked.min(100);',

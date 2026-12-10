@@ -5,7 +5,7 @@ Set-StrictMode -Version Latest
 function Start-XmipTest {
     <#
         .SYNOPSIS
-            Starts one run of an Xmip test suite, detached, with the stress,
+            Starts one run of a Xmip test suite, detached, with the stress,
             tests, nodes and limits you choose. Nothing starts unless you
             call this.
 
@@ -279,14 +279,13 @@ function Start-XmipTest {
         [Parameter(Position = 0)]
         [SupportsWildcards()]
         [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestSuiteChoice -Word $args[0] } $args[2]
-        })]
+                & (Get-Module -Name Xmip | Select-Object -First 1) {
+                    Get-XmipTestSuiteChoice -Word $args[0] } $args[2]
+            })]
         [string] $Suite = $script:XmipReferenceEnvironmentSuite,
 
-        # The hardest level, because an omitted selector means the most the
-        # rig can give and not a cautious default (the owner, 2026-09-19;
-        # ADR-0059). Naming a level still pins it.
+        # The hardest level, because an omitted selector means the most the rig can give and not a
+        # cautious default (the owner, 2026-09-19; ADR-0059). Naming a level still pins it.
         [Parameter()]
         [ValidateSet('Calm', 'Realistic', 'Harsh', 'Brutal')]
         [string] $Stress = 'Brutal',
@@ -294,9 +293,10 @@ function Start-XmipTest {
         [Parameter(Position = 1)]
         [SupportsWildcards()]
         [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestChoice -Suite $args[0] -Word $args[1] } "$($args[4]['Suite'])" $args[2]
-        })]
+                & (Get-Module -Name Xmip | Select-Object -First 1) {
+                    Get-XmipTestChoice -Suite $args[0] -Word $args[1]
+                } "$($args[4]['Suite'])" $args[2]
+            })]
         [string[]] $Test = @(),
 
         [Parameter()]
@@ -351,9 +351,9 @@ function Start-XmipTest {
 
         [Parameter()]
         [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestComputerChoice -Word $args[0] } $args[2]
-        })]
+                & (Get-Module -Name Xmip | Select-Object -First 1) {
+                    Get-XmipTestComputerChoice -Word $args[0] } $args[2]
+            })]
         [ValidateNotNullOrWhiteSpace()]
         [string] $ComputerName
     )

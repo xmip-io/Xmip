@@ -5488,6 +5488,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "xmip-core-action"
+version = "0.1.0"
+
+[[package]]
 name = "xmip-core-archive"
 version = "0.1.0"
 dependencies = [
@@ -6105,6 +6109,7 @@ dependencies = [
  "windows-sys 0.101.0",
  "xmip-core",
  "xmip-core-abi",
+ "xmip-core-action",
  "xmip-core-audit",
  "xmip-core-audit-file",
  "xmip-core-audit-syslog",
@@ -6128,6 +6133,7 @@ dependencies = [
  "rcgen",
  "serde_json",
  "xmip-core",
+ "xmip-core-action",
  "xmip-core-audit",
  "xmip-core-audit-file",
  "xmip-core-authorize",
@@ -7118,6 +7124,7 @@ dependencies = [
  "serde",
  "toml",
  "xmip-core",
+ "xmip-core-action",
  "xmip-core-configure",
  "xmip-core-library-codec",
  "xmip-core-library-file",
@@ -7159,6 +7166,7 @@ dependencies = [
  "toml_edit",
  "xmip-core",
  "xmip-core-abi",
+ "xmip-core-action",
  "xmip-core-audit",
  "xmip-core-audit-file",
  "xmip-core-audit-syslog",
@@ -7178,9 +7186,11 @@ dependencies = [
  "xmip-core-party",
  "xmip-core-persist",
  "xmip-core-provision",
+ "xmip-core-report",
  "xmip-core-report-accounting-act",
  "xmip-core-report-ai-act",
  "xmip-core-report-assistance-and-access-act",
+ "xmip-core-report-capacity",
  "xmip-core-report-cloud-act",
  "xmip-core-report-data-act",
  "xmip-core-report-dora",
@@ -7189,6 +7199,7 @@ dependencies = [
  "xmip-core-report-eidas",
  "xmip-core-report-euci",
  "xmip-core-report-executive-order-12333",
+ "xmip-core-report-expiring",
  "xmip-core-report-fisa",
  "xmip-core-report-fisa-702",
  "xmip-core-report-gdpr",
@@ -7198,8 +7209,10 @@ dependencies = [
  "xmip-core-report-national-intelligence-law",
  "xmip-core-report-national-security-letter",
  "xmip-core-report-nis2",
+ "xmip-core-report-parties",
  "xmip-core-report-pdl",
  "xmip-core-report-protective-security-act",
+ "xmip-core-report-throughput",
  "xmip-core-report-yarovaya-law",
  "xmip-core-route",
  "xmip-core-runtime",
@@ -7490,7 +7503,11 @@ dependencies = [
  "serde_json",
  "xmip-core",
  "xmip-core-abi",
+ "xmip-core-action",
  "xmip-core-configure",
+ "xmip-core-node",
+ "xmip-core-observe",
+ "xmip-core-provision",
 ]
 
 [[package]]
@@ -7515,6 +7532,17 @@ version = "0.1.0"
 dependencies = [
  "xmip-core-report",
  "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-capacity"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "xmip-core-configure",
+ "xmip-core-node",
+ "xmip-core-observe",
+ "xmip-core-report",
 ]
 
 [[package]]
@@ -7582,6 +7610,18 @@ version = "0.1.0"
 dependencies = [
  "xmip-core-report",
  "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-expiring"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-library-codec",
+ "xmip-core-provision",
+ "xmip-core-report",
 ]
 
 [[package]]
@@ -7668,6 +7708,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "xmip-core-report-parties"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-report",
+]
+
+[[package]]
 name = "xmip-core-report-pdl"
 version = "0.1.0"
 dependencies = [
@@ -7688,6 +7738,17 @@ dependencies = [
 name = "xmip-core-report-safeguard"
 version = "0.1.0"
 dependencies = [
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-throughput"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "xmip-core-configure",
+ "xmip-core-node",
+ "xmip-core-observe",
  "xmip-core-report",
 ]
 
@@ -7876,6 +7937,7 @@ dependencies = [
  "windows-sys 0.101.0",
  "xmip-core",
  "xmip-core-abi",
+ "xmip-core-action",
  "xmip-core-assign",
  "xmip-core-audit",
  "xmip-core-audit-file",
@@ -7906,7 +7968,10 @@ dependencies = [
  "xmip-core-provision",
  "xmip-core-receive",
  "xmip-core-report",
+ "xmip-core-report-expiring",
  "xmip-core-report-gdpr",
+ "xmip-core-report-parties",
+ "xmip-core-report-throughput",
  "xmip-core-resilience",
  "xmip-core-resilience-retry",
  "xmip-core-route",
@@ -8006,6 +8071,7 @@ dependencies = [
  "serde",
  "toml",
  "xmip-core",
+ "xmip-core-action",
  "xmip-core-archive",
  "xmip-core-archive-aws-s3",
  "xmip-core-archive-azure-blob",

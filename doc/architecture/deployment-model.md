@@ -518,6 +518,22 @@ waits on WiX 7's terms, the owner's decision, and the `.pkg` is written and
 not built. On a platform with no service manager `--install` is
 refused in words (open problem 22).
 
+**From nothing to a Xmip cluster** (ADR-0078, 2026-12-09) is
+[decided, not built](estate-map.md#first-node-install). One package per
+system — MSIX through winget on Windows in place of the MSI (ADR-0015,
+amendment 2026-12-09), `.deb` and `.rpm` from Xmip's apt and dnf
+repositories, brew on macOS — runs the command line's `install`, one module,
+`xmip-core-install`, behind the C ABI, which takes over from
+`xmip-service --install` and `--uninstall`. It creates the cluster's
+authority in the installing person's own Xmip folder, the one place it is
+held; makes that account the first Administrator; writes the starter
+`cluster.xmip` in a folder of the person's own, not in `config/`; signs the
+first node's slice and places it with the authority's certificate in
+`config/`; registers and starts the service; and installs the VS Code
+extension where VS Code is present, which takes over from there. A node's
+`config/` then holds its `node.xmip` and the authority's certificate,
+never `cluster.xmip`. Open problems 454, 455 and 42.
+
 **Every package carries the command line** (ADR-0015, amendment
 2026-11-19): three programs in `bin`, `xmip-service`, the runtime library
 the .NET surfaces load, and `xmip`, the Rust command line, which links the
@@ -582,7 +598,8 @@ time:**
   never edited there (ADR-0031, amendment 2026-10-02;
   [decided, not built](estate-map.md#shared-subscriptions));
 - operator state: what is paused, by whom and when — every node honors a
-  pause; every act an operator takes — pause, resume, retry, dismiss,
+  pause, a scope's paused on a node kept as one record of the node's, read
+  back as it starts (ADR-0014, amendment 2026-12-09); every act an operator takes — pause, resume, retry, dismiss,
   replay — with who and when, each in the table of its own, `operator_act`
   (the owner, 2026-10-13; ADR-0014, amendment 2026-11-13;
   [built, in the assembled service](estate-map.md#operator-acts-through-storage));
@@ -983,6 +1000,20 @@ a time, and each AlmaLinux machine is given an SSH host key made where the
 environment is deployed from, so every login to it is checked against a
 known key (ADR-0015, amendment 2026-11-11). What runs inside a machine once
 installed belongs to the environment templates above.
+
+**A machine that exists is the first kind of target** (ADR-0078 clauses 3
+and 6; ADR-0015, amendment 2026-12-09), [decided, not built](estate-map.md#node-adding):
+in the VS Code extension a node is resolved by naming a machine — physical,
+or made by any hypervisor, VMware's among them — by its address and a login
+over the Secure Shell (SSH) or Windows Remote Management (WinRM), or a
+hypervisor whose machine the templates above make.
+The same templates install the package there, give the node its slice, the
+authority's certificate and its node certificate, all issued where the
+cluster's authority is held, and start it; the machine's address and login
+are kept with the authority, never in `cluster.xmip`. Removing a node takes
+it out of `cluster.xmip`, uninstalls it through the same templates, revokes
+its certificate and archives what it held. Open problems 456 and 457; a
+template that makes VMware's machines is open problem 326.
 
 ## 9. Recovery
 

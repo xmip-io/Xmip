@@ -129,9 +129,9 @@ function New-XmipDuplicationPattern {
     [string] $long = '{' + ($script:XmipDuplicationWords * 3) + ',}'
     [string] $character = '''(?:\\.[^''\n]{0,9}|[^''\\\n])'''
     [string] $plain = '^(?:(?:pub(?:\([\w:]+\))? )?(?:use|mod|extern crate) |' +
-        '(?:global )?using |@(?:using|inject|namespace|page) |namespace |' +
-        '#(?:requires|region|endregion|nullable|pragma)\b)|^[^A-Za-z0-9]*$|' +
-        '^#!?\[.*\]$|^\[[\w.]+(?:\(.*\))?\]$'
+    '(?:global )?using |@(?:using|inject|namespace|page) |namespace |' +
+    '#(?:requires|region|endregion|nullable|pragma)\b)|^[^A-Za-z0-9]*$|' +
+    '^#!?\[.*\]$|^\[[\w.]+(?:\(.*\))?\]$'
     [hashtable] $slash = @{
         Block  = New-XmipDuplicationPattern -Pattern '(?m)^[ \t]*/\*[\s\S]*?\*/'
         Inline = [System.Text.RegularExpressions.MatchEvaluator] {
@@ -315,7 +315,7 @@ function Read-XmipDuplicationString {
     }
 
     [string[]] $text = $tagged -replace '\\\n\s*', '' -replace '\\[ntr]|`[ntr]', ' ' -replace
-        '(?<=^\d+\t)@?["'']|["'']$', ''
+    '(?<=^\d+\t)@?["'']|["'']$', ''
 
     return , $text
 }
@@ -341,7 +341,7 @@ function Read-XmipDuplicationSentence {
     [string] $spread = $prose.Sentence + '${tag}' + "`t"
     [string[]] $long = @(
         $Tagged -replace $prose.Quoted, '' -replace $prose.Spread, $spread -split
-            $prose.Sentence, 0, 'SimpleMatch'
+        $prose.Sentence, 0, 'SimpleMatch'
     ) -match $prose.Long
 
     if ($long.Count -eq 0) {
@@ -352,7 +352,7 @@ function Read-XmipDuplicationSentence {
     [string[]] $sentence = $long -replace $prose.Tag, ''
     [string[]] $clean = @(
         $sentence -replace $prose.Link, '$1' -replace $prose.Mark, '' -replace $prose.Space,
-            ' ' -replace $prose.Edge, ''
+        ' ' -replace $prose.Edge, ''
     ).ToLowerInvariant()
     [string[]] $said = $sentence -replace $prose.Space, ' ' -replace $prose.Edge, ''
     [int[]] $line = $long -replace $prose.Untag, ''
