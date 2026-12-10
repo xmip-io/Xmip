@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # The environment's names of a node's proxy settings, in lower case: each is
 # read lower case first and upper case after, as curl reads them and the
 # node does (ADR-0079, clause 1; xmip-core-library-proxy, environment.rs).
@@ -64,27 +60,35 @@ function Read-XmipDeployProxy {
     $farEnds = Get-TomlValue -Node $environment -Name 'far_ends' -Default $null
     [string[]] $listed = @(Get-TomlValue -Node $farEnds -Name 'proxies' -Default @())
     [string] $named = Get-TomlValue -Node $environment -Name 'proxy' -Default ''
-    if (-not $named) {
+
+    if ([string]::IsNullOrEmpty($named)) {
         if ($listed.Count -gt 0) {
-            throw ("REFUSED: [environment.far_ends] proxies names $($listed -join ', '), and " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: [environment.far_ends] proxies names $($listed -join ', '), and " +
                 '[environment] proxy names no file of the proxy settings, which say what each ' +
                 'proxy runs.')
         }
         return $null
     }
+
     [string] $path = Join-Path -Path (Split-Path -Path $File -Parent) -ChildPath $named
+
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        throw ("REFUSED: [environment] proxy names $named, which is not there beside the " +
-            'cluster file.')
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED: [environment] proxy names $named, which is not there beside the " +
+            'cluster file.', $path)
     }
+
     $settings = Read-XmipToml -Path $path
     [string[]] $nodeNames = @(Get-TomlKey -Node (Get-TomlValue -Node $Cluster -Name 'nodes'))
     [hashtable] $asked = @{ Settings = $settings; Node = $nodeNames; Source = $named }
     [Collections.Specialized.OrderedDictionary] $nodes = Read-XmipDeployProxySetting @asked
     [Collections.Specialized.OrderedDictionary] $proxies = [ordered] @{}
+
     foreach ($name in @($listed | Select-Object -Unique)) {
         $proxies[$name] = Get-XmipDeployProxyKind @asked -Name $name -Nodes $nodes
     }
+
     Assert-XmipDeployProxyListed -Nodes $nodes -Listed $listed -Source $named
     return @{ Path = $path; Proxies = $proxies; Nodes = $nodes }
 }
@@ -114,25 +118,32 @@ function Read-XmipDeployProxySetting {
 
     $given = Get-TomlValue -Node $Settings -Name 'nodes' -Default $null
     [Collections.Specialized.OrderedDictionary] $read = [ordered] @{}
+
     foreach ($name in @(Get-TomlKey -Node $given)) {
         if ($name -cnotin $Node) {
-            throw ("REFUSED: the proxy settings in $Source name $name, which is no node of " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: the proxy settings in $Source name $name, which is no node of " +
                 'the cluster.')
         }
         $table = Get-TomlValue -Node $given -Name $name
+
         foreach ($key in @(Get-TomlKey -Node $table)) {
             if ($key.ToLowerInvariant() -notin $script:XmipDeployProxyVariable) {
-                throw ("REFUSED: $name's proxy settings in $Source name $key, where the " +
+                throw [System.IO.InvalidDataException]::new(
+                    "REFUSED: $name's proxy settings in $Source name $key, where the " +
                     "environment's are $($script:XmipDeployProxyVariable -join ', '), in " +
                     'either case.')
             }
         }
+
         [Collections.Specialized.OrderedDictionary] $one = [ordered] @{}
+
         foreach ($variable in $script:XmipDeployProxyVariable) {
             [string] $capital = $variable.ToUpperInvariant()
             [string] $upper = Get-TomlValue -Node $table -Name $capital -Default ''
             [string] $value = Get-TomlValue -Node $table -Name $variable -Default $upper
-            if ($value.Trim()) {
+
+            if (-not [string]::IsNullOrWhiteSpace($value)) {
                 $one[$variable] = $value.Trim()
             }
         }
@@ -171,28 +182,35 @@ function ConvertFrom-XmipDeployProxyUrl {
     )
 
     if ($Text.Contains('@')) {
-        throw ("REFUSED: $Where names a proxy with a login, which an environment's proxy does " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $Where names a proxy with a login, which an environment's proxy does " +
             'not ask: write its host and port alone.')
     }
+
     [string] $pattern = '^(?:(?<scheme>[A-Za-z][A-Za-z0-9+.-]*)://)?' +
     '(?<host>\[[^\]]+\]|[^:/\[\]]+)(?::(?<port>\d{1,5}))?/?$'
     [Text.RegularExpressions.Match] $match = [regex]::Match($Text.Trim(), $pattern)
+
     if (-not $match.Success) {
-        throw "REFUSED: $Where is no proxy's URL: [scheme://]host[:port]."
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $Where is no proxy's URL: [scheme://]host[:port].")
     }
-    [string] $scheme = if ($match.Groups['scheme'].Success) {
-        $match.Groups['scheme'].Value.ToLowerInvariant()
-    }
-    else { 'http' }
+
+    [Text.RegularExpressions.Group] $given = $match.Groups['scheme']
+    [string] $scheme = $given.Success ? $given.Value.ToLowerInvariant() : 'http'
     [hashtable] $kinds = @{ http = 'http'; socks5 = 'socks5'; socks5h = 'socks5' }
+
     if (-not $kinds.ContainsKey($scheme)) {
-        throw ("REFUSED: $Where names the way '$scheme', where an environment's proxies are " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $Where names the way '$scheme', where an environment's proxies are " +
             'http:// (Squid) and socks5:// (Dante).')
     }
+
     [string] $kind = $kinds[$scheme]
-    [int] $port = if ($match.Groups['port'].Success) { [int] $match.Groups['port'].Value }
-    elseif ($kind -eq 'http') { 80 }
-    else { 1080 }
+    [int] $standard = ($kind -eq 'http') ? 80 : 1080
+    [Text.RegularExpressions.Group] $named = $match.Groups['port']
+    [int] $port = $named.Success ? [int] $named.Value : $standard
+
     return @{ kind = $kind; host = $match.Groups['host'].Value; port = $port }
 }
 
@@ -256,33 +274,44 @@ function Get-XmipDeployProxyKind {
         [string] $Source
     )
 
-    [object[]] $described = @(foreach ($side in 'forward', 'reverse') {
+    [object[]] $described = @(
+        foreach ($side in 'forward', 'reverse') {
             foreach ($entry in @(Get-TomlValue -Node $Settings -Name $side -Default @())) {
                 if ((Get-TomlValue -Node $entry -Name 'name' -Default '') -ceq $Name) {
                     @{ side = $side; entry = $entry }
                 }
             }
-        })
+        }
+    )
+
     if ($described.Count -ne 1) {
-        [string] $why = if ($described.Count -eq 0) { 'in no [[forward]] or [[reverse]]' }
-        else { 'more than once, where a proxy is one machine of one kind' }
-        throw "REFUSED: [environment.far_ends] proxies names $Name, which $Source describes $why."
+        [string] $none = 'in no [[forward]] or [[reverse]]'
+        [string] $twice = 'more than once, where a proxy is one machine of one kind'
+        [string] $why = ($described.Count -eq 0) ? $none : $twice
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: [environment.far_ends] proxies names $Name, which $Source describes $why.")
     }
+
     if ($described[0].side -eq 'reverse') {
         [hashtable] $reverse = @{
             Name = $Name; Entry = $described[0].entry; Node = $Node; Source = $Source
         }
         return Get-XmipDeployReverseProxy @reverse
     }
+
     [hashtable[]] $urls = @(Get-XmipDeployProxyUrl -Nodes $Nodes -Source $Source |
             Where-Object { $_.host -eq $Name })
     [string[]] $ways = @($urls | ForEach-Object { "$($_.kind)://$($_.host):$($_.port)" } |
             Sort-Object -Unique)
+
     if ($ways.Count -ne 1) {
-        [string] $why = if ($ways.Count -eq 0) { 'no node''s settings name it' }
-        else { "the settings name it as $($ways -join ' and '), where it runs one proxy" }
-        throw "REFUSED: the forward proxy $Name in $Source is not known: $why."
+        [string] $none = 'no node''s settings name it'
+        [string] $twice = "the settings name it as $($ways -join ' and '), where it runs one proxy"
+        [string] $why = ($ways.Count -eq 0) ? $none : $twice
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: the forward proxy $Name in $Source is not known: $why.")
     }
+
     [string[]] $refuses = @(Get-TomlValue -Node $described[0].entry -Name 'refuses' -Default @())
     return @{ kind = $urls[0].kind; port = $urls[0].port; refuses = $refuses }
 }
@@ -312,21 +341,29 @@ function Get-XmipDeployReverseProxy {
     )
 
     [string[]] $front = @(Get-TomlValue -Node $Entry -Name 'in_front_of' -Default @())
+
     if ($front.Count -eq 0) {
-        throw "REFUSED: the reverse proxy $Name in $Source stands in front of no node."
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: the reverse proxy $Name in $Source stands in front of no node.")
     }
+
     foreach ($fronted in $front) {
         if ($fronted -cnotin $Node) {
-            throw ("REFUSED: the reverse proxy $Name in $Source stands in front of $fronted, " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: the reverse proxy $Name in $Source stands in front of $fronted, " +
                 'which is no node of the cluster.')
         }
     }
-    [string] $tells = [string] (Get-TomlValue -Node $Entry -Name 'tells' -Default '')
-    $tells = $tells.ToLowerInvariant()
+
+    [string] $said = Get-TomlValue -Node $Entry -Name 'tells' -Default ''
+    [string] $tells = $said.ToLowerInvariant()
+
     if ($tells -notin $script:XmipDeployProxyTell) {
-        throw ("REFUSED: the reverse proxy $Name in $Source tells '$tells', where a proxy tells " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: the reverse proxy $Name in $Source tells '$tells', where a proxy tells " +
             "by $($script:XmipDeployProxyTell -join ', ').")
     }
+
     return @{ kind = 'reverse'; in_front_of = $front; tells = $tells }
 }
 
@@ -353,7 +390,8 @@ function Assert-XmipDeployProxyListed {
 
     foreach ($url in @(Get-XmipDeployProxyUrl -Nodes $Nodes -Source $Source)) {
         if ($url.host -notin $Listed) {
-            throw ("REFUSED: $($url.node)'s $($url.variable) in $Source names the proxy " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: $($url.node)'s $($url.variable) in $Source names the proxy " +
                 "$($url.host), which [environment.far_ends] proxies does not list: each proxy " +
                 'the settings name runs on a machine of the environment.')
         }

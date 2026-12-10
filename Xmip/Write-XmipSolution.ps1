@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -58,7 +55,7 @@ function Get-XmipSolutionProject {
         [string[]] $around = @(
             $mount | Where-Object { $path.StartsWith($_, [StringComparison]::Ordinal) }
         )
-        [string] $module = if ($around.Count -gt 0) { $around[0].TrimEnd('/') } else { '' }
+        [string] $module = ($around.Count -gt 0) ? $around[0].TrimEnd('/') : ''
 
         [pscustomobject]@{ Path = $path; Module = $module }
     }

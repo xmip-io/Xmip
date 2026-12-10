@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What each formatter that is a program is run as, over the files
@@ -49,7 +46,7 @@ function Get-XmipFormatCommand {
 
     switch ($Formatter) {
         'rustfmt' {
-            [string[]] $asked = @(if ($Write) { 'fmt' } else { 'fmt', '--check' })
+            [string[]] $asked = $Write ? @('fmt') : @('fmt', '--check')
             [string[]] $crates = @(Get-XmipFormatCrate -RepositoryRoot $RepositoryRoot -Path $Path)
             return [pscustomobject]@{
                 Tool = 'cargo'; Argument = $asked; Item = $crates; Each = '-p'
@@ -72,15 +69,13 @@ function Get-XmipFormatCommand {
         }
         'dprint' {
             [string] $settings = (Get-XmipEstateLayout -Root $RepositoryRoot).Dprint
-            [string[]] $asked = @(
-                if ($Write) { 'fmt' } else { 'check' }
-                '--allow-no-files', '--config', $settings
-            )
+            [string] $act = $Write ? 'fmt' : 'check'
+            [string[]] $asked = @($act, '--allow-no-files', '--config', $settings)
             return [pscustomobject]@{ Tool = 'dprint'; Argument = $asked; Item = $Path; Each = '' }
         }
     }
 
-    throw "No formatter is called $Formatter."
+    throw [System.ArgumentException]::new("No formatter is called $Formatter.")
 }
 
 
@@ -94,7 +89,7 @@ function Get-XmipFormatCrate {
             The files, from the root.
     #>
     [CmdletBinding()]
-    [OutputType([string])]
+    [OutputType([string[]])]
     param(
         [Parameter(Mandatory)]
         [string] $RepositoryRoot,
@@ -114,19 +109,21 @@ function Get-XmipFormatCrate {
         $package[$member.Folder] = $member.Name
     }
 
-    [string[]] $held = @(foreach ($file in $Path) {
-            [string] $folder = Split-Path -Parent $file
+    [string[]] $held = @(
+        foreach ($file in $Path) {
+            [string] $folder = Split-Path -Path $file -Parent
 
             while ($folder -and -not $package.ContainsKey($folder.Replace('\', '/'))) {
-                $folder = Split-Path -Parent $folder
+                $folder = Split-Path -Path $folder -Parent
             }
 
-            [string] $key = if ($folder) { $folder.Replace('\', '/') } else { '.' }
+            [string] $key = $folder ? $folder.Replace('\', '/') : '.'
 
             if ($package[$key]) {
                 $package[$key]
             }
-        })
+        }
+    )
 
-    return @($held | Sort-Object -Unique)
+    return [string[]] @($held | Sort-Object -Unique)
 }

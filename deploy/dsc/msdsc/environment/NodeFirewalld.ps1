@@ -13,7 +13,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Get-NodeLinuxOpened {
     <#
@@ -23,29 +23,31 @@ function Get-NodeLinuxOpened {
     holds to the addresses of an ipset xmip-<node>-<port>-<protocol>.
     #>
     [CmdletBinding()]
-    [OutputType([string])]
+    [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node
     )
 
-    [string] $rules = @(Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', '--list-rich-rules')) -join "`n"
-    [string[]] $opened = @(Get-NodeServicePort -Node $Node)
+    [string[]] $listing = @('--permanent', '--list-rich-rules')
+    [string] $rules = @(Invoke-DscProgram -Program 'firewall-cmd' -Argument $listing) -join "`n"
+    [string[]] $open = @(Get-NodeServicePort -Node $Node)
+    [string[]] $held = @(
+        foreach ($set in @(Get-NodeIpSet -Node $Node)) {
+            # A set no rule holds opens nothing.
+            if ($set -cnotmatch '-(\d+)-(tcp|udp)$' -or -not $rules.Contains("ipset=`"$set`"")) {
+                continue
+            }
 
-    foreach ($set in @(Get-NodeIpSet -Node $Node)) {
-        # A set no rule holds opens nothing.
-        if ($set -cnotmatch '-(\d+)-(tcp|udp)$' -or -not $rules.Contains("ipset=`"$set`"")) {
-            continue
+            [string] $port = "$($Matches[1])/$($Matches[2])"
+            [string[]] $entries = @(Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+                    '--permanent', "--ipset=$set", '--get-entries'))
+            [string[]] $from = @(("$entries" -split '\s+') | Where-Object { $_ } | Sort-Object)
+            "$port from $($from -join ',')"
         }
-        [string] $port = "$($Matches[1])/$($Matches[2])"
-        [string[]] $entries = @(Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-                '--permanent', "--ipset=$set", '--get-entries'))
-        [string] $from = @(("$entries" -split '\s+') | Where-Object { $_ } | Sort-Object) -join ','
-        $opened += "$port from $from"
-    }
+    )
 
-    return @($opened | Sort-Object -Unique)
+    return [string[]] @($open + $held | Sort-Object -Unique)
 }
 
 function Get-NodeServicePort {
@@ -55,9 +57,9 @@ function Get-NodeServicePort {
     where the service is not there.
     #>
     [CmdletBinding()]
-    [OutputType([string])]
+    [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node
     )
 
@@ -65,13 +67,13 @@ function Get-NodeServicePort {
             '--permanent', '--get-services'))
 
     if (("$services" -split '\s+') -notcontains "xmip-$Node") {
-        return @()
+        return [string[]] @()
     }
 
     [string[]] $ports = @(Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
             '--permanent', "--service=xmip-$Node", '--get-ports'))
 
-    return @(("$ports" -split '\s+') | Where-Object { $_ } | Sort-Object -Unique)
+    return [string[]] @(("$ports" -split '\s+') | Where-Object { $_ } | Sort-Object -Unique)
 }
 
 function Get-NodeIpSet {
@@ -80,16 +82,16 @@ function Get-NodeIpSet {
     firewalld's ipsets of the node, xmip-<node>-<port>-<protocol>.
     #>
     [CmdletBinding()]
-    [OutputType([string])]
+    [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node
     )
 
     [string[]] $sets = @(Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
             '--permanent', '--get-ipsets'))
 
-    return @(("$sets" -split '\s+') | Where-Object { $_ -clike "xmip-$Node-*" })
+    return [string[]] @(("$sets" -split '\s+') | Where-Object { $_ -clike "xmip-$Node-*" })
 }
 
 function ConvertTo-NodeRichRule {
@@ -101,10 +103,10 @@ function ConvertTo-NodeRichRule {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Set,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Port
     )
 
@@ -122,12 +124,16 @@ function Set-NodeLinuxOpened {
     to addresses, every other ipset of the node and its rule removed, and
     the firewall reloaded.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Its one caller, Set-NodeOpening, asks ShouldProcess before it runs')]
     [CmdletBinding()]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Wanted
     )
@@ -137,18 +143,18 @@ function Set-NodeLinuxOpened {
             '--permanent', '--get-services'))
 
     if (("$services" -split '\s+') -notcontains $service) {
-        Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', "--new-service=$service") | Out-Null
+        $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+            '--permanent', "--new-service=$service")
     }
 
     foreach ($port in @(Get-NodeServicePort -Node $Node)) {
-        Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', "--service=$service", "--remove-port=$port") | Out-Null
+        $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+            '--permanent', "--service=$service", "--remove-port=$port")
     }
 
     foreach ($port in @($Wanted | Where-Object { $_ -cmatch '^\d+(-\d+)?/(tcp|udp)$' })) {
-        Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', "--service=$service", "--add-port=$port") | Out-Null
+        $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+            '--permanent', "--service=$service", "--add-port=$port")
     }
 
     Remove-NodeIpSet -Node $Node
@@ -157,9 +163,9 @@ function Set-NodeLinuxOpened {
         Add-NodeIpSet -Node $Node -Wanted $held
     }
 
-    Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-        '--permanent', "--add-service=$service") | Out-Null
-    Invoke-DscProgram -Program 'firewall-cmd' -Argument @('--reload') | Out-Null
+    $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+        '--permanent', "--add-service=$service")
+    $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @('--reload')
 }
 
 function Remove-NodeIpSet {
@@ -168,9 +174,13 @@ function Remove-NodeIpSet {
     Every ipset of the node removed, and each rich rule that names one
     first.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Its one caller, Set-NodeLinuxOpened, runs where Set-NodeOpening asked')]
     [CmdletBinding()]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node
     )
 
@@ -178,13 +188,13 @@ function Remove-NodeIpSet {
             '--permanent', '--list-rich-rules'))
 
     foreach ($rule in @($rules | Where-Object { $_.Contains("ipset=`"xmip-$Node-") })) {
-        Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', "--remove-rich-rule=$rule") | Out-Null
+        $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+            '--permanent', "--remove-rich-rule=$rule")
     }
 
     foreach ($set in @(Get-NodeIpSet -Node $Node)) {
-        Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', "--delete-ipset=$set") | Out-Null
+        $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+            '--permanent', "--delete-ipset=$set")
     }
 }
 
@@ -196,30 +206,32 @@ function Add-NodeIpSet {
     rich rule accepting the port from it alone.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Wanted
     )
 
     if ($Wanted -cnotmatch '^((\d+)/(tcp|udp)) from (\S+)$') {
-        throw "FAILED: '$Wanted' is no rule of node $Node held to addresses"
+        throw [System.ArgumentException]::new(
+            "FAILED: '$Wanted' is no rule of node $Node held to addresses")
     }
 
     [string] $port = $Matches[1]
     [string] $set = "xmip-$Node-$($Matches[2])-$($Matches[3])"
     [string[]] $addresses = @($Matches[4] -split ',')
-    Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-        '--permanent', "--new-ipset=$set", '--type=hash:ip') | Out-Null
+    $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+        '--permanent', "--new-ipset=$set", '--type=hash:ip')
 
     foreach ($address in $addresses) {
-        Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-            '--permanent', "--ipset=$set", "--add-entry=$address") | Out-Null
+        $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+            '--permanent', "--ipset=$set", "--add-entry=$address")
     }
 
     [string] $rule = ConvertTo-NodeRichRule -Set $set -Port $port
-    Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
-        '--permanent', "--add-rich-rule=$rule") | Out-Null
+    $null = Invoke-DscProgram -Program 'firewall-cmd' -Argument @(
+        '--permanent', "--add-rich-rule=$rule")
 }

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     PowerShell formatted as the VS Code PowerShell extension's Format
@@ -54,7 +51,7 @@ function Format-XmipPowerShell {
         [bool] $Write
     )
 
-    if (-not (Get-Module -Name PSScriptAnalyzer -ListAvailable)) {
+    if ($null -eq (Get-Module -Name PSScriptAnalyzer -ListAvailable)) {
         return New-XmipPartFailure -Module $Repository -Test $Formatter -Message (
             "$Formatter is not installed: Install-XmipPrerequisite -Install")
     }

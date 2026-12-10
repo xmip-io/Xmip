@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -90,7 +87,7 @@ function Format-XmipSource {
         [string] $formatter = $group.Name
         [bool] $together = $formatter -in $script:XmipFormatTogether
         [object[]] $runs = @($group.Group | Group-Object -Property {
-                if ($together) { '' } else { $_.Repository }
+                $together ? '' : $_.Repository
             })
 
         foreach ($run in $runs) {
@@ -101,9 +98,9 @@ function Format-XmipSource {
                 Path           = [string[]] @($run.Group | ForEach-Object { $_.Path })
                 Write          = [bool] $Write
             }
-            [string] $of = if ($together) { "$($Repository.Count) repositories" } else { $run.Name }
+            [string] $of = $together ? "$($Repository.Count) repositories" : $run.Name
             [string] $saying = "$formatter, $($asked.Path.Count) file(s) of $of"
-            Write-Host "   $saying" -ForegroundColor DarkGray
+            Write-Host -Object "   $saying" -ForegroundColor DarkGray
 
             if ($formatter -eq 'PSScriptAnalyzer') {
                 Format-XmipPowerShell @asked
@@ -128,6 +125,8 @@ function Format-XmipEstate {
         .PARAMETER Caller
             Sync-XmipEstate itself, for ShouldProcess.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+        Justification = 'Asks the caller''s ShouldProcess (-Caller): one -WhatIf for the run')]
     [CmdletBinding()]
     [OutputType('Xmip.PartFailure')]
     param(
@@ -145,8 +144,9 @@ function Format-XmipEstate {
     [List[string]] $agreed = [List[string]]::new()
 
     foreach ($group in @($found | Group-Object -Property Module)) {
-        Write-Host "NOT FORMATTED  $($group.Name), $($group.Count) file(s):" -ForegroundColor Yellow
-        $group.Group | ForEach-Object { Write-Host "    $($_.Test): $($_.Message)" }
+        [string] $heading = "NOT FORMATTED  $($group.Name), $($group.Count) file(s):"
+        Write-Host -Object $heading -ForegroundColor Yellow
+        $group.Group | ForEach-Object { Write-Host -Object "    $($_.Test): $($_.Message)" }
         [string] $act = "format $($group.Count) file(s) as their formatters format them"
 
         if ($Caller.ShouldProcess($group.Name, $act)) {
@@ -159,20 +159,23 @@ function Format-XmipEstate {
 
         foreach ($left in @(Format-XmipSource @writing -Write)) {
             [string] $failed = "$($left.Module) $($left.Test): $($left.Message)"
-            Write-Host "FAILED   $failed" -ForegroundColor Red
+            Write-Host -Object "FAILED   $failed" -ForegroundColor Red
         }
     }
 
     [string] $of = "of $($every.Count) repositories"
 
     if ($found.Count -eq 0) {
-        Write-Host "OK       every file $of is formatted" -ForegroundColor Green
+        Write-Host -Object "OK       every file $of is formatted" -ForegroundColor Green
     }
     else {
-        Write-Host "NOTE     $($found.Count) file(s) $of were not formatted"
+        Write-Host -Object "NOTE     $($found.Count) file(s) $of were not formatted"
     }
 
-    return $found
+    # Each as it was found, as Format-XmipSource gives them.
+    foreach ($one in $found) {
+        $one
+    }
 }
 
 
@@ -230,10 +233,11 @@ function Format-XmipToolSource {
             $given.Add($item)
         }
 
+        [hashtable] $tool = @{ Tool = $command.Tool; Argument = $given.ToArray(); Output = 'None' }
         Push-Location -LiteralPath $RepositoryRoot
 
         try {
-            $ran = Invoke-XmipTool -Tool $command.Tool -Argument $given.ToArray() -Output None
+            [pscustomobject] $ran = Invoke-XmipTool @tool
         }
         finally {
             Pop-Location
@@ -241,7 +245,9 @@ function Format-XmipToolSource {
 
         if (-not $ran.Passed) {
             [hashtable] $read = @{
-                RepositoryRoot = $RepositoryRoot; Repository = $Repository; Holder = $Holder
+                RepositoryRoot = $RepositoryRoot
+                Repository     = $Repository
+                Holder         = $Holder
             }
             ConvertTo-XmipFormatFailure @read -Formatter $Formatter -Ran $ran
         }
@@ -297,7 +303,7 @@ function ConvertTo-XmipFormatFailure {
 
         if ($named.Add($file)) {
             [string] $said = "$($Formatter): $($one.Message)"
-            [string] $of = if ($Holder.ContainsKey($file)) { $Holder[$file] } else { $Repository }
+            [string] $of = $Holder.ContainsKey($file) ? $Holder[$file] : $Repository
             New-XmipPartFailure -Module $of -Test $file -Message $said
         }
     }

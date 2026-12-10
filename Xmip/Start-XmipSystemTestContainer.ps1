@@ -129,10 +129,14 @@ function Start-XmipSystemTestContainer {
     $sides = Get-TomlValue -Node $environment -Name 'far_ends' -Default $null
     [string[]] $receivers = @(Get-TomlValue -Node $sides -Name 'receivers' -Default @())
     [hashtable] $slicing = @{
-        program = $Slicer; configuration = $file; cluster = $Cluster
-        authority = $facts.Authority; bind = $receivers -join ','; listen = $receivers.Count -gt 0
-        nodes = $nodes | ForEach-Object { $_.name } | Join-String -Separator ','
-        operators = $facts.Operators -join ','
+        program       = $Slicer
+        configuration = $file
+        cluster       = $Cluster
+        authority     = $facts.Authority
+        bind          = $receivers -join ','
+        listen        = $receivers.Count -gt 0
+        nodes         = $nodes | ForEach-Object { $_.name } | Join-String -Separator ','
+        operators     = $facts.Operators -join ','
     }
     Initialize-XmipAudit
     Initialize-XmipRuntimeDirectory
@@ -141,10 +145,13 @@ function Start-XmipSystemTestContainer {
         foreach ($far in $farEnds) {
             [string] $config = New-XmipContainerFolder -State $state -Name $far.name -Identity (
                 $facts.Identity) -Into '.'
-            @{ name = $far.name; kind = 'external'; config = $config
+            @{
+                name      = $far.name
+                kind      = 'external'
+                config    = $config
                 container = "$named-external-$($far.name)"
-                ports = @(Get-XmipListeningPort -Program $Listener -Configuration $config)
-                command = @("/xmip/bin/$(Split-Path -Path $built.FarEnd -Leaf)", '--name',
+                ports     = @(Get-XmipListeningPort -Program $Listener -Configuration $config)
+                command   = @("/xmip/bin/$(Split-Path -Path $built.FarEnd -Leaf)", '--name',
                     $far.name, '--serve', '--configuration', '/xmip/config')
             }
         }
@@ -154,10 +161,13 @@ function Start-XmipSystemTestContainer {
             [hashtable] $sliced = $slicing + @{ node = $node.name; into = $config }
             $null = Set-EnvironmentSlice -Instance $sliced -Confirm:$false
             [string] $slice = Join-Path -Path $config -ChildPath 'node.xmip'
-            @{ name = $node.name; kind = 'node'; config = $config
+            @{
+                name      = $node.name
+                kind      = 'node'
+                config    = $config
                 container = "$named-node-$($node.name)"
-                ports = @(Get-XmipListeningPort -Program $Slicer -Configuration $slice)
-                command = @("/xmip/bin/$(Split-Path -Path $built.Service -Leaf)",
+                ports     = @(Get-XmipListeningPort -Program $Slicer -Configuration $slice)
+                command   = @("/xmip/bin/$(Split-Path -Path $built.Service -Leaf)",
                     '--configuration', '/xmip/config/node.xmip', '--console')
             }
         }

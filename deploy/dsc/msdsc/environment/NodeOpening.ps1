@@ -47,7 +47,7 @@ function Get-NodeListening {
         ForEach-Object { ($_ -split '\s+')[0] } | Sort-Object -Unique
 }
 
-function Read-NodeOpenings {
+function Read-NodeOpening {
     <#
     .SYNOPSIS
     The openings file's lines, each its Direction (inbound or outbound),
@@ -87,7 +87,7 @@ function Resolve-NodeAddress {
     environment's names step gives them; refused in words where none.
     #>
     [CmdletBinding()]
-    [OutputType([string])]
+    [OutputType([string[]])]
     param(
         [Parameter(Mandatory)]
         [string] $Name
@@ -111,7 +111,7 @@ function Resolve-NodeAddress {
             "FAILED: the far end $Name resolves to no IPv4 address here")
     }
 
-    return $addresses
+    return [string[]] $addresses
 }
 
 function Get-NodeAddressList {
@@ -152,7 +152,7 @@ function Get-NodeWanted {
         [bool] $Outbound = $IsWindows
     )
 
-    [pscustomobject[]] $openings = @(Read-NodeOpenings -Path ([string] $Instance['openings']))
+    [pscustomobject[]] $openings = @(Read-NodeOpening -Path ([string] $Instance['openings']))
     [string[]] $wanted = @(
         foreach ($port in @(Get-NodeListening -Instance $Instance)) {
             [string[]] $farEnds = @($openings |
@@ -316,8 +316,16 @@ function Test-NodeOpening {
     if ($IsWindows -or $asked -eq '') {
         return $true
     }
-    & firewall-cmd "--query-service=xmip-$Node" *> $null
-    return $LASTEXITCODE -eq 0
+
+    # firewall-cmd's exit code is the answer: not 0 where the running
+    # firewall does not hold the service.
+    [int] $code = & {
+        $PSNativeCommandUseErrorActionPreference = $false
+        & firewall-cmd "--query-service=xmip-$Node" *> $null
+        $LASTEXITCODE
+    }
+
+    return $code -eq 0
 }
 
 function Set-NodeOpening {

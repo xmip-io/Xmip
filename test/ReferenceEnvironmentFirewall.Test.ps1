@@ -1,5 +1,6 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+
+using namespace System.Collections.Generic
 
 <#
     The Reference Environment and the firewall beside it agree (ADR-0028,
@@ -21,11 +22,14 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    [string] $script:Folder = Join-Path $script:Root 'test/core/system-test/configuration'
-    [string] $script:Cluster = Join-Path $script:Folder 'Xmip-reference-environment.xmip'
-    [string] $script:Firewall = Join-Path $script:Folder 'reference-environment-firewall.toml'
+    [string] $script:Folder =
+    Join-Path -Path $script:Root -ChildPath 'test/core/system-test/configuration'
+    [string] $script:Cluster =
+    Join-Path -Path $script:Folder -ChildPath 'Xmip-reference-environment.xmip'
+    [string] $script:Firewall =
+    Join-Path -Path $script:Folder -ChildPath 'reference-environment-firewall.toml'
 
     function Get-FirewallDisagreement {
         <#
@@ -36,44 +40,48 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string[]])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Cluster,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Firewall
         )
 
         [hashtable] $files = @{ Cluster = $Cluster; Firewall = $Firewall }
         return InModuleScope Xmip -Parameters $files {
-            param($Cluster, $Firewall)
+            param(
+                [string] $Cluster,
+
+                [string] $Firewall
+            )
 
             # A table's value, or Default where it has none.
-            $value = {
+            [scriptblock] $value = {
                 param($Node, [string] $Name, $Default)
                 Get-TomlValue -Node $Node -Name $Name -Default $Default
             }
             $file = Read-XmipToml -Path $Cluster
             $nodes = & $value $file 'nodes' @{}
             [string[]] $names = @(Get-TomlKey -Node $nodes)
-            $openings = @(& $value (Read-XmipToml -Path $Firewall) 'openings' @())
-            $said = [System.Collections.Generic.List[string]]::new()
+            [object[]] $openings = @(& $value (Read-XmipToml -Path $Firewall) 'openings' @())
+            [System.Collections.Generic.List[string]] $said =
+            [System.Collections.Generic.List[string]]::new()
 
             # A Location's name folded as placement folds it: each letter
             # and digit lowercased, anything else a hyphen.
-            $fold = {
+            [scriptblock] $fold = {
                 param([string] $Name)
                 -join @($Name.ToCharArray() | ForEach-Object {
-                        if ([char]::IsAsciiLetterOrDigit($_)) { [char]::ToLowerInvariant($_) }
-                        else { '-' }
+                        [char]::IsAsciiLetterOrDigit($_) ? [char]::ToLowerInvariant($_) : '-'
                     })
             }
-            $declared = {
+            [scriptblock] $declared = {
                 param([string] $Node)
                 @(& $value (& $value $nodes $Node @{}) 'capabilities' @())
             }
-            $ends = @(foreach ($opening in $openings) {
+            [pscustomobject[]] $ends = @(foreach ($opening in $openings) {
                     [string] $direction = & $value $opening 'direction' ''
-                    [string] $side = if ($direction -eq 'inbound') { 'to' } else { 'from' }
+                    [string] $side = ($direction -eq 'inbound') ? 'to' : 'from'
                     [pscustomobject] @{
                         Capability = [string](& $value $opening 'capability' '')
                         Direction  = $direction
@@ -93,32 +101,32 @@ BeforeAll {
                 }
             }
             foreach ($node in $names) {
-                $own = @(& $declared $node | Where-Object { $named -contains $_ })
+                [string[]] $own = @(& $declared $node | Where-Object { $named -contains $_ })
                 foreach ($capability in $own) {
-                    $opened = @($ends | Where-Object {
+                    [pscustomobject[]] $opened = @($ends | Where-Object {
                             $_.Node -eq $node -and $_.Capability -eq $capability
                         })
-                    if (-not $opened) {
+                    if ($opened.Count -eq 0) {
                         $said.Add(
                             "$node declares $capability, and no opening of the firewall is it")
                     }
                 }
             }
-            $kinds = @(@('receive_locations', 'inbound'), @('send_ports', 'outbound'))
+            [object[]] $kinds = @(@('receive_locations', 'inbound'), @('send_ports', 'outbound'))
             foreach ($application in @(& $value $file 'xmip_applications' @())) {
                 foreach ($kind in $kinds) {
                     [string] $direction = $kind[1]
                     foreach ($location in @(& $value $application $kind[0] @())) {
                         [string] $name = & $value $location 'name' ''
                         [string] $path = & $fold $name
-                        $requires = @(& $value $location 'requires' @() |
+                        [string[]] $requires = @(& $value $location 'requires' @() |
                                 Where-Object { $named -contains $_ })
                         foreach ($capability in $requires) {
-                            $crossed = @($ends | Where-Object {
+                            [pscustomobject[]] $crossed = @($ends | Where-Object {
                                     $_.Capability -eq $capability -and
                                     $_.Direction -eq $direction -and $_.Path -eq $path
                                 })
-                            if (-not $crossed) {
+                            if ($crossed.Count -eq 0) {
                                 $said.Add("$name requires $capability, and no $direction " +
                                     "opening of it is at $path")
                             }
@@ -140,24 +148,20 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string[]])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Firewall
         )
 
         return InModuleScope Xmip -Parameters @{ Firewall = $Firewall } {
-            param($Firewall)
+            param([string] $Firewall)
 
             $file = Read-XmipToml -Path $Firewall
-            $openings = @(Get-TomlValue -Node $file -Name 'openings' -Default @())
+            [object[]] $openings = @(Get-TomlValue -Node $file -Name 'openings' -Default @())
             [string[]] $pairs = foreach ($opening in $openings) {
                 [string] $from = Get-TomlValue -Node $opening -Name 'from' -Default ''
                 [string] $to = Get-TomlValue -Node $opening -Name 'to' -Default ''
-                if ((Get-TomlValue -Node $opening -Name 'direction' -Default '') -eq 'inbound') {
-                    "$from $to"
-                }
-                else {
-                    "$to $from"
-                }
+                [string] $direction = Get-TomlValue -Node $opening -Name 'direction' -Default ''
+                ($direction -eq 'inbound') ? "$from $to" : "$to $from"
             }
             return @($pairs | Sort-Object -Unique)
         }
@@ -175,28 +179,29 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string[]])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Path,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [int] $Slide,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string[]] $Named
         )
 
-        $last = {
-            param([string] $Word)
+        # A word as Known names it: the last of its kind where it is one.
+        [scriptblock] $last = {
+            param([string] $Word, [string[]] $Known)
             if ($Word -notmatch '^(?<kind>[A-Z]+)n$') {
                 return $Word
             }
             [string] $kind = $Matches['kind']
-            $numbered = @($Named | Where-Object { $_ -match "^$kind(\d+)$" } |
+            [string[]] $numbered = @($Known | Where-Object { $_ -match "^$kind(\d+)$" } |
                     Sort-Object -Property { [int]($_ -replace '^[A-Z]+', '') })
-            if ($numbered) { $numbered[-1] } else { $Word }
+            ($numbered.Count -gt 0) ? $numbered[-1] : $Word
         }
 
-        $space = [Xml.XmlNamespaceManager]::new([Xml.NameTable]::new())
+        [Xml.XmlNamespaceManager] $space = [Xml.XmlNamespaceManager]::new([Xml.NameTable]::new())
         $space.AddNamespace('p', 'http://schemas.openxmlformats.org/presentationml/2006/main')
         $space.AddNamespace('a', 'http://schemas.openxmlformats.org/drawingml/2006/main')
         [string] $office = 'http://schemas.openxmlformats.org/officeDocument/2006'
@@ -204,32 +209,40 @@ BeforeAll {
         $space.AddNamespace('g', 'http://schemas.openxmlformats.org/package/2006/relationships')
 
         Add-Type -AssemblyName System.IO.Compression.FileSystem
-        $zip = [IO.Compression.ZipFile]::OpenRead($Path)
+        [IO.Compression.ZipArchive] $zip = [IO.Compression.ZipFile]::OpenRead($Path)
         try {
-            $read = {
+            [scriptblock] $read = {
                 param([string] $Name)
-                $reader = [IO.StreamReader]::new($zip.GetEntry($Name).Open())
-                try { [xml] $reader.ReadToEnd() } finally { $reader.Dispose() }
+                [IO.StreamReader] $reader = [IO.StreamReader]::new($zip.GetEntry($Name).Open())
+                try {
+                    [xml] $reader.ReadToEnd()
+                }
+                finally {
+                    $reader.Dispose()
+                }
             }
             # The slide at a place in the deck is the one its order names
             # there, not the file of that number: a moved slide keeps its file.
-            $order = @((& $read 'ppt/presentation.xml').SelectNodes('//p:sldIdLst/p:sldId', $space))
+            [xml] $presentation = & $read 'ppt/presentation.xml'
+            [object[]] $order = @($presentation.SelectNodes('//p:sldIdLst/p:sldId', $space))
             [string] $id = $order[$Slide - 1].GetAttribute('id', $space.LookupNamespace('r'))
-            $related = & $read 'ppt/_rels/presentation.xml.rels'
-            $target = $related.SelectSingleNode("//g:Relationship[@Id='$id']", $space).Target
+            [xml] $related = & $read 'ppt/_rels/presentation.xml.rels'
+            [string] $target =
+            $related.SelectSingleNode("//g:Relationship[@Id='$id']", $space).Target
             [xml] $xml = & $read "ppt/$target"
         }
         finally {
             $zip.Dispose()
         }
         # Not $named: a variable's name ignores case, and that is the parameter.
-        $word = @{}
+        [hashtable] $word = @{}
         foreach ($shape in $xml.SelectNodes('//p:sp', $space)) {
-            $runs = @($shape.SelectNodes('.//a:t', $space) | ForEach-Object { $_.InnerText })
+            [string[]] $runs = @($shape.SelectNodes('.//a:t', $space) |
+                    ForEach-Object { $_.InnerText })
             [string] $text = ($runs -join ' ').Trim()
             if ($text) {
                 [string] $shapeId = $shape.SelectSingleNode('.//p:cNvPr', $space).id
-                $word[$shapeId] = & $last ($text -split '[\s,]+')[0]
+                $word[$shapeId] = & $last ($text -split '[\s,]+')[0] $Named
             }
         }
         [string[]] $pairs = foreach ($connector in $xml.SelectNodes('//p:cxnSp', $space)) {
@@ -245,14 +258,15 @@ BeforeAll {
                 "$($far[0]) $($near[0])"
             }
         }
-        return @($pairs | Sort-Object -Unique)
+        [string[]] $sorted = @($pairs | Sort-Object -Unique)
+        return $sorted
     }
 }
 
 Describe 'The Reference Environment and its firewall' {
     It 'names its firewall''s file, beside it' {
         $file = InModuleScope Xmip -Parameters @{ Path = $script:Cluster } {
-            param($Path)
+            param([string] $Path)
             Read-XmipToml -Path $Path
         }
         $environment = InModuleScope Xmip -Parameters @{ File = $file } {
@@ -263,21 +277,22 @@ Describe 'The Reference Environment and its firewall' {
             param($Environment)
             Get-TomlValue -Node $Environment -Name 'firewall' -Default ''
         }
+        [string] $beside = Join-Path -Path $script:Folder -ChildPath $named
 
-        $named | Should -Be 'reference-environment-firewall.toml'
-        Join-Path $script:Folder $named | Should -Exist
+        $named | Should-Be 'reference-environment-firewall.toml'
+        Test-Path -LiteralPath $beside | Should-BeTrue
     }
 
     It 'agrees: each opening a capability, each capability an opening, each Location crossing' {
-        Get-FirewallDisagreement -Cluster $script:Cluster -Firewall $script:Firewall |
-            Should -BeNullOrEmpty
+        @(Get-FirewallDisagreement -Cluster $script:Cluster -Firewall $script:Firewall) |
+            Should-BeCollection -Count 0
     }
 }
 
 Describe 'A cluster''s file and a firewall that disagree' {
     BeforeAll {
-        [string] $script:Drifted = Join-Path $TestDrive 'cluster.xmip'
-        [string] $script:Walled = Join-Path $TestDrive 'firewall.toml'
+        [string] $script:Drifted = Join-Path -Path $TestDrive -ChildPath 'cluster.xmip'
+        [string] $script:Walled = Join-Path -Path $TestDrive -ChildPath 'firewall.toml'
 
         # The test cluster's receiving nodes, taken and never written
         # (test/NodeName.Test.ps1): the first two declared, the third opened
@@ -287,7 +302,8 @@ Describe 'A cluster''s file and a firewall that disagree' {
             $cluster.Nodes | Where-Object { $cluster.Role[$_] -eq 'receiving' })
 
         if ($receiving.Count -lt 3) {
-            throw "the test cluster declares $($receiving.Count) receiving nodes, and this needs 3"
+            throw [System.InvalidOperationException]::new(
+                "the test cluster declares $($receiving.Count) receiving nodes, and this needs 3")
         }
 
         [string] $first = $receiving[0]
@@ -335,13 +351,15 @@ path = "orders-from-party-c"
     }
 
     It 'is told apart, each disagreement in a sentence' {
-        $said = @(Get-FirewallDisagreement -Cluster $script:Drifted -Firewall $script:Walled)
+        [string[]] $said = @(
+            Get-FirewallDisagreement -Cluster $script:Drifted -Firewall $script:Walled)
 
-        $said | Should -Contain (
+        $said | Should-ContainCollection (
             "$script:Third is no node of the cluster, yet firewall-party-c opens it")
-        $said | Should -Contain ('Orders from Party-C requires firewall-party-a, and no inbound ' +
+        $said | Should-ContainCollection (
+            'Orders from Party-C requires firewall-party-a, and no inbound ' +
             'opening of it is at orders-from-party-c')
-        $said.Count | Should -Be 2 -Because (
+        $said.Count | Should-Be 2 -Because (
             "$script:Second's firewall-party-b is no capability of this firewall: " +
             'placement alone reads it')
     }
@@ -352,13 +370,15 @@ Describe 'The decks draw the firewall''s wiring' -ForEach @(
     @{ Deck = 'Xmip-overview_en-US.pptx'; Slide = 7 }
 ) {
     BeforeAll {
-        [string] $script:Deck = Join-Path $script:Root "asset/brand/presentation/$Deck"
+        [string] $script:Deck =
+        Join-Path -Path $script:Root -ChildPath "asset/brand/presentation/$Deck"
         # Git LFS keeps the decks: where only its pointer was checked out,
         # there is no drawing to read.
         [byte[]] $head = [byte[]]::new(7)
-        $stream = [IO.File]::OpenRead($script:Deck)
+        [int] $read = 0
+        [IO.FileStream] $stream = [IO.File]::OpenRead($script:Deck)
         try {
-            [int] $read = $stream.Read($head, 0, $head.Length)
+            $read = $stream.Read($head, 0, $head.Length)
         }
         finally {
             $stream.Dispose()
@@ -375,6 +395,6 @@ Describe 'The decks draw the firewall''s wiring' -ForEach @(
         [string[]] $file = @(Get-FirewallPair -Firewall $script:Firewall)
         [string[]] $named = @($file -split ' ' | Sort-Object -Unique)
 
-        Get-DrawnPair -Path $script:Deck -Slide $Slide -Named $named | Should -Be $file
+        Get-DrawnPair -Path $script:Deck -Slide $Slide -Named $named | Should-BeCollection $file
     }
 }

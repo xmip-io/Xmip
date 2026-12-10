@@ -15,12 +15,13 @@
     node.resource.ps1 dot-sources it, and Ansible's xmip_node role hands it
     whole to win_powershell on Windows, so its Windows functions ask nothing
     of this folder and need no PowerShell 7, and it names no edition or
-    version it requires.
+    version it requires: no ternary, no ?? here, which Windows PowerShell
+    does not parse.
 
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function ConvertFrom-NodeWinHttpSetting {
     <#
@@ -34,7 +35,7 @@ function ConvertFrom-NodeWinHttpSetting {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         [AllowEmptyCollection()]
         [byte[]] $Blob
@@ -43,19 +44,25 @@ function ConvertFrom-NodeWinHttpSetting {
     [string[]] $text = @('', '')
     [bool] $named = $null -ne $Blob -and $Blob.Length -ge 16 -and (
         [BitConverter]::ToInt32($Blob, 8) -band 2) -ne 0
+
     if (-not $named) {
         return @{ server = ''; bypass = '' }
     }
+
     [int] $at = 12
+
     for ([int] $index = 0; $index -lt 2 -and $at + 4 -le $Blob.Length; $index++) {
         [int] $length = [BitConverter]::ToInt32($Blob, $at)
         $at += 4
+
         if ($length -lt 0 -or $at + $length -gt $Blob.Length) {
             break
         }
+
         $text[$index] = [Text.Encoding]::ASCII.GetString($Blob, $at, $length)
         $at += $length
     }
+
     return @{ server = $text[0]; bypass = $text[1] }
 }
 
@@ -70,8 +77,13 @@ function Get-NodeWinHttp {
     param()
 
     [string] $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings\Connections'
-    $held = Get-ItemProperty -LiteralPath $key -Name 'WinHttpSettings' -ErrorAction SilentlyContinue
-    [byte[]] $blob = if ($null -ne $held) { $held.WinHttpSettings } else { $null }
+    $held = Get-ItemProperty -LiteralPath $key -Name 'WinHttpSettings' -ErrorAction Ignore
+    [byte[]] $blob = $null
+
+    if ($null -ne $held) {
+        $blob = $held.WinHttpSettings
+    }
+
     return ConvertFrom-NodeWinHttpSetting -Blob $blob
 }
 
@@ -84,17 +96,22 @@ function Test-NodeWinHttp {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Server,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Bypass
     )
 
     [hashtable] $found = Get-NodeWinHttp
-    [string] $wanted = if ($Server) { $Bypass } else { '' }
+    [string] $wanted = ''
+
+    if ($Server) {
+        $wanted = $Bypass
+    }
+
     return $found.server -ceq $Server -and $found.bypass -ceq $wanted
 }
 
@@ -106,30 +123,40 @@ function Set-NodeWinHttp {
     empty. Its own call to netsh, not Invoke-DscProgram's, so Ansible hands
     this file alone.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Server,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Bypass
     )
 
     [string[]] $argument = @('winhttp', 'reset', 'proxy')
+
     if ($Server) {
-        $argument = @('winhttp', 'set', 'proxy', "proxy-server=$Server")
-        if ($Bypass) {
-            $argument += "bypass-list=$Bypass"
-        }
+        $argument = @(
+            'winhttp', 'set', 'proxy', "proxy-server=$Server"
+            if ($Bypass) {
+                "bypass-list=$Bypass"
+            }
+        )
     }
+
     if (-not $PSCmdlet.ShouldProcess('WinHTTP', "netsh $($argument -join ' ')")) {
         return
     }
+
+    # The exit code is checked by hand, so the failure carries what netsh said.
+    $PSNativeCommandUseErrorActionPreference = $false
     [string[]] $said = @(& netsh.exe @argument 2>&1 | ForEach-Object { "$_" })
+
     if ($LASTEXITCODE -ne 0) {
-        throw "netsh $($argument -join ' ') exited $LASTEXITCODE`: $($said -join ' ')"
+        throw [System.InvalidOperationException]::new(
+            "netsh $($argument -join ' ') exited $LASTEXITCODE`: $($said -join ' ')")
     }
 }
 
@@ -142,7 +169,7 @@ function Get-NodeProxyDropIn {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node
     )
 
@@ -160,15 +187,17 @@ function Get-NodeProxySettingState {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [hashtable] $state = $Instance.Clone()
+
     if ($Instance.family -eq 'Windows') {
         $state._exist = Test-NodeWinHttp -Server $Instance.server -Bypass $Instance.bypass
         return $state
     }
+
     [string] $path = Get-NodeProxyDropIn -Node $Instance.node
     [bool] $there = Test-Path -LiteralPath $path -PathType Leaf
     $state._exist = if ($Instance.dropIn) {
@@ -177,6 +206,7 @@ function Get-NodeProxySettingState {
     else {
         -not $there
     }
+
     return $state
 }
 
@@ -187,28 +217,33 @@ function Set-NodeProxySetting {
     removed where it is given none, and systemd told; on Windows WinHTTP's
     machine setting. A node that runs is left a restart by its Service step.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     if (-not $PSCmdlet.ShouldProcess("xmip-$($Instance.node)", 'Give it its proxy settings')) {
         return
     }
+
     if ($Instance.family -eq 'Windows') {
         Set-NodeWinHttp -Server $Instance.server -Bypass $Instance.bypass -Confirm:$false
     }
     else {
         [string] $path = Get-NodeProxyDropIn -Node $Instance.node
+
         if ($Instance.dropIn) {
-            New-Item -ItemType Directory -Force -Path (Split-Path -Path $path) | Out-Null
+            $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $path -Parent)
             [IO.File]::WriteAllText($path, [string] $Instance.dropIn)
         }
         else {
             Remove-Item -LiteralPath $path -Force -ErrorAction Ignore
         }
-        Invoke-DscProgram -Program 'systemctl' -Argument @('daemon-reload') | Out-Null
+
+        $null = Invoke-DscProgram -Program 'systemctl' -Argument @('daemon-reload')
     }
+
     Request-NodeFileRestart -Instance $Instance
 }

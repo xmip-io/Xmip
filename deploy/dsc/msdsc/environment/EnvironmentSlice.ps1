@@ -94,14 +94,17 @@ function Get-EnvironmentBinding {
         return
     }
 
-    '--bind', $Instance.bind, '--nodes', $Instance.nodes
+    '--bind'
+    $Instance.bind
+    '--nodes'
+    $Instance.nodes
     # The far ends push to each Receive Location, listening on its node.
     if ($Instance.Contains('listen') -and $Instance.listen) {
         '--listen'
     }
 }
 
-function Get-EnvironmentOpenings {
+function Get-EnvironmentOpening {
     <#
     .SYNOPSIS
     The node's firewall openings as xmip-service --openings prints them from
@@ -186,7 +189,7 @@ function Get-EnvironmentSlice {
         Get-EnvironmentSignedText -Slice (Get-EnvironmentSliced -Instance $Instance)
         [bool] $same = [IO.File]::ReadAllText($certificate) -ceq [IO.File]::ReadAllText($anchor)
         [bool] $opened = [IO.File]::ReadAllText($openings) -ceq
-        (Get-EnvironmentOpenings -Instance $Instance)
+        (Get-EnvironmentOpening -Instance $Instance)
         $state._exist = $same -and $opened -and ($have -ceq $fresh)
     }
 
@@ -220,7 +223,7 @@ function Set-EnvironmentSlice {
     $null = New-Item -ItemType Directory -Force -Path $Instance.into
     # The openings are written whatever the slice: a node keeps its slice,
     # and so is not restarted, when only its openings changed.
-    [IO.File]::WriteAllText($files[2], (Get-EnvironmentOpenings -Instance $Instance))
+    [IO.File]::WriteAllText($files[2], (Get-EnvironmentOpening -Instance $Instance))
     # DSC asks set without a test first (implementsPretest): a slice whose
     # signed text is the one there is kept, signature and all, so the node
     # is shipped the same bytes and never restarted for a new signature.

@@ -270,7 +270,9 @@ function Sync-XmipEstate {
         )
 
         if ($PassThru) {
-            $unformatted
+            foreach ($one in $unformatted) {
+                $one
+            }
         }
     }
 

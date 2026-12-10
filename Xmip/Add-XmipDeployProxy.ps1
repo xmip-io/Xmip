@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Add-XmipDeployProxy {
     <#
         .SYNOPSIS
@@ -36,27 +32,40 @@ function Add-XmipDeployProxy {
 
         [Parameter(Mandatory)]
         [AllowNull()]
-        $Proxy
+        [hashtable] $Proxy
     )
 
-    [string] $source = if ($null -ne $Proxy) { Split-Path -Path $Proxy.Path -Leaf } else { '' }
-    $Read['Proxies'] = @($Read.Listed | Where-Object { $_.kind -eq 'proxy' } | ForEach-Object {
-            [hashtable] $asked = @{ Name = $_.name; Proxy = $Proxy.Proxies[$_.name]
-                Address = $_.address; Read = $Read; Source = $source
+    [string] $source = ($null -ne $Proxy) ? (Split-Path -Path $Proxy.Path -Leaf) : ''
+    $Read['Proxies'] = @(
+        foreach ($listed in @($Read.Listed | Where-Object { $_.kind -eq 'proxy' })) {
+            [hashtable] $asked = @{
+                Name    = $listed.name
+                Proxy   = $Proxy.Proxies[$listed.name]
+                Address = $listed.address
+                Read    = $Read
+                Source  = $source
             }
-            @{ name = $_.name; software = Get-XmipDeployProxySoftware @asked
-                machine = @{ name = $_.machine; address = $_.address; family = $_.family }
+            [hashtable] $machine = @{
+                name    = $listed.machine
+                address = $listed.address
+                family  = $listed.family
             }
-        })
-    [hashtable] $settings = @{}
-    foreach ($node in @($Read.Nodes)) {
-        $given = if ($null -ne $Proxy -and $Proxy.Nodes.Contains($node.node)) {
-            $Proxy.Nodes[$node.node]
+            @{
+                name     = $listed.name
+                software = Get-XmipDeployProxySoftware @asked
+                machine  = $machine
+            }
         }
-        else { [ordered] @{} }
-        [hashtable] $named = @{ Node = $node.node; Setting = $given; Source = $source }
+    )
+    [hashtable] $settings = @{}
+
+    foreach ($node in @($Read.Nodes)) {
+        [bool] $given = $null -ne $Proxy -and $Proxy.Nodes.Contains($node.node)
+        [Collections.IDictionary] $setting = $given ? $Proxy.Nodes[$node.node] : [ordered] @{}
+        [hashtable] $named = @{ Node = $node.node; Setting = $setting; Source = $source }
         $settings[$node.node] = Get-XmipDeployProxySetting @named
     }
+
     $Read['ProxySetting'] = $settings
 }
 
@@ -100,34 +109,53 @@ function Get-XmipDeployProxySetting {
         [string] $Source
     )
 
-    [string[]] $lines = @(foreach ($variable in @($Setting.Keys)) {
+    [string[]] $lines = @(
+        foreach ($variable in @($Setting.Keys)) {
             # systemd reads % as a specifier and a quoted value's \ and " as escapes.
-            [string] $value = $Setting[$variable] -replace '\\', '\\' -replace '"', '\"' -replace (
-                '%', '%%')
+            [string] $escaped = $Setting[$variable] -replace '\\', '\\' -replace '"', '\"'
+            [string] $value = $escaped -replace '%', '%%'
+
             foreach ($name in $variable, $variable.ToUpperInvariant()) {
                 "Environment=`"$name=$value`""
             }
-        })
-    [string] $dropIn = if ($lines.Count -gt 0) {
-        (@("# $Node's proxy settings, as Deploy-XmipEnvironment gives them from $Source",
-            '# (ADR-0079): the node reads them as it starts.', '[Service]') + $lines) -join "`n"
-    }
-    else { '' }
-    [string[]] $parts = @(foreach ($variable in 'all_proxy', 'https_proxy', 'http_proxy') {
-            if ($Setting.Contains($variable)) {
-                [hashtable] $url = ConvertFrom-XmipDeployProxyUrl -Text $Setting[$variable] -Where (
-                    "$Node's $variable")
-                [string] $at = "$($url.host):$($url.port)"
-                if ($url.kind -eq 'socks5') { "socks=$at" }
-                elseif ($variable -eq 'all_proxy') { $at }
-                else { "$($variable.Split('_')[0])=$at" }
+        }
+    )
+    [string[]] $head = @(
+        "# $Node's proxy settings, as Deploy-XmipEnvironment gives them from $Source"
+        '# (ADR-0079): the node reads them as it starts.'
+        '[Service]'
+    )
+    [string] $dropIn = ($lines.Count -gt 0) ? (($head + $lines) -join "`n") : ''
+    [string[]] $parts = @(
+        foreach ($variable in 'all_proxy', 'https_proxy', 'http_proxy') {
+            if (-not $Setting.Contains($variable)) {
+                continue
             }
-        })
-    [string] $bypass = if ($Setting.Contains('no_proxy')) {
-        @($Setting['no_proxy'] -split '[,;\s]+' | Where-Object { $_ }) -join ';'
+
+            [hashtable] $asked = @{ Text = $Setting[$variable]; Where = "$Node's $variable" }
+            [hashtable] $url = ConvertFrom-XmipDeployProxyUrl @asked
+            [string] $at = "$($url.host):$($url.port)"
+
+            if ($url.kind -eq 'socks5') {
+                "socks=$at"
+            }
+            elseif ($variable -eq 'all_proxy') {
+                $at
+            }
+            else {
+                "$($variable.Split('_')[0])=$at"
+            }
+        }
+    )
+    [string] $bypass = ''
+
+    if ($Setting.Contains('no_proxy')) {
+        $bypass = @($Setting['no_proxy'] -split '[,;\s]+' | Where-Object { $_ }) -join ';'
     }
-    else { '' }
-    return @{ dropIn = if ($dropIn) { "$dropIn`n" } else { '' }
-        server = @($parts | Select-Object -Unique) -join ';'; bypass = $bypass
+
+    return @{
+        dropIn = $dropIn ? "$dropIn`n" : ''
+        server = @($parts | Select-Object -Unique) -join ';'
+        bypass = $bypass
     }
 }

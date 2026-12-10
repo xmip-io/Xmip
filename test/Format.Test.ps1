@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Every language of the estate formatted as Visual Studio's and VS Code's
@@ -13,12 +12,17 @@
     Style: doc/governance/powershell-style.md
 #>
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+    Justification = 'Mock bodies read the InModuleScope parameters by dynamic scope')]
+param()
+
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The editor's settings, which hold comments, as VS Code reads them.
-    $script:Editor = Get-Content -Raw -LiteralPath (
-        Join-Path $script:Root '.vscode/settings.json') | ConvertFrom-Json -AsHashtable
+    [string] $editor = Join-Path -Path $script:Root -ChildPath '.vscode/settings.json'
+    [System.Collections.IDictionary] $script:Editor =
+    Get-Content -Raw -LiteralPath $editor | ConvertFrom-Json -AsHashtable
 }
 
 Describe 'Each language the estate writes has its formatter, in the landing and the editor' {
@@ -32,37 +36,43 @@ Describe 'Each language the estate writes has its formatter, in the landing and 
         }
         # The language's identifier in VS Code, where it is not its name.
         [hashtable] $editorName = @{ 'C#' = 'csharp' }
-
-        InModuleScope Xmip -Parameters @{ Editor = $script:Editor; Extension = $extension
+        [hashtable] $given = @{
+            Editor     = $script:Editor
+            Extension  = $extension
             EditorName = $editorName
-        } {
+        }
+
+        InModuleScope Xmip -Parameters $given {
             param(
                 [System.Collections.IDictionary] $Editor,
+
                 [hashtable] $Extension,
+
                 [hashtable] $EditorName
             )
 
             foreach ($written in $script:XmipLanguage.GetEnumerator()) {
                 [string] $formatter = $written.Value.Formatter
-                $Extension.Keys | Should -Contain $formatter
+                @($Extension.Keys) | Should-ContainCollection $formatter
 
-                [string] $id = if ($EditorName[$written.Key]) { $EditorName[$written.Key] }
-                else { $written.Key.ToLowerInvariant() }
+                [string] $id = $EditorName[$written.Key] ?? $written.Key.ToLowerInvariant()
                 [System.Collections.IDictionary] $scoped = $Editor["[$id]"]
 
-                $scoped | Should -Not -BeNullOrEmpty -Because "$id is formatted on save"
-                $scoped['editor.defaultFormatter'] | Should -Be $Extension[$formatter]
-                $scoped['editor.formatOnSave'] | Should -BeTrue
+                $scoped | Should-NotBeNull -Because "$id is formatted on save"
+                $scoped['editor.defaultFormatter'] | Should-Be $Extension[$formatter]
+                $scoped['editor.formatOnSave'] | Should-BeTrue
             }
         }
     }
 
     It 'recommends each formatter''s extension' {
-        [string] $path = Join-Path $script:Root '.vscode/extensions.json'
-        $recommended = (Get-Content -Raw -LiteralPath $path | ConvertFrom-Json).recommendations
+        [string] $path = Join-Path -Path $script:Root -ChildPath '.vscode/extensions.json'
+        [string[]] $recommended =
+        (Get-Content -Raw -LiteralPath $path | ConvertFrom-Json).recommendations
 
         foreach ($formatter in @($script:Editor.Keys | Where-Object { $_ -like '`[*`]' })) {
-            $recommended | Should -Contain $script:Editor[$formatter]['editor.defaultFormatter']
+            $recommended |
+                Should-ContainCollection $script:Editor[$formatter]['editor.defaultFormatter']
         }
     }
 
@@ -70,8 +80,8 @@ Describe 'Each language the estate writes has its formatter, in the landing and 
         # The extension formats by its own settings, never by the file
         # (PowerShellEditorServices, GetPSSASettingsHashtable): each pair is
         # one rule's setting, said in both.
-        $rules = (Import-PowerShellDataFile -LiteralPath (
-                Join-Path $script:Root 'PSScriptAnalyzerSettings.psd1')).Rules
+        [string] $analyzer = Join-Path -Path $script:Root -ChildPath 'PSScriptAnalyzerSettings.psd1'
+        [hashtable] $rules = (Import-PowerShellDataFile -LiteralPath $analyzer).Rules
         [string] $said = 'powershell.codeFormatting'
         [hashtable] $same = @{
             openBraceOnSameLine         = $rules.PSPlaceOpenBrace.OnSameLine
@@ -91,11 +101,11 @@ Describe 'Each language the estate writes has its formatter, in the landing and 
             alignPropertyValuePairs     = $rules.PSAlignAssignmentStatement.CheckHashtable
         }
 
-        $rules.PSPlaceCloseBrace.IgnoreOneLineBlock | Should -Be $same.ignoreOneLineBlock
-        $rules.PSUseConsistentIndentation.IndentationSize | Should -Be 4
+        $rules.PSPlaceCloseBrace.IgnoreOneLineBlock | Should-Be $same.ignoreOneLineBlock
+        $rules.PSUseConsistentIndentation.IndentationSize | Should-Be 4
 
         foreach ($setting in $same.GetEnumerator()) {
-            $script:Editor["$said.$($setting.Key)"] | Should -Be $setting.Value -Because (
+            $script:Editor["$said.$($setting.Key)"] | Should-Be $setting.Value -Because (
                 "$said.$($setting.Key) is PSScriptAnalyzerSettings.psd1's")
         }
     }
@@ -103,30 +113,31 @@ Describe 'Each language the estate writes has its formatter, in the landing and 
 
 Describe 'Get-XmipSourceFile -Repository names each file of a repository and its formatter' {
     BeforeAll {
-        $script:Fixture = Join-Path $TestDrive 'held'
+        [string] $script:Fixture = Join-Path -Path $TestDrive -ChildPath 'held'
         [string[]] $written = @(
             'src/lib.rs', 'Tool.ps1', 'Tool.psd1', 'README.md', 'Cargo.toml', 'data.json',
             'ignored.md', 'inner/Inner.ps1', 'note.txt'
         )
 
         foreach ($file in $written) {
-            [string] $path = Join-Path $script:Fixture $file
-            New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+            [string] $path = Join-Path -Path $script:Fixture -ChildPath $file
+            $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $path -Parent)
             Set-Content -LiteralPath $path -Value 'x'
         }
 
-        Set-Content -LiteralPath (Join-Path $script:Fixture '.gitignore') -Value 'ignored.md'
+        [string] $ignore = Join-Path -Path $script:Fixture -ChildPath '.gitignore'
+        Set-Content -LiteralPath $ignore -Value 'ignored.md'
         & git -C $script:Fixture init --quiet
-        & git -C (Join-Path $script:Fixture 'inner') init --quiet
+        & git -C (Join-Path -Path $script:Fixture -ChildPath 'inner') init --quiet
         & git -C $script:Fixture add 'src/lib.rs' 'Tool.ps1' '.gitignore'
     }
 
     It 'gives every file git would hold, tracked or new, and none it ignores or mounts' {
-        $found = @(Get-XmipSourceFile -Root $script:Fixture -Repository '.')
+        [object[]] $found = @(Get-XmipSourceFile -Root $script:Fixture -Repository '.')
 
-        @($found.Path | Sort-Object) | Should -Be @(
+        @($found.Path | Sort-Object) | Should-BeCollection @(
             'Cargo.toml', 'data.json', 'README.md', 'src/lib.rs', 'Tool.ps1', 'Tool.psd1')
-        @($found | Where-Object { $_.Repository -ne '.' }) | Should -BeNullOrEmpty
+        @($found | Where-Object { $_.Repository -ne '.' }) | Should-BeCollection -Count 0
     }
 
     It 'names each file''s formatter by its language' {
@@ -134,12 +145,11 @@ Describe 'Get-XmipSourceFile -Repository names each file of a repository and its
         Get-XmipSourceFile -Root $script:Fixture -Repository '.' |
             ForEach-Object { $formatter[$_.Path] = $_.Formatter }
 
-        $formatter['src/lib.rs'] | Should -Be 'rustfmt'
-        $formatter['Tool.psd1'] | Should -Be 'PSScriptAnalyzer'
-        $formatter['README.md'] | Should -Be 'dprint'
-        $formatter['Cargo.toml'] | Should -Be 'dprint'
+        $formatter['src/lib.rs'] | Should-Be 'rustfmt'
+        $formatter['Tool.psd1'] | Should-Be 'PSScriptAnalyzer'
+        $formatter['README.md'] | Should-Be 'dprint'
+        $formatter['Cargo.toml'] | Should-Be 'dprint'
     }
-
 }
 
 Describe 'Each formatter is run as the landing runs it' {
@@ -151,21 +161,22 @@ Describe 'Each formatter is run as the landing runs it' {
                 Path = @('template/dotnet/README.md')
             }
 
-            $check = Get-XmipFormatCommand @asked -Write $false
-            $check.Tool | Should -Be 'dprint'
-            $check.Argument[0] | Should -Be 'check'
-            $check.Argument | Should -Contain (Join-Path $Root 'dprint.json')
-            $check.Item | Should -Be @('template/dotnet/README.md')
-            (Get-XmipFormatCommand @asked -Write $true).Argument[0] | Should -Be 'fmt'
+            [pscustomobject] $check = Get-XmipFormatCommand @asked -Write $false
+            $check.Tool | Should-Be 'dprint'
+            $check.Argument[0] | Should-Be 'check'
+            $check.Argument |
+                Should-ContainCollection (Join-Path -Path $Root -ChildPath 'dprint.json')
+            @($check.Item) | Should-BeCollection @('template/dotnet/README.md')
+            (Get-XmipFormatCommand @asked -Write $true).Argument[0] | Should-Be 'fmt'
 
             $asked.Formatter = 'dotnet'
             $asked.Path = @('template/dotnet/src/A.cs')
-            $whitespace = Get-XmipFormatCommand @asked -Write $false
-            $whitespace.Argument[0..1] | Should -Be @('format', 'whitespace')
-            $whitespace.Argument | Should -Contain '--verify-no-changes'
-            $whitespace.Item | Should -Be @([IO.Path]::Combine('src', 'A.cs'))
+            [pscustomobject] $whitespace = Get-XmipFormatCommand @asked -Write $false
+            $whitespace.Argument[0..1] | Should-BeCollection @('format', 'whitespace')
+            $whitespace.Argument | Should-ContainCollection '--verify-no-changes'
+            @($whitespace.Item) | Should-BeCollection @([IO.Path]::Combine('src', 'A.cs'))
             (Get-XmipFormatCommand @asked -Write $true).Argument |
-                Should -Not -Contain '--verify-no-changes'
+                Should-NotContainCollection '--verify-no-changes'
         }
     }
 
@@ -182,12 +193,12 @@ Describe 'Each formatter is run as the landing runs it' {
                 RepositoryRoot = $Root; Repository = 'module/a'; Formatter = 'rustfmt'
                 Path = @('module/a/src/lib.rs', 'module/a/b/src/x/y.rs', '.src/main.rs')
             }
-            $command = Get-XmipFormatCommand @asked -Write $false
+            [pscustomobject] $command = Get-XmipFormatCommand @asked -Write $false
 
-            $command.Tool | Should -Be 'cargo'
-            $command.Argument | Should -Be @('fmt', '--check')
-            $command.Each | Should -Be '-p'
-            $command.Item | Should -Be @('xmip', 'xmip-a', 'xmip-a-b')
+            $command.Tool | Should-Be 'cargo'
+            $command.Argument | Should-BeCollection @('fmt', '--check')
+            $command.Each | Should-Be '-p'
+            $command.Item | Should-BeCollection @('xmip', 'xmip-a', 'xmip-a-b')
         }
     }
 }
@@ -205,22 +216,23 @@ Describe 'What a formatter said is read back to each file, in its own words' {
                 'from D:\e\a.toml:'
                 ' 7    |+x = 1'
             )
-            $failure = @(Get-XmipToolFailure -Tool dprint -Line $said)
+            [object[]] $failure = @(Get-XmipToolFailure -Tool dprint -Line $said)
 
-            $failure.Count | Should -Be 3
-            $failure[0].Path | Should -Be 'D:\e\broken.json'
-            $failure[0].Message | Should -BeLike 'dprint could not format it: Line 1, column 12*'
-            $failure[1].Path | Should -Be 'D:\e\README.md'
-            $failure[1].Message | Should -Be 'not formatted as dprint formats it, from line 2'
-            $failure[2].Message | Should -BeLike '*from line 7'
+            $failure.Count | Should-Be 3
+            $failure[0].Path | Should-Be 'D:\e\broken.json'
+            $failure[0].Message |
+                Should-BeLikeString 'dprint could not format it: Line 1, column 12*'
+            $failure[1].Path | Should-Be 'D:\e\README.md'
+            $failure[1].Message | Should-Be 'not formatted as dprint formats it, from line 2'
+            $failure[2].Message | Should-BeLikeString '*from line 7'
         }
     }
 
     It 'names each file once, from the root, and the formatter where it named none' {
         InModuleScope Xmip -Parameters @{ Root = $TestDrive } {
             param([string] $Root)
-            [string] $file = Join-Path $Root 'm/src/lib.rs'
-            $ran = [pscustomobject]@{
+            [string] $file = Join-Path -Path $Root -ChildPath 'm/src/lib.rs'
+            [pscustomobject] $ran = [pscustomobject]@{
                 Passed  = $false
                 Failure = @(
                     New-XmipToolFailure -Path "\\?\$file" -Message 'first'
@@ -230,20 +242,20 @@ Describe 'What a formatter said is read back to each file, in its own words' {
             }
             [hashtable] $read = @{ RepositoryRoot = $Root; Repository = 'm'; Formatter = 'rustfmt' }
 
-            $named = @(ConvertTo-XmipFormatFailure @read -Ran $ran)
-            $named.Count | Should -Be 1
-            $named[0].Module | Should -Be 'm'
-            $named[0].Test | Should -Be 'm/src/lib.rs'
-            $named[0].Message | Should -Be 'rustfmt: first'
+            [object[]] $named = @(ConvertTo-XmipFormatFailure @read -Ran $ran)
+            $named.Count | Should-Be 1
+            $named[0].Module | Should-Be 'm'
+            $named[0].Test | Should-Be 'm/src/lib.rs'
+            $named[0].Message | Should-Be 'rustfmt: first'
 
             [hashtable] $holder = @{ 'm/src/lib.rs' = 'module/m' }
             (ConvertTo-XmipFormatFailure @read -Ran $ran -Holder $holder).Module |
-                Should -Be 'module/m'
+                Should-Be 'module/m'
 
             $ran.Failure = @(New-XmipToolFailure -Message 'dprint is not installed')
-            $bare = @(ConvertTo-XmipFormatFailure @read -Ran $ran)
-            $bare[0].Test | Should -Be 'rustfmt'
-            $bare[0].Message | Should -BeLike 'rustfmt failed: dprint is not installed*'
+            [object[]] $bare = @(ConvertTo-XmipFormatFailure @read -Ran $ran)
+            $bare[0].Test | Should-Be 'rustfmt'
+            $bare[0].Message | Should-BeLikeString 'rustfmt failed: dprint is not installed*'
         }
     }
 
@@ -251,17 +263,18 @@ Describe 'What a formatter said is read back to each file, in its own words' {
         InModuleScope Xmip {
             Mock Get-XmipArchiveTool { [pscustomobject]@{ Present = $false; Executable = '' } }
 
-            $ran = Invoke-XmipTool -Tool dprint -Argument @('check') -Output None
+            [pscustomobject] $ran = Invoke-XmipTool -Tool dprint -Argument @('check') -Output None
 
-            $ran.Passed | Should -BeFalse
-            $ran.Failure[0].Message | Should -BeLike 'dprint is not installed*Install-XmipPre*'
+            $ran.Passed | Should-BeFalse
+            $ran.Failure[0].Message | Should-BeLikeString 'dprint is not installed*Install-XmipPre*'
         }
     }
 }
 
 Describe 'PowerShell is formatted as the editor saves it' {
     BeforeAll {
-        $script:Settings = Join-Path $script:Root 'PSScriptAnalyzerSettings.psd1'
+        [string] $script:Settings =
+        Join-Path -Path $script:Root -ChildPath 'PSScriptAnalyzerSettings.psd1'
     }
 
     It 'trims each line, ends every line LF, and is the same formatted twice' {
@@ -270,28 +283,32 @@ Describe 'PowerShell is formatted as the editor saves it' {
             [string] $text = "if (`$a) {   `r`n`$b = 1  `r`n}"
 
             [string] $once = ConvertTo-XmipFormattedPowerShell -Text $text -Settings $Settings
-            $once | Should -Be "if (`$a) {`n    `$b = 1`n}`n"
-            ConvertTo-XmipFormattedPowerShell -Text $once -Settings $Settings | Should -Be $once
+            $once | Should-Be "if (`$a) {`n    `$b = 1`n}`n"
+            ConvertTo-XmipFormattedPowerShell -Text $once -Settings $Settings | Should-Be $once
         }
     }
 
     It 'says the first line a file would change at, and writes nothing without -Write' {
         InModuleScope Xmip -Parameters @{ Root = $TestDrive; Settings = $script:Settings } {
-            param([string] $Root, [string] $Settings)
+            param(
+                [string] $Root,
+
+                [string] $Settings
+            )
             Mock Get-XmipEstateLayout { [pscustomobject]@{ Analyzer = $Settings } }
-            [string] $path = Join-Path $Root 'Loose.ps1'
+            [string] $path = Join-Path -Path $Root -ChildPath 'Loose.ps1'
             [string] $loose = "`$a = 1`nif (`$a) {`n`$b = 2`n}`n"
             [IO.File]::WriteAllText($path, $loose)
             [hashtable] $asked = @{ RepositoryRoot = $Root; Repository = '.'; Path = 'Loose.ps1' }
 
-            $found = @(Format-XmipPowerShell @asked -Write $false)
-            $found.Count | Should -Be 1
-            $found[0].Message | Should -Be (
+            [object[]] $found = @(Format-XmipPowerShell @asked -Write $false)
+            $found.Count | Should-Be 1
+            $found[0].Message | Should-Be (
                 'PSScriptAnalyzer: not formatted as Invoke-Formatter formats it, from line 3')
-            [IO.File]::ReadAllText($path) | Should -Be $loose
+            [IO.File]::ReadAllText($path) | Should-Be $loose
 
-            Format-XmipPowerShell @asked -Write $true | Should -BeNullOrEmpty
-            Format-XmipPowerShell @asked -Write $false | Should -BeNullOrEmpty
+            @(Format-XmipPowerShell @asked -Write $true) | Should-BeCollection -Count 0
+            @(Format-XmipPowerShell @asked -Write $false) | Should-BeCollection -Count 0
         }
     }
 }
@@ -301,8 +318,10 @@ Describe 'The landing checks the format of what lands, and Sync-XmipEstate -Form
         InModuleScope Xmip -Parameters @{ Root = $TestDrive } {
             param([string] $Root)
             foreach ($crate in 'm', 'c') {
-                New-Item -ItemType Directory -Force -Path (Join-Path $Root $crate) | Out-Null
-                Set-Content -LiteralPath (Join-Path $Root "$crate/Cargo.toml") -Value '[package]'
+                [string] $folder = Join-Path -Path $Root -ChildPath $crate
+                $null = New-Item -ItemType Directory -Force -Path $folder
+                Set-Content -LiteralPath (Join-Path -Path $folder -ChildPath 'Cargo.toml') -Value (
+                    '[package]')
             }
 
             Mock Build-XmipLandingLibrary { '' }
@@ -319,10 +338,10 @@ Describe 'The landing checks the format of what lands, and Sync-XmipEstate -Form
             [hashtable] $tree = @{ RepositoryRoot = $Root; Ordered = 'm', 'c'; Consumer = @('c') }
             $null = Test-XmipChangeTree @tree -Platform
 
-            $format = @($script:FormatTestPart | Where-Object { $_.Name -eq 'Format' })
-            $format.Count | Should -Be 1
-            $format[0].Command | Should -Be 'Format-XmipSource'
-            $format[0].Argument.Repository | Should -Be @('m', '.')
+            [object[]] $format = @($script:FormatTestPart | Where-Object { $_.Name -eq 'Format' })
+            $format.Count | Should-Be 1
+            $format[0].Command | Should-Be 'Format-XmipSource'
+            @($format[0].Argument.Repository) | Should-BeCollection @('m', '.')
         }
     }
 
@@ -337,13 +356,15 @@ Describe 'The landing checks the format of what lands, and Sync-XmipEstate -Form
                 }
             }
 
-            $found = @(Sync-XmipEstate -Format -WhatIf -PassThru)
+            [object[]] $found = @(Sync-XmipEstate -Format -WhatIf -PassThru)
 
-            $found.Count | Should -Be 1
-            Should -Invoke Format-XmipSource -Times 1 -Exactly -ParameterFilter {
+            $found.Count | Should-Be 1
+            Should-Invoke -CommandName Format-XmipSource -Times 1 -Exactly -ParameterFilter {
                 -not $Write -and ($Repository -join ',') -eq '.,module/a'
             }
-            Should -Invoke Format-XmipSource -Times 0 -Exactly -ParameterFilter { $Write }
+            Should-Invoke -CommandName Format-XmipSource -Times 0 -Exactly -ParameterFilter {
+                $Write
+            }
         }
     }
 
@@ -360,7 +381,7 @@ Describe 'The landing checks the format of what lands, and Sync-XmipEstate -Form
                 $null = Invoke-XmipTool -Tool cargo -Argument @('--version') -Output None
                 $WhatIfPreference = $false
 
-                $env:CARGO_BUILD_JOBS | Should -BeNullOrEmpty
+                [string]::IsNullOrEmpty($env:CARGO_BUILD_JOBS) | Should-BeTrue
             }
             finally {
                 $WhatIfPreference = $false

@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Xmip.slnx is the estate's one .NET solution: every project the estate's
@@ -14,7 +13,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     [string] $script:Run = 'Sync-XmipEstate -Solution writes it (Write-XmipSolution); run it'
     [string] $script:Solution = InModuleScope Xmip -Parameters @{ Root = $script:Root } {
@@ -30,8 +29,10 @@ Describe 'The estate''s one .NET solution' {
             Get-XmipSolutionText -RepositoryRoot $Root
         }
 
-        Test-Path -LiteralPath $script:Solution -PathType Leaf | Should -BeTrue -Because $script:Run
-        [IO.File]::ReadAllText($script:Solution) | Should -BeExactly $made -Because $script:Run
+        Test-Path -LiteralPath $script:Solution -PathType Leaf |
+            Should-BeTrue -Because $script:Run
+        [IO.File]::ReadAllText($script:Solution) |
+            Should-BeString -CaseSensitive $made -Because $script:Run
     }
 
     It 'names each .NET project the estate''s walk finds, and nothing else' {
@@ -48,9 +49,9 @@ Describe 'The estate''s one .NET solution' {
             $held.SelectNodes('//Project') | ForEach-Object { $_.GetAttribute('Path') }
         )
 
-        Write-Host "  $($named.Count) projects in the solution, each one the walk found."
-        $walked.Count | Should -BeGreaterThan 15
-        @($named | Sort-Object) | Should -Be @($walked | Sort-Object) -Because $script:Run
+        Write-Host -Object "  $($named.Count) projects in the solution, each one the walk found."
+        $walked.Count | Should-BeGreaterThan 15
+        @($named | Sort-Object) | Should-BeCollection @($walked | Sort-Object) -Because $script:Run
     }
 
     It 'is the solution VS Code''s C# extension opens' {
@@ -58,7 +59,7 @@ Describe 'The estate''s one .NET solution' {
         [string] $named = [regex]::Escape((Split-Path -Leaf -Path $script:Solution))
 
         Get-Content -LiteralPath $settings -Raw |
-            Should -Match ('(?m)^\s*"dotnet\.defaultSolution":\s*"' + $named + '"') -Because (
+            Should-MatchString ('(?m)^\s*"dotnet\.defaultSolution":\s*"' + $named + '"') -Because (
                 'the dotnet new template''s solution is the only other, and not the estate''s')
     }
 }
@@ -68,7 +69,7 @@ Describe 'Write-XmipSolution' {
     # dotnet new template's content in the module, and a project the root
     # holds itself.
     BeforeAll {
-        [string] $script:Estate = Join-Path $TestDrive 'estate'
+        [string] $script:Estate = Join-Path -Path $TestDrive -ChildPath 'estate'
         [string] $url = 'url = https://example.org/'
         [string] $new = 'module/a/dotnet/Pack/content/new'
         [hashtable] $files = @{
@@ -88,7 +89,7 @@ Describe 'Write-XmipSolution' {
         }
 
         foreach ($file in $files.Keys) {
-            [string] $path = Join-Path $script:Estate $file
+            [string] $path = Join-Path -Path $script:Estate -ChildPath $file
             $null = New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force
             Set-Content -LiteralPath $path -Value $files[$file]
         }
@@ -105,7 +106,7 @@ Describe 'Write-XmipSolution' {
             Write-XmipSolution -RepositoryRoot $Root -WhatIf
         }
 
-        Test-Path -LiteralPath $script:Written | Should -BeFalse
+        Test-Path -LiteralPath $script:Written | Should-BeFalse
     }
 
     It 'puts each project in its module''s folder, each folder above it, the root''s own last' {
@@ -129,7 +130,8 @@ Describe 'Write-XmipSolution' {
             '</Solution>'
         )
 
-        [IO.File]::ReadAllText($script:Written) | Should -BeExactly (($expected -join "`n") + "`n")
+        [IO.File]::ReadAllText($script:Written) |
+            Should-BeString -CaseSensitive (($expected -join "`n") + "`n")
     }
 
     It 'writes nothing on a second run' {
@@ -137,7 +139,7 @@ Describe 'Write-XmipSolution' {
             param([string] $Root)
             Mock Write-XmipStep { }
             Write-XmipSolution -RepositoryRoot $Root
-            Should -Invoke Write-XmipStep -Times 0 -Exactly
+            Should-Invoke -CommandName Write-XmipStep -Times 0 -Exactly
         }
     }
 }

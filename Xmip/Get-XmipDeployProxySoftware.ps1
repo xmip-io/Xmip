@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # The ports a forward proxy lets a tunnel reach, the far ends' own: SFTP's
 # 22, HTTP's 80, HTTPS's 443, and 7422, where the System Tests' receivers
 # serve SFTP (xmip-service --slice --bind, "port 7422 where it names none").
@@ -62,24 +58,36 @@ function Get-XmipDeployProxySoftware {
     )
 
     [hashtable] $asked = @{ Name = $Name; Proxy = $Proxy; Read = $Read; Source = $Source }
+
     switch ($Proxy.kind) {
         'http' {
-            return @{ packages = @('squid'); repository = ''; service = 'squid'
-                path = '/etc/squid/squid.conf'; ports = @("$($Proxy.port)/tcp")
+            return @{
+                packages      = @('squid')
+                repository    = ''
+                service       = 'squid'
+                path          = '/etc/squid/squid.conf'
+                ports         = @("$($Proxy.port)/tcp")
                 booleans      = @('squid_connect_any')
                 configuration = Get-XmipDeployConnectProxyText @asked
             }
         }
         'socks5' {
-            return @{ packages = @('dante-server'); repository = 'epel-release'
-                service = 'sockd'; path = '/etc/sockd.conf'; ports = @("$($Proxy.port)/tcp")
+            return @{
+                packages      = @('dante-server')
+                repository    = 'epel-release'
+                service       = 'sockd'
+                path          = '/etc/sockd.conf'
+                ports         = @("$($Proxy.port)/tcp")
                 booleans      = @()
                 configuration = Get-XmipDeploySocksProxyText @asked -Address $Address
             }
         }
         default {
             [int] $last = $script:XmipDeployReceiveFirst + $script:XmipDeployReceiveCount - 1
-            return @{ packages = @('haproxy'); repository = ''; service = 'haproxy'
+            return @{
+                packages      = @('haproxy')
+                repository    = ''
+                service       = 'haproxy'
                 path          = '/etc/haproxy/haproxy.cfg'
                 ports         = @("$script:XmipDeployReceiveFirst-$last/tcp")
                 booleans      = @('haproxy_connect_any')
@@ -108,14 +116,17 @@ function Get-XmipDeployProxyRefused {
 
     [string] $domain = $Read.Common.domainName
     [string[]] $refuses = @($Proxy.refuses)
-    return @{
-        names     = @($refuses | ForEach-Object {
-                $_.ToLowerInvariant()
-                "$($_.ToLowerInvariant()).$domain"
-            })
-        addresses = @($Read.Listed | Where-Object { $_.name -in $refuses } |
-                ForEach-Object { $_.address })
-    }
+    [string[]] $names = @(
+        foreach ($refused in $refuses) {
+            $refused.ToLowerInvariant()
+            "$($refused.ToLowerInvariant()).$domain"
+        }
+    )
+    [string[]] $addresses = @(
+        $Read.Listed | Where-Object { $_.name -in $refuses } | ForEach-Object { $_.address }
+    )
+
+    return @{ names = $names; addresses = $addresses }
 }
 
 function Get-XmipDeployConnectProxyText {
@@ -146,16 +157,24 @@ function Get-XmipDeployConnectProxyText {
     [hashtable] $refused = Get-XmipDeployProxyRefused -Proxy $Proxy -Read $Read
     # Each kind of refusal an acl and a deny, written only where it names a
     # far end.
-    [string[]] $acl = @()
-    [string[]] $deny = @()
-    if ($refused.names.Count -gt 0) {
-        $acl += "acl xmip_refused_name dstdomain $($refused.names -join ' ')"
-        $deny += 'http_access deny xmip_refused_name'
-    }
-    if ($refused.addresses.Count -gt 0) {
-        $acl += "acl xmip_refused_address dst $($refused.addresses -join ' ')"
-        $deny += 'http_access deny xmip_refused_address'
-    }
+    [bool] $byName = $refused.names.Count -gt 0
+    [bool] $byAddress = $refused.addresses.Count -gt 0
+    [string[]] $acl = @(
+        if ($byName) {
+            "acl xmip_refused_name dstdomain $($refused.names -join ' ')"
+        }
+        if ($byAddress) {
+            "acl xmip_refused_address dst $($refused.addresses -join ' ')"
+        }
+    )
+    [string[]] $deny = @(
+        if ($byName) {
+            'http_access deny xmip_refused_name'
+        }
+        if ($byAddress) {
+            'http_access deny xmip_refused_address'
+        }
+    )
     [string[]] $lines = @(
         "# $Name, an HTTP CONNECT proxy of the Xmip environment: Squid, as"
         "# Deploy-XmipEnvironment writes it from $Source (ADR-0079). Every crossing"
@@ -255,9 +274,11 @@ function Get-XmipDeployReverseProxyText {
     )
 
     [int] $last = $script:XmipDeployReceiveFirst + $script:XmipDeployReceiveCount - 1
-    [hashtable] $told = @{ 'proxy-protocol' = @('tcp', '', ' send-proxy-v2')
-        forwarded = @('http', '    option forwarded', ''); 'x-forwarded-for' = @(
-            'http', '    option forwardfor', '')
+    # Each way of telling: the mode, the backend's option, each server's.
+    [hashtable] $told = @{
+        'proxy-protocol'  = @('tcp', '', ' send-proxy-v2')
+        'forwarded'       = @('http', '    option forwarded', '')
+        'x-forwarded-for' = @('http', '    option forwardfor', '')
     }
     [string[]] $tell = $told[$Proxy.tells]
     [string[]] $lines = @(
@@ -272,7 +293,9 @@ function Get-XmipDeployReverseProxyText {
         "    default_backend xmip-$Name", ''
         "backend xmip-$Name", '    balance roundrobin', '    option redispatch 1'
         "    retries $($Proxy.in_front_of.Count - 1)"
-        if ($tell[1]) { $tell[1] }
+        if ($tell[1]) {
+            $tell[1]
+        }
         foreach ($node in $Proxy.in_front_of) {
             [string] $at = @($Read.Listed | Where-Object { $_.name -ceq $node })[0].address
             "    server $node $at$($tell[2])"

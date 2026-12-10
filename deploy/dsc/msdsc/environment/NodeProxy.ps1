@@ -16,7 +16,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Test-NodeProxyPackage {
     <#
@@ -26,17 +26,25 @@ function Test-NodeProxyPackage {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Name
     )
 
     [string[]] $named = @($Name | Where-Object { $_ })
+
     if ($named.Count -eq 0) {
         return $true
     }
-    & rpm -q --quiet @named *> $null
-    return $LASTEXITCODE -eq 0
+
+    # rpm's exit code is the answer: not 0 where a package is not installed.
+    [int] $code = & {
+        $PSNativeCommandUseErrorActionPreference = $false
+        & rpm -q --quiet @named *> $null
+        $LASTEXITCODE
+    }
+
+    return $code -eq 0
 }
 
 function Test-NodeProxyBoolean {
@@ -48,25 +56,36 @@ function Test-NodeProxyBoolean {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Name
     )
 
     [string[]] $named = @($Name | Where-Object { $_ })
+
     if ($named.Count -eq 0) {
         return $true
     }
-    & selinuxenabled *> $null
-    if ($LASTEXITCODE -ne 0) {
+
+    # selinuxenabled's exit code is the answer: not 0 where SELinux is off.
+    [int] $code = & {
+        $PSNativeCommandUseErrorActionPreference = $false
+        & selinuxenabled *> $null
+        $LASTEXITCODE
+    }
+
+    if ($code -ne 0) {
         return $true
     }
+
     foreach ($boolean in $named) {
         [string] $said = (Invoke-DscProgram -Program 'getsebool' -Argument @($boolean)) -join ' '
+
         if ($said -notmatch '-->\s*on\b') {
             return $false
         }
     }
+
     return $true
 }
 
@@ -78,13 +97,14 @@ function Get-NodeProxyConfigured {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     if (-not (Test-Path -LiteralPath $Instance.path -PathType Leaf)) {
         return $false
     }
+
     return [IO.File]::ReadAllText($Instance.path) -ceq [string] $Instance.configuration
 }
 
@@ -97,7 +117,7 @@ function Get-NodeProxyState {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -110,6 +130,7 @@ function Get-NodeProxyState {
     $state.running = $state.installed -and (Test-NodeServiceRunning -Name $Instance.service)
     $state._exist = $state.installed -and $state.configured -and $state.booleansOn -and (
         $state.opened) -and $state.running
+
     return $state
 }
 
@@ -122,9 +143,10 @@ function Set-NodeProxy {
     alone; its service started with the machine, restarted where its
     configuration changed while it ran, started where it did not run.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -134,13 +156,15 @@ function Set-NodeProxy {
 
     foreach ($group in @(@($Instance.repository), @($Instance.packages))) {
         [string[]] $wanted = @($group | Where-Object { $_ })
+
         if (-not (Test-NodeProxyPackage -Name $wanted)) {
-            Invoke-DscProgram -Program 'dnf' -Argument (@('install', '--assumeyes') + $wanted) |
-                Out-Null
+            [string[]] $install = @('install', '--assumeyes') + $wanted
+            $null = Invoke-DscProgram -Program 'dnf' -Argument $install
         }
     }
 
     [bool] $changed = -not (Get-NodeProxyConfigured -Instance $Instance)
+
     if ($changed) {
         [IO.File]::WriteAllText($Instance.path, [string] $Instance.configuration)
     }
@@ -148,7 +172,7 @@ function Set-NodeProxy {
     # On where SELinux runs; a machine without it asks none.
     foreach ($boolean in @($Instance.booleans | Where-Object { $_ })) {
         if (-not (Test-NodeProxyBoolean -Name @($boolean))) {
-            Invoke-DscProgram -Program 'setsebool' -Argument @('-P', $boolean, 'on') | Out-Null
+            $null = Invoke-DscProgram -Program 'setsebool' -Argument @('-P', $boolean, 'on')
         }
     }
 
@@ -156,12 +180,8 @@ function Set-NodeProxy {
         Set-NodeOpening -Node $Instance.name -Wanted @($Instance.ports) -Confirm:$false
     }
 
-    Invoke-DscProgram -Program 'systemctl' -Argument @('enable', $Instance.service) | Out-Null
-    [string] $act = if ($changed -and (Test-NodeServiceActive -Name $Instance.service)) {
-        'restart'
-    }
-    else {
-        'start'
-    }
-    Invoke-DscProgram -Program 'systemctl' -Argument @($act, $Instance.service) | Out-Null
+    $null = Invoke-DscProgram -Program 'systemctl' -Argument @('enable', $Instance.service)
+    [bool] $running = $changed -and (Test-NodeServiceActive -Name $Instance.service)
+    [string] $act = $running ? 'restart' : 'start'
+    $null = Invoke-DscProgram -Program 'systemctl' -Argument @($act, $Instance.service)
 }
