@@ -2356,6 +2356,17 @@ the policy's trampoline beside it catches everything. Needed with the
 tests: a policy freed only once no subscribe can still ask it, and every
 trampoline catching what its callback throws.
 
+Fixed 2026-12-09 in three bindings by the bindings redo, open in .NET:
+C++'s, Java's and Python's `Library` now keep every policy they hand for
+as long as the library is loaded (`xmip_event.hpp`,
+`Library::authorize_by` into `policies`; `Library.authorizeBy`, whose
+arena is never closed; `Library.authorize_by` into `_policies`), so a
+subscribe asking a policy handed before asks live memory, at the cost of
+one small object held per change of policy; and C++'s listen trampoline
+catches what its callback throws, as the policy's does. .NET's
+`RuntimeEvents.AuthorizeBy` still frees the policy it handed before, and
+the drain, call back and latency tests are still needed in every binding.
+
 ## 67. A node hands its process's hub no policy, and an act names its own actor
 
 **At GA:** after GA. The process's hub admits nobody until it is handed a
@@ -3946,6 +3957,27 @@ and 98), against the boundary's rule that nothing unwinds across it
 Stream of 2 GiB or more panics in the exported function. And none asks
 its host whether it was `cancelled`. The build and test this problem
 needs find each, and each is fixed with them.
+
+Redone 2026-12-09 by the bindings redo, with six of those faults fixed.
+The Python shim gives the interpreter up after starting it and attaches
+each call through a view of the main interpreter (PEP 788, Python 3.15);
+the Java shim finds the contract class and its methods once at `start`,
+deletes the answer's local reference and clears the exception a failed
+`NewByteArray` leaves; the C++ example catches in `load` and keeps its
+last error as a `std::string_view`, so `fail` allocates nothing; and the
+Go example views the C bytes with `unsafe.Slice`, so no length passes
+through a C `int`. The C and C++ examples, the Go example's `bridge.c`
+with a stub in place of the Go export, and the Java shim against JDK 21
+were built with GCC 13 and Clang 18, every warning an error, and driven
+by `probe.go`'s probe on a test computer, by hand and not by the estate. Still open: the Java shim detaches no thread it
+attached, uses `NewStringUTF`'s answer unchecked, and hands it and takes
+from `GetStringUTFChars` the modified UTF-8 that JNI specifies, where the
+module boundary carries standard UTF-8; it narrows a Stream's length to
+`jsize`, so a Stream of 4 GiB or more may be judged by a part of it alone
+(`xmip_java_shim.c`, `validate`, the `NewByteArray` call); both shims cut
+an answer at their fixed buffer, where a UTF-8 sequence may be cut in
+two; none asks whether it was `cancelled`; Go and the Python shim were
+not built, the test computer having no Go and no Python 3.15 headers.
 
 ## 237. The xrust engine reads XML with a parser of its own
 

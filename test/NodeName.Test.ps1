@@ -147,9 +147,10 @@ BeforeAll {
         'a scope''s part'          = "(?<![\w-])(?<n>$known)/(?=\w)"
     }
 
-    # Amazon S3, Siemens S7, the FHIR releases and LoRaWAN's L2: names of
-    # things Xmip talks to, never of a node; and .NET's N0, a number format.
-    $script:Word = @('S3', 'S7', 'R4', 'R5', 'L2', 'N0')
+    # Amazon S3, Siemens S7, the FHIR releases, LoRaWAN's L2 and the C23
+    # standard the bindings are written in: names of things Xmip talks to or
+    # through, never of a node; and .NET's N0, a number format.
+    $script:Word = @('S3', 'S7', 'R4', 'R5', 'L2', 'C23', 'N0')
 
     # A token that is a value in a document a test reads or writes.
     $script:Value = @{

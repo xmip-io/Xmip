@@ -879,3 +879,34 @@ Linux, after:   test result: ok. 9 passed; 0 failed (--lib ffi::event,
                 the six here among them)
                 the test alone, 20 runs: 20 ok, 0 failed
 ```
+
+## Amendment, 2026-12-09: the bindings speak today's standards, and a refusal is a value
+
+The owner, 2026-12-09, of the whole estate: *Do it all, again, over all
+files, in all modules, all repos*, and *.NET Exceptions might be expensive,
+try to avoid them*.
+
+- **C23 and C++23.** The C11 and C++17 of the amendment of 2026-11-09 move
+  to C23 and C++23: `/std:clatest` and `/std:c++23` (MSVC Build Tools
+  14.52) on Windows, `-std=c2x` and `-std=c++23` elsewhere, GCC 13 being
+  the oldest compiler that takes both spellings. The C binding keeps to the
+  part of C23 that MSVC's C compiler takes: attributes such as
+  `[[nodiscard]]`, the empty initializer `{}`, designated initializers and
+  `static_assert` without a message; `nullptr`, `bool` as a keyword and
+  `constexpr` wait for it. `/experimental:c11atomics` goes, since no
+  binding includes `<stdatomic.h>`. No header changes a symbol, a layout or
+  a calling convention.
+- **An expected outcome is a value in every binding.** A refusal the
+  runtime gives (not found, refused, invalid, nothing waiting) is a value
+  the caller tests: C++'s `std::expected<T, Refusal>`, Java's sealed
+  `Answer<T>` (`Given` or `Refusal`), Python's `X | Refusal`. An exception
+  is left for a defect, a status the call never gives, as
+  `std::logic_error`, `IllegalStateException` and `RuntimeError`, each
+  naming the status and the call. Java's `EventException` is deleted.
+- **A policy lives as long as its library.** C++, Java and Python keep
+  every policy they hand to `xmip_event_authorize_v1` until the library is
+  unloaded, since the hub may still ask one it read before the next was
+  handed (open problem 66).
+
+Provenance: the owner's words, quoted; the wording and the choices are the
+assistant's.
