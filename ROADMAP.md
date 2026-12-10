@@ -227,6 +227,12 @@ every module pluggable, and no Message lost or held when a node stops.
 - **531.** The administration database keeps five kinds of data in one table
 - **532.** Drops that still wait on a thread
 - **534.** A length written as a u32 count caps without saying so
+- **560.** A Unix named pipe's timed-out open can wait forever
+- **561.** A named pipe's server thread keeps its client's identity when the
+  revert fails
+- **570.** An XML Schema's unreadable minOccurs or maxOccurs is taken as 1
+- **571.** An HL7 v2 acknowledgement breaks on a separator in its text
+- **573.** zstd compression panics on a Stream that fails
 
 ### D. What a buyer checks
 
@@ -286,6 +292,8 @@ from BizTalk.
   narrowing its authentication; decided, a word that names without
   narrowing, built in the round after the demo blockers
 - **465.** An inbound attempt the machine's firewall drops is counted nowhere
+- **566.** Secrets lie unwiped in memory in eight places
+- **567.** Authorization by transport tells an address by a mechanism's name
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
