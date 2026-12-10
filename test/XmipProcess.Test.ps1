@@ -109,7 +109,7 @@ Describe 'What a killed process left behind' {
         InModuleScope Xmip {
             [string] $listing = (Get-Command -Name 'Read-XmipProcessDeclaration').Definition
 
-            $listing | Should-MatchString 'ProcessDeclaration\]::Undeclare\('
+            $listing | Should-MatchString 'ProcessDeclaration\]::TryUndeclare\('
             $listing | Should-NotMatchString 'Remove-Item|IO\.File\]::Delete'
         }
     }

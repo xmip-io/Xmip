@@ -1073,7 +1073,7 @@ Describe 'The environment a roll is started with' {
         [string] $door = Get-XmipStartSource
 
         $door | Should-MatchString '(?m)^\s*nodes\s+= @\(\$Nodes\)\s*$'
-        $door | Should-MatchString "node_names.+else \{ 'configured' \}"
+        $door | Should-MatchString "node_names\s+= .+\? 'named' : 'configured'"
         $door | Should-MatchString '(?m)^\s*cluster_file\s+= \$clusterFile\s*$'
     }
 
@@ -2369,7 +2369,7 @@ Describe 'What a history file holds' {
                 '../Xmip/Get-XmipHistory.ps1'))
 
         $script | Should-NotMatchString 'ConvertFrom-Toml|Get-TomlValue|''(streams|bytes)'''
-        $script | Should-MatchString 'Publications\.Curve'
+        $script | Should-MatchString 'Publications\.TryCurve\('
     }
 
     It 'says in words that a producer wrote no points, rather than nothing' {

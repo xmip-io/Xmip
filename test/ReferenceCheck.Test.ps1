@@ -1905,7 +1905,7 @@ Describe 'The language server is asked as an editor asks' {
             Mock Build-XmipRuntimeLibrary { $script:Library }
             Mock Test-XmipLanguageServer { "answered initialize in 1 ms, loaded $Runtime" }
 
-            [string] $said = Test-XmipExtensionPart -Run @{}
+            [string] $said = Test-XmipExtensionPart
 
             $said | Should-Be (
                 "the VSIX is $script:Vsix; xmip-lsp, xmip-lsp, answered initialize in 1 ms, " +
