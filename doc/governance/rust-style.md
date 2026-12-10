@@ -436,9 +436,11 @@ copies of the runtime it loads (`gui/vscode/.src/runtime.rs`); the runtime
 fixture that names the shared place a test must not write in
 (`runtime/src/fixture/signed.rs`); a Unix socket's far end, whose address is
 its path as a network transport's is a port (ADR-0051,
-`transport/unix-socket/src/lib.rs`); and the System Tests roll's own working
+`transport/unix-socket/src/lib.rs`); the System Tests roll's own working
 folder, named for its cluster, a program built without `test-support`
-(`test/core/system-test/src/bin/roll.rs`).
+(`test/core/system-test/src/roll.rs`); and where a roll publishes when
+`Start-XmipTest` names no area, the temporary directory it relies on
+(`test/core/system-test/src/environment.rs`).
 
 ## 6. What this does not enforce
 

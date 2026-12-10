@@ -166,6 +166,9 @@ Describe 'Rust style, sections 5e and 5f: the wall clock and a test''s folder ea
             # roll's, not a test's, built without test-support, and read by
             # its program and by --writable alike.
             'test/core/system-test/src/roll.rs'
+            # Where a roll publishes when Start-XmipTest names no area: the
+            # temp directory, which Start-XmipTest relies on.
+            'test/core/system-test/src/environment.rs'
         )
 
         # The lint lowered, inner or outer, over lines.
