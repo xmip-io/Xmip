@@ -30,9 +30,10 @@ BeforeAll {
             'module/core/operation/powershell/src/Xmip.PowerShell/Commands.cs'
             'module/core/operation/powershell/src/Xmip.PowerShell/bin/Xmip.PowerShell.dll'
             'module/core/operation/powershell/src/Xmip.PowerShell/obj/project.assets.json'
+            'Directory.Build.props'
+            '.globalconfig'
             'module/foundation/abi/dotnet/Directory.Build.props'
             'module/foundation/abi/dotnet/Xmip.Abi/Operate/OperateAbi.cs'
-            'module/core/operation/operate/dotnet/Directory.Build.props'
             'module/core/operation/operate/dotnet/Xmip.Operate/RuntimeRules.cs'
             'module/core/operation/operate/dotnet/Xmip.Surface/RuntimeLibrary.cs'
             'target/debug/xmip_core_operate.dll'
@@ -74,9 +75,10 @@ Describe 'The key of the operator module build' {
 
     It 'changes when <Changed> changes' -ForEach @(
         @{ Changed = 'module/core/operation/powershell/src/Xmip.PowerShell/Commands.cs' }
+        @{ Changed = 'Directory.Build.props' }
+        @{ Changed = '.globalconfig' }
         @{ Changed = 'module/foundation/abi/dotnet/Directory.Build.props' }
         @{ Changed = 'module/foundation/abi/dotnet/Xmip.Abi/Operate/OperateAbi.cs' }
-        @{ Changed = 'module/core/operation/operate/dotnet/Directory.Build.props' }
         @{ Changed = 'module/core/operation/operate/dotnet/Xmip.Operate/RuntimeRules.cs' }
         @{ Changed = 'module/core/operation/operate/dotnet/Xmip.Surface/RuntimeLibrary.cs' }
         @{ Changed = 'target/debug/xmip_core_operate.dll' }

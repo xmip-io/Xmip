@@ -1,0 +1,37 @@
+<Project>
+
+  <!--
+    What a project is decides two analyzer rules, so it is read here, after
+    the project file has said it (doc/governance/dotnet-style.md, section 7a).
+    A library is called by code it does not know, and awaits with
+    ConfigureAwait(false) (CA2007); every public member it has is documented
+    (CS1591). An application, a user interface and a test are called by
+    nobody: application.globalconfig turns both rules off for them, added in
+    Directory.Build.props, since the compiler takes no analyzer file a
+    .targets file adds.
+  -->
+
+  <PropertyGroup>
+    <XmipApplication Condition="'$(XmipApplication)' == '' And ('$(IsTestProject)' == 'true' Or '$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe' Or '$(UsingMicrosoftNETSdkRazor)' == 'true' Or '$(UsingMicrosoftNETSdkWeb)' == 'true')">true</XmipApplication>
+  </PropertyGroup>
+
+  <!--
+    What every test project takes, written once: xUnit v3, run on
+    Microsoft.Testing.Platform, which global.json names as the runner of
+    `dotnet test` (ADR-0014, amendment 2026-12-09). A test project says
+    IsTestProject and OutputType Exe: xUnit v3's test project is its own
+    executable, and that executable is the runner. VSTest is gone with its
+    adapter, since xunit.v3 4.0.3 and later can leave a result unreported
+    through it, and the platform runners are not affected (xUnit's 4.0.3
+    and 4.0.4 release notes).
+  -->
+  <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IsTestProject)' == 'true'">
+    <PackageReference Include="xunit.v3" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

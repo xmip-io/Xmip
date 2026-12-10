@@ -1,0 +1,109 @@
+# The analyzer rules every .NET project in the estate builds with, written
+# once (doc/governance/dotnet-style.md). The compiler reads a .globalconfig in
+# any folder above a project's files, so every project below the estate's root
+# takes this one; a repository's .editorconfig keeps only its files' layout.
+# Enforced at build, not by review: AnalysisLevel latest-all and
+# AnalysisModeStyle All in Directory.Build.props make every CA and IDE rule a
+# warning, and TreatWarningsAsErrors makes each warning a failure. So an
+# option below carries no severity of its own: since .NET 9 a suffix such as
+# `:suggestion` is enforced at build and outranks every other line, which can
+# weaken a rule unseen. The one suffix left is the one meant to weaken.
+is_global = true
+global_level = 100
+
+# Layout the formatter cannot decide alone.
+csharp_style_namespace_declarations = file_scoped
+csharp_prefer_braces = true
+dotnet_style_require_accessibility_modifiers = always
+
+# A type is written out, and var stands only where the type is written on the
+# same line (dotnet-style section 4). Where it is, either form is right, so
+# that one option alone is silent.
+csharp_style_var_for_built_in_types = false
+csharp_style_var_when_type_is_apparent = true:silent
+csharp_style_var_elsewhere = false
+
+# A call to an API a platform lacks is a build failure, never a crash there.
+dotnet_diagnostic.CA1416.severity = error
+
+# CA1508 says a condition is always true or always false. Every hit in the
+# estate was false (25 of 25, course learn-dotnet-design): the arms of a C# 15
+# union switch, and values a native call writes through a pointer, which the
+# analysis does not see. The rule's own page allows turning it off for false
+# positives; an interop layer makes them the norm.
+dotnet_diagnostic.CA1508.severity = none
+
+# CA1812 and CA1852, an internal class nobody creates or nobody derives from,
+# skip an assembly that shows its internals to another, by the rule pages; the
+# options table says the opposite. Xmip.Operate, Xmip.Surface and Xmip.Module
+# do, so the option is written out.
+dotnet_code_quality.CA1812.ignore_internalsvisibleto = true
+dotnet_code_quality.CA1852.ignore_internalsvisibleto = true
+
+# CA1822, a member that reads no instance data, is asked of private and
+# internal members only. A public member stays the instance's: the runtime's
+# sections are instances a remote build hands as null (RuntimeRules), and a
+# member made static would be callable where its section is absent.
+dotnet_code_quality.CA1822.api_surface = private, internal
+
+# CA1716 says `Module` and `Operator` collide with Visual Basic keywords. They
+# are the headers' own words, xmip_module.h's and xmip_operate.h's, and every
+# Xmip surface is C# or PowerShell (ADR-0014): renaming the boundary for a
+# language nobody writes it in would be the drift the binding exists to
+# prevent.
+dotnet_diagnostic.CA1716.severity = none
+
+# A discarded result is the intent (fluent builders, Utf8JsonWriter); `_ =` on
+# each is noise.
+dotnet_diagnostic.IDE0058.severity = none
+# A method or local function may be block-bodied or, when it is one
+# expression, expression-bodied: both are the estate's form, so neither rule
+# asks for the other.
+dotnet_diagnostic.IDE0022.severity = none
+dotnet_diagnostic.IDE0061.severity = none
+
+# IDE0380 says an `unsafe` modifier is unnecessary on a member whose body is
+# all in unsafe blocks. Under C# 15's updated memory safety rules that modifier
+# is the member's promise that its caller needs an unsafe block (XmipStr.Read),
+# and removing it drops the promise silently. Roslyn's fix, a <safety> element
+# that carries the promise (dotnet/roslyn#85732), does not reach SDK 11.0.101:
+# proven on 2026-12-09, it still flags a member with one. When an SDK carries
+# it, the promises move into <safety> and this line goes.
+dotnet_diagnostic.IDE0380.severity = none
+
+# Names (dotnet-style section 4; the .NET runtime's coding style): a constant
+# is PascalCase, a private or internal static field s_camelCase and an
+# instance field _camelCase. IDE1006 is the rule that checks them, and its
+# severity is what makes the build check them too.
+dotnet_diagnostic.IDE1006.severity = error
+
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+dotnet_naming_style.static_field.capitalization = camel_case
+dotnet_naming_style.static_field.required_prefix = s_
+
+dotnet_naming_style.instance_field.capitalization = camel_case
+dotnet_naming_style.instance_field.required_prefix = _
+
+dotnet_naming_symbols.constant.applicable_kinds = field, local
+dotnet_naming_symbols.constant.applicable_accessibilities = *
+dotnet_naming_symbols.constant.required_modifiers = const
+
+dotnet_naming_symbols.static_field.applicable_kinds = field
+dotnet_naming_symbols.static_field.applicable_accessibilities = private, internal, private_protected
+dotnet_naming_symbols.static_field.required_modifiers = static
+
+dotnet_naming_symbols.instance_field.applicable_kinds = field
+dotnet_naming_symbols.instance_field.applicable_accessibilities = private, internal, private_protected
+
+dotnet_naming_rule.constant_is_pascal_case.symbols = constant
+dotnet_naming_rule.constant_is_pascal_case.style = pascal_case
+dotnet_naming_rule.constant_is_pascal_case.severity = error
+
+dotnet_naming_rule.static_field_is_s_camel_case.symbols = static_field
+dotnet_naming_rule.static_field_is_s_camel_case.style = static_field
+dotnet_naming_rule.static_field_is_s_camel_case.severity = error
+
+dotnet_naming_rule.instance_field_is_camel_case.symbols = instance_field
+dotnet_naming_rule.instance_field_is_camel_case.style = instance_field
+dotnet_naming_rule.instance_field_is_camel_case.severity = error

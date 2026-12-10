@@ -30,8 +30,9 @@ The estate is governed by its own records, and they are current:
   new one or an amendment, and let the owner decide.
 - `doc/architecture/` — five models. `repository-model.md` explains why the
   submodules mount where they do.
-- `doc/governance/rust-style.md` and `powershell-style.md` — enforced by
-  `test/*.Test.ps1`, not aspirational. Lines ≤ 100 columns; files ≤ 400
+- `doc/governance/rust-style.md`, `powershell-style.md` and
+  `dotnet-style.md` — enforced by `test/*.Test.ps1` and, for .NET, the
+  analyzers at build, not aspirational. Lines ≤ 100 columns; files ≤ 400
   production lines; a file is named for what it defines; a loop variable is
   never a parameter. **Length rules are strict recommendations: breaking one
   requires the owner's agreement FIRST, then the recorded reason.** Nobody is
@@ -235,7 +236,7 @@ PSScriptAnalyzer, whose `Invoke-Formatter` formats PowerShell, and Pester
 6. dprint, a program of its own that needs no Node.js, formats TypeScript,
 JSON, CSS, TOML, YAML and Markdown, unpacked by `Install-XmipPrerequisite`
 from a release archive checked by its SHA-256. Rust builds with stable cargo, 1.100.1, the fix release of
-1.100 (ADR-0021, amendment 2026-11-19), edition 2024. C# builds with the .NET 11 SDK, 11.0.100,
+1.100 (ADR-0021, amendment 2026-11-19), edition 2024. C# builds with the .NET 11 SDK, 11.0.101,
 generally available since 2026-11-10 (ADR-0014, amendment 2026-11-12), and
 every project targets net11.0, the PowerShell binary module included,
 which pwsh 7.7 hosts on .NET 11 (ADR-0014, amendment 2026-11-02). The event

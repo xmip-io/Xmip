@@ -13,8 +13,8 @@
     The count is the estate's one, Get-XmipSourceFile's: a C# file's every
     line, a test file's included.
 
-    And one rule of C#'s own, stated here because C# has no style document:
-    a test's temporary folder is TestFolder's (Xmip.Surface.Test/TestFolder.cs,
+    And one rule of C#'s own, doc/governance/dotnet-style.md section 6: a
+    test's temporary folder is TestFolder's (Xmip.Surface.Test/TestFolder.cs,
     linked into every .NET test project that makes one), as a Rust test's is
     file::temporary::Folder's. It makes the folder with
     Directory.CreateTempSubdirectory, under the temporary path with a name
@@ -83,11 +83,12 @@ Describe 'C# style: a test''s temporary folder is TestFolder' {
             "$script:Helper/TestFolder.cs"                                       = 1
             # The helper's test, which asserts where the folder is made.
             "$script:Helper/TestFolderTest.cs"                                   = 1
-            # The runtime library's copies, in the one folder every process
-            # loading the library shares: each load sweeps the copies no
-            # process holds any more, which a folder of its own per process
-            # would leave behind.
-            'module/core/operation/operate/dotnet/Xmip.Operate/NativeRuntime.cs' = 1
+            # The runtime library's copy, in a folder of its own that only
+            # this user can write, made by CreateTempSubdirectory so nobody
+            # can swap the library between the copy and the load; and the
+            # temporary path once more, where each load sweeps the folders no
+            # process holds any more.
+            'module/core/operation/operate/dotnet/Xmip.Operate/NativeRuntime.cs' = 2
         }
 
         # A call, not a word in a comment; and the variables that name the

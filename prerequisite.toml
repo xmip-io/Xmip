@@ -214,9 +214,9 @@ pacman = "base-devel"
 role = "developer"
 optional = true
 probe = "dotnet --version"
-minimum = "11.0.100"
+minimum = "11.0.101"
 channel = "stable"
-note = "For the Blazor surfaces in ADR-0014. .NET 11 is generally available since 2026-11-10: SDK 11.0.100, the floor, which every global.json names without prereleases (ADR-0014, amendment 2026-11-12); a release candidate of it is below the floor. winget's Microsoft.DotNet.SDK.11 carries it."
+note = "For the Blazor surfaces in ADR-0014. .NET 11 is generally available since 2026-11-10; the floor is SDK 11.0.101, which the one global.json at the estate's root names without prereleases (ADR-0014, amendments 2026-11-12 and 2026-12-09); a release candidate is below the floor. winget's Microsoft.DotNet.SDK.11 carries it."
 
 [prerequisite.dotnet.windows]
 winget = "Microsoft.DotNet.SDK.11"

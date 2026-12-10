@@ -1697,3 +1697,76 @@ Provenance: the owner's words of 2026-12-08, and the amendment of
 them all, the coordinator's, after the owner's ruling of 2026-12-09 that an
 action belongs to the type of an object; the record, what a paused scope
 holds and the refusals are the assistant's, decided while building.
+
+## Amendment, 2026-12-09: the .NET surfaces' build is written once, analyzed in full, tested on Microsoft's platform, and calls the runtime through generated imports
+
+The owner, 2026-12-09: *Redo every file*, by the rules learned from the
+primary sources that day (`doc/governance/dotnet-style.md`, adopted with
+this amendment). For the .NET surfaces that meant:
+
+- **Build settings are placed once.** One `Directory.Build.props`,
+  `Directory.Build.targets`, `Directory.Packages.props`, `.globalconfig`,
+  `application.globalconfig`, `global.json` and `nuget.config` at the
+  estate's root serve every .NET project, in place of the copies each .NET
+  repository kept, which had begun to drift. xmip-core-abi keeps a
+  `Directory.Build.props` of its own only to import the root one and say
+  its packages' license, Apache-2.0. Package versions are central, with
+  transitive pinning, and every project restores with a lock file.
+- **Every analyzer rule runs.** `AnalysisLevel` is `latest-all` with
+  `AnalysisModeStyle` `All`. The `preview-all` the projects said before
+  turned on no CA rule at all on SDK 11.0.101, which has no level-12 file,
+  so about 240 findings no build had shown were fixed or answered at their
+  site with a reason. Severities live in global analyzer configuration
+  files, never in an option's suffix; the one for an application, a user
+  interface and a test turns CA2007 and CS1591 off and is added from the
+  root props, since a `.targets` file's analyzer files are dropped without
+  a word.
+- **Tests run on Microsoft.Testing.Platform**, which `global.json` names as
+  the runner of `dotnet test`, with xUnit v3 4.0.4. This replaces the VSTest
+  run of the amendment of 2026-11-02: xUnit's 4.0.3 and 4.0.4 release notes
+  say that run can leave a result unreported, and that the platform's
+  runners are not affected. `Microsoft.NET.Test.Sdk` and
+  `xunit.runner.visualstudio` are gone; a project is run with
+  `dotnet test --project`.
+- **The runtime is called through `[LibraryImport]`.** The function
+  pointers each surface fetched by hand and marshalled itself are generated
+  imports, typed as the header types them: a function that returns
+  `XmipStatus` returns it, never an `int` and a cast. `XmipStr` is marshalled
+  by `XmipStrMarshaller`, from a string, a span of characters or a span of
+  UTF-8 bytes, and a list of them by `XmipStrListMarshaller`, each a stateful
+  marshaller that borrows the caller's stack and allocates only past it. A
+  refusal the runtime answers — INVALID, or MALFORMED for a text it cannot
+  read — is a value the caller is handed, never an exception.
+  One `NativeLibrary.SetDllImportResolver` maps the
+  library's name to the runtime the surface loaded, so a process loads one
+  runtime library; a second path asked for in the same process is refused,
+  where before each path loaded its own copy. The copy a process loads sits
+  in a folder `Directory.CreateTempSubdirectory` made, which only its user
+  can write, not a fixed name under the shared temporary path.
+- **The SDK floor is 11.0.101.** Every `global.json` names it, the root's
+  and the one `dotnet new xmip-module` writes, rolling forward to the latest
+  feature band; `prerequisite.toml` and CONTRIBUTING say the same, and every
+  lock file is written by it.
+- **Runtime async is on for every target a test has proven it on**, named
+  once in the root props and conditioned on the target, never on the
+  machine that builds, where two projects had conditioned it on the
+  operating system of the machine that built them. `net11.0`, which every
+  library, tool and test targets, is proven: built with it on Linux, its
+  tests pass, and the assemblies carry the runtime's async methods where the
+  compiler's state machines were. The MAUI heads, `net11.0-windows`,
+  `-android` and `-ios`, were not built in this round, so they compile their
+  own code without it until a build of them is proven (open problem 590);
+  the `net11.0` libraries they load carry it.
+- **A secret never becomes a .NET string.** `Set-XmipSecret`, the GUI's
+  Secrets page and the secure surface's private key hand the runtime UTF-8
+  bytes in a pinned buffer that is wiped after the call.
+- **Not yet:** the C header's spellings that cross into .NET (`Cancelled`,
+  `Catalogue`, `Io`) and a zero member for `XMIP_COUNTED_*` and
+  `XMIP_PROTECTION_*` change in the header first, in the bottom-up naming
+  round, so the binding keeps mirroring it.
+
+Provenance: the owner's words of 2026-12-09; the rules and their counts from
+`course\learn-dotnet-design.md`, `learn-dotnet-language.md` and
+`learn-dotnet-performance.md` of that day, each read from Microsoft's
+documentation and proven on SDK 11.0.101; the coordinator's decisions of
+the same day (latest-all, the platform runner, runtime async by target).
