@@ -291,8 +291,8 @@ Describe 'ADR-0021: one edition, and the manifest knows which' {
         $root | Should -Match (
             '(?m)^\[profile\.dev\]\s*\r?\nopt-level = 1\s*\r?\ndebug = "line-tables-only"')
         $root | Should -Match '(?m)^\[profile\.dev\.package\."\*"\]\s*\r?\nopt-level = 3'
-        $root | Should -Match (
-            '(?m)^\[profile\.measured\]\s*\r?\ninherits = "release"\s*\r?\nopt-level = 3')
+        $root | Should -Match '(?m)^\[profile\.measured\]\s*\r?\ninherits = "release"'
+        $root | Should -Match '(?ms)^\[profile\.measured\][^\[]*^opt-level = 3'
         $root | Should -Match '(?ms)^\[profile\.measured\][^\[]*^debug-assertions = true'
 
         [string] $runner = Get-Content -LiteralPath (
