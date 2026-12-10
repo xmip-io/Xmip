@@ -253,7 +253,10 @@ its own beneath `xmip-core-report` (ADR-0072, amendment 2026-12-09;
 [built, not in the assembled service](estate-map.md#reports-read)). Every
 Quest probes an installation handed to it and changes nothing; the first is
 the Regulation Quest, its regulation a parameter — GDPR, PDL, the CLOUD
-Act, e-Evidence, the Data Act and the AI Act (amendment 2026-12-08) — and
+Act, e-Evidence, the Data Act and the AI Act (amendment 2026-12-08); the
+foreign laws that reach what a provider holds, NIS2, DORA, eIDAS, EHDS,
+EUCI, Säkerhetsskyddslagen, KSF and Bokföringslagen (amendment
+2026-12-09), each a module of its own — and
 the Regulation Report presents what it probes: evidence and gaps per
 requirement, never a verdict (ADR-0072;
 [built, not in the assembled service](estate-map.md#regulation-quest)).

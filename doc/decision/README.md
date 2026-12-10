@@ -1027,7 +1027,9 @@ requirement, one requirement in full — and never judges whether an
 installation meets the regulation. GDPR is the first regulation; PDL, the
 CLOUD Act, e-Evidence, the Data Act and the AI Act follow, the three that
 reach or shield what Xmip keeps probing its exposure, never a verdict
-(amendment 2026-12-08). The
+(amendment 2026-12-08). Seventeen more follow, the foreign laws that reach
+what a provider holds first, each regulation a module of its own that
+`xmip-core-operate` composes (amendment 2026-12-09). The
 Dependency Quest shows how things are connected within Xmip, at three
 levels too: only integrations work or not, never the installation, and
 every gap is reported with the action that closes it (amendment 2026-11-11;
@@ -1179,6 +1181,7 @@ You have a word. This gives you the decision that governs it.
 | authorizer | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
 | binding | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
 | Blazor, .NET, the GUI | [The operator surfaces](ADR-0014-operator-surfaces.md) |
+| Bokföringslagen | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Budget, what a node holds beside its pools | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | build time | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
 | capacity | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
@@ -1220,9 +1223,13 @@ You have a word. This gives you the decision that governs it.
 | distribution, signed slice | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Documentation, one document per subject | [The documentation structure](ADR-0020-documentation-structure.md) |
 | door, an operator's act's | [The operator surfaces](ADR-0014-operator-surfaces.md) |
+| DORA | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | dotnet new template | [Packages for developers](ADR-0075-packages-for-developers.md) |
 | Durable, a Publication answered before its sync | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | e-Evidence | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| each regulation a module of its own | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| EHDS | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| eIDAS | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | encryption at rest | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
 | encryption in transit | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
 | environment template, environment table | [Packaging and distribution](ADR-0015-packaging.md) |
@@ -1230,6 +1237,7 @@ You have a word. This gives you the decision that governs it.
 | Error types | [One error declaration](ADR-0037-one-error-declaration.md) |
 | Estate crates depend by path | [Pre-alpha refactor discipline](ADR-0005-pre-alpha-refactor-discipline.md) |
 | estate map | [The estate map is generated](ADR-0060-the-estate-map-is-generated.md) |
+| EUCI | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Event | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |
 | Event subscription | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |
 | every Report in one list | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
@@ -1269,6 +1277,7 @@ You have a word. This gives you the decision that governs it.
 | Journey claim | [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
 | Journey, Journey states | [The Journey model](ADR-0013-journey-model.md) |
 | Kerberos | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md), [Identity classes and runtime isolation](ADR-0022-identity-classes-and-runtime-isolation.md) |
+| KSF | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | landing time | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
 | language | [Languages beyond American English are an opportunity](ADR-0073-languages-beyond-american-english-are-an-opportunity.md) |
 | language binding | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |
@@ -1300,6 +1309,7 @@ You have a word. This gives you the decision that governs it.
 | native Module | [A Module may bring a versioned runtime](ADR-0039-a-module-may-bring-a-versioned-runtime.md) |
 | NativeAOT | [Packages for developers](ADR-0075-packages-for-developers.md) |
 | near end | [A transport brings its own far end](ADR-0051-a-transport-brings-its-own-far-end.md) |
+| NIS2 | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | no deletion | [Xmip retains and archives, it does not delete](ADR-0040-xmip-retains-and-archives-it-does-not-delete.md) |
 | Node address | [A node has one address](ADR-0067-a-node-has-one-address.md) |
 | node capability | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
@@ -1372,6 +1382,8 @@ You have a word. This gives you the decision that governs it.
 | runtime discovery | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | runtime version | [A Module may bring a versioned runtime](ADR-0039-a-module-may-bring-a-versioned-runtime.md) |
 | Rust | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
+| safeguards written once | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| Säkerhetsskyddslagen | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | schema version, upgrade | [Packaging and distribution](ADR-0015-packaging.md) |
 | SDK | [A provider builds against the capabilities; the SDK simulates](ADR-0061-a-provider-builds-against-the-sdk.md) |
 | second link | [A node has one address](ADR-0067-a-node-has-one-address.md) |
@@ -1415,6 +1427,7 @@ You have a word. This gives you the decision that governs it.
 | the data boundary | [Locale-neutral internally](ADR-0038-locale-neutral-internally.md) |
 | the Dependency Quest | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the Event wire form | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |
+| the foreign laws that reach what a provider holds | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the Foundation-Platform test | [Foundation is a noun; Platform is a lifecycle](ADR-0058-foundation-is-a-noun-platform-is-a-lifecycle.md) |
 | the glossary as arbiter | [Overloaded words stay qualified](ADR-0035-overloaded-words-stay-qualified.md) |
 | the key home | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |

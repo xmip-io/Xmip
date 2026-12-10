@@ -259,7 +259,7 @@ record = ["ADR-0040"]
 [implementation.regulation-quest]
 name = "The Regulation Quest: a regulation's evidence and gaps"
 state = "built"
-note = "`xmip-core-report` holds the Quest seam and the Regulation Quest, its regulations an open set a module adds to, and six of Xmip's own, each requirement citing its article: GDPR's nine, encryption at rest, encryption on each Location's wire and the audit probed in a node's configuration, the rest gaps whose action says what closes them outside Xmip today (amendment 2026-12-09); PDL's six; the AI Act's six, an installation its deployer; and the CLOUD Act, e-Evidence and the Data Act's Article 32, each citing the same four exposure probes — where what Xmip keeps is kept, who holds the keys, where Messages are sent, nothing sent unasked — never a verdict (ADR-0072, amendment 2026-12-08). It is listed as the Regulation Report in the one list of every Report (ADR-0072, amendment 2026-11-10), which the runtime's library answers through `xmip_operate.h` section 25, composing the `Installation` from a node's configuration file or a cluster's `cluster.xmip` sliced for one node, and recording each probe in the audit; every surface lists and opens it: the command line as `xmip report`, PowerShell as `Get-XmipReport` and the GUI's Reports view, which probes the desktop's `cluster.xmip` and the one a web host's `gui.toml` names. Nothing composes it from a running node yet, and every transport declares nothing of its wire yet, so every Location is a gap."
+note = "`xmip-core-report` holds the Quest seam and the Regulation Quest, its regulations an open set, and names none: each regulation is a technology of its own, 23 in all, which `xmip-core-operate` hands to the runtime's Regulation Report for every surface, each requirement citing its article, never a verdict (ADR-0072, amendments 2026-12-08 and 2026-12-09). GDPR, PDL, the CLOUD Act, e-Evidence, the Data Act's Chapter VII and the AI Act; the laws of other states that compel a provider or a host to hand data over — FISA's Section 702, FISA, Executive Order 12333, National Security Letters, the Investigatory Powers Act, China's National Intelligence Law, Russia's Yarovaya Law, Australia's Assistance and Access Act and India's IT Act; NIS2, DORA, eIDAS, the EHDS and the rules for EU classified information; and Sweden's Säkerhetsskyddslagen, Försvarsmakten's KSF and Bokföringslagen. What more than one asks is probed once, in `xmip-core-report-exposure` — where what Xmip keeps is kept, who holds the keys, where Messages are sent, nothing sent unasked — and `xmip-core-report-safeguard` — the audit, identities, roles, a second factor, backup, security updates, approved cryptography and duties outside Xmip. It is listed as the Regulation Report in the one list of every Report (ADR-0072, amendment 2026-11-10), which the runtime's library answers through `xmip_operate.h` section 25, composing the `Installation` from a node's configuration file or a cluster's `cluster.xmip` sliced for one node, and recording each probe in the audit; every surface lists and opens it: the command line as `xmip report`, PowerShell as `Get-XmipReport` and the GUI's Reports view, which probes the desktop's `cluster.xmip` and the one a web host's `gui.toml` names. Nothing composes it from a running node yet, and every transport declares nothing of its wire yet, so every Location is a gap."
 record = ["ADR-0072"]
 
 [implementation.reports-read]
@@ -1496,7 +1496,7 @@ dependency = ["xmip-core-library-codec"]
         specification = "Prometheus text-based exposition format 0.0.4"
 
     [xmip.core.report]
-    description = "Reportable Xmip data and report production: the opening every Report answers through, the list's seam, the one shape an opened Report answers, the Installation a Report reads, and the Quest seam with the Regulation Quest (ADR-0072). Each Report it reads itself is a module of its own beneath it, and it depends on none."
+    description = "Reportable Xmip data and report production: the opening every Report answers through, the list's seam, the one shape an opened Report answers, the Installation a Report reads, and the Quest seam with the Regulation Quest, naming no regulation (ADR-0072). Each Report it reads itself, and each regulation, is a module of its own beneath it."
     architecturalDomain = "Operation"
     repositoryRole = "operational-capability"
     maturity = "scaffolded"
@@ -1511,35 +1511,183 @@ dependency = ["xmip-core-library-codec"]
         # 2026-12-09: modules and repositories rather than a Report baked into
         # a module where it does not belong; ADR-0072, amendment 2026-12-09),
         # listed with Xmip's own by xmip-core-operate, above them, since the
-        # runtime depends on no technology.
+        # runtime depends on no technology. Each regulation is a technology of
+        # its own as well, and the probes more than one cites are two more,
+        # exposure and safeguard (of the first six, the owner, that day: "Sort
+        # it"): report names none of them, and xmip-core-operate links each
+        # and hands it to the runtime's Regulation Report.
+        [xmip.core.report.accounting-act]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-safeguard, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-safeguard"]
+        description = "Bokföringslagen (1999:1078), Sweden's Accounting Act, with mervärdesskattelagen (2023:200), as the Regulation Quest probes it, offered as Bokföringslagen (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.ai-act]
+        maturity = "scaffolded"
+        dependency = ["xmip-core-report"]
+        description = "Regulation (EU) 2024/1689, the Artificial Intelligence Act, as amended by Regulation (EU) 2026/1744, the Digital Omnibus on AI, as the Regulation Quest probes it, offered as AI Act (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.assistance-and-access-act]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "Australia's Telecommunications and Other Legislation Amendment (Assistance and Access) Act 2018, Part 15 of the Telecommunications Act 1997, as the Regulation Quest probes it, offered as Assistance and Access Act (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
         [xmip.core.report.capacity]
         maturity = "scaffolded"
         dependency = ["xmip-core-node", "xmip-core-observe"]
         description = "The Capacity Report: what the node running here keeps in Xmip Storage and how fast it grows, the room left beside it, and what waits in each queue, as the node published it. A Report of xmip-core-report."
+        [xmip.core.report.cloud-act]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "The Clarifying Lawful Overseas Use of Data Act, Division V of Public Law 115-141 (2018), 18 U.S.C. § 2713, as the Regulation Quest probes it, offered as CLOUD Act (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
         [xmip.core.report.csv]
         maturity = "reserved"
+        [xmip.core.report.data-act]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "Regulation (EU) 2023/2854, the Data Act, Chapter VII: unlawful international governmental access and transfer of non-personal data, as the Regulation Quest probes it, offered as Data Act (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.dora]
+        maturity = "scaffolded"
+        # Its siblings xmip-core-report-exposure and xmip-core-report-safeguard,
+        # whose probes it cites, each probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure", "xmip-core-report-safeguard"]
+        description = "Regulation (EU) 2022/2554 on digital operational resilience for the financial sector, DORA, as the Regulation Quest probes it, offered as DORA (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.e-evidence]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "Regulation (EU) 2023/1543 on European Production Orders and European Preservation Orders for electronic evidence, with Directive (EU) 2023/1544, as the Regulation Quest probes it, offered as e-Evidence (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.ehds]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-safeguard, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-safeguard"]
+        description = "Regulation (EU) 2025/327 on the European Health Data Space, EHDS, as the Regulation Quest probes it, offered as EHDS (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.eidas]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-safeguard, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core", "xmip-core-report", "xmip-core-report-safeguard"]
+        description = "Regulation (EU) No 910/2014 on electronic identification and trust services, eIDAS, as amended by Regulation (EU) 2024/1183, as the Regulation Quest probes it, offered as eIDAS (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.euci]
+        maturity = "scaffolded"
+        # Its siblings xmip-core-report-exposure and xmip-core-report-safeguard,
+        # whose probes it cites, each probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure", "xmip-core-report-safeguard"]
+        description = "Council Decision (EU) 2026/569 on the security rules for protecting EU classified information, with Commission Decision (EU, Euratom) 2015/444, Chapter 5, as the Regulation Quest probes it, offered as EUCI (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.executive-order-12333]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "Executive Order 12333, United States Intelligence Activities (1981), as amended by Executive Orders 13284, 13355 and 13470, as the Regulation Quest probes it, offered as Executive Order 12333 (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
         [xmip.core.report.expiring]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-configure", "xmip-core-library-codec", "xmip-core-provision"]
         description = "The Expiring certificates and secrets Report: each certificate a node presents with its standing, and each secret its configuration names, for which Xmip records no end. A Report of xmip-core-report."
+        [xmip.core.report.exposure]
+        maturity = "scaffolded"
+        dependency = ["xmip-core-report"]
+        description = "The four exposure requirements, where what Xmip keeps is kept, who holds the keys, where Messages are sent and nothing sent unasked, probed once for every regulation module that cites them (ADR-0072, amendments 2026-12-08 and 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.fisa]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "The Foreign Intelligence Surveillance Act of 1978, 50 U.S.C. chapter 36: electronic surveillance (Title I), physical searches (Title III), and pen registers and trap and trace devices (Title IV), as the Regulation Quest probes it, offered as FISA (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.fisa-702]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "Section 702 of the Foreign Intelligence Surveillance Act of 1978, 50 U.S.C. § 1881a, as reauthorized by Pub. L. 118-49; lapsed 2026-06-12, its orders and directives in effect until each expires, as the Regulation Quest probes it, offered as FISA 702 (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.gdpr]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-safeguard, whose audit probe it cites,
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-safeguard"]
+        description = "Regulation (EU) 2016/679, the General Data Protection Regulation, as the Regulation Quest probes it, offered as GDPR (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
         [xmip.core.report.html]
         maturity = "reserved"
+        [xmip.core.report.information-technology-act]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "India's Information Technology Act, 2000, section 69, with the Information Technology (Procedure and Safeguards for Interception, Monitoring and Decryption of Information) Rules, 2009, as the Regulation Quest probes it, offered as IT Act (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.investigatory-powers-act]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "The Investigatory Powers Act 2016 (United Kingdom), as amended by the Investigatory Powers (Amendment) Act 2024, with section 49 of the Regulation of Investigatory Powers Act 2000, as the Regulation Quest probes it, offered as Investigatory Powers Act (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
         [xmip.core.report.json]
         maturity = "reserved"
+        [xmip.core.report.ksf]
+        maturity = "scaffolded"
+        # Its siblings xmip-core-report-exposure and xmip-core-report-safeguard,
+        # whose probes it cites, each probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure", "xmip-core-report-safeguard"]
+        description = "KSF, Försvarsmakten's Krav på IT-säkerhetsförmågor hos IT-system, version 3.1, with FFS 2025:3, as the Regulation Quest probes it, offered as KSF (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.national-intelligence-law]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "The National Intelligence Law of the People's Republic of China (2017, amended 2018), with the Data Security Law, the Counter-Espionage Law, the Cybersecurity Law and the Counter-Terrorism Law, as the Regulation Quest probes it, offered as National Intelligence Law (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.national-security-letter]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "National Security Letters, 18 U.S.C. § 2709: counterintelligence access to subscriber information and toll billing and electronic communication transactional records, as the Regulation Quest probes it, offered as National Security Letters (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.nis2]
+        maturity = "scaffolded"
+        # Its siblings xmip-core-report-exposure and xmip-core-report-safeguard,
+        # whose probes it cites, each probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure", "xmip-core-report-safeguard"]
+        description = "Directive (EU) 2022/2555, NIS2, as cybersäkerhetslagen (2025:1506) transposes it, with MCFFS 2026:11 and Implementing Regulation (EU) 2024/2690, as the Regulation Quest probes it, offered as NIS2 (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
         [xmip.core.report.parties]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-configure"]
         description = "The Parties Report: the Parties a node recognizes, each with the identities it is recognized by and presented with, and the Locations of the node that take it or present it, read from its configuration. A Report of xmip-core-report."
         [xmip.core.report.pdf]
         maturity = "reserved"
+        [xmip.core.report.pdl]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-safeguard, whose second-factor probe it
+        # cites, probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-safeguard"]
+        description = "Patientdatalagen (SFS 2008:355), Sweden's Patient Data Act, with Socialstyrelsen's HSLF-FS 2016:40, as the Regulation Quest probes it, offered as PDL (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
         [xmip.core.report.prometheus]
         maturity = "reserved"
+        [xmip.core.report.protective-security-act]
+        maturity = "scaffolded"
+        # Its siblings xmip-core-report-exposure and xmip-core-report-safeguard,
+        # whose probes it cites, each probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure", "xmip-core-report-safeguard"]
+        description = "Säkerhetsskyddslagen (2018:585), Sweden's Protective Security Act, with säkerhetsskyddsförordningen (2021:955) and Säkerhetspolisen's PMFS 2022:1, as the Regulation Quest probes it, offered as Säkerhetsskyddslagen (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.safeguard]
+        maturity = "scaffolded"
+        dependency = ["xmip-core-report"]
+        description = "The safeguards more than one regulation asks: what is audited and how long it is kept, who is known and holds which role, a second factor, backup, security updates, approved cryptography and duties carried outside Xmip, each probed once for every regulation module citing it (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
         [xmip.core.report.sql]
         maturity = "reserved"
         [xmip.core.report.throughput]
         maturity = "scaffolded"
         dependency = ["xmip-core-node", "xmip-core-observe"]
         description = "The Throughput and latency Report: what moved through each Receive Location, Subscription and Send Port of the node running here since it started, and the median from a document's drop to its arrival, as the node published it. A Report of xmip-core-report."
+        [xmip.core.report.yarovaya-law]
+        maturity = "scaffolded"
+        # Its sibling xmip-core-report-exposure, whose probes it cites, each
+        # probed once there.
+        dependency = ["xmip-core-report", "xmip-core-report-exposure"]
+        description = "Russia's Federal Law No. 374-FZ of 2016-07-06, the Yarovaya Law, in Federal Laws No. 126-FZ, 149-FZ and 144-FZ, with Federal Law No. 152-FZ, Article 18(5), as the Regulation Quest probes it, offered as Yarovaya Law (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
 
     # Diagnosis's one home in the estate (ADR-0058, amendment 2026-09-22:
     # "diagnosis code shall be moved to it if there are any"), mounted again
@@ -1915,14 +2063,38 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-persist",
         "xmip-core-provision",
         # Xmip's own Reports, composed above them and carried into the
-        # runtime's list: the runtime depends on no technology, so the
-        # surfaces' library links each Report's module (ADR-0072, amendment
-        # 2026-12-09).
+        # runtime's list, and each regulation, handed to the runtime's
+        # Regulation Report (`reports::regulations`): the runtime depends on
+        # no technology, so the surfaces' library links each Report's module
+        # and each regulation's (ADR-0072, amendment 2026-12-09).
         "xmip-core-report",
+        "xmip-core-report-accounting-act",
+        "xmip-core-report-ai-act",
+        "xmip-core-report-assistance-and-access-act",
         "xmip-core-report-capacity",
+        "xmip-core-report-cloud-act",
+        "xmip-core-report-data-act",
+        "xmip-core-report-dora",
+        "xmip-core-report-e-evidence",
+        "xmip-core-report-ehds",
+        "xmip-core-report-eidas",
+        "xmip-core-report-euci",
+        "xmip-core-report-executive-order-12333",
         "xmip-core-report-expiring",
+        "xmip-core-report-fisa",
+        "xmip-core-report-fisa-702",
+        "xmip-core-report-gdpr",
+        "xmip-core-report-information-technology-act",
+        "xmip-core-report-investigatory-powers-act",
+        "xmip-core-report-ksf",
+        "xmip-core-report-national-intelligence-law",
+        "xmip-core-report-national-security-letter",
+        "xmip-core-report-nis2",
         "xmip-core-report-parties",
+        "xmip-core-report-pdl",
+        "xmip-core-report-protective-security-act",
         "xmip-core-report-throughput",
+        "xmip-core-report-yarovaya-law",
         "xmip-core-route",
         # The node and the surface the exports answer for; the runtime never
         # depends on this repository (ADR-0058, amendment 2026-11-16).

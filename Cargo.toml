@@ -267,10 +267,35 @@ members = [
     "module/core/operation/observe/prometheus",
     "module/core/operation/operate",
     "module/core/operation/report",
+    "module/core/operation/report/accounting-act",
+    "module/core/operation/report/ai-act",
+    "module/core/operation/report/assistance-and-access-act",
     "module/core/operation/report/capacity",
+    "module/core/operation/report/cloud-act",
+    "module/core/operation/report/data-act",
+    "module/core/operation/report/dora",
+    "module/core/operation/report/e-evidence",
+    "module/core/operation/report/ehds",
+    "module/core/operation/report/eidas",
+    "module/core/operation/report/euci",
+    "module/core/operation/report/executive-order-12333",
     "module/core/operation/report/expiring",
+    "module/core/operation/report/exposure",
+    "module/core/operation/report/fisa",
+    "module/core/operation/report/fisa-702",
+    "module/core/operation/report/gdpr",
+    "module/core/operation/report/information-technology-act",
+    "module/core/operation/report/investigatory-powers-act",
+    "module/core/operation/report/ksf",
+    "module/core/operation/report/national-intelligence-law",
+    "module/core/operation/report/national-security-letter",
+    "module/core/operation/report/nis2",
     "module/core/operation/report/parties",
+    "module/core/operation/report/pdl",
+    "module/core/operation/report/protective-security-act",
+    "module/core/operation/report/safeguard",
     "module/core/operation/report/throughput",
+    "module/core/operation/report/yarovaya-law",
     "module/foundation/abi",
     "module/foundation/context",
     "module/foundation/core",
@@ -1211,10 +1236,35 @@ receive = { package = "xmip-core-receive", path = "module/core/capability/receiv
 regex = { package = "xmip-core-contract-regex", path = "module/core/capability/contract/regex" }
 regex_path = { package = "xmip-core-path-regex", path = "module/core/capability/path/regex" }
 report = { package = "xmip-core-report", path = "module/core/operation/report" }
+report-accounting-act = { package = "xmip-core-report-accounting-act", path = "module/core/operation/report/accounting-act" }
+report-ai-act = { package = "xmip-core-report-ai-act", path = "module/core/operation/report/ai-act" }
+report-assistance-and-access-act = { package = "xmip-core-report-assistance-and-access-act", path = "module/core/operation/report/assistance-and-access-act" }
 report-capacity = { package = "xmip-core-report-capacity", path = "module/core/operation/report/capacity" }
+report-cloud-act = { package = "xmip-core-report-cloud-act", path = "module/core/operation/report/cloud-act" }
+report-data-act = { package = "xmip-core-report-data-act", path = "module/core/operation/report/data-act" }
+report-dora = { package = "xmip-core-report-dora", path = "module/core/operation/report/dora" }
+report-e-evidence = { package = "xmip-core-report-e-evidence", path = "module/core/operation/report/e-evidence" }
+report-ehds = { package = "xmip-core-report-ehds", path = "module/core/operation/report/ehds" }
+report-eidas = { package = "xmip-core-report-eidas", path = "module/core/operation/report/eidas" }
+report-euci = { package = "xmip-core-report-euci", path = "module/core/operation/report/euci" }
+report-executive-order-12333 = { package = "xmip-core-report-executive-order-12333", path = "module/core/operation/report/executive-order-12333" }
 report-expiring = { package = "xmip-core-report-expiring", path = "module/core/operation/report/expiring" }
+report-exposure = { package = "xmip-core-report-exposure", path = "module/core/operation/report/exposure" }
+report-fisa = { package = "xmip-core-report-fisa", path = "module/core/operation/report/fisa" }
+report-fisa-702 = { package = "xmip-core-report-fisa-702", path = "module/core/operation/report/fisa-702" }
+report-gdpr = { package = "xmip-core-report-gdpr", path = "module/core/operation/report/gdpr" }
+report-information-technology-act = { package = "xmip-core-report-information-technology-act", path = "module/core/operation/report/information-technology-act" }
+report-investigatory-powers-act = { package = "xmip-core-report-investigatory-powers-act", path = "module/core/operation/report/investigatory-powers-act" }
+report-ksf = { package = "xmip-core-report-ksf", path = "module/core/operation/report/ksf" }
+report-national-intelligence-law = { package = "xmip-core-report-national-intelligence-law", path = "module/core/operation/report/national-intelligence-law" }
+report-national-security-letter = { package = "xmip-core-report-national-security-letter", path = "module/core/operation/report/national-security-letter" }
+report-nis2 = { package = "xmip-core-report-nis2", path = "module/core/operation/report/nis2" }
 report-parties = { package = "xmip-core-report-parties", path = "module/core/operation/report/parties" }
+report-pdl = { package = "xmip-core-report-pdl", path = "module/core/operation/report/pdl" }
+report-protective-security-act = { package = "xmip-core-report-protective-security-act", path = "module/core/operation/report/protective-security-act" }
+report-safeguard = { package = "xmip-core-report-safeguard", path = "module/core/operation/report/safeguard" }
 report-throughput = { package = "xmip-core-report-throughput", path = "module/core/operation/report/throughput" }
+report-yarovaya-law = { package = "xmip-core-report-yarovaya-law", path = "module/core/operation/report/yarovaya-law" }
 resilience = { package = "xmip-core-resilience", path = "module/core/capability/resilience" }
 retain = { package = "xmip-core-retain", path = "module/core/capability/retain" }
 retry = { package = "xmip-core-resilience-retry", path = "module/core/capability/resilience/retry" }

@@ -8720,11 +8720,24 @@ anywhere in a configuration, and Xmip never reads it from an address or a
 name (nothing at runtime reads meaning from a name). A database server
 someone else runs, and the machines a node runs on, are the same question.
 
+Widened 2026-12-09 (ADR-0072, amendment 2026-12-09). The foreign laws that
+reach what a provider holds — FISA 702, FISA, Executive Order 12333,
+National Security Letters, the Investigatory Powers Act, the National
+Intelligence Law, the Yarovaya Law, the Assistance and Access Act and the
+IT Act — ask the same of each jurisdiction. And the country matters as
+well as the jurisdiction: Bokföringslagen keeps accounting records in
+Sweden, or where 7 kap. 3 a § allows once Skatteverket is told (7 kap. 2
+och 3 a §§), and Yarovaya Law, 152-FZ Article 18(5), asks a Russian
+citizen's personal data in Russia. In which country a Storage node or a
+database server keeps its data cannot be declared either.
+
 Needed: a declared jurisdiction, on a Party (beside problem 446, whom to
 ask on Locations and Parties) or on the Location, Storage node or database
 server itself, which the exposure requirements read: a destination under
 a declared jurisdiction evidence or a gap by what the installation
-declares, never by guess.
+declares, never by guess. Beside it the country a Storage node or a
+database server keeps its data in, which Bokföringslagen's *Kept in
+Sweden, or where 3 a § allows* reads.
 
 Size: medium, about a day, with 446.
 
@@ -8819,6 +8832,30 @@ The AI Act lays no provider duty on Xmip: neither Forgiving Floating
 Predictive Design nor the Xmip MCP Server is an AI system under Article 3,
 point (1) (ADR-0072, amendment 2026-12-08).
 
+The Product Liability Directive, added 2026-12-09 (ADR-0072, amendment
+2026-12-09): Directive (EU) 2024/2853 on liability for defective products.
+Software is a product (Article 4(1)). It applies to products placed on the
+market or put into service after 2026-12-08 (Article 2(1), as the
+corrigendum of 2026-05-07 reads it), Directive 85/374/EEC repealed from
+2026-12-09 and still applying to earlier products (Article 21); the member
+states transpose it by 2026-12-09 (Article 22(1)). Sweden's new
+produktansvarslag, prop. 2026/27:12, adopted by the Riksdag on 2026-11-25
+(rskr. 2026/27:32), applies from 2027-01-01; its SFS number was not found
+on 2026-12-09. It asks nothing to be done: it makes the manufacturer
+liable, without fault, for the damage a defective product causes (Article
+8). A product is defective where it lacks the safety a person is entitled
+to expect, safety-relevant cybersecurity requirements among what is
+weighed (Article 7(1) and (2)(f)), and a manufacturer is not exempt where
+the defect is due to a lack of software updates or upgrades necessary to
+maintain safety, within its control (Article 11(2)). A claim is limited to
+three years (Article 16(1)) and expires ten years after the product was
+placed on the market, twenty-five for a latent personal injury (Article
+17). Free and open-source software developed or supplied outside a
+commercial activity is outside it (Article 2(2)): the first question
+above decides this Directive too. What keeps Xmip from a defect is what
+the Cyber Resilience Act asks above, security updates through the support
+period first; nothing more is built for it.
+
 Needed: the owner's answer to the first question; then each missing duty,
 most of it in the problems named, the rest — the risk assessment, the
 support period, the single point of contact, the technical documentation
@@ -8826,6 +8863,76 @@ and declaration, the Article 14 procedure — written once, beside
 `SECURITY.md`.
 
 Size: large, a week of records once the first question is answered.
+
+## 462. No Location says that it signs, seals or validates what crosses it
+
+**At GA:** after GA. eIDAS shows advanced seals and their validation as
+gaps whose action says what closes them outside Xmip, and an AS2, AS4 or
+Peppol user signs and validates as the technology configures it meanwhile.
+
+Found 2026-12-09 adding eIDAS to the Regulation Quest (ADR-0072, amendment
+2026-12-09). What crosses a Location may carry an electronic signature or
+seal: an AS2 Message an S/MIME signature and a signed receipt (RFC 4130),
+an AS4 Message a signature. Whether a Send Location's technology signs or
+seals what it sends, with a key under the organization's sole control
+(Regulation (EU) No 910/2014, Articles 35(1) and 36), and whether a
+Receive Location's validates the signature or seal on what it receives,
+against which certificates (Articles 32, 32a and 40), is set inside each
+technology's own settings, if at all, and no Location says it in a form
+the Quest reads. Xmip never reads it from an address or a name.
+
+Needed: each technology that signs, seals or validates says so through a
+capability the Quest reads — the key, its holder and whether a qualified
+certificate on a qualified device stands behind it — so the two eIDAS
+requirements are evidence or a gap by what the installation configures.
+
+Size: medium, a day or two across AS2, AS4 and Peppol.
+
+## 463. A node reads no retention window
+
+**At GA:** after GA. Every regulation asking how long something is kept
+shows a gap, and the installation keeps its audit and archive as asked
+outside Xmip meanwhile.
+
+Found 2026-12-09 adding NIS2, EHDS and Bokföringslagen to the Regulation
+Quest (ADR-0072, amendment 2026-12-09); PDL (five years, 4 kap. 9 b §
+HSLF-FS 2016:40) and the AI Act (six months, Article 26(6)) showed the
+same gap on 2026-12-08. Retention and archiving are built (ADR-0040), and
+not in the node: a node's configuration says nothing of how long what it
+keeps is kept, so the Quest cannot read it. NIS2 asks logs kept for a
+period set in advance (4 kap. 21 § MCFFS 2026:11; Implementing Regulation
+(EU) 2024/2690, Annex, point 3.2), EHDS the information on each access at
+least three years (Article 9(2)), and Bokföringslagen accounting records
+through the seventh year (7 kap. 2 §).
+
+Needed: a retention window per data domain in the node's configuration,
+the audit's among them, which the node keeps to (ADR-0040's retain, then
+archive) and the requirements read: a window at least as long as a
+regulation asks evidence, a shorter one or none a gap.
+
+Size: medium, a day or two with the archive's wiring.
+
+## 464. No operator is asked for a second factor
+
+**At GA:** after GA. A BizTalk Server user signs in as Windows lets them,
+and an organization asking a second factor puts it in front of the
+operator's computer meanwhile.
+
+Found 2026-12-09 adding NIS2, DORA and KSF to the Regulation Quest
+(ADR-0072, amendment 2026-12-09); PDL asked it on 2026-12-08 (3 kap. 15 §
+2 HSLF-FS 2016:40). An operator reaches a node by the operator certificate
+issued to them (ADR-0034) or the account its process runs as (ADR-0009),
+and Xmip asks no second factor. NIS2 asks multifactor authentication where
+appropriate (Article 21(2)(j)), DORA strong authentication (Article
+9(4)(d)), KSF SFBK_AUT in its higher components.
+
+Needed: a second factor an operator gives at sign-in, by a standard —
+a certificate on a hardware token or a platform authenticator — so the
+Quest's *Multifactor authentication* reads it from the node's
+configuration; with problem 433, a role granted by a directory group, a
+directory that asks one already counts.
+
+Size: medium, a few days.
 
 # Decided in a record, not built
 

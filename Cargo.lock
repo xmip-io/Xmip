@@ -7187,10 +7187,33 @@ dependencies = [
  "xmip-core-persist",
  "xmip-core-provision",
  "xmip-core-report",
+ "xmip-core-report-accounting-act",
+ "xmip-core-report-ai-act",
+ "xmip-core-report-assistance-and-access-act",
  "xmip-core-report-capacity",
+ "xmip-core-report-cloud-act",
+ "xmip-core-report-data-act",
+ "xmip-core-report-dora",
+ "xmip-core-report-e-evidence",
+ "xmip-core-report-ehds",
+ "xmip-core-report-eidas",
+ "xmip-core-report-euci",
+ "xmip-core-report-executive-order-12333",
  "xmip-core-report-expiring",
+ "xmip-core-report-fisa",
+ "xmip-core-report-fisa-702",
+ "xmip-core-report-gdpr",
+ "xmip-core-report-information-technology-act",
+ "xmip-core-report-investigatory-powers-act",
+ "xmip-core-report-ksf",
+ "xmip-core-report-national-intelligence-law",
+ "xmip-core-report-national-security-letter",
+ "xmip-core-report-nis2",
  "xmip-core-report-parties",
+ "xmip-core-report-pdl",
+ "xmip-core-report-protective-security-act",
  "xmip-core-report-throughput",
+ "xmip-core-report-yarovaya-law",
  "xmip-core-route",
  "xmip-core-runtime",
  "xmip-core-secret",
@@ -7488,6 +7511,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "xmip-core-report-accounting-act"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-safeguard",
+]
+
+[[package]]
+name = "xmip-core-report-ai-act"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-assistance-and-access-act"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+]
+
+[[package]]
 name = "xmip-core-report-capacity"
 version = "0.1.0"
 dependencies = [
@@ -7496,6 +7543,73 @@ dependencies = [
  "xmip-core-node",
  "xmip-core-observe",
  "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-cloud-act"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-data-act"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-dora"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+ "xmip-core-report-safeguard",
+]
+
+[[package]]
+name = "xmip-core-report-e-evidence"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-ehds"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-safeguard",
+]
+
+[[package]]
+name = "xmip-core-report-eidas"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-report",
+ "xmip-core-report-safeguard",
+]
+
+[[package]]
+name = "xmip-core-report-euci"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+ "xmip-core-report-safeguard",
+]
+
+[[package]]
+name = "xmip-core-report-executive-order-12333"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
 ]
 
 [[package]]
@@ -7511,12 +7625,119 @@ dependencies = [
 ]
 
 [[package]]
+name = "xmip-core-report-exposure"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-fisa"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-fisa-702"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-gdpr"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-report",
+ "xmip-core-report-safeguard",
+]
+
+[[package]]
+name = "xmip-core-report-information-technology-act"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-investigatory-powers-act"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-ksf"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+ "xmip-core-report-safeguard",
+]
+
+[[package]]
+name = "xmip-core-report-national-intelligence-law"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-national-security-letter"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-nis2"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+ "xmip-core-report-safeguard",
+]
+
+[[package]]
 name = "xmip-core-report-parties"
 version = "0.1.0"
 dependencies = [
  "serde_json",
  "xmip-core",
  "xmip-core-configure",
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-pdl"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-safeguard",
+]
+
+[[package]]
+name = "xmip-core-report-protective-security-act"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
+ "xmip-core-report-safeguard",
+]
+
+[[package]]
+name = "xmip-core-report-safeguard"
+version = "0.1.0"
+dependencies = [
  "xmip-core-report",
 ]
 
@@ -7529,6 +7750,14 @@ dependencies = [
  "xmip-core-node",
  "xmip-core-observe",
  "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-yarovaya-law"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-report",
+ "xmip-core-report-exposure",
 ]
 
 [[package]]
@@ -7740,6 +7969,7 @@ dependencies = [
  "xmip-core-receive",
  "xmip-core-report",
  "xmip-core-report-expiring",
+ "xmip-core-report-gdpr",
  "xmip-core-report-parties",
  "xmip-core-report-throughput",
  "xmip-core-resilience",
