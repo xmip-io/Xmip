@@ -208,6 +208,10 @@ every module pluggable, and no Message lost or held when a node stops.
   validated on receive
 - **434.** A Peppol Send Location finds an access point only in its own
   directory
+- **530.** Text compares differently on each database server
+- **531.** The administration database keeps five kinds of data in one table
+- **532.** Drops that still wait on a thread
+- **534.** A length written as a u32 count caps without saying so
 
 ### D. What a buyer checks
 
