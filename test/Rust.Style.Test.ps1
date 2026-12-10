@@ -353,7 +353,8 @@ Describe 'ADR-0016: a crate takes what every crate shares from the root' {
     It 'gives every crate the workspace''s lints, and none a table of its own' {
         # Amendment of 2026-12-09 (rust-style.md section 4): a table of a
         # crate's own replaced the workspace's whole, and 37 crates ran
-        # without pedantic, unwrap_used and the missing_*_doc lints. A crate
+        # without pedantic, unwrap_used and the missing_*_doc lints, 22 of
+        # them under an empty [lints] table, which takes none. A crate
         # crossing a C interface lowers unsafe_code in its boundary file
         # (test/Unsafe.Test.ps1), never in its manifest.
         [string[]] $own = @(
@@ -362,7 +363,8 @@ Describe 'ADR-0016: a crate takes what every crate shares from the root' {
                 [string[]] $lints = @(Get-XmipTestTableLine -Path $path -Table '^lints')
 
                 if (($lints -join "`n") -ne 'lints: workspace = true') {
-                    "$folder says $($lints -join '; ')"
+                    [string] $said = $lints.Count -gt 0 ? ($lints -join '; ') : 'no lints, so takes none'
+                    "$folder says $said"
                 }
             }
         )

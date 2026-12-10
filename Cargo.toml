@@ -306,7 +306,9 @@ members = [
     "test/core/module",
     "test/core/system-test",
 ]
-resolver = "2"
+# Edition 2024's resolver: a dependency's version is chosen with the
+# rust-version each crate says it needs.
+resolver = "3"
 
 # What every crate of the estate says alike, said once (ADR-0016, amendment
 # 2026-11-27): a crate takes each value it shares, `version.workspace =
@@ -336,27 +338,89 @@ unsafe_code = "deny"
 # Every public type prints what it is; a secret's is written by hand,
 # without its value (section 7b).
 missing_debug_implementations = "warn"
+# A crate's own items are pub(crate); pub is what a caller outside reads.
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+# A Rust panic never unwinds through a foreign call (section 7d).
+ffi_unwind_calls = "warn"
+# A type's borrow is written where it is named: `Str<'_>`, not `Str`.
+elided_lifetimes_in_paths = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unit_bindings = "warn"
 
 [workspace.lints.clippy]
-# The ones that catch real defects rather than taste.
+# The ones that catch real defects rather than taste. `missing_errors_doc`,
+# `missing_panics_doc` and the rest come with it.
 pedantic = { level = "warn", priority = -1 }
-missing_errors_doc = "warn"
-missing_panics_doc = "warn"
-unwrap_used = "warn"
-expect_used = "allow"
 # Function length is not the measure (section 3), and a warning is a gate
 # under `[build] warnings = "deny"`, so pedantic's length lint is off.
 too_many_lines = "allow"
+
+# A Result or an Option, never a panic: an expected outcome is a value, and a
+# test alone may unwrap, expect, panic or print (clippy.toml; section 7c).
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+unreachable = "warn"
+todo = "warn"
+unimplemented = "warn"
+panic_in_result_fn = "warn"
+unwrap_in_result = "warn"
+fallible_impl_from = "warn"
+exit = "warn"
+dbg_macro = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+infinite_loop = "warn"
+
+# Nothing is lost unread: a result dropped, or an error replaced, says why
+# (section 7c).
+let_underscore_must_use = "warn"
+unused_result_ok = "warn"
+map_err_ignore = "warn"
 
 # An exception carries its reason, and is an `expect`, which fails once
 # nothing it excuses is left (section 7e).
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
-# Every unsafe block is one operation, and says why it holds (section 7d).
+
+# Every unsafe block is one operation, and says why it holds; the C ABI's
+# pointers and layouts are spelled out (sections 5a, 7d).
 undocumented_unsafe_blocks = "warn"
 multiple_unsafe_ops_per_block = "warn"
-# A result is not dropped unread unless the line says why (section 7c).
-let_underscore_must_use = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"
+mem_forget = "warn"
+as_pointer_underscore = "warn"
+as_underscore = "warn"
+fn_to_numeric_cast_any = "warn"
+default_union_representation = "warn"
+pointer_format = "warn"
+transmute_undefined_repr = "warn"
+non_send_fields_in_send_ty = "warn"
+
+# No lock guard outlives its use: not in a match's scrutinee, not across a
+# blocking call (the millisecond budget; section 7c).
+significant_drop_in_scrutinee = "warn"
+significant_drop_tightening = "warn"
+
+# What a value costs, and an order no hash decides.
+rc_buffer = "warn"
+iter_over_hash_type = "warn"
+clone_on_ref_ptr = "warn"
+redundant_clone = "warn"
+needless_collect = "warn"
+or_fun_call = "warn"
+large_stack_frames = "warn"
+
+# Defects the default set leaves out.
+debug_assert_with_mut_call = "warn"
+read_zero_byte_vec = "warn"
+path_buf_push_overwrite = "warn"
+collection_is_never_read = "warn"
+derive_partial_eq_without_eq = "warn"
+needless_pass_by_ref_mut = "warn"
 # http.rs beside http/, never http/mod.rs (section 5).
 mod_module_files = "warn"
 

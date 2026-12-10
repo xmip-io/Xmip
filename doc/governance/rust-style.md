@@ -92,8 +92,9 @@ breaking.
 | A test's folder made by `file::temporary::Folder` | 5f | yes, by `clippy::disallowed_methods` (`clippy.toml`), as the wall clock |
 | `std` before a hand-written copy; names and conversions | 7a, 7b | reviewed by people |
 | Every public type implements `Debug` | 7b | yes, by `missing_debug_implementations` |
-| No `unwrap`; `# Errors`, `# Panics` written | 7c | yes, by `clippy::unwrap_used`, `missing_errors_doc`, `missing_panics_doc` |
-| No result dropped unread without its reason | 7c | yes, by `clippy::let_underscore_must_use` |
+| No `unwrap`, `expect`, `panic!`, exit or print outside a test; `# Errors`, `# Panics` written | 7c | yes, by `clippy::unwrap_used`, `expect_used`, `panic`, `exit`, `print_stdout`, `print_stderr` and their kin in `[workspace.lints.clippy]`, a test let off by `clippy.toml`; by `missing_errors_doc` and `missing_panics_doc`, with pedantic |
+| No result dropped unread, and no error replaced, without its reason | 7c | yes, by `clippy::let_underscore_must_use`, `unused_result_ok` and `map_err_ignore` |
+| No lock guard in a match's scrutinee or held past its last use | 7c | yes, by `clippy::significant_drop_in_scrutinee` and `significant_drop_tightening` |
 | One unsafe operation per block, each with its `// SAFETY:` line | 7d | yes, by `clippy::undocumented_unsafe_blocks` and `multiple_unsafe_ops_per_block`, and inside an `unsafe fn` by `unsafe_op_in_unsafe_fn` (edition 2024) |
 | A panic never crosses the C ABI | 7d | yes, by `abi::guarded` around every export, and its test; where it is called, reviewed by people |
 | An exception is an `expect` with its reason | 7e | yes, by `clippy::allow_attributes` and `allow_attributes_without_reason` |
@@ -534,7 +535,14 @@ From the Rust API Guidelines (rust-lang.github.io/api-guidelines):
 
 From std::error and the API Guidelines (C-GOOD-ERR, C-FAILURE):
 
-- A bug panics; an expected failure returns `Result`. Nothing in between.
+- A bug panics; an expected outcome — a failure, an absence, a refusal — is a
+  `Result` or an `Option`, never a panic. Nothing in between. No `unwrap`
+  and no `expect` on anything that came from outside the process: a file, a
+  peer, a configuration, an argument across the C ABI. The owner,
+  2026-12-09: *exceptions might be expensive, try to avoid them*; measured on
+  .NET 11, a thrown and caught exception costs about 18,800 ns where
+  `TryParse` costs 11 ns, and a Rust panic caught by `catch_unwind` is the
+  same machinery.
 - An error type implements `std::error::Error`, `Send` and `Sync`; `()` is
   never an error type, and neither is `String`. A public function's error is
   a type of its crate, an enum where callers decide by its kind, that keeps
@@ -543,20 +551,24 @@ From std::error and the API Guidelines (C-GOOD-ERR, C-FAILURE):
 - Its `Display` is lowercase and ends without punctuation, so callers can wrap
   it: `"node {name} refused the slice"`.
 - `expect` states the precondition that makes the panic a bug, with "should":
-  `.expect("the slice should be signed before it is saved")`. `unwrap` is
-  warned (`clippy::unwrap_used`).
+  `.expect("the slice should be signed before it is saved")`. Outside a test
+  both are warned (`clippy::unwrap_used`, `expect_used`), and an `expect` in
+  production code stands under `#[expect(clippy::expect_used, reason =
+  "...")]`, which names the bug it would be.
 - Every public fallible function documents `# Errors`, every panicking one
   `# Panics`, every unsafe one `# Safety` (`clippy::missing_errors_doc`,
   `missing_panics_doc`).
-- A destructor never fails; a value whose closing can fail offers `close`
-  returning `Result` (C-DTOR-FAIL).
+- A destructor neither fails nor blocks; a value whose closing can fail
+  offers `close` returning `Result` (C-DTOR-FAIL), and a thread it owns is
+  joined by a `stop` returning `Result`, never by its drop (C-DTOR-BLOCK).
 - A `Result` is not dropped with `let _ =` unless the line says why
   (`#[expect(clippy::let_underscore_must_use, reason = "...")]`); an audit
   record that was not kept is always told.
 - A lock is taken whether or not it is poisoned (`xcore::lock::Locked`) only
   where every writer keeps the value whole between its statements, and the
   value's documentation says so; elsewhere a poisoned lock ends the work that
-  found it.
+  found it. A guard is let go after its last use: it is never a match's
+  scrutinee, and it is never held across a blocking call or a join.
 - Arithmetic on a value read off the wire is checked (`checked_add`,
   `try_from`), and a length that does not fit its prefix is an error, never
   saturated.
@@ -571,7 +583,13 @@ the edition 2024 guide):
   which catches unwinding with `std::panic::catch_unwind` and answers an
   error code; `extern "C-unwind"` is used only where the caller is Rust. A
   caught panic's payload is read and told, never dropped unread, and
-  `catch_unwind` is never control flow.
+  `catch_unwind` stands only at that edge and at a pool's edge, where a
+  defect in one piece of work must not end the others; it is never control
+  flow.
+- An export answers an expected outcome as a status, `XMIP_E_*`, which the
+  .NET wrapper reads as a `Try` result or a union, never as something it
+  turns into an exception (`dotnet-style.md` section 4a); `XMIP_E_PANIC`
+  is a defect, and the only answer that may become one.
 - Attributes that change linking are unsafe and say so:
   `#[unsafe(no_mangle)]`, `#[unsafe(export_name = "...")]` (edition 2024).
 - An `extern` block is `unsafe extern`, and each item in it is marked `safe` or
@@ -600,9 +618,11 @@ exception is written with its reason. `#[expect(lint, reason = "...")]`, never
 exception cannot outlive its reason (`clippy::allow_attributes`,
 `clippy::allow_attributes_without_reason`).
 
-Beyond pedantic, the workspace takes single restriction lints, each named in
-`[workspace.lints.clippy]` with its reason; a whole restriction or nursery
-group is never turned on, as clippy itself advises.
+Beyond pedantic, the workspace takes single restriction and nursery lints,
+each named in `[workspace.lints.clippy]` under the rule it holds; a whole
+restriction or nursery group is never turned on, as clippy itself advises. A
+nursery lint is still being built, so its hit is read before the code is
+changed, and one that is wrong is excused with its reason.
 
 ### 7f. Cargo
 
