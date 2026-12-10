@@ -1,0 +1,35 @@
+<Solution>
+  <Folder Name="/module/" />
+  <Folder Name="/module/core/" />
+  <Folder Name="/module/core/operation/" />
+  <Folder Name="/module/core/operation/gui/">
+    <Project Path="module/core/operation/gui/src/Xmip.Gui/Xmip.Gui.csproj" />
+    <Project Path="module/core/operation/gui/src/Xmip.Gui.Test/Xmip.Gui.Test.csproj" />
+    <Project Path="module/core/operation/gui/src/Xmip.Gui.Web/Xmip.Gui.Web.csproj" />
+    <Project Path="module/core/operation/gui/src/Xmip.Operations/Xmip.Operations.csproj" />
+    <Project Path="module/core/operation/gui/src/Xmip.Operations.Test/Xmip.Operations.Test.csproj" />
+  </Folder>
+  <Folder Name="/module/core/operation/operate/">
+    <Project Path="module/core/operation/operate/dotnet/Xmip.Operate/Xmip.Operate.csproj" />
+    <Project Path="module/core/operation/operate/dotnet/Xmip.Operate.Test/Xmip.Operate.Test.csproj" />
+    <Project Path="module/core/operation/operate/dotnet/Xmip.Surface/Xmip.Surface.csproj" />
+    <Project Path="module/core/operation/operate/dotnet/Xmip.Surface.Relay/Xmip.Surface.Relay.csproj" />
+    <Project Path="module/core/operation/operate/dotnet/Xmip.Surface.Test/Xmip.Surface.Test.csproj" />
+  </Folder>
+  <Folder Name="/module/core/operation/powershell/">
+    <Project Path="module/core/operation/powershell/src/Xmip.PowerShell/Xmip.PowerShell.csproj" />
+  </Folder>
+  <Folder Name="/module/foundation/" />
+  <Folder Name="/module/foundation/abi/">
+    <Project Path="module/foundation/abi/dotnet/Xmip.Abi/Xmip.Abi.csproj" />
+    <Project Path="module/foundation/abi/dotnet/Xmip.Abi.Test/Xmip.Abi.Test.csproj" />
+    <Project Path="module/foundation/abi/dotnet/Xmip.Module/Xmip.Module.csproj" />
+    <Project Path="module/foundation/abi/dotnet/Xmip.Module.Entry/Xmip.Module.Entry.csproj" />
+    <Project Path="module/foundation/abi/dotnet/Xmip.Module.Test/Xmip.Module.Test.csproj" />
+    <Project Path="module/foundation/abi/dotnet/Xmip.Templates/Xmip.Templates.csproj" />
+  </Folder>
+  <Folder Name="/template/" />
+  <Folder Name="/template/dotnet/">
+    <Project Path="template/dotnet/src/Xmip.Template/Xmip.Template.csproj" />
+  </Folder>
+</Solution>

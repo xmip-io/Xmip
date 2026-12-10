@@ -2559,9 +2559,9 @@ strike.
   `-Tester` is the Web check's, refused where no Web check runs.
 - **Coverage reads what the roll publishes, never counts.** It reads the
   roll's snapshot as the surfaces read it (`Xmip.Surface.SnapshotOperator`;
-  ADR-0027 clause 6): the node's own count of what each carries, the
-  Streams received at each Receive Location and the Messages sent at each
-  Send Port, each found by the node's name and its own name as the file
+  ADR-0027 clause 6): the node's own count of what each stage counts,
+  Streams at each Receive Location and Messages at each Send Port (ADR-0027
+  clause 5), each found by the node's name and its own name as the file
   writes them, and the roll's own delivery verdict beneath each
   Receive Location, which must be there and not Done. A node, a Location or
   a Send Port added to the file and left unexercised fails it by name, and

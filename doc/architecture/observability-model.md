@@ -256,9 +256,11 @@ the far end's certificate probed through it. Each row is blocked by
 firewall and proxy, blocked by firewall, blocked by proxy, refused, open
 or not declared (ADR-0028 and ADR-0072, amendments 2026-12-08 and
 2026-12-10; ADR-0079;
-[built, not in the assembled service](estate-map.md#firewall-proxy-quest));
-the Security Report is not yet available. Which Reports there
-are, which are available, and how each is derived, is
+[built, not in the assembled service](estate-map.md#firewall-proxy-quest)).
+The Security Report reads a cluster's file whole, as the Resilience and
+Dependency Reports do (ADR-0072 and ADR-0022, amendments 2026-12-09;
+[built, not in the assembled service](estate-map.md#cluster-quests)).
+Which Reports there are, which are available, and how each is derived, is
 `module/core/operation/report/doc/reports.md`. Those whose data no view
 presents — Parties, Expiring certificates and secrets, Throughput and
 latency, and Capacity — are read by section 25 itself, each a module of

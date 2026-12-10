@@ -21,11 +21,12 @@
     every node its file declares. Then every Receive Location and Send Port
     the file declares must carry documents within $script:XmipCoverageWait,
     as the snapshot publishes it (Get-XmipCoverageFact): the node's own
-    count of what each carries, Streams received and Messages sent, and the
-    roll's own delivery verdict beneath each Receive Location not Done
-    (ADR-0027 clause 6: the published figures and verdicts are read, never
-    counted here). The transports are the bindings the run gives them: a
-    folder as local processes, HTTP and SFTP on machines.
+    count at each of what its stage counts, Streams at a Receive Location
+    and Messages at a Send Port, and the roll's own delivery verdict beneath
+    each Receive Location not Done (ADR-0027 clause 6: the published figures
+    and verdicts are read, never counted here). The transports are the
+    bindings the run gives them: a folder as local processes, HTTP and SFTP
+    on machines.
 
     Style: doc/governance/powershell-style.md
 #>

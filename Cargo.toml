@@ -272,6 +272,7 @@ members = [
     "module/core/operation/report",
     "module/core/operation/report/accounting-act",
     "module/core/operation/report/ai-act",
+    "module/core/operation/report/application-dependency",
     "module/core/operation/report/assistance-and-access-act",
     "module/core/operation/report/capacity",
     "module/core/operation/report/cloud-act",
@@ -296,7 +297,9 @@ members = [
     "module/core/operation/report/parties",
     "module/core/operation/report/pdl",
     "module/core/operation/report/protective-security-act",
+    "module/core/operation/report/resilience",
     "module/core/operation/report/safeguard",
+    "module/core/operation/report/security",
     "module/core/operation/report/throughput",
     "module/core/operation/report/yarovaya-law",
     "module/foundation/abi",
@@ -1243,6 +1246,7 @@ regex_path = { package = "xmip-core-path-regex", path = "module/core/capability/
 report = { package = "xmip-core-report", path = "module/core/operation/report" }
 report-accounting-act = { package = "xmip-core-report-accounting-act", path = "module/core/operation/report/accounting-act" }
 report-ai-act = { package = "xmip-core-report-ai-act", path = "module/core/operation/report/ai-act" }
+report-application-dependency = { package = "xmip-core-report-application-dependency", path = "module/core/operation/report/application-dependency" }
 report-assistance-and-access-act = { package = "xmip-core-report-assistance-and-access-act", path = "module/core/operation/report/assistance-and-access-act" }
 report-capacity = { package = "xmip-core-report-capacity", path = "module/core/operation/report/capacity" }
 report-cloud-act = { package = "xmip-core-report-cloud-act", path = "module/core/operation/report/cloud-act" }
@@ -1267,7 +1271,9 @@ report-nis2 = { package = "xmip-core-report-nis2", path = "module/core/operation
 report-parties = { package = "xmip-core-report-parties", path = "module/core/operation/report/parties" }
 report-pdl = { package = "xmip-core-report-pdl", path = "module/core/operation/report/pdl" }
 report-protective-security-act = { package = "xmip-core-report-protective-security-act", path = "module/core/operation/report/protective-security-act" }
+report-resilience = { package = "xmip-core-report-resilience", path = "module/core/operation/report/resilience" }
 report-safeguard = { package = "xmip-core-report-safeguard", path = "module/core/operation/report/safeguard" }
+report-security = { package = "xmip-core-report-security", path = "module/core/operation/report/security" }
 report-throughput = { package = "xmip-core-report-throughput", path = "module/core/operation/report/throughput" }
 report-yarovaya-law = { package = "xmip-core-report-yarovaya-law", path = "module/core/operation/report/yarovaya-law" }
 resilience = { package = "xmip-core-resilience", path = "module/core/capability/resilience" }

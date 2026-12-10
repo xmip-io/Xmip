@@ -7213,6 +7213,7 @@ dependencies = [
  "xmip-core-report",
  "xmip-core-report-accounting-act",
  "xmip-core-report-ai-act",
+ "xmip-core-report-application-dependency",
  "xmip-core-report-assistance-and-access-act",
  "xmip-core-report-capacity",
  "xmip-core-report-cloud-act",
@@ -7236,6 +7237,8 @@ dependencies = [
  "xmip-core-report-parties",
  "xmip-core-report-pdl",
  "xmip-core-report-protective-security-act",
+ "xmip-core-report-resilience",
+ "xmip-core-report-security",
  "xmip-core-report-throughput",
  "xmip-core-report-yarovaya-law",
  "xmip-core-route",
@@ -7798,6 +7801,33 @@ version = "0.1.0"
 dependencies = [
  "xmip-core-report",
  "xmip-core-report-exposure",
+]
+
+[[package]]
+name = "xmip-core-report-application-dependency"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-resilience"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-security"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-report",
 ]
 
 [[package]]

@@ -17,7 +17,7 @@
 - Subject: What a Quest is, and how the Regulation Report presents what the Regulation Quest finds: a regulation's evidence and gaps
 - Name: A Quest probes, and the regulation is a parameter
 - Order: 22
-- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict; a Report the runtime reads; one shape for every opened Report; the foreign laws that reach what a provider holds; NIS2; DORA; eIDAS; EHDS; EUCI; Säkerhetsskyddslagen; KSF; Bokföringslagen; each regulation a module of its own; safeguards written once; the Firewall & Proxy Report; cause
+- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict; a Report the runtime reads; one shape for every opened Report; the foreign laws that reach what a provider holds; NIS2; DORA; eIDAS; EHDS; EUCI; Säkerhetsskyddslagen; KSF; Bokföringslagen; each regulation a module of its own; safeguards written once; the Resilience Report, a single point of failure; the Dependency Report; a cluster's file read whole; the Firewall & Proxy Report; cause
 
 **A Quest probes an installation handed to it and returns what it found,
 the data a Report presents; it changes nothing it probes. The first is the
@@ -1507,6 +1507,85 @@ its place after Firewall in the list, its detail word, its verdicts' and
 probes' words, that it is not mandatory, and the two Quests kept in
 `xmip-core-report` until their repositories are created.
 
+## Amendment, 2026-12-09: the Resilience, Security and Dependency Reports
+
+The owner, 2026-12-09, of the Reports that answered *not yet available*:
+*Let the rules go. As long as Xmip works on 2026-12-16*; and of where code
+goes, *Prefer repos, modules instead of baking things into an existing
+module or repo where functionality, enums or objects does not belong*.
+The three Quests the amendment of 2026-11-12 listed beside the Regulation
+Quest and the Firewall Report are built, each reading a cluster's
+`cluster.xmip` whole:
+
+1. **A Report presents; the reading is where its concern lives.** Each is
+   a module of its own nested in `xmip-core-report`, which keeps the
+   shared opening: `xmip-core-report-resilience`,
+   `xmip-core-report-security` and
+   `xmip-core-report-application-dependency`, the last named for its rows
+   since `dependency` is the key architecture.toml lists a module's
+   dependencies under. A platform service depends on no technology, so
+   `xmip-core-operate`, the library every surface loads, lists the three
+   among Xmip's own after the Firewall Report, each by its module's name
+   and covers sentence, and carries the list into the runtime's, as the
+   amendment *each Report a module of its own* above has it. Each holds
+   its rows and words alone; what it presents is
+   read by configure, the one reader of a cluster's file, and evaluated
+   where the rule is: `placed::running` (where each piece of work runs,
+   bound by hand or placed, with the work no node takes),
+   `redundancy` (how many of each part stand), `residence` (the identity
+   contexts each node's work runs under) and `dependency` (each
+   Application's connections and gaps); ADR-0022's clauses 3 and 4 by
+   `xcore::Residency`, beside the identity context.
+2. **What a Quest is handed grows by two, each with a default**
+   (clause 2): `Installation::cluster`, the cluster's file the node's
+   configuration was sliced from, and `Installation::mechanisms`, the
+   mechanisms the program composing it links (ADR-0068). The runtime hands
+   in the file `open` read, where it is a cluster's, and
+   `authenticate::mechanism::declared()`. A node's own document holds no
+   cluster, and the three refuse it, naming the cluster's file to open.
+3. **The Resilience Report**, every single point of failure: a row per
+   role, one for Xmip Storage, one for its standbys' lag and one per piece
+   of work. A part only one node stands
+   for, or none, is a gap, with the action declaring the role or the Node
+   capability on a second node. Xmip Storage is a gap while a primary that
+   vanishes is waited for, never replaced, until a witness is built
+   (ADR-0056, amendment 2026-11-08; open problem 45), its action outside
+   Xmip; a Send Port is a gap where a Message fails once its one Send
+   Location has failed its retries, and evidence where it fails over to
+   the next, losing nothing. A standby's lag is measured by the running
+   primary, so the row says where every surface shows it.
+4. **The Security Report**: a row per node, its contexts' classes the
+   detail: each context with its class and its work, clause 3 and clause 4
+   evaluated on
+   them, and the work whose context the file does not say (ADR-0022,
+   amendment of this date).
+5. **The Dependency Report**: a row per Xmip Application, the
+   integrations it groups, until the integration is the file's unit (open
+   problem 64);
+   what it connects counted, each connection said, and each gap with the
+   action closing it: a design its node refuses, work no node takes, a
+   step no Subscription routes to, a module a Work Process's node is not
+   given, a Party that presents nothing. A Subscription's filter is not
+   judged from the file, unlike the draft of 2026-11-11: a Work Process
+   sets properties no Receive Port promotes, so only the running cluster
+   shows a filter nothing satisfies. What only a running cluster answers —
+   a node that runs, a secret or a certificate it holds, the Dead Message
+   Queue — waits on the probe of a running node, *Left open* 4 of the
+   amendment of 2026-11-10 (open problem 65, resolved in part).
+6. **Each answers the one shape** of the amendments above: a `Whole`
+   (`whole.rs`), the `Probe` its `Listed` entry holds, a Quest taking no
+   parameter, its rows findings whose states are `State::WORDS`. It is opened as every Report on a
+   cluster's file is, for one of its nodes — the node whose program the
+   opening is audited under — and on every surface by the same section 25:
+   `xmip report`, `Get-XmipReport` and the Reports view.
+
+Who decided what. The owner's: the three built, and the placement. The
+assistant's, for the owner to change: the rows of each, a part one node
+stands for counted a gap, a Send Port without failover counted a gap, work
+placed counted a Security gap, filters left to the running cluster, a
+cluster's file opened for one of its nodes even where the Report reads it
+whole, and the Dependency Report's module named for its rows.
+
 ## Amendment, 2026-12-10: one Report, Firewall & Proxy
 
 **Provenance.** The owner, 2026-12-10: *I think you are mixing things up
@@ -1522,7 +1601,9 @@ the far end's certificate, and the three modules as they are.
    2026-11-12 made it: Xmip's own list (`operate::reports::own`) sets
    Firewall & Proxy after the Regulation Report, in the Firewall Report's
    place, and it is mandatory with the Security Report, as the Firewall
-   Report was. The Proxy Report is gone from every surface, and no surface
+   Report was; the Security, Resilience and Dependency Reports follow it
+   (amendment 2026-12-09, *the Resilience, Security and Dependency
+   Reports*). The Proxy Report is gone from every surface, and no surface
    answers to the name Firewall or Proxy. A name of more than one word is
    quoted on a command line, as *Throughput and latency* is:
    `xmip report 'Firewall & Proxy'`, `Get-XmipReport -Name 'Firewall &

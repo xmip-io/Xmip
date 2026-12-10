@@ -157,8 +157,8 @@ record = ["ADR-0042", "ADR-0031 (amendment 2026-10-05)"]
 [implementation.security-profile]
 name = "Security profiles: standard, enterprise, regulated"
 state = "decided"
-note = "No configuration key names a profile and nothing enforces identity isolation at start; the isolation rule (`IdentityContext::may_share_host_service`) is called by its tests alone."
-record = ["ADR-0022", "deployment-model.md section 4"]
+note = "No configuration key names a profile and nothing enforces identity isolation at start; the isolation rules, clauses 3 and 4, are evaluated by `xcore::Residency` for the Security Report alone, on the identity contexts each node of a cluster's file runs (ADR-0022, amendment 2026-12-09)."
+record = ["ADR-0022 (amendment 2026-12-09)", "deployment-model.md section 4"]
 
 [implementation.certificate-usage]
 name = "Presenting and verifying certificates an operator supplies"
@@ -273,6 +273,12 @@ name = "The Firewall & Proxy Quest: every crossing open or blocked, by the firew
 state = "built"
 note = "One Report, Firewall & Proxy (the owner, 2026-12-10: \"A user, developer, operator just wants to know what is blocked and why. Firewall or Proxy\"), mandatory, composes two judgments in one place, `found` in `xmip-core-report`'s `firewall.rs`. `xmip-core-firewall`, a module of its own since 2026-12-09 (the owner: \"Prefer repos, modules instead of baking things into an existing module or repo where functionality, enums or objects does not belong.\"), reads an environment's firewall, a file of its own beside the cluster's file, named in `[environment] firewall`, each opening a Node capability with its direction, ends, protocol and path or port, refuses a cluster file and a firewall that disagree, and holds each crossing to it (`Firewall::tried`); `xmip-core-configure` places each Location behind it through the `placed::Gate` seam the firewall implements, and never names it. `xmip-core-proxy` reads the stand-in a cluster's file names in `[environment] proxy` and judges every crossing within it and each node's own `[proxy]`: reached through, blocked, bypassing, not through its proxy or reached directly; accepted through a trusted proxy, from an untrusted one or directly; a trusted proxy unused. `xmip-core-library-proxy` reads the proxy settings a node reaches within, the node's `[proxy] reach`, then the environment's `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, then the platform's own, and opens every TCP transport's connection through an HTTP CONNECT or a SOCKS5 tunnel or past it, the login a secret Xmip holds, Xmip's own TLS to the far end inside the tunnel (`net::reach`); a Receive Location reads the far end a trusted proxy tells, by the Forwarded header where TLS ends at the proxy or the PROXY protocol v2 where it ends at Xmip (`net::front`, `[[proxy.trusted]]`). The Report sets a row per crossing every node of the cluster makes or accepts, its operate and Storage listeners and each Location placed on it, its state blocked by firewall and proxy, blocked by firewall, blocked by proxy, refused, open or not declared, its cause the firewall's word beside the proxy's, with what the nodes attempted across it, at three levels, in the one shape every opened Report answers; one crossing opened in full through a proxy is probed through it by the runtime's library, the far end's certificate its own or an inspecting proxy's. The runtime counts each send as its transport is tried, refused where `transport::refusal` met a refusal on its way, and each Stream as it arrives (`runtime::crossed`), carries the counts in Xmip Storage's `crossing` table with the commits a node makes anyway, and publishes them (`observe::Crossing`); the runtime's library composes the crossings from a cluster's `cluster.xmip`, the firewall and the proxy settings beside it and the publication a surface hands in, through `xmip_operate.h` section 25, and every surface opens it: `xmip report 'Firewall & Proxy'`, `Get-XmipReport -Name 'Firewall & Proxy'` and the Reports view. The System Tests' far ends enforce the Reference Environment's firewall as local processes and try every refused pair in a run's first round, run its forward proxies as processes and probe every crossing through them in that round, and the fault every fifty seconds makes one Send Port's folder unwritable for ten, so refused rows appear on processes; `xmip-service --openings` gives Deploy-XmipEnvironment the same openings as the machines' firewall rules, and Deploy-XmipEnvironment sets the machines' proxy settings and deploys the proxies. An inbound attempt a machine's firewall drops is counted nowhere yet (open problem 465), and a crossing does not carry its far end's port, so a probe asks for its protocol's (open problem 478)."
 record = ["ADR-0028 (amendment 2026-12-08)", "ADR-0072 (amendments 2026-12-08, 2026-12-09 and 2026-12-10)", "ADR-0079"]
+
+[implementation.cluster-quests]
+name = "The Resilience, Security and Dependency Quests: a cluster's file read whole"
+state = "built"
+note = "Three Reports of a cluster's `cluster.xmip` read whole, each a module of its own under `xmip-core-report` (the owner, 2026-12-09: modules instead of baking things into a module where they do not belong) and each through configure's one reading of the file and `report::whole`: `xmip-core-report-resilience` a row per part, each role, Xmip Storage, its standbys' lag and each piece of work, a part only one node stands for a gap (`configure::redundancy`); `xmip-core-report-security` a row per node, each identity context with its class and work and ADR-0022's clauses 3 and 4 evaluated on them by `xcore::Residency` (`configure::residence`); `xmip-core-report-application-dependency` a row per Xmip Application, each connection and every gap with the action closing it (`configure::dependency`); where each piece of work runs is `configure::placed::running`'s. `xmip-core-operate`, the library every surface loads, lists the three among Xmip's own after the Firewall & Proxy Report and carries the list into the runtime's (`operate::reports`), since a platform service depends on no technology, and the runtime opens them as every Report, through `xmip_operate.h` section 25, handing in the cluster's file and `authenticate::mechanism::declared()`; a row per integration waits on open problem 64, and what only a running cluster answers on the probe of a running node."
+record = ["ADR-0072 (amendment 2026-12-09)", "ADR-0022 (amendment 2026-12-09)", "ADR-0056 (amendment 2026-11-08)"]
 
 [implementation.embedded-storage]
 name = "A node as its own embedded Storage node"
@@ -1536,6 +1542,12 @@ dependency = ["xmip-core-library-codec"]
         maturity = "scaffolded"
         dependency = ["xmip-core-report"]
         description = "Regulation (EU) 2024/1689, the Artificial Intelligence Act, as amended by Regulation (EU) 2026/1744, the Digital Omnibus on AI, as the Regulation Quest probes it, offered as AI Act (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        # The Dependency Report, named for its rows: a table called dependency
+        # would be the key a module lists its dependencies under.
+        [xmip.core.report.application-dependency]
+        maturity = "scaffolded"
+        dependency = ["xmip-core-report", "xmip-core", "xmip-core-configure"]
+        description = "The Dependency Report: how each Xmip Application of a cluster's file is connected, each connection and every gap with the action closing it (ADR-0072, amendment 2026-12-09). A Report read whole (`report::whole`)."
         [xmip.core.report.assistance-and-access-act]
         maturity = "scaffolded"
         # Its sibling xmip-core-report-exposure, whose probes it cites, each
@@ -1682,10 +1694,18 @@ dependency = ["xmip-core-library-codec"]
         # whose probes it cites, each probed once there.
         dependency = ["xmip-core-report", "xmip-core-report-exposure", "xmip-core-report-safeguard"]
         description = "Säkerhetsskyddslagen (2018:585), Sweden's Protective Security Act, with säkerhetsskyddsförordningen (2021:955) and Säkerhetspolisen's PMFS 2022:1, as the Regulation Quest probes it, offered as Säkerhetsskyddslagen (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.resilience]
+        maturity = "scaffolded"
+        dependency = ["xmip-core-report", "xmip-core", "xmip-core-configure"]
+        description = "The Resilience Report: what stands while a node of a cluster's file is gone, a row per part, each role, Xmip Storage, its standbys' lag and each piece of work, a part only one node stands for a gap (ADR-0072, amendment 2026-12-09). A Report read whole (`report::whole`)."
         [xmip.core.report.safeguard]
         maturity = "scaffolded"
         dependency = ["xmip-core-report"]
         description = "The safeguards more than one regulation asks: what is audited and how long it is kept, who is known and holds which role, a second factor, backup, security updates, approved cryptography and duties carried outside Xmip, each probed once for every regulation module citing it (ADR-0072, amendment 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.security]
+        maturity = "scaffolded"
+        dependency = ["xmip-core-report", "xmip-core", "xmip-core-configure"]
+        description = "The Security Report: the identity contexts each node of a cluster's file runs, each with its class and work and ADR-0022's clauses 3 and 4 evaluated on them (ADR-0072 and ADR-0022, amendments 2026-12-09). A Report read whole (`report::whole`)."
         [xmip.core.report.sql]
         maturity = "reserved"
         [xmip.core.report.throughput]
@@ -1934,7 +1954,7 @@ dependency = ["xmip-core-library-codec"]
     # What each Cargo feature carries (ADR-0014, amendment 2026-10-14: the
     # phone follows nodes remotely and runs none).
     features = [
-        "node (default): the running node — start, message path, Ledger, Xmip Storage, the service and its registration, persist, secret, the transports a program links, the node's side of the operate plane (listener and board), a person's request signed and every Report carried into it listed and a Quest probing a node's configuration (xmip-core-report), which xmip-core-operate exports, carrying Xmip's own in first; includes remote",
+        "node (default): the running node — start, message path, Ledger, Xmip Storage, the service and its registration, persist, secret, the transports a program links, the node's side of the operate plane (listener and board), a person's request signed and every Report carried into it listed and a Quest probing a node's configuration (xmip-core-report) or a cluster's file whole, which xmip-core-operate exports, carrying Xmip's own in first; includes remote",
         "remote: a surface following nodes over their operate listener and running none, the phone's build (--no-default-features --features remote) — plane::remote with the operate plane's call, local endpoint and role, which xmip-core-operate's remote build exports",
         "loader: the host opening a module's library (xmip_module.h) and the one probe of what a library declares, judged as a node judges it, which xmip-core-operate exports as xmip_module_probe_v1",
         "dynamic-loading: a node opening the modules its configuration starts, a contract module and a Work Process unit (section 13); includes node and loader",
@@ -2080,7 +2100,7 @@ dependency = ["xmip-core-library-codec"]
     # What each Cargo feature carries (ADR-0014, amendment 2026-10-14: the
     # phone follows nodes remotely and runs none).
     features = [
-        "node (default): every export of xmip_operate.h — sections 1, 5, 6 and 10 to 16, section 17's serve exports, section 19's signing, sections 21 to 26, a module library probed through the runtime's loader among them — over the runtime's node build, and the designer (design), and every technology's declaration xmip-core-declaration gathers, carried into the runtime's catalogue before sections 6 and 12 read it (catalogue); includes remote",
+        "node (default): every export of xmip_operate.h — sections 1, 5, 6 and 10 to 16, section 17's serve exports, section 19's signing, sections 21 to 26, a module library probed through the runtime's loader among them — over the runtime's node build, and the designer (design), and every technology's declaration xmip-core-declaration gathers, carried into the runtime's catalogue before sections 6 and 12 read it (catalogue), and Xmip's own Reports, the Security, Resilience and Dependency Reports among them, carried into the runtime's list before section 25 reads it (reports); includes remote",
         "remote: the phone's build (--no-default-features --features remote) over the runtime's plane::remote — sections 7, 8, 9 and the four publication lists of sections 11, 14, 15 and 16, section 18, section 17's client exports, section 19's request and section 27, a configuration document read by configure",
     ]
     architecturalDomain = "Operation"
@@ -2123,6 +2143,7 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-report",
         "xmip-core-report-accounting-act",
         "xmip-core-report-ai-act",
+        "xmip-core-report-application-dependency",
         "xmip-core-report-assistance-and-access-act",
         "xmip-core-report-capacity",
         "xmip-core-report-cloud-act",
@@ -2146,6 +2167,8 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-report-parties",
         "xmip-core-report-pdl",
         "xmip-core-report-protective-security-act",
+        "xmip-core-report-resilience",
+        "xmip-core-report-security",
         "xmip-core-report-throughput",
         "xmip-core-report-yarovaya-law",
         "xmip-core-route",

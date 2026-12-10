@@ -2266,11 +2266,22 @@ runs backwards — a Work Process's answer carried back by the Receive
 Location that took the request, or a far end's response Message on the
 same Journey (`runtime-model.md` section 11).
 
-## 65. Nothing shows how things are connected, integration by integration
+## 65. Nothing shows how things are connected, integration by integration — **built per Application**
 
 **At GA:** after GA. The VS Code designer draws each Application's routes and
 the Topology its traffic meanwhile; a Quest naming every gap per integration
 waits on the integration itself.
+
+*Built per Application 2026-12-09 (ADR-0072, amendment 2026-12-09): the
+Dependency Report reads a cluster's file whole, a row per Xmip
+Application, through configure's one walk (`dependency::of`), each
+connection said and each gap with its action — a design its node refuses,
+work no node takes, a step no Subscription routes to, a module the node of
+a Work Process is not given, a Party that presents nothing. Open still:
+the row per integration, which waits on problem 64; what only a running
+cluster answers — a node that runs, what it holds, the Dead Message Queue,
+a filter nothing satisfies — which waits on the probe of a running node;
+and the replay entry points and the audit events each step writes.*
 
 Decided by the owner, 2026-11-11 (ADR-0072, amendment 2026-11-11): *What I
 would like is a dependency tree, a Quest, to tell me how things are
@@ -3157,7 +3168,8 @@ Found 2026-11-24 by the same review: neither a hand-over nor a promotion
 writes an audit record or raises an Event; one in-memory sentence, written
 over by the next, and the epoch are all that say it happened. Readiness and
 the switchover reach no ABI, CLI, PowerShell or GUI surface, and the
-Resilience Report is not built.
+Resilience Report reads a cluster's file, never a handover that happened
+(ADR-0072, amendment 2026-12-09).
 
 ## 150. A node opens no Promote unit a module library holds
 

@@ -22,7 +22,7 @@ use std::process::ExitCode;
 
 use xmip_audit::program_audit::ProgramAudit;
 use xmip_configure::XmipConfigurationDocument;
-use xmip_configure::placed::{Placed, Placement};
+use xmip_configure::placed::{Placed, far_ends};
 use xmip_firewall::{Direction, Firewall, Opening, Place};
 use xmip_runtime::linked::LinkedTransport;
 use xmip_runtime::registration::REFUSED;
@@ -124,7 +124,7 @@ fn rule(
         })
         .filter(|bound| bound.node == node)
         .map(|bound| &bound.location)
-        .find(|location| folded(placed, &location.name, node) == *path)?;
+        .find(|location| far_ends::folded(&location.name) == *path)?;
     let port = port_of(&location.address)?;
     let listening = if placed == Placed::Receive {
         listens(linked, location)
@@ -135,18 +135,6 @@ fn rule(
         Some(carrier) => format!("inbound {port}/{carrier} {far_end}"),
         None => format!("outbound {port}/tcp {far_end}"),
     })
-}
-
-/// The Location `name`'s path, as placement folds it (`Placement::folded`).
-fn folded(placed: Placed, name: &str, node: &str) -> String {
-    let placement = Placement {
-        placed,
-        application: String::new(),
-        name: name.to_string(),
-        node: node.to_string(),
-        port: None,
-    };
-    placement.folded()
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 # The Xmip estate
 
-374 repositories are declared and 330 of them are
+377 repositories are declared and 333 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -36,14 +36,14 @@ the estate tree, and are counted nowhere below.
 | Operation | 14 | 13 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 317 | 275 | 42 |
-| **Total** | 374 | 330 | 44 |
+| Technology | 320 | 278 | 42 |
+| **Total** | 377 | 333 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 330 | 330 | 0 |
+| scaffolded | 333 | 333 | 0 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -425,6 +425,31 @@ is kept, imported — its node saying in its health when the next request is
 due. Open problem 27. Records: ADR-0034 (amendments 2026-10-15 and
 2026-10-22), ADR-0033 (amendment 2026-10-13).
 
+#### `cluster-quests`
+
+**The Resilience, Security and Dependency Quests: a cluster's file read
+whole.** Three Reports of a cluster's `cluster.xmip` read whole, each a module
+of its own under `xmip-core-report` (the owner, 2026-12-09: modules instead of
+baking things into a module where they do not belong) and each through
+configure's one reading of the file and `report::whole`:
+`xmip-core-report-resilience` a row per part, each role, Xmip Storage, its
+standbys' lag and each piece of work, a part only one node stands for a gap
+(`configure::redundancy`); `xmip-core-report-security` a row per node, each
+identity context with its class and work and ADR-0022's clauses 3 and 4
+evaluated on them by `xcore::Residency` (`configure::residence`);
+`xmip-core-report-application-dependency` a row per Xmip Application, each
+connection and every gap with the action closing it (`configure::dependency`);
+where each piece of work runs is `configure::placed::running`'s.
+`xmip-core-operate`, the library every surface loads, lists the three among
+Xmip's own after the Firewall & Proxy Report and carries the list into the
+runtime's (`operate::reports`), since a platform service depends on no
+technology, and the runtime opens them as every Report, through
+`xmip_operate.h` section 25, handing in the cluster's file and
+`authenticate::mechanism::declared()`; a row per integration waits on open
+problem 64, and what only a running cluster answers on the probe of a running
+node. Records: ADR-0072 (amendment 2026-12-09), ADR-0022 (amendment
+2026-12-09), ADR-0056 (amendment 2026-11-08).
+
 #### `firewall-proxy-quest`
 
 **The Firewall & Proxy Quest: every crossing open or blocked, by the firewall
@@ -687,8 +712,10 @@ ADR-0018 (amendment 2026-10-05).
 
 **Security profiles: standard, enterprise, regulated.** No configuration key
 names a profile and nothing enforces identity isolation at start; the
-isolation rule (`IdentityContext::may_share_host_service`) is called by its
-tests alone. Records: ADR-0022, deployment-model.md section 4.
+isolation rules, clauses 3 and 4, are evaluated by `xcore::Residency` for the
+Security Report alone, on the identity contexts each node of a cluster's file
+runs (ADR-0022, amendment 2026-12-09). Records: ADR-0022 (amendment
+2026-12-09), deployment-model.md section 4.
 
 #### `send-resilience`
 
@@ -709,7 +736,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 485990 lines of production
+Where each repository mounts and what it holds: 488774 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -828,7 +855,7 @@ hold no source to count.
 │   │   │   │   ├── postgresql                   274
 │   │   │   │   ├── udp                          248
 │   │   │   │   └── azure                        226
-│   │   │   ├── authenticate                    4327
+│   │   │   ├── authenticate                    4338
 │   │   │   │   ├── scram                       1212
 │   │   │   │   ├── ntlm                        1145
 │   │   │   │   ├── saml                         983
@@ -988,16 +1015,17 @@ hold no source to count.
 │   │   │   ├── asn1                             686
 │   │   │   └── file                             515
 │   │   └── operation/
-│   │       ├── operate                        56509  C# 34879 · Rust 21630
-│   │       ├── cli                            14188
-│   │       ├── gui                            11500
+│   │       ├── operate                        56514  C# 34879 · Rust 21635
+│   │       ├── cli                            14232
+│   │       ├── gui                            11546
 │   │       │   └── vscode                      3423
 │   │       ├── observe                        10096
 │   │       │   ├── otlp                         591
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      4670  C# 4283 · PowerShell 387
-│   │       ├── report                          4202
+│   │       ├── powershell                      4671  C# 4284 · PowerShell 387
+│   │       ├── report                          4362
 │   │       │   ├── safeguard                    505
+│   │       │   ├── resilience                   485
 │   │       │   ├── parties                      467
 │   │       │   ├── expiring                     452
 │   │       │   ├── ai-act                       402
@@ -1006,6 +1034,8 @@ hold no source to count.
 │   │       │   ├── capacity                     345
 │   │       │   ├── throughput                   324
 │   │       │   ├── pdl                          306
+│   │       │   ├── security                     291
+│   │       │   ├── application-dependency       290
 │   │       │   ├── ksf                          263
 │   │       │   ├── nis2                         191
 │   │       │   ├── eidas                        183
@@ -1053,7 +1083,7 @@ hold no source to count.
 │   │       └── diagnose                           9
 │   ├── foundation/
 │   │   ├── abi                                 8651  C# 4823 · Rust 3448 · PowerShell 380
-│   │   ├── core                                4813
+│   │   ├── core                                4890
 │   │   ├── message                             2117
 │   │   │   ├── avro                             300
 │   │   │   ├── json                             257
@@ -1077,13 +1107,13 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            61084
+│       ├── runtime                            61158
 │       ├── persist                            28010
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           6967
+│       ├── configure                           8267
 │       └── cluster                             5230
 └── test/
     └── core/
@@ -1311,7 +1341,7 @@ Running and governing Xmip.
 | `xmip-core-operate` | scaffolded | `module/core/operation/operate` | — |
 | `xmip-core-powershell` | scaffolded | `module/core/operation/powershell` | — |
 | `xmip-core-proxy` | scaffolded | `module/core/operation/proxy` | — |
-| `xmip-core-report` | scaffolded | `module/core/operation/report` | 35 |
+| `xmip-core-report` | scaffolded | `module/core/operation/report` | 38 |
 | `xmip-core-test` | reserved | not mounted | 2 |
 
 ### `xmip-core-archive`, 10 technologies
@@ -1342,18 +1372,19 @@ All 2 composed in `module/core/operation/observe`.
 
 - **scaffolded**, 2 — otlp, prometheus
 
-### `xmip-core-report`, 35 technologies
+### `xmip-core-report`, 38 technologies
 
-29 of 35 composed in `module/core/operation/report`; a name marked `*` is one
+32 of 38 composed in `module/core/operation/report`; a name marked `*` is one
 the parent does not compose.
 
 - **reserved**, 6 — csv*, html*, json*, pdf*, prometheus*, sql*
-- **scaffolded**, 29 — accounting-act, ai-act, assistance-and-access-act,
-  capacity, cloud-act, data-act, dora, e-evidence, ehds, eidas, euci,
-  executive-order-12333, expiring, exposure, fisa, fisa-702, gdpr,
-  information-technology-act, investigatory-powers-act, ksf,
+- **scaffolded**, 32 — accounting-act, ai-act, application-dependency,
+  assistance-and-access-act, capacity, cloud-act, data-act, dora, e-evidence,
+  ehds, eidas, euci, executive-order-12333, expiring, exposure, fisa,
+  fisa-702, gdpr, information-technology-act, investigatory-powers-act, ksf,
   national-intelligence-law, national-security-letter, nis2, parties, pdl,
-  protective-security-act, safeguard, throughput, yarovaya-law
+  protective-security-act, resilience, safeguard, security, throughput,
+  yarovaya-law
 
 ### `xmip-core-test`, 2 technologies
 

@@ -920,13 +920,15 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
             [object[]] $carried = @(
                 foreach ($name in $Receive) {
                     [pscustomobject]@{
-                        Node = $Pair[0]; Stage = 'receive'; Name = $name; Carried = [uint64] 3
+                        Node = $Pair[0]; Stage = 'receive'; Name = $name
+                        Counted = 'Streams'; Carried = [uint64] 3
                         Delivery = 'Fine'; Evidence = '3 documents delivered whole'
                     }
                 }
                 foreach ($name in $Send) {
                     [pscustomobject]@{
-                        Node = $Pair[1]; Stage = 'send'; Name = $name; Carried = [uint64] 3
+                        Node = $Pair[1]; Stage = 'send'; Name = $name
+                        Counted = 'Messages'; Carried = [uint64] 3
                         Delivery = ''; Evidence = ''
                     }
                 }
@@ -952,7 +954,7 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
             [string] $at = "the Receive Location $($idle.Name), on $($Pair[0])"
 
             Get-XmipCoverageMissing -Declared $declared -Fact (@($idle) + $others) |
-                Should -Be "$at, has carried nothing yet"
+                Should -Be "$at, counts no Streams yet"
 
             $done = $carried[0].PSObject.Copy()
             $done.Delivery = 'Done'
@@ -969,16 +971,16 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
         }
     }
 
-    It 'reads each Location by its node and its own name, and the figure its stage counts' {
-        # A Receive Location counts Streams and a Send Port Messages
-        # (observe::Counted::at), and a surface's row is named by its path
-        # beneath the cluster: read as Messages and by the row's name, every
-        # Receive Location of a roll had carried nothing, on no node the file
-        # names (found 2026-12-09).
-        [string] $scope = "xmip:///$($script:Cluster)"
-        [string] $location = "$scope/node/$($script:Pair[0])/receive/$($script:File.Receive[0])"
-        [string] $port = "$scope/node/$($script:Pair[1])/send/$($script:File.Send[0])"
-        [string] $snapshot = Join-Path (New-XmipCheckArea -Name 'fact') 'snapshot.xmip'
+    It 'reads what each stage counts: Streams at a Receive Location, Messages at a Send Port' {
+        # A node counts Streams at a Receive Location and Messages at a Send
+        # Port (observe::Counted::at; ADR-0027 clause 5). The check read
+        # Messages at both and failed a roll whose documents all arrived
+        # whole, its Receive Locations publishing no Message count.
+        [string] $scope = (Get-XmipTestCluster).Scope
+        [string] $node = "$scope/node/$($script:Pair[0])"
+        [string] $location = "$node/ReceivePort/Goods%20in/ReceiveLocation/Goods%20receipts"
+        [string] $port = "$scope/node/$($script:Pair[1])/SendPort/Receipts%20out"
+        [string] $snapshot = Join-Path (New-XmipCheckArea -Name 'counted') 'counted.xmip'
         @"
 source = "System Tests"
 node = "$scope"
@@ -987,47 +989,41 @@ node = "$scope"
 scope = "$location/delivery"
 state = "fine"
 severity = 0
-evidence = "4 documents delivered whole"
-observed_unix_nanos = 1789208338038783900
-
-[[records]]
-scope = "$port"
-state = "fine"
-severity = 0
-evidence = ""
+evidence = "189 delivered whole"
 observed_unix_nanos = 1789208338038783900
 
 [[counts]]
-counted = "streams"
-value = 4
 scope = "$location"
+counted = "streams"
+value = 189
 
 [[counts]]
-counted = "messages"
-value = 3
 scope = "$port"
+counted = "messages"
+value = 189
 "@ | Set-Content -LiteralPath $snapshot -Encoding utf8
 
-        [object[]] $fact = @(
-            InModuleScope Xmip -Parameters @{ Snapshot = $snapshot } {
-                param($Snapshot)
-                Get-XmipCoverageFact -Snapshot $Snapshot
+        InModuleScope Xmip -Parameters @{ Snapshot = $snapshot } {
+            param($Snapshot)
+
+            [object[]] $fact = @(Get-XmipCoverageFact -Snapshot $Snapshot)
+            $received = $fact | Where-Object { $_.Stage -eq 'receive' }
+            $sent = $fact | Where-Object { $_.Stage -eq 'send' }
+
+            $received.Name | Should -Be 'Goods receipts'
+            $received.Counted | Should -Be 'Streams'
+            $received.Carried | Should -Be 189
+            $received.Delivery | Should -Be 'Fine'
+            $sent.Counted | Should -Be 'Messages'
+            $sent.Carried | Should -Be 189
+
+            $declared = [pscustomobject]@{
+                ReceiveLocation = @('Goods receipts')
+                SendPort        = @('Receipts out')
             }
-        )
 
-        $fact.Count | Should -Be 2
-        $received = $fact | Where-Object Stage -eq 'receive'
-        $received.Node | Should -Be $script:Pair[0]
-        $received.Name | Should -Be $script:File.Receive[0]
-        $received.Carried | Should -Be 4 -Because 'a Receive Location counts Streams'
-        $received.Delivery | Should -Be 'Fine'
-        $received.Evidence | Should -Be '4 documents delivered whole'
-
-        $sent = $fact | Where-Object Stage -eq 'send'
-        $sent.Node | Should -Be $script:Pair[1]
-        $sent.Name | Should -Be $script:File.Send[0]
-        $sent.Carried | Should -Be 3 -Because 'a Send Port counts Messages'
-        $sent.Delivery | Should -Be ''
+            Get-XmipCoverageMissing -Declared $declared -Fact $fact | Should -BeNullOrEmpty
+        }
     }
 
     It 'fails naming each node of the file the run does not run' {

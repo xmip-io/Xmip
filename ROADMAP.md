@@ -619,12 +619,14 @@ cluster is drawn and checked in one view:
   integration, Capacity on each Storage node, Expiring certificates and
   secrets on each node, Dead Messages where they lie. Each Quest is started
   from the drawing and probes what is drawn: the Firewall & Proxy Quest
-  every crossing a node makes or accepts, the Security Quest its identities and isolation,
-  the Resilience Quest its single points of failure, the Dependency Quest
-  how its integrations connect. A Quest probes a configuration, a node's or
-  the cluster file sliced for one node, so it probes a changed or future
-  node as readily as a current one; set beside what DSC's `test` finds on
-  the machine, what the design says and what is there are drawn together.
+  every crossing a node makes or accepts, the Security Quest its identities
+  and isolation, the Resilience Quest its single points of failure, the
+  Dependency Quest how its integrations connect. A Quest probes a configuration, a node's or
+  the cluster file, sliced for one node or, for the Security, Resilience
+  and Dependency Quests, read whole (ADR-0072, amendment 2026-12-09), so it
+  probes a changed or future node as readily as a current one; set beside
+  what DSC's `test` finds on the machine, what the design says and what is
+  there are drawn together.
 
 More a developer finds useful in it, beyond the Quests (the owner,
 2026-12-05, asked whether there are more: *Put that on the work queue*):
@@ -663,11 +665,12 @@ What it reuses:
 - **Reports and Quests** (ADR-0072): one list, a Quest probing and changing
   nothing, every role allowed to probe. The Firewall & Proxy and Security
   Reports, mandatory, are the first a drawing needs: the Firewall & Proxy
-  Report is built, every crossing each node makes or accepts, open or
-  blocked, by the firewall its cluster's file names or the proxy settings
-  beside it, and why, beside what Xmip attempted across it (ADR-0072,
-  amendments 2026-12-08 and 2026-12-10), and the Security Report is not
-  yet available.
+  Report sets every crossing each node makes or accepts, open or blocked,
+  by the firewall its cluster's file names or the proxy settings beside it,
+  and why, beside what Xmip attempted across it (ADR-0072, amendments
+  2026-12-08 and 2026-12-10), and the Security Report reads the cluster
+  file whole, as the Resilience and Dependency Reports do (amendment
+  2026-12-09).
 - **The operate listener**, through which every surface already follows a
   node's state.
 - **Microsoft DSC**, as `deploy/dsc` already uses it. A resource's `test`

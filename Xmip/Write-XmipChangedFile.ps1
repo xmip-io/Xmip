@@ -4,8 +4,9 @@
 <#
 .SYNOPSIS
     One file written where its bytes differ, said so: what the estate makes
-    or copies from one source, the brand's (Write-XmipBrand) and each
-    module's workflow (Write-XmipWorkflow).
+    or copies from one source, the brand's (Write-XmipBrand), each
+    module's workflow (Write-XmipWorkflow) and the estate's .NET solution
+    (Write-XmipSolution).
 
     Style: doc/governance/powershell-style.md
 #>

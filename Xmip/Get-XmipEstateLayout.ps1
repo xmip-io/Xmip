@@ -22,6 +22,10 @@
 [string] $script:XmipManifestName = 'architecture.toml'
 [string] $script:XmipPrerequisiteName = 'prerequisite.toml'
 
+# The estate's one .NET solution, which VS Code's C# extension opens
+# (.vscode/settings.json), written by Sync-XmipEstate -Solution.
+[string] $script:XmipSolutionName = 'Xmip.slnx'
+
 # What the formatters read at the root, for every repository of the estate
 # (Format-XmipSource): each the name its tool and its editor look for.
 [string] $script:XmipDprintName = 'dprint.json'
@@ -57,6 +61,7 @@ function Get-XmipEstateLayout {
         else { Join-Path -Path $Root -ChildPath 'target' }
         Manifest     = Join-Path -Path $Root -ChildPath $script:XmipManifestName
         Prerequisite = Join-Path -Path $Root -ChildPath $script:XmipPrerequisiteName
+        Solution     = Join-Path -Path $Root -ChildPath $script:XmipSolutionName
         Dprint       = Join-Path -Path $Root -ChildPath $script:XmipDprintName
         Analyzer     = Join-Path -Path $Root -ChildPath $script:XmipScriptAnalyzerName
         Work         = $work
