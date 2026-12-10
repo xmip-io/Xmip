@@ -6,15 +6,15 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Duration;
 
-use xmip_observe::Publication;
-use xmip_runtime::plane::Remote;
+use observe::Publication;
+use runtime::plane::Remote;
 
 use super::{CARRY, HALF, declaring, listed, local_of};
 
 /// What `node`, configured beneath `directory`, publishes of its Receive
 /// Locations, its Send Ports and its Storage, asked at its local endpoint.
 fn published(directory: &Path, node: &str) -> String {
-    let clock = std::sync::Arc::new(xmip_core::SystemClock);
+    let clock = std::sync::Arc::new(xcore::SystemClock);
     let read = Remote::local(&local_of(directory, node), Duration::ZERO, clock)
         .and_then(|remote| remote.publication())
         .and_then(|(_, text)| Publication::read(&text));
@@ -34,13 +34,14 @@ fn published(directory: &Path, node: &str) -> String {
     for record in &publication.records {
         if shown(&record.scope) {
             let (scope, health) = (&record.scope, record.health);
-            let _ = write!(said, "\n  {scope} {health:?}: {}", record.evidence);
+            write!(said, "\n  {scope} {health:?}: {}", record.evidence)
+                .expect("a String takes every write");
         }
     }
     for count in &publication.counts {
         if shown(&count.scope) {
             let (scope, counted, value) = (&count.scope, &count.counted, count.value);
-            let _ = write!(said, "\n  {scope} {counted:?} = {value}");
+            write!(said, "\n  {scope} {counted:?} = {value}").expect("a String takes every write");
         }
     }
     said
@@ -75,12 +76,13 @@ pub(super) fn unarrived(directory: &Path, drop: &Path, arrived: &[String]) -> St
             .filter(|line| line.starts_with("message = "))
             .collect();
         let last = &messages[messages.len().saturating_sub(40)..];
-        let _ = write!(
+        write!(
             said,
             "\n{node} audited, last {}:\n{}",
             last.len(),
             last.join("\n")
-        );
+        )
+        .expect("a String takes every write");
     }
     said
 }

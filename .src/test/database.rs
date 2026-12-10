@@ -18,8 +18,8 @@
 
 use std::path::{Path, PathBuf};
 
-use xmip_persist::storage::database::Server;
-use xmip_persist::storage::schema;
+use persist::storage::database::Server;
+use persist::storage::schema;
 
 /// Where a server's guide and scripts are.
 fn folder(server: Server) -> PathBuf {
@@ -76,6 +76,11 @@ fn the_scripts_are_what_the_schema_writes() {
 }
 
 /// Xmip Storage against the server `variable` names, or a skip said aloud.
+#[expect(
+    clippy::print_stderr,
+    clippy::panic,
+    reason = "a test's helper: a skip is said aloud, and a panic is the test failing"
+)]
 fn against(server: Server, variable: &str) {
     let guide = format!("deploy/database/{}/README.md", server.word());
     let Ok(connection) = std::env::var(variable) else {

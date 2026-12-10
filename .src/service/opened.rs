@@ -11,27 +11,27 @@
 use std::path::Path;
 use std::sync::mpsc::Sender;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_core::ExecutionPhase;
-use xmip_runtime::plane::Listener;
-use xmip_runtime::running::activation::Standing;
-use xmip_runtime::running::{Refusal, Running};
-use xmip_runtime::service::StartupPhase;
+use audit::program_audit::ProgramAudit;
+use runtime::plane::Listener;
+use runtime::running::activation::Standing;
+use runtime::running::{Refusal, Running};
+use runtime::service::StartupPhase;
+use xcore::ExecutionPhase;
 
-use crate::audit::{fail, record};
 use crate::authority;
 use crate::publication::{self, Publisher};
 use crate::run::Told;
+use crate::self_audit::{fail, record};
 
 /// What the program holds for a node while it runs.
-pub struct Opened<'a> {
-    pub publisher: Publisher<'a>,
+pub(crate) struct Opened<'a> {
+    pub(crate) publisher: Publisher<'a>,
     /// Its operate listeners, held until the drain.
-    pub operate: Vec<Listener>,
+    pub(crate) operate: Vec<Listener>,
     /// Where they listen, in words; none where it has none.
-    pub listening: Option<String>,
+    pub(crate) listening: Option<String>,
     /// The cluster's authority it serves, held until the drain.
-    pub authority: Option<authority::Served>,
+    pub(crate) authority: Option<authority::Served>,
 }
 
 /// Open for `running`, an attempt started and serving nothing, the node
@@ -42,7 +42,7 @@ pub struct Opened<'a> {
 ///
 /// # Errors
 /// What cannot be opened, at accept-work, in words naming it.
-pub fn opened<'a>(
+pub(crate) fn opened<'a>(
     (program, audit): (&'a str, &'a ProgramAudit),
     configuration: &str,
     running: &Running,
@@ -54,6 +54,10 @@ pub fn opened<'a>(
     let board = publisher.board(tell);
     let changed = tell.clone();
     running.storage().telling(move || {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a change told after the node stopped serving has no one left to wake"
+        )]
         let _ = changed.send(Told::Storage);
     });
     let operate = running.operate(&board, audit).map_err(refused)?;
@@ -78,7 +82,7 @@ pub fn opened<'a>(
 /// What `running` runs, audited in the runtime's words: a candidate
 /// activated as the record of `configuration`, a candidate refused or not
 /// kept as its failure; and said on the console.
-pub fn configured(program: &str, audit: &ProgramAudit, running: &Running) {
+pub(crate) fn configured(program: &str, audit: &ProgramAudit, running: &Running) {
     let Some(standing) = running.standing() else {
         return;
     };

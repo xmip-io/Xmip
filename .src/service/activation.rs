@@ -10,21 +10,21 @@
 
 use std::process::ExitCode;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_runtime::registration::REFUSED;
+use audit::program_audit::ProgramAudit;
+use runtime::registration::REFUSED;
 
 use crate::arguments::Arguments;
-use crate::audit;
+use crate::self_audit;
 
 /// Say what the node runs, or why not the slice at `--configuration`.
-pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
-    match xmip_runtime::running::activation::activation(&arguments.configuration) {
+pub(crate) fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
+    match runtime::running::activation::activation(&arguments.configuration) {
         Ok(said) => {
             println!("{said}");
             ExitCode::SUCCESS
         }
         Err(said) => {
-            audit::fail(audit, "activation", &format!("xmip-service: {said}"));
+            self_audit::fail(audit, "activation", &format!("xmip-service: {said}"));
             ExitCode::from(REFUSED)
         }
     }

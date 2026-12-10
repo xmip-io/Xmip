@@ -6,16 +6,16 @@
 use std::process::ExitCode;
 use std::sync::mpsc;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_node::Purpose;
-use xmip_runtime::registration::readiness;
+use audit::program_audit::ProgramAudit;
+use node::Purpose;
+use runtime::registration::readiness;
 
 use crate::arguments::{Arguments, Mode};
-use crate::audit;
 use crate::run::{self, StoppedBy, Told};
+use crate::self_audit;
 
 /// Run the node until a signal stops it.
-pub fn run(program: &str, audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
+pub(crate) fn run(program: &str, audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
     let by: StoppedBy = if arguments.mode == Mode::Console {
         "the console"
     } else {
@@ -26,14 +26,18 @@ pub fn run(program: &str, audit: &ProgramAudit, arguments: &Arguments) -> ExitCo
     // it waits in the channel and the node drains as soon as it serves.
     let stop = tell.clone();
     if let Err(error) = ctrlc::set_handler(move || {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a stop told after the node stopped listening finds it ending already"
+        )]
         let _ = stop.send(Told::Stop(by));
     }) {
-        audit::fail(
+        self_audit::fail(
             audit,
             "start",
             &format!("{program}: cannot take the stop signal: {error}"),
         );
-        return ExitCode::from(xmip_runtime::registration::REFUSED);
+        return ExitCode::from(runtime::registration::REFUSED);
     }
     if arguments.mode == Mode::Console {
         println!("{program}: Ctrl+C stops the node");
@@ -43,7 +47,15 @@ pub fn run(program: &str, audit: &ProgramAudit, arguments: &Arguments) -> ExitCo
     if arguments.mode == Mode::Console && arguments.purpose == Purpose::Test {
         let ended = tell.clone();
         std::thread::spawn(move || {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "input read to its end or failing ends the node the same"
+            )]
             let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a stop told after the node stopped listening finds it ending already"
+            )]
             let _ = ended.send(Told::Stop("its input ending"));
         });
         println!("{program}: the end of its input stops the node, as its test ends it");

@@ -10,7 +10,7 @@
 
 use std::io::{BufReader as Reading, Write};
 
-use xmip_provision_acme::{Challenge, Channel, Client};
+use acme::{Challenge, Channel, Client};
 
 use super::*;
 
@@ -23,7 +23,7 @@ fn serving(directory: &Path, serve: &str, publish: &str, challenge: u16) -> Path
     // 2026-11-16, *Bind at open*): an address of its own, one it can bind.
     let configuration = written(directory, &unheld().to_string());
     let node = node_name();
-    let text = xmip_runtime::fixture::unsigned(&configuration).replacen(
+    let text = runtime::fixture::unsigned(&configuration).replacen(
         &format!("node_name = \"{node}\"\n"),
         &format!("node_name = \"{node}\"\nnodes = [\"{node}\", \"localhost\"]\n"),
         1,
@@ -34,13 +34,13 @@ fn serving(directory: &Path, serve: &str, publish: &str, challenge: u16) -> Path
          serve = \"{serve}\"\npublish = \"{publish}\"\n\
          published_at = \"http://{publish}\"\nchallenge_port = {challenge}\n\n[operate]"
     );
-    xmip_runtime::fixture::write_signed(&configuration, &text.replacen("\n[operate]", &table, 1));
+    runtime::fixture::write_signed(&configuration, &text.replacen("\n[operate]", &table, 1));
     configuration
 }
 
 #[test]
 fn the_service_answers_acme_for_the_premises_and_publishes_its_list() {
-    let directory = xmip_file::temporary::Folder::new("service-authority");
+    let directory = file::temporary::Folder::new("service-authority");
     // Where `localhost` resolves first, which every connection to it tries
     // first: listening there, nothing waits on the refusal of another.
     let first = std::net::ToSocketAddrs::to_socket_addrs(&("localhost", 0))
@@ -48,7 +48,7 @@ fn the_service_answers_acme_for_the_premises_and_publishes_its_list() {
         .next()
         .expect("to an address")
         .ip();
-    let on = || xmip_net::fixture::unheld_on(first);
+    let on = || net::fixture::unheld_on(first);
     let (serve, publish, challenge) = (on(), on(), on());
     let configuration = serving(
         &directory,
@@ -84,7 +84,7 @@ fn the_service_answers_acme_for_the_premises_and_publishes_its_list() {
     let anchor = std::fs::read_to_string(beside.join("authority").join("authority.pem"))
         .expect("the authority is kept beside the configuration");
     let channel = Channel::new(Some(&anchor), Duration::from_secs(5)).expect("a channel");
-    let key = xmip_provision::KeyPair::generate().expect("an account key");
+    let key = provision::KeyPair::generate().expect("an account key");
     let client = Client::open(channel, &directory_url, key, None, true).expect("an account");
     let answer = Challenge::Http01 {
         listen: challenge.to_string(),
@@ -102,16 +102,15 @@ fn the_service_answers_acme_for_the_premises_and_publishes_its_list() {
     assert!(client.renewal_window(&chain).expect("asked").is_some());
     client.revoke(&chain, 1).expect("revoked");
 
-    let tcp =
-        xmip_transport::socket::connect_tcp(&publish.to_string(), Some(Duration::from_secs(5)))
-            .expect("the publication");
+    let tcp = transport::socket::connect_tcp(&publish.to_string(), Some(Duration::from_secs(5)))
+        .expect("the publication");
     let mut writer = tcp.try_clone().expect("clone");
-    let request = xmip_net::http::Request::new("GET", "/crl").header("Host", "localhost");
-    xmip_net::http::write_request(&mut writer, &request).expect("asked");
+    let request = net::http::Request::new("GET", "/crl").header("Host", "localhost");
+    net::http::write_request(&mut writer, &request).expect("asked");
     writer.flush().expect("flushed");
-    let listed = xmip_net::http::read_response(&mut Reading::new(tcp)).expect("answered");
-    let list = xmip_provision::crl::read(&listed.body).expect("a revocation list");
-    let leaf = xmip_tls::certificate::Certificate::first(&chain).expect("the leaf");
+    let listed = net::http::read_response(&mut Reading::new(tcp)).expect("answered");
+    let list = provision::crl::read(&listed.body).expect("a revocation list");
+    let leaf = tls::certificate::Certificate::first(&chain).expect("the leaf");
     assert!(
         list.names(&leaf.serial).is_some(),
         "revoked into the list the node publishes"

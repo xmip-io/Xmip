@@ -122,7 +122,7 @@ pub(crate) fn sent(folder: &Path) -> Vec<String> {
 
 #[test]
 fn an_edifact_document_goes_to_the_send_port_its_message_type_and_recipient_name() {
-    let directory = xmip_file::temporary::Folder::new("service-routed");
+    let directory = file::temporary::Folder::new("service-routed");
     let (drop, orders, invoices) = (
         directory.join("in"),
         directory.join("orders"),
@@ -131,8 +131,8 @@ fn an_edifact_document_goes_to_the_send_port_its_message_type_and_recipient_name
     for folder in [&drop, &orders, &invoices] {
         std::fs::create_dir_all(folder).expect("a folder");
     }
-    let path = xmip_runtime::fixture::configuration_folder(&directory).join("node.xmip");
-    xmip_runtime::fixture::write_signed(&path, &configuration(&drop, &orders, &invoices));
+    let path = runtime::fixture::configuration_folder(&directory).join("node.xmip");
+    runtime::fixture::write_signed(&path, &configuration(&drop, &orders, &invoices));
     let mut child = spawned(&path, &directory);
     let mut ending = Ending(Some(child.id()));
     let said = lines(&mut child);

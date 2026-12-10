@@ -2,9 +2,9 @@
 
 use std::time::Duration;
 
-use xmip_node::Purpose;
+use node::Purpose;
 
-pub const USAGE: &str = "usage: xmip-service --configuration <path> [--console] \
+pub(crate) const USAGE: &str = "usage: xmip-service --configuration <path> [--console] \
      [--purpose test|runtime]\n       \
      xmip-service --configuration <path> --definition\n       \
      xmip-service --configuration <cluster cluster.xmip> --node <name> [--cluster <name>] \
@@ -75,7 +75,7 @@ pub const USAGE: &str = "usage: xmip-service --configuration <path> [--console] 
 
 /// How this process runs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mode {
+pub(crate) enum Mode {
     /// Under the operating system's service manager.
     Service,
     /// In a terminal, stopped by Ctrl+C.
@@ -106,45 +106,45 @@ pub enum Mode {
 
 /// The command line, read.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Arguments {
+pub(crate) struct Arguments {
     /// The node configuration's path; `cluster.xmip` with
     /// `--slice` and `--install`.
-    pub configuration: String,
-    pub mode: Mode,
+    pub(crate) configuration: String,
+    pub(crate) mode: Mode,
     /// What this process declares it is for (ADR-0053): runtime unless its
     /// starter says test.
-    pub purpose: Purpose,
+    pub(crate) purpose: Purpose,
     /// The node `--slice`, `--install` and `--openings` act for.
-    pub node: Option<String>,
+    pub(crate) node: Option<String>,
     /// The cluster, with `--install` and `--slice`: the one a starter
     /// `cluster.xmip` names, and the one a cluster's file that names none
     /// runs as (ADR-0028, amendment 2026-10-21).
-    pub cluster: Option<String>,
+    pub(crate) cluster: Option<String>,
     /// The account the node's service runs as, with `--install`; the
     /// platform's default where it is not given.
-    pub account: Option<String>,
+    pub(crate) account: Option<String>,
     /// The Parties' far ends, with `--slice` and `--openings`, each Location
     /// the cluster's file designs placed on one of [`Self::nodes`] and bound
     /// to the far end of its turn, or behind a firewall the one its opening
     /// names (ADR-0028, amendments 2026-10-22, 2026-11-22 and 2026-12-08).
-    pub bind: Vec<String>,
+    pub(crate) bind: Vec<String>,
     /// With `--bind`: each Receive Location listens on its own node, where
     /// any far end pushes to it, rather than fetching from one.
-    pub listen: bool,
+    pub(crate) listen: bool,
     /// The nodes the environment has, with `--bind`.
-    pub nodes: Vec<String>,
+    pub(crate) nodes: Vec<String>,
     /// Who operates the environment's nodes, with `--slice`: each listed
     /// among the node's `[operate] operators` (ADR-0009, amendment
     /// 2026-11-07).
-    pub operators: Vec<String>,
+    pub(crate) operators: Vec<String>,
     /// The folder the cluster's authority is kept in, with `--slice`: the
     /// machine deploying the environment's, never a node's (ADR-0031,
     /// amendment 2026-11-06); this account's own where it names none
     /// (`signed::own_authority`; amendment 2026-11-25).
-    pub authority: Option<String>,
+    pub(crate) authority: Option<String>,
     /// How long `--readiness` waits for the node to be ready; none, it
     /// answers at once.
-    pub within: Option<Duration>,
+    pub(crate) within: Option<Duration>,
 }
 
 impl Arguments {
@@ -155,7 +155,7 @@ impl Arguments {
     /// that is not a purpose word, two switches at once, a switch without
     /// the names it needs or a name no switch takes, or no configuration —
     /// each in words.
-    pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Self, String> {
+    pub(crate) fn parse(mut args: impl Iterator<Item = String>) -> Result<Self, String> {
         let mut configuration = None;
         let mut switches = Vec::new();
         let (mut node, mut cluster, mut account) = (None, None, None);
@@ -246,7 +246,7 @@ fn seconds(value: &str) -> Result<Duration, String> {
     value
         .parse::<u64>()
         .map(Duration::from_secs)
-        .map_err(|_| format!("--within takes whole seconds, not '{value}'"))
+        .map_err(|error| format!("--within takes whole seconds, not '{value}': {error}"))
 }
 
 /// The names of a comma-separated list, each trimmed, none empty.

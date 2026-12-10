@@ -7,41 +7,41 @@
 use std::path::Path;
 use std::time::Duration;
 
-use xmip_core::JourneyId;
-use xmip_file::temporary::Folder;
-use xmip_persist::storage::{Embedded, JourneyRecord, XmipStorage};
-use xmip_persist_rocksdb::RocksDb;
-use xmip_persist_sqlite::Sqlite;
-use xmip_secret::{Held, KekName, KeyStore};
+use file::temporary::Folder;
+use persist::storage::{Embedded, JourneyRecord, XmipStorage};
+use rocksdb::RocksDb;
+use secret::{Held, KekName, KeyStore};
+use sqlite::Sqlite;
+use xcore::JourneyId;
 
 /// The test Storage node.
-pub type TestNode = Embedded<RocksDb, Sqlite>;
+pub(crate) type TestNode = Embedded<RocksDb, Sqlite>;
 
 /// A directory of a test's own, empty, removed when dropped.
-pub fn directory(test: &str) -> Folder {
+pub(crate) fn directory(test: &str) -> Folder {
     Folder::new(&format!("storage-{test}"))
 }
 
 /// The platform's key store over `keys` (ADR-0063 clause 4), so a child
 /// and the test that reopens what it wrote unwrap the same data key.
-pub fn keys(keys: &Path) -> Box<dyn KeyStore> {
+pub(crate) fn keys(keys: &Path) -> Box<dyn KeyStore> {
     let store = cfg_select! {
-        windows => Held::new(xmip_secret_dpapi::Dpapi::new(keys)),
-        _ => Held::new(xmip_secret_file::KeyFile::new(keys)),
+        windows => Held::new(secret_dpapi::Dpapi::new(keys)),
+        _ => Held::new(secret_file::KeyFile::new(keys)),
     };
     Box::new(store)
 }
 
 /// The test Storage node in `place`, its administration and audit
 /// databases in memory.
-pub fn test_node(place: &Path) -> TestNode {
+pub(crate) fn test_node(place: &Path) -> TestNode {
     let administration = Sqlite::in_memory().expect("the administration database");
     let audit = Sqlite::in_memory().expect("the audit database");
     test_node_over(place, administration, audit)
 }
 
 /// The test Storage node in `place` over `administration` and `audit`.
-pub fn test_node_over(place: &Path, administration: Sqlite, audit: Sqlite) -> TestNode {
+pub(crate) fn test_node_over(place: &Path, administration: Sqlite, audit: Sqlite) -> TestNode {
     // The key directory is the key store's to make: it makes it private,
     // and a directory made here with the default mode it would refuse
     // (ADR-0063 clause 4).
@@ -54,18 +54,18 @@ pub fn test_node_over(place: &Path, administration: Sqlite, audit: Sqlite) -> Te
 }
 
 /// The Journey numbered `number` in a test.
-pub fn journey(number: u64) -> JourneyId {
+pub(crate) fn journey(number: u64) -> JourneyId {
     JourneyId::new(0x0199_0000_0000_7000_8000_0000_0000_0000 | u128::from(number))
 }
 
 /// The node's operations, timed: each write's latency, sorted.
-pub fn timed(node: &dyn XmipStorage, writes: u64, body: &[u8]) -> Vec<Duration> {
+pub(crate) fn timed(node: &dyn XmipStorage, writes: u64, body: &[u8]) -> Vec<Duration> {
     let mut taken: Vec<Duration> = (0..writes)
         .map(|number| {
             let record = JourneyRecord {
                 journey: journey(number),
                 body: body.to_vec(),
-                facts: xmip_persist::storage::JourneyFacts::default(),
+                facts: persist::storage::JourneyFacts::default(),
             };
             let started = std::time::Instant::now();
             node.write_journey(&record).expect("written");
@@ -77,7 +77,7 @@ pub fn timed(node: &dyn XmipStorage, writes: u64, body: &[u8]) -> Vec<Duration> 
 }
 
 /// The median and the 99th percentile of what [`timed`] measured.
-pub fn percentiles(taken: &[Duration]) -> (Duration, Duration) {
+pub(crate) fn percentiles(taken: &[Duration]) -> (Duration, Duration) {
     let at = |share: usize| taken[(taken.len() * share / 100).min(taken.len() - 1)];
     (at(50), at(99))
 }

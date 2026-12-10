@@ -21,12 +21,12 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_configure::LocationSettings;
-use xmip_core::ExecutionPhase;
-use xmip_core::settings::Given;
+use audit::program_audit::ProgramAudit;
+use configure::LocationSettings;
+use xcore::ExecutionPhase;
+use xcore::settings::Given;
 
-use crate::audit;
+use crate::self_audit;
 
 /// A node's `[provision]`, each purpose's table by its name.
 type Provision = BTreeMap<String, LocationSettings>;
@@ -38,22 +38,22 @@ const TECHNOLOGY: &str = "xmip-core-provision-internal-ca";
 const NODE: &str = "node";
 
 /// What the authority serves while the node runs; dropped, it stops.
-pub struct Served {
+pub(crate) struct Served {
     /// The ACME directory's URL.
-    pub directory: String,
+    pub(crate) directory: String,
     /// Where its list and certificate are published, where they are.
-    pub published: Option<String>,
+    pub(crate) published: Option<String>,
     #[cfg(feature = "provision-internal-ca")]
     _held: (
-        xmip_provision_internal_ca::Serving,
-        Option<xmip_provision_internal_ca::Publishing>,
+        provision_internal_ca::Serving,
+        Option<provision_internal_ca::Publishing>,
     ),
 }
 
 /// The listeners `[provision.node]` of `provision` names for the
 /// authority, each its address and what it is: what `--listening` opens a
 /// firewall for.
-pub fn listens(provision: &Provision) -> Vec<(String, &'static str)> {
+pub(crate) fn listens(provision: &Provision) -> Vec<(String, &'static str)> {
     let Some(table) = provision.get(NODE) else {
         return Vec::new();
     };
@@ -85,7 +85,7 @@ pub fn listens(provision: &Provision) -> Vec<(String, &'static str)> {
 ///
 /// The table is refused, the authority cannot be kept, or an address
 /// cannot be bound; or this build does not link the cluster's authority.
-pub fn serve(
+pub(crate) fn serve(
     provision: &Provision,
     nodes: &[String],
     configuration: &Path,
@@ -98,7 +98,7 @@ pub fn serve(
 
 /// Say where the cluster's authority `served` answers, on the console, and
 /// audit it.
-pub fn said(program: &str, audit: &ProgramAudit, served: &Served) {
+pub(crate) fn said(program: &str, audit: &ProgramAudit, served: &Served) {
     println!(
         "{program}: the cluster's authority answers ACME at {}",
         served.directory
@@ -106,7 +106,7 @@ pub fn said(program: &str, audit: &ProgramAudit, served: &Served) {
     if let Some(published) = &served.published {
         println!("{program}: the cluster's authority publishes its list at {published}");
     }
-    audit::record(
+    self_audit::record(
         audit,
         "authority",
         ExecutionPhase::Begin,
@@ -124,14 +124,14 @@ cfg_select! {
             nodes: &[String],
             configuration: &Path,
         ) -> Result<Served, String> {
-            use xmip_provision_internal_ca::{InternalCa, SETTINGS};
+            use provision_internal_ca::{InternalCa, SETTINGS};
 
             let said = |why: String| format!("[provision.{NODE}]: {why}");
             let table = provision.get(NODE).map(LocationSettings::given);
-            let read = xmip_provision::read(NODE, &table.unwrap_or_default(), &[SETTINGS])
+            let read = provision::read(NODE, &table.unwrap_or_default(), &[SETTINGS])
                 .map_err(|refused| said(refused.to_string()))?;
             let ca = InternalCa::configured(&read.settings);
-            let names = xmip_provision::names(&read.settings);
+            let names = provision::names(&read.settings);
             let keep = configuration.parent().unwrap_or_else(|| Path::new("."));
             let serving = match ca.serves_on() {
                 Some(listen) => ca

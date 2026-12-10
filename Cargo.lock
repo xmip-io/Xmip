@@ -5306,6 +5306,7 @@ dependencies = [
  "toml",
  "xmip-core",
  "xmip-core-abi",
+ "xmip-core-action",
  "xmip-core-archive",
  "xmip-core-assign",
  "xmip-core-audit",
@@ -7391,6 +7392,7 @@ name = "xmip-core-persist-sqlite"
 version = "0.1.0"
 dependencies = [
  "rusqlite",
+ "xmip-core",
  "xmip-core-library-file",
  "xmip-core-persist",
 ]
@@ -8071,6 +8073,7 @@ version = "0.1.0"
 name = "xmip-core-sdk"
 version = "0.1.0"
 dependencies = [
+ "xmip-core",
  "xmip-core-transport",
 ]
 

@@ -14,13 +14,14 @@
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use xmip_observe::{Act, PauseState, Publication};
-use xmip_runtime::plane::{Outcome, Remote};
+use action::Act;
+use observe::{PauseState, Publication};
+use runtime::plane::{Outcome, Remote};
 
 use super::failover::{
     Running, binding, certified, configured, declaring, local_of, scope, started, stopped,
 };
-use super::{operated, operator};
+use super::{ONWARD, operated, operator, subscription};
 
 /// What `node` audited, as its audit file holds it.
 fn audited(directory: &Path, node: &str) -> String {
@@ -65,11 +66,11 @@ fn receiving(directory: &Path, addresses: &[String], drop: &Path) -> (String, st
 
 #[test]
 fn an_act_asked_at_the_operational_door_is_taken_by_its_node_and_asked_while_it_is_down() {
-    let directory = xmip_file::temporary::Folder::new("service-door");
+    let directory = file::temporary::Folder::new("service-door");
     certified(&directory);
     let dropped_in = directory.join("in");
     std::fs::create_dir_all(&dropped_in).expect("the drop directory");
-    let address = xmip_net::fixture::unheld().to_string();
+    let address = net::fixture::unheld().to_string();
     let addresses = vec![address.clone()];
 
     let storage_node = declaring("storage")[0].clone();
@@ -92,12 +93,13 @@ fn an_act_asked_at_the_operational_door_is_taken_by_its_node_and_asked_while_it_
     operated(&door_path);
     let door = started(&door_path, &scope(&door_node));
 
-    let clock = std::sync::Arc::new(xmip_core::SystemClock);
+    let clock = std::sync::Arc::new(xcore::SystemClock);
     let surface =
         Remote::local(&local_of(&directory, &door_node), Duration::ZERO, clock).expect("a surface");
     let (outcome, said) = surface
-        .act(0, &scope(&receiver), ("subscription", "onward", "pause"))
-        .expect("the door answers");
+        .act(0, &scope(&receiver), subscription(Act::Pause), &ONWARD)
+        .expect("the door answers")
+        .remove(0);
     assert_eq!(outcome, Outcome::Taken, "{said}");
     assert!(
         said.contains(&format!("paused by {}", operator())),
@@ -118,12 +120,9 @@ fn an_act_asked_at_the_operational_door_is_taken_by_its_node_and_asked_while_it_
     // Its node stopped: asked, never lost, and taken as it starts again.
     stopped(receiving_node);
     let (outcome, said) = surface
-        .act(
-            0,
-            &scope(&receiver),
-            ("subscription", "onward", Act::Resume.word()),
-        )
-        .expect("the door answers");
+        .act(0, &scope(&receiver), subscription(Act::Resume), &ONWARD)
+        .expect("the door answers")
+        .remove(0);
     assert_eq!(outcome, Outcome::Asked, "{said}");
     assert!(said.contains("not taken yet"), "{said}");
     let receiving_node = started(&receiving_path, &scope(&receiver));

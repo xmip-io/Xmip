@@ -1,0 +1,29 @@
+# What clippy reads beside the root's [workspace.lints]. Clippy looks for
+# this file in a crate's folder and then in each folder above it, so this
+# one holds for every crate of the estate, and no crate keeps its own.
+
+# The workspace publishes nothing (`publish = false`), so a lint may change
+# a public signature: every caller is in the estate and changes with it.
+avoid-breaking-exported-api = false
+
+# A test may unwrap, expect, panic and print: a failed test is its panic, and
+# what it prints is read only when it fails (rust-style.md section 7c).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-print-in-tests = true
+allow-dbg-in-tests = true
+
+# A method with one place in the estate. That place says so with
+# `#[expect(clippy::disallowed_methods, reason = "...")]`, the files that may
+# say it are listed by test/Rust.Style.Test.ps1, and a call anywhere else
+# fails the build (rust-style.md sections 5e and 5f).
+disallowed-methods = [
+    { path = "std::time::SystemTime::now", reason = "read xcore::Clock (rust-style.md 5e)" },
+    { path = "std::env::temp_dir", reason = "use file::temporary::Folder (rust-style.md 5f)" },
+]
+
+# The names of standards and the bodies that keep them, written as their
+# owners write them, which `doc_markdown` would otherwise ask to put in
+# backticks as if they were code. `..` keeps clippy's own list.
+doc-valid-idents = ["..", "CANopen", "CiA", "EtherCAT", "WirelessHART"]

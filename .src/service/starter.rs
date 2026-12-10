@@ -6,14 +6,14 @@
 //! account that installed it, its one operator (ADR-0009, amendment
 //! 2026-11-07).
 
-use xmip_runtime::registration::node_service_name;
+use runtime::registration::node_service_name;
 
 use crate::install::NODE_FILE;
 
 /// The starter `cluster.xmip` of a one-node cluster: what a package writes
 /// where the machine has none of its own, `operator`, the account that
 /// installs, its one operator.
-pub fn starter(cluster: &str, node: &str, operator: &str) -> String {
+pub(crate) fn starter(cluster: &str, node: &str, operator: &str) -> String {
     let service = node_service_name(node);
     format!(
         "# The cluster's configuration, cluster.xmip, as a Xmip package starts it:\n\
@@ -59,17 +59,17 @@ mod tests {
     /// node's configuration, naming no operate listener.
     #[test]
     fn the_starter_slices_and_reads_as_the_service_reads_it() {
-        let cluster = xmip_configure::fixture::test_cluster();
+        let cluster = configure::fixture::test_cluster();
         let node = cluster.node(0).name.clone();
         let source = starter(&cluster.name, &node, r"HOST\installer");
 
-        let sliced = xmip_configure::slice(&source, &node).expect("slices");
-        let directory = xmip_file::temporary::Folder::new("service-starter");
+        let sliced = configure::slice(&source, &node).expect("slices");
+        let directory = file::temporary::Folder::new("service-starter");
         let file = directory.join(NODE_FILE);
-        let signed = xmip_runtime::signed::signed_beside(&file, &cluster.name, &source, &sliced)
-            .expect("signed");
+        let signed =
+            runtime::signed::signed_beside(&file, &cluster.name, &source, &sliced).expect("signed");
         std::fs::write(&file, signed).expect("written");
-        let read = xmip_runtime::start::read(&text(&file));
+        let read = runtime::start::read(&text(&file));
         drop(directory);
 
         let (document, _, _) = read.expect("reads");

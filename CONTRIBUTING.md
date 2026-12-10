@@ -234,8 +234,8 @@ or newer, Core edition, with PSToml, powershell-yaml, posh-git,
 PSScriptAnalyzer, whose `Invoke-Formatter` formats PowerShell, and Pester
 6. dprint, a program of its own that needs no Node.js, formats TypeScript,
 JSON, CSS, TOML, YAML and Markdown, unpacked by `Install-XmipPrerequisite`
-from a release archive checked by its SHA-256. Rust builds with stable cargo, 1.100.0 (ADR-0021, amendment
-2026-11-19), edition 2024. C# builds with the .NET 11 SDK, 11.0.100,
+from a release archive checked by its SHA-256. Rust builds with stable cargo, 1.100.1, the fix release of
+1.100 (ADR-0021, amendment 2026-11-19), edition 2024. C# builds with the .NET 11 SDK, 11.0.100,
 generally available since 2026-11-10 (ADR-0014, amendment 2026-11-12), and
 every project targets net11.0, the PowerShell binary module included,
 which pwsh 7.7 hosts on .NET 11 (ADR-0014, amendment 2026-11-02). The event

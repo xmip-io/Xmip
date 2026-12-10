@@ -1,5 +1,5 @@
 //! The far ends on a serial line, each a pseudo-terminal's device end
-//! (`xmip_transport_serial::terminal`), its line's end the path a node's
+//! (`transport_serial::terminal`), its line's end the path a node's
 //! Send Location opens as it opens a device: what a serial Send Location
 //! writes its frame to, and the device a protocol's master on a serial line
 //! writes a Stream to — a HART field device, an IO-Link device, an M-Bus
@@ -17,7 +17,7 @@
     feature = "transport-serial",
     feature = "transport-wireless-m-bus"
 ))]
-use xmip_transport::FarEnd;
+use transport::FarEnd;
 
 #[cfg(all(
     unix,
@@ -29,7 +29,7 @@ use xmip_transport::FarEnd;
         feature = "transport-wireless-m-bus"
     )
 ))]
-use {super::BOUND, xmip_transport_serial::Framing, xmip_transport_serial::terminal::Terminal};
+use {super::BOUND, transport_serial::Framing, transport_serial::terminal::Terminal};
 
 /// Where this machine has no pseudo-terminal: `name`'s far end is not stood,
 /// and the test says so and why. The System Tests' containers
@@ -83,22 +83,25 @@ fn terminal() -> Terminal {
 fn answering(
     scheme: &str,
     framing: Framing,
-    hear: impl FnMut(&[u8]) -> xmip_transport::Result<Option<Vec<u8>>> + Send + 'static,
+    hear: impl FnMut(&[u8]) -> transport::Result<Option<Vec<u8>>> + Send + 'static,
     held: impl Fn() -> Option<Vec<u8>> + Send + 'static,
 ) -> Box<dyn FarEnd> {
     let terminal = terminal();
     let origin = format!("{scheme}://{}", terminal.path());
     terminal.answering(framing, hear, move || {
-        held().map(|bytes| xmip_transport::Taken::new(origin.as_str(), bytes))
+        held().map(|bytes| transport::Taken::new(origin.as_str(), bytes))
     })
 }
 
 /// The device a serial Send Location writes one frame to, framed by its
 /// default delimiter, a carriage return and a line feed.
 #[cfg(feature = "transport-serial")]
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "a machine with no pseudo-terminal stands none"
+#[cfg_attr(
+    unix,
+    expect(
+        clippy::unnecessary_wraps,
+        reason = "a machine with no pseudo-terminal stands none"
+    )
 )]
 pub(crate) fn line() -> Option<Box<dyn FarEnd>> {
     cfg_select! {
@@ -110,16 +113,19 @@ pub(crate) fn line() -> Option<Box<dyn FarEnd>> {
 /// The field device at polling address 0 a HART Send Location writes a
 /// Stream to, as HART's own loopback stands it on the SDK's bus.
 #[cfg(feature = "transport-hart")]
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "a machine with no pseudo-terminal stands none"
+#[cfg_attr(
+    unix,
+    expect(
+        clippy::unnecessary_wraps,
+        reason = "a machine with no pseudo-terminal stands none"
+    )
 )]
 pub(crate) fn field_device() -> Option<Box<dyn FarEnd>> {
     cfg_select! {
         unix => {
             use std::sync::Arc;
-            use xmip_sdk::serial::Device as _;
-            use xmip_transport_hart::{Device, Frame, Identity, loopback::OnTheBus};
+            use sdk::serial::Device as _;
+            use transport_hart::{Device, Frame, Identity, loopback::OnTheBus};
             let identity = Identity {
                 manufacturer: 0x26,
                 device_type: 0xe5,
@@ -143,16 +149,19 @@ pub(crate) fn field_device() -> Option<Box<dyn FarEnd>> {
 /// Stream parameter held empty until then, as IO-Link's own loopback stands
 /// it: taken once the write is answered whole.
 #[cfg(feature = "transport-io-link")]
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "a machine with no pseudo-terminal stands none"
+#[cfg_attr(
+    unix,
+    expect(
+        clippy::unnecessary_wraps,
+        reason = "a machine with no pseudo-terminal stands none"
+    )
 )]
 pub(crate) fn io_link_device() -> Option<Box<dyn FarEnd>> {
     cfg_select! {
         unix => {
             use std::sync::{Arc, Mutex};
-            use xmip_core::lock::Locked;
-            use xmip_transport_io_link::{Device, MasterMessage, STREAM_PARAMETER};
+            use xcore::lock::Locked;
+            use transport_io_link::{Device, MasterMessage, STREAM_PARAMETER};
             let (index, subindex) = STREAM_PARAMETER;
             let device = Device::new(0).with_parameter(index, subindex, Vec::new());
             let device = Arc::new(Mutex::new(device));
@@ -178,18 +187,21 @@ pub(crate) fn io_link_device() -> Option<Box<dyn FarEnd>> {
 /// The meter at primary address 1 an M-Bus Send Location writes a Stream
 /// to, as M-Bus's own loopback stands it on the SDK's bus.
 #[cfg(feature = "transport-m-bus")]
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "a machine with no pseudo-terminal stands none"
+#[cfg_attr(
+    unix,
+    expect(
+        clippy::unnecessary_wraps,
+        reason = "a machine with no pseudo-terminal stands none"
+    )
 )]
 pub(crate) fn meter() -> Option<Box<dyn FarEnd>> {
     cfg_select! {
         unix => {
             use std::sync::Arc;
-            use xmip_sdk::serial::Device as _;
-            use xmip_transport_m_bus::frame::Frame;
-            use xmip_transport_m_bus::loopback::OnTheBus;
-            use xmip_transport_m_bus::meter::{Identity, Meter};
+            use sdk::serial::Device as _;
+            use transport_m_bus::frame::Frame;
+            use transport_m_bus::loopback::OnTheBus;
+            use transport_m_bus::meter::{Identity, Meter};
             let identity = Identity {
                 ident: 12_345_678,
                 manufacturer: *b"XMP",
@@ -216,16 +228,19 @@ pub(crate) fn meter() -> Option<Box<dyn FarEnd>> {
 /// answers it, as wireless M-Bus's own crate stands the stick, until the
 /// meter holds the Stream.
 #[cfg(feature = "transport-wireless-m-bus")]
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "a machine with no pseudo-terminal stands none"
+#[cfg_attr(
+    unix,
+    expect(
+        clippy::unnecessary_wraps,
+        reason = "a machine with no pseudo-terminal stands none"
+    )
 )]
 pub(crate) fn receiver() -> Option<Box<dyn FarEnd>> {
     cfg_select! {
         unix => {
             use std::sync::Arc;
-            use xmip_transport_wireless_m_bus::stick::Stick;
-            use xmip_transport_wireless_m_bus::{Identity, Meter};
+            use transport_wireless_m_bus::stick::Stick;
+            use transport_wireless_m_bus::{Identity, Meter};
             let identity = Identity {
                 ident: 12_345_678,
                 manufacturer: *b"XMP",

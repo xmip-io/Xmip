@@ -4,12 +4,18 @@
 //! `xmip-core-node`'s `executable` (ADR-0053, amendment 2026-12-06).
 
 fn main() {
-    if let Err(problem) = xmip_node::executable::linked(
+    if let Err(problem) = node::executable::linked(
         env!("CARGO_PKG_NAME"),
         env!("CARGO_PKG_VERSION"),
-        xmip_file::linked::icons("asset/brand/icon"),
-        xmip_file::linked::link,
+        file::linked::icons("asset/brand/icon"),
+        file::linked::link,
     ) {
-        panic!("{problem}");
+        #[expect(
+            clippy::panic,
+            reason = "a build script fails the build by panicking: cargo shows the words and stops"
+        )]
+        {
+            panic!("{problem}");
+        }
     }
 }

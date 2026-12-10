@@ -14,8 +14,8 @@ use std::fs::OpenOptions;
 use std::io::{ErrorKind, Write};
 use std::path::Path;
 
-use xmip_operate::surface::choice::table::{COMMAND_LINE, local_document};
-use xmip_runtime::registration::ServiceDefinition;
+use operate::surface::choice::table::{COMMAND_LINE, local_document};
+use runtime::registration::ServiceDefinition;
 
 /// The command line's document beside the programs of `service`, the
 /// node's Xmip Service, where there is none: what `--install` says of it,
@@ -23,7 +23,7 @@ use xmip_runtime::registration::ServiceDefinition;
 ///
 /// # Errors
 /// The document cannot be written.
-pub fn place(service: &ServiceDefinition) -> Result<String, String> {
+pub(crate) fn place(service: &ServiceDefinition) -> Result<String, String> {
     let Some(endpoint) = &service.local else {
         return Ok(String::new());
     };
@@ -53,6 +53,10 @@ fn placed(path: &Path, endpoint: &str) -> Result<bool, String> {
     if let Err(error) = file.write_all(text.as_bytes()) {
         // Half a document would be kept by the next install: none is.
         drop(file);
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "the write's failure is what is said; the removal after it is a best effort"
+        )]
         let _ = std::fs::remove_file(path);
         return Err(said(error));
     }
@@ -62,15 +66,15 @@ fn placed(path: &Path, endpoint: &str) -> Result<bool, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use xmip_operate::surface::choice::{Asked, Choice, Document, SurfaceLine, decided};
-    use xmip_runtime::registration::local_endpoint;
+    use operate::surface::choice::{Asked, Choice, Document, SurfaceLine, decided};
+    use runtime::registration::local_endpoint;
 
-    fn bin(name: &str) -> xmip_file::temporary::Folder {
-        xmip_file::temporary::Folder::new(&format!("service-cli-{name}"))
+    fn bin(name: &str) -> file::temporary::Folder {
+        file::temporary::Folder::new(&format!("service-cli-{name}"))
     }
 
     fn endpoint() -> String {
-        local_endpoint(&xmip_configure::fixture::test_cluster().node(0).name, None)
+        local_endpoint(&configure::fixture::test_cluster().node(0).name, None)
     }
 
     #[test]
@@ -101,7 +105,7 @@ mod tests {
     #[test]
     fn the_node_s_service_places_it_beside_its_program() {
         let bin = bin("service");
-        let cluster = xmip_configure::fixture::test_cluster();
+        let cluster = configure::fixture::test_cluster();
         let node = cluster.node(0).name.clone();
         let service = ServiceDefinition::for_node(
             (&cluster.name, &node),

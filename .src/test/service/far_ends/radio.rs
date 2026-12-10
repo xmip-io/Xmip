@@ -3,7 +3,7 @@
 //! the other, [`FAR`], both on one PAN — the pair Linux's
 //! `mac802154_hwsim` makes. Each far end is the end its technology's own
 //! crate stands, over the same radio a node opens
-//! (`xmip_transport::ieee802154`): a Thread node taking the datagram sent
+//! (`transport::ieee802154`): a Thread node taking the datagram sent
 //! to its port, a Zigbee node taking a transmission and acknowledging it,
 //! a `WirelessHART` device answering every request until it holds the
 //! Stream. Every socket bound to an interface hears every frame sent to it,
@@ -16,8 +16,8 @@
     feature = "transport-zigbee"
 ))]
 
-use xmip_net::ieee802154::{Address, Interface};
-use xmip_transport::held::Held;
+use net::ieee802154::{Address, Interface};
+use transport::held::Held;
 
 use crate::far_ends::{BOUND, Standing};
 
@@ -56,7 +56,7 @@ fn pair(name: &str) -> Option<(Address, Interface)> {
             Some((near.address(), far))
         }
         (near, far) => {
-            let why = near.err().or(far.err()).map(|why| why.message);
+            let why = near.err().or_else(|| far.err()).map(|why| why.message);
             println!("{name}: SKIPPED: {}", why.unwrap_or_default());
             None
         }
@@ -68,8 +68,8 @@ fn pair(name: &str) -> Option<(Address, Interface)> {
 #[cfg(feature = "transport-thread")]
 fn thread() -> Option<Standing> {
     use std::sync::Arc;
-    use xmip_transport::{Configured as _, Transport as _, arrived::next_arrival};
-    use xmip_transport_thread::{Datagram, ThreadTransport};
+    use transport::{Configured as _, Transport as _, arrived::next_arrival};
+    use transport_thread::{Datagram, ThreadTransport};
     let (near, far) = pair("thread")?;
     let at = far.address().short;
     let node = ThreadTransport::new(Arc::new(far), at).timing_out_after(BOUND);
@@ -93,8 +93,8 @@ fn thread() -> Option<Standing> {
 /// a whole Stream.
 #[cfg(feature = "transport-wireless-hart")]
 fn wireless_hart() -> Option<Standing> {
-    use xmip_transport::{Taken, error::protocol_error, ieee802154::Radio};
-    use xmip_transport_wireless_hart::OnTheAir;
+    use transport::{Taken, error::protocol_error, ieee802154::Radio};
+    use transport_wireless_hart::OnTheAir;
     let (_, far) = pair("wireless-hart")?;
     let at = far.address();
     let device = OnTheAir::at(at.short);
@@ -128,8 +128,8 @@ fn wireless_hart() -> Option<Standing> {
 #[cfg(feature = "transport-zigbee")]
 fn zigbee() -> Option<Standing> {
     use std::sync::Arc;
-    use xmip_transport::{Configured as _, Transport as _, arrived::next_arrival};
-    use xmip_transport_zigbee::ZigbeeTransport;
+    use transport::{Configured as _, Transport as _, arrived::next_arrival};
+    use transport_zigbee::ZigbeeTransport;
     let (near, far) = pair("zigbee")?;
     let at = far.address().short;
     let node = ZigbeeTransport::new(Arc::new(far), at).timing_out_after(BOUND);

@@ -13,10 +13,10 @@
     feature = "transport-mdns",
     feature = "transport-ssdp"
 ))]
-use xmip_transport::{FarEnd, bound::Bound};
+use transport::{FarEnd, bound::Bound};
 
 #[cfg(any(feature = "transport-mdns", feature = "transport-ssdp"))]
-use xmip_transport::Configured;
+use transport::Configured;
 
 #[cfg(any(
     feature = "transport-dhcp",
@@ -51,13 +51,12 @@ pub(crate) const LEASE: &str = "message-type=offer\nlease-time=3600\nsubnet-mask
 /// to it.
 #[cfg(feature = "transport-mdns")]
 pub(crate) fn browser() -> Box<dyn FarEnd> {
-    let browser = xmip_transport_mdns::MdnsTransport::new("127.0.0.1:0").timing_out_after(BOUND);
+    let browser = transport_mdns::MdnsTransport::new("127.0.0.1:0").timing_out_after(BOUND);
     let bound = browser.bind_udp().expect("a browser's socket");
     Box::new(Bound::new(
         move |socket: &std::net::UdpSocket| {
             let services = browser.receive_datagram(socket)?;
-            xmip_transport::arrived::next_arrival(services, "an announcement naming no service")?
-                .taken()
+            transport::arrived::next_arrival(services, "an announcement naming no service")?.taken()
         },
         bound,
     ))
@@ -67,7 +66,7 @@ pub(crate) fn browser() -> Box<dyn FarEnd> {
 /// node sends it.
 #[cfg(feature = "transport-ssdp")]
 pub(crate) fn control_point() -> Box<dyn FarEnd> {
-    let point = xmip_transport_ssdp::SsdpTransport::new("127.0.0.1:0").timing_out_after(BOUND);
+    let point = transport_ssdp::SsdpTransport::new("127.0.0.1:0").timing_out_after(BOUND);
     let bound = point.bind_udp().expect("a control point's socket");
     Box::new(Bound::new(
         move |socket: &std::net::UdpSocket| point.receive_datagram(socket)?.taken(),
@@ -79,11 +78,10 @@ pub(crate) fn control_point() -> Box<dyn FarEnd> {
 /// with: its options, as the technology writes a message's options.
 #[cfg(feature = "transport-dhcp")]
 pub(crate) fn client() -> Box<dyn FarEnd> {
-    use xmip_transport::error::{classify, protocol_error};
-    use xmip_transport_dhcp::message::{self, BOOTREPLY, MAX_MESSAGE};
+    use transport::error::{classify, protocol_error};
+    use transport_dhcp::message::{self, BOOTREPLY, MAX_MESSAGE};
 
-    let bound =
-        xmip_transport::socket::bind_udp("127.0.0.1:0", Some(BOUND)).expect("a client's socket");
+    let bound = transport::socket::bind_udp("127.0.0.1:0", Some(BOUND)).expect("a client's socket");
     Box::new(Bound::new(
         |socket: &std::net::UdpSocket| {
             let mut buffer = vec![0u8; MAX_MESSAGE * 2];
@@ -95,7 +93,7 @@ pub(crate) fn client() -> Box<dyn FarEnd> {
                 return Err(protocol_error("a client is answered with a reply"));
             }
             let origin = format!("dhcp://{peer}?xid={:#010x}", reply.xid);
-            Ok(xmip_transport::Taken::new(origin, reply.option_lines()))
+            Ok(transport::Taken::new(origin, reply.option_lines()))
         },
         bound,
     ))

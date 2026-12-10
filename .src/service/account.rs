@@ -12,11 +12,11 @@
 
 use std::path::{Path, PathBuf};
 
-use xmip_runtime::registration::apply::command;
+use runtime::registration::apply::command;
 
 /// What the account may do in a folder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Access {
+pub(crate) enum Access {
     /// Read what is there, as everyone on the machine may already on Linux.
     Reads,
     /// Read what is there and nobody but the administrators besides: the
@@ -28,9 +28,9 @@ pub enum Access {
 
 /// A folder the account is given, and what it may do there.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Given {
-    pub folder: PathBuf,
-    pub access: Access,
+pub(crate) struct Given {
+    pub(crate) folder: PathBuf,
+    pub(crate) access: Access,
 }
 
 /// What the account of the node configured at `node_file` is given: its
@@ -39,9 +39,9 @@ pub struct Given {
 ///
 /// # Errors
 /// The configuration does not read.
-pub fn given(node_file: &Path) -> Result<Vec<Given>, String> {
+pub(crate) fn given(node_file: &Path) -> Result<Vec<Given>, String> {
     let shown = node_file.display().to_string();
-    let (document, _, _) = xmip_runtime::start::read(&shown).map_err(|unread| unread.reason)?;
+    let (document, _, _) = runtime::start::read(&shown).map_err(|unread| unread.reason)?;
     let config = node_file.parent().unwrap_or_else(|| Path::new("."));
     let mut given = vec![Given {
         folder: config.to_path_buf(),
@@ -75,7 +75,7 @@ pub fn given(node_file: &Path) -> Result<Vec<Given>, String> {
 ///
 /// # Errors
 /// The platform's command refused, in its words.
-pub fn give(account: &str, given: &[Given]) -> Result<(), String> {
+pub(crate) fn give(account: &str, given: &[Given]) -> Result<(), String> {
     for one in given {
         if !one.folder.exists() {
             continue;
@@ -106,17 +106,17 @@ mod tests {
 
     #[test]
     fn the_account_reads_the_configuration_and_its_key_and_writes_data_and_logs() {
-        let node = xmip_configure::fixture::test_cluster().node(0).name.clone();
-        let base = xmip_file::temporary::Folder::new("service-account");
-        let config = xmip_runtime::fixture::configuration_folder(&base);
+        let node = configure::fixture::test_cluster().node(0).name.clone();
+        let base = file::temporary::Folder::new("service-account");
+        let config = runtime::fixture::configuration_folder(&base);
         let file = config.join("node.xmip");
         let cluster = format!(
             "[operate]\nlisten = \"0.0.0.0:7401\"\ncertificate = \"tls/node.pem\"\n\
              key = \"tls/node.key\"\nanchors = \"tls/anchors.pem\"\n\
              [nodes.{node}]\nroles = \"storage\"\n"
         );
-        let text = xmip_configure::slice_named(&cluster, &node, "account").expect("slices");
-        xmip_runtime::fixture::write_signed(&file, &text);
+        let text = configure::slice_named(&cluster, &node, "account").expect("slices");
+        runtime::fixture::write_signed(&file, &text);
 
         let given = given(&file).expect("reads");
         let folders: Vec<(PathBuf, Access)> = given

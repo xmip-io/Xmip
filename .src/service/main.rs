@@ -93,7 +93,7 @@
 //! does not open, is refused as any node that cannot start is. While it
 //! serves, its act watch takes each act an operator asked of it through
 //! Xmip Storage — a pause or a resume of a Subscription, a Replay, a Retry
-//! or a Dismiss — at any node's door (`xmip_runtime::act_watch`; ADR-0014,
+//! or a Dismiss — at any node's door (`runtime::act_watch`; ADR-0014,
 //! amendment 2026-11-13), and it publishes what the node says of itself —
 //! its health, figures, topology and Subscriptions — to
 //! `<data>/snapshot.xmip`, every quarter of a second and at once after an
@@ -103,12 +103,18 @@
 //!
 //! It declares itself (ADR-0053) — its configuration and its snapshot
 //! among what it says — and audits its start, its stop and every failure
-//! (`audit.rs`; ADR-0062).
+//! (`self_audit.rs`; ADR-0062).
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "the service answers on its console: what it activates, defines, slices, \
+              installs, listens on and is ready with, how it stops, and a failure where the \
+              person who started it reads it"
+)]
 
 mod account;
 mod activation;
 mod arguments;
-mod audit;
 mod authority;
 mod built;
 mod command_line;
@@ -123,13 +129,14 @@ mod openings;
 mod publication;
 mod ready;
 mod run;
+mod self_audit;
 mod slice;
 mod starter;
 
 use std::process::ExitCode;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_audit_file::FileSink;
+use audit::program_audit::ProgramAudit;
+use audit_file::FileSink;
 
 use crate::arguments::{Arguments, Mode, USAGE};
 
@@ -149,18 +156,18 @@ fn main() -> ExitCode {
     // directory XMIP_AUDIT_DIRECTORY names, and the operating system's log of
     // this platform for when audit cannot persist (ADR-0062 clause 3).
     #[cfg(windows)]
-    xmip_audit::operating_system_log::hand(xmip_audit_windows_event_log::WindowsEventLog);
+    audit::operating_system_log::hand(audit_windows_event_log::WindowsEventLog);
     #[cfg(unix)]
-    xmip_audit::operating_system_log::hand(xmip_audit_syslog::Syslog);
+    audit::operating_system_log::hand(audit_syslog::Syslog);
     let audit = ProgramAudit::new(&program, FileSink::stated(None));
     audit.watch_panics();
 
     let arguments = match Arguments::parse(std::env::args().skip(1)) {
         Ok(arguments) => arguments,
         Err(problem) => {
-            audit::fail(&audit, "start", &format!("{program}: {problem}"));
+            self_audit::fail(&audit, "start", &format!("{program}: {problem}"));
             eprintln!("{USAGE}");
-            return ExitCode::from(xmip_runtime::registration::REFUSED);
+            return ExitCode::from(runtime::registration::REFUSED);
         }
     };
 

@@ -25,6 +25,13 @@ ROCKSDB_STATIC = "1"
 [build]
 warnings = "deny"
 
+# A crate is taken only once it has been published for a day, as a NuGet
+# package is only once it is 24 hours old (CONTRIBUTING, the toolchain;
+# ADR-0021, amendment 2026-11-07): a release pulled within hours of its
+# publication never reaches the estate's lock (Cargo 1.100).
+[registry]
+global-min-publish-age = "1 day"
+
 # The Windows libraries RocksDB's port layer calls (UUIDs, paths). Its own
 # build names them when it compiles RocksDB; linking the kept one, we do.
 [target.'cfg(windows)']

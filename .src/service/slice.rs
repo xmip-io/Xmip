@@ -27,23 +27,23 @@
 
 use std::process::ExitCode;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_configure::placed::Gate;
-use xmip_firewall::Firewall;
-use xmip_runtime::registration::REFUSED;
+use audit::program_audit::ProgramAudit;
+use configure::placed::Gate;
+use runtime::registration::REFUSED;
+use xfirewall::Firewall;
 
 use crate::arguments::{Arguments, Mode};
-use crate::audit;
+use crate::self_audit;
 
 /// Print the slice, or refuse in words.
-pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
+pub(crate) fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
     match sliced(arguments) {
         Ok(text) => {
             print!("{text}");
             ExitCode::SUCCESS
         }
         Err(problem) => {
-            audit::fail(audit, "slice", &format!("xmip-service: {problem}"));
+            self_audit::fail(audit, "slice", &format!("xmip-service: {problem}"));
             ExitCode::from(REFUSED)
         }
     }
@@ -55,8 +55,8 @@ fn sliced(arguments: &Arguments) -> Result<String, String> {
         .as_deref()
         .ok_or("--slice needs --node, the node it slices for")?;
     let (mut cluster, _) = bound(arguments)?;
-    cluster = xmip_configure::observers::operated_by(&cluster, &arguments.operators)?;
-    xmip_runtime::signed::sliced_signed(
+    cluster = configure::observers::operated_by(&cluster, &arguments.operators)?;
+    runtime::signed::sliced_signed(
         &cluster,
         node,
         arguments.cluster.as_deref(),
@@ -82,11 +82,11 @@ pub(crate) fn bound(arguments: &Arguments) -> Result<(String, Option<Firewall>),
         return Ok((cluster, None));
     }
     let path = std::path::Path::new(&arguments.configuration);
-    let firewall = xmip_firewall::beside(&cluster, path)?;
+    let firewall = xfirewall::beside(&cluster, path)?;
     if arguments.bind.is_empty() {
         return Ok((cluster, firewall));
     }
-    let bound = xmip_configure::placed::at_far_ends(
+    let bound = configure::placed::at_far_ends(
         &cluster,
         &arguments.nodes,
         &arguments.bind,

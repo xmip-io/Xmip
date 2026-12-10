@@ -47,8 +47,8 @@
 
 use std::path::Path;
 
-use xmip_core::fastest::FIVE;
-use xmip_core::latency::{PlainWake, spread, worked_beside_a_plain_wake};
+use xcore::fastest::FIVE;
+use xcore::latency::{PlainWake, spread, worked_beside_a_plain_wake};
 
 use super::*;
 
@@ -117,8 +117,8 @@ local = "{local}"
     )
     .replace(BY_CONTEXT, filter);
     // In its configuration folder, as `started::written` puts one.
-    let configuration = xmip_runtime::fixture::configuration_folder(directory).join("node.xmip");
-    xmip_runtime::fixture::write_signed(&configuration, &text);
+    let configuration = runtime::fixture::configuration_folder(directory).join("node.xmip");
+    runtime::fixture::write_signed(&configuration, &text);
     configuration
 }
 
@@ -161,7 +161,7 @@ fn an_edifact_order_routed_by_its_content_keeps_xmip_s_own_share_under_its_bound
 /// own share held within a millisecond of a plain wake's processor time
 /// measured in the same rounds, and the claim under its bound.
 fn carried(name: &str, filter: &str, made: impl Fn(usize) -> Vec<u8>) {
-    let directory = xmip_file::temporary::Folder::new(&format!("service-{name}"));
+    let directory = file::temporary::Folder::new(&format!("service-{name}"));
     let configuration = file_node(&directory, filter);
     let (drop, out) = (directory.join("in"), directory.join("out"));
     std::fs::create_dir_all(&drop).expect("the drop directory");
@@ -267,7 +267,7 @@ fn carried(name: &str, filter: &str, made: impl Fn(usize) -> Vec<u8>) {
 /// A figure of a carried file's time, the fastest of five, as the node
 /// measured it and its stop record in `audit` says under `name`: Xmip's
 /// own share, `own_share_ns`, or the disk's time, `disk_sync_ns`
-/// (`xmip_runtime::outcome::Outcomes`).
+/// (`runtime::outcome::Outcomes`).
 fn said_ns(audit: &str, name: &str) -> Duration {
     let said = format!("\"{name}\" = \"");
     let (_, after) = audit

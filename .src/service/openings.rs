@@ -20,20 +20,20 @@
 
 use std::process::ExitCode;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_configure::XmipConfigurationDocument;
-use xmip_configure::placed::{Placed, far_ends};
-use xmip_firewall::{Direction, Firewall, Opening, Place};
-use xmip_runtime::linked::LinkedTransport;
-use xmip_runtime::registration::REFUSED;
-use xmip_transport::Carrier;
+use audit::program_audit::ProgramAudit;
+use configure::XmipConfigurationDocument;
+use configure::placed::{Placed, far_ends};
+use runtime::linked::LinkedTransport;
+use runtime::registration::REFUSED;
+use transport::Carrier;
+use xfirewall::{Direction, Firewall, Opening, Place};
 
 use crate::arguments::Arguments;
-use crate::audit;
 use crate::listening::{listens, port_of};
+use crate::self_audit;
 
 /// Print the openings, or refuse in words.
-pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
+pub(crate) fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
     match opened(arguments) {
         Ok(lines) => {
             for line in lines {
@@ -42,7 +42,7 @@ pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(problem) => {
-            audit::fail(audit, "openings", &format!("xmip-service: {problem}"));
+            self_audit::fail(audit, "openings", &format!("xmip-service: {problem}"));
             ExitCode::from(REFUSED)
         }
     }
@@ -62,10 +62,10 @@ fn opened(arguments: &Arguments) -> Result<Vec<String>, String> {
     // Sliced as `--slice` slices it, the cluster named where the file names
     // none, and read as the node reads it.
     let sliced = match arguments.cluster.as_deref() {
-        Some(name) => xmip_configure::slice_named(&cluster, node, name)?,
-        None => xmip_configure::slice(&cluster, node)?,
+        Some(name) => configure::slice_named(&cluster, node, name)?,
+        None => configure::slice(&cluster, node)?,
     };
-    let document = xmip_configure::parse_toml(&sliced)?;
+    let document = configure::parse_toml(&sliced)?;
     Ok(rules(&document, &firewall, &crate::built::transports()))
 }
 
@@ -141,7 +141,7 @@ fn rule(
 mod tests {
     use std::path::{Path, PathBuf};
 
-    use xmip_file::temporary::Folder;
+    use file::temporary::Folder;
 
     use super::*;
 
@@ -149,7 +149,7 @@ mod tests {
     /// written into `folder`: one Receive Location behind Party-A's opening
     /// on the receiving node, one Send Port behind it on the sending one.
     fn written(folder: &Path, firewall: bool) -> (PathBuf, String, String) {
-        let cluster = xmip_configure::fixture::test_cluster();
+        let cluster = configure::fixture::test_cluster();
         let receiving = cluster.with_role("receiving").name.clone();
         let sending = cluster.with_role("sending").name.clone();
         let named = if firewall {

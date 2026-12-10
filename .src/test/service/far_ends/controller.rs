@@ -1,6 +1,6 @@
 //! A Bluetooth Send Location's far end: a transport listening on the second
 //! of two virtual controllers its crate makes over the kernel's `/dev/vhci`
-//! (`xmip_transport_bluetooth::controller::Paired`), and the node's Send
+//! (`transport_bluetooth::controller::Paired`), and the node's Send
 //! Location connecting from the first through the kernel's L2CAP sockets,
 //! as it reaches any controller. Linux's: no other build links the
 //! transport, and the test says so; on Linux, where this machine stands no
@@ -16,8 +16,8 @@ use super::Standing;
 pub(super) fn paired() -> Option<Standing> {
     cfg_select! {
         target_os = "linux" => {
-            use xmip_transport_bluetooth::controller::{Controllers, Paired};
-            use xmip_transport_bluetooth::declaration::PSM;
+            use transport_bluetooth::controller::{Controllers, Paired};
+            use transport_bluetooth::declaration::PSM;
             if let Some(why) = Controllers::unavailable() {
                 println!("bluetooth: SKIPPED: {why}");
                 return None;

@@ -38,6 +38,10 @@ pub(crate) fn refused(configuration: &Path, directory: &Path) -> String {
     let mut stderr = child.stderr.take().expect("its error output");
     let reading = std::thread::spawn(move || {
         let mut said = String::new();
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "what the node said before its error output failed is what the test reads"
+        )]
         let _ = std::io::Read::read_to_string(&mut stderr, &mut said);
         said
     });
@@ -47,7 +51,15 @@ pub(crate) fn refused(configuration: &Path, directory: &Path) -> String {
             break status;
         }
         if Instant::now() >= deadline {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the panic below fails the test; ending the node first is a best effort"
+            )]
             let _ = child.kill();
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the panic below fails the test; reaping the node first is a best effort"
+            )]
             let _ = child.wait();
             panic!(
                 "the node at {} was not refused: still running after {REFUSING:?}",

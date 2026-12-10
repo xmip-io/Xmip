@@ -9467,6 +9467,120 @@ round after the demo blockers land.
 
 Size: small, a day with its designer and documents.
 
+## 530. Text compares differently on each database server
+
+**At GA:** required. Before the first release the schema changes in place;
+after it, a comparison changed is an upgrade every installation on a
+database server runs over every text column it keeps.
+
+Found 2026-12-09 by the deploy worker reading the generated scripts.
+MariaDB's databases are made `utf8mb4_bin`, compared byte for byte, as Xmip
+compares text (`storage::schema::dialect`). PostgreSQL's take the server's
+locale: `CREATE DATABASE ... TEMPLATE template0` names none. SQL Server's
+take the instance's collation, usually case-insensitive
+(`SQL_Latin1_General_CP1_CI_AS`). So `secret.name`,
+`audit_chain_head.writer` and `administration.kind` compare unlike Xmip:
+the unique constraint on `secret.name` takes `Orders.sftp` and
+`orders.sftp` as one secret on SQL Server and as two elsewhere, and an
+index over a text column is ordered by locale on PostgreSQL and byte for
+byte on MariaDB and the embedded engines.
+
+Options: (a) every text column compared byte for byte on every server: on
+PostgreSQL 17 and later the database made `LOCALE_PROVIDER builtin LOCALE
+'C.UTF-8'`, a binary collation on SQL Server (`Latin1_General_100_BIN2`),
+as MariaDB already is; (b) declared per column: a name a person types
+compared without case, the rest byte for byte. Lean (a): one comparison,
+Xmip's own, on every engine.
+
+Size: small, half a day with the scripts regenerated and a test per server.
+
+## 531. The administration database keeps five kinds of data in one table
+
+**At GA:** required. Before the first release a kind moves to a table of
+its own in place; after it, each move is an upgrade every installation runs
+over its rows.
+
+Found 2026-12-09 by the deploy worker. `administration (kind, id, body)`
+holds registration, Modules, Handlers, deployment and operator state
+(`AdministrationKind`, `storage/record.rs`), each `body` bytes no server
+reads a column of. That is against the owner's rule of 2026-10-10: *every
+type of data goes into dedicated tables, dedicated columns*. ADR-0056 gave
+membership its own table by it, ADR-0014 operator acts and ADR-0015
+secrets.
+
+Needed: each kind its own table, every value its own column, in the
+administration database's schema at version 1; the embedded engines'
+entries filed under each table; `AdministrationKind` deleted with its last
+use.
+
+Size: medium, one to two days, with what reads each kind.
+
+## 532. Drops that still wait on a thread
+
+**At GA:** required. A value dropped rather than stopped still waits,
+within a bound, for its thread to end, so a node's stop can take that bound
+longer than an operator is told.
+
+Found 2026-12-09 by the platform worker's final pass. A destructor neither
+fails nor blocks (rust-style.md section 7c, C-DTOR-BLOCK); a value whose
+thread is joined offers `stop` returning `Result`, and its drop only asks
+the thread to end. These drops still join or wait, each bounded, because a
+caller outside the platform's crates drops the value rather than stopping
+it:
+
+- runtime: `plane::remote` (the follow, up to `FOLLOW_ENDS`; operate's C
+  ABI), `plane::listener::Listener` (operate `ffi/served.rs`, the root's
+  `.src/service/opened.rs`), `plane::monitoring::Monitoring`,
+  `plane::gather::Gatherer` (monitoring, `test/core/system-test`),
+  `running`'s serving thread, `SecureListener` (`secure_listener.rs`),
+  `storage::reached::Reached`, `ActWatching` and `DirectoryWatch` (within
+  a bound), `receiving::telling::Telling`, `receiving::turn::Ticket`,
+  `send_step::sent::Sending`;
+- cluster: `delivery::listener::Listener` (operate `ffi/event/hub.rs`,
+  `test/core/system-test` `src/eventing.rs`);
+- persist: `storage::commit::syncer` (its Writer, Committer and Embedded
+  callers), `StorageServer` (the runtime's `reached.rs`, the root's storage
+  test).
+
+Needed: each gains `stop(self) -> Result<...>`, every caller stops it, and
+its drop only asks the thread to end; xcore's `ending::Ends` is the one way
+a thread is joined within a bound.
+
+Size: medium, a day, with operate's and the System Tests' callers.
+
+## 533. The 400-line gate does not count what stands below an early test module
+
+**At GA:** after GA. No user meets it: the gate is the estate's own measure
+of a file's length, and a file it lets pass runs the same.
+
+Found 2026-12-09 by the platform worker's final pass.
+`Find-XmipRustTestLine` counts a file's production lines down to its first
+`#[cfg(test)]`, so a `#[cfg(test)] mod fixture;` or `mod tests;` declared
+near the top hides everything below it: `send_step.rs` held about 750
+production lines and `scope_pause.rs` about 360 behind one (both split
+now), and persist's `commit.rs` (442 to the gate's 137), `server.rs` (431
+to 77) and `storage.rs` (620 to 42) pass only so.
+
+Needed: the gate counts every line outside a `#[cfg(test)]` item, wherever
+it stands, and the three persist files are split by it.
+
+Size: small, hours, with the splits.
+
+## 534. A length written as a u32 count caps without saying so
+
+**At GA:** required. A list longer than a `u32` can count would be read
+back with a wrong count, taken as whole; no record is that large today, but
+a reader must never take a wrong count as true.
+
+Found 2026-12-09 by the platform worker's final pass: ten sites in persist
+and codec's `form.rs:106` write a collection's length as `u32` with a cast
+that saturates or truncates past `u32::MAX`.
+
+Needed: `u32::try_from(len)` and a refusal, in codec's one writer every
+site calls.
+
+Size: small, hours.
+
 ---
 
 # Left as written by Format Document

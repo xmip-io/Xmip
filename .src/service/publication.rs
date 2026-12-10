@@ -43,35 +43,33 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_observe::topology::window::Window;
-use xmip_observe::{Publication, Sustained};
-use xmip_runtime::plane::{Board, Published};
-use xmip_runtime::running::Running;
-use xmip_runtime::running::publication::stopped;
+use audit::program_audit::ProgramAudit;
+use observe::topology::window::Window;
+use observe::{Publication, Sustained};
+use runtime::plane::{Board, Published};
+use runtime::running::Running;
+use runtime::running::publication::stopped;
 
-use crate::audit;
 use crate::run::Told;
+use crate::self_audit;
 
 /// How often the node publishes when nothing an operator did asks sooner.
-pub const EVERY: Duration = Duration::from_millis(250);
+pub(crate) const EVERY: Duration = Duration::from_millis(250);
 
 /// How soon a write a reader refused is asked again: a reader holds the
 /// file for the instant it reads it.
-pub const AGAIN: Duration = Duration::from_millis(1);
+pub(crate) const AGAIN: Duration = Duration::from_millis(1);
 
 /// Where the node publishes, beneath its data directory: the one place a
 /// surface and `--activation` read it (`running::publication::SNAPSHOT`).
-pub fn place(running: &Running) -> PathBuf {
-    running
-        .data()
-        .join(xmip_runtime::running::publication::SNAPSHOT)
+pub(crate) fn place(running: &Running) -> PathBuf {
+    running.data().join(runtime::running::publication::SNAPSHOT)
 }
 
 /// What publishes the node, what it published last, and the window its
 /// drawing is stated over: what moved over the last half minute of its
-/// publications (`xmip_observe::topology::window`).
-pub struct Publisher<'a> {
+/// publications (`observe::topology::window`).
+pub(crate) struct Publisher<'a> {
     program: &'a str,
     audit: &'a ProgramAudit,
     path: PathBuf,
@@ -89,7 +87,7 @@ pub struct Publisher<'a> {
 
 impl<'a> Publisher<'a> {
     /// A publisher of `running` to `path`.
-    pub fn new(
+    pub(crate) fn new(
         program: &'a str,
         audit: &'a ProgramAudit,
         running: &Running,
@@ -112,7 +110,7 @@ impl<'a> Publisher<'a> {
 
     /// The board every publication is posted to, which the node's operate
     /// listener answers from, telling `tell` of every act it takes.
-    pub fn board(&self, tell: &Sender<Told>) -> Arc<dyn Published> {
+    pub(crate) fn board(&self, tell: &Sender<Told>) -> Arc<dyn Published> {
         Arc::new(Telling {
             board: Arc::clone(&self.board),
             tell: tell.clone(),
@@ -120,14 +118,14 @@ impl<'a> Publisher<'a> {
     }
 
     /// Whether [`EVERY`] has passed since the last publication.
-    pub fn due(&self) -> bool {
+    pub(crate) fn due(&self) -> bool {
         self.written
             .is_none_or(|written| written.elapsed() >= EVERY)
     }
 
     /// How long until a publication is due: what is left of [`EVERY`]
     /// since the last, or [`AGAIN`] while a reader refuses the write.
-    pub fn next(&self) -> Duration {
+    pub(crate) fn next(&self) -> Duration {
         if self
             .failing
             .as_ref()
@@ -141,7 +139,7 @@ impl<'a> Publisher<'a> {
     }
 
     /// Publish what the node says of itself now.
-    pub fn publish(&mut self, running: &Running) {
+    pub(crate) fn publish(&mut self, running: &Running) {
         let publication =
             running.publication(self.program, (&mut self.window, &mut self.sustained));
         self.write(&publication);
@@ -151,7 +149,7 @@ impl<'a> Publisher<'a> {
     /// Publish, once the node has drained, that it stopped, saying `said`:
     /// asked again every [`AGAIN`], within a round, where a reader held the
     /// file, since nothing publishes after this.
-    pub fn stopped(&mut self, said: &str) {
+    pub(crate) fn stopped(&mut self, said: &str) {
         let Some(last) = &self.last else {
             return;
         };
@@ -168,9 +166,17 @@ impl<'a> Publisher<'a> {
     /// that is still refused a round later is a failure: audited once,
     /// asked again every round, and said when it publishes again.
     fn write(&mut self, publication: &Publication) -> bool {
-        let text = publication.to_toml();
-        let written = xmip_observe::publication::write_atomic(&self.path, &text);
-        self.board.post(text);
+        let written = match publication.to_toml() {
+            Ok(text) => {
+                let written = observe::publication::write_atomic(&self.path, &text);
+                self.board.post(text);
+                written
+            }
+            // What cannot be said is neither written nor posted: the last
+            // good file and the board's last text stay, and the failure is
+            // a refused write's.
+            Err(error) => Err(std::io::Error::other(error)),
+        };
         match written {
             Ok(()) => {
                 self.written = Some(Instant::now());
@@ -198,7 +204,7 @@ impl<'a> Publisher<'a> {
                         self.program,
                         self.path.display()
                     );
-                    audit::fail(self.audit, "publish", &problem);
+                    self_audit::fail(self.audit, "publish", &problem);
                 }
                 self.failing = Some(Failing {
                     since,
@@ -238,6 +244,10 @@ impl Published for Telling {
     }
 
     fn acted(&self) {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "an act told after the node stopped serving has no one left to wake"
+        )]
         let _ = self.tell.send(Told::Acted);
     }
 }

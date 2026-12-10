@@ -105,21 +105,21 @@ fn configuration(directory: &Path, inbox: &Path, erp: &Path) -> (String, String)
         port_name = quoted(&port),
         process_name = quoted(PROCESS),
     );
-    (text, xmip_process::generate::library_file(module))
+    (text, process::generate::library_file(module))
 }
 
 #[test]
 fn a_sales_order_passes_the_system_tests_order_approval_on_its_way_to_the_erp() {
-    let directory = xmip_file::temporary::Folder::new("service-approved");
+    let directory = file::temporary::Folder::new("service-approved");
     let (inbox, erp) = (directory.join("in"), directory.join("erp"));
     for folder in [&inbox, &erp] {
         std::fs::create_dir_all(folder).expect("a folder");
     }
     let (text, library) = configuration(&directory, &inbox, &erp);
-    let folder = xmip_runtime::fixture::configuration_folder(&directory);
+    let folder = runtime::fixture::configuration_folder(&directory);
     std::fs::create_dir_all(&folder).expect("the configuration's folder");
-    let built = Path::new("examples").join(xmip_abi::boundaries::library_file_name(BUILT));
-    let built = xmip_file::built::found(&built).unwrap_or_else(|| {
+    let built = Path::new("examples").join(abi::boundaries::library_file_name(BUILT));
+    let built = file::built::found(&built).unwrap_or_else(|| {
         panic!(
             "no {} above this test: cargo test builds it",
             built.display()
@@ -127,7 +127,7 @@ fn a_sales_order_passes_the_system_tests_order_approval_on_its_way_to_the_erp() 
     });
     std::fs::copy(&built, folder.join(&library)).expect("the unit beside the configuration");
     let path = folder.join("node.xmip");
-    xmip_runtime::fixture::write_signed(&path, &text);
+    runtime::fixture::write_signed(&path, &text);
     let mut child = spawned(&path, &directory);
     let mut ending = Ending(Some(child.id()));
     let said = lines(&mut child);

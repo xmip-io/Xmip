@@ -111,7 +111,7 @@ pub(super) fn configured(
         every = every.join(", "),
     );
     let path = own.join(format!("{node}.xmip"));
-    xmip_runtime::fixture::write_signed(&path, &text);
+    runtime::fixture::write_signed(&path, &text);
     path
 }
 
@@ -175,7 +175,7 @@ fn arrived(changed: &Receiver<()>, out: &Path, count: usize) -> Vec<String> {
 /// `tls`: Xmip Storage admits as a node only a certificate naming one of
 /// the cluster's nodes (ADR-0034, amendment 2026-12-06).
 pub(super) fn certified(directory: &Path) {
-    let authority = xmip_runtime::fixture::Authority::new();
+    let authority = runtime::fixture::Authority::new();
     let tls = directory.join("tls");
     std::fs::create_dir_all(&tls).expect("a folder");
     for node in &test_cluster().nodes {
@@ -312,14 +312,14 @@ fn all_arrived_whole(arrived: &[String], out: &Path) {
 
 #[test]
 fn every_file_dropped_arrives_once_when_the_primary_storage_node_stops_in_order_and_returns() {
-    let directory = xmip_file::temporary::Folder::new("service-failover");
+    let directory = file::temporary::Folder::new("service-failover");
     certified(&directory);
     let (drop, out) = (directory.join("in"), directory.join("out"));
     std::fs::create_dir_all(&drop).expect("the drop directory");
     std::fs::create_dir_all(&out).expect("the send directory");
     let addresses: Vec<String> = declaring("storage")
         .iter()
-        .map(|_| xmip_net::fixture::unheld().to_string())
+        .map(|_| net::fixture::unheld().to_string())
         .collect();
     let ((primary, primary_path, primary_scope), (standby, standby_path, _)) =
         storage_started(&directory, &addresses);

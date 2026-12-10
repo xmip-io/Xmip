@@ -20,18 +20,18 @@
 
 use std::process::ExitCode;
 
-use xmip_audit::program_audit::ProgramAudit;
-use xmip_configure::XmipConfigurationDocument;
-use xmip_runtime::linked::LinkedTransport;
-use xmip_runtime::registration::REFUSED;
-use xmip_transport::Carrier;
+use audit::program_audit::ProgramAudit;
+use configure::XmipConfigurationDocument;
+use runtime::linked::LinkedTransport;
+use runtime::registration::REFUSED;
+use transport::Carrier;
 
 use crate::arguments::Arguments;
-use crate::audit;
+use crate::self_audit;
 
 /// Print the ports, or refuse in words.
-pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
-    match xmip_runtime::start::read(&arguments.configuration) {
+pub(crate) fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
+    match runtime::start::read(&arguments.configuration) {
         Ok((document, _, _)) => {
             for line in listening(&document) {
                 println!("{line}");
@@ -39,7 +39,7 @@ pub fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(unread) => {
-            audit::fail(
+            self_audit::fail(
                 audit,
                 "listening",
                 &format!("xmip-service: {}", unread.reason),
@@ -62,8 +62,8 @@ fn listening(document: &XmipConfigurationDocument) -> Vec<String> {
         said.push((port, Carrier::Tcp, "operate".to_string()));
     }
     // Only a node declaring the Storage role serves Xmip Storage.
-    let roles = xmip_node::NodeRole::declared(document.roles.as_deref().unwrap_or(""));
-    let stores = roles.is_ok_and(|roles| roles.contains(&xmip_node::NodeRole::Storage));
+    let roles = node::NodeRole::declared(document.roles.as_deref().unwrap_or(""));
+    let stores = roles.is_ok_and(|roles| roles.contains(&node::NodeRole::Storage));
     let storage = document.storage.listen.as_deref().filter(|_| stores);
     if let Some(port) = storage.and_then(port_of) {
         said.push((port, Carrier::Tcp, "storage".to_string()));
@@ -108,7 +108,7 @@ fn listening(document: &XmipConfigurationDocument) -> Vec<String> {
 /// `--openings` say a Location by.
 pub(crate) fn listens(
     linked: &[LinkedTransport],
-    location: &xmip_configure::ConfiguredLocation,
+    location: &configure::ConfiguredLocation,
 ) -> Option<Carrier> {
     linked
         .iter()
@@ -145,7 +145,7 @@ mod tests {
     #[cfg(feature = "transport-sftp")]
     #[test]
     fn a_location_fetching_from_the_parties_far_end_listens_on_nothing() {
-        let cluster = xmip_configure::fixture::test_cluster();
+        let cluster = configure::fixture::test_cluster();
         let node = cluster.with_role("receiving").name.clone();
         let file = format!(
             "[nodes.{node}]\nroles = \"receiving\"\n\
@@ -155,16 +155,11 @@ mod tests {
              depth = \"light\"\n"
         );
         let far = ["10.77.0.1".to_string()];
-        let placed = xmip_configure::placed::at_far_ends(
-            &file,
-            std::slice::from_ref(&node),
-            &far,
-            false,
-            None,
-        )
-        .expect("placed");
-        let text = xmip_configure::slice_named(&placed, &node, "listening").expect("slices");
-        let document = xmip_configure::parse_toml(&text).expect("reads");
+        let placed =
+            configure::placed::at_far_ends(&file, std::slice::from_ref(&node), &far, false, None)
+                .expect("placed");
+        let text = configure::slice_named(&placed, &node, "listening").expect("slices");
+        let document = configure::parse_toml(&text).expect("reads");
         assert!(
             listening(&document).is_empty(),
             "{:?}",
@@ -177,7 +172,7 @@ mod tests {
     #[cfg(feature = "transport-http")]
     #[test]
     fn a_location_the_far_ends_push_to_listens_on_its_port() {
-        let cluster = xmip_configure::fixture::test_cluster();
+        let cluster = configure::fixture::test_cluster();
         let node = cluster.with_role("receiving").name.clone();
         let file = format!(
             "[nodes.{node}]\nroles = \"receiving\"\n\
@@ -187,16 +182,11 @@ mod tests {
              depth = \"light\"\n"
         );
         let far = ["external-RX1".to_string()];
-        let placed = xmip_configure::placed::at_far_ends(
-            &file,
-            std::slice::from_ref(&node),
-            &far,
-            true,
-            None,
-        )
-        .expect("placed");
-        let text = xmip_configure::slice_named(&placed, &node, "listening").expect("slices");
-        let document = xmip_configure::parse_toml(&text).expect("reads");
+        let placed =
+            configure::placed::at_far_ends(&file, std::slice::from_ref(&node), &far, true, None)
+                .expect("placed");
+        let text = configure::slice_named(&placed, &node, "listening").expect("slices");
+        let document = configure::parse_toml(&text).expect("reads");
         let said = listening(&document);
         assert!(
             said.iter().any(|line| line.starts_with("7480/tcp")),
@@ -210,7 +200,7 @@ mod tests {
     #[cfg(feature = "transport-udp")]
     #[test]
     fn a_udp_location_is_said_over_udp_beside_a_tcp_one_on_its_port() {
-        let cluster = xmip_configure::fixture::test_cluster();
+        let cluster = configure::fixture::test_cluster();
         let node = cluster.with_role("receiving").name.clone();
         let file = format!(
             "[operate]\nlisten = \"0.0.0.0:7401\"\ncertificate = \"node.pem\"\n\
@@ -220,8 +210,8 @@ mod tests {
              [[receive_locations]]\nname = \"again\"\naddress = \"udp://0.0.0.0:5140\"\n\
              [nodes.{node}]\nroles = \"receiving\"\n"
         );
-        let text = xmip_configure::slice_named(&file, &node, "listening").expect("slices");
-        let document = xmip_configure::parse_toml(&text).expect("reads");
+        let text = configure::slice_named(&file, &node, "listening").expect("slices");
+        let document = configure::parse_toml(&text).expect("reads");
         assert_eq!(
             listening(&document),
             [
@@ -235,7 +225,7 @@ mod tests {
 
     #[test]
     fn the_operate_listener_and_each_started_receive_location_with_a_port_listen() {
-        let cluster = xmip_configure::fixture::test_cluster();
+        let cluster = configure::fixture::test_cluster();
         let node = cluster.node(0).name.clone();
         let other = cluster.with_role("receiving").name.clone();
         let file = format!(
@@ -248,8 +238,8 @@ mod tests {
              [storage]\nlisten = \"0.0.0.0:7443\"\n\
              [nodes.{node}]\nroles = \"storage\"\n[nodes.{other}]\nroles = \"receiving\"\n"
         );
-        let text = xmip_configure::slice_named(&file, &node, "listening").expect("slices");
-        let document = xmip_configure::parse_toml(&text).expect("reads");
+        let text = configure::slice_named(&file, &node, "listening").expect("slices");
+        let document = configure::parse_toml(&text).expect("reads");
         assert_eq!(
             listening(&document),
             [
@@ -258,8 +248,8 @@ mod tests {
                 "9100/tcp receive location orders"
             ]
         );
-        let text = xmip_configure::slice_named(&file, &other, "listening").expect("slices");
-        let document = xmip_configure::parse_toml(&text).expect("reads");
+        let text = configure::slice_named(&file, &other, "listening").expect("slices");
+        let document = configure::parse_toml(&text).expect("reads");
         assert!(
             !listening(&document).contains(&"7443/tcp storage".to_string()),
             "only a node declaring the Storage role serves it"

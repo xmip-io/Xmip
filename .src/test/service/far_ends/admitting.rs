@@ -11,8 +11,8 @@
 
 use std::sync::Arc;
 
-use xmip_authenticate::Authenticator;
-use xmip_authenticate::admit::{Admit, Gated, Inward, Proving};
+use authenticate::Authenticator;
+use authenticate::admit::{Admit, Gated, Inward, Proving};
 
 /// Signature Version 4, `access_key`'s secret key `drawn`.
 #[cfg(any(
@@ -42,7 +42,7 @@ pub(super) fn shared_key(account: &str, drawn: &str) -> Arc<dyn Admit> {
     feature = "transport-azure-service-bus"
 ))]
 pub(super) fn sas(policy: &str, drawn: &str) -> Arc<dyn Admit> {
-    use xmip_authenticate_azure_sas::{SasAuthenticator, SasInward};
+    use authenticate_azure_sas::{SasAuthenticator, SasInward};
     let authenticator = SasAuthenticator::new().holding(policy, held(drawn));
     gated(Arc::new(SasInward), Arc::new(authenticator))
 }
@@ -75,8 +75,8 @@ fn gated(inward: Arc<dyn Inward>, authenticator: Arc<dyn Authenticator>) -> Arc<
     feature = "transport-azure-event-hubs",
     feature = "transport-azure-service-bus"
 ))]
-fn held(drawn: &str) -> xmip_core::Secret {
-    use xmip_core::{Secret, SecretKind, SecretName};
+fn held(drawn: &str) -> xcore::Secret {
+    use xcore::{Secret, SecretKind, SecretName};
     let name = SecretName::new("far-end.drawn").expect("a secret name");
     Secret::new(name, SecretKind::Password, drawn.as_bytes().to_vec()).expect("a secret")
 }

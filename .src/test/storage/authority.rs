@@ -15,7 +15,7 @@ fn authority_params() -> rcgen::CertificateParams {
 
 /// The cluster's certificate authority in a test's directory, made once
 /// by the test before any child starts: its certificate and its key, PEM.
-pub fn authority(place: &Path) {
+pub(crate) fn authority(place: &Path) {
     let key = rcgen::KeyPair::generate().expect("a key");
     let cert = authority_params().self_signed(&key).expect("signed");
     std::fs::write(place.join("authority.pem"), cert.pem()).expect("written");
@@ -24,18 +24,18 @@ pub fn authority(place: &Path) {
 
 /// The node every identity [`issue`] issues is for: the cluster's one node
 /// in these tests.
-pub const NODE: &str = "node";
+pub(crate) const NODE: &str = "node";
 
 /// The cluster's nodes where every identity is [`issue`]'s: [`NODE`] alone,
 /// what a Storage node under test admits as a node (ADR-0034, amendment
 /// 2026-12-06).
-pub fn nodes() -> Vec<String> {
+pub(crate) fn nodes() -> Vec<String> {
     vec![NODE.to_string()]
 }
 
 /// An identity the authority in `place` issues to the node [`NODE`] at
 /// 127.0.0.1.
-pub fn issue(place: &Path) -> xmip_tls::Identity {
+pub(crate) fn issue(place: &Path) -> tls::Identity {
     let authority_pem = std::fs::read_to_string(place.join("authority.pem")).expect("read");
     let authority_key = std::fs::read_to_string(place.join("authority-key.pem")).expect("read");
     let authority_key = rcgen::KeyPair::from_pem(&authority_key).expect("the authority's key");
@@ -52,7 +52,7 @@ pub fn issue(place: &Path) -> xmip_tls::Identity {
         .distinguished_name
         .push(rcgen::DnType::CommonName, NODE);
     let leaf = params.signed_by(&key, &issuer).expect("issued");
-    xmip_tls::Identity::from_pem(
+    tls::Identity::from_pem(
         leaf.pem().as_bytes(),
         key.serialize_pem().as_bytes(),
         authority_pem.as_bytes(),
