@@ -22,6 +22,13 @@
     <PackageVersion Include="Microsoft.PowerShell.SDK" Version="7.7.0" />
   </ItemGroup>
 
+  <!-- Brought in by Microsoft.PowerShell.SDK 7.7.0 at 11.0.0, which
+       CVE-2026-133287 names (GHSA-8965-ccpx-x224, published 2026-12-10):
+       held at 11.0.1, the release that fixes it. -->
+  <ItemGroup>
+    <PackageVersion Include="System.Net.Http.WinHttpHandler" Version="11.0.1" />
+  </ItemGroup>
+
   <!-- MAUI's packages at the version of the MAUI workload that builds. -->
   <ItemGroup Condition="'$(UseMaui)' == 'true'">
     <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
