@@ -37,6 +37,10 @@ The estate is governed by its own records, and they are current:
   never a parameter. **Length rules are strict recommendations: breaking one
   requires the owner's agreement FIRST, then the recorded reason.** Nobody is
   exempt, and whatever can reformat a file in a second is exempt least of all.
+- `doc/governance/typescript-style.md` — the VS Code extension's
+  TypeScript, the one place it stands: each rule from TypeScript's, VS
+  Code's or MDN's own pages, enforced by the compiler settings it gives and
+  by dprint.
 - `doc/governance/ui-style.md` — what every surface with a user interface
   follows: tooltips for explanation and underlying information, and the
   standard features the owner approved on 2026-11-28. Its gaps are open

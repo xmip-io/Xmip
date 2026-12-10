@@ -1338,6 +1338,7 @@ record; propose a new one or an amendment.
 | [`architecture/observability-model.md`](doc/architecture/observability-model.md) | audit, logs, traces, retention, observation |
 | [`doc/decision/`](doc/decision) | the decision records, indexed by subject |
 | [`governance/rust-style.md`](doc/governance/rust-style.md), [`governance/powershell-style.md`](doc/governance/powershell-style.md) | style rules, enforced by the suite |
+| [`governance/typescript-style.md`](doc/governance/typescript-style.md) | the VS Code extension's TypeScript, enforced by its compiler and dprint |
 | [`governance/ui-style.md`](doc/governance/ui-style.md) | what every surface with a user interface follows |
 | [`development/creating-transports-contracts-and-processes.md`](doc/development/creating-transports-contracts-and-processes.md) | adding a transport, a contract or a process |
 | [`doc/planning/open-problems.md`](doc/planning/open-problems.md) | the register: every open problem, once, with its options and a recommendation |

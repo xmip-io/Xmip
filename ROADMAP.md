@@ -436,7 +436,12 @@ formatting round of 2026-12-09: 459, Razor is not formatted; 460, SQL is
 not formatted; 461, XML project files are not formatted. By the regulations
 round of 2026-12-09: 462, no Location says that it signs, seals or validates
 what crosses it; 463, a node reads no retention window; 464, no operator is
-asked for a second factor.
+asked for a second factor. By the redo of the VS Code extension's
+TypeScript, 2026-12-09: 657, the extension is loaded as many small files,
+not one bundle; 658, the cluster designer chooses its declaring forms by a
+view's name; 659, the Work Process designer draws a step by its kind's
+name; 660, some of the extension's requests answer an expected refusal as
+an error.
 
 ## 5. Vision
 
