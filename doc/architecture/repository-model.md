@@ -586,6 +586,7 @@ Sync-XmipEstate -Create      # remote: create what the manifest names and GitHub
 Sync-XmipEstate -Configure   # remote: description, topics, features
 Sync-XmipEstate -Compose     # local: wire the submodule hierarchy of section 7
 Sync-XmipEstate -Cargo       # local: the one workspace's members and dependencies
+Sync-XmipEstate -Solution    # local: Xmip.slnx, every .NET project of the estate
 Sync-XmipEstate -Workflow    # local: each module's verify.yml from its template
 Sync-XmipEstate -Brand       # local: the brand carried to every surface's assets
 ```

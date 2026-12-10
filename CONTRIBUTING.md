@@ -322,6 +322,7 @@ is configured with (ADR-0016, amendment 2026-12-06).
 ```powershell
 Sync-XmipEstate -Compose   # mount and move, then write the workspace as -Cargo does
 Sync-XmipEstate -Cargo     # the workspace: members, [workspace.dependencies], no [patch]
+Sync-XmipEstate -Solution  # Xmip.slnx: every .NET project, the solution VS Code opens
 ```
 
 ## Commit messages

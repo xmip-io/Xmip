@@ -55,6 +55,13 @@
   "files.trimTrailingWhitespace": true,
   "files.insertFinalNewline": true,
 
+  // The C# extension opens a workspace's one solution by itself, and the
+  // only one was the dotnet new template's, under Xmip.Templates: a
+  // developer's module to be, not the estate's, whose Xmip.Module version
+  // is written only when the template is packed. Xmip.slnx holds every
+  // .NET project of the estate; Sync-XmipEstate -Solution writes it.
+  "dotnet.defaultSolution": "Xmip.slnx",
+
   // Format Document, and format on save, run the formatter the landing
   // checks each language by (Format-XmipSource; ADR-0021, amendment
   // 2026-12-09): rustfmt through rust-analyzer, Roslyn through the C#

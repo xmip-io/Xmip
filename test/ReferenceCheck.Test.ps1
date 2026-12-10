@@ -920,13 +920,15 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
             [object[]] $carried = @(
                 foreach ($name in $Receive) {
                     [pscustomobject]@{
-                        Node = $Pair[0]; Stage = 'receive'; Name = $name; Messages = [uint64] 3
+                        Node = $Pair[0]; Stage = 'receive'; Name = $name
+                        Counted = 'Streams'; Carried = [uint64] 3
                         Delivery = 'Fine'; Evidence = '3 documents delivered whole'
                     }
                 }
                 foreach ($name in $Send) {
                     [pscustomobject]@{
-                        Node = $Pair[1]; Stage = 'send'; Name = $name; Messages = [uint64] 3
+                        Node = $Pair[1]; Stage = 'send'; Name = $name
+                        Counted = 'Messages'; Carried = [uint64] 3
                         Delivery = ''; Evidence = ''
                     }
                 }
@@ -948,11 +950,11 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
             # Placed and counting nothing, or Done by the roll's own verdict.
             [object[]] $others = @($carried | Select-Object -Skip 1)
             $idle = $carried[0].PSObject.Copy()
-            $idle.Messages = [uint64] 0
+            $idle.Carried = [uint64] 0
             [string] $at = "the Receive Location $($idle.Name), on $($Pair[0])"
 
             Get-XmipCoverageMissing -Declared $declared -Fact (@($idle) + $others) |
-                Should -Be "$at, has carried no Message yet"
+                Should -Be "$at, counts no Streams yet"
 
             $done = $carried[0].PSObject.Copy()
             $done.Delivery = 'Done'
@@ -966,6 +968,61 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
 
             Get-XmipCoverageMissing -Declared $declared -Fact (@($unjudged) + $others) |
                 Should -Be "$at, has no delivery verdict of the roll's yet"
+        }
+    }
+
+    It 'reads what each stage counts: Streams at a Receive Location, Messages at a Send Port' {
+        # A node counts Streams at a Receive Location and Messages at a Send
+        # Port (observe::Counted::at; ADR-0027 clause 5). The check read
+        # Messages at both and failed a roll whose documents all arrived
+        # whole, its Receive Locations publishing no Message count.
+        [string] $scope = (Get-XmipTestCluster).Scope
+        [string] $node = "$scope/node/$($script:Pair[0])"
+        [string] $location = "$node/ReceivePort/Goods%20in/ReceiveLocation/Goods%20receipts"
+        [string] $port = "$scope/node/$($script:Pair[1])/SendPort/Receipts%20out"
+        [string] $snapshot = Join-Path (New-XmipCheckArea -Name 'counted') 'counted.xmip'
+        @"
+source = "System Tests"
+node = "$scope"
+
+[[records]]
+scope = "$location/delivery"
+state = "fine"
+severity = 0
+evidence = "189 delivered whole"
+observed_unix_nanos = 1789208338038783900
+
+[[counts]]
+scope = "$location"
+counted = "streams"
+value = 189
+
+[[counts]]
+scope = "$port"
+counted = "messages"
+value = 189
+"@ | Set-Content -LiteralPath $snapshot -Encoding utf8
+
+        InModuleScope Xmip -Parameters @{ Snapshot = $snapshot } {
+            param($Snapshot)
+
+            [object[]] $fact = @(Get-XmipCoverageFact -Snapshot $Snapshot)
+            $received = $fact | Where-Object { $_.Stage -eq 'receive' }
+            $sent = $fact | Where-Object { $_.Stage -eq 'send' }
+
+            $received.Name | Should -Be 'Goods receipts'
+            $received.Counted | Should -Be 'Streams'
+            $received.Carried | Should -Be 189
+            $received.Delivery | Should -Be 'Fine'
+            $sent.Counted | Should -Be 'Messages'
+            $sent.Carried | Should -Be 189
+
+            $declared = [pscustomobject]@{
+                ReceiveLocation = @('Goods receipts')
+                SendPort        = @('Receipts out')
+            }
+
+            Get-XmipCoverageMissing -Declared $declared -Fact $fact | Should -BeNullOrEmpty
         }
     }
 

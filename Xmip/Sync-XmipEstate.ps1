@@ -33,6 +33,9 @@
     Sync-XmipEstate -Cargo
 
 .EXAMPLE
+    Sync-XmipEstate -Solution -WhatIf
+
+.EXAMPLE
     Sync-XmipEstate -Format -WhatIf
 #>
 # The domains that start Xmip on a node: linked into the node binary, one of
@@ -180,6 +183,12 @@ function Sync-XmipEstate {
         # Not -Crate. One letter from -Create on the same cmdlet, where a typo
         # would create repositories instead of rewriting Cargo.toml.
         [switch] $Cargo,
+        # The estate's one .NET solution, Xmip.slnx at the root, written from
+        # every project the estate's walk finds, each in the solution folder
+        # of the module that holds it (Write-XmipSolution): the one VS Code's
+        # C# extension opens, which .vscode/settings.json names. Local;
+        # alone, GitHub is not asked.
+        [switch] $Solution,
         # The brand carried to every surface asset/brand/brand.toml names:
         # the icons made from the mark, plain and with each purpose's badge,
         # and each repository's copy (Write-XmipBrand). Local; alone, GitHub
@@ -230,6 +239,7 @@ function Sync-XmipEstate {
     }
     if ($Workflow) { Write-XmipWorkflow }
     if ($Cargo) { Update-XmipWorkspace -RepositoryRoot (Get-XmipRepositoryRoot) }
+    if ($Solution) { Write-XmipSolution -RepositoryRoot (Get-XmipRepositoryRoot) }
 
     if ($Format) {
         [object[]] $unformatted = @(
@@ -243,7 +253,7 @@ function Sync-XmipEstate {
 
     # Alone, each is done here; the rest reads the manifest and GitHub.
     [bool] $rest = $Create -or $Configure -or $Compose -or $Report
-    if (($Brand -or $Workflow -or $Cargo -or $Format) -and -not $rest) { return }
+    if (($Brand -or $Workflow -or $Cargo -or $Solution -or $Format) -and -not $rest) { return }
 
     # The GitHub connection every helper is handed, rather than one they read
     # out of this function's scope. They were nested here and read it
@@ -258,7 +268,7 @@ function Sync-XmipEstate {
 
     # No operation switch means report only. That is the safe default and it
     # needs no ceremony to reach.
-    $operating = $Create -or $Configure -or $Compose -or $Cargo
+    $operating = $Create -or $Configure -or $Compose -or $Cargo -or $Solution
 
     $manifest = Get-XmipManifest -Path $ManifestPath
     Test-XmipManifest -Manifest $manifest
