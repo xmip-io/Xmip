@@ -130,7 +130,7 @@ Describe 'C# style: a test''s temporary folder is TestFolder' {
 
                 if ($made.Count -ne $allowed) {
                     "$name makes $($made.Count) where $allowed is allowed, at " +
-                        ($made.Line -join ', ')
+                    ($made.Line -join ', ')
                 }
             }
         )

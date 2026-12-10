@@ -29,7 +29,7 @@ function Get-HyperVUplinkFinding {
         return
     }
     [string[]] $types = @(Get-VMSwitch | Where-Object { $_.Name -eq $Name } |
-        ForEach-Object { "$($_.SwitchType)" })
+            ForEach-Object { "$($_.SwitchType)" })
     if (($types -join ',') -eq 'External') {
         return
     }

@@ -155,7 +155,7 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
                 } |
                 Where-Object {
                     (Get-Content -LiteralPath $_.FullName -Raw) -match
-                        '(?m)^license\s*=\s*"(?!AGPL-3\.0-or-later")'
+                    '(?m)^license\s*=\s*"(?!AGPL-3\.0-or-later")'
                 } |
                 ForEach-Object { [IO.Path]::GetRelativePath($script:Root, $_.FullName) }
         )

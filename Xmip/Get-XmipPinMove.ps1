@@ -292,7 +292,7 @@ function Assert-XmipPinForward {
         'and these would not; nothing was verified or landed:'
         $back | ForEach-Object { "  $($_.Module): pinned at $($_.Pin), at $($_.Head) now" }
         ('A module behind its pin is updated with git submodule update; a pinned commit ' +
-            'this clone lacks is fetched. Name a module in -Rewind to pin it where it is anyway.')
+        'this clone lacks is fetched. Name a module in -Rewind to pin it where it is anyway.')
     )
 
     throw ($said -join "`n")

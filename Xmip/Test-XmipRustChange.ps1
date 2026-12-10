@@ -15,7 +15,6 @@ using namespace System.Collections.Generic
     crates named are verified in one command for each mode, never one for
     each crate (ADR-0028, amendment 2026-11-24; open problem 147):
 
-    - the crates' format, in one command at the root;
     - the workspace linted with every feature of every member: every
       consumer of the change at once, against it, in place of a command per
       consumer; then every timing program's lint, in one command;
@@ -32,10 +31,13 @@ using namespace System.Collections.Generic
     its folder, is verified in that folder, as cargo is run there by hand,
     where cargo reads it: the System Tests' rig. A changed crate the
     workspace does not hold, by its members (Get-XmipWorkspaceMember),
-    is verified through its own manifest, `--manifest-path`: its format, its
-    lints with its default features and with every feature, and its tests.
-    Since the template became a member (ADR-0016, amendment 2026-11-27), no
-    crate of the estate is one.
+    is verified through its own manifest, `--manifest-path`: its lints with
+    its default features and with every feature, and its tests. Since the
+    template became a member (ADR-0016, amendment 2026-11-27), no crate of
+    the estate is one.
+
+    The crates' format is the landing's Format part's, with every other
+    language's (Format-XmipSource; ADR-0021, amendment 2026-12-09).
 
     What failed is named by the crate's folder and the test, from what cargo
     said (Get-XmipToolFailure). The timing programs run after every part of
@@ -194,11 +196,8 @@ function Get-XmipRustStep {
         }
     }
 
-    # Members named, or every member: `cargo fmt` with no -p formats the
-    # whole workspace, which a crate named alone outside it never asked for.
+    # Members named, or every member.
     if ($lint.Count -gt 0) {
-        & $step 'format' (@('fmt', '--check') + $every)
-
         # Every member, so every consumer of the change, against the change.
         & $step 'the lints, every feature' (
             @('clippy', '--all-targets', '--all-features') + $going + $lint)
@@ -236,7 +235,7 @@ function Get-XmipCrateStep {
             Test-XmipRustChange's steps for one crate in its own folder: a
             member with a cargo configuration of its own, its tests and lints;
             a crate the workspace does not hold, through its own manifest, its
-            format and its lints with every feature too.
+            lints with every feature too.
 
         .PARAMETER Name
             The crate's folder from the root.
@@ -266,7 +265,6 @@ function Get-XmipCrateStep {
     }
 
     if (-not $Member) {
-        & $step 'its format' (@('fmt', '--check') + $own)
         & $step 'its lints with every feature' (
             @('clippy', '--all-targets', '--all-features') + $own)
     }

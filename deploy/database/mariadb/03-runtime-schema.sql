@@ -220,6 +220,24 @@ CREATE TABLE `instance_key` (
     CONSTRAINT instance_key_key PRIMARY KEY (`instance_key`)
 ) ENGINE=InnoDB;
 
+-- each step a Message took, by an identifier named from the Message or the Journey and the step: received at a Receive Location, with its Receive Port, work-processed by a Work Process or sent through a Send Location, the one that sent it after any failover, with its Send Port; the node that took it, written in the step's own write, a step taken again over the one before.
+CREATE TABLE `journey_hop` (
+    `hop` binary(16) NOT NULL,
+    `message` binary(16) NOT NULL,
+    `journey` binary(16) NULL,
+    `step` varchar(32) NOT NULL,
+    `node` varchar(400) NOT NULL,
+    `definition` varchar(400) NOT NULL,
+    `port` varchar(400) NULL,
+    `body` longblob NOT NULL,
+    `at` datetime(6) NOT NULL,
+    CONSTRAINT journey_hop_key PRIMARY KEY (`hop`)
+) ENGINE=InnoDB;
+
+CREATE INDEX `journey_hop_message` ON `journey_hop` (`message`, `at`);
+
+CREATE INDEX `journey_hop_definition` ON `journey_hop` (`step`, `definition`, `at`);
+
 -- audit records as first written, until the audit keeper moves them.
 CREATE TABLE `audit` (
     `sequence` bigint AUTO_INCREMENT NOT NULL,

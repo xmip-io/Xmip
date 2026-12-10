@@ -71,47 +71,47 @@ foreach ($part in $parts) {
 # Windows machine is made this side's in Invoke-EnvironmentCommand, since
 # PowerShell Remoting writes it to the console past any redirection here.
 [hashtable] $state = & { switch ($Kind) {
-    'Machine' {
-        if ($Operation -eq 'set') {
-            Set-EnvironmentMachine -Instance $instance
+        'Machine' {
+            if ($Operation -eq 'set') {
+                Set-EnvironmentMachine -Instance $instance
+            }
+            else {
+                Get-EnvironmentMachine -Instance $instance
+            }
         }
-        else {
-            Get-EnvironmentMachine -Instance $instance
+        'Slice' {
+            if ($Operation -eq 'set') {
+                Set-EnvironmentSlice -Instance $instance
+            }
+            Get-EnvironmentSlice -Instance $instance
         }
-    }
-    'Slice' {
-        if ($Operation -eq 'set') {
-            Set-EnvironmentSlice -Instance $instance
+        'Name' {
+            if ($Operation -eq 'set') {
+                Set-EnvironmentName -Instance $instance
+            }
+            Get-EnvironmentName -Instance $instance
         }
-        Get-EnvironmentSlice -Instance $instance
-    }
-    'Name' {
-        if ($Operation -eq 'set') {
-            Set-EnvironmentName -Instance $instance
+        'Domain' {
+            if ($Operation -eq 'set') {
+                Set-EnvironmentDomain -Instance $instance -Confirm:$false
+            }
+            Get-EnvironmentDomain -Instance $instance
         }
-        Get-EnvironmentName -Instance $instance
-    }
-    'Domain' {
-        if ($Operation -eq 'set') {
-            Set-EnvironmentDomain -Instance $instance -Confirm:$false
+        'Gateway' {
+            if ($Operation -eq 'set') {
+                Set-EnvironmentGateway -Instance $instance -Confirm:$false
+            }
+            Get-EnvironmentGateway -Instance $instance
         }
-        Get-EnvironmentDomain -Instance $instance
-    }
-    'Gateway' {
-        if ($Operation -eq 'set') {
-            Set-EnvironmentGateway -Instance $instance -Confirm:$false
+        'Started' {
+            if ($Operation -eq 'set') {
+                Set-EnvironmentStarted -Instance $instance -Confirm:$false
+            }
+            else {
+                Get-EnvironmentStarted -Instance $instance
+            }
         }
-        Get-EnvironmentGateway -Instance $instance
-    }
-    'Started' {
-        if ($Operation -eq 'set') {
-            Set-EnvironmentStarted -Instance $instance -Confirm:$false
-        }
-        else {
-            Get-EnvironmentStarted -Instance $instance
-        }
-    }
-} } 3>&1 4>&1 5>&1 6>&1 | ForEach-Object {
+    } } 3>&1 4>&1 5>&1 6>&1 | ForEach-Object {
     if ($_ -is [hashtable]) { $_ } else { [Console]::Error.WriteLine([string] $_) }
 }
 

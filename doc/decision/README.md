@@ -1,6 +1,6 @@
 # What Xmip has decided
 
-Seventy-four decisions, read as one document.
+Seventy-five decisions, read as one document.
 
 **Generated from the records by `New-XmipDecisionIndex`.** Every summary
 below is the `## In brief` section of the record it links to, so the two
@@ -137,7 +137,7 @@ long legitimate chain. Cycle detection over artifact identities is the better
 answer and it needs the chain persisted and cheap to walk, which is a
 `xmip-core-persist` question nobody has answered.
 
-*Since 2026-10-06 an Xmip Process is an Xmip Work Process, and the refusal
+*Since 2026-10-06 a Xmip Process is a Xmip Work Process, and the refusal
 names the Subscription and the Work Process (ADR-0018, amendment of that
 date).*
 
@@ -196,7 +196,7 @@ program and PowerShell reach it through the runtime's library, as they reach
 every other rule (ADR-0052, ADR-0027). When audit cannot persist a record,
 the record goes to the operating system's log instead: the Windows Event
 Log, the systemd journal or syslog on Linux, the unified log on macOS.
-Nothing an Xmip program does fails silently.**
+Nothing a Xmip program does fails silently.**
 
 → [Every Xmip tool audits, in full](ADR-0062-every-xmip-tool-audits.md)
 
@@ -366,22 +366,22 @@ technologies of it.**
 
 ### The Xmip domain outside the clusters, and who may do what through it
 
-**An Xmip domain stands outside the clusters, and many clusters refer to
+**A Xmip domain stands outside the clusters, and many clusters refer to
 it; a cluster refers to one. It is incorporated by the organization's
 directory service, such as Active Directory or eDirectory, and in it one
 declares which persons hold which role, and that carries to the clusters,
 their nodes and services. A person holds Observer, Operator and Developer
-independently, each declared domain-wide or for an Xmip subdomain: a
+independently, each declared domain-wide or for a Xmip subdomain: a
 cluster marked HR is HR's work, and a role within HR touches nothing else.
 An Administrator can do everything from where it is granted down. Nothing
-stands above an Xmip domain, which is named by a DNS name its organization
-holds and written in an Xmip URI's host. Grants go to directory groups
+stands above a Xmip domain, which is named by a DNS name its organization
+holds and written in a Xmip URI's host. Grants go to directory groups
 first and only add. A shared resource has one owning Xmip domain; others
 are granted its use. A change is an ITIL change: a Developer proposes it, a
 change authority other than its proposer authorizes it, the deploy makes it
 and Quests verify it.**
 
-→ [Clusters refer to an Xmip domain, in full](ADR-0077-clusters-refer-to-an-xmip-domain.md) — **still Proposed**
+→ [Clusters refer to a Xmip domain, in full](ADR-0077-clusters-refer-to-a-xmip-domain.md) — **still Proposed**
 
 ---
 
@@ -433,7 +433,7 @@ or Python (module-model.md). A Module written in a managed language needs its
 language runtime present to run. Xmip accepts loading that runtime, and the
 runtime is versioned: the Module declares which runtime and which version it
 needs, and the node provides it. A native Module brings no runtime; a managed one
-brings the runtime as a dependency. In an Xmip process, .NET is invited unless
+brings the runtime as a dependency. In a Xmip process, .NET is invited unless
 excluded and any other runtime only when configuration invites it (amendment
 2026-10-05).**
 
@@ -450,7 +450,7 @@ pattern, layout, rules or message type bound has every Stream validated against
 it, and each departure is reported with where it happened and what refused it.
 Versions of a contract language live together in that technology's repository.
 A contract of one's own is an external module behind the C ABI, compiled by its
-author; no other runtime is hosted in an Xmip process unless configuration
+author; no other runtime is hosted in a Xmip process unless configuration
 invites it (amendments 2026-10-05 and 2026-11-05).**
 
 → [A contract holds well-formedness always and conformance when named, in full](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md)
@@ -762,8 +762,9 @@ another node, and a snapshot is never acted on (amendment 2026-11-13).
 
 ### Packaging and distribution
 
-Packaging covers the node; Modules are out of scope. MSI via WiX, published
-through winget, on Windows. `.deb` and `.rpm` on Linux. An OCI image every
+Packaging covers the node; Modules are out of scope. MSIX, published
+through winget, on Windows, where clause 2 had an MSI via WiX (amendment
+2026-12-09). `.deb` and `.rpm` on Linux. An OCI image every
 release. A portable archive for people who want no installer at all. x86-64 and
 arm64 on both — **arm64 is not optional**, because the edge target, an IoT
 gateway or a Raspberry Pi, requires it. What a package is built with is its
@@ -772,7 +773,8 @@ turned into a build by `Build-XmipService` (amendments 2026-10-01 and
 2026-10-19), every built technology built and tested, archive targets
 among them: the site chooses them (amendment 2026-10-20). macOS gets a `.pkg` with a
 launchd daemon, and every package installs by running
-`xmip-service --install`; the Windows packages are built on Windows and the
+`xmip-service --install`, `xmip install` once ADR-0078 is built; the
+Windows packages are built on Windows and the
 `.rpm` on Linux, the macOS `.pkg` not yet (amendments 2026-10-13 and
 2026-11-11). Every package carries `xmip`, the command line, and puts it
 on `PATH` where it has an installer (amendment 2026-11-19). Every database records its schema version, and a
@@ -922,6 +924,13 @@ the desktop offers, by role (amendment 2026-09-14). Paused is a mood. The
 surface a host reads is chosen in its configuration, never guessed from a
 file in a temp directory.**
 
+*Amended 2026-12-09: an action belongs to the type of an object, and the
+type implements the trait that declares its actions, `Actionable`. A Report
+or a view only finds objects; every surface takes an action through the
+one declaration, previewed, confirmed and answered per object, and the node
+that owns each object decides. A Dead Message is a Message with no Journey,
+and Retry is Resume.*
+
 → [The operator surfaces share one model, in full](ADR-0052-the-operator-surfaces-share-one-model.md)
 
 ### How an MCP client reaches a running Xmip
@@ -929,7 +938,7 @@ file in a temp directory.**
 **`xmip mcp` is a Model Context Protocol server: a mode of the command
 line, not a new program, and the fifth way into the operator boundary. Its
 tools are the command line's read commands and nothing else; its resources
-are the scopes, each an Xmip URI, read as an operator drills. It reads only,
+are the scopes, each a Xmip URI, read as an operator drills. It reads only,
 and every answer is audited as the command it is.**
 
 → [Xmip is reached over MCP through the command line, in full](ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md)
@@ -983,7 +992,7 @@ every provider.**
 ### How a developer designs routes, transforms and processes, and where the design lives
 
 **A developer designs graphically in VS Code, as in BizTalk: routes first,
-then transforms, then processes. What they draw belongs to an Xmip
+then transforms, then processes. What they draw belongs to a Xmip
 Application — drawn once and deployed to whichever nodes run it — and a
 node's configuration binds it: which Application, on which node, with which
 addresses. Every design is a text document in the repository; the designer
@@ -1018,7 +1027,9 @@ requirement, one requirement in full — and never judges whether an
 installation meets the regulation. GDPR is the first regulation; PDL, the
 CLOUD Act, e-Evidence, the Data Act and the AI Act follow, the three that
 reach or shield what Xmip keeps probing its exposure, never a verdict
-(amendment 2026-12-08). The
+(amendment 2026-12-08). Seventeen more follow, the foreign laws that reach
+what a provider holds first, each regulation a module of its own that
+`xmip-core-operate` composes (amendment 2026-12-09). The
 Dependency Quest shows how things are connected within Xmip, at three
 levels too: only integrations work or not, never the installation, and
 every gap is reported with the action that closes it (amendment 2026-11-11;
@@ -1052,6 +1063,30 @@ capacity Events, the advice is also sent as a capacity request; Xmip
 never adds a node, a machine or a resource itself.**
 
 → [Capacity is explained and requested, never taken, in full](ADR-0076-capacity-is-explained-and-requested-never-taken.md)
+
+### How a newcomer takes Xmip from nothing to a cluster
+
+**A newcomer takes Xmip from nothing to a cluster with one automated
+install, and then VS Code. On the operator's or developer's own machine,
+one package per system — MSIX through winget on Windows, deb and rpm
+repositories on Linux, brew on macOS — runs `xmip install`, which creates
+the cluster's authority in one place, the operator's account, makes the
+installing account the first Administrator, writes a starter
+`cluster.xmip`, signs the first node's slice, registers and starts the
+service, and installs the VS Code extension where VS Code is present. Then
+the extension takes over: it opens that `cluster.xmip`, Forgiving Floating
+Predictive Design designs it, and a node is added by naming a machine that
+exists or a hypervisor, which the deploy templates install Xmip on.
+Slicing and signing happen only where the authority is held. A node is
+sent its slice and the authority's certificate, never the cluster's file,
+over its operate listener in mutual TLS from an operator certificate; it
+checks the slice, restarts only what changed and answers, and keeps the
+last good slice. Rollback is signing the older file again under a new
+serial. One module, `xmip-core-install`, holds the install once behind the
+C ABI, and the packages, the command line, PowerShell and the extension
+call it.**
+
+→ [From nothing to a Xmip cluster, in full](ADR-0078-from-nothing-to-a-xmip-cluster.md)
 
 ---
 
@@ -1122,9 +1157,12 @@ You have a word. This gives you the decision that governs it.
 | ABI, the interface into Xmip | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | ACME, Let's Encrypt | [Certificates on Receive and Send](ADR-0033-certificates-on-receive-and-send.md) |
 | act, an operator's: taken, refused or asked | [The operator surfaces](ADR-0014-operator-surfaces.md) |
+| Action, of the type of an object | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
+| Actionable | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | Activity, recent items | [Recent activity](ADR-0032-recent-activity.md) |
 | Actor | [The Communication Domain model](ADR-0007-communication-domain-model.md), [Entities as Actors](ADR-0008-xmip-entities-as-actors.md) |
-| Administrator | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| adding a node, existing machine | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
+| Administrator | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Alignment, misalignment | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md) |
 | alive | [A node has one address](ADR-0067-a-node-has-one-address.md) |
 | American English | [Languages beyond American English are an opportunity](ADR-0073-languages-beyond-american-english-are-an-opportunity.md) |
@@ -1144,6 +1182,7 @@ You have a word. This gives you the decision that governs it.
 | authorizer | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
 | binding | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
 | Blazor, .NET, the GUI | [The operator surfaces](ADR-0014-operator-surfaces.md) |
+| Bokföringslagen | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Budget, what a node holds beside its pools | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | build time | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
 | capacity | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
@@ -1151,7 +1190,7 @@ You have a word. This gives you the decision that governs it.
 | capacity request | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
 | Ceiling, one Message held whole | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | Certificates, mutual-TLS | [Certificates on Receive and Send](ADR-0033-certificates-on-receive-and-send.md) |
-| change authority | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| change authority | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Change notification, a drop directory told | [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
 | Claim, claimable artifact | [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
 | CLI, `xmip`, Rust | [The operator surfaces](ADR-0014-operator-surfaces.md) |
@@ -1182,11 +1221,16 @@ You have a word. This gives you the decision that governs it.
 | directory of many usages | [A crate that hosts technologies keeps its source in `.src`](ADR-0049-a-crate-that-hosts-technologies-keeps-its-source-in-dot-src.md) |
 | Dismiss, Dismissed | [The Journey model](ADR-0013-journey-model.md) |
 | Disposition | [The Journey model](ADR-0013-journey-model.md) |
+| distribution, signed slice | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Documentation, one document per subject | [The documentation structure](ADR-0020-documentation-structure.md) |
 | door, an operator's act's | [The operator surfaces](ADR-0014-operator-surfaces.md) |
+| DORA | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | dotnet new template | [Packages for developers](ADR-0075-packages-for-developers.md) |
 | Durable, a Publication answered before its sync | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | e-Evidence | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| each regulation a module of its own | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| EHDS | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| eIDAS | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | encryption at rest | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
 | encryption in transit | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
 | environment template, environment table | [Packaging and distribution](ADR-0015-packaging.md) |
@@ -1194,6 +1238,7 @@ You have a word. This gives you the decision that governs it.
 | Error types | [One error declaration](ADR-0037-one-error-declaration.md) |
 | Estate crates depend by path | [Pre-alpha refactor discipline](ADR-0005-pre-alpha-refactor-discipline.md) |
 | estate map | [The estate map is generated](ADR-0060-the-estate-map-is-generated.md) |
+| EUCI | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Event | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |
 | Event subscription | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |
 | every Report in one list | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
@@ -1205,13 +1250,15 @@ You have a word. This gives you the decision that governs it.
 | far end | [A transport brings its own far end](ADR-0051-a-transport-brings-its-own-far-end.md) |
 | feature capability | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | Fine, Paused, Working, Stressed, Exhausted, Done | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
+| first node, `xmip install` | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
+| Format Document, formatters | [Current platforms only](ADR-0021-current-platforms-only.md) |
 | gap | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | garbage collection | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
 | gate | [An identity technology is one mechanism at one gate](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md) |
 | GDPR | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | globalization | [Languages beyond American English are an opportunity](ADR-0073-languages-beyond-american-english-are-an-opportunity.md) |
 | Globalization, scope | [Locale-neutral internally](ADR-0038-locale-neutral-internally.md) |
-| grant | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| grant | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Guard | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | Handler, a runtime role and not a name | [Contract and transport boundaries](ADR-0010-contract-transport-repository-boundaries.md), [Module and repository naming](ADR-0011-module-naming.md) |
 | Health as a mood | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
@@ -1231,6 +1278,7 @@ You have a word. This gives you the decision that governs it.
 | Journey claim | [A claim at the endpoint](ADR-0024-resource-claim-replaces-exclusiveness.md) |
 | Journey, Journey states | [The Journey model](ADR-0013-journey-model.md) |
 | Kerberos | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md), [Identity classes and runtime isolation](ADR-0022-identity-classes-and-runtime-isolation.md) |
+| KSF | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | landing time | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
 | language | [Languages beyond American English are an opportunity](ADR-0073-languages-beyond-american-english-are-an-opportunity.md) |
 | language binding | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |
@@ -1255,12 +1303,14 @@ You have a word. This gives you the decision that governs it.
 | Mount, declared versus computed | [The System Tests are optional scaffolding](ADR-0036-system-test-is-optional-scaffolding.md) |
 | mounted repository | [The estate map is generated](ADR-0060-the-estate-map-is-generated.md) |
 | MSI, winget, deb, rpm, OCI, pkg, launchd | [Packaging and distribution](ADR-0015-packaging.md) |
+| MSIX | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Naming, external versus internal | [Prefix external names, not internal ones](ADR-0030-prefix-external-names.md) |
 | Naming, modules and repositories | [Module and repository naming](ADR-0011-module-naming.md) |
 | Naming, overloaded words | [Overloaded words stay qualified](ADR-0035-overloaded-words-stay-qualified.md) |
 | native Module | [A Module may bring a versioned runtime](ADR-0039-a-module-may-bring-a-versioned-runtime.md) |
 | NativeAOT | [Packages for developers](ADR-0075-packages-for-developers.md) |
 | near end | [A transport brings its own far end](ADR-0051-a-transport-brings-its-own-far-end.md) |
+| NIS2 | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | no deletion | [Xmip retains and archives, it does not delete](ADR-0040-xmip-retains-and-archives-it-does-not-delete.md) |
 | Node address | [A node has one address](ADR-0067-a-node-has-one-address.md) |
 | node capability | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
@@ -1319,18 +1369,22 @@ You have a word. This gives you the decision that governs it.
 | Regulated, enterprise, standard profiles | [Identity classes and runtime isolation](ADR-0022-identity-classes-and-runtime-isolation.md) |
 | regulation | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Remote operation, WinRM, SSH | [The operator surfaces](ADR-0014-operator-surfaces.md) |
+| removing a node | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Replay | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
 | requirement | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md), [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | resilience technology | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | Retention | [Xmip retains and archives, it does not delete](ADR-0040-xmip-retains-and-archives-it-does-not-delete.md) |
 | Retention window | [Observation has history](ADR-0029-observation-has-history.md) |
 | Retry | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
+| rollback, last good slice | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Rotation | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | route technology | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
 | runtime capability | [A node declares what it can do](ADR-0056-a-node-declares-what-it-can-do.md) |
 | runtime discovery | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | runtime version | [A Module may bring a versioned runtime](ADR-0039-a-module-may-bring-a-versioned-runtime.md) |
 | Rust | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
+| safeguards written once | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| Säkerhetsskyddslagen | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | schema version, upgrade | [Packaging and distribution](ADR-0015-packaging.md) |
 | SDK | [A provider builds against the capabilities; the SDK simulates](ADR-0061-a-provider-builds-against-the-sdk.md) |
 | second link | [A node has one address](ADR-0067-a-node-has-one-address.md) |
@@ -1343,7 +1397,7 @@ You have a word. This gives you the decision that governs it.
 | Shape | [A message technology is the shape of content](ADR-0047-a-message-technology-is-the-shape-of-content.md) |
 | Shared code | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
 | shared declaration | [One error declaration](ADR-0037-one-error-declaration.md) |
-| shared resource | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| shared resource | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Sign-in, current user | [Security roles versus Actor capabilities](ADR-0009-security-roles-vs-actor-capabilities.md) |
 | simulated node, real node, test level | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | simulator | [A provider builds against the capabilities; the SDK simulates](ADR-0061-a-provider-builds-against-the-sdk.md) |
@@ -1375,6 +1429,7 @@ You have a word. This gives you the decision that governs it.
 | the Dependency Quest | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the Dependency Report | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the Event wire form | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |
+| the foreign laws that reach what a provider holds | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the Foundation-Platform test | [Foundation is a noun; Platform is a lifecycle](ADR-0058-foundation-is-a-noun-platform-is-a-lifecycle.md) |
 | the glossary as arbiter | [Overloaded words stay qualified](ADR-0035-overloaded-words-stay-qualified.md) |
 | the key home | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
@@ -1407,12 +1462,13 @@ You have a word. This gives you the decision that governs it.
 | whether capacity helps | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
 | wildcard on a filter | [A test suite carries its provider](ADR-0059-a-test-suite-carries-its-provider.md) |
 | Xmip Application | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
-| Xmip domain | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
-| Xmip subdomain | [Clusters refer to an Xmip domain](ADR-0077-clusters-refer-to-an-xmip-domain.md) |
+| Xmip domain | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
+| Xmip subdomain | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Xmip tool | [Every Xmip tool audits](ADR-0062-every-xmip-tool-audits.md) |
 | Xmip URI as a resource | [Xmip is reached over MCP through the command line](ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md) |
 | Xmip URI, scope | [The operator boundary](ADR-0027-the-operator-boundary.md) |
 | xmip- | [Every System Process Xmip owns says whose it is](ADR-0053-every-system-process-xmip-owns-says-whose-it-is.md) |
+| xmip-core-install | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
 | Xmip.Core, Xmip.Internal, test computer | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | Xmip.Module | [Packages for developers](ADR-0075-packages-for-developers.md) |
 | Xmip.ReferenceEnvironment, the checks over a roll, Coverage | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
@@ -1513,4 +1569,5 @@ is nowhere else.
 | [0074](ADR-0074-the-runtime-stays-in-rust.md) | The runtime stays in Rust | |
 | [0075](ADR-0075-packages-for-developers.md) | Packages for developers | |
 | [0076](ADR-0076-capacity-is-explained-and-requested-never-taken.md) | Capacity is explained and requested, never taken | |
-| [0077](ADR-0077-clusters-refer-to-an-xmip-domain.md) | Clusters refer to an Xmip domain | **Proposed** |
+| [0077](ADR-0077-clusters-refer-to-a-xmip-domain.md) | Clusters refer to a Xmip domain | **Proposed** |
+| [0078](ADR-0078-from-nothing-to-a-xmip-cluster.md) | From nothing to a Xmip cluster | |

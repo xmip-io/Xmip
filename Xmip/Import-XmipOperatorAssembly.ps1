@@ -43,7 +43,7 @@ function Import-XmipOperatorAssembly {
 
     [string] $folder = Split-Path -Path $location -Parent
     [System.Collections.Generic.HashSet[string]] $loaded =
-        [System.Collections.Generic.HashSet[string]]::new()
+    [System.Collections.Generic.HashSet[string]]::new()
 
     foreach ($assembly in [System.AppDomain]::CurrentDomain.GetAssemblies()) {
         $null = $loaded.Add($assembly.GetName().Name)

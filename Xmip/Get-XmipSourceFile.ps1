@@ -16,12 +16,36 @@
     Style: doc/governance/powershell-style.md
 #>
 
-# What the estate writes, and nothing else. A language is added here when the
-# estate starts writing it, not before.
-[hashtable] $script:XmipSourceLanguage = @{
-    '.rs'  = 'Rust'
-    '.cs'  = 'C#'
-    '.ps1' = 'PowerShell'
+# What the estate writes, and nothing else, each language by its files'
+# extensions: Counted, those whose lines are weighed as code (the estate map,
+# the style gates); Formatter, what formats it as Visual Studio's and VS
+# Code's Format Document do (Format-XmipSource; ADR-0021, amendment
+# 2026-12-09). A language is added here when the estate starts writing it,
+# not before. Razor, SQL and the XML of .NET's projects have no formatter yet
+# (open problems), so they are not here.
+[System.Collections.Specialized.OrderedDictionary] $script:XmipLanguage = [ordered]@{
+    Rust       = @{ Extension = @('.rs'); Counted = @('.rs'); Formatter = 'rustfmt' }
+    'C#'       = @{ Extension = @('.cs'); Counted = @('.cs'); Formatter = 'dotnet' }
+    PowerShell = @{
+        Extension = @('.ps1', '.psm1', '.psd1')
+        Counted   = @('.ps1')
+        Formatter = 'PSScriptAnalyzer'
+    }
+    TypeScript = @{ Extension = @('.ts'); Counted = @(); Formatter = 'dprint' }
+    JSON       = @{ Extension = @('.json'); Counted = @(); Formatter = 'dprint' }
+    CSS        = @{ Extension = @('.css'); Counted = @(); Formatter = 'dprint' }
+    TOML       = @{ Extension = @('.toml'); Counted = @(); Formatter = 'dprint' }
+    YAML       = @{ Extension = @('.yml', '.yaml'); Counted = @(); Formatter = 'dprint' }
+    Markdown   = @{ Extension = @('.md'); Counted = @(); Formatter = 'dprint' }
+}
+
+# Each extension's language: every one the table names, and those counted.
+[hashtable] $script:XmipFormatLanguage = @{}
+[hashtable] $script:XmipSourceLanguage = @{}
+
+foreach ($written in $script:XmipLanguage.GetEnumerator()) {
+    $written.Value.Extension | ForEach-Object { $script:XmipFormatLanguage[$_] = $written.Key }
+    $written.Value.Counted | ForEach-Object { $script:XmipSourceLanguage[$_] = $written.Key }
 }
 
 # Build output, fetched packages, git's own directory and the working areas.
@@ -178,12 +202,12 @@ function Find-XmipFileBelow {
             Where-Object { $_.Name -notin $script:XmipSourceSkip } |
             Where-Object {
                 $_.Name -ne $script:XmipDotnetOutput -or
-                    $Directory.GetFiles($script:XmipDotnetProject).Count -eq 0
+                $Directory.GetFiles($script:XmipDotnetProject).Count -eq 0
             } |
             Where-Object {
                 $Filter -ne $script:XmipDotnetProject -or
-                    -not [System.IO.Directory]::Exists(
-                        (Join-Path -Path $_.FullName -ChildPath $script:XmipTemplateConfig))
+                -not [System.IO.Directory]::Exists(
+                    (Join-Path -Path $_.FullName -ChildPath $script:XmipTemplateConfig))
             } |
             Where-Object { -not $_.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) } |
             Where-Object {
@@ -215,12 +239,22 @@ function Get-XmipSourceFile {
             .NET project. A Rust
             crate's src/bin holds programs written by hand, and is counted.
 
+            With -Repository, every file of the repositories named instead,
+            in every language the estate writes, each with its Repository
+            and its Formatter (Format-XmipSource).
+
         .PARAMETER Root
             The repository root. Defaults to the one this module was imported
             from.
 
         .PARAMETER Language
-            Count only these languages. All of them when omitted.
+            Count only these languages. All of them when omitted: those
+            counted as code, or with -Repository every one.
+
+        .PARAMETER Repository
+            The repositories, each its folder from the root, `.` the root's
+            own: each file as git would hold it, tracked or new and not
+            ignored, never a file of a repository it mounts.
 
         .EXAMPLE
             Get-XmipSourceFile | Sort-Object Code -Descending |
@@ -229,6 +263,9 @@ function Get-XmipSourceFile {
         .EXAMPLE
             Get-XmipSourceFile -Language Rust |
                 Measure-Object -Property Code -Sum
+
+        .EXAMPLE
+            Get-XmipSourceFile -Repository . | Group-Object -Property Formatter
     #>
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
@@ -237,8 +274,12 @@ function Get-XmipSourceFile {
         [string] $Root,
 
         [Parameter(Mandatory = $false)]
-        [ValidateSet('Rust', 'C#', 'PowerShell')]
-        [string[]] $Language
+        [ValidateSet('Rust', 'C#', 'PowerShell', 'TypeScript', 'JSON', 'CSS', 'TOML', 'YAML',
+            'Markdown')]
+        [string[]] $Language,
+
+        [Parameter(Mandatory = $false)]
+        [string[]] $Repository
     )
 
     Set-StrictMode -Version Latest
@@ -248,10 +289,28 @@ function Get-XmipSourceFile {
         $Root = Get-XmipRepositoryRoot
     }
 
+    [bool] $whole = $PSBoundParameters.ContainsKey('Repository')
+    [hashtable] $reading = $script:XmipSourceLanguage
+
+    if ($whole) {
+        $reading = $script:XmipFormatLanguage
+    }
+
     [string[]] $wanted = $Language
 
     if ($null -eq $wanted -or $wanted.Count -eq 0) {
-        $wanted = @($script:XmipSourceLanguage.Values)
+        $wanted = @($reading.Values)
+    }
+
+    [hashtable] $said = @{ Root = $Root; Language = $reading; Wanted = $wanted }
+
+    if ($whole) {
+        foreach ($folder in $Repository) {
+            Get-XmipRepositoryFile -Root $Root -Repository $folder |
+                ConvertTo-XmipSourceFile @said -Repository $folder
+        }
+
+        return
     }
 
     [string[]] $tree = @(
@@ -264,25 +323,66 @@ function Get-XmipSourceFile {
         return
     }
 
-    Find-XmipFile -Path $tree -Filter '*' |
-        Where-Object { $script:XmipSourceLanguage.ContainsKey($_.Extension) } |
-        Where-Object {
-            [string] $said = $script:XmipSourceLanguage[$_.Extension]
-            $said -in $wanted
-        } |
-        ForEach-Object {
-            [string[]] $line = @(Get-Content -LiteralPath $_.FullName)
-            [string] $said = $script:XmipSourceLanguage[$_.Extension]
+    Find-XmipFile -Path $tree -Filter '*' | ConvertTo-XmipSourceFile @said
+}
 
-            [int] $code = Measure-XmipSourceCode -Line $line -Language $said -Name $_.Name
 
-            [PSCustomObject]@{
-                PSTypeName = 'Xmip.SourceFile'
-                Path       = [IO.Path]::GetRelativePath($Root, $_.FullName) -replace '\\', '/'
-                Language   = $said
-                Code       = $code
-                Tests      = $line.Count - $code
-                Total      = $line.Count
-            }
+function ConvertTo-XmipSourceFile {
+    <#
+        .SYNOPSIS
+            Each file written in a language wanted, counted, as
+            Xmip.SourceFile; with -Repository, its repository and formatter
+            beside it.
+
+        .PARAMETER Language
+            Each extension read, to its language.
+
+        .PARAMETER Wanted
+            The languages returned.
+    #>
+    [CmdletBinding()]
+    [OutputType([PSCustomObject])]
+    param(
+        [Parameter(Mandatory = $true, ValueFromPipeline = $true)]
+        [System.IO.FileInfo] $File,
+
+        [Parameter(Mandatory = $true)]
+        [string] $Root,
+
+        [Parameter(Mandatory = $true)]
+        [hashtable] $Language,
+
+        [Parameter(Mandatory = $true)]
+        [string[]] $Wanted,
+
+        [Parameter(Mandatory = $false)]
+        [string] $Repository = ''
+    )
+
+    process {
+        [string] $written = $Language[$File.Extension]
+
+        if ([string]::IsNullOrEmpty($written) -or $written -notin $Wanted) {
+            return
         }
+
+        [string[]] $line = @(Get-Content -LiteralPath $File.FullName)
+        [int] $code = Measure-XmipSourceCode -Line $line -Language $written -Name $File.Name
+        [PSCustomObject] $found = [PSCustomObject]@{
+            PSTypeName = 'Xmip.SourceFile'
+            Path       = [IO.Path]::GetRelativePath($Root, $File.FullName) -replace '\\', '/'
+            Language   = $written
+            Code       = $code
+            Tests      = $line.Count - $code
+            Total      = $line.Count
+        }
+
+        if ($Repository) {
+            $found | Add-Member -NotePropertyName Repository -NotePropertyValue $Repository
+            [string] $formatter = $script:XmipLanguage[$written].Formatter
+            $found | Add-Member -NotePropertyName Formatter -NotePropertyValue $formatter
+        }
+
+        return $found
+    }
 }

@@ -49,7 +49,7 @@ BeforeAll {
 
         [string] $escaped = [regex]::Escape($Label)
         [string] $pattern = '(?m)^\|[^|]*\b' + $escaped +
-                            '\b[^|]*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|'
+        '\b[^|]*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|'
 
         if ($script:Map -notmatch $pattern) {
             return $null

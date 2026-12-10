@@ -242,6 +242,7 @@ members = [
     "module/core/library/sql",
     "module/core/library/ssh",
     "module/core/library/tls",
+    "module/core/operation/action",
     "module/core/operation/archive",
     "module/core/operation/archive/aws-s3",
     "module/core/operation/archive/azure-blob",
@@ -266,9 +267,38 @@ members = [
     "module/core/operation/observe/prometheus",
     "module/core/operation/operate",
     "module/core/operation/report",
+    "module/core/operation/report/accounting-act",
+    "module/core/operation/report/ai-act",
     "module/core/operation/report/application-dependency",
+    "module/core/operation/report/assistance-and-access-act",
+    "module/core/operation/report/capacity",
+    "module/core/operation/report/cloud-act",
+    "module/core/operation/report/data-act",
+    "module/core/operation/report/dora",
+    "module/core/operation/report/e-evidence",
+    "module/core/operation/report/ehds",
+    "module/core/operation/report/eidas",
+    "module/core/operation/report/euci",
+    "module/core/operation/report/executive-order-12333",
+    "module/core/operation/report/expiring",
+    "module/core/operation/report/exposure",
+    "module/core/operation/report/fisa",
+    "module/core/operation/report/fisa-702",
+    "module/core/operation/report/gdpr",
+    "module/core/operation/report/information-technology-act",
+    "module/core/operation/report/investigatory-powers-act",
+    "module/core/operation/report/ksf",
+    "module/core/operation/report/national-intelligence-law",
+    "module/core/operation/report/national-security-letter",
+    "module/core/operation/report/nis2",
+    "module/core/operation/report/parties",
+    "module/core/operation/report/pdl",
+    "module/core/operation/report/protective-security-act",
     "module/core/operation/report/resilience",
+    "module/core/operation/report/safeguard",
     "module/core/operation/report/security",
+    "module/core/operation/report/throughput",
+    "module/core/operation/report/yarovaya-law",
     "module/foundation/abi",
     "module/foundation/context",
     "module/foundation/core",
@@ -451,7 +481,7 @@ assign = ["dep:xmip-assign"]
 # the operating system's log for when audit cannot persist. Each log's crate
 # is empty off its own platform, so each is a dependency of its own platform
 # alone, in the target tables below (ADR-0062, amendment 2026-11-19).
-audit =["dep:xmip-audit", "dep:xmip-audit-file", "dep:xmip-audit-syslog", "dep:xmip-audit-windows-event-log"]
+audit = ["dep:xmip-audit", "dep:xmip-audit-file", "dep:xmip-audit-syslog", "dep:xmip-audit-windows-event-log"]
 authenticate = ["dep:xmip-authenticate"]
 authorize = ["dep:xmip-authorize"]
 cluster = ["dep:xmip-cluster"]
@@ -466,7 +496,7 @@ identify = ["dep:xmip-identify"]
 # links neither, which cargo refuses as unused dependencies
 # (unused_dependencies, Cargo 1.100).
 node = ["dep:xmip-node", "dep:ctrlc", "dep:xmip-operate"]
-observe =["dep:xmip-observe"]
+observe = ["dep:xmip-observe"]
 party = ["dep:xmip-party"]
 path = ["dep:xmip-path"]
 persist = ["dep:xmip-persist"]
@@ -697,7 +727,7 @@ transport-mariadb = [
     "authenticate-mysql-native-password",
 ]
 transport-mdns = ["dep:xmip-transport-mdns"]
-transport-mllp =["dep:xmip-transport-mllp"]
+transport-mllp = ["dep:xmip-transport-mllp"]
 transport-modbus = ["dep:xmip-transport-modbus"]
 transport-mqtt = ["dep:xmip-transport-mqtt", "authenticate-password"]
 transport-msmq = ["dep:xmip-transport-msmq", "xmip-transport-msmq/tls"]
@@ -790,7 +820,7 @@ persist-sqlite = ["persist", "secret", "dep:xmip-persist-sqlite"]
 # keychain on macOS where a node's [store] names it. Each crate is empty
 # off its own platform, so each is a dependency of its own platform alone, in
 # the target tables below (ADR-0062, amendment 2026-11-19).
-secret =["dep:xmip-secret", "dep:xmip-secret-dpapi", "dep:xmip-secret-file", "dep:xmip-secret-keychain"]
+secret = ["dep:xmip-secret", "dep:xmip-secret-dpapi", "dep:xmip-secret-file", "dep:xmip-secret-keychain"]
 
 [dependencies]
 xmip-abi = { workspace = true }
@@ -1087,6 +1117,7 @@ incremental = false
 [workspace.dependencies]
 abi = { package = "xmip-core-abi", path = "module/foundation/abi" }
 acme = { package = "xmip-core-provision-acme", path = "module/core/capability/provision/acme" }
+action = { package = "xmip-core-action", path = "module/core/operation/action" }
 amqp = { package = "xmip-core-transport-amqp", path = "module/core/capability/transport/amqp" }
 archive = { package = "xmip-core-archive", path = "module/core/operation/archive" }
 archive_aws_s3 = { package = "xmip-core-archive-aws-s3", path = "module/core/operation/archive/aws-s3" }
@@ -1208,9 +1239,38 @@ receive = { package = "xmip-core-receive", path = "module/core/capability/receiv
 regex = { package = "xmip-core-contract-regex", path = "module/core/capability/contract/regex" }
 regex_path = { package = "xmip-core-path-regex", path = "module/core/capability/path/regex" }
 report = { package = "xmip-core-report", path = "module/core/operation/report" }
-report_application_dependency = { package = "xmip-core-report-application-dependency", path = "module/core/operation/report/application-dependency" }
-report_resilience = { package = "xmip-core-report-resilience", path = "module/core/operation/report/resilience" }
-report_security = { package = "xmip-core-report-security", path = "module/core/operation/report/security" }
+report-accounting-act = { package = "xmip-core-report-accounting-act", path = "module/core/operation/report/accounting-act" }
+report-ai-act = { package = "xmip-core-report-ai-act", path = "module/core/operation/report/ai-act" }
+report-application-dependency = { package = "xmip-core-report-application-dependency", path = "module/core/operation/report/application-dependency" }
+report-assistance-and-access-act = { package = "xmip-core-report-assistance-and-access-act", path = "module/core/operation/report/assistance-and-access-act" }
+report-capacity = { package = "xmip-core-report-capacity", path = "module/core/operation/report/capacity" }
+report-cloud-act = { package = "xmip-core-report-cloud-act", path = "module/core/operation/report/cloud-act" }
+report-data-act = { package = "xmip-core-report-data-act", path = "module/core/operation/report/data-act" }
+report-dora = { package = "xmip-core-report-dora", path = "module/core/operation/report/dora" }
+report-e-evidence = { package = "xmip-core-report-e-evidence", path = "module/core/operation/report/e-evidence" }
+report-ehds = { package = "xmip-core-report-ehds", path = "module/core/operation/report/ehds" }
+report-eidas = { package = "xmip-core-report-eidas", path = "module/core/operation/report/eidas" }
+report-euci = { package = "xmip-core-report-euci", path = "module/core/operation/report/euci" }
+report-executive-order-12333 = { package = "xmip-core-report-executive-order-12333", path = "module/core/operation/report/executive-order-12333" }
+report-expiring = { package = "xmip-core-report-expiring", path = "module/core/operation/report/expiring" }
+report-exposure = { package = "xmip-core-report-exposure", path = "module/core/operation/report/exposure" }
+report-fisa = { package = "xmip-core-report-fisa", path = "module/core/operation/report/fisa" }
+report-fisa-702 = { package = "xmip-core-report-fisa-702", path = "module/core/operation/report/fisa-702" }
+report-gdpr = { package = "xmip-core-report-gdpr", path = "module/core/operation/report/gdpr" }
+report-information-technology-act = { package = "xmip-core-report-information-technology-act", path = "module/core/operation/report/information-technology-act" }
+report-investigatory-powers-act = { package = "xmip-core-report-investigatory-powers-act", path = "module/core/operation/report/investigatory-powers-act" }
+report-ksf = { package = "xmip-core-report-ksf", path = "module/core/operation/report/ksf" }
+report-national-intelligence-law = { package = "xmip-core-report-national-intelligence-law", path = "module/core/operation/report/national-intelligence-law" }
+report-national-security-letter = { package = "xmip-core-report-national-security-letter", path = "module/core/operation/report/national-security-letter" }
+report-nis2 = { package = "xmip-core-report-nis2", path = "module/core/operation/report/nis2" }
+report-parties = { package = "xmip-core-report-parties", path = "module/core/operation/report/parties" }
+report-pdl = { package = "xmip-core-report-pdl", path = "module/core/operation/report/pdl" }
+report-protective-security-act = { package = "xmip-core-report-protective-security-act", path = "module/core/operation/report/protective-security-act" }
+report-resilience = { package = "xmip-core-report-resilience", path = "module/core/operation/report/resilience" }
+report-safeguard = { package = "xmip-core-report-safeguard", path = "module/core/operation/report/safeguard" }
+report-security = { package = "xmip-core-report-security", path = "module/core/operation/report/security" }
+report-throughput = { package = "xmip-core-report-throughput", path = "module/core/operation/report/throughput" }
+report-yarovaya-law = { package = "xmip-core-report-yarovaya-law", path = "module/core/operation/report/yarovaya-law" }
 resilience = { package = "xmip-core-resilience", path = "module/core/capability/resilience" }
 retain = { package = "xmip-core-retain", path = "module/core/capability/retain" }
 retry = { package = "xmip-core-resilience-retry", path = "module/core/capability/resilience/retry" }

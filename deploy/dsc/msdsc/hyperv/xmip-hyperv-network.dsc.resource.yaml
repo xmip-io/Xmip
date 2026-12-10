@@ -1,6 +1,6 @@
 $schema: https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json
 type: Xmip.HyperV/Network
-version: '0.1.0'
+version: "0.1.0"
 description: >-
   The network an environment's machines share on one Hyper-V host: an
   internal switch, the host's address on it, the machines' gateway, and
@@ -49,48 +49,48 @@ set:
   input: stdin
   return: state
 exitCodes:
-  '0': Success
-  '1': Error
+  "0": Success
+  "1": Error
 schema: !embedded
-    $schema: https://json-schema.org/draft/2020-12/schema
-    type: object
-    required:
-      - name
-      - environment
-      - prefix
-      - gateway
-      - prefixLength
-      - nat
-    properties:
-      name:
-        description: 'The internal switch''s name; its host adapter is vEthernet (<name>).'
-        type: string
-      environment:
-        description: 'The environment''s name, the NAT''s.'
-        type: string
-      prefix:
-        description: 'The network in CIDR notation, which the NAT translates.'
-        type: string
-      gateway:
-        description: 'The host''s address on the switch, the machines'' gateway.'
-        type: string
-      prefixLength:
-        type: integer
-      nat:
-        description: 'Whether the network has outbound NAT.'
-        type: boolean
-      uplink:
-        description: >-
-          The external switch a gateway machine's second adapter is on, found
-          and never made; empty where no machine is the network's gateway.
-        type: string
-      findings:
-        readOnly: true
-        type: array
-      _exist:
-        description: 'Whether the switch exists.'
-        type: boolean
-        readOnly: true
-      _inDesiredState:
-        type: boolean
-        readOnly: true
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required:
+    - name
+    - environment
+    - prefix
+    - gateway
+    - prefixLength
+    - nat
+  properties:
+    name:
+      description: 'The internal switch''s name; its host adapter is vEthernet (<name>).'
+      type: string
+    environment:
+      description: 'The environment''s name, the NAT''s.'
+      type: string
+    prefix:
+      description: "The network in CIDR notation, which the NAT translates."
+      type: string
+    gateway:
+      description: 'The host''s address on the switch, the machines'' gateway.'
+      type: string
+    prefixLength:
+      type: integer
+    nat:
+      description: "Whether the network has outbound NAT."
+      type: boolean
+    uplink:
+      description: >-
+        The external switch a gateway machine's second adapter is on, found
+        and never made; empty where no machine is the network's gateway.
+      type: string
+    findings:
+      readOnly: true
+      type: array
+    _exist:
+      description: "Whether the switch exists."
+      type: boolean
+      readOnly: true
+    _inDesiredState:
+      type: boolean
+      readOnly: true

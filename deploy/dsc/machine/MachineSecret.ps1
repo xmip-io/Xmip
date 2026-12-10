@@ -34,7 +34,7 @@ function Read-MachineSecret {
     $space.AddNamespace('ps', 'http://schemas.microsoft.com/powershell/2004/04')
     [Xml.XmlNode] $password = $file.SelectSingleNode('//ps:SS[@N="Password"]', $space)
     [bool] $protected = $null -ne $password -and
-        $password.InnerText.ToLowerInvariant().StartsWith($script:MachineProtectedPrefix)
+    $password.InnerText.ToLowerInvariant().StartsWith($script:MachineProtectedPrefix)
     if (-not $protected) {
         throw ("REFUSED: $Path keeps its password unencrypted. Export-Clixml encrypts it " +
             'only on Windows; write the secret file there, as the account that runs the ' +

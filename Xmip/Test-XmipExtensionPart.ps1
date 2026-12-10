@@ -92,7 +92,7 @@ function Build-XmipLanguageServer {
 
     if (-not $built.Passed) {
         [string] $first = @($built.Said | Where-Object { $_ -match '^error' }) +
-            @($built.Said) | Select-Object -First 1
+        @($built.Said) | Select-Object -First 1
 
         throw "xmip-lsp did not build: $first"
     }

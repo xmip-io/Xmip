@@ -141,9 +141,9 @@ function New-XmipMapText {
         '## The count'
         ''
     ) + (New-XmipMapCount -Repository $Repository) + @('') +
-        (New-XmipMapComposition) + @('---', '') +
-        (New-XmipMapImplementation -Manifest $Manifest) +
-        (New-XmipMapTree -Repository $Repository -Source $Source) + @('---', '')
+    (New-XmipMapComposition) + @('---', '') +
+    (New-XmipMapImplementation -Manifest $Manifest) +
+    (New-XmipMapTree -Repository $Repository -Source $Source) + @('---', '')
 
     foreach ($name in $script:XmipMapDomain) {
         [hashtable] $section = @{

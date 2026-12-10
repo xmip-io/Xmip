@@ -214,11 +214,11 @@ function Install-XmipPrerequisite {
                 # Pester 3 whose publisher differs from the gallery's, and the
                 # install is refused without it.
                 [hashtable] $fromGallery = @{
-                    Name                = $id
-                    Scope               = 'CurrentUser'
-                    Force               = $true
-                    AcceptLicense       = $true
-                    SkipPublisherCheck  = $true
+                    Name               = $id
+                    Scope              = 'CurrentUser'
+                    Force              = $true
+                    AcceptLicense      = $true
+                    SkipPublisherCheck = $true
                 }
 
                 Install-Module @fromGallery
@@ -285,7 +285,7 @@ function Install-XmipPrerequisite {
 
         $line = "$manager $($arguments -join ' ')"
         $needsElevation = [bool](Get-TomlValue -Node $spec -Name 'elevation' -Default $false) -or
-            ($os -eq 'linux' -and $manager -ne 'brew')
+        ($os -eq 'linux' -and $manager -ne 'brew')
 
         if ($needsElevation) {
             Write-Warning "NEEDS ELEVATION: $name"
@@ -387,7 +387,7 @@ function Install-XmipPrerequisite {
     if ($blocking) {
         $detail = ($blocking | ForEach-Object { "$($_.name) ($($_.status))" }) -join ', '
         [string] $refusal = "Xmip prerequisites are not satisfied: $detail. " +
-            'ADR-0021: current platforms only.'
+        'ADR-0021: current platforms only.'
 
         Write-Error $refusal -ErrorAction Stop
     }

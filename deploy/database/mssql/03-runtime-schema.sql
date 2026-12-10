@@ -255,6 +255,27 @@ CREATE TABLE xmip.instance_key (
 );
 GO
 
+-- each step a Message took, by an identifier named from the Message or the Journey and the step: received at a Receive Location, with its Receive Port, work-processed by a Work Process or sent through a Send Location, the one that sent it after any failover, with its Send Port; the node that took it, written in the step's own write, a step taken again over the one before.
+CREATE TABLE xmip.journey_hop (
+    hop binary(16) NOT NULL,
+    message binary(16) NOT NULL,
+    journey binary(16) NULL,
+    step nvarchar(32) NOT NULL,
+    node nvarchar(400) NOT NULL,
+    definition nvarchar(400) NOT NULL,
+    port nvarchar(400) NULL,
+    body varbinary(max) NOT NULL,
+    at datetime2(7) NOT NULL,
+    CONSTRAINT journey_hop_key PRIMARY KEY (hop)
+);
+GO
+
+CREATE INDEX journey_hop_message ON xmip.journey_hop (message, at);
+GO
+
+CREATE INDEX journey_hop_definition ON xmip.journey_hop (step, definition, at);
+GO
+
 -- audit records as first written, until the audit keeper moves them.
 CREATE TABLE xmip.audit (
     sequence bigint IDENTITY(1, 1) NOT NULL,

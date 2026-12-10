@@ -47,7 +47,7 @@ Describe 'ADR-0075: the developer packages share one version' {
         [string] $module = 'Xmip.Templates/content/xmip-module/XmipModule1/XmipModule1.csproj'
 
         [string] $reference =
-            '<PackageReference Include="Xmip\.Module" Version="XMIP_MODULE_VERSION" />'
+        '<PackageReference Include="Xmip\.Module" Version="XMIP_MODULE_VERSION" />'
         Get-ProjectText -Relative $module | Should -Match $reference
         Get-ProjectText -Relative 'Xmip.Templates/Xmip.Templates.csproj' |
             Should -Match "Replace\('XMIP_MODULE_VERSION', '\`$\(Version\)'\)"

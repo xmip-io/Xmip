@@ -84,7 +84,7 @@ function Test-XmipBuildOutput {
     if ($Path -ceq 'Cargo.lock') {
         [string] $manifest = Join-Path -Path $At -ChildPath 'Cargo.toml'
         [bool] $workspace = (Test-Path -LiteralPath $manifest) -and
-            [bool] (Select-String -LiteralPath $manifest -Pattern $script:XmipWorkspaceManifest)
+        [bool] (Select-String -LiteralPath $manifest -Pattern $script:XmipWorkspaceManifest)
 
         return -not $workspace
     }

@@ -6,7 +6,7 @@ using namespace System.Collections.Generic
 <#
 .SYNOPSIS
     What a send to a test computer compares: the estate's files as Git would
-    hold them.
+    hold them; and one repository's, which Format-XmipSource formats.
 
 .DESCRIPTION
     Send-XmipTestComputerEstate sends the difference between this list and
@@ -53,7 +53,7 @@ function Get-XmipEstateSent {
     [string] $full = [System.IO.Path]::GetFullPath($Root)
     [string[]] $listed = @(
         (Invoke-XmipGit -At $full -Arguments @(
-                'ls-files', '--cached', '--recurse-submodules', '-z')) -join '' -split "`0" |
+            'ls-files', '--cached', '--recurse-submodules', '-z')) -join '' -split "`0" |
             Where-Object { $_ -ne '' }
     )
     [HashSet[string]] $held = [HashSet[string]]::new([string[]] $listed, [StringComparer]::Ordinal)
@@ -188,4 +188,41 @@ function Get-XmipUnignoredFile {
     }
 
     $answered
+}
+
+
+function Get-XmipRepositoryFile {
+    <#
+        .SYNOPSIS
+            Every file of one repository as git would hold it, tracked or new
+            and not ignored, that is on disk; never a file of a repository it
+            mounts, which git holds as a commit.
+
+        .PARAMETER Repository
+            Its folder from the root, `.` the root's own.
+    #>
+    [CmdletBinding()]
+    [OutputType([System.IO.FileInfo])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $Root,
+
+        [Parameter(Mandatory = $true)]
+        [string] $Repository
+    )
+
+    [string] $at = [IO.Path]::GetFullPath((Join-Path -Path $Root -ChildPath $Repository))
+    [string[]] $asked = @('ls-files', '--cached', '--others', '--exclude-standard', '-z')
+    [string[]] $listed = @(
+        (Invoke-XmipGit -At $at -Arguments $asked) -join '' -split "`0" | Where-Object { $_ }
+    )
+
+    foreach ($path in $listed) {
+        [string] $full = Join-Path -Path $at -ChildPath $path
+        [System.IO.FileInfo] $file = [System.IO.FileInfo]::new($full)
+
+        if ($file.Exists) {
+            $file
+        }
+    }
 }

@@ -50,7 +50,7 @@ function Get-XmipSystemTestBuild {
 function ConvertTo-XmipSystemTestBuild {
     <#
         .SYNOPSIS
-            One build record as an Xmip.TestStatus of kind build.
+            One build record as a Xmip.TestStatus of kind build.
 
         .PARAMETER Record
             The record, as Read-XmipToml read it.
@@ -101,20 +101,20 @@ function ConvertTo-XmipSystemTestBuild {
         State    = $state
         Id       = $run.Id
         Property = @{
-            RunsAs      = Get-TomlValue -Node $Record -Name 'runs_as'
-            Cluster     = [string](Get-TomlValue -Node $Record -Name 'cluster' -Default '')
-            StartTime   = $run.Started.ToLocalTime()
-            Stress      = Get-TomlValue -Node $Record -Name 'stress'
-            Tests       = @(Get-TomlValue -Node $Record -Name 'tests' -Default @())
-            Rounds      = [int](Get-TomlValue -Node $Record -Name 'rounds' -Default 0)
-            Nodes       = @(Get-TomlValue -Node $Record -Name 'nodes' -Default @())
+            RunsAs         = Get-TomlValue -Node $Record -Name 'runs_as'
+            Cluster        = [string](Get-TomlValue -Node $Record -Name 'cluster' -Default '')
+            StartTime      = $run.Started.ToLocalTime()
+            Stress         = Get-TomlValue -Node $Record -Name 'stress'
+            Tests          = @(Get-TomlValue -Node $Record -Name 'tests' -Default @())
+            Rounds         = [int](Get-TomlValue -Node $Record -Name 'rounds' -Default 0)
+            Nodes          = @(Get-TomlValue -Node $Record -Name 'nodes' -Default @())
             NodeCapability = @(Get-TomlValue -Node $Record -Name 'capabilities' -Default @())
-            Tally       = $tally
-            Fault       = $fault
-            Snapshot    = [string](Get-TomlValue -Node $Record -Name 'snapshot' -Default '')
-            Path        = $Area
-            Record      = $File
-            Log         = $log
+            Tally          = $tally
+            Fault          = $fault
+            Snapshot       = [string](Get-TomlValue -Node $Record -Name 'snapshot' -Default '')
+            Path           = $Area
+            Record         = $File
+            Log            = $log
         }
     }
 

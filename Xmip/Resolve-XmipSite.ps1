@@ -197,9 +197,9 @@ function Assert-XmipTargetBuildsService {
     [string] $triple = @(Get-TomlValue -Node $Read -Name 'triples' -Default @())[0]
     [string[]] $feature = @(Get-TomlValue -Node $instead -Name 'features' -Default @())
     [string] $command = 'cargo build --manifest-path {0} --no-default-features{1} --target {2}' -f
-        (Get-TomlValue -Node $instead -Name 'manifest'),
-        $(if ($feature.Count -gt 0) { " --features $($feature -join ',')" } else { '' }),
-        $triple
+    (Get-TomlValue -Node $instead -Name 'manifest'),
+    $(if ($feature.Count -gt 0) { " --features $($feature -join ',')" } else { '' }),
+    $triple
 
     throw ("REFUSED: site $Site is on the $Target target, which cannot run xmip-service: " +
         "$((Get-TomlValue -Node $instead -Name 'reason').Trim()) What builds for it: $command")

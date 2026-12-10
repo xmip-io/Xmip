@@ -42,7 +42,7 @@ function Invoke-XmipLandingPart {
             Argument (its parameters) and Environment (variables the part
             sees in place of this session's). A command passes when it
             returns nothing or $true; $false, a string naming what failed or
-            an Xmip.PartFailure (New-XmipPartFailure) fails it.
+            a Xmip.PartFailure (New-XmipPartFailure) fails it.
 
         .PARAMETER Whole
             Every part runs to its end, one's failure stopping no other, for
@@ -145,7 +145,7 @@ function Invoke-XmipLandingPart {
         [object[]] $said = @(Receive-Job -Job $done -ErrorAction SilentlyContinue 2>&1)
         [object[]] $failure = @(ConvertTo-XmipPartFailure -Said $said)
         [bool] $passed = $done.State -eq 'Completed' -and $failure.Count -eq 0 -and
-            @($said | Where-Object { $_ -is [bool] -and -not $_ }).Count -eq 0
+        @($said | Where-Object { $_ -is [bool] -and -not $_ }).Count -eq 0
         Remove-Job -Job $done -Force
         Remove-Item -LiteralPath "$($entry.Log).pid" -ErrorAction SilentlyContinue
         $running.Remove($entry) | Out-Null

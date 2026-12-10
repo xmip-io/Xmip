@@ -66,14 +66,14 @@ BeforeAll {
     # handed in as a trait (ADR-0068).
     [string] $waveC = 'open problem 32, wave C'
     [hashtable] $script:Breach = @{
-        'xmip-core-contract-schematron -> xmip-core-path-xpath'   = $waveC
-        'xmip-core-logic-http-api -> xmip-core-contract-openapi'  = $waveC
-        'xmip-core-path-edi -> xmip-core-contract-edi-edifact'    = $waveC
-        'xmip-core-path-edi -> xmip-core-contract-edi-x12'        = $waveC
-        'xmip-core-path-hl7-v2 -> xmip-core-contract-hl7-v2'      = $waveC
-        'xmip-core-route-content -> xmip-core-path-edi'           = $waveC
-        'xmip-core-route-regex -> xmip-core-path-regex'           = $waveC
-        'xmip-core-transport-mllp -> xmip-core-contract-hl7-v2'   = $waveC
+        'xmip-core-contract-schematron -> xmip-core-path-xpath'  = $waveC
+        'xmip-core-logic-http-api -> xmip-core-contract-openapi' = $waveC
+        'xmip-core-path-edi -> xmip-core-contract-edi-edifact'   = $waveC
+        'xmip-core-path-edi -> xmip-core-contract-edi-x12'       = $waveC
+        'xmip-core-path-hl7-v2 -> xmip-core-contract-hl7-v2'     = $waveC
+        'xmip-core-route-content -> xmip-core-path-edi'          = $waveC
+        'xmip-core-route-regex -> xmip-core-path-regex'          = $waveC
+        'xmip-core-transport-mllp -> xmip-core-contract-hl7-v2'  = $waveC
     }
 
     <#
@@ -178,7 +178,7 @@ BeforeAll {
         }
 
         [bool] $across = $depending.Domain -eq 'Technology' -and
-            $depended.Domain -eq 'Technology' -and $depending.Parent -ne $depended.Parent
+        $depended.Domain -eq 'Technology' -and $depending.Parent -ne $depended.Parent
 
         if ($across -and $above -in @('Capability', 'Foundation') -and $below -ne 'Library' -and
             -not (Test-XmipTestOwnShape -Contract $depending -Shape $depended)) {
@@ -212,9 +212,9 @@ BeforeAll {
         )
 
         return $Contract.Parent -eq 'xmip-core-contract' -and
-            $Shape.Parent -eq 'xmip-core-message' -and
-            -not [string]::IsNullOrEmpty($Contract.Standard) -and
-            $Contract.Standard -ceq $Shape.Standard
+        $Shape.Parent -eq 'xmip-core-message' -and
+        -not [string]::IsNullOrEmpty($Contract.Standard) -and
+        $Contract.Standard -ceq $Shape.Standard
     }
 
     [PSCustomObject[]] $script:Edge = @(Get-XmipTestEdge)

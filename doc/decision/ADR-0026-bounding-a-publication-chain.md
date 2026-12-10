@@ -35,7 +35,7 @@ long legitimate chain. Cycle detection over artifact identities is the better
 answer and it needs the chain persisted and cheap to walk, which is a
 `xmip-core-persist` question nobody has answered.
 
-*Since 2026-10-06 an Xmip Process is an Xmip Work Process, and the refusal
+*Since 2026-10-06 a Xmip Process is a Xmip Work Process, and the refusal
 names the Subscription and the Work Process (ADR-0018, amendment of that
 date).*
 
@@ -144,7 +144,7 @@ before it expects a caught loop.
 
 Cycle detection over artifact identities is the correct answer — the same
 Subscription firing twice for one lineage is the actual signal — and it needs
-the chain persisted and cheap to walk on every publication. That is an
+the chain persisted and cheap to walk on every publication. That is a
 `xmip-core-persist` question and it is not answered. An execution budget per
 originating Message is what an operator ultimately wants, and its number is
 unguessable before there is traffic to measure.

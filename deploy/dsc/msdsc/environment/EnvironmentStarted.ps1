@@ -35,11 +35,11 @@ function Get-EnvironmentNodeReach {
     )
 
     return @{
-        name = $Node.machine.name
-        address = $Node.machine.address
-        family = $Node.machine.family
-        login = $Instance.login
-        keyPath = $Instance.keyPath
+        name       = $Node.machine.name
+        address    = $Node.machine.address
+        family     = $Node.machine.family
+        login      = $Instance.login
+        keyPath    = $Instance.keyPath
         knownHosts = $Instance.knownHosts
         secretPath = $Instance.secretPath
     }

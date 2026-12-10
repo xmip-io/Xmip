@@ -23,10 +23,10 @@ of December. So let's say the 10th of December. So hold me back.*
   Location of it exercised; the web operations tool; the Desktop operations
   app over the same snapshot; and the VS Code extension with its language
   server. It gates every landing from 2026-12-04.
-- **Minor changes land now** (the owner, 2026-12-07: *The demo is on
-  2026-12-18, not 2026-12-10. We can do minor changes for now.*); a new
-  feature or a wide change gets a round after the demo, and is told so in
-  one line.
+- **Any change lands, as long as main works on 2026-12-16** (the owner,
+  2026-12-09: *Let the rules go. As long as Xmip works on 2026-12-16.*).
+  It replaces the rule of 2026-12-07 that only minor changes land before
+  the demo.
 - **The landing of 2026-12-10** brings what is built in work clones: the
   Monitor's Topology laid out as the Reference Environment map; both
   presentations at the estate's state; the speed round (328, 329 and 331,
@@ -57,7 +57,10 @@ of December. So let's say the 10th of December. So hold me back.*
   was recommended the same day and waits for the owner.
 - **An Instance's path** (445; the owner, 2026-12-08). Every surface shows
   the hops an Instance's Messages took, node to node, in place of its count
-  of turns; about 15 hours.
+  of turns, and a Receive Location's and a Send Location's Instances; built
+  2026-12-09 (ADR-0066, amendment 2026-12-09), each Instance named by its
+  complete Xmip URI, every step drillable (the owner, 2026-12-09; ADR-0066,
+  amendment of the same day).
 - **Whom to ask** (446; the owner, 2026-12-08). Every Receive Location,
   Send Port and Party may name a Contact, a person or a group, from the
   directory or by name and address; about a day.
@@ -67,6 +70,19 @@ of December. So let's say the 10th of December. So hold me back.*
 - **The System Tests' authority bound to its names** (448; the owner,
   2026-12-08). It signs only for loopback and a roll's own names, so a
   tester who trusts it trusts nothing else; a few hours.
+- **An action belongs to the type of an object** (ADR-0052, amendment
+  2026-12-09; the owner, 2026-12-09: *Do it.*). Built 2026-12-09 in a work
+  clone: every per-view act moved behind its type on every surface, one
+  action bar in both GUIs, `Invoke-XmipAction`, `--act` and `--yes`, and
+  Retry folded into Resume. A wide change: it lands when the owner takes
+  it, by the rule above.
+- **From nothing to a Xmip cluster** (ADR-0078; the owner, 2026-12-09: *It
+  should be automated, as installable as it can get. Then VS Code and the
+  Xmip Extensions takes over*). First the install module, the command
+  line's `install`, the authority in one place and the packages (454, 455,
+  42); then a slice
+  delivered over the operate listener (31); then nodes added to machines
+  that exist and removed (456, 457).
 
 ## 3. To GA: what a BizTalk or MuleSoft user needs
 
@@ -117,8 +133,8 @@ every module pluggable, and no Message lost or held when a node stops.
 - **150.** A node opens no Promote unit a module holds
 - **151.** Only Promote and Work Process cross the module boundary
 - **196.** No network Stream without TLS is received
-- **200.** A Journey retried after its timer failed is written Active
-- **201.** A retried Journey goes to the end of its queue
+- **200.** A Journey resumed after its timer failed is written Active
+- **201.** A resumed Journey goes to the end of its queue
 - **202.** Published Instances current only for a node's own turns
 - **213.** A Google Location's bearer token expires within the hour
 - **254.** A web host's secure listener takes every connection
@@ -177,12 +193,11 @@ every module pluggable, and no Message lost or held when a node stops.
 - **375.** The cluster's own ACME and provisioning slip at their edges
 - **378.** net's HTTP reads a cut message as whole, keeps a closed
   connection
-- **379.** SSH key exchange takes an all-zero X25519 shared secret
 - **380.** Work that grows with the square of its input
 - **381.** A secret quoted in an error, a record or a Debug form
 - **384.** The web host relays a browser's certificate unchecked for
   revocation
-- **385.** A Message retried in its sequence can wait forever
+- **385.** A Message resumed in its sequence can wait forever
 - **392.** A signed configuration's signature can be split anew
 - **393.** A configuration Xmip should refuse is taken
 - **395.** The web host's secure connection bridge ends on one bad
@@ -235,24 +250,32 @@ from BizTalk.
 - **417.** A person's name in tracked files
 - **430.** A node refuses every Port and Location that attaches a
   Preparation Step, Promotion, Demotion or Transformation
-- **432.** A reading names its artifact by stage word, not by kind and name
 - **433.** An operator's role is granted by name alone, never by a directory
   group
 - **444.** Where no directory is present, no TOML directory file signs the
   current user in; asked of the owner 2026-12-08: before the demo or after
-- **445.** An Instance shows how many turns it took, never the path its
-  Messages took
+
 - **446.** No Receive Location, Send Port or Party names whom to ask
 - **447.** A Location names its own secret instead of its Party
 - **448.** The System Tests' authority may sign for any name, and a tester trusts it
 - **453.** Xmip conformant as a product: the Cyber Resilience Act's duties;
   first the owner's answer, a manufacturer's or a steward's
+- **454.** No install in one step: the first node takes a build and three
+  commands
+- **455.** The cluster's authority is kept in three places
+- **456.** No node is added to a machine that exists, or from the extension
+- **457.** No node is removed: out of the cluster's file, uninstalled and
+  archived
+- **458.** A Receive Location cannot name the Party it takes without
+  narrowing its authentication; decided, a word that names without
+  narrowing, built in the round after the demo blockers
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
 SBOM with the signed release (problem 280). What the Cyber Resilience Act
 asks of Xmip as a product, its reporting duties among them, is gathered in
-problem 453 since 2026-12-08.
+problem 453 since 2026-12-08, and the Product Liability Directive beside it
+since 2026-12-09.
 
 The phases' meaning, from 2026-09-23:
 
@@ -339,7 +362,7 @@ Receive Location of its node lists; 294, an SFTP or FTP Send Location cannot
 write in a folder of its own. Recorded 2026-12-06 from decisions no
 problem held: 435, a channel binding checked only as
 `tls-server-end-point`; 436, the MCP server says what Xmip holds, never how
-to talk to it; 437, nothing spawns an Xmip Host Subprocess; 438, a Send
+to talk to it; 437, nothing spawns a Xmip Host Subprocess; 438, a Send
 Port configures retry alone; 439, the web host runs on the operator's
 computer, never on the monitoring node; 440, a node serves no alive
 listener.
@@ -383,7 +406,12 @@ frames. By the suite fold of 2026-12-08: 449, the Desktop check cannot
 follow a roll on another computer. By the regulations round of
 2026-12-08: 450, no Location, Party or node says whose jurisdiction it is
 under; 451, no Location says that it reaches an AI system or carries its
-output; 452, no Stream says the personal or patient data it carries.
+output; 452, no Stream says the personal or patient data it carries. By the
+formatting round of 2026-12-09: 459, Razor is not formatted; 460, SQL is
+not formatted; 461, XML project files are not formatted. By the regulations
+round of 2026-12-09: 462, no Location says that it signs, seals or validates
+what crosses it; 463, a node reads no retention window; 464, no operator is
+asked for a second factor.
 
 ## 5. Vision
 
@@ -471,7 +499,7 @@ good, when one can*):
   three truths.
 - **The Journey.** A Journey's lineage (ADR-0013), each Work Process
   Instance's values and history of Messages (open problem 192, resolved),
-  Replay and Retry, and, once built, message search (open problem 19, in
+  Replay and Resume, and, once built, message search (open problem 19, in
   the phases above). A finished Journey can then be stepped through from
   its Audit and what was retained, as BizTalk's Orchestration Debugger
   reads a tracked instance.
@@ -554,7 +582,7 @@ changed and future nodes, in any tool they choose; operators operate on its
 past and current situation, on the Operation surfaces. A role is the
 person's (ADR-0009): one person may hold the Developer role, another the
 Observer role, and one person both (the owner, the same day: *Monitor,
-Observer, lets just call it Observer*), each role granted for Xmip, an Xmip
+Observer, lets just call it Observer*), each role granted for Xmip, a Xmip
 domain or one cluster (ADR-0009, amendment 2026-12-05, being designed). The
 cluster is drawn and checked in one view:
 
@@ -584,9 +612,9 @@ cluster is drawn and checked in one view:
   how its integrations connect. A Quest probes a configuration, a node's or
   the cluster file, sliced for one node or, for the Security, Resilience
   and Dependency Quests, read whole (ADR-0072, amendment 2026-12-09), so it
-  probes a changed or future
-  node as readily as a current one; set beside what DSC's `test` finds on
-  the machine, what the design says and what is there are drawn together.
+  probes a changed or future node as readily as a current one; set beside
+  what DSC's `test` finds on the machine, what the design says and what is
+  there are drawn together.
 
 More a developer finds useful in it, beyond the Quests (the owner,
 2026-12-05, asked whether there are more: *Put that on the work queue*):

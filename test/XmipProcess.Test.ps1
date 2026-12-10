@@ -177,18 +177,18 @@ Describe 'What a System Tests process is called' {
             # A node called node is a node too.
             [string] $prefix = "xmip-system-test-$Name"
             [hashtable] $expected = @{
-                "$prefix-roll"                    = 'Roll'
-                "$prefix-cluster"                 = 'Cluster'
-                "$prefix-node-$Node"              = 'Node'
-                "$prefix-node-node"               = 'Node'
-                "$prefix-external-$Node"          = 'External'
-                'xmip-system-test-roll'            = 'Roll'
-                'xmip-system-test-cluster'         = 'Cluster'
-                'xmip-system-test-node'            = 'Node'
-                'xmip-system-test-external'        = 'External'
-                'xmip-gui-web'                    = ''
-                'xmip'                            = ''
-                'notepad'                         = ''
+                "$prefix-roll"              = 'Roll'
+                "$prefix-cluster"           = 'Cluster'
+                "$prefix-node-$Node"        = 'Node'
+                "$prefix-node-node"         = 'Node'
+                "$prefix-external-$Node"    = 'External'
+                'xmip-system-test-roll'     = 'Roll'
+                'xmip-system-test-cluster'  = 'Cluster'
+                'xmip-system-test-node'     = 'Node'
+                'xmip-system-test-external' = 'External'
+                'xmip-gui-web'              = ''
+                'xmip'                      = ''
+                'notepad'                   = ''
             }
 
             foreach ($name in $expected.Keys) {
@@ -331,19 +331,19 @@ Describe 'The module stops a process in one place' {
     It 'calls Stop-Process only in Stop-XmipProcess' {
         [string] $folder = Join-Path $script:Root 'Xmip'
         [string[]] $calling = @(Get-ChildItem -LiteralPath $folder -Filter '*.ps1' |
-            Where-Object { $_.Name -ne 'Stop-XmipProcess.ps1' } |
-            ForEach-Object {
-                [string] $file = $_.Name
-                [System.Management.Automation.Language.Ast] $tree =
+                Where-Object { $_.Name -ne 'Stop-XmipProcess.ps1' } |
+                ForEach-Object {
+                    [string] $file = $_.Name
+                    [System.Management.Automation.Language.Ast] $tree =
                     [System.Management.Automation.Language.Parser]::ParseFile(
                         $_.FullName, [ref] $null, [ref] $null)
-                $tree.FindAll({
-                        param($node)
+                    $tree.FindAll({
+                            param($node)
 
-                        $node -is [System.Management.Automation.Language.CommandAst] -and
+                            $node -is [System.Management.Automation.Language.CommandAst] -and
                             $node.GetCommandName() -eq 'Stop-Process'
-                    }, $true) | ForEach-Object { "${file}:$($_.Extent.StartLineNumber)" }
-            })
+                        }, $true) | ForEach-Object { "${file}:$($_.Extent.StartLineNumber)" }
+                })
 
         $calling | Should -BeNullOrEmpty
     }
@@ -363,7 +363,7 @@ Describe 'What a System Process says it is' {
         [string] $table = Get-Content -Raw -LiteralPath (
             Join-Path $script:Root 'module/foundation/node/src/executable.rs')
         [string] $shape = 'name: "(?<name>[^"]+)",\s*package: [^,]+,\s*' +
-            'description: "(?<description>[^"]+)",\s*icon: "(?<icon>[^"]+)"'
+        'description: "(?<description>[^"]+)",\s*icon: "(?<icon>[^"]+)"'
         $script:Stated = @{}
         foreach ($stated in [regex]::Matches($table, $shape)) {
             $script:Stated[$stated.Groups['name'].Value] = [pscustomobject] @{
@@ -395,7 +395,7 @@ Describe 'What a System Process says it is' {
         # build: the host is what any system lists, so nothing it says would
         # be seen. Test projects are the test runner's.
         [string[]] $projects = @(git -C $script:Root ls-files --recurse-submodules '*.csproj' |
-            Where-Object { $_ -notmatch '\.Test/|/content/|Xmip\.Module\.Entry' })
+                Where-Object { $_ -notmatch '\.Test/|/content/|Xmip\.Module\.Entry' })
         [int] $programs = 0
 
         foreach ($project in $projects) {

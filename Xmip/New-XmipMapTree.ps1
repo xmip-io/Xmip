@@ -55,7 +55,7 @@ function New-XmipMapBranch {
 
     [PSCustomObject[]] $child = @(
         $Node.Child.Values | Sort-Object -Property @{ Expression = 'Code'; Descending = $true },
-                                                   @{ Expression = 'Name'; Descending = $false }
+        @{ Expression = 'Name'; Descending = $false }
     )
 
     [string[]] $line = @()
@@ -138,7 +138,7 @@ function Format-XmipTreeName {
     }
 
     return $Name + (' ' * $pad) + [string] $Code +
-        (Format-XmipTreeLanguage -Language $Language)
+    (Format-XmipTreeLanguage -Language $Language)
 }
 
 

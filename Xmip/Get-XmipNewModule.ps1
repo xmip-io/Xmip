@@ -104,7 +104,7 @@ function Find-XmipNewModuleCandidate {
             Beside a submodule, a folder whose package is the submodule's
             repository name and the folder's own (xmip-core-path and edi make
             xmip-core-path-edi). Under module/, outside every submodule, a
-            folder two or three levels down with an xmip package.
+            folder two or three levels down with a xmip package.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]

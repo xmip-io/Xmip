@@ -65,7 +65,7 @@ nothing in .NET: `Xmip.Abi` is the surfaces' binding inside the estate.
    `Xmip.Module` and `Xmip.Templates` are built (clause 5); the other two
    wait their turn.
 2. **Other channels.** The PowerShell Gallery's `Xmip` module; the VS Code
-   extension on the VS Code Marketplace and Open VSX under an Xmip publisher,
+   extension on the VS Code Marketplace and Open VSX under a Xmip publisher,
    where its `package.json` names the owner's own today; `xmip-module` on
    crates.io for a Rust module author; the C header and the libraries as
    release downloads. Not now: Maven (later, for MuleSoft's developers),
@@ -98,7 +98,7 @@ nothing in .NET: `Xmip.Abi` is the surfaces' binding inside the estate.
      `promote` and its standard the unit's name; `open` once per step entry
      with the stage word and the entry's settings, read through the unit's
      declaration with every default filled in, as one JSON object — the
-     transfer form — and `promote` per Message, the content through an
+     transfer form — and `promote` per Message, the content through a
      `XmipReader`, each value to the host's sink as its kind and bytes. The
      Rust mirror is `abi::ffi`; the runtime's loader is
      `ffi/loaded_promotion.rs`, the lifecycle every table begins with moved

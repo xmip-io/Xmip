@@ -38,7 +38,9 @@ function Test-XmipChangeTree {
                .NET, every changed or consuming .NET project, and a changed
                crate's extension shell and Event bindings
                (Test-XmipDotnetChange); Pester, the root's `test/` when the
-               root changed (Test-XmipPlatform).
+               root changed (Test-XmipPlatform); Format, every file of each
+               repository landing, the root's when it changed, as its
+               formatter formats it, Rust's among them (Format-XmipSource).
             3. The timing programs of the changed crates and the root's,
                alone, after every part has passed (rust-style.md 5c).
 
@@ -116,8 +118,8 @@ function Test-XmipChangeTree {
             [bool] $projects = @(Find-XmipModuleProject -Path $path).Count -gt 0
             [bool] $consuming = $Consumer -contains $module
             [bool] $other = $projects -or
-                (Test-Path -LiteralPath (Join-Path $path 'extension/package.json')) -or
-                (Test-Path -LiteralPath (Join-Path $path $script:XmipEventBinding))
+            (Test-Path -LiteralPath (Join-Path $path 'extension/package.json')) -or
+            (Test-Path -LiteralPath (Join-Path $path $script:XmipEventBinding))
 
             # Cannot be verified here and did not fail are different answers:
             # skipped, or landed unverified under -All.
@@ -210,6 +212,21 @@ function Test-XmipChangeTree {
                     })
             }
 
+            # Every repository that lands, formatted as its formatters format
+            # it (ADR-0021, amendment 2026-12-09); a consumer lands nothing.
+            [string[]] $formatting = @(
+                $verified | Where-Object { $Consumer -notcontains $_ }
+                if ($Platform) { '.' }
+            )
+
+            if ($formatting.Count -gt 0) {
+                $parts.Add(@{
+                        Name     = 'Format'
+                        Command  = 'Format-XmipSource'
+                        Argument = @{ RepositoryRoot = $RepositoryRoot; Repository = $formatting }
+                    })
+            }
+
             # How long the last landing's parts and timing programs took (the
             # owner, 2026-10-13: *A timer, letting one know how long it is
             # going to take*): side by side, the longest part, then the timing.
@@ -241,7 +258,8 @@ function Test-XmipChangeTree {
             # stopped at the first one's module, else its part.
             $failure = @(foreach ($verdict in @($verdicts | Where-Object { -not $_.Passed })) {
                     $verdict.Failure | Select-Object -Property *, @{ n = 'Part'; e = {
-                            $verdict.Name } }, @{ n = 'Log'; e = { $verdict.Log } }
+                            $verdict.Name }
+                    }, @{ n = 'Log'; e = { $verdict.Log } }
                 })
             $failed = @($failure | Select-Object -First 1 | ForEach-Object {
                     if ($_.Module) { $_.Module } else { $_.Part }
@@ -293,7 +311,7 @@ function Test-XmipChangeTree {
 
             return [pscustomobject]@{
                 Verified = @($verified | Where-Object { $_ -notin $failing })
-                Skipped  = $skipped.ToArray(); Failed = $failed; Failure = $failure
+                Skipped = $skipped.ToArray(); Failed = $failed; Failure = $failure
             }
         }
 
@@ -302,7 +320,7 @@ function Test-XmipChangeTree {
             Write-Host "FAILED. Stopping at $failed. Nothing landed this run." -ForegroundColor Red
             Write-Host 'Fix it and run again.'
             [string] $stopped =
-                "The landing stopped at $failed, which did not verify; nothing landed."
+            "The landing stopped at $failed, which did not verify; nothing landed."
             [hashtable] $stoppedAt = @{
                 Action   = 'Publish-XmipChange'
                 Phase    = 'Failure'

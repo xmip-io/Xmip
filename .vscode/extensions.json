@@ -1,0 +1,10 @@
+{
+  // The extensions Format Document formats each language by, the
+  // formatters the landing checks (.vscode/settings.json).
+  "recommendations": [
+    "rust-lang.rust-analyzer",
+    "ms-dotnettools.csharp",
+    "ms-vscode.powershell",
+    "dprint.dprint"
+  ]
+}

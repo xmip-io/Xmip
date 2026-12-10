@@ -47,8 +47,26 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
 
+      # Every member of the workspace, the root crate among them, as the
+      # landing's Format part checks a crate that lands (Format-XmipSource;
+      # ADR-0021, amendment 2026-12-09). `cargo fmt --all` hands rustfmt the
+      # whole workspace on one command line, which Windows refuses past
+      # 32,767 characters, so the members go 25 at a time, as the module
+      # gives one command; every batch runs, and any that fails fails the step.
       - name: Formatting
-        run: cargo fmt -p xmip --check
+        shell: pwsh
+        run: |
+          $metadata = cargo metadata --no-deps --format-version 1 --locked | ConvertFrom-Json
+          $members = @($metadata.packages.name)
+          $failed = 0
+          for ($at = 0; $at -lt $members.Count; $at += 25) {
+              $last = [Math]::Min($at + 24, $members.Count - 1)
+              $batch = @($members[$at..$last] | ForEach-Object { '-p'; $_ })
+              cargo fmt --check @batch
+              if ($LASTEXITCODE -ne 0) { $failed++ }
+          }
+          Write-Host "$($members.Count) members checked 25 at a time, $failed batch(es) not formatted"
+          if ($failed -gt 0) { exit 1 }
 
       # Every feature, because nothing is on by default: xmip-service and its
       # tests are built from a site, and here from all of them at once. The

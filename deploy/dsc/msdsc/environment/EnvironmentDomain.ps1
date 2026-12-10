@@ -144,11 +144,11 @@ function Set-EnvironmentDomain {
                 Install-WindowsFeature -Name AD-Domain-Services, DNS -IncludeManagementTools |
                     Out-Null
                 [hashtable] $forest = @{
-                    DomainName = $Domain
-                    InstallDns = $true
+                    DomainName                    = $Domain
+                    InstallDns                    = $true
                     SafeModeAdministratorPassword = $Administrator.Password
-                    NoRebootOnCompletion = $true
-                    Force = $true
+                    NoRebootOnCompletion          = $true
+                    Force                         = $true
                 }
                 Install-ADDSForest @forest | Out-Null
             }

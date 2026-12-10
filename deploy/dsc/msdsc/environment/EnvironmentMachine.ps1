@@ -320,9 +320,9 @@ function Invoke-EnvironmentDocument {
     [string] $staging = Get-EnvironmentStaging -Family $Instance.family
     [string] $parameters = Write-EnvironmentParameter -Instance $Instance -Staging $staging
     [hashtable] $asked = @{
-        Instance = $Instance
-        Operation = $Operation
-        Staging = $staging
+        Instance   = $Instance
+        Operation  = $Operation
+        Staging    = $staging
         Parameters = $parameters
     }
     try {

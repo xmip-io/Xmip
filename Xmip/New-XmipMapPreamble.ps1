@@ -70,10 +70,10 @@ function New-XmipMapPreamble {
 
     if ($Extra.Count -gt 0) {
         [string] $said = 'Mounted here and not repositories of the estate: ' +
-                         (($Extra | ForEach-Object { "``$_``" }) -join ', ') +
-                         '. They are declared under `crate.template` rather' +
-                         ' than in the estate tree, and are counted nowhere' +
-                         ' below.'
+        (($Extra | ForEach-Object { "``$_``" }) -join ', ') +
+        '. They are declared under `crate.template` rather' +
+        ' than in the estate tree, and are counted nowhere' +
+        ' below.'
 
         $line += @(Format-XmipMapLine -Text $said -Indent '') + ''
     }

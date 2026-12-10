@@ -1,7 +1,7 @@
 # Xmip machines on libvirt, with Microsoft DSC v3
 
 A template, in Microsoft Desired State Configuration (DSC) v3, for the
-virtual machines an Xmip environment runs on, for a Linux host: the
+virtual machines a Xmip environment runs on, for a Linux host: the
 Kernel-based Virtual Machine (KVM) through libvirt, as
 `deploy/dsc/msdsc/hyperv` is for a Windows host. It makes the network, the
 pool and, for each machine, a domain that installs its operating system

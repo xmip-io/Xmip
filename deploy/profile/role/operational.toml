@@ -7,10 +7,10 @@
 description = "Changes runtime state or an operational outcome."
 
 features = [
-  "archive",
-  "cluster",
-  "event",
-  "persist",
-  "resilience",
-  "retain",
+    "archive",
+    "cluster",
+    "event",
+    "persist",
+    "resilience",
+    "retain",
 ]

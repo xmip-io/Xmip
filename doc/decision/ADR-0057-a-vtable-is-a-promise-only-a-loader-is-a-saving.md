@@ -244,7 +244,7 @@ happens.
    `PathVtable`, so all four wave-one tables exist on both sides. Low risk,
    no new promise made, and it is a defect by that file's own words.
 2. **Write the loader, against a table that already exists.** Open a
-   library, resolve `xmip_create_module_v1`, call it with an `XmipHost`,
+   library, resolve `xmip_create_module_v1`, call it with a `XmipHost`,
    run `validate_module_abi`, select the table by `descriptor.module`, hold
    the instance, call `destroy` on the way down. Prove it against
    `xmip-core-test-module` (amendment 2026-10-05). **This is the risky
@@ -285,7 +285,7 @@ happens.
 - **Two places where the Rust side is behind its own specification** are
   named rather than left to be found. `module/foundation/stream` holds a
   `Stream` as `Arc<[u8]>` — the whole payload resident — while
-  specification section 8 says *an Xmip stream may be larger than memory* and
+  specification section 8 says *a Xmip stream may be larger than memory* and
   *never crosses the boundary as a buffer*. `Transport::receive()` in
   `module/capability/transport/.src/protocol.rs` returns
   `Result<Vec<Arrived>>` with `Arrived { origin_uri, bytes: Vec<u8> }`,
@@ -384,14 +384,14 @@ absent.
   `LOAD_WITH_ALTERED_SEARCH_PATH` on Windows and `dlopen(RTLD_LOCAL)`
   elsewhere, as specification section 3 requires and as `libloading`'s
   portable constructor does **not** do on Windows; resolve
-  `xmip_create_module_v1`; call it with an `XmipHost` whose three callbacks
+  `xmip_create_module_v1`; call it with a `XmipHost` whose three callbacks
   are real functions; copy the descriptor out; judge it; hold the library and
   the instance; `destroy` then unload, in that order, including on the
   refusal path.
 - `src/loaded_contract.rs` (`src/ffi/loaded_contract.rs` since 2026-09-25) — the contract table selected by
   `descriptor.module`, and `configure`, `start`, `bind`, `validate`,
   `implies`, `release`, `stop` driven through it. A byte range reaches the
-  module as an `XmipReader` the host fills; diagnostics are copied before any
+  module as a `XmipReader` the host fills; diagnostics are copied before any
   further call, because the header lends them only until the next one.
 
 Both loading files are behind the `dynamic-loading` feature, which existed
@@ -534,7 +534,7 @@ The probe of a module library judges a descriptor by
 
 The C contract technology the loader was first proven against is gone, with
 the C++, Go, Java and Python ones and the probe that drove them: no other
-runtime and no unchecked native code is hosted in an Xmip process unless
+runtime and no unchecked native code is hosted in a Xmip process unless
 configuration invites it (ADR-0018 and ADR-0042, amendments 2026-10-05).
 The loader is proven against `xmip-core-test-module` by the runtime's
 `ffi::loaded_contract` tests.
@@ -545,7 +545,7 @@ The consequence above named the trait behind `XmipTransportVtable` as
 materialized where the table streams. On the send side it no longer is:
 `xmip-core-transport`'s `Transport::send_from` takes an `Outgoing`, the
 Message read a chunk at a time from the Ledger, its length known first —
-what the table's `send` takes as an `XmipReader` (open problem 38;
+what the table's `send` takes as a `XmipReader` (open problem 38;
 `runtime-model.md` section 10, corrected 2026-10-19). Two things the trait
 now says have no field in the table, and wrapping one in the other is not
 mechanical until they do: `Transport::sending`, whether a technology

@@ -124,23 +124,24 @@ function Stop-XmipTest {
         [Parameter(ParameterSetName = 'Filter')]
         [SupportsWildcards()]
         [ArgumentCompleter({
-            param($commandName, $parameterName, $wordToComplete, $commandAst, $fakeBoundParameters)
+                param($commandName, $parameterName, $wordToComplete, $commandAst,
+                    $fakeBoundParameters)
 
-            # The tests running now (ADR-0055 clause 4). A completer runs in
-            # the caller's scope, so the whole-suite list is asked of the
-            # module (see Start-XmipTest's -Suite completer).
-            $module = Get-Module -Name Xmip | Select-Object -First 1
+                # The tests running now (ADR-0055 clause 4). A completer runs in
+                # the caller's scope, so the whole-suite list is asked of the
+                # module (see Start-XmipTest's -Suite completer).
+                $module = Get-Module -Name Xmip | Select-Object -First 1
 
-            if ($null -eq $module) {
-                return
-            }
+                if ($null -eq $module) {
+                    return
+                }
 
-            & $module {
-                Get-XmipTestStatus | ForEach-Object { Get-XmipTestOfRoll -Roll $_ }
-            } |
-                Where-Object { $_ -like "$wordToComplete*" } |
-                Sort-Object -Unique
-        })]
+                & $module {
+                    Get-XmipTestStatus | ForEach-Object { Get-XmipTestOfRoll -Roll $_ }
+                } |
+                    Where-Object { $_ -like "$wordToComplete*" } |
+                    Sort-Object -Unique
+            })]
         [string[]] $Test = @(),
 
         [Parameter(ParameterSetName = 'Filter')]
@@ -150,9 +151,9 @@ function Stop-XmipTest {
         [Parameter(ParameterSetName = 'Id')]
         [Parameter(ParameterSetName = 'Filter')]
         [ArgumentCompleter({
-            & (Get-Module -Name Xmip | Select-Object -First 1) {
-                Get-XmipTestComputerChoice -Word $args[0] } $args[2]
-        })]
+                & (Get-Module -Name Xmip | Select-Object -First 1) {
+                    Get-XmipTestComputerChoice -Word $args[0] } $args[2]
+            })]
         [ValidateNotNullOrWhiteSpace()]
         [string] $ComputerName
     )

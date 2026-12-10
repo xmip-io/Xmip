@@ -78,19 +78,19 @@ The rule is the owner's, stated across 2026-09-04 and 2026-09-05 and finally
 *"write every decision down."* Clauses 1 to 4 are the assistant's drafting of it,
 on that instruction.
 
-## Amendment, 2026-09-24: an Xmip Process's lists default to empty
+## Amendment, 2026-09-24: a Xmip Process's lists default to empty
 
-The owner, 2026-09-24, on open problem 25 row (b): an Xmip Process's
+The owner, 2026-09-24, on open problem 25 row (b): a Xmip Process's
 `required_modules`, `xmip_subprocesses` and `extensions` **default to empty
 when the document omits them**, as the document's top-level lists
 (`modules`, `xmip_processes`, `receive_locations`, `send_locations`) already
-do; an Xmip Subprocess's `required_modules` and `extensions` likewise. An
+do; a Xmip Subprocess's `required_modules` and `extensions` likewise. A
 Xmip Process that needs no module and has no Subprocess or Extension says
 nothing about them, and the desktop editor does not have to write three empty
-lists for an Xmip Process it adds.
+lists for a Xmip Process it adds.
 
 What the runtime cannot start without still has no default: the `start` of
-an Xmip Process, and a Location's `transport`. A document without them is
+a Xmip Process, and a Location's `transport`. A document without them is
 refused, never completed. A Location's `start` has a meaning when absent
 since 2026-10-13 (ADR-0014, amendment of that date): only `true` starts a
 Receive Location, Send Port or Send Location, and nothing or `false` leaves
@@ -114,7 +114,7 @@ assistant's.
 The owner, 2026-09-26: *the route rules shall be stored in the TOML
 configuration files. We do not want configuration in a database like
 BizTalk. Databases are for runtime and history, not configuration.* Every
-piece of configuration — a node's, an Xmip Application's routes and
+piece of configuration — a node's, a Xmip Application's routes and
 everything a designer draws (ADR-0064) — is a TOML file in the repository,
 read by `configure`. No database holds configuration, and nothing is
 configured by writing a row. The stores ADR-0015 names hold what happens:
@@ -175,7 +175,7 @@ per Location. The key names are the assistant's drafting.
 The keys, all TOML (`runtime-model.md` section 20, *Where the runtime's
 settings are configured*):
 
-- **An Xmip Application's document.** `[[receive_ports]]` with `name`; each
+- **A Xmip Application's document.** `[[receive_ports]]` with `name`; each
   `[[receive_locations]]` names its `receive_port` (refused without one) and
   states `depth` (`transfer`, `light`, `context`). `[[send_ports]]` gains
   `send_locations` (tried in order), `retry = { attempts, backoff }` on the
@@ -190,7 +190,7 @@ settings are configured*):
 Each is read into the node's execution tree as it starts, like everything
 else configured (the amendment above).
 
-Built 2026-10-03, the Application's keys: an Xmip Application is a section
+Built 2026-10-03, the Application's keys: a Xmip Application is a section
 of `cluster.xmip` (the amendment of 2026-10-03, ADR-0064), and
 `xmip-core-configure` reads its `[[receive_ports]]`, each Receive
 Location's `receive_port` and `depth`, and each Send Port's
@@ -203,7 +203,6 @@ it takes, with their policy. How a Send Port's `send_locations` relate to
 the one Send Location its binding gives it is not yet decided. The node's
 `[[parties]]` are read (`configure::party`; ADR-0028, amendment
 2026-10-13); its `[retention]` and `[audit]` are not read yet.
-
 
 ## Amendment, 2026-10-02: Subscriptions are shared through Xmip Storage
 
@@ -552,13 +551,13 @@ Location attaches entries by name — `prepare = [...]`, `transform`,
 `validate` stay as drafted; reading them is still decided, not built.
 
 **Debatching, on both sides.** Asked whether debatching belongs in the
-receive or in an Xmip Work Process, the owner, 2026-10-22: *I'm not sure,
+receive or in a Xmip Work Process, the owner, 2026-10-22: *I'm not sure,
 can we go with both?* So both: in the receive, streamed — each record
 published as a Message of its own as soon as it is complete, a failure
-reported for each record — and in an Xmip Work Process. One splitting
+reported for each record — and in a Xmip Work Process. One splitting
 implementation, placed once, is called from both.
 
-**Batching only in an Xmip Work Process.** The owner: *I'm not sure that I
+**Batching only in a Xmip Work Process.** The owner: *I'm not sure that I
 want Debatching and Batching without a Xmip Work Process. It is not stream
 friendly.* Batching gathers Messages over time, which a stream does not
 wait for; it is a Work Process's.
@@ -639,7 +638,7 @@ removal of written records from Xmip Storage (open problem 47); until
 then a node refuses to start a Location or Port attaching a Debatch, as
 it refuses every unit attachment (`configure::step::unrun`).
 
-## Amendment, 2026-11-04: an Xmip file ends in `.xmip`; it is TOML inside
+## Amendment, 2026-11-04: a Xmip file ends in `.xmip`; it is TOML inside
 
 The owner, 2026-11-04: *It should be .xmip but it is toml inside.* Asked
 which files and whether their names change, he chose every TOML file Xmip
@@ -1023,8 +1022,7 @@ Shown by `xmip-core-runtime`'s `running` tests, an unreadable candidate
 being a folder where the file goes, which no platform reads as a file, and
 an administrator's account reads past a file's permissions. Written first
 and run against the code before this change on 2026-11-19 on Windows
-(`cargo test -j 2 --config .local-work/landing/patch.toml --test running
--- activated:: --test-threads 2` in `module/platform/runtime`):
+(`cargo test -j 2 --config .local-work/landing/patch.toml --test running -- activated:: --test-threads 2` in `module/platform/runtime`):
 
 ```text
 test activated::no_active_plus_missing_candidate_is_refused_at_read_configuration ... FAILED
@@ -1321,3 +1319,46 @@ the `[tuning]` keys, and each key's cost and gain measured and documented.
 the list, roadmap*; asked which of the options, *Do it*, both. The word
 `favor`, its two values, which key `resources` moves and why no other are
 the assistant's, measured 2026-12-06, for the owner to overrule.
+
+## Amendment, 2026-12-09: slices are signed where the authority is held, and delivered over the operate listener
+
+ADR-0078 takes Xmip from nothing to a cluster (the owner, 2026-12-09: *I
+like it, From nothing to a Xmip cluster*), and settles five readings of
+this record the estate's documents disagreed on. Nothing above is
+rewritten; each earlier amendment reads as narrowed here.
+
+1. **Slicing and signing happen only where the cluster's authority is
+   held**, the operator's account (ADR-0078 clauses 1 and 4). The
+   amendment of 2026-11-06 had desired state slice on the machine an
+   environment is deployed from, never on a node, and that is every
+   writer's rule now. The authority's three places — beside a one-node
+   install's configuration, the account's own folder (the first amendment
+   of 2026-11-25) and an environment's private state — become the account's
+   own folder alone, as `xmip-core-install` is built (open problem 455).
+2. **A node is sent its slice and the authority's certificate, never
+   `cluster.xmip`**, as the amendments of 2026-11-06 and 2026-11-07 said.
+3. **Rollback is signing the older file again under a new serial**, as
+   point 5 of the amendment of 2026-11-12 says. Point 2 of the amendment of
+   2026-10-05, *a save is previewed, versioned, confirmed, watched and
+   restarts only what changed*, is narrowed to it: a node keeps its last
+   good slice as its active configuration, its recovery, and a slice it
+   held before is never placed back.
+4. **Writing slices into a folder is an export, never delivery.** The
+   Operation Desktop's save of the amendments of 2026-10-05 and 2026-11-06
+   writes each node's signed slice with the authority's certificate beside
+   it into its folder, which a person or a template carries. Delivery is
+   ADR-0078 clause 5's alone: a signed slice accepted at a node's operate
+   listener, over mutual TLS from a person's operator certificate; the
+   node checks it, restarts only what changed and answers. That surface
+   sends to each node itself, in place of the Xmip Service beside the
+   editor relaying it (the amendment of 2026-10-05, *the Xmip Service
+   beside the editor ships the slices*). Open problem 31.
+5. **Drift is seen.** Point 4 of the amendment of 2026-10-05 is built by
+   the amendment of 2026-11-13: every node says which save it runs and is
+   Stressed where its peers run another.
+
+**Provenance.** The owner's requirement and acceptance, 2026-12-09, are
+ADR-0078's; reading the five places against the code — both templates
+slice on the deploying machine, and a node given its slice gets no
+cluster's file beside it (`.src/service/install.rs`) — is the worker's,
+for the owner to strike.

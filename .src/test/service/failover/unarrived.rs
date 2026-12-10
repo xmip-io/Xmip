@@ -22,7 +22,13 @@ fn published(directory: &Path, node: &str) -> String {
         Ok(publication) => publication,
         Err(why) => return format!("\n{node} published nothing: {why}"),
     };
-    let parts = ["/send/", "/receive/", "/storage"];
+    let parts = [
+        "/SendPort/",
+        "/SendLocation/",
+        "/ReceivePort/",
+        "/ReceiveLocation/",
+        "/storage",
+    ];
     let shown = |scope: &str| parts.iter().any(|part| scope.contains(part));
     let mut said = format!("\n{node} published:");
     for record in &publication.records {

@@ -76,30 +76,30 @@ function Get-XmipSystemTestLayout {
     [string] $desktop = 'module/core/operation/gui/src/Xmip.Operations'
 
     return [PSCustomObject]@{
-        Root       = $root
-        SystemTest = $systemTest
+        Root          = $root
+        SystemTest    = $systemTest
         Configuration = Join-Path -Path $systemTest -ChildPath (
             'configuration/Xmip-reference-environment.xmip')
-        Target     = $built
-        Roll       = Join-Path -Path $target -ChildPath "xmip-system-test-roll$suffix"
-        Cluster    = Join-Path -Path $target -ChildPath "xmip-system-test-cluster$suffix"
-        Node       = Join-Path -Path $target -ChildPath "xmip-system-test-node$suffix"
+        Target        = $built
+        Roll          = Join-Path -Path $target -ChildPath "xmip-system-test-roll$suffix"
+        Cluster       = Join-Path -Path $target -ChildPath "xmip-system-test-cluster$suffix"
+        Node          = Join-Path -Path $target -ChildPath "xmip-system-test-node$suffix"
         # Each far end outside the cluster the roll starts beside the nodes
         # it runs as xmip-service, a sender or a receiver (ADR-0028,
         # amendment 2026-11-22).
-        External   = Join-Path -Path $target -ChildPath "xmip-system-test-external$suffix"
+        External      = Join-Path -Path $target -ChildPath "xmip-system-test-external$suffix"
         # The Work Process units the run places beside its nodes, built as
         # the crate's examples (Invoke-XmipSystemTestBuild).
-        Examples   = Join-Path -Path $target -ChildPath 'examples'
-        Web        = Join-Path -Path $root -ChildPath "$web$suffix"
-        Desktop    = Join-Path -Path $root -ChildPath $desktop
-        Extension  = Join-Path -Path $root -ChildPath 'module/core/operation/gui/vscode'
-        Area       = $estate.SystemTest
-        Authority  = Join-Path -Path $estate.SystemTest -ChildPath 'authority'
-        Image      = Join-Path -Path $estate.SystemTest -ChildPath 'image'
-        Estate     = $estate.Estate
-        Check      = $estate.Check
-        Suffix     = $suffix
+        Examples      = Join-Path -Path $target -ChildPath 'examples'
+        Web           = Join-Path -Path $root -ChildPath "$web$suffix"
+        Desktop       = Join-Path -Path $root -ChildPath $desktop
+        Extension     = Join-Path -Path $root -ChildPath 'module/core/operation/gui/vscode'
+        Area          = $estate.SystemTest
+        Authority     = Join-Path -Path $estate.SystemTest -ChildPath 'authority'
+        Image         = Join-Path -Path $estate.SystemTest -ChildPath 'image'
+        Estate        = $estate.Estate
+        Check         = $estate.Check
+        Suffix        = $suffix
     }
 }
 
@@ -165,7 +165,7 @@ function Invoke-XmipSystemTestBuild {
     }
     $built.Said | ForEach-Object { Write-Verbose $_ }
     [string] $first = @($built.Said | Where-Object { $_ -match '^error' } |
-        Select-Object -First 1) -join ''
+            Select-Object -First 1) -join ''
 
     if (-not $built.Passed) {
         [string] $why = if ($first -ne '') { ": $first" } else { '.' }

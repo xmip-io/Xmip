@@ -26,7 +26,7 @@ online.**
 
 ## Context
 
-The deployment model has said since 2026-08 that an Xmip node may be an
+The deployment model has said since 2026-08 that a Xmip node may be an
 air-gapped appliance, ADR-0023 built the licensing model for sovereign and
 regulated sites, ADR-0028 made the System Tests offline by design and ADR-0034
 drew the line between certificates provisioned online and used offline. What

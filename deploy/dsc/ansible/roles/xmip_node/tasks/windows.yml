@@ -164,7 +164,6 @@
     - { user: Administrators, rights: FullControl }
     - { user: "{{ xmip_account }}", rights: Modify }
 
-
 - name: The ports the node's configuration listens on
   ansible.windows.win_command:
     argv:

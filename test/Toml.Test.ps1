@@ -102,11 +102,11 @@ Describe 'Where TOML is read' {
                     [string[]] $code = @(
                         Get-Content -LiteralPath $_.FullName |
                             Where-Object { $_ -notmatch '^\s*#' }
-                    )
+                        )
 
-                    ($code -join "`n") -match $parse
-                } |
-                ForEach-Object Name
+                        ($code -join "`n") -match $parse
+                    } |
+                    ForEach-Object Name
         )
 
         [string] $because = 'Read-XmipToml and Write-XmipToml are the one place'

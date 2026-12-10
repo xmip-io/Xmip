@@ -31,9 +31,9 @@ function Get-NodeProgramState {
 
     [hashtable] $state = $Instance.Clone()
     [bool] $placed = (Test-Path -LiteralPath $Instance.path -PathType Leaf) -and
-        (Test-Path -LiteralPath $Instance.source -PathType Leaf) -and
-        (Get-FileHash -LiteralPath $Instance.path -Algorithm SHA256).Hash -eq
-        (Get-FileHash -LiteralPath $Instance.source -Algorithm SHA256).Hash
+    (Test-Path -LiteralPath $Instance.source -PathType Leaf) -and
+    (Get-FileHash -LiteralPath $Instance.path -Algorithm SHA256).Hash -eq
+    (Get-FileHash -LiteralPath $Instance.source -Algorithm SHA256).Hash
     $state.placed = $placed
     $state.registered = Test-NodeServiceRegistered -Name "xmip-$($Instance.node)"
     $state._exist = $placed -and $state.registered
