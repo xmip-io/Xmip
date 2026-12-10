@@ -6,18 +6,24 @@ Set-StrictMode -Version Latest
 [System.Management.Automation.PSModuleInfo] $script:XmipOperatorModule = $null
 
 # What the operator module is built from, relative to the estate root: the
-# project and the three it references, with the files MSBuild reads beside
-# them.
+# build settings every .NET project reads from the root, abi's license over
+# them, each repository's layout, the project and the three it references.
 [string[]] $script:XmipOperatorModuleSource = @(
-    'module/core/operation/powershell/global.json'
+    'global.json'
+    'nuget.config'
+    'Directory.Build.props'
+    'Directory.Build.targets'
+    'Directory.Packages.props'
+    '.globalconfig'
+    'application.globalconfig'
+    'module/core/operation/powershell/.editorconfig'
     'module/core/operation/powershell/src/Xmip.PowerShell'
     # What writes the module's help after it builds (New-CmdletHelp.ps1).
     'module/core/operation/powershell/build'
+    'module/foundation/abi/.editorconfig'
     'module/foundation/abi/dotnet/Directory.Build.props'
-    'module/foundation/abi/dotnet/global.json'
     'module/foundation/abi/dotnet/Xmip.Abi'
-    'module/core/operation/operate/dotnet/Directory.Build.props'
-    'module/core/operation/operate/dotnet/global.json'
+    'module/core/operation/operate/.editorconfig'
     'module/core/operation/operate/dotnet/Xmip.Operate'
     'module/core/operation/operate/dotnet/Xmip.Surface'
 )

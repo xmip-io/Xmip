@@ -1,0 +1,16 @@
+# What changes for a project nobody else calls: an application, a user
+# interface and a test (Directory.Build.targets says which are, from what
+# each project file says it is). Every other rule is .globalconfig's.
+is_global = true
+
+# CA2007 asks library code to await with ConfigureAwait(false), so it never
+# waits for a caller's synchronization context. Code nobody calls has no such
+# caller, and a Blazor or MAUI component that touches the user interface after
+# an await must come back to its context (dotnet-style section 7a; the CA2007
+# page: the rule is for libraries, an application turns it off).
+dotnet_diagnostic.CA2007.severity = none
+
+# CS1591 asks every public member to be documented. A test class is public for
+# its runner, and a component's parameters for the renderer, never for a
+# reader of an API.
+dotnet_diagnostic.CS1591.severity = none

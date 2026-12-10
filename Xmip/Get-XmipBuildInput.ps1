@@ -21,11 +21,14 @@
 
 Set-StrictMode -Version Latest
 
-# The files MSBuild and dotnet read from a project's folder and every folder
-# above it, which change a build without changing a project's own files.
+# The files MSBuild, the compiler and dotnet read from a project's folder and
+# every folder above it, which change a build without changing a project's own
+# files. application.globalconfig is the estate root's, which
+# Directory.Build.targets hands an application, a user interface and a test.
 [string[]] $script:XmipBuildSettingName = @(
     'Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props'
     'global.json', 'NuGet.Config', 'nuget.config'
+    '.globalconfig', 'application.globalconfig', '.editorconfig'
 )
 
 

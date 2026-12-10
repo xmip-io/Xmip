@@ -1,0 +1,91 @@
+<Project>
+
+  <!--
+    What every .NET project in the estate shares, written once
+    (doc/governance/dotnet-style.md, section 3). MSBuild reads the first
+    Directory.Build.props above a project, and no module keeps its own but
+    xmip-core-abi, whose packages are Apache-2.0: its own imports this one
+    and sets that license. A project file states only what is its own.
+  -->
+
+  <PropertyGroup>
+    <!-- ADR-0014, amendment of 2026-08-30: the .NET 11 SDK compiles this
+         (global.json), and the target framework is owned by whoever loads
+         the assembly. The lowest of the surfaces is pwsh 7.7, which hosts
+         .NET 11 (amendment 2026-11-02). -->
+    <TargetFramework>net11.0</TargetFramework>
+
+    <!-- C# 15, and its previews until the first Linear release
+         (CONTRIBUTING, the toolchain): the updated memory safety rules, where
+         a pointer is safe to name and pass and only a dereference or a call
+         through one needs an unsafe block, and runtime async, where an async
+         method is the runtime's own, not a compiler-written state machine. -->
+    <LangVersion>preview</LangVersion>
+    <Features>$(Features);updated-memory-safety-rules</Features>
+    <!-- Runtime async on every target whose build and tests have proven it:
+         net11.0, which every library, tool and test targets. A target with a
+         platform — the MAUI heads, net11.0-windows, -android and -ios — has
+         not been built with it, so it compiles its own code without it until
+         one has (ADR-0014, amendment 2026-12-09). Conditioned on the target,
+         never on the machine that builds. -->
+    <Features Condition="'$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))' == ''">$(Features);runtime-async=on</Features>
+
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- A warning nobody has to fix is a warning nobody reads. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Every CA rule at its All mode, and every IDE rule too. Both lines are
+         needed: on SDK 11.0.101, preview-all finds no level-12 file and turns
+         on no CA rule at all, and latest-all alone leaves the IDE rules at
+         their defaults (course learn-dotnet-design, rule 1). latest is the
+         SDK's own level, so it moves with global.json. -->
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <AnalysisModeStyle>All</AnalysisModeStyle>
+
+    <!-- Required by EnforceCodeStyleInBuild: IDE0005, unnecessary usings,
+         runs only when the documentation file is generated. Wanted
+         regardless: a public member without documentation is CS1591. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <!-- Identifiers, status codes and module names: none of it is
+         locale-dependent, and ICU costs about 30 MB in a self-contained
+         build of any surface. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <!-- A restore that resolves differently on two machines is not a
+         problem the estate wants to own. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+
+    <!-- unsafe is off, and turned on by the projects that cross the C ABI:
+         Xmip.Abi, Xmip.Module and Xmip.Operate. -->
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+
+    <!-- What every executable and library says it is part of and who makes
+         it, where Windows shows a file's details: Xmip, both (ADR-0053,
+         amendment 2026-12-06). A program says what it is in its own
+         AssemblyTitle. -->
+    <Product>Xmip</Product>
+    <Company>Xmip</Company>
+    <Authors>Ilian Nilsson</Authors>
+    <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <!--
+    The analyzer rules every project builds with are in .globalconfig beside
+    this file, which the compiler finds by itself. A project nobody else
+    calls, an application, a user interface or a test, takes
+    application.globalconfig too (Directory.Build.targets says which). It is
+    added here, in a .props file: the SDK turns these items into the
+    compiler's own list while it reads its targets, so an item a .targets
+    file adds comes too late and is dropped without a word. The condition
+    still sees XmipApplication, set in Directory.Build.targets: MSBuild reads
+    every property before it reads any item.
+  -->
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)application.globalconfig"
+      Condition="'$(XmipApplication)' == 'true'" />
+  </ItemGroup>
+
+</Project>

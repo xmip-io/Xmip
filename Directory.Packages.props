@@ -1,0 +1,40 @@
+<Project>
+
+  <!--
+    Every NuGet package the estate's .NET takes, at one version, here and
+    nowhere else (doc/governance/dotnet-style.md, section 3): a project names
+    a package and never its version. A package one of these brings in is held
+    at the version named here too, if it is named (transitive pinning).
+    The developer template a third party copies, Xmip.Templates' content,
+    keeps its own versions: it is built outside the estate.
+  -->
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.FileExtensions" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.PowerShell.SDK" Version="7.7.0" />
+  </ItemGroup>
+
+  <!-- MAUI's packages at the version of the MAUI workload that builds. -->
+  <ItemGroup Condition="'$(UseMaui)' == 'true'">
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+  </ItemGroup>
+
+  <!-- The tests'. Directory.Build.targets gives every test project xunit.v3,
+       which brings Microsoft.Testing.Platform, the runner global.json names. -->
+  <ItemGroup>
+    <PackageVersion Include="bunit" Version="2.15.2" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+</Project>

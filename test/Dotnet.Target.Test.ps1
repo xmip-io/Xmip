@@ -25,11 +25,24 @@ Describe 'ADR-0021: the .NET surfaces are on the latest target' {
             }
         )
 
-        # A .NET repository is a folder holding a global.json.
+        # The SDK every .NET project builds with: one global.json, which dotnet
+        # finds walking up from any project to the estate root.
         [System.IO.FileInfo[]] $script:Sdks = @(
             InModuleScope Xmip -Parameters @{ Root = $script:Root } {
                 param($Root)
                 Find-XmipFile -Path $Root -Filter 'global.json'
+            }
+        )
+
+        # Every file a .NET build reads walking up from a project, by name,
+        # wherever it is in the estate (dotnet-style section 3).
+        [System.IO.FileInfo[]] $script:Settings = @(
+            InModuleScope Xmip -Parameters @{ Root = $script:Root } {
+                param($Root)
+                foreach ($name in 'Directory.Build.props', 'Directory.Build.targets',
+                    'Directory.Packages.props', '.globalconfig', 'nuget.config') {
+                    Find-XmipFile -Path $Root -Filter $name
+                }
             }
         )
 
@@ -124,36 +137,54 @@ Describe 'ADR-0021: the .NET surfaces are on the latest target' {
         $wrong.Count | Should -Be 0 -Because ($wrong -join "`n")
     }
 
-    It 'names one SDK in every .NET repository, on the channel the manifest declares' {
-        # Each repository keeps its own global.json, since a submodule reads
-        # no other's. On the stable channel none takes a prerelease, so a
-        # release candidate still installed never builds (ADR-0014,
-        # amendment 2026-11-12).
+    It 'names one SDK, at the estate root, on the channel the manifest declares' {
+        # One global.json serves every project below the root, so two
+        # repositories can never build with two SDKs. On the stable channel it
+        # takes no prerelease, so a release candidate still installed never
+        # builds (ADR-0014, amendments 2026-11-12 and 2026-12-09).
         [bool] $preview = $script:Policy.sdk -eq 'preview'
-        [string[]] $versions = @()
-        [string[]] $named = @()
+        [string[]] $where = @(
+            $script:Sdks | ForEach-Object { $_.FullName.Replace($script:Root, '').TrimStart('\', '/') }
+        )
+
+        $where | Should -Be @('global.json') -Because ($where -join "`n")
+
+        $said = (Get-Content -LiteralPath $script:Sdks[0].FullName -Raw | ConvertFrom-Json).sdk
+
+        [bool] $said.allowPrerelease | Should -Be $preview -Because "the channel is $($script:Policy.sdk)"
+    }
+
+    It 'places each build settings file once, at the estate root' {
+        # A project states only what is its own; what every project shares is
+        # read from the root (dotnet-style section 3). xmip-core-abi's own
+        # Directory.Build.props is the one chained file: its binding is
+        # Apache-2.0 (License.Test.ps1), and it imports the root's first.
         [string[]] $wrong = @()
 
-        $script:Sdks.Count | Should -BeGreaterThan 0
+        foreach ($file in $script:Settings) {
+            [string] $where = $file.FullName.Replace($script:Root, '').TrimStart('\', '/').Replace('\', '/')
 
-        foreach ($sdk in $script:Sdks) {
-            [string] $where = $sdk.FullName.Replace($script:Root, '').TrimStart('\', '/')
-            $said = (Get-Content -LiteralPath $sdk.FullName -Raw | ConvertFrom-Json).sdk
-
-            $versions += [string] $said.version
-            $named += "$where names $($said.version)"
-
-            if ([bool] $said.allowPrerelease -ne $preview) {
-                [string] $channel = $script:Policy.sdk
-                $wrong += "$where allowPrerelease $($said.allowPrerelease), channel $channel"
+            if ($where -notmatch '/') {
+                continue
             }
+
+            if ($where -ceq 'module/foundation/abi/dotnet/Directory.Build.props') {
+                [string] $text = Get-Content -LiteralPath $file.FullName -Raw
+
+                if ($text -notmatch 'GetPathOfFileAbove\(''Directory\.Build\.props''') {
+                    $wrong += "$where does not import the root's Directory.Build.props"
+                }
+
+                continue
+            }
+
+            $wrong += "$where repeats the root's"
         }
 
-        @($versions | Sort-Object -Unique).Count | Should -Be 1 -Because ($named -join "`n")
         $wrong.Count | Should -Be 0 -Because ($wrong -join "`n")
     }
 
-    It 'gives every .NET repository nuget.org alone, at the age the manifest declares' {
+    It 'gives every .NET project nuget.org alone, at the age the manifest declares' {
         # Its nuget.config clears the inherited sources, so a machine's own
         # feed is never asked, and names each source it keeps with the
         # manifest's nugetMinimumAgeHours (ADR-0021, amendment 2026-11-07).

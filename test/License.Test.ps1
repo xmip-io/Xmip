@@ -124,11 +124,15 @@ Describe 'ADR-0075: the module boundary is Apache-2.0, the rest of Xmip AGPL-3.0
     It 'keeps the .NET repository template AGPL-3.0-or-later, as what it generates' {
         [string] $template = Join-Path -Path $script:Root -ChildPath 'template/dotnet'
         [string] $license = Get-Content -LiteralPath (Join-Path $template 'LICENSE') -Raw
-        [string] $propsPath = Join-Path $template 'Directory.Build.props'
+        # Its projects state no license of their own: the estate's one
+        # Directory.Build.props, at the root, gives every project but the
+        # boundary's AGPL-3.0-or-later (dotnet-style section 3).
+        [string] $propsPath = Join-Path $script:Root 'Directory.Build.props'
         [string] $props = Get-Content -LiteralPath $propsPath -Raw
 
         $license | Should -Match 'GNU AFFERO GENERAL PUBLIC LICENSE'
         $props | Should -Match '<PackageLicenseExpression>AGPL-3\.0-or-later<'
+        Join-Path $template 'Directory.Build.props' | Should -Not -Exist
         Join-Path $template 'NOTICE' | Should -Not -Exist
     }
 
