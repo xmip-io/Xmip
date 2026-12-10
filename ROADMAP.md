@@ -231,6 +231,7 @@ every module pluggable, and no Message lost or held when a node stops.
 - **570.** An XML Schema's unreadable minOccurs or maxOccurs is taken as 1
 - **571.** An HL7 v2 acknowledgement breaks on a separator in its text
 - **573.** zstd compression panics on a Stream that fails
+- **590.** The MAUI heads have not been built since the .NET redo
 
 ### D. What a buyer checks
 

@@ -441,7 +441,7 @@ verified the same hour.
 
 ## 590. The MAUI heads have not been built since the .NET redo
 
-**At GA:** before GA. Xmip Operations ships on Windows, Android and iOS from
+**At GA:** required. Xmip Operations ships on Windows, Android and iOS from
 them.
 
 Found 2026-12-10 finishing the .NET redo (ADR-0014, amendment 2026-12-09).
