@@ -222,6 +222,7 @@ every module pluggable, and no Message lost or held when a node stops.
   feature
 - **482.** A restore treating advisories as errors fails on WinHttpHandler
   11.0.0
+- **485.** A Storage node started before the other refuses to accept work
 
 ### D. What a buyer checks
 

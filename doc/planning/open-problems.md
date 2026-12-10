@@ -9174,6 +9174,28 @@ the other.
 
 Size: small, an hour.
 
+## 485. A Storage node started before the other refuses to accept work
+
+**At GA:** required. A deploy starts a cluster's Storage nodes one at a
+time, and the first refuses to start.
+
+Found 2026-12-10 landing the Firewall and Proxy round, with the fix of
+problem 479 tried: `xmip-service`'s test
+`failover::every_file_dropped_arrives_once_when_the_primary_storage_node_stops_in_order_and_returns`
+starts the test cluster's first Storage node alone, and it exits at
+accept-work: *what is paused on xmip:///CRE/node/DS1 could not be read:
+Xmip Storage: no Storage node answered*. Since 2026-12-09 a node reads
+what is paused on it from Xmip Storage as it starts (`scope_pause`), and a
+Storage node is promoted only once every one listed answers (`persist`'s
+`standby`), so the first started has no primary to read from. The other
+19 tests of `xmip-service` pass.
+
+Needed: a node started before Xmip Storage has a primary waits for one
+before it reads what is paused on it, or a Storage node reads it from its
+own copy.
+
+Size: small, a day.
+
 # Decided in a record, not built
 
 Recorded 2026-12-06, when the register became the one place for what is
