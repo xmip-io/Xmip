@@ -12,7 +12,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Get-NodeAccountSid {
     <#
@@ -25,7 +25,7 @@ function Get-NodeAccountSid {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Account
     )
 
@@ -54,19 +54,20 @@ function Get-NodeSliceWanted {
     Linux owner:group and the mode.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Account
     )
 
     if (-not $IsWindows) {
-        return @("$($Account):root", '0640')
+        Write-Output -InputObject @("$($Account):root", '0640')
+        return
     }
 
     [string] $node = Get-NodeAccountSid -Account $Account
-    return @('protected', 'S-1-5-18:FullControl', 'S-1-5-32-544:FullControl',
-        "$($node):Modify, Synchronize" | Sort-Object)
+    'protected', 'S-1-5-18:FullControl', 'S-1-5-32-544:FullControl',
+    "$($node):Modify, Synchronize" | Sort-Object
 }
 
 function Get-NodeSliceAccess {
@@ -76,36 +77,39 @@ function Get-NodeSliceAccess {
     none where the file is not there.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        return @()
+        return
     }
 
     if (-not $IsWindows) {
-        [string] $owner = (& stat -c '%U:%G' $Path) -join ''
-        [string] $mode = (& stat -c '%a' $Path) -join ''
-        return @($owner, $mode.PadLeft(4, '0'))
+        # As stat -c '%U:%G' and '%a' say it, read without a process.
+        [System.IO.FileInfo] $item = Get-Item -LiteralPath $Path
+        [string] $mode = [Convert]::ToString([int] [IO.File]::GetUnixFileMode($Path), 8)
+        Write-Output -InputObject @("$($item.User):$($item.Group)", $mode.PadLeft(4, '0'))
+        return
     }
 
     [System.IO.FileInfo] $file = [System.IO.FileInfo]::new($Path)
     $security = [System.IO.FileSystemAclExtensions]::GetAccessControl(
         $file, [System.Security.AccessControl.AccessControlSections]::Access)
     [type] $sid = [System.Security.Principal.SecurityIdentifier]
-    [string[]] $found = @($security.GetAccessRules($true, $true, $sid) | ForEach-Object {
-            [string] $kind = if ($_.IsInherited) { 'inherited ' } else { '' }
+    [string[]] $found = @(
+        $security.GetAccessRules($true, $true, $sid) | ForEach-Object {
+            [string] $kind = $_.IsInherited ? 'inherited ' : ''
             "$kind$($_.IdentityReference.Value):$($_.FileSystemRights)"
-        })
+        }
+        if ($security.AreAccessRulesProtected) {
+            'protected'
+        }
+    )
 
-    if ($security.AreAccessRulesProtected) {
-        $found += 'protected'
-    }
-
-    return @($found | Sort-Object)
+    $found | Sort-Object
 }
 
 function Set-NodeSliceAccess {
@@ -116,12 +120,13 @@ function Set-NodeSliceAccess {
     Modify, every other rule gone; on Linux the account's, group root, mode
     0640.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Account
     )
 
@@ -130,15 +135,15 @@ function Set-NodeSliceAccess {
     }
 
     if (-not $IsWindows) {
-        Invoke-DscProgram -Program 'chown' -Argument @("$($Account):root", $Path) | Out-Null
-        Invoke-DscProgram -Program 'chmod' -Argument @('0640', $Path) | Out-Null
+        $null = Invoke-DscProgram -Program 'chown' -Argument @("$($Account):root", $Path)
+        [IO.File]::SetUnixFileMode($Path, [IO.UnixFileMode] 'UserRead, UserWrite, GroupRead')
         return
     }
 
     [System.IO.FileInfo] $file = [System.IO.FileInfo]::new($Path)
     $security = [System.Security.AccessControl.FileSecurity]::new()
     $security.SetAccessRuleProtection($true, $false)
-    [hashtable] $right = [ordered] @{
+    [System.Collections.Specialized.OrderedDictionary] $right = [ordered] @{
         'S-1-5-18'                             = 'FullControl'
         'S-1-5-32-544'                         = 'FullControl'
         (Get-NodeAccountSid -Account $Account) = 'Modify'

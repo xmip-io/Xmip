@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipNodeRoleWord {
     <#
         .SYNOPSIS
@@ -61,7 +57,7 @@ function ConvertTo-XmipNodeRole {
     [string[]] $roles = @([Xmip.Surface.NodeCapability]::Ordered($said, [ref] $refusal))
 
     if ($refusal -ne '') {
-        throw $refusal
+        throw [System.ArgumentException]::new($refusal)
     }
 
     return ($roles -join ',')
@@ -190,12 +186,13 @@ function Assert-XmipNodeRole {
     )
 
     if ($strangers.Count -gt 0) {
-        throw ("REFUSED: -NodeRole names $($strangers -join ', '), which -Nodes " +
+        throw [System.ArgumentException]::new(
+            "REFUSED: -NodeRole names $($strangers -join ', '), which -Nodes " +
             "does not; the nodes are $($Nodes -join ', ').")
     }
 
     foreach ($key in @($NodeRole.Keys)) {
-        ConvertTo-XmipNodeRole -Role $NodeRole[$key] | Out-Null
+        $null = ConvertTo-XmipNodeRole -Role $NodeRole[$key]
     }
 }
 

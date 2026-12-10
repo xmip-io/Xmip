@@ -1,6 +1,4 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
+using namespace System.Collections.Generic
 
 function Stop-XmipTestNode {
     <#
@@ -47,8 +45,8 @@ function Stop-XmipTestNode {
     )
 
     begin {
-        $ErrorActionPreference = 'Stop'
-        [System.Collections.Generic.List[PSObject]] $targets = @()
+        # A list, since the pipeline hands the nodes over one call at a time.
+        [List[PSObject]] $targets = [List[PSObject]]::new()
     }
 
     process {
@@ -61,8 +59,7 @@ function Stop-XmipTestNode {
 
     end {
         if ($PSCmdlet.ParameterSetName -ne 'Object') {
-            [bool] $named = $PSCmdlet.ParameterSetName -eq 'Name'
-            [string[]] $patterns = if ($named) { $Name } else { @('*') }
+            [string[]] $patterns = ($PSCmdlet.ParameterSetName -eq 'Name') ? $Name : @('*')
 
             foreach ($pattern in $patterns) {
                 $targets.AddRange([PSObject[]] @(Get-XmipTestNode -Name $pattern))
@@ -80,7 +77,7 @@ function Stop-XmipTestNode {
 
         [string[]] $stops = @(
             $chosen |
-                ForEach-Object { $_.Shared } |
+                ForEach-Object -Process { $_.Shared } |
                 Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
                 Where-Object { Test-Path -LiteralPath $_ } |
                 Sort-Object -Unique |
@@ -88,16 +85,16 @@ function Stop-XmipTestNode {
         )
 
         foreach ($stop in $stops) {
-            New-Item -ItemType File -Path $stop -Force | Out-Null
+            $null = New-Item -ItemType File -Path $stop -Force
         }
 
-        [int[]] $ids = @($chosen | ForEach-Object { $_.Id })
+        [int[]] $ids = @($chosen | ForEach-Object -Process { $_.Id })
         Stop-XmipProcess -Id $ids -Grace 5 -ErrorAction SilentlyContinue
 
         foreach ($stop in $stops) {
             Remove-Item -LiteralPath $stop -Force -ErrorAction Ignore
         }
 
-        Write-Verbose "stopped $($chosen.Count) node(s)"
+        Write-Verbose -Message "stopped $($chosen.Count) node(s)"
     }
 }

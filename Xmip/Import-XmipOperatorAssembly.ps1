@@ -1,5 +1,4 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
+using namespace System.Collections.Generic
 
 <#
 .SYNOPSIS
@@ -31,7 +30,7 @@ function Import-XmipOperatorAssembly {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Management.Automation.PSModuleInfo] $Module
     )
 
@@ -42,8 +41,7 @@ function Import-XmipOperatorAssembly {
     }
 
     [string] $folder = Split-Path -Path $location -Parent
-    [System.Collections.Generic.HashSet[string]] $loaded =
-    [System.Collections.Generic.HashSet[string]]::new()
+    [HashSet[string]] $loaded = [HashSet[string]]::new()
 
     foreach ($assembly in [System.AppDomain]::CurrentDomain.GetAssemblies()) {
         $null = $loaded.Add($assembly.GetName().Name)

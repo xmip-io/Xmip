@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     One line of what Install-XmipPrerequisite found.
@@ -15,16 +12,19 @@ function New-XmipPrerequisiteResult {
         One line of what Install-XmipPrerequisite found: the prerequisite,
         its status in words, and what was found or what to run.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Status,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyString()]
         [string] $Detail = ''
     )

@@ -8,7 +8,7 @@
 # hyperv) dot-source it, and Ansible's xmip_machine role asks machine.ps1,
 # on a controller that may not be the host, so a path is the host's,
 # joined with its separator.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 foreach ($part in 'MachineAnswer.ps1', 'MachineGuest.ps1') {
@@ -43,10 +43,10 @@ function Join-HyperVPath {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Parent,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Child
     )
 
@@ -64,7 +64,7 @@ function Get-HyperVMachineDisk {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -83,10 +83,10 @@ function Get-HyperVMachineFile {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('answer.iso', 'installed')]
         [string] $Name
     )
@@ -102,13 +102,13 @@ function New-HyperVAnswerMedium {
     it: its static MAC by Hyper-V's prefix and the guest services in its
     packages.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -136,7 +136,7 @@ function Get-HyperVMachinePlan {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -147,14 +147,12 @@ function Get-HyperVMachinePlan {
         answer    = Get-HyperVMachineFile -Instance $Instance -Name 'answer.iso'
         installed = Get-HyperVMachineFile -Instance $Instance -Name 'installed'
         mac       = Get-MachineMacAddress @mac
-        uplink    = @{
-            name = $script:HyperVUplinkAdapter; mac = Get-MachineMacAddress @mac -Uplink
-        }
+        uplink    = @{ name = $script:HyperVUplinkAdapter; mac = Get-MachineMacAddress @mac -Uplink }
         location  = @{
             disk    = $script:HyperVDiskLocation
             install = $script:HyperVInstallLocation
             answer  = $script:HyperVAnswerLocation
         }
-        port      = if ($windows) { 5985 } else { 22 }
+        port      = $windows ? 5985 : 22
     }
 }

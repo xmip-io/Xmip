@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What a compiler produced, and the landing's refusal to commit it.
@@ -149,23 +146,17 @@ function Assert-XmipNoBuildOutput {
         return
     }
 
-    [string] $when = if ($Verified) {
-        'REFUSED. Verified, and these would now commit build output; nothing was landed:'
-    }
-    else {
-        'REFUSED. These would commit build output, and nothing was verified or landed:'
-    }
+    [string] $when = ($Verified) ?
+    'REFUSED. Verified, and these would now commit build output; nothing was landed:' :
+    'REFUSED. These would commit build output, and nothing was verified or landed:'
 
     [string[]] $said = @(
         $when
 
         foreach ($repository in $carrying) {
             [string[]] $file = @($repository.BuildOutput)
-            [string] $name = $repository.Module
-
-            if ($name -eq '.') {
-                $name = 'the platform repository'
-            }
+            [string] $name = ($repository.Module -eq '.') ? 'the platform repository' :
+            $repository.Module
 
             "  $name, $($file.Count) file(s):"
             $file | Select-Object -First $first | ForEach-Object { "    $_" }
@@ -178,5 +169,5 @@ function Assert-XmipNoBuildOutput {
         'Delete them, or ignore them in that repository''s .gitignore, then run again.'
     )
 
-    throw ($said -join "`n")
+    throw [System.InvalidOperationException]::new(($said -join "`n"))
 }

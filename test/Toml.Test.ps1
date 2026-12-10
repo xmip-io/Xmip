@@ -1,5 +1,3 @@
-#Requires -Version 7.7.0
-
 # ConvertFrom-Toml has returned a dictionary in one version of PSToml and an
 # object in the next. The module reads a TOML file in one place, Read-XmipToml
 # in Xmip/Read-XmipToml.ps1, and writes one in one place, Write-XmipToml; what it read is
@@ -8,28 +6,29 @@
 # shapes, the readers that once asked for one of them, and the one place.
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The same document in both shapes PSToml has returned.
     function New-TomlShape {
+        [CmdletBinding()]
+        [OutputType([System.Collections.Specialized.OrderedDictionary], [pscustomobject])]
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Builds a document in memory; changes no state')]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Shape,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [hashtable] $Value
         )
 
-        $ordered = [ordered]@{}
+        [System.Collections.Specialized.OrderedDictionary] $ordered = [ordered]@{}
         foreach ($key in $Value.Keys) {
             $ordered[$key] = $Value[$key]
         }
 
-        if ($Shape -eq 'dictionary') {
-            return $ordered
-        }
-
-        return [pscustomobject] $ordered
+        return ($Shape -eq 'dictionary') ? $ordered : [pscustomobject] $ordered
     }
 }
 
@@ -41,14 +40,14 @@ Describe 'Reading a TOML node, whichever shape PSToml returned' -ForEach @(
         InModuleScope Xmip -Parameters @{ Shape = $Shape } {
             param($Shape)
             $ordered = [ordered]@{ name = 'Nightly'; count = 3; empty = $null }
-            $node = if ($Shape -eq 'dictionary') { $ordered } else { [pscustomobject] $ordered }
+            $node = ($Shape -eq 'dictionary') ? $ordered : [pscustomobject] $ordered
 
-            Set-StrictMode -Version Latest
-            Get-TomlValue -Node $node -Name 'name' | Should -Be 'Nightly'
-            Get-TomlValue -Node $node -Name 'count' | Should -Be 3
-            Get-TomlValue -Node $node -Name 'missing' -Default 'none' | Should -Be 'none'
-            Get-TomlValue -Node $node -Name 'empty' -Default 'none' | Should -Be 'none'
-            Get-TomlKey -Node $node | Should -Be @('name', 'count', 'empty')
+            Set-StrictMode -Version 3.0
+            Get-TomlValue -Node $node -Name 'name' | Should-Be 'Nightly'
+            Get-TomlValue -Node $node -Name 'count' | Should-Be 3
+            Get-TomlValue -Node $node -Name 'missing' -Default 'none' | Should-Be 'none'
+            Get-TomlValue -Node $node -Name 'empty' -Default 'none' | Should-Be 'none'
+            Get-TomlKey -Node $node | Should-BeCollection @('name', 'count', 'empty')
         }
     }
 
@@ -58,7 +57,7 @@ Describe 'Reading a TOML node, whichever shape PSToml returned' -ForEach @(
         }
         Mock ConvertFrom-Toml -ModuleName Xmip { $declared }.GetNewClosure()
         Mock Test-XmipTestSuiteSigned -ModuleName Xmip { '' }
-        [string] $path = Join-Path $TestDrive 'suite.toml'
+        [string] $path = Join-Path -Path $TestDrive -ChildPath 'suite.toml'
         Set-Content -LiteralPath $path -Value '# read through the mock'
 
         $suite = InModuleScope Xmip -Parameters @{ Path = $path } {
@@ -66,9 +65,9 @@ Describe 'Reading a TOML node, whichever shape PSToml returned' -ForEach @(
             Read-XmipTestSuiteDeclaration -Path $Path
         }
 
-        $suite.Provider | Should -Be 'example'
-        $suite.Name | Should -Be 'example.Xmip.Nightly'
-        $suite.Command | Should -Be 'run.ps1'
+        $suite.Provider | Should-Be 'example'
+        $suite.Name | Should-Be 'example.Xmip.Nightly'
+        $suite.Command | Should-Be 'run.ps1'
     }
 
     It 'refuses a suite declaration that leaves a key out, in words (<Shape>)' {
@@ -76,7 +75,7 @@ Describe 'Reading a TOML node, whichever shape PSToml returned' -ForEach @(
         $declared = New-TomlShape -Shape $Shape -Value $half
         Mock ConvertFrom-Toml -ModuleName Xmip { $declared }.GetNewClosure()
         Mock Test-XmipTestSuiteSigned -ModuleName Xmip { '' }
-        [string] $path = Join-Path $TestDrive 'half.toml'
+        [string] $path = Join-Path -Path $TestDrive -ChildPath 'half.toml'
         Set-Content -LiteralPath $path -Value '# read through the mock'
 
         {
@@ -84,7 +83,7 @@ Describe 'Reading a TOML node, whichever shape PSToml returned' -ForEach @(
                 param($Path)
                 Read-XmipTestSuiteDeclaration -Path $Path
             }
-        } | Should -Throw '*declares no command*'
+        } | Should-Throw -ExceptionMessage '*declares no command*'
     }
 }
 
@@ -93,42 +92,40 @@ Describe 'Where TOML is read' {
         # About twenty-five copies of `Import-Module PSToml; Get-Content -Raw |
         # ConvertFrom-Toml` and a regular expression reading one key stood
         # where Read-XmipToml does now (2026-09-27).
-        [string] $module = Join-Path $script:Root 'Xmip'
+        [string] $module = Join-Path -Path $script:Root -ChildPath 'Xmip'
         [string] $parse = 'ConvertFrom-Toml|ConvertTo-Toml|Import-Module (-Name )?PSToml'
         [string[]] $parsing = @(
             Get-ChildItem -LiteralPath $module -Filter '*.ps1' -File |
                 Where-Object { $_.Name -ne 'Read-XmipToml.ps1' } |
                 Where-Object {
                     [string[]] $code = @(
-                        Get-Content -LiteralPath $_.FullName |
-                            Where-Object { $_ -notmatch '^\s*#' }
-                        )
+                        [IO.File]::ReadLines($_.FullName) | Where-Object { $_ -notmatch '^\s*#' }
+                    )
 
-                        ($code -join "`n") -match $parse
-                    } |
-                    ForEach-Object Name
+                    ($code -join "`n") -match $parse
+                } |
+                ForEach-Object -MemberName Name
         )
 
         [string] $because = 'Read-XmipToml and Write-XmipToml are the one place'
-        $parsing | Should -BeNullOrEmpty -Because $because
+        $parsing | Should-BeCollection -Count 0 -Because $because
     }
 
     It 'is through Get-TomlValue, and no reader asks a document for its shape' {
         # A reader that calls .Contains( or .Keys on what Read-XmipToml
         # returned works with one shape of PSToml and breaks on the other.
-        [string] $module = Join-Path $script:Root 'Xmip'
+        [string] $module = Join-Path -Path $script:Root -ChildPath 'Xmip'
         [string[]] $asking = @(
             Get-ChildItem -LiteralPath $module -Filter '*.ps1' -File |
                 Where-Object {
-                    (Get-Content -LiteralPath $_.FullName -Raw) -match 'Read-XmipToml'
-                } |
-                Where-Object {
-                    (Get-Content -LiteralPath $_.FullName -Raw) -match
+                    # Read once: whether it reads TOML, and how.
+                    [string] $text = [IO.File]::ReadAllText($_.FullName)
+                    $text -match 'Read-XmipToml' -and $text -match
                     '\$(document|said|declared|record|manifest|map|toml)\.(Contains\(|Keys\b)'
                 } |
-                ForEach-Object Name
+                ForEach-Object -MemberName Name
         )
 
-        $asking | Should -BeNullOrEmpty
+        $asking | Should-BeCollection -Count 0
     }
 }

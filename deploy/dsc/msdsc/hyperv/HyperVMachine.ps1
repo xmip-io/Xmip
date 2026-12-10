@@ -9,7 +9,11 @@
 # (HyperVInstallation.ps1). A machine that is not there is found absent,
 # never refused. Its folder's files, its MAC and its drives' places are
 # deploy/dsc/machine's (HyperVDefinition.ps1).
-Set-StrictMode -Version Latest
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+    Justification = 'Windows only by design: Hyper-V is Windows''s')]
+param()
+
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Get-HyperVVm {
@@ -22,7 +26,7 @@ function Get-HyperVVm {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -40,7 +44,7 @@ function Get-HyperVMachineState {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -54,10 +58,12 @@ function Get-HyperVMachineState {
     }
     [string] $installation = Get-HyperVInstallationState -Instance $Instance -Vm $vm
     [bool] $running = "$($vm.State)" -eq 'Running'
-    [string[]] $findings = @(Get-HyperVHardwareFinding -Instance $Instance -Vm $vm)
-    if ($installation -ne 'Done' -or -not $running) {
-        $findings += "${name}: $installation, running $running."
-    }
+    [string[]] $findings = @(
+        Get-HyperVHardwareFinding -Instance $Instance -Vm $vm
+        if ($installation -ne 'Done' -or -not $running) {
+            "${name}: $installation, running $running."
+        }
+    )
     return @{
         _exist = $true; installation = $installation; running = $running
         findings = $findings
@@ -71,10 +77,10 @@ function New-HyperVMachine {
     generation 2 VM holding it, on the environment's switch, whose own files
     Hyper-V keeps in a folder of its name under the root.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -83,9 +89,9 @@ function New-HyperVMachine {
     if (-not $PSCmdlet.ShouldProcess($name, 'Make its folder, its disk and its VM')) {
         return
     }
-    New-Item -Path (Split-Path -Path $disk -Parent) -ItemType Directory -Force | Out-Null
+    $null = New-Item -Path (Split-Path -Path $disk -Parent) -ItemType Directory -Force
     if (-not (Test-Path -LiteralPath $disk)) {
-        New-VHD -Path $disk -SizeBytes ([long] $Instance['diskGB'] * 1GB) -Dynamic | Out-Null
+        $null = New-VHD -Path $disk -SizeBytes ([long] $Instance['diskGB'] * 1GB) -Dynamic
     }
     [hashtable] $vm = @{
         Name               = $name
@@ -95,7 +101,7 @@ function New-HyperVMachine {
         SwitchName         = $Instance['network'].name
         Path               = $Instance['root']
     }
-    New-VM @vm | Out-Null
+    $null = New-VM @vm
 }
 
 function Set-HyperVMachine {
@@ -104,10 +110,10 @@ function Set-HyperVMachine {
     Moves the machine on: makes it where it is absent, gives it its
     hardware where it differs, and moves its installation on.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -124,6 +121,9 @@ function New-XmipToolFailure {
         .SYNOPSIS
             One failure as Get-XmipToolFailure returns it.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType('Xmip.ToolFailure')]
     param(
@@ -222,7 +222,7 @@ function Get-XmipCargoFailure {
             '^error: test failed, to rerun pass `-p (\S+)(.*)`$' {
                 [string] $package = $Matches[1]
                 [string] $target = $Matches[2].Trim()
-                [void] $named.Add($package)
+                $null = $named.Add($package)
                 [string[]] $tests = @($target)
 
                 if ($failing.Count -gt 0) {
@@ -231,8 +231,8 @@ function Get-XmipCargoFailure {
 
 
                 foreach ($test in $tests) {
-                    [string] $said = if ($why.ContainsKey($test)) { $why[$test] }
-                    else { "its test program $target failed" }
+                    [string] $said = $why.ContainsKey($test) ? $why[$test] :
+                    "its test program $target failed"
                     New-XmipToolFailure -Package $package -Test $test -Message $said
                 }
 

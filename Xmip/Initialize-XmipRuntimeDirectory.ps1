@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Where the nodes the tooling starts, and the surfaces it runs, keep their

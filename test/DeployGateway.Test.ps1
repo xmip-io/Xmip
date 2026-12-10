@@ -1,5 +1,6 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+
+using namespace System.Collections.Generic
 
 <#
     The domain controller as the network's gateway (ADR-0015, amendment
@@ -38,13 +39,25 @@
     Style: doc/governance/powershell-style.md
 #>
 
-BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidOverwritingBuiltInCmdlets', '',
+    Justification = 'Stubs of the Windows commands WindowsGateway.ps1 runs on a machine in memory')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+    'PSUseShouldProcessForStateChangingFunctions', '',
+    Justification = 'Windows command stubs, and fixtures that build a test environment in memory')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSupportsShouldProcess', '',
+    Justification = 'The Install-RemoteAccess stub carries the real command''s -Confirm')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+    Justification = 'The stubs carry the real commands'' signatures')]
+param()
 
-    [string] $script:Machine = Join-Path $script:Root 'deploy/dsc/machine'
-    [string] $script:Environment = Join-Path $script:Root 'deploy/dsc/msdsc/environment'
-    . (Join-Path $script:Machine 'WindowsGateway.ps1')
-    . (Join-Path $script:Environment 'EnvironmentGateway.ps1')
+BeforeAll {
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+
+    [string] $script:Machine = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/machine'
+    [string] $script:Environment =
+    Join-Path -Path $script:Root -ChildPath 'deploy/dsc/msdsc/environment'
+    . (Join-Path -Path $script:Machine -ChildPath 'WindowsGateway.ps1')
+    . (Join-Path -Path $script:Environment -ChildPath 'EnvironmentGateway.ps1')
 
     # The Reference Environment, each key of its [environment] -Change
     # names set as given, or removed where given $null; with -Offline no
@@ -58,7 +71,8 @@ BeforeAll {
         )
 
         [hashtable] $made = New-XmipTestEnvironment -Folder (
-            Join-Path $TestDrive ([guid]::NewGuid().ToString('n'))) -Technology $Technology
+            Join-Path -Path $TestDrive -ChildPath (
+                [guid]::NewGuid().ToString('n'))) -Technology $Technology
         $table = $made.Content['environment']
         foreach ($key in $Change.Keys) {
             if ($null -eq $Change[$key]) {
@@ -124,7 +138,7 @@ BeforeAll {
             Server    = $true
             Listening = @()
             Zones     = @('xmip.test', '_msdcs.xmip.test', '0.77.10.in-addr.arpa')
-            Records   = [Collections.Generic.List[object]]::new()
+            Records   = [List[object]]::new()
             Routing   = $false
             Nat       = $null
         }
@@ -139,7 +153,7 @@ BeforeAll {
                     RecordData = [pscustomobject] @{ IPv4Address = $record[2] }
                 })
         }
-        $script:Done = [Collections.Generic.List[string]]::new()
+        $script:Done = [List[string]]::new()
     }
 
     function Get-NetIPAddress {
@@ -150,6 +164,7 @@ BeforeAll {
 
     function Get-NetAdapter {
         [CmdletBinding()]
+        [OutputType([object[]])]
         param([int] $InterfaceIndex, [switch] $Physical)
         return @($script:Gw.Adapters | Where-Object {
                 -not $PSBoundParameters.ContainsKey('InterfaceIndex') -or
@@ -221,7 +236,7 @@ BeforeAll {
     }
 
     function Remove-NetFirewallRule {
-        param([Parameter(ValueFromPipeline = $true)] [object] $InputObject)
+        param([Parameter(ValueFromPipeline)] [object] $InputObject)
         process {
             $script:Done.Add("Remove-NetFirewallRule $($InputObject.Name)")
             $script:Gw.Rule = $null
@@ -275,7 +290,7 @@ BeforeAll {
         param([string] $ZoneName, [object] $InputObject, [switch] $Force)
         $script:Done.Add("Remove-DnsServerResourceRecord $ZoneName $($InputObject.HostName) " +
             $InputObject.RecordData.IPv4Address)
-        $script:Gw.Records.Remove($InputObject) | Out-Null
+        $null = $script:Gw.Records.Remove($InputObject)
     }
 
     function Get-WindowsFeature {
@@ -345,29 +360,30 @@ Describe 'The cluster file''s environment' {
         [hashtable] $read = Read-Environment -Made $made
         [string] $gateway = "XMIP-$($made.Content['environment']['gateway'])"
         [string[]] $online = @(Get-OnlineMachine -Made $made)
-        $online | Should -Not -BeNullOrEmpty
-        $read.Gateway.machine.name | Should -Be $gateway
+        $online | Should-NotBeNull
+        $read.Gateway.machine.name | Should-Be $gateway
         # The host on the network's first address, the machines of their own
         # next, the domain controller first of them.
-        $read.Gateway.machine.address | Should -Be '10.77.0.2'
-        $read.Gateway.uplink | Should -Be 'Uplink'
-        $read.Common.network.uplink | Should -Be 'Uplink'
+        $read.Gateway.machine.address | Should-Be '10.77.0.2'
+        $read.Gateway.uplink | Should-Be 'Uplink'
+        $read.Common.network.uplink | Should-Be 'Uplink'
         foreach ($machine in $read.Machines) {
-            [string] $want = if ($machine['name'] -in $online) { '10.77.0.2' } else { '' }
-            $machine['network']['gateway'] | Should -Be $want -Because $machine['name']
-            [string] $up = if ($machine['name'] -eq $gateway) { 'Uplink' } else { '' }
-            $machine['network']['uplink'] | Should -Be $up -Because $machine['name']
+            [string] $want = ($machine['name'] -in $online) ? '10.77.0.2' : ''
+            $machine['network']['gateway'] | Should-Be $want -Because $machine['name']
+            [string] $up = ($machine['name'] -eq $gateway) ? 'Uplink' : ''
+            $machine['network']['uplink'] | Should-Be $up -Because $machine['name']
         }
     }
 
     It 'leaves the host the way out of each online machine where no gateway is named' {
         [hashtable] $made = New-Environment -Change @{ gateway = $null }
         [hashtable] $read = Read-Environment -Made $made
-        $read.Gateway | Should -BeNullOrEmpty
-        $read.Common.network.uplink | Should -Be ''
+        $read.Gateway | Should-BeNull
+        $read.Common.network.uplink | Should-Be ''
+        [string[]] $online = @(Get-OnlineMachine -Made $made | ForEach-Object { "$_ 10.77.0.1" })
         @($read.Machines | Where-Object { $_['network']['gateway'] } |
                 ForEach-Object { "$($_['name']) $($_['network']['gateway'])" }) |
-                Should -Be @(Get-OnlineMachine -Made $made | ForEach-Object { "$_ 10.77.0.1" })
+                Should-BeCollection $online
     }
 
     It 'gives the host NAT: <Nat>, where <Because>' -ForEach @(
@@ -381,7 +397,7 @@ Describe 'The cluster file''s environment' {
     ) {
         [hashtable] $read = Read-Environment -Made (New-Environment -Change $Change -Offline:(
                 $Offline))
-        $read.Common.network.enableNat | Should -Be $Nat
+        $read.Common.network.enableNat | Should-Be $Nat
     }
 
     It 'refuses a gateway that is <Because>' -ForEach @(
@@ -389,31 +405,31 @@ Describe 'The cluster file''s environment' {
         @{ Because = 'no machine of the environment'; Gateway = 'GW99' }
     ) {
         { Read-Environment -Made (New-Environment -Change @{ gateway = $Gateway }) } |
-            Should -Throw -ExpectedMessage "REFUSED: *gateway names $Gateway, no Windows machine*"
+            Should-Throw -ExceptionMessage "REFUSED: *gateway names $Gateway, no Windows machine*"
     }
 }
 
 Describe 'The uplink, the host''s switches a stub' {
     It 'takes the uplink given, else the host''s one, asking the host only then' {
         Mock -ModuleName Xmip -CommandName Get-XmipDeployHostSwitch -MockWith { @('Outside') }
-        InModuleScope Xmip { Get-XmipDeployUplink -Given 'Lab' -Hypervisor 'hyperv' } |
-            Should -Be 'Lab'
-        Should -Invoke -ModuleName Xmip -CommandName Get-XmipDeployHostSwitch -Times 0 -Exactly
-        InModuleScope Xmip { Get-XmipDeployUplink -Hypervisor 'hyperv' } | Should -Be 'Outside'
+        InModuleScope Xmip { Get-XmipDeployUplink -Given 'Spare' -Hypervisor 'hyperv' } |
+            Should-Be 'Spare'
+        Should-NotInvoke -CommandName Get-XmipDeployHostSwitch -ModuleName Xmip
+        InModuleScope Xmip { Get-XmipDeployUplink -Hypervisor 'hyperv' } | Should-Be 'Outside'
     }
 
     It 'refuses a gateway where the host has no uplink' {
         Mock -ModuleName Xmip -CommandName Get-XmipDeployHostSwitch -MockWith { @() }
         { InModuleScope Xmip { Get-XmipDeployUplink -Hypervisor 'hyperv' } } |
-            Should -Throw -ExpectedMessage 'REFUSED: the gateway reaches past*; it has none (*'
+            Should-Throw -ExceptionMessage 'REFUSED: the gateway reaches past*; it has none (*'
     }
 
     It 'refuses a gateway where the host has several uplinks, naming each' {
         Mock -ModuleName Xmip -CommandName Get-XmipDeployHostSwitch -MockWith {
-            @('Outside', 'Lab') }
+            @('Outside', 'Spare') }
         { InModuleScope Xmip { Get-XmipDeployUplink -Hypervisor 'libvirt' } } |
-            Should -Throw -ExpectedMessage (
-                'REFUSED: *one bridge onto*; it has Outside, Lab: name one with -Uplink (*')
+            Should-Throw -ExceptionMessage (
+                'REFUSED: *one bridge onto*; it has Outside, Spare: name one with -Uplink (*')
     }
 }
 
@@ -424,33 +440,37 @@ Describe 'Where each technology makes the gateway' {
         [string[]] $named = @($steps | ForEach-Object { $_.Name })
         [int] $at = [array]::IndexOf($named, 'gateway')
         [string] $controller = $made.Content['environment']['domain_controller']
-        $at | Should -Be ([array]::IndexOf($named, "domain-XMIP-$controller") + 1)
-        $named[$at + 1] | Should -Be 'names'
+        $at | Should-Be ([array]::IndexOf($named, "domain-XMIP-$controller") + 1)
+        $named[$at + 1] | Should-Be 'names'
         [hashtable] $value = $steps[$at].Value
-        Split-Path -Path $steps[$at].Document -Leaf | Should -Be 'gateway.dsc.yaml'
-        $value.machine.name | Should -Be "XMIP-$($made.Content['environment']['gateway'])"
-        $value.prefix | Should -Be '10.77.0.0/24'
-        $value.domain | Should -Be 'xmip.test'
-        $value.common.secretPath | Should -Not -BeNullOrEmpty
+        Split-Path -Path $steps[$at].Document -Leaf | Should-Be 'gateway.dsc.yaml'
+        $value.machine.name | Should-Be "XMIP-$($made.Content['environment']['gateway'])"
+        $value.prefix | Should-Be '10.77.0.0/24'
+        $value.domain | Should-Be 'xmip.test'
+        $value.common.secretPath | Should-NotBeEmptyString
         [Collections.IDictionary] $declared = (Read-XmipTestYaml -Path (
                 $steps[$at].Document)).parameters
-        @($declared.Keys | Where-Object { -not $value.ContainsKey($_) }) | Should -BeNullOrEmpty
+        @($declared.Keys | Where-Object { -not $value.ContainsKey($_) }) |
+            Should-BeCollection -Count 0
     }
 
     It 'gives Xmip.Environment/Gateway every property its manifest requires' {
-        [Collections.IDictionary] $resource = @((Read-XmipTestYaml -Path (
-                    Join-Path $script:Environment 'gateway.dsc.yaml')).resources)[0]
-        [Collections.IDictionary] $schema = (Read-XmipTestYaml -Path (Join-Path (
-                    $script:Environment) 'xmip-environment-gateway.dsc.resource.yaml')).schema
+        [string] $document = Join-Path -Path $script:Environment -ChildPath 'gateway.dsc.yaml'
+        [string] $leaf = 'xmip-environment-gateway.dsc.resource.yaml'
+        [string] $manifest = Join-Path -Path $script:Environment -ChildPath $leaf
+        [Collections.IDictionary] $resource = @((Read-XmipTestYaml -Path $document).resources)[0]
+        [Collections.IDictionary] $schema = (Read-XmipTestYaml -Path $manifest).schema
         [string[]] $given = @($resource.properties.Keys)
-        $schema.required | Where-Object { $_ -notin $given } | Should -BeNullOrEmpty
-        $given | Where-Object { -not $schema.properties.Contains($_) } | Should -BeNullOrEmpty
+        $schema.required | Where-Object { $_ -notin $given } | Should-BeCollection -Count 0
+        $given |
+            Where-Object { -not $schema.properties.Contains($_) } |
+            Should-BeCollection -Count 0
     }
 
     It 'has no gateway step where no gateway machine is named' {
         [hashtable] $made = New-Environment -Change @{ gateway = $null }
         @(Get-XmipTestDeployStep -Environment $made -Run $made.Folder |
-                Where-Object { $_.Name -eq 'gateway' }) | Should -BeNullOrEmpty
+                Where-Object { $_.Name -eq 'gateway' }) | Should-BeCollection -Count 0
     }
 
     It 'names the gateway machine in Ansible''s xmip_gateway, played before the names' {
@@ -458,16 +478,16 @@ Describe 'Where each technology makes the gateway' {
         [string] $gateway = "XMIP-$($made.Content['environment']['gateway'])"
         [string] $path = Write-XmipTestInventory -Environment $made -Run $made.Folder
         $children = (Read-XmipTestYaml -Path $path).all.children
-        @($children.xmip_gateway.hosts.Keys) | Should -Be @($gateway)
-        $children.windows.hosts.Contains($gateway) | Should -BeTrue
-        $children.xmip_gateway.vars.xmip_network_prefix | Should -Be '10.77.0.0/24'
-        $children.xmip_gateway.vars.xmip_gateway_script | Should -BeLike '*WindowsGateway.ps1'
-        [string[]] $plays = @((Read-XmipTestYaml -Path (Join-Path $script:Root (
+        @($children.xmip_gateway.hosts.Keys) | Should-BeCollection @($gateway)
+        $children.windows.hosts.Contains($gateway) | Should-BeTrue
+        $children.xmip_gateway.vars.xmip_network_prefix | Should-Be '10.77.0.0/24'
+        $children.xmip_gateway.vars.xmip_gateway_script | Should-BeLikeString '*WindowsGateway.ps1'
+        [string[]] $plays = @((Read-XmipTestYaml -Path (Join-Path -Path $script:Root -ChildPath (
                         'deploy/dsc/ansible/environment.yml'))) | ForEach-Object { $_.hosts })
         [array]::IndexOf($plays, 'xmip_gateway') |
-            Should -Be ([array]::IndexOf($plays, 'xmip_hypervisor_host') + 1)
+            Should-Be ([array]::IndexOf($plays, 'xmip_hypervisor_host') + 1)
         [array]::IndexOf($plays, 'xmip_name_server') |
-            Should -Be ([array]::IndexOf($plays, 'xmip_gateway') + 1)
+            Should-Be ([array]::IndexOf($plays, 'xmip_gateway') + 1)
     }
 
     It 'hands <Script> whole to win_powershell in <Task>, written nowhere else' -ForEach @(
@@ -479,15 +499,15 @@ Describe 'Where each technology makes the gateway' {
         }
     ) {
         [string] $tasks = Get-Content -Raw -LiteralPath (
-            Join-Path $script:Root "deploy/dsc/ansible/roles/$Task")
-        $tasks | Should -Match ([regex]::Escape("lookup('ansible.builtin.file', xmip_"))
-        $tasks | Should -Match ([regex]::Escape($Script) + '|xmip_gateway_script')
-        [string] $deploy = Join-Path $script:Root 'deploy/dsc'
+            Join-Path -Path $script:Root -ChildPath "deploy/dsc/ansible/roles/$Task")
+        $tasks | Should-MatchString ([regex]::Escape("lookup('ansible.builtin.file', xmip_"))
+        $tasks | Should-MatchString ([regex]::Escape($Script) + '|xmip_gateway_script')
+        [string] $deploy = Join-Path -Path $script:Root -ChildPath 'deploy/dsc'
         [string[]] $holding = @(Get-ChildItem -Path $deploy -File -Recurse -Include '*.ps1',
             '*.yml', '*.yaml' | Where-Object {
                 (Get-Content -Raw -LiteralPath $_.FullName) -match $Rule } |
                 ForEach-Object { $_.Name })
-        $holding | Should -Be @($Script)
+        $holding | Should-BeCollection @($Script)
     }
 }
 
@@ -499,7 +519,7 @@ Describe 'The gateway machine, every Windows command a stub' {
     It 'finds a fresh machine differing in every rule, and changes nothing' {
         [string[]] $found = @(Get-WindowsGatewayFinding -Address '10.77.0.10' -Prefix (
                 '10.77.0.0/24'))
-        $found | Should -Be @(
+        $found | Should-BeCollection @(
             'Ethernet 2: registers its address in DNS.'
             # Promoting a domain controller leaves its adapter asking the
             # loopback, where a server listening on 10.77.0.10 alone answers
@@ -515,12 +535,12 @@ Describe 'The gateway machine, every Windows command a stub' {
             'The DNS record @ of xmip.test holds 192.0.2.50.'
             'The DNS record gc of _msdcs.xmip.test holds 192.0.2.50.'
             'Routing, of Routing and Remote Access, is not installed.')
-        $script:Done | Should -BeNullOrEmpty
+        $script:Done | Should-BeCollection -Count 0
     }
 
     It 'makes the machine the gateway, then finds it as it is and changes nothing more' {
         Set-WindowsGateway -Address '10.77.0.10' -Prefix '10.77.0.0/24' -Confirm:$false
-        $script:Done | Should -Be @(
+        $script:Done | Should-BeCollection @(
             'Set-DnsClient 7 False', 'SetTcpipNetbios 7 2', 'Set-NetConnectionProfile 7 Public'
             'New-NetFirewallRule Xmip-Uplink-Inbound Inbound Block Any Ethernet 2'
             'Set-DnsClientServerAddress 4 10.77.0.10', 'Set-DnsClientServerAddress 7 10.77.0.10'
@@ -534,9 +554,9 @@ Describe 'The gateway machine, every Windows command a stub' {
             'netsh routing ip nat add interface name=Ethernet mode=private')
         # The network's own records stay: its address and every other machine's.
         @($script:Gw.Records | ForEach-Object { "$($_.HostName) $($_.RecordData.IPv4Address)" }) |
-            Should -Be @('XMIP-DC01 10.77.0.10', '@ 10.77.0.10', 'web 10.77.0.41')
+            Should-BeCollection @('XMIP-DC01 10.77.0.10', '@ 10.77.0.10', 'web 10.77.0.41')
         Get-WindowsGatewayFinding -Address '10.77.0.10' -Prefix '10.77.0.0/24' |
-            Should -BeNullOrEmpty
+            Should-BeCollection -Count 0
     }
 
     It 'sets a NAT interface in the wrong mode, and starts Routing that stopped' {
@@ -545,34 +565,34 @@ Describe 'The gateway machine, every Windows command a stub' {
         $script:Gw.Services.RemoteAccess.Status = 'Stopped'
         $script:Done.Clear()
         Get-WindowsGatewayFinding -Address '10.77.0.10' -Prefix '10.77.0.0/24' |
-            Should -Be 'Routing and Remote Access is not running, started with the machine.'
+            Should-Be 'Routing and Remote Access is not running, started with the machine.'
         Set-WindowsGatewayNat -Adapter (Get-WindowsGatewayAdapter -Address '10.77.0.10')
-        $script:Done | Should -Be @('Start-Service RemoteAccess',
+        $script:Done | Should-BeCollection @('Start-Service RemoteAccess',
             'netsh routing ip nat set interface name=Ethernet 2 mode=full')
     }
 
     It 'refuses a machine without its second adapter, changing nothing' {
         $script:Gw.Adapters = @($script:Gw.Adapters[0])
         Get-WindowsGatewayFinding -Address '10.77.0.10' -Prefix '10.77.0.0/24' |
-            Should -Be '0 adapters beside the one holding 10.77.0.10, not one, the uplink.'
+            Should-Be '0 adapters beside the one holding 10.77.0.10, not one, the uplink.'
         { Set-WindowsGateway -Address '10.77.0.10' -Prefix '10.77.0.0/24' -Confirm:$false } |
-            Should -Throw -ExpectedMessage 'REFUSED: 0 adapters beside*'
-        $script:Done | Should -BeNullOrEmpty
+            Should-Throw -ExceptionMessage 'REFUSED: 0 adapters beside*'
+        $script:Done | Should-BeCollection -Count 0
     }
 
     It 'leaves the DNS server alone on a machine that runs none, the uplink asking as it does' {
         $script:Gw.Services.Remove('DNS')
         [string[]] $found = @(Get-WindowsGatewayFinding -Address '10.77.0.10' -Prefix (
                 '10.77.0.0/24'))
-        $found -like 'The DNS*' | Should -BeNullOrEmpty
+        $found -like 'The DNS*' | Should-BeCollection -Count 0
         @($found -like '*asks the DNS servers*') |
-            Should -Be @("Ethernet 2: asks the DNS servers '192.0.2.1', not '127.0.0.1'.")
+            Should-BeCollection @("Ethernet 2: asks the DNS servers '192.0.2.1', not '127.0.0.1'.")
     }
 
     It 'says a machine that is not Windows Server has no Routing and Remote Access' {
         Mock Get-Command { $null } -ParameterFilter { $Name -eq 'Get-WindowsFeature' }
         Get-WindowsGatewayNatFinding -Adapter (Get-WindowsGatewayAdapter -Address '10.77.0.10') |
-            Should -Be 'Routing and Remote Access is not there: the machine is not Windows Server.'
+            Should-Be 'Routing and Remote Access is not there: the machine is not Windows Server.'
     }
 
     It 'holds <Address> inside <Prefix>: <Inside>' -ForEach @(
@@ -582,7 +602,7 @@ Describe 'The gateway machine, every Windows command a stub' {
         @{ Address = '192.0.2.50'; Prefix = '10.77.0.0/24'; Inside = $false }
         @{ Address = '2001:db8::5'; Prefix = '10.77.0.0/24'; Inside = $false }
     ) {
-        Test-WindowsGatewayPrefix -Address $Address -Prefix $Prefix | Should -Be $Inside
+        Test-WindowsGatewayPrefix -Address $Address -Prefix $Prefix | Should-Be $Inside
     }
 }
 
@@ -619,25 +639,25 @@ Describe 'Xmip.Environment/Gateway, the session a stub' {
     It 'answers a machine that does not answer as absent, never refused' {
         $script:Answering = $false
         [hashtable] $state = Get-EnvironmentGateway -Instance $script:Instance
-        $state._exist | Should -BeFalse
-        $state.answering | Should -BeFalse
-        $state.findings | Should -Be @('XMIP-DC01: does not answer.')
+        $state._exist | Should-BeFalse
+        $state.answering | Should-BeFalse
+        $state.findings | Should-BeCollection @('XMIP-DC01: does not answer.')
         Set-EnvironmentGateway -Instance $script:Instance -Confirm:$false
-        $script:Done | Should -BeNullOrEmpty
+        $script:Done | Should-BeCollection -Count 0
     }
 
     It 'runs WindowsGateway.ps1 in the session, makes the gateway, then finds it' {
         [hashtable] $state = Get-EnvironmentGateway -Instance $script:Instance
-        $state._exist | Should -BeFalse
-        $state.findings.Count | Should -Be 11
-        $script:Sent | Should -Match '^param\(\$Address, \$Prefix\)'
-        $script:Sent | Should -Match (
+        $state._exist | Should-BeFalse
+        $state.findings.Count | Should-Be 11
+        $script:Sent | Should-MatchString '^param\(\$Address, \$Prefix\)'
+        $script:Sent | Should-MatchString (
             'Get-WindowsGatewayFinding -Address \$Address -Prefix \$Prefix$')
         Set-EnvironmentGateway -Instance $script:Instance -Confirm:$false
-        $script:Sent | Should -Match 'Set-WindowsGateway -Address \$Address -Prefix \$Prefix$'
+        $script:Sent | Should-MatchString 'Set-WindowsGateway -Address \$Address -Prefix \$Prefix$'
         $state = Get-EnvironmentGateway -Instance $script:Instance
-        $state._exist | Should -BeTrue
-        $state.findings | Should -BeNullOrEmpty
-        $state.answering | Should -BeTrue
+        $state._exist | Should-BeTrue
+        $state.findings | Should-BeCollection -Count 0
+        $state.answering | Should-BeTrue
     }
 }

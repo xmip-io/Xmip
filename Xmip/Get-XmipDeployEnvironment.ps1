@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipDeployEnvironment {
     <#
         .SYNOPSIS
@@ -85,28 +81,32 @@ function Get-XmipDeployEnvironment {
         [string] $Run
     )
 
-    [string] $template = if ($Technology -eq 'msdsc') {
-        Join-Path $Estate "deploy/dsc/msdsc/$Hypervisor/machine.dsc.yaml"
-    }
-    else { Join-Path $Estate "deploy/dsc/ansible/roles/xmip_machine/tasks/$Hypervisor.yml" }
+    [string] $relative = ($Technology -eq 'msdsc') ?
+    "deploy/dsc/msdsc/$Hypervisor/machine.dsc.yaml" :
+    "deploy/dsc/ansible/roles/xmip_machine/tasks/$Hypervisor.yml"
+    [string] $template = Join-Path -Path $Estate -ChildPath $relative
     if (-not (Test-Path -LiteralPath $template -PathType Leaf)) {
-        throw "REFUSED: $Technology has no template for the hypervisor '$Hypervisor': $template"
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED: $Technology has no template for the hypervisor '$Hypervisor': $template",
+            $template)
     }
     $environment = Get-TomlValue -Node $Cluster -Name 'environment' -Default $null
     $images = Get-TomlValue -Node $environment -Name 'images' -Default $null
-    $proxy = Read-XmipDeployProxy -Cluster $Cluster -File $File
+    [hashtable] $proxy = Read-XmipDeployProxy -Cluster $Cluster -File $File
     [hashtable[]] $listed = @(Resolve-XmipDeployMachine -Cluster $Cluster -Proxy $proxy)
     [string[]] $windows = @($listed | Where-Object { $_.family -eq 'Windows' } |
             ForEach-Object { $_.machine })
     if ($Hypervisor -eq 'libvirt' -and $windows.Count -gt 0) {
-        throw ("REFUSED: a Linux host makes no Windows machine yet, $($windows -join ', '): " +
+        throw [System.PlatformNotSupportedException]::new(
+            "REFUSED: a Linux host makes no Windows machine yet, $($windows -join ', '): " +
             'their Administrator secret is read on Windows alone and PowerShell on Linux has ' +
             'no WinRM client (ADR-0015, the third amendment of 2026-11-22). A smaller plan is a ' +
             'smaller cluster file, its every machine AlmaLinux.')
     }
     $range = ConvertTo-XmipDeployRange -Prefix $Facts.Network
     if ($range.First + $listed.Count + 2 -gt $range.Last) {
-        throw ("REFUSED: $($Facts.Network) holds too few addresses for the host and " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $($Facts.Network) holds too few addresses for the host and " +
             "$($listed.Count) machines.")
     }
     [string] $hostAddress = ConvertFrom-XmipDeployNumber -Number ($range.First + 1)
@@ -116,14 +116,14 @@ function Get-XmipDeployEnvironment {
     }
     [string] $controller = Get-TomlValue -Node $environment -Name 'domain_controller' -Default ''
     $named = $listed | Where-Object { $_.name -eq $controller } | Select-Object -First 1
-    [string] $dnsServer = if ($named) { $named.address } else { $hostAddress }
+    [string] $dnsServer = $named ? $named.address : $hostAddress
     [string] $environmentName = "Xmip-$Name"
     [string] $gateway = Get-TomlValue -Node $environment -Name 'gateway' -Default ''
     [bool] $online = @($listed | Where-Object { $_.online }).Count -gt 0
     [hashtable] $common = @{
         environment  = $environmentName
         root         = $Facts.Root
-        secretPath   = if ($windows.Count -gt 0) { $Facts.Secret } else { '' }
+        secretPath   = $windows.Count -gt 0 ? $Facts.Secret : ''
         linuxAccount = $Facts.LinuxAccount
         domainName   = Get-TomlValue -Node $environment -Name 'domain' -Default 'xmip.test'
         network      = @{
@@ -136,30 +136,29 @@ function Get-XmipDeployEnvironment {
             enableNat    = $online -and -not $gateway
         }
     }
-    [Collections.Generic.List[hashtable]] $machines = @()
-    foreach ($machine in $listed) {
-        [hashtable] $value = $common.Clone()
-        $value['name'] = $machine.machine
-        $value['address'] = $machine.address
-        $value['description'] = $machine.description
-        $value['network'] = $common.network.Clone()
-        if (-not $machine.online) {
-            $value['network']['gateway'] = ''
-        }
-        $value['image'] = ConvertTo-XmipTomlTable -Node (Get-TomlValue -Node $images -Name (
-                $machine.os))
-        $value['image']['path'] = $Facts.Images[$machine.os]
-        $value['memoryGB'] = [int] $machine.memory_gb
-        [hashtable] $sized = @{ name = $machine.machine; memory_gb = $machine.memory_gb
-            dynamic_memory = $machine.dynamic_memory
-        }
-        $value['dynamicMemory'] = Get-XmipDeployDynamicMemory -Machine $sized -Hypervisor (
-            $Hypervisor) -Family $machine.family
-        $value['cpu'] = [int] $machine.cpu
-        $value['diskGB'] = [int] $machine.disk_gb
-        $value['pool'] = $environmentName
-        $machines.Add($value)
-    }
+    [hashtable[]] $machines = @(foreach ($machine in $listed) {
+            [hashtable] $value = $common.Clone()
+            $value['name'] = $machine.machine
+            $value['address'] = $machine.address
+            $value['description'] = $machine.description
+            $value['network'] = $common.network.Clone()
+            if (-not $machine.online) {
+                $value['network']['gateway'] = ''
+            }
+            $value['image'] = ConvertTo-XmipTomlTable -Node (Get-TomlValue -Node $images -Name (
+                    $machine.os))
+            $value['image']['path'] = $Facts.Images[$machine.os]
+            $value['memoryGB'] = [int] $machine.memory_gb
+            [hashtable] $sized = @{ name = $machine.machine; memory_gb = $machine.memory_gb
+                dynamic_memory = $machine.dynamic_memory
+            }
+            $value['dynamicMemory'] = Get-XmipDeployDynamicMemory -Machine $sized -Hypervisor (
+                $Hypervisor) -Family $machine.family
+            $value['cpu'] = [int] $machine.cpu
+            $value['diskGB'] = [int] $machine.disk_gb
+            $value['pool'] = $environmentName
+            $value
+        })
     # Xmip Storage first, which every other node reaches, then the file's
     # order: what the node steps install in.
     [hashtable[]] $nodes = @(@($listed | Where-Object { $_.kind -eq 'node' -and $_.storage }) +
@@ -175,12 +174,11 @@ function Get-XmipDeployEnvironment {
         Hypervisor = $Hypervisor
         Template   = Split-Path -Path $template -Parent
         Common     = $common
-        Machines   = $machines.ToArray()
+        Machines   = $machines
         Listed     = $listed
         Names      = @(Get-XmipDeployName -Listed $listed -Cluster $Name)
-        NameServer = if ($named) {
-            @{ name = $named.machine; address = $named.address; family = $named.family }
-        }
+        NameServer = $named ?
+        @{ name = $named.machine; address = $named.address; family = $named.family } : $null
         Nodes      = $nodes
         Placed     = (@($nodes | ForEach-Object { $_.node }) -join ',')
         Cluster    = $Name
@@ -241,7 +239,7 @@ function Get-XmipDeployNodeValue {
         # Who operates the nodes, each listed among every slice's [operate]
         # operators (xmip-service --slice --operators).
         operators     = @($Facts.Operators | Where-Object { $_ }) -join ','
-        slices        = Join-Path $Run 'slice'
+        slices        = Join-Path -Path $Run -ChildPath 'slice'
     }
     [hashtable] $packages = @{ Linux = @{}; Windows = @{} }
     foreach ($family in @($Facts.Packages.Keys)) {
@@ -273,17 +271,19 @@ function New-XmipDeployModuleArchive {
     #>
     [CmdletBinding()]
     [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Writes the run''s own file; Deploy-XmipEnvironment asks ShouldProcess')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Packages
     )
 
     foreach ($package in @($Packages.Values | Where-Object { $_['archive'] })) {
-        [object[]] $libraries = @()
-        if ($package['modules']) {
-            $libraries = @(Get-ChildItem -LiteralPath $package['modules'] -File)
-        }
-        $null = New-Item -ItemType Directory -Path (Split-Path $package['archive']) -Force
+        [object[]] $libraries = $package['modules'] ?
+        @(Get-ChildItem -LiteralPath $package['modules'] -File) : @()
+        [string] $folder = Split-Path -Path $package['archive'] -Parent
+        $null = New-Item -ItemType Directory -Path $folder -Force
         $file = [System.IO.File]::Open($package['archive'], [System.IO.FileMode]::Create)
         $zip = [System.IO.Compression.ZipArchive]::new(
             $file, [System.IO.Compression.ZipArchiveMode]::Create)

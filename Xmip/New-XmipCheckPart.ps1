@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     One part of a run of the checks over a roll: made, said in words, tried and
@@ -33,6 +30,9 @@ function New-XmipCheckPart {
         .PARAMETER Reason
             What the part found, in words.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType('Xmip.CheckPart')]
     param(
@@ -106,8 +106,9 @@ function Confirm-XmipCheckPart {
 
     $Run['doing'] = $Name
     Write-XmipReferenceCheckRecord -Run $Run
-    Write-Host "== $Name"
+    Write-Host -Object "== $Name"
 
+    # Whatever the check throws is the part's FAILED, in the check's own words.
     $part = try {
         New-XmipCheckPart -Name $Name -State 'OK' -Reason ([string] (& $Check))
     }
@@ -146,7 +147,7 @@ function Add-XmipCheckPart {
     [hashtable] $severity = @{ OK = 'Information'; SKIPPED = 'Warning'; FAILED = 'Error' }
     [string] $line = Format-XmipCheckPart -Part $Part
     $Run['parts'].Add($Part)
-    Write-Host $line
+    Write-Host -Object $line
 
     [hashtable] $audited = @{
         Action   = 'Test-XmipReferenceCheck'

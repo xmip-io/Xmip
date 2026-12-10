@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Write-XmipDeployInventory {
     <#
         .SYNOPSIS
@@ -76,22 +72,19 @@ function Write-XmipDeployInventory {
     }
     # A libvirt host is this controller, its Python the system's, which has
     # libvirt's binding; a Hyper-V host is the Windows host, over WinRM.
-    [hashtable] $hypervisorHost = if ($Read.Hypervisor -eq 'hyperv') {
-        @{
-            $Read.Host = @{
-                ansible_connection       = 'winrm'
-                ansible_port             = 5985
-                ansible_winrm_transport  = 'ntlm'
-                ansible_pwsh_interpreter = 'pwsh'
-            }
+    [hashtable] $hypervisorHost = ($Read.Hypervisor -eq 'hyperv') ?
+    @{
+        $Read.Host = @{
+            ansible_connection       = 'winrm'
+            ansible_port             = 5985
+            ansible_winrm_transport  = 'ntlm'
+            ansible_pwsh_interpreter = 'pwsh'
         }
-    }
-    else {
-        @{
-            localhost = @{
-                ansible_connection         = 'local'
-                ansible_python_interpreter = '/usr/bin/python3'
-            }
+    } :
+    @{
+        localhost = @{
+            ansible_connection         = 'local'
+            ansible_python_interpreter = '/usr/bin/python3'
         }
     }
     [Collections.Specialized.OrderedDictionary] $children = [ordered] @{
@@ -105,7 +98,8 @@ function Write-XmipDeployInventory {
                         @{ name = $_['name']; address = $_['address'] } })
                 xmip_names              = $Read.Names
                 xmip_machines           = $machines
-                xmip_machine_definition = Join-Path $Estate 'deploy/dsc/machine/machine.ps1'
+                xmip_machine_definition =
+                Join-Path -Path $Estate -ChildPath 'deploy', 'dsc', 'machine', 'machine.ps1'
                 xmip_state              = $State.Folder
             }
         }
@@ -135,13 +129,13 @@ function Write-XmipDeployInventory {
     }
     [Collections.Specialized.OrderedDictionary] $nodes = [ordered] @{}
     foreach ($node in $Read.Nodes) {
+        $package = $Read.Node.packages[$node.machine.family]
         $nodes[$node.machine.name] = @{
             xmip_node_name     = $node.node
-            xmip_identity      = Join-Path $Read.Node.identity $node.node
-            xmip_package       = $Read.Node.packages[$node.machine.family].path
+            xmip_identity      = Join-Path -Path $Read.Node.identity -ChildPath $node.node
+            xmip_package       = $package.path
             xmip_proxy_setting = $Read.ProxySetting[$node.node]
         }
-        $package = $Read.Node.packages[$node.machine.family]
         [string] $modules = Get-TomlValue -Node $package -Name 'modules' -Default ''
         if ($modules) {
             $nodes[$node.machine.name].xmip_modules = $modules
@@ -156,8 +150,8 @@ function Write-XmipDeployInventory {
             xmip_far_end               = $Read.Node.farEnd
             xmip_listen                = $Read.Node.listen
             xmip_operators             = $Read.Node.operators
-            xmip_proxy_setting_script  = Join-Path $Estate (
-                'deploy/dsc/msdsc/environment/NodeProxySetting.ps1')
+            xmip_proxy_setting_script  = Join-Path -Path $Estate -ChildPath (
+                'deploy', 'dsc', 'msdsc', 'environment', 'NodeProxySetting.ps1')
         }
     }
     [Collections.Specialized.OrderedDictionary] $proxies = [ordered] @{}
@@ -168,13 +162,14 @@ function Write-XmipDeployInventory {
     }
     $children['xmip_proxies'] = @{ hosts = $proxies }
     $children['xmip_name_server'] = @{
-        hosts = if ($null -ne $Read.NameServer) { @{ $Read.NameServer.name = @{} } } else { @{} }
+        hosts = ($null -ne $Read.NameServer) ? @{ $Read.NameServer.name = @{} } : @{}
     }
     $children['xmip_gateway'] = @{
-        hosts = if ($null -ne $Read.Gateway) { @{ $Read.Gateway.machine.name = @{} } } else { @{} }
+        hosts = ($null -ne $Read.Gateway) ? @{ $Read.Gateway.machine.name = @{} } : @{}
         vars  = [ordered] @{
             xmip_network_prefix = $Read.Common.network.prefix
-            xmip_gateway_script = Join-Path $Estate 'deploy/dsc/machine/WindowsGateway.ps1'
+            xmip_gateway_script =
+            Join-Path -Path $Estate -ChildPath 'deploy', 'dsc', 'machine', 'WindowsGateway.ps1'
         }
     }
     [hashtable] $inventory = @{
@@ -187,7 +182,7 @@ function Write-XmipDeployInventory {
             children = $children
         }
     }
-    [string] $path = Join-Path $Run 'inventory.yml'
+    [string] $path = Join-Path -Path $Run -ChildPath 'inventory.yml'
     Write-XmipYaml -Path $path -Value $inventory
     return $path
 }

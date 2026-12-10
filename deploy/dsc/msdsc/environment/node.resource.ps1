@@ -46,18 +46,21 @@
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('Account', 'File', 'Package', 'Slice', 'Opening', 'Service', 'Program', 'Proxy',
         'ProxySetting')]
     [string] $Kind,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('get', 'set', 'test')]
     [string] $Operation
 )
 
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
+# A program that fails stops the resource; a caller whose exit code is an
+# answer sets this $false in its own scope.
+$PSNativeCommandUseErrorActionPreference = $true
+Set-StrictMode -Version 3.0
 
 [string[]] $parts = @('Program.ps1', 'NodeMachine.ps1', 'NodeFile.ps1', 'NodeOpening.ps1',
     'NodeFirewalld.ps1', 'NodeAccess.ps1', 'NodePackage.ps1', 'NodeProgram.ps1', 'NodeService.ps1',

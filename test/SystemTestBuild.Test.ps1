@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     A roll builds detached. The owner, 2026-10-13, of Start-XmipTest holding his
@@ -12,24 +11,35 @@
 #>
 
 BeforeAll {
-    $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
+    [string] $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
 
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     $script:Cluster = Get-XmipTestCluster
     [string] $first = $script:Cluster.Nodes[0]
-    $script:Named = @{ Cluster = $script:Cluster.Name; Node = $first }
+    [hashtable] $script:Named = @{ Cluster = $script:Cluster.Name; Node = $first }
 
     <#
         .SYNOPSIS
         A fresh roll area under this run's drive.
+
+        .PARAMETER Name
+        The area's folder under the test drive.
     #>
     function New-XmipBuildArea {
-        param([string] $Name)
+        [CmdletBinding()]
+        [OutputType([string])]
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Test fixture: writes only into the test drive')]
+        param(
+            [Parameter(Mandatory)]
+            [string] $Name
+        )
 
         [string] $area = Join-Path -Path $TestDrive -ChildPath $Name
-        New-Item -ItemType Directory -Path $area -Force | Out-Null
+        $null = New-Item -ItemType Directory -Path $area -Force
 
         return $area
     }
@@ -44,14 +54,18 @@ Describe 'Start-XmipTest returns before the build' {
         [hashtable] $given = $script:Named + @{ Area = (New-XmipBuildArea -Name 'start') }
 
         InModuleScope Xmip -Parameters $given {
-            param($Cluster, $Node, $Area)
+            param($Node, $Area)
 
-            Mock Start-XmipSystemTestBuild { 4242 }
-            Mock Invoke-XmipSystemTestBuild { throw 'the console built' }
-            Mock Get-XmipSystemTestPublication { throw 'no binary in this test' }
-            Mock Get-XmipTestStatus { }
-            Mock Get-XmipClusterRollingHere { }
-            Mock Write-Host { }
+            Mock -CommandName Start-XmipSystemTestBuild -MockWith { 4242 }
+            Mock -CommandName Invoke-XmipSystemTestBuild -MockWith {
+                throw [System.InvalidOperationException]::new('the console built')
+            }
+            Mock -CommandName Get-XmipSystemTestPublication -MockWith {
+                throw [System.InvalidOperationException]::new('no binary in this test')
+            }
+            Mock -CommandName Get-XmipTestStatus
+            Mock -CommandName Get-XmipClusterRollingHere
+            Mock -CommandName Write-Host
 
             # The cluster is the one the Reference Environment names, never
             # typed (ADR-0028, amendment 2026-11-28).
@@ -64,12 +78,14 @@ Describe 'Start-XmipTest returns before the build' {
             }
             Start-XmipTest @door
 
-            Should -Invoke Invoke-XmipSystemTestBuild -Times 0
-            Should -Invoke Start-XmipSystemTestBuild -Times 1 -ParameterFilter {
+            Should-Invoke -CommandName Invoke-XmipSystemTestBuild -Times 0 -Exactly
+            Should-Invoke -CommandName Start-XmipSystemTestBuild -Times 1 -ParameterFilter {
                 $Start.Cluster -eq $Cluster -and $Start.Rounds -eq 1 -and
                 $Start.Path -eq $Area -and $Start.Snapshot -eq ''
             }
-            Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*pid 4242, detached*' }
+            Should-Invoke -CommandName Write-Host -ParameterFilter {
+                "$Object" -like '*pid 4242, detached*'
+            }
         }
     }
 
@@ -80,11 +96,14 @@ Describe 'Start-XmipTest returns before the build' {
             param($Cluster, $Node, $Area)
 
             $script:Building = [pscustomobject]@{
-                Id = 99; Kind = 'build'; State = 'building'; Cluster = $Cluster
+                Id      = 99
+                Kind    = 'build'
+                State   = 'building'
+                Cluster = $Cluster
             }
-            Mock Get-XmipSystemTestBuild { $script:Building }
-            Mock Get-XmipClusterRollingHere { }
-            Mock Start-XmipSystemTestBuild { 1 }
+            Mock -CommandName Get-XmipSystemTestBuild -MockWith { $script:Building }
+            Mock -CommandName Get-XmipClusterRollingHere
+            Mock -CommandName Start-XmipSystemTestBuild -MockWith { 1 }
 
             [hashtable] $door = @{
                 Nodes    = @($Node)
@@ -93,48 +112,47 @@ Describe 'Start-XmipTest returns before the build' {
             }
 
             [string] $refused = '*REFUSED*rolls or builds on this computer as pid 99*'
-            { Start-XmipTest @door -ErrorAction Stop } | Should -Throw -ExpectedMessage $refused
-            Should -Invoke Start-XmipSystemTestBuild -Times 0
+            { Start-XmipTest @door -ErrorAction Stop } | Should-Throw -ExceptionMessage $refused
+            Should-Invoke -CommandName Start-XmipSystemTestBuild -Times 0 -Exactly
         }
     }
 
     It 'builds only in the detached half, which the console starts encoded' {
-        [string] $module = Join-Path $script:Root 'Xmip'
-        [string] $console = Get-Content -Raw -LiteralPath (
-            Join-Path $module 'Start-XmipSystemTestRoll.ps1')
-        [string] $detached = Get-Content -Raw -LiteralPath (
-            Join-Path $module 'Start-XmipSystemTestBuild.ps1')
+        [string] $module = Join-Path -Path $script:Root -ChildPath 'Xmip'
+        [string] $console = [System.IO.File]::ReadAllText(
+            (Join-Path -Path $module -ChildPath 'Start-XmipSystemTestRoll.ps1'))
+        [string] $detached = [System.IO.File]::ReadAllText(
+            (Join-Path -Path $module -ChildPath 'Start-XmipSystemTestBuild.ps1'))
+        [string] $shell = [System.IO.File]::ReadAllText(
+            (Join-Path -Path $module -ChildPath 'Start-XmipDetachedShell.ps1'))
 
-        [string] $shell = Get-Content -Raw -LiteralPath (
-            Join-Path $module 'Start-XmipDetachedShell.ps1')
-
-        $console | Should -Not -Match 'Invoke-XmipSystemTestBuild'
-        $detached | Should -Match 'Invoke-XmipSystemTestBuild -Binary roll'
-        $detached | Should -Match 'Start-XmipDetachedShell -Script'
-        $shell | Should -Match '-EncodedCommand'
+        $console | Should-NotMatchString 'Invoke-XmipSystemTestBuild'
+        $detached | Should-MatchString 'Invoke-XmipSystemTestBuild -Binary roll'
+        $detached | Should-MatchString 'Start-XmipDetachedShell -Script'
+        $shell | Should-MatchString '-EncodedCommand'
     }
 }
 
 Describe 'A build says how it stands' {
     It 'counts the crates cargo compiled, and says when it starts the roll' {
         [string] $area = New-XmipBuildArea -Name 'progress'
-        [string] $log = Join-Path $area 'build-1.log'
+        [string] $log = Join-Path -Path $area -ChildPath 'build-1.log'
 
         InModuleScope Xmip -Parameters @{ Log = $log } {
             param($Log)
 
-            Get-XmipSystemTestBuildProgress -Log $Log | Should -Be 'building'
+            Get-XmipSystemTestBuildProgress -Log $Log | Should-Be 'building'
 
             Set-Content -LiteralPath $Log -Value @(
                 '   Compiling first-crate v0.1.0 (path)'
                 '   Compiling second-crate v0.1.0'
             )
             Get-XmipSystemTestBuildProgress -Log $Log |
-                Should -Be 'building: 2 crates compiled, last second-crate'
+                Should-Be 'building: 2 crates compiled, last second-crate'
 
             Add-Content -LiteralPath $Log -Value '    Finished `dev` profile in 9.0s'
             Get-XmipSystemTestBuildProgress -Log $Log |
-                Should -Be 'built 2 crates; starting the roll'
+                Should-Be 'built 2 crates; starting the roll'
         }
     }
 
@@ -145,31 +163,38 @@ Describe 'A build says how it stands' {
             param($Cluster, $Node, $Area)
 
             [hashtable] $start = @{
-                Suite = 'Xmip.ReferenceEnvironment'; Cluster = $Cluster; Stress = 'Calm'
-                Test = @(); Rounds = 1; Nodes = @($Node); Capability = @{}
-                Snapshot = ''; Path = $Area
-                Log = Join-Path $Area 'build-1.log'
+                Suite      = 'Xmip.ReferenceEnvironment'
+                Cluster    = $Cluster
+                Stress     = 'Calm'
+                Test       = @()
+                Rounds     = 1
+                Nodes      = @($Node)
+                Capability = @{}
+                Snapshot   = ''
+                Path       = $Area
+                Log        = Join-Path -Path $Area -ChildPath 'build-1.log'
             }
-            [string] $handed = Join-Path $Area 'build-1.clixml'
-            [string] $record = Join-Path $Area 'build-1.toml'
+            [string] $handed = Join-Path -Path $Area -ChildPath 'build-1.clixml'
+            [string] $record = Join-Path -Path $Area -ChildPath 'build-1.toml'
             Export-Clixml -LiteralPath $handed -InputObject $start -Depth 5
 
-            Mock Invoke-XmipSystemTestBuild {
-                throw 'cargo build --bin roll exited 101 in here: error: could not compile'
+            Mock -CommandName Invoke-XmipSystemTestBuild -MockWith {
+                throw [System.InvalidOperationException]::new(
+                    'cargo build --bin roll exited 101 in here: error: could not compile')
             }
-            Mock Start-XmipSystemTestRollProcess { 7 }
+            Mock -CommandName Start-XmipSystemTestRollProcess -MockWith { 7 }
 
             Complete-XmipSystemTestBuild -Record $record -Handed $handed
 
-            Test-Path -LiteralPath $handed | Should -BeFalse
-            Should -Invoke Start-XmipSystemTestRollProcess -Times 0
+            Test-Path -LiteralPath $handed | Should-BeFalse
+            Should-Invoke -CommandName Start-XmipSystemTestRollProcess -Times 0 -Exactly
 
             $build = Get-XmipSystemTestBuild -Path $Area
-            $build.Kind | Should -Be 'build'
-            $build.State | Should -Be 'FAILED'
-            $build.Cluster | Should -Be $Cluster
-            $build.Fault | Should -BeLike '*error: could not compile*'
-            $build.Tally | Should -Be $build.Fault
+            $build.Kind | Should-Be 'build'
+            $build.State | Should-Be 'FAILED'
+            $build.Cluster | Should-Be $Cluster
+            $build.Fault | Should-BeLikeString '*error: could not compile*'
+            $build.Tally | Should-Be $build.Fault
         }
     }
 
@@ -180,21 +205,21 @@ Describe 'A build says how it stands' {
             param($Cluster, $Node, $Area)
 
             [hashtable] $start = @{ Cluster = $Cluster; Nodes = @($Node); Path = $Area }
-            [string] $handed = Join-Path $Area 'build-2.clixml'
-            [string] $record = Join-Path $Area 'build-2.toml'
+            [string] $handed = Join-Path -Path $Area -ChildPath 'build-2.clixml'
+            [string] $record = Join-Path -Path $Area -ChildPath 'build-2.toml'
             Export-Clixml -LiteralPath $handed -InputObject $start -Depth 5
             Set-Content -LiteralPath $record -Value 'pid = 1'
 
-            Mock Invoke-XmipSystemTestBuild { 'roll' }
-            Mock Invoke-XmipSystemTestService { 'service' }
-            Mock Start-XmipSystemTestRollProcess { 7 }
+            Mock -CommandName Invoke-XmipSystemTestBuild -MockWith { 'roll' }
+            Mock -CommandName Invoke-XmipSystemTestService -MockWith { 'service' }
+            Mock -CommandName Start-XmipSystemTestRollProcess -MockWith { 7 }
 
             Complete-XmipSystemTestBuild -Record $record -Handed $handed
 
-            Should -Invoke Start-XmipSystemTestRollProcess -Times 1 -ParameterFilter {
+            Should-Invoke -CommandName Start-XmipSystemTestRollProcess -Times 1 -ParameterFilter {
                 $Start.Cluster -eq $Cluster
             }
-            Test-Path -LiteralPath $record | Should -BeFalse
+            Test-Path -LiteralPath $record | Should-BeFalse
         }
     }
 
@@ -202,23 +227,27 @@ Describe 'A build says how it stands' {
         [hashtable] $given = $script:Named + @{ Area = (New-XmipBuildArea -Name 'died') }
 
         InModuleScope Xmip -Parameters $given {
-            param($Cluster, $Node, $Area)
+            param($Cluster, $Area)
 
+            [datetime] $started = '2026-10-13T10:00:00Z'
             foreach ($pair in @(@('3', $Cluster), @('4', "${Cluster}2"))) {
                 [hashtable] $start = @{ Cluster = $pair[1]; Log = "$Area/build-$($pair[0]).log" }
-                $written = New-XmipSystemTestBuildRecord -Start $start -Id 2000000000 -Started (
-                    [datetime] '2026-10-13T10:00:00Z')
-                Write-XmipToml -Path (Join-Path $Area "build-$($pair[0]).toml") -Value $written
+                $written =
+                New-XmipSystemTestBuildRecord -Start $start -Id 2000000000 -Started $started
+                [string] $path = Join-Path -Path $Area -ChildPath "build-$($pair[0]).toml"
+                Write-XmipToml -Path $path -Value $written
             }
 
             [object[]] $builds = @(Get-XmipSystemTestBuild -Path $Area)
-            $builds.Count | Should -Be 2
-            $builds | ForEach-Object { $_.State | Should -Be 'FAILED' }
-            $builds[0].Fault | Should -BeLike '*ended without starting its roll*'
+            $builds.Count | Should-Be 2
+            foreach ($build in $builds) {
+                $build.State | Should-Be 'FAILED'
+            }
+            $builds[0].Fault | Should-BeLikeString '*ended without starting its roll*'
 
             Remove-XmipSystemTestBuildEnded -Path $Area -Cluster $Cluster -Confirm:$false
-            @(Get-XmipSystemTestBuild -Path $Area | ForEach-Object { $_.Cluster }) |
-                Should -Be @("${Cluster}2")
+            @(Get-XmipSystemTestBuild -Path $Area | ForEach-Object -MemberName Cluster) |
+                Should-BeCollection @("${Cluster}2")
         }
     }
 }
@@ -228,48 +257,61 @@ Describe 'Stop-XmipTest stops a build' {
         [hashtable] $given = $script:Named + @{ Area = (New-XmipBuildArea -Name 'stop') }
 
         InModuleScope Xmip -Parameters $given {
-            param($Cluster, $Node, $Area)
+            param($Cluster, $Area)
 
+            [string] $pwsh =
+            Join-Path -Path $PSHOME -ChildPath "pwsh$((Get-XmipSystemTestLayout).Suffix)"
             [hashtable] $sleeping = @{
-                FilePath     = Join-Path $PSHOME "pwsh$((Get-XmipSystemTestLayout).Suffix)"
+                FilePath     = $pwsh
                 ArgumentList = @('-NoProfile', '-Command', 'Start-Sleep -Seconds 120')
                 PassThru     = $true
             }
 
-            $process = Start-XmipHiddenProcess -Launch $sleeping
-            [string] $log = Join-Path $Area 'build-5.log'
+            [System.Diagnostics.Process] $process = Start-XmipHiddenProcess -Launch $sleeping
+            [string] $log = Join-Path -Path $Area -ChildPath 'build-5.log'
             Set-Content -LiteralPath $log -Value '   Compiling only-crate v0.1.0'
             [hashtable] $start = @{
-                Suite = 'Xmip.ReferenceEnvironment'; Cluster = $Cluster; Log = $log
+                Suite   = 'Xmip.ReferenceEnvironment'
+                Cluster = $Cluster
+                Log     = $log
             }
-            [hashtable] $began = @{ Start = $start; Id = $process.Id; Started = $process.StartTime }
-            [string] $record = Join-Path $Area 'build-5.toml'
+            [hashtable] $began = @{
+                Start   = $start
+                Id      = $process.Id
+                Started = $process.StartTime
+            }
+            [string] $record = Join-Path -Path $Area -ChildPath 'build-5.toml'
             Write-XmipToml -Path $record -Value (New-XmipSystemTestBuildRecord @began)
 
             $build = Get-XmipSystemTestBuild -Path $Area
-            $build.State | Should -Be 'building'
-            $build.Tally | Should -Be 'building: 1 crate compiled, last only-crate'
+            $build.State | Should-Be 'building'
+            $build.Tally | Should-Be 'building: 1 crate compiled, last only-crate'
 
-            $script:BuildArea = $Area
-            Mock Get-XmipTestStatus { Get-XmipSystemTestBuild -Path $script:BuildArea }
+            [string] $script:BuildArea = $Area
+            Mock -CommandName Get-XmipTestStatus -MockWith {
+                Get-XmipSystemTestBuild -Path $script:BuildArea
+            }
 
             Stop-XmipTest -Id $process.Id -Confirm:$false
 
-            $process.HasExited | Should -BeTrue
-            Test-Path -LiteralPath $record | Should -BeFalse
+            $process.HasExited | Should-BeTrue
+            Test-Path -LiteralPath $record | Should-BeFalse
         }
     }
 
     It 'refuses a build that has ended, naming its state' {
         InModuleScope Xmip {
-            Mock Get-XmipTestStatus {
+            Mock -CommandName Get-XmipTestStatus -MockWith {
                 [pscustomobject]@{
-                    Id = 6; Kind = 'build'; State = 'FAILED'; Suite = 'Xmip.ReferenceEnvironment'
+                    Id    = 6
+                    Kind  = 'build'
+                    State = 'FAILED'
+                    Suite = 'Xmip.ReferenceEnvironment'
                 }
             }
 
             { Stop-XmipTest -Id 6 -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage '*REFUSED*run 6 has ended (FAILED)*'
+                Should-Throw -ExceptionMessage '*REFUSED*run 6 has ended (FAILED)*'
         }
     }
 }
@@ -315,12 +357,12 @@ $started.Id
         [string] $starter = $template -f $literal
         [string] $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($starter))
         [string[]] $said = @(& $shell -NoProfile -NonInteractive -EncodedCommand $encoded)
-        $LASTEXITCODE | Should -Be 0 -Because ($said -join [Environment]::NewLine)
+        $LASTEXITCODE | Should-Be 0 -Because ($said -join [Environment]::NewLine)
         [int] $id = $said[-1]
 
         try {
             Wait-Process -Id $id -Timeout 30 -ErrorAction Ignore
-            Get-Content -LiteralPath $log | Should -Be 'after its starter'
+            Get-Content -LiteralPath $log | Should-Be 'after its starter'
         }
         finally {
             Get-Process -Id $id -ErrorAction Ignore | ForEach-Object -Process { $_.Kill() }
@@ -336,7 +378,8 @@ $started.Id
 
             try {
                 [hashtable] $environment = @{
-                    XMIP_TEST_LAUNCH_GIVEN = 'given'; XMIP_TEST_LAUNCH_TAKEN = $null
+                    XMIP_TEST_LAUNCH_GIVEN = 'given'
+                    XMIP_TEST_LAUNCH_TAKEN = $null
                 }
                 [hashtable] $launch = @{
                     FilePath     = 'program'
@@ -345,15 +388,16 @@ $started.Id
                 }
                 [Diagnostics.ProcessStartInfo] $start = New-XmipProcessStart -Launch $launch
 
-                $start.FileName | Should -Be (Join-Path -Path $Area -ChildPath 'program')
-                $start.WorkingDirectory | Should -Be (Get-Location).ProviderPath
-                @($start.ArgumentList) | Should -Be @('-Command', 'two words')
-                $start.Environment['XMIP_TEST_LAUNCH_GIVEN'] | Should -Be 'given'
-                $start.Environment.ContainsKey('XMIP_TEST_LAUNCH_TAKEN') | Should -BeFalse
+                $start.FileName | Should-Be (Join-Path -Path $Area -ChildPath 'program')
+                $start.WorkingDirectory | Should-Be (Get-Location).ProviderPath
+                @($start.ArgumentList) | Should-BeCollection @('-Command', 'two words')
+                $start.Environment['XMIP_TEST_LAUNCH_GIVEN'] | Should-Be 'given'
+                $start.Environment.ContainsKey('XMIP_TEST_LAUNCH_TAKEN') | Should-BeFalse
             }
             finally {
                 Pop-Location
-                Remove-Item -Path 'Env:XMIP_TEST_LAUNCH_TAKEN' -ErrorAction Ignore
+                # Assigning nothing removes the variable, set or not.
+                $env:XMIP_TEST_LAUNCH_TAKEN = $null
             }
         }
     }
@@ -361,7 +405,7 @@ $started.Id
     It 'refuses a launch naming what it cannot give a process on every system' {
         InModuleScope Xmip {
             { Start-XmipHiddenProcess -Launch @{ FilePath = 'program'; Wait = $true } } |
-                Should -Throw -ExpectedMessage '*REFUSED*never Wait*'
+                Should-Throw -ExceptionMessage '*REFUSED*never Wait*'
         }
     }
 }

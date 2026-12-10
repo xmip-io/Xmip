@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Where a Rust file's tests begin: the first attribute that compiles only
@@ -47,12 +44,12 @@ function Find-XmipRustTestLine {
     [CmdletBinding()]
     [OutputType([int])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
         [string[]] $Line,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [int] $From = 0
     )
 
@@ -79,7 +76,7 @@ function Get-XmipRustCfgPredicate {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Text
     )
 
@@ -115,7 +112,7 @@ function Test-XmipRustTestOnly {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Predicate
     )

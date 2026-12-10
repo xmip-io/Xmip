@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+using namespace System.Collections.Generic
 
 <#
     Every dependency between the estate's repositories points down its
@@ -46,9 +46,9 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    [PSCustomObject[]] $script:Repository = @(Get-XmipEstateRepository -Root $script:Root)
+    [pscustomobject[]] $script:Repository = @(Get-XmipEstateRepository -Root $script:Root)
     [hashtable] $script:Named = @{}
 
     # Never $repository: names are case-insensitive, and at this scope it
@@ -88,11 +88,11 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Name
         )
 
-        [PSCustomObject] $held = $script:Named[$Name]
+        [pscustomobject] $held = $script:Named[$Name]
 
         if ($held.Domain -eq 'Technology') {
             return [string] $script:Named[$held.Parent].Domain
@@ -108,16 +108,11 @@ BeforeAll {
     #>
     function Get-XmipTestEdge {
         [CmdletBinding()]
-        [OutputType([PSCustomObject])]
+        [OutputType([pscustomobject])]
         param()
 
         foreach ($each in $script:Repository) {
-            [string[]] $on = if ($each.Mounted) {
-                @($each.Uses)
-            }
-            else {
-                @($each.Declared)
-            }
+            [string[]] $on = ($each.Mounted) ? @($each.Uses) : @($each.Declared)
 
             [string[]] $estate = @(
                 $on | Where-Object {
@@ -126,7 +121,7 @@ BeforeAll {
             )
 
             foreach ($target in $estate) {
-                [PSCustomObject] @{
+                [pscustomobject]@{
                     From = [string] $each.Name
                     To   = [string] $target
                 }
@@ -148,17 +143,17 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $From,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $To
         )
 
         [string] $above = Get-XmipTestLayer -Name $From
         [string] $below = Get-XmipTestLayer -Name $To
-        [PSCustomObject] $depending = $script:Named[$From]
-        [PSCustomObject] $depended = $script:Named[$To]
+        [pscustomobject] $depending = $script:Named[$From]
+        [pscustomobject] $depended = $script:Named[$To]
 
         if ($above -eq 'Library' -and $below -ne 'Library') {
             return "Library depends on $below"
@@ -204,11 +199,11 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([bool])]
         param(
-            [Parameter(Mandatory = $true)]
-            [PSCustomObject] $Contract,
+            [Parameter(Mandatory)]
+            [pscustomobject] $Contract,
 
-            [Parameter(Mandatory = $true)]
-            [PSCustomObject] $Shape
+            [Parameter(Mandatory)]
+            [pscustomobject] $Shape
         )
 
         return $Contract.Parent -eq 'xmip-core-contract' -and
@@ -217,13 +212,13 @@ BeforeAll {
         $Contract.Standard -ceq $Shape.Standard
     }
 
-    [PSCustomObject[]] $script:Edge = @(Get-XmipTestEdge)
-    [PSCustomObject[]] $script:Found = @(
+    [pscustomobject[]] $script:Edge = @(Get-XmipTestEdge)
+    [pscustomobject[]] $script:Found = @(
         foreach ($dependency in $script:Edge) {
             [string] $rule = Get-XmipTestLayerBreach -From $dependency.From -To $dependency.To
 
             if (-not [string]::IsNullOrEmpty($rule)) {
-                [PSCustomObject] @{
+                [pscustomobject]@{
                     Pair = "$($dependency.From) -> $($dependency.To)"
                     Rule = $rule
                 }
@@ -240,7 +235,7 @@ Describe 'The estate depends down its layers' {
                 ForEach-Object { "$($_.Pair): $($_.Rule)" }
         )
 
-        $new | Should -BeNullOrEmpty -Because (
+        $new | Should-BeCollection -Count 0 -Because (
             'a dependency points up a layer (ADR-0058, amendment 2026-11-13), or a ' +
             "technology depends on another module's technology but a contract's on " +
             "the shape of its own standard (ADR-0044, amendment 2026-11-15):`n" +
@@ -249,24 +244,24 @@ Describe 'The estate depends down its layers' {
     }
 
     It 'lets a contract technology depend on the shape of its own standard and no other' {
-        [PSCustomObject] $contract = $script:Named['xmip-core-contract-edi-edifact']
-        [PSCustomObject] $own = $script:Named['xmip-core-message-edi-edifact']
-        [PSCustomObject] $other = $script:Named['xmip-core-message-edi-x12']
+        [pscustomobject] $contract = $script:Named['xmip-core-contract-edi-edifact']
+        [pscustomobject] $own = $script:Named['xmip-core-message-edi-edifact']
+        [pscustomobject] $other = $script:Named['xmip-core-message-edi-x12']
 
-        Test-XmipTestOwnShape -Contract $contract -Shape $own | Should -BeTrue
-        Test-XmipTestOwnShape -Contract $contract -Shape $other | Should -BeFalse
-        Test-XmipTestOwnShape -Contract $own -Shape $contract | Should -BeFalse
-        [PSCustomObject[]] $reading = @(
+        Test-XmipTestOwnShape -Contract $contract -Shape $own | Should-BeTrue
+        Test-XmipTestOwnShape -Contract $contract -Shape $other | Should-BeFalse
+        Test-XmipTestOwnShape -Contract $own -Shape $contract | Should-BeFalse
+        [pscustomobject[]] $reading = @(
             $script:Edge | Where-Object { $_.From -eq $contract.Name -and $_.To -eq $own.Name }
         )
-        $reading.Count | Should -Be 1 -Because 'the EDIFACT contract reads the UNA by its shape'
+        $reading.Count | Should-Be 1 -Because 'the EDIFACT contract reads the UNA by its shape'
     }
 
     It 'lists no breach that is gone, so the list only shrinks' {
-        [string[]] $pairs = @($script:Found | ForEach-Object { $_.Pair })
+        [string[]] $pairs = @($script:Found | ForEach-Object -MemberName Pair)
         [string[]] $gone = @($script:Breach.Keys | Where-Object { $_ -notin $pairs } | Sort-Object)
 
-        $gone | Should -BeNullOrEmpty -Because (
+        $gone | Should-BeCollection -Count 0 -Because (
             "remove these from the list in Layer.Test.ps1:`n" + ($gone -join "`n")
         )
     }
@@ -275,11 +270,11 @@ Describe 'The estate depends down its layers' {
         [string[]] $unplaced = @(
             $script:Repository |
                 Where-Object { [string]::IsNullOrEmpty((Get-XmipTestLayer -Name $_.Name)) } |
-                ForEach-Object { $_.Name }
+                ForEach-Object -MemberName Name
         )
 
-        $unplaced | Should -BeNullOrEmpty
-        $script:Edge.Count | Should -BeGreaterThan $script:Repository.Count
+        $unplaced | Should-BeCollection -Count 0
+        $script:Edge.Count | Should-BeGreaterThan $script:Repository.Count
     }
 }
 
@@ -289,7 +284,7 @@ Describe 'The dependency graph is acyclic' {
 
         foreach ($dependency in $script:Edge) {
             if (-not $on.ContainsKey($dependency.From)) {
-                $on[$dependency.From] = [Collections.Generic.List[string]]::new()
+                $on[$dependency.From] = [List[string]]::new()
             }
 
             $on[$dependency.From].Add($dependency.To)
@@ -298,8 +293,8 @@ Describe 'The dependency graph is acyclic' {
         # 0 unvisited, 1 on the path walked now, 2 done. A name met again
         # while still on the path closes a cycle, said from where it began.
         [hashtable] $state = @{}
-        [Collections.Generic.List[string]] $path = [Collections.Generic.List[string]]::new()
-        [Collections.Generic.List[string]] $cycles = [Collections.Generic.List[string]]::new()
+        [List[string]] $path = [List[string]]::new()
+        [List[string]] $cycles = [List[string]]::new()
 
         [scriptblock] $walk = {
             param([string] $Name)
@@ -330,6 +325,6 @@ Describe 'The dependency graph is acyclic' {
             }
         }
 
-        $cycles | Should -BeNullOrEmpty -Because ($cycles -join "`n")
+        $cycles | Should-BeCollection -Count 0 -Because ($cycles -join "`n")
     }
 }

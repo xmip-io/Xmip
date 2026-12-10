@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -48,10 +45,12 @@ function Send-XmipTestComputerEstate {
 
     # One send to a computer at a time: the mirror there and the list here
     # change together. The system lets go of the lock when its holder ends.
-    [System.IO.FileStream] $held = Lock-XmipFile -Path (Join-Path $Computer.State 'send.lock')
+    [System.IO.FileStream] $held =
+    Lock-XmipFile -Path (Join-Path -Path $Computer.State -ChildPath 'send.lock')
 
     if ($null -eq $held) {
-        throw ("REFUSED. Another console is sending the estate to $($Computer.Name) now; " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED. Another console is sending the estate to $($Computer.Name) now; " +
             'start again when it has.')
     }
 
@@ -87,18 +86,22 @@ function Send-XmipTestComputerDifference {
 
     # Everything once where the mirror there, or the list here, is not.
     [bool] $whole = "$($probe.Out)" -notmatch 'held' -or -not (Test-Path -LiteralPath $listed)
-    [string[]] $sent = @(if (-not $whole) { Get-Content -LiteralPath $listed })
+    [string[]] $sent = $whole ? @() : [System.IO.File]::ReadAllLines($listed)
     $difference = Compare-XmipEstateSent -Sent $sent -Now $now
 
     [string] $gone = Join-Path -Path $Computer.State -ChildPath 'gone.txt'
     [string] $packed = Join-Path -Path $Computer.State -ChildPath 'send.tar'
     Write-XmipLineFeedFile -Path $gone -Line $difference.Gone
-    [string[]] $copied = @('gone.txt')
+    [bool] $anyChanged = $difference.Changed.Count -gt 0
+    [string[]] $copied = @('gone.txt'; if ($anyChanged) { 'send.tar' })
 
-    if ($difference.Changed.Count -gt 0) {
+    if ($anyChanged) {
         [string] $changed = Join-Path -Path $Computer.State -ChildPath 'changed.txt'
         Write-XmipLineFeedFile -Path $changed -Line $difference.Changed
         Push-Location -LiteralPath $Root
+        # The exit code is read below, so the failure says what tar said
+        # (powershell-style.md 5a). This scope alone.
+        $PSNativeCommandUseErrorActionPreference = $false
 
         try {
             [string] $said = (& tar -cf $packed -T $changed 2>&1) -join ' '
@@ -108,13 +111,12 @@ function Send-XmipTestComputerDifference {
         }
 
         if ($LASTEXITCODE -ne 0) {
-            throw "FAILED. tar could not pack what changed for $($Computer.Name): $said"
+            throw [System.InvalidOperationException]::new(
+                "FAILED. tar could not pack what changed for $($Computer.Name): $said")
         }
-
-        $copied += 'send.tar'
     }
 
-    [string] $how = if ($whole) { 'whole' } else { 'difference' }
+    [string] $how = $whole ? 'whole' : 'difference'
     $received = $null
 
     try {
@@ -123,8 +125,9 @@ function Send-XmipTestComputerDifference {
         Assert-XmipTestComputerAnswer -Computer $Computer -Answer $received -Doing 'receive it'
     }
     catch {
-        # A receive that began and failed leaves the mirror between two sends,
-        # so the next send is whole; one refused for a run there changed nothing.
+        # Any failure, whatever its type: a receive that began and failed leaves
+        # the mirror between two sends, so the next send is whole; one refused
+        # for a run there changed nothing. The failure goes on as it came.
         if ($null -ne $received -and $received.Code -ne $script:XmipTestComputerBusy) {
             Remove-Item -LiteralPath $listed -Force -ErrorAction Ignore
         }
@@ -137,8 +140,8 @@ function Send-XmipTestComputerDifference {
 
     Write-XmipLineFeedFile -Path $listed -Line $now
 
-    [string] $what = if ($whole) { 'the whole estate, once' } else { 'the difference' }
-    Write-Host ("Sent $what to $($Computer.Name): $($difference.Changed.Count) changed, " +
+    [string] $what = $whole ? 'the whole estate, once' : 'the difference'
+    Write-Host -Object ("Sent $what to $($Computer.Name): $($difference.Changed.Count) changed, " +
         "$($difference.Gone.Count) gone.")
 }
 
@@ -173,10 +176,11 @@ function Compare-XmipEstateSent {
 
     [string[]] $changed = @(
         foreach ($line in $Now) {
-            [void] $here.Add($line.Split("`t")[0])
+            [string] $path = $line.Split("`t")[0]
+            $null = $here.Add($path)
 
             if (-not $before.Contains($line)) {
-                $line.Split("`t")[0]
+                $path
             }
         }
     )
@@ -218,6 +222,9 @@ function Copy-XmipTestComputerFile {
     [string[]] $argument = @(Get-XmipTestComputerOption -Computer $Computer) + '-q' + '--' +
     $Name + "$($Computer.User)@$($Computer.Host):$($Computer.Folder)/"
     Push-Location -LiteralPath $Computer.State
+    # The exit code is read below, so the failure says what scp said
+    # (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
 
     try {
         [string] $said = (& scp @argument 2>&1) -join ' '
@@ -227,7 +234,8 @@ function Copy-XmipTestComputerFile {
     }
 
     if ($LASTEXITCODE -ne 0) {
-        throw "FAILED. scp to $($Computer.Name) exited ${LASTEXITCODE}: $said"
+        throw [System.InvalidOperationException]::new(
+            "FAILED. scp to $($Computer.Name) exited ${LASTEXITCODE}: $said")
     }
 }
 
@@ -249,6 +257,6 @@ function Write-XmipLineFeedFile {
         [string[]] $Line
     )
 
-    [string] $text = if ($Line.Count -gt 0) { ($Line -join "`n") + "`n" } else { '' }
+    [string] $text = ($Line.Count -gt 0) ? ($Line -join "`n") + "`n" : ''
     [System.IO.File]::WriteAllText($Path, $text, [System.Text.UTF8Encoding]::new($false))
 }

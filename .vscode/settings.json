@@ -1,14 +1,16 @@
 {
-  // The estate is 43 submodules. VS Code stops detecting them at 10 by
-  // default and says nothing about it, so the Source Control view shows an
-  // apparently arbitrary subset while the rest are present on disk, in
-  // .gitmodules and in HEAD. Nothing errors, which is why it reads as
-  // repositories going missing rather than as a setting.
+  // Every module is a submodule, some 300 of them, nested, and one
+  // repository mounts up to 88 (transport). VS Code stops detecting a
+  // repository's submodules at 10 by default and says nothing about it, so
+  // the Source Control view shows an apparently arbitrary subset while the
+  // rest are present on disk, in .gitmodules and in HEAD. Nothing errors,
+  // which is why it reads as repositories going missing rather than as a
+  // setting.
   //
-  // Raised well above the current count so adding the next module does not
-  // bring the same silence back.
+  // Raised above the most any one repository mounts, so adding the next
+  // module does not bring the same silence back.
   "git.detectSubmodules": true,
-  "git.detectSubmodulesLimit": 100,
+  "git.detectSubmodulesLimit": 200,
 
   "git.openRepositoryInParentFolders": "never",
   "git.repositoryScanMaxDepth": 4,
@@ -18,9 +20,9 @@
   "git.repositoryScanIgnoredFolders": ["node_modules", ".local-work", ".ai-interaction"],
   "scm.alwaysShowRepositories": true,
 
-  // 43 repositories times target/ is a large number of files nobody wants
-  // watched, indexed, or offered in Quick Open. The working areas hold the
-  // shared build directory (.ai-interaction/target-windows) and whole
+  // Some 300 repositories times target/ is a large number of files nobody
+  // wants watched, indexed, or offered in Quick Open. The working areas hold
+  // the shared build directory (.ai-interaction/target-windows) and whole
   // clones of the estate (.local-work/*-work): watched, a build sent the
   // C/C++ extension 74,000 file events and crashed its language server
   // (microsoft/vscode-cpptools#14841, 2026-10-22).
@@ -81,7 +83,9 @@
   },
   "[powershell]": {
     "editor.defaultFormatter": "ms-vscode.powershell",
-    "editor.formatOnSave": true
+    "editor.formatOnSave": true,
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
   },
   "[typescript]": {
     "editor.defaultFormatter": "dprint.dprint",
@@ -126,12 +130,12 @@
   "powershell.codeFormatting.whitespaceAroundOperator": true,
   "powershell.codeFormatting.whitespaceAfterSeparator": true,
   "powershell.codeFormatting.whitespaceInsideBrace": true,
-  "powershell.codeFormatting.whitespaceBetweenParameters": false,
+  "powershell.codeFormatting.whitespaceBetweenParameters": true,
   "powershell.codeFormatting.addWhitespaceAroundPipe": true,
-  "powershell.codeFormatting.trimWhitespaceAroundPipe": false,
+  "powershell.codeFormatting.trimWhitespaceAroundPipe": true,
   "powershell.codeFormatting.alignPropertyValuePairs": true,
-  "powershell.codeFormatting.useConstantStrings": false,
-  "powershell.codeFormatting.useCorrectCasing": false,
-  "powershell.codeFormatting.avoidSemicolonsAsLineTerminators": false,
-  "powershell.codeFormatting.autoCorrectAliases": false
+  "powershell.codeFormatting.useConstantStrings": true,
+  "powershell.codeFormatting.useCorrectCasing": true,
+  "powershell.codeFormatting.avoidSemicolonsAsLineTerminators": true,
+  "powershell.codeFormatting.autoCorrectAliases": true
 }

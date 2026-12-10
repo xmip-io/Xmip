@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The Microsoft DSC v3 template for Hyper-V (deploy/dsc/msdsc/hyperv)
@@ -44,21 +43,34 @@
 
     Style: doc/governance/powershell-style.md
 #>
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+    Justification = 'Stub with the real signature')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+    'PSUseShouldProcessForStateChangingFunctions', '',
+    Justification = 'Stubs over a host held in memory, which change nothing else')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidOverwritingBuiltInCmdlets', '',
+    Justification = 'Stubs that stand in for the cmdlets the resources call')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+    'PSAvoidUsingConvertToSecureStringWithPlainText', '',
+    Justification = 'A test password for an answer file of the test''s own')]
+param()
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    [string] $script:Template = Join-Path $script:Root 'deploy/dsc/msdsc/hyperv'
-    . (Join-Path $script:Template 'HyperVResource.ps1')
-    [bool] $script:HasDsc = $null -ne (Get-Command -Name dsc -ErrorAction SilentlyContinue)
+    [string] $script:Template = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/msdsc/hyperv'
+    . (Join-Path -Path $script:Template -ChildPath 'HyperVResource.ps1')
+    [bool] $script:HasDsc = $null -ne (Get-Command -Name dsc -ErrorAction Ignore)
     [string] $script:NoDsc = 'dsc (Microsoft DSC v3) is not on PATH; README.md installs it'
     [string[]] $script:Document = @('network.dsc.yaml', 'machine.dsc.yaml')
 
     $script:Parsed = @{}
     foreach ($name in $script:Document) {
-        $script:Parsed[$name] = Read-XmipTestYaml -Path (Join-Path $script:Template $name)
+        $script:Parsed[$name] =
+        Read-XmipTestYaml -Path (Join-Path -Path $script:Template -ChildPath $name)
     }
-    $script:Made = New-XmipTestEnvironment -Folder (Join-Path $TestDrive 'environment')
+    $script:Made =
+    New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'environment')
     $script:Read = Read-XmipTestEnvironment -Environment $script:Made -Run ([string] $TestDrive)
     # The file's steps of this template as Deploy-XmipEnvironment applies them.
     [hashtable[]] $script:Steps = @(Get-XmipTestDeployStep -Environment $script:Made -Run (
@@ -71,33 +83,37 @@ BeforeAll {
     # A resource manifest of the folder, read by the module's YAML reader.
     function Read-Manifest {
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Type
         )
 
         [string] $file = ($Type -replace '^Xmip\.', 'xmip-' -replace '/', '-').ToLowerInvariant()
-        return Read-XmipTestYaml -Path (Join-Path $script:Template "$file.dsc.resource.yaml")
+        return Read-XmipTestYaml -Path (
+            Join-Path -Path $script:Template -ChildPath "$file.dsc.resource.yaml")
     }
 
     # Each step of the cluster file evaluated by DSC as Echoes, with the
     # parameters its document declares: each step's Echo results by name.
     function Invoke-EchoEnvironment {
         foreach ($name in $script:Document) {
-            Write-XmipTestEchoDocument -Path (Join-Path $script:Template $name) -Folder $TestDrive
+            [string] $path = Join-Path -Path $script:Template -ChildPath $name
+            Write-XmipTestEchoDocument -Path $path -Folder $TestDrive
         }
         [hashtable] $result = @{}
         foreach ($step in $script:Steps) {
-            [string] $document = Join-Path $TestDrive (Split-Path -Path $step.Document -Leaf)
+            [string] $document =
+            Join-Path -Path $TestDrive -ChildPath (Split-Path -Path $step.Document -Leaf)
             [Collections.IDictionary] $declared = (Read-XmipTestYaml -Path $document).parameters
             [hashtable] $value = @{}
             foreach ($name in $declared.Keys) {
                 $value[$name] = $step.Value[$name]
             }
-            [string] $file = Join-Path $TestDrive "$($step.Name).parameters.yaml"
+            [string] $file = Join-Path -Path $TestDrive -ChildPath "$($step.Name).parameters.yaml"
             Write-XmipTestYaml -Path $file -Value @{ parameters = $value }
             [string] $json = dsc config --parameters-file $file get --file $document
             if ($LASTEXITCODE -ne 0) {
-                throw "dsc could not evaluate the cluster file's $($step.Name)."
+                throw [System.InvalidOperationException]::new(
+                    "dsc could not evaluate the cluster file's $($step.Name).")
             }
             [hashtable] $instance = @{}
             foreach ($echo in ($json | ConvertFrom-Json -AsHashtable).results) {
@@ -159,30 +175,30 @@ BeforeAll {
     # its image a file of the test's own.
     function New-FakeInstance {
         param([string] $Family)
-        [string] $iso = Join-Path $TestDrive 'image.iso'
+        [string] $iso = Join-Path -Path $TestDrive -ChildPath 'image.iso'
         Set-Content -LiteralPath $iso -Value 'an installation image' -NoNewline
-        [string] $key = Join-Path $TestDrive 'xmip.pub'
+        [string] $key = Join-Path -Path $TestDrive -ChildPath 'xmip.pub'
         Set-Content -LiteralPath $key -Value (
             'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDummyKeyForTheTestOnly test')
         [hashtable] $image = @{ path = $iso; family = $Family; tpm = $false
-            sha256             = (Get-FileHash -LiteralPath $iso -Algorithm SHA256).Hash
+            sha256 = (Get-FileHash -LiteralPath $iso -Algorithm SHA256).Hash
             secureBootTemplate = 'MicrosoftUEFICertificateAuthority'
         }
         [hashtable] $instance = @{ name = 'XMIP-IN01'; address = '10.77.0.61'
             description = "Receiving node IN01 $([char] 0x00B7) AlmaLinux 10"
             root        = [string] $TestDrive
             memoryGB = 4; cpu = 2; diskGB = 32; domainName = 'xmip.test'
-            network     = @{ name = 'Xmip'; gateway = '10.77.0.1'; prefixLength = 24
+            network = @{ name = 'Xmip'; gateway = '10.77.0.1'; prefixLength = 24
                 dnsServer = '10.77.0.10'
             }
             linuxAccount = 'account'; sshPublicKeyPath = $key; secretPath = ''
-            image       = $image
+            image = $image
         }
         if ($Family -eq 'Windows') {
             $instance['name'] = 'XMIP-DEV01'
             $instance['address'] = '10.77.0.30'
             $instance['description'] = "Developer machine DEV01 $([char] 0x00B7) Windows 11 Pro"
-            [string] $secret = Join-Path $TestDrive 'secret.xml'
+            [string] $secret = Join-Path -Path $TestDrive -ChildPath 'secret.xml'
             [securestring] $password = ConvertTo-SecureString -String 'Pa55word' -AsPlainText -Force
             [pscredential]::new('Administrator', $password) |
                 Export-Clixml -LiteralPath $secret
@@ -198,7 +214,7 @@ BeforeAll {
     function Add-FakeMachine {
         param([hashtable] $Instance, [string] $State)
         [string] $disk = Get-HyperVMachineDisk -Instance $Instance
-        New-Item -Path (Split-Path -Path $disk -Parent) -ItemType Directory -Force | Out-Null
+        $null = New-Item -Path (Split-Path -Path $disk -Parent) -ItemType Directory -Force
         [string] $mac = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
             $script:HyperVMacPrefix)
         [Collections.IDictionary] $dynamic = Get-MachineDynamicMemory -Instance $Instance
@@ -206,8 +222,8 @@ BeforeAll {
         $script:Fake.Vm += [pscustomobject] @{
             Name = $Instance['name']; State = $State; ProcessorCount = [long] $Instance['cpu']
             MemoryStartup = [long] $Instance['memoryGB'] * 1GB; DynamicMemoryEnabled = $on
-            MemoryMinimum   = $(if ($on) { [long] $dynamic['minimumMB'] * 1MB } else { 512MB })
-            MemoryMaximum   = $(if ($on) { [long] $dynamic['maximumMB'] * 1MB } else { 1TB })
+            MemoryMinimum = $on ? [long] $dynamic['minimumMB'] * 1MB : 512MB
+            MemoryMaximum = $on ? [long] $dynamic['maximumMB'] * 1MB : 1TB
             AutomaticCheckpointsEnabled = $false; Notes = $Instance['description']
             HardDrives      = @(New-FakeDrive -Location 0 -Path $disk)
             DVDDrives       = @(
@@ -258,10 +274,13 @@ BeforeAll {
     }
 
     function Remove-NetIPAddress {
-        [CmdletBinding(SupportsShouldProcess = $true)]
-        param([Parameter(ValueFromPipeline = $true)] [object] $InputObject)
+        [CmdletBinding(SupportsShouldProcess)]
+        param([Parameter(ValueFromPipeline)] [object] $InputObject)
         process {
             [string] $text = "$($InputObject.IPAddress)/$($InputObject.PrefixLength)"
+            if (-not $PSCmdlet.ShouldProcess($text, 'Remove')) {
+                return
+            }
             $script:Called.Add("Remove-NetIPAddress $text")
             $script:Fake.Address = @($script:Fake.Address | Where-Object {
                     "$($_.IPAddress)/$($_.PrefixLength)" -ne $text })
@@ -281,8 +300,11 @@ BeforeAll {
     }
 
     function Remove-NetNat {
-        [CmdletBinding(SupportsShouldProcess = $true)]
+        [CmdletBinding(SupportsShouldProcess)]
         param([string] $Name)
+        if (-not $PSCmdlet.ShouldProcess($Name, 'Remove')) {
+            return
+        }
         $script:Called.Add("Remove-NetNat $Name")
         $script:Fake.Nat = @($script:Fake.Nat | Where-Object { $_.Name -ne $Name })
     }
@@ -294,7 +316,7 @@ BeforeAll {
     function New-VHD {
         param([string] $Path, [long] $SizeBytes, [switch] $Dynamic)
         $script:Called.Add('New-VHD')
-        New-Item -Path $Path -ItemType File | Out-Null
+        $null = New-Item -Path $Path -ItemType File
     }
 
     function New-VM {
@@ -330,10 +352,8 @@ BeforeAll {
         param([string] $Name, [long] $ProcessorCount, [switch] $StaticMemory,
             [switch] $DynamicMemory, [long] $MemoryMinimumBytes, [long] $MemoryMaximumBytes,
             [long] $MemoryStartupBytes, [bool] $AutomaticCheckpointsEnabled, [string] $Notes)
-        $script:Called.Add($(if ($DynamicMemory) {
-                    "Set-VM dynamic $($MemoryMinimumBytes / 1MB)-$($MemoryMaximumBytes / 1MB)"
-                }
-                else { 'Set-VM' }))
+        $script:Called.Add($DynamicMemory ?
+            "Set-VM dynamic $($MemoryMinimumBytes / 1MB)-$($MemoryMaximumBytes / 1MB)" : 'Set-VM')
         [object] $vm = $script:Fake.Vm[0]
         $vm.ProcessorCount = $ProcessorCount
         $vm.DynamicMemoryEnabled = [bool] $DynamicMemory -and -not $StaticMemory
@@ -380,11 +400,9 @@ BeforeAll {
         param([string] $VMName, [int] $ControllerNumber, [int] $ControllerLocation,
             [string] $Path)
         $script:Called.Add("Set-VMDvdDrive $ControllerLocation")
-        foreach ($drive in @($script:Fake.Vm[0].DVDDrives)) {
-            if ($drive.ControllerLocation -eq $ControllerLocation) {
-                $drive.Path = $Path
-            }
-        }
+        $script:Fake.Vm[0].DVDDrives |
+            Where-Object { $_.ControllerLocation -eq $ControllerLocation } |
+            ForEach-Object { $_.Path = $Path }
     }
 
     function Get-VMHardDiskDrive {
@@ -436,16 +454,17 @@ BeforeAll {
 
 Describe 'The documents and the resources' {
     It 'parses <_> as YAML' -ForEach @('network.dsc.yaml', 'machine.dsc.yaml') {
-        $script:Parsed[$_] | Should -Not -BeNullOrEmpty
+        $script:Parsed[$_] | Should-NotBeNull
     }
 
     It 'declares in <_> every parameter it uses, and uses every one' -ForEach @(
         'network.dsc.yaml', 'machine.dsc.yaml') {
-        [string] $text = Get-Content -LiteralPath (Join-Path $script:Template $_) -Raw
+        [string] $text =
+        Get-Content -LiteralPath (Join-Path -Path $script:Template -ChildPath $_) -Raw
         [string[]] $used = @([regex]::Matches($text, "parameters\('(\w+)'\)") |
                 ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
         [string[]] $declared = @($script:Parsed[$_].parameters.Keys | Sort-Object)
-        ($used -join ',') | Should -Be ($declared -join ',')
+        ($used -join ',') | Should-Be ($declared -join ',')
     }
 
     It 'requires DSC''s floor or newer in <Name>, elevated whole: <Elevated>' -ForEach @(
@@ -455,10 +474,10 @@ Describe 'The documents and the resources' {
         # A switch's host address and NAT are an administrator's to set; a
         # member of Hyper-V Administrators manages VMs unelevated.
         [Collections.IDictionary] $directives = $script:Parsed[$Name].directives
-        $directives.version | Should -Be "^$(Get-XmipTestFloor -Name 'dsc')"
-        $directives.Contains('securityContext') | Should -Be $Elevated
+        $directives.version | Should-Be "^$(Get-XmipTestFloor -Name 'dsc')"
+        $directives.Contains('securityContext') | Should-Be $Elevated
         if ($Elevated) {
-            $directives.securityContext | Should -Be 'elevated'
+            $directives.securityContext | Should-Be 'elevated'
         }
     }
 
@@ -466,16 +485,16 @@ Describe 'The documents and the resources' {
         'Xmip.HyperV/Network', 'Xmip.HyperV/Machine') {
         [Collections.IDictionary] $manifest = Read-Manifest -Type $_
         @('get', 'set', 'test' | Where-Object {
-                $manifest[$_].Contains('requireSecurityContext') }) | Should -BeNullOrEmpty
+                $manifest[$_].Contains('requireSecurityContext') }) | Should-BeCollection -Count 0
     }
 
     It 'uses only the template''s own resources, run in PowerShell 7' {
         [string[]] $types = @($script:Document | ForEach-Object {
                 $script:Parsed[$_].resources | ForEach-Object { $_.type } })
-        $types | Should -Be @('Xmip.HyperV/Network', 'Xmip.HyperV/Machine')
+        $types | Should-BeCollection @('Xmip.HyperV/Network', 'Xmip.HyperV/Machine')
         [string] $others = 'HyperVDsc|NetworkingDsc|WindowsPowerShell|PowerShellScript'
         foreach ($file in Get-ChildItem -LiteralPath $script:Template -File) {
-            Get-Content -LiteralPath $file.FullName -Raw | Should -Not -Match $others -Because (
+            Get-Content -LiteralPath $file.FullName -Raw | Should-NotMatchString $others -Because (
                 "$($file.Name) uses Xmip's own resources")
         }
     }
@@ -485,8 +504,10 @@ Describe 'The documents and the resources' {
         [Collections.IDictionary] $resource = @($script:Parsed[$_].resources)[0]
         [Collections.IDictionary] $schema = (Read-Manifest -Type $resource.type).schema
         [string[]] $given = @($resource.properties.Keys)
-        $schema.required | Where-Object { $_ -notin $given } | Should -BeNullOrEmpty
-        $given | Where-Object { -not $schema.properties.Contains($_) } | Should -BeNullOrEmpty
+        $schema.required | Where-Object { $_ -notin $given } | Should-BeCollection -Count 0
+        $given |
+            Where-Object { -not $schema.properties.Contains($_) } |
+            Should-BeCollection -Count 0
     }
 
     It 'finds both Xmip resources of the folder' {
@@ -502,21 +523,21 @@ Describe 'The documents and the resources' {
         finally {
             $env:PATH = $path
         }
-        $found | Should -Be @('Xmip.HyperV/Machine', 'Xmip.HyperV/Network')
+        $found | Should-BeCollection @('Xmip.HyperV/Machine', 'Xmip.HyperV/Network')
     }
 }
 
 Describe 'The System Tests'' cluster file' {
     It 'applies the network, then each machine, with every parameter declared' {
-        $script:Steps[0].Name | Should -Be 'network'
+        $script:Steps[0].Name | Should-Be 'network'
         [string[]] $machines = @($script:Read.Machines | ForEach-Object { $_['name'] })
         @($script:Steps | Select-Object -Skip 1 | ForEach-Object { $_.Name }) |
-            Should -Be $machines
+            Should-BeCollection $machines
         foreach ($step in $script:Steps) {
             [Collections.IDictionary] $declared = (
                 Read-XmipTestYaml -Path $step.Document).parameters
             foreach ($name in $declared.Keys) {
-                $step.Value.ContainsKey($name) | Should -BeTrue -Because "$($step.Name) $name"
+                $step.Value.ContainsKey($name) | Should-BeTrue -Because "$($step.Name) $name"
             }
         }
     }
@@ -528,14 +549,14 @@ Describe 'The System Tests'' cluster file' {
         [hashtable] $network = $script:Evaluated['network']['Network'].properties
         # The switch and the NAT named for the cluster, Xmip-<cluster>; the
         # host on the network's first address.
-        $network.name | Should -Be "Xmip-$($script:Read.Cluster)"
-        $network.environment | Should -Be "Xmip-$($script:Read.Cluster)"
-        $network.gateway | Should -Be '10.77.0.1'
-        $network.prefixLength | Should -Be 24
-        $network.prefix | Should -Be '10.77.0.0/24'
+        $network.name | Should-Be "Xmip-$($script:Read.Cluster)"
+        $network.environment | Should-Be "Xmip-$($script:Read.Cluster)"
+        $network.gateway | Should-Be '10.77.0.1'
+        $network.prefixLength | Should-Be 24
+        $network.prefix | Should-Be '10.77.0.0/24'
         # The gateway machine is the way out, over the uplink the host facts found.
-        $network.nat | Should -BeFalse
-        $network.uplink | Should -Be 'Uplink'
+        $network.nat | Should-BeFalse
+        $network.uplink | Should-Be 'Uplink'
     }
 
     It 'gives each machine its own values' {
@@ -546,11 +567,11 @@ Describe 'The System Tests'' cluster file' {
             [hashtable] $vm = $script:Evaluated[$machine.name]['Machine'].properties
             foreach ($key in 'name', 'description', 'address', 'memoryGB', 'cpu', 'diskGB',
                 'root') {
-                $vm[$key] | Should -Be $machine.$key -Because "$($machine.name) $key"
+                $vm[$key] | Should-Be $machine.$key -Because "$($machine.name) $key"
             }
-            $vm.network.name | Should -Be "Xmip-$($script:Read.Cluster)"
-            $vm.image.family | Should -Be $machine.image.family
-            $vm.dynamicMemory.maximumMB | Should -Be $machine.dynamicMemory.maximumMB
+            $vm.network.name | Should-Be "Xmip-$($script:Read.Cluster)"
+            $vm.image.family | Should-Be $machine.image.family
+            $vm.dynamicMemory.maximumMB | Should-Be $machine.dynamicMemory.maximumMB
         }
     }
 
@@ -563,34 +584,34 @@ Describe 'The System Tests'' cluster file' {
         $nodes = $script:Made.Content['nodes']
         [string[]] $online = @($nodes.Keys | Where-Object {
                 'online' -in @($nodes[$_]['capabilities']) } | ForEach-Object { "XMIP-$_" })
-        $online | Should -Not -BeNullOrEmpty
+        $online.Count | Should-BeGreaterThan 0
         [string[]] $proxies = @($script:Made.Content['environment']['far_ends']['proxies'] |
                 Where-Object { $_ } | ForEach-Object { "XMIP-$_" })
         [string[]] $out = @($script:Machine | Where-Object { $_.network.gateway } |
                 ForEach-Object { $_.name })
-        $out | Should -Be @($proxies + $online)
+        $out | Should-BeCollection @($proxies + $online)
         @($script:Machine | Where-Object { $_.network.gateway } |
                 ForEach-Object { $_.network.gateway } | Sort-Object -Unique) |
-                Should -Be @($script:Read.Gateway.machine.address)
-        $script:Read.Common.network.gateway | Should -Be '10.77.0.1'
+                Should-BeCollection @($script:Read.Gateway.machine.address)
+        $script:Read.Common.network.gateway | Should-Be '10.77.0.1'
     }
 
     It 'gives the gateway machine alone a second adapter, on the uplink' {
         [string] $gateway = "XMIP-$($script:Made.Content['environment']['gateway'])"
         [string[]] $up = @($script:Machine | Where-Object { $_.network.uplink } |
                 ForEach-Object { $_.name })
-        $up | Should -Be @($gateway)
+        $up | Should-BeCollection @($gateway)
         if ($script:HasDsc) {
             $script:Evaluated[$gateway]['Machine'].properties.network.uplink |
-                Should -Be 'Uplink'
+                Should-Be 'Uplink'
         }
     }
 
     It 'gives every machine dynamic memory, from its memory_gb up to its most' {
         foreach ($machine in $script:Machine) {
             [hashtable] $dynamic = $machine.dynamicMemory
-            $dynamic.minimumMB | Should -BeLessOrEqual ($machine.memoryGB * 1024)
-            $dynamic.maximumMB | Should -BeGreaterOrEqual ($machine.memoryGB * 1024)
+            $dynamic.minimumMB | Should-BeLessThanOrEqual ($machine.memoryGB * 1024)
+            $dynamic.maximumMB | Should-BeGreaterThanOrEqual ($machine.memoryGB * 1024)
         }
     }
 
@@ -601,21 +622,22 @@ Describe 'The System Tests'' cluster file' {
                 Get-MachineMacAddress -Address $_ -Prefix $script:HyperVMacPrefix })
         # The owner's node plan of 2026-11-22 plus the three proxies of ADR-0079:
         # 24 machines, the Mac aside.
-        $script:Machine.Count | Should -Be 24
+        $script:Machine.Count | Should-Be 24
         @($script:Machine | ForEach-Object { $_.name } | Sort-Object -Unique).Count |
-            Should -Be 24
-        @($addresses | Sort-Object -Unique).Count | Should -Be 24
-        @($macs | Sort-Object -Unique).Count | Should -Be 24
+            Should-Be 24
+        @($addresses | Sort-Object -Unique).Count | Should-Be 24
+        @($macs | Sort-Object -Unique).Count | Should-Be 24
         [string] $prefix = $script:Read.Common.network.prefix
         [string] $mask = Get-MachineNetmask -PrefixLength ([int] ($prefix -replace '^.*/', ''))
         [uint32] $want = ([ipaddress] ($prefix -replace '/.*$')).Address
         $addresses | Where-Object {
             (([ipaddress] $_).Address -band ([ipaddress] $mask).Address) -ne $want
-        } | Should -BeNullOrEmpty
+        } | Should-BeCollection -Count 0
     }
 
     It 'is the environment README.md names, in its order, with its memory, processors and disk' {
-        [string] $readme = Get-Content -LiteralPath (Join-Path $script:Template 'README.md') -Raw
+        [string] $readme =
+        Get-Content -LiteralPath (Join-Path -Path $script:Template -ChildPath 'README.md') -Raw
         # | Machine | Operating system | Role | Memory | CPUs | Disk |
         [string] $row = '(?m)^\| (XMIP-\S+) \|[^|]*\|[^|]*\| ([\d.]+), ([\d.]+)-([\d.]+) GiB \| ' +
         '(\d+) \| (\d+) GiB \|\r?$'
@@ -624,7 +646,7 @@ Describe 'The System Tests'' cluster file' {
         [string[]] $machines = @($script:Machine | ForEach-Object {
                 "$($_.name) $($_.memoryGB) $($_.dynamicMemory.minimumMB / 1024) " +
                 "$($_.dynamicMemory.maximumMB / 1024) $($_.cpu) $($_.diskGB)" })
-        ($rows -join "`n") | Should -Be ($machines -join "`n")
+        ($rows -join "`n") | Should-Be ($machines -join "`n")
     }
 
     It 'refuses a step whose dsc <_> fails, never reading it as not yet made' -ForEach @(
@@ -641,7 +663,7 @@ Describe 'The System Tests'' cluster file' {
                 param($Step, $Operation, $Log)
                 Invoke-XmipDeployStep -Step $Step -Operation $Operation -Log $Log
             }
-        } | Should -Throw -ExpectedMessage "REFUSED: network: dsc $operation exit 1*"
+        } | Should-Throw -ExceptionMessage "REFUSED: network: dsc $operation exit 1*"
     }
 }
 
@@ -656,27 +678,27 @@ Describe 'The install answers' {
             }
             [string] $text = Get-MachineWindowsAnswer @asked
             [xml] $answer = $text
-            $answer.unattend | Should -Not -BeNullOrEmpty
-            $text | Should -Match "<ComputerName>$($machine.name)</ComputerName>"
+            $answer.unattend | Should-NotBeNull
+            $text | Should-MatchString "<ComputerName>$($machine.name)</ComputerName>"
             # The static address on the adapter with its MAC: an environment's
             # own network has no DHCP server (2026-11-21).
             [string] $dashed = $raw -replace '(..)(?!$)', '$1-'
-            $text | Should -Match "<Identifier>$dashed</Identifier>"
-            $text | Should -Match (
+            $text | Should-MatchString "<Identifier>$dashed</Identifier>"
+            $text | Should-MatchString (
                 "<IpAddress wcm:action=`"add`" wcm:keyValue=`"1`">$([regex]::Escape(
                 $machine.address))/$($machine.network.prefixLength)</IpAddress>")
             # A route out where the machine has a gateway, and none where not.
             if ($machine.network.gateway) {
-                $text | Should -Match (
+                $text | Should-MatchString (
                     "<NextHopAddress>$([regex]::Escape($machine.network.gateway))<")
             }
             else {
-                $text | Should -Not -Match '<Routes>|<NextHopAddress>'
+                $text | Should-NotMatchString '<Routes>|<NextHopAddress>'
             }
-            $text | Should -Match "<Value>$([regex]::Escape($machine.image.edition))</Value>"
-            $text | Should -Not -Match 'Pa55word'
-            $text | Should -Match '<PlainText>false</PlainText>'
-            $text | Should -Not -Match "`r"
+            $text | Should-MatchString "<Value>$([regex]::Escape($machine.image.edition))</Value>"
+            $text | Should-NotMatchString 'Pa55word'
+            $text | Should-MatchString '<PlainText>false</PlainText>'
+            $text | Should-NotMatchString "`r"
         }
     }
 
@@ -694,24 +716,23 @@ Describe 'The install answers' {
             }
             [string] $kickstart = Get-MachineKickstart @asked
             [string] $mac = $raw -replace '(..)(?!$)', '$1:'
-            $kickstart | Should -Match '(?m)^hyperv-daemons$'
+            $kickstart | Should-MatchString '(?m)^hyperv-daemons$'
             [string] $hostName = "$($machine.name.ToLowerInvariant()).xmip.test"
-            $kickstart | Should -Match "--device=$mac --bootproto=static --ip=$($machine.address) "
+            $kickstart |
+                Should-MatchString "--device=$mac --bootproto=static --ip=$($machine.address) "
             # A gateway where the machine reaches past the network, the gateway
             # machine's address, none where not.
-            [string] $route = if ($machine.network.gateway) {
-                "--gateway=$([regex]::Escape($script:Read.Gateway.machine.address)) "
-            }
-            else { '' }
-            $kickstart | Should -Match "--netmask=255\.255\.255\.0 $route--nameserver="
-            $kickstart | Should -Match "--hostname=$([regex]::Escape($hostName)) "
-            $kickstart | Should -Match ([regex]::Escape("sshkey --username=account `"$key`""))
+            [string] $route = $machine.network.gateway ?
+            "--gateway=$([regex]::Escape($script:Read.Gateway.machine.address)) " : ''
+            $kickstart | Should-MatchString "--netmask=255\.255\.255\.0 $route--nameserver="
+            $kickstart | Should-MatchString "--hostname=$([regex]::Escape($hostName)) "
+            $kickstart | Should-MatchString ([regex]::Escape("sshkey --username=account `"$key`""))
             # chrony keeps Hyper-V's clock: no machine but one reaches a pool.
-            $kickstart | Should -Match '(?m)^chrony$'
-            $kickstart | Should -Match 'refclock PHC /dev/ptp_hyperv '
+            $kickstart | Should-MatchString '(?m)^chrony$'
+            $kickstart | Should-MatchString 'refclock PHC /dev/ptp_hyperv '
             # systemd's own udev rules link the clock (50-udev-default.rules).
-            $kickstart | Should -Not -Match 'udev'
-            $kickstart | Should -Not -Match "`r"
+            $kickstart | Should-NotMatchString 'udev'
+            $kickstart | Should-NotMatchString "`r"
         }
     }
 
@@ -725,18 +746,18 @@ Describe 'The install answers' {
             [string] $kickstart = Get-MachineKickstart @asked
             [string] $environment = "$($machine.image['environment'])"
             if ($environment) {
-                $kickstart | Should -Match "(?m)^@\^$([regex]::Escape($environment))$"
-                $kickstart | Should -Match '(?m)^xconfig --startxonboot$'
-                $kickstart | Should -Not -Match '(?m)^skipx$'
+                $kickstart | Should-MatchString "(?m)^@\^$([regex]::Escape($environment))$"
+                $kickstart | Should-MatchString '(?m)^xconfig --startxonboot$'
+                $kickstart | Should-NotMatchString '(?m)^skipx$'
             }
             else {
-                $kickstart | Should -Match '(?m)^@\^minimal-environment$'
-                $kickstart | Should -Match '(?m)^skipx$'
+                $kickstart | Should-MatchString '(?m)^@\^minimal-environment$'
+                $kickstart | Should-MatchString '(?m)^skipx$'
             }
         }
         # The file's one Linux desktop, the developer's.
         @($linux | Where-Object { $_.image['environment'] } | ForEach-Object { $_.name }) |
-            Should -Be @('XMIP-DEV02')
+            Should-BeCollection @('XMIP-DEV02')
     }
 
     It 'writes an answer medium with the label <Label>' -ForEach @(
@@ -746,12 +767,12 @@ Describe 'The install answers' {
         if (-not $IsWindows) {
             Set-ItResult -Skipped -Because 'the image mastering API is Windows''s'
         }
-        [string] $path = Join-Path $TestDrive "$Label.iso"
+        [string] $path = Join-Path -Path $TestDrive -ChildPath "$Label.iso"
         [hashtable] $medium = @{ Label = $Label; File = [ordered] @{ $File = "answer`n" } }
         New-MachineAnswerMedium -Path $path -Medium $medium -Confirm:$false
         [byte[]] $bytes = [IO.File]::ReadAllBytes($path)
         # The primary volume descriptor is at 0x8000; its volume name at 40.
-        [Text.Encoding]::ASCII.GetString($bytes, 0x8028, 32).Trim() | Should -Be $Label
+        [Text.Encoding]::ASCII.GetString($bytes, 0x8028, 32).Trim() | Should-Be $Label
     }
 }
 
@@ -770,31 +791,31 @@ Describe 'The network, every Hyper-V and network command a stub' {
     It 'answers a switch, its address and NAT that are not there as absent, never refused' {
         [hashtable] $got = Invoke-HyperVResource -Kind Network -Operation get -Instance (
             $script:Network)
-        $got._exist | Should -BeFalse
-        $got.findings | Should -Contain 'Xmip: absent.'
-        $got.findings | Should -Contain 'Xmip-HyperV: NAT for 10.77.0.0/24 absent.'
-        $got.Contains('_inDesiredState') | Should -BeFalse
-        $got.name | Should -Be 'Xmip'
+        $got._exist | Should-BeFalse
+        $got.findings | Should-ContainCollection 'Xmip: absent.'
+        $got.findings | Should-ContainCollection 'Xmip-HyperV: NAT for 10.77.0.0/24 absent.'
+        $got.Contains('_inDesiredState') | Should-BeFalse
+        $got.name | Should-Be 'Xmip'
         (Invoke-HyperVResource -Kind Network -Operation test -Instance $script:Network).
-        _inDesiredState | Should -BeFalse
+        _inDesiredState | Should-BeFalse
     }
 
     It 'keeps the host''s refusal to list its switches an error' {
         function Get-VMSwitch { throw 'You do not have the required permission.' }
         { Invoke-HyperVResource -Kind Network -Operation get -Instance $script:Network } |
-            Should -Throw -ExpectedMessage '*required permission*'
+            Should-Throw -ExceptionMessage '*required permission*'
     }
 
     It 'makes an absent network, then finds it in its desired state and changes nothing' {
         [hashtable] $set = Invoke-HyperVResource -Kind Network -Operation set -Instance (
             $script:Network)
-        $set._exist | Should -BeTrue
-        $set._inDesiredState | Should -BeTrue
-        $script:Called | Should -Be @('New-VMSwitch Xmip Internal',
+        $set._exist | Should-BeTrue
+        $set._inDesiredState | Should-BeTrue
+        $script:Called | Should-BeCollection @('New-VMSwitch Xmip Internal',
             'New-NetIPAddress vEthernet (Xmip) 10.77.0.1/24', 'New-NetNat Xmip-HyperV 10.77.0.0/24')
         $script:Called.Clear()
-        Invoke-HyperVResource -Kind Network -Operation set -Instance $script:Network | Out-Null
-        $script:Called | Should -BeNullOrEmpty
+        $null = Invoke-HyperVResource -Kind Network -Operation set -Instance $script:Network
+        $script:Called | Should-BeCollection -Count 0
     }
 
     It 'leaves the gateway the switch adapter''s one manual address, and removes NAT turned off' {
@@ -807,16 +828,16 @@ Describe 'The network, every Hyper-V and network command a stub' {
         [hashtable] $off = $script:Network.Clone()
         $off['nat'] = $false
         (Invoke-HyperVResource -Kind Network -Operation set -Instance $off)._inDesiredState |
-            Should -BeTrue
-        $script:Called | Should -Be @('Remove-NetIPAddress 10.78.0.1/24',
+            Should-BeTrue
+        $script:Called | Should-BeCollection @('Remove-NetIPAddress 10.78.0.1/24',
             'New-NetIPAddress vEthernet (Xmip) 10.77.0.1/24', 'Remove-NetNat Xmip-HyperV')
     }
 
     It 'refuses a switch of the name that is not internal, and changes nothing' {
         Add-FakeSwitch -Name 'Xmip' -Type 'External'
         { Invoke-HyperVResource -Kind Network -Operation set -Instance $script:Network } |
-            Should -Throw -ExpectedMessage 'REFUSED: Xmip: not one internal switch (External)*'
-        $script:Called | Should -BeNullOrEmpty
+            Should-Throw -ExceptionMessage 'REFUSED: Xmip: not one internal switch (External)*'
+        $script:Called | Should-BeCollection -Count 0
     }
 
     It 'finds an uplink that is not one external switch, refuses it and never makes it' {
@@ -827,11 +848,11 @@ Describe 'The network, every Hyper-V and network command a stub' {
         [string[]] $found = @((Invoke-HyperVResource -Kind Network -Operation get -Instance (
                     $gateway)).findings)
         @($found -like 'Outside: not one external switch (absent)*New-VMSwitch*') |
-            Should -HaveCount 1
+            Should-BeCollection -Count 1
         Add-FakeSwitch -Name 'Outside' -Type 'Internal'
         { Invoke-HyperVResource -Kind Network -Operation set -Instance $gateway } |
-            Should -Throw -ExpectedMessage 'REFUSED: Outside: not one external switch (Internal)*'
-        $script:Called | Should -BeNullOrEmpty
+            Should-Throw -ExceptionMessage 'REFUSED: Outside: not one external switch (Internal)*'
+        $script:Called | Should-BeCollection -Count 0
     }
 
     It 'makes the network beside an external uplink, with no NAT of the host''s' {
@@ -840,8 +861,8 @@ Describe 'The network, every Hyper-V and network command a stub' {
         $gateway['uplink'] = 'Outside'
         Add-FakeSwitch -Name 'Outside' -Type 'External'
         (Invoke-HyperVResource -Kind Network -Operation set -Instance $gateway)._inDesiredState |
-            Should -BeTrue
-        $script:Called | Should -Be @('New-VMSwitch Xmip Internal',
+            Should-BeTrue
+        $script:Called | Should-BeCollection @('New-VMSwitch Xmip Internal',
             'New-NetIPAddress vEthernet (Xmip) 10.77.0.1/24')
     }
 }
@@ -851,7 +872,7 @@ Describe 'The machine, every Hyper-V command a stub' {
         # The answer medium is written by MachineAnswer.ps1, held above; an
         # AlmaLinux guest answers SSH only where an It says so.
         function New-MachineAnswerMedium {
-            [CmdletBinding(SupportsShouldProcess = $true)]
+            [CmdletBinding(SupportsShouldProcess)]
             param([string] $Path, [hashtable] $Medium)
             $script:Called.Add("New-MachineAnswerMedium $($Medium.Label)")
             Set-Content -LiteralPath $Path -Value $Medium.Label
@@ -870,47 +891,48 @@ Describe 'The machine, every Hyper-V command a stub' {
     It 'answers a machine that is not there as absent, never refused' {
         [hashtable] $got = Invoke-HyperVResource -Kind Machine -Operation get -Instance (
             $script:Linux)
-        $got._exist | Should -BeFalse
-        $got.installation | Should -Be 'Absent'
-        $got.running | Should -BeFalse
-        $got.findings | Should -Be @('XMIP-IN01: absent.')
+        $got._exist | Should-BeFalse
+        $got.installation | Should-Be 'Absent'
+        $got.running | Should-BeFalse
+        $got.findings | Should-BeCollection @('XMIP-IN01: absent.')
         (Invoke-HyperVResource -Kind Machine -Operation test -Instance $script:Linux).
-        _inDesiredState | Should -BeFalse
+        _inDesiredState | Should-BeFalse
     }
 
     It 'keeps the host''s refusal to list its VMs an error' {
         function Get-VM { throw 'You do not have the required permission.' }
         { Invoke-HyperVResource -Kind Machine -Operation test -Instance $script:Linux } |
-            Should -Throw -ExpectedMessage '*required permission*'
+            Should-Throw -ExceptionMessage '*required permission*'
     }
 
     It 'makes an absent machine, gives it its hardware and media, and starts it installing' {
         [hashtable] $set = Invoke-HyperVResource -Kind Machine -Operation set -Instance (
             $script:Linux)
-        $script:Called | Should -Be @('New-VHD', 'New-VM', 'Set-VM', 'Connect-VMNetworkAdapter',
+        $script:Called | Should-BeCollection @(
+            'New-VHD', 'New-VM', 'Set-VM', 'Connect-VMNetworkAdapter',
             'Set-VMNetworkAdapter 00155D4D003D', 'Add-VMDvdDrive 1', 'Add-VMDvdDrive 2',
             'Set-VMFirmware 0,1,2', 'New-MachineAnswerMedium OEMDRV', 'Set-VMDvdDrive 1',
             'Set-VMDvdDrive 2', 'Start-VM')
         # Its role and system in one line, the VM's notes.
-        $script:Fake.Vm[0].Notes | Should -Be $script:Linux['description']
-        $set._exist | Should -BeTrue
-        $set.installation | Should -Be 'Installing'
-        $set.running | Should -BeTrue
-        $set.findings | Should -Be @('XMIP-IN01: Installing, running True.')
-        $set._inDesiredState | Should -BeFalse
+        $script:Fake.Vm[0].Notes | Should-Be $script:Linux['description']
+        $set._exist | Should-BeTrue
+        $set.installation | Should-Be 'Installing'
+        $set.running | Should-BeTrue
+        $set.findings | Should-BeCollection @('XMIP-IN01: Installing, running True.')
+        $set._inDesiredState | Should-BeFalse
     }
 
     It 'gives a machine dynamic memory between its least and its most, then finds it as it is' {
         $script:Linux['dynamicMemory'] = @{ minimumMB = 512; maximumMB = 3072 }
-        Invoke-HyperVResource -Kind Machine -Operation set -Instance $script:Linux | Out-Null
-        $script:Called | Should -Contain 'Set-VM dynamic 512-3072'
+        $null = Invoke-HyperVResource -Kind Machine -Operation set -Instance $script:Linux
+        $script:Called | Should-ContainCollection 'Set-VM dynamic 512-3072'
         [object] $vm = $script:Fake.Vm[0]
-        $vm.DynamicMemoryEnabled | Should -BeTrue
-        $vm.MemoryStartup | Should -Be 4GB
-        Get-HyperVHardwareFinding -Instance $script:Linux -Vm $vm | Should -BeNullOrEmpty
+        $vm.DynamicMemoryEnabled | Should-BeTrue
+        $vm.MemoryStartup | Should-Be 4GB
+        Get-HyperVHardwareFinding -Instance $script:Linux -Vm $vm | Should-BeCollection -Count 0
         $vm.MemoryMaximum = 2GB
         Get-HyperVHardwareFinding -Instance $script:Linux -Vm $vm |
-            Should -Be "XMIP-IN01: its MemoryMaximum is $(2GB), not $(3GB)."
+            Should-Be "XMIP-IN01: its MemoryMaximum is $(2GB), not $(3GB)."
     }
 
     It 'gives a Windows 11 machine its TPM before its media, then presses Enter as it starts' {
@@ -947,16 +969,15 @@ Describe 'The machine, every Hyper-V command a stub' {
         $script:Slept = 0
         [hashtable] $set = Invoke-HyperVResource -Kind Machine -Operation set -Instance $windows
         [string[]] $press = @('Msvm_Keyboard of Msvm_ComputerSystem XMIP-DEV01 TypeKey 13') * 40
-        [string[]] $made = @(
-            'New-VHD', 'New-VM', 'Set-VM', 'Connect-VMNetworkAdapter'
-            'Set-VMNetworkAdapter 00155D4D001E', 'Add-VMDvdDrive 1', 'Add-VMDvdDrive 2'
-            'Set-VMFirmware 0,1,2', 'Set-VMKeyProtector', 'Enable-VMTPM'
-            'New-MachineAnswerMedium XMIP', 'Set-VMDvdDrive 1', 'Set-VMDvdDrive 2', 'Start-VM'
-        )
-        $script:Called | Should -Be ($made + $press)
-        $script:Slept | Should -Be 20000
-        $set.installation | Should -Be 'Installing'
-        $set.findings | Should -Be @('XMIP-DEV01: Installing, running True.')
+        [string[]] $steps = @(
+            'New-VHD', 'New-VM', 'Set-VM', 'Connect-VMNetworkAdapter',
+            'Set-VMNetworkAdapter 00155D4D001E', 'Add-VMDvdDrive 1', 'Add-VMDvdDrive 2',
+            'Set-VMFirmware 0,1,2', 'Set-VMKeyProtector', 'Enable-VMTPM',
+            'New-MachineAnswerMedium XMIP', 'Set-VMDvdDrive 1', 'Set-VMDvdDrive 2', 'Start-VM')
+        $script:Called | Should-BeCollection ($steps + $press)
+        $script:Slept | Should-Be 20000
+        $set.installation | Should-Be 'Installing'
+        $set.findings | Should-BeCollection @('XMIP-DEV01: Installing, running True.')
     }
 
     It 'answers its state alone while it installs: nothing on another stream before it' {
@@ -965,11 +986,11 @@ Describe 'The machine, every Hyper-V command a stub' {
         Add-FakeMachine -Instance $script:Linux -State 'Running'
         [object[]] $written = @(Invoke-HyperVResource -Kind Machine -Operation set -Instance (
                 $script:Linux) *>&1)
-        $written.Count | Should -Be 1
-        $written[0] | Should -BeOfType [hashtable]
-        $written[0].installation | Should -Be 'Installing'
-        $written[0]._inDesiredState | Should -BeFalse
-        $script:Called | Should -BeNullOrEmpty
+        $written.Count | Should-Be 1
+        $written[0] | Should-HaveType [hashtable]
+        $written[0].installation | Should-Be 'Installing'
+        $written[0]._inDesiredState | Should-BeFalse
+        $script:Called | Should-BeCollection -Count 0
     }
 
     It 'refuses a VM with two adapters, never giving both its MAC, and changes nothing' {
@@ -978,16 +999,16 @@ Describe 'The machine, every Hyper-V command a stub' {
             SwitchName = 'Default Switch'; MacAddress = '00155D000001'
         }
         Get-HyperVHardwareFinding -Instance $script:Linux -Vm $script:Fake.Vm[0] |
-            Should -Be 'XMIP-IN01: has not one adapter, on Xmip, with the MAC 00155D4D003D.'
+            Should-Be 'XMIP-IN01: has not one adapter, on Xmip, with the MAC 00155D4D003D.'
         { Invoke-HyperVResource -Kind Machine -Operation set -Instance $script:Linux } |
-            Should -Throw -ExpectedMessage 'REFUSED: XMIP-IN01 has 2 adapters, not one*'
-        $script:Called | Should -BeNullOrEmpty
+            Should-Throw -ExceptionMessage 'REFUSED: XMIP-IN01 has 2 adapters, not one*'
+        $script:Called | Should-BeCollection -Count 0
     }
 
     It 'gives a gateway machine its Uplink, its own MAC, and never boots from it' {
         Add-FakeMachine -Instance $script:Linux -State 'Off'
         $script:Linux['network']['uplink'] = 'Outside'
-        Get-HyperVHardwareFinding -Instance $script:Linux -Vm $script:Fake.Vm[0] | Should -Be (
+        Get-HyperVHardwareFinding -Instance $script:Linux -Vm $script:Fake.Vm[0] | Should-Be (
             'XMIP-IN01: has not one adapter Uplink, on Outside, with the MAC 02155D4D003D.')
         function Set-VMFirmware {
             param([string] $VMName, [string] $EnableSecureBoot, [string] $SecureBootTemplate,
@@ -996,12 +1017,12 @@ Describe 'The machine, every Hyper-V command a stub' {
                     $null -ne $_.PSObject.Properties['Name'] } | ForEach-Object { $_.Name })
         }
         Set-HyperVHardware -Instance $script:Linux -Confirm:$false
-        $script:Called | Should -Be @('Set-VM', 'Connect-VMNetworkAdapter',
+        $script:Called | Should-BeCollection @('Set-VM', 'Connect-VMNetworkAdapter',
             'Set-VMNetworkAdapter 00155D4D003D', 'Add-VMNetworkAdapter Uplink Outside',
             'Connect-VMNetworkAdapter Uplink', 'Set-VMNetworkAdapter 02155D4D003D')
-        $script:Booted | Should -Be @('Network Adapter')
+        $script:Booted | Should-BeCollection @('Network Adapter')
         Get-HyperVHardwareFinding -Instance $script:Linux -Vm $script:Fake.Vm[0] |
-            Should -BeNullOrEmpty
+            Should-BeCollection -Count 0
     }
 
     It 'refuses an Uplink on a machine that is no gateway, never removing it' {
@@ -1009,28 +1030,31 @@ Describe 'The machine, every Hyper-V command a stub' {
         Add-FakeMachine -Instance $script:Linux -State 'Off'
         $script:Linux['network']['uplink'] = ''
         Get-HyperVHardwareFinding -Instance $script:Linux -Vm $script:Fake.Vm[0] |
-            Should -Be 'XMIP-IN01: has an adapter Uplink.'
+            Should-Be 'XMIP-IN01: has an adapter Uplink.'
         { Set-HyperVHardware -Instance $script:Linux -Confirm:$false } |
-            Should -Throw -ExpectedMessage 'REFUSED: XMIP-IN01 has 2 adapters, not one;*'
-        $script:Called | Should -BeNullOrEmpty
+            Should-Throw -ExceptionMessage 'REFUSED: XMIP-IN01 has 2 adapters, not one;*'
+        $script:Called | Should-BeCollection -Count 0
     }
 
     It 'removes an installed guest''s media and is then in its desired state' {
-        Invoke-HyperVResource -Kind Machine -Operation set -Instance $script:Linux | Out-Null
+        $null = Invoke-HyperVResource -Kind Machine -Operation set -Instance $script:Linux
         function Test-Connection { $true }
         [hashtable] $set = Invoke-HyperVResource -Kind Machine -Operation set -Instance (
             $script:Linux)
-        @($script:Fake.Vm[0].DVDDrives | Where-Object { $_.Path }) | Should -BeNullOrEmpty
-        Join-Path $TestDrive 'XMIP-IN01/answer.iso' | Should -Not -Exist
-        Join-Path $TestDrive 'XMIP-IN01/installed' | Should -Exist
-        $set.installation | Should -Be 'Done'
-        $set._inDesiredState | Should -BeTrue
+        @($script:Fake.Vm[0].DVDDrives | Where-Object { $_.Path }) | Should-BeCollection -Count 0
+        Test-Path -LiteralPath (Join-Path -Path $TestDrive -ChildPath 'XMIP-IN01/answer.iso') |
+            Should-BeFalse
+        Test-Path -LiteralPath (Join-Path -Path $TestDrive -ChildPath 'XMIP-IN01/installed') |
+            Should-BeTrue
+        $set.installation | Should-Be 'Done'
+        $set._inDesiredState | Should-BeTrue
     }
 
     It 'finds nothing to change in hardware that is as the machine needs' {
         [hashtable] $windows = New-FakeInstance -Family 'Windows'
         Add-FakeMachine -Instance $windows -State 'Off'
-        Get-HyperVHardwareFinding -Instance $windows -Vm $script:Fake.Vm[0] | Should -BeNullOrEmpty
+        Get-HyperVHardwareFinding -Instance $windows -Vm $script:Fake.Vm[0] |
+            Should-BeCollection -Count 0
     }
 
     It 'finds a VM that boots a DVD drive before its disk, and one with dynamic memory' {
@@ -1039,28 +1063,29 @@ Describe 'The machine, every Hyper-V command a stub' {
         $script:Fake.Vm[0].DynamicMemoryEnabled = $true
         [string[]] $found = @(Get-HyperVHardwareFinding -Instance $script:Linux -Vm (
                 $script:Fake.Vm[0]))
-        $found | Should -Contain 'XMIP-IN01: does not boot its disk first, then its DVD drives.'
-        $found | Should -Contain 'XMIP-IN01: its DynamicMemoryEnabled is True, not False.'
+        [string] $boot = 'XMIP-IN01: does not boot its disk first, then its DVD drives.'
+        $found | Should-ContainCollection $boot
+        $found | Should-ContainCollection 'XMIP-IN01: its DynamicMemoryEnabled is True, not False.'
     }
 
     It 'refuses to change the hardware of a VM that is not off, never stopping it' {
         Add-FakeMachine -Instance $script:Linux -State 'Running'
         { Set-HyperVHardware -Instance $script:Linux -Confirm:$false } |
-            Should -Throw -ExpectedMessage 'REFUSED: XMIP-IN01 is Running*'
-        $script:Called | Should -BeNullOrEmpty
+            Should-Throw -ExceptionMessage 'REFUSED: XMIP-IN01 is Running*'
+        $script:Called | Should-BeCollection -Count 0
     }
 
     It 'says a VM never started is NotStarted, a started one Installing, an installed one Done' {
         Add-FakeMachine -Instance $script:Linux -State 'Off'
         [object] $vm = $script:Fake.Vm[0]
-        Get-HyperVInstallationState -Instance $script:Linux -Vm $vm | Should -Be 'NotStarted'
+        Get-HyperVInstallationState -Instance $script:Linux -Vm $vm | Should-Be 'NotStarted'
         $vm.State = 'Running'
-        Get-HyperVInstallationState -Instance $script:Linux -Vm $vm | Should -Be 'Installing'
+        Get-HyperVInstallationState -Instance $script:Linux -Vm $vm | Should-Be 'Installing'
         $vm.State = 'Off'
-        New-Item -Path (Join-Path $TestDrive 'XMIP-IN01/installed') -ItemType File -Force |
-            Out-Null
-        Get-HyperVInstallationState -Instance $script:Linux -Vm $vm | Should -Be 'Done'
+        $null = New-Item -Path (
+            Join-Path -Path $TestDrive -ChildPath 'XMIP-IN01/installed') -ItemType File -Force
+        Get-HyperVInstallationState -Instance $script:Linux -Vm $vm | Should-Be 'Done'
         (Invoke-HyperVResource -Kind Machine -Operation test -Instance $script:Linux).
-        _inDesiredState | Should -BeFalse
+        _inDesiredState | Should-BeFalse
     }
 }

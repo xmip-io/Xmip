@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The one way the module builds a crate of the estate with cargo: in the
@@ -41,20 +38,20 @@ function Invoke-XmipCrateBuild {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Folder,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $TargetDirectory,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Argument
     )
 
-    [string] $crate = [IO.Path]::GetFullPath((Join-Path $Root $Folder))
+    [string] $crate = [IO.Path]::GetFullPath((Join-Path -Path $Root -ChildPath $Folder))
     [string] $was = $env:CARGO_TARGET_DIR
     $env:CARGO_TARGET_DIR = $TargetDirectory
     Push-Location -LiteralPath $crate
@@ -72,7 +69,8 @@ function Invoke-XmipCrateBuild {
             }
 
             [string] $command = $Argument -join ' '
-            throw "FAILED: cargo $command, in $crate. $($said -join ' | ')".TrimEnd()
+            throw [System.InvalidOperationException]::new(
+                "FAILED: cargo $command, in $crate. $($said -join ' | ')".TrimEnd())
         }
     }
     finally {
@@ -82,7 +80,7 @@ function Invoke-XmipCrateBuild {
             $env:CARGO_TARGET_DIR = $was
         }
         else {
-            Remove-Item -Path 'env:CARGO_TARGET_DIR' -ErrorAction SilentlyContinue
+            Remove-Item -Path 'env:CARGO_TARGET_DIR' -ErrorAction Ignore
         }
     }
 }

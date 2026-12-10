@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # A process name is the image file's name, and a running process cannot be
 # renamed. So a name that says which cluster and which node — the owner,
 # 2026-09-20: Cluster, Node and test suite shall be incorporated in the process
@@ -139,20 +135,20 @@ function New-XmipSystemTestImage {
     }
 
     Remove-XmipSystemTestImage -Cluster $Cluster -Confirm:$false
-    New-Item -ItemType Directory -Path $area -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $area -Force
 
     [string] $name = Get-XmipSystemTestImageName -Cluster $Cluster -What 'roll'
     [string] $roll = Join-Path -Path $area -ChildPath "$name$($layout.Suffix)"
 
     Copy-XmipSystemTestImage -Source $layout.Roll -Image $roll
     Copy-XmipSystemTestImage -Source $layout.Cluster -Image (
-        Join-Path -Path $area -ChildPath (Split-Path -Leaf $layout.Cluster))
+        Join-Path -Path $area -ChildPath (Split-Path -Path $layout.Cluster -Leaf))
     Copy-XmipSystemTestImage -Source $layout.Node -Image (
-        Join-Path -Path $area -ChildPath (Split-Path -Leaf $layout.Node))
+        Join-Path -Path $area -ChildPath (Split-Path -Path $layout.Node -Leaf))
     # The far ends' program, beside the roll's image, where the roll finds it
     # and links an image of it for each far end it starts.
     Copy-XmipSystemTestImage -Source $layout.External -Image (
-        Join-Path -Path $area -ChildPath (Split-Path -Leaf $layout.External))
+        Join-Path -Path $area -ChildPath (Split-Path -Path $layout.External -Leaf))
 
     # The libraries built as the crate's examples, the Work Process units the
     # run places beside each node that opens one, in an examples folder beside
@@ -160,9 +156,9 @@ function New-XmipSystemTestImage {
     # `src/served/given.rs`). None is named here: what the cluster's file
     # names, the run takes.
     [string] $units = Join-Path -Path $area -ChildPath 'examples'
-    New-Item -ItemType Directory -Path $units -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $units -Force
     [hashtable] $examples = @{
-        LiteralPath = $layout.Examples; File = $true; ErrorAction = 'SilentlyContinue'
+        LiteralPath = $layout.Examples; File = $true; ErrorAction = 'Ignore'
     }
     [object[]] $built = @(Get-ChildItem @examples |
             Where-Object { $_.Extension -in '.dll', '.so', '.dylib' })
@@ -199,16 +195,19 @@ function Copy-XmipSystemTestImage {
     )
 
     if (-not (Test-Path -LiteralPath $Source)) {
-        throw "REFUSED: $Source is not built; there is nothing to link an image to."
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED: $Source is not built; there is nothing to link an image to.", $Source)
     }
 
+    # Every failure to link, another volume or a file system without links,
+    # is answered alike, by a copy, and said why.
     try {
-        New-Item -ItemType HardLink -Path $Image -Target $Source -ErrorAction Stop | Out-Null
-        Write-Verbose "linked $Image to $Source"
+        $null = New-Item -ItemType HardLink -Path $Image -Target $Source
+        Write-Verbose -Message "linked $Image to $Source"
     }
     catch {
         Copy-Item -LiteralPath $Source -Destination $Image -Force
-        Write-Verbose "copied $Source to ${Image}: $($_.Exception.Message)"
+        Write-Verbose -Message "copied $Source to ${Image}: $($_.Exception.Message)"
     }
 }
 
@@ -241,14 +240,14 @@ function Remove-XmipSystemTestImage {
 
     # Removed one by one, so an image still held open leaves the rest gone
     # rather than stopping the sweep at the first file that will not go.
-    foreach ($file in @(Get-ChildItem -LiteralPath $area -File -ErrorAction SilentlyContinue)) {
-        Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue
+    foreach ($file in @(Get-ChildItem -LiteralPath $area -File -ErrorAction Ignore)) {
+        Remove-Item -LiteralPath $file.FullName -Force -ErrorAction Ignore
     }
 
     # Recurse, so a folder with anything left in it is removed rather than
     # asked about: the question failed a non-interactive session outright
     # (2026-09-25). A file still held open stays, and so does its folder.
-    Remove-Item -LiteralPath $area -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $area -Recurse -Force -Confirm:$false -ErrorAction Ignore
 }
 
 function Test-XmipSystemTestOwnImage {
@@ -274,18 +273,18 @@ function Test-XmipSystemTestOwnImage {
         return $false
     }
 
-    [string] $area = (Get-XmipSystemTestLayout).Image
-
-    try {
-        [string] $full = [System.IO.Path]::GetFullPath($Path)
-        [string] $root = [System.IO.Path]::GetFullPath($area).TrimEnd('\', '/')
-    }
-    catch {
+    # A NUL is the one thing GetFullPath refuses: tested, not caught.
+    if ($Path.Contains([char] 0)) {
         return $false
     }
 
-    return $full.StartsWith("$root$([System.IO.Path]::DirectorySeparatorChar)",
-        [System.StringComparison]::OrdinalIgnoreCase)
+    [string] $area = (Get-XmipSystemTestLayout).Image
+    [string] $full = [System.IO.Path]::GetFullPath($Path)
+    [string] $root = [System.IO.Path]::GetFullPath($area).TrimEnd('\', '/')
+    # Case counts where Test-XmipSamePath counts it: on Linux alone.
+    [System.StringComparison] $case = $IsLinux ? 'Ordinal' : 'OrdinalIgnoreCase'
+
+    return $full.StartsWith("$root$([System.IO.Path]::DirectorySeparatorChar)", $case)
 }
 
 function Get-XmipSystemTestImageKind {

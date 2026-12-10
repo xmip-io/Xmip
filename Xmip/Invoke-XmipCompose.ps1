@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Mounting the estate's repositories where the manifest says, and the
@@ -19,12 +16,13 @@
 function Invoke-XmipCompose {
     # Short on purpose: the plan is computed at file scope, so this only
     # performs it. ShouldProcess is why it cannot move out with the rest.
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Actual
     )
@@ -44,8 +42,17 @@ function Invoke-XmipCompose {
         [string] $url = "https://github.com/$owner/$($item.Name).git"
         [string[]] $arguments = @('submodule', 'add', '--', $url, $item.Mount)
 
-        Invoke-XmipGit -At $root -Arguments $arguments | Out-Null
-        Write-Host "COMPOSED: $($item.Mount)"
+        $null = Invoke-XmipGit -At $root -Arguments $arguments
+
+        # The root's git status leaves the dirt inside a mount to
+        # Get-XmipStatus: walking every mount took thirty seconds, and posh-git
+        # runs that status on every prompt (2026-09-15). git submodule add
+        # names the mount by its path.
+        [string] $ignore = "submodule.$($item.Mount).ignore"
+        [string[]] $dirty = @('config', '--file', '.gitmodules', $ignore, 'dirty')
+        $null = Invoke-XmipGit -At $root -Arguments $dirty
+        $null = Invoke-XmipGit -At $root -Arguments @('add', '.gitmodules')
+        Write-Host -Object "COMPOSED: $($item.Mount)"
         $added++
     }
 
@@ -60,12 +67,13 @@ function Invoke-XmipCompose {
         }
 
         # A rename refused is refused whole, so the rest can still move; the
-        # summary says how many did not.
+        # summary says how many did not. Every failure is caught on purpose:
+        # whatever stops one move, git or a refusal, is that move's alone.
         try {
             Move-XmipSubmodule -Root $root -From $item.From -To $item.Mount
         }
         catch {
-            Write-Host "REFUSED: $what — $($_.Exception.Message)"
+            Write-Host -Object "REFUSED: $what — $($_.Exception.Message)"
             $refused++
             continue
         }
@@ -73,9 +81,9 @@ function Invoke-XmipCompose {
         # git mv rewrites .gitmodules and leaves it unstaged, and the next
         # git mv refuses to run while it is. So one move at a time is all a
         # run used to manage (found moving 25 modules, 2026-09-23).
-        Invoke-XmipGit -At $root -Arguments @('add', '.gitmodules') | Out-Null
+        $null = Invoke-XmipGit -At $root -Arguments @('add', '.gitmodules')
 
-        Write-Host "MOVED: $what"
+        Write-Host -Object "MOVED: $what"
         $moved++
     }
 

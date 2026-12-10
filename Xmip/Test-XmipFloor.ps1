@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What this machine is, what it has, whether a version is new enough or
@@ -14,33 +11,70 @@
     Style: doc/governance/powershell-style.md
 #>
 
+using namespace System.Collections.Generic
+
 function Get-XmipOperatingSystem {
+    <#
+        The operating system this runs on, by the name the manifest uses:
+        windows, macos or linux.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+
     if ($IsWindows) { return 'windows' }
     if ($IsMacOS) { return 'macos' }
     if ($IsLinux) { return 'linux' }
-    throw 'Unrecognized operating system. Xmip tooling supports Windows, Linux and macOS.'
+    throw [System.PlatformNotSupportedException]::new(
+        'Unrecognized operating system. Xmip tooling supports Windows, Linux and macOS.')
 }
 
-function Get-XmipPackageManager([string] $OperatingSystem) {
+function Get-XmipPackageManager {
+    <#
+        The package manager on PATH for an operating system, or $null where
+        none is.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter()]
+        [string] $OperatingSystem
+    )
+
     # The first manager on PATH wins. The order is deliberate: a machine with
     # both apt and dnf is unusual, and apt is the likelier intent on such a box.
-    $candidates = switch ($OperatingSystem) {
+    [string[]] $candidates = switch ($OperatingSystem) {
         'windows' { @('winget') }
         'macos' { @('brew') }
         'linux' { @('apt', 'dnf', 'zypper', 'pacman') }
     }
     foreach ($candidate in $candidates) {
-        if (Get-Command $candidate -ErrorAction SilentlyContinue) { return $candidate }
+        if (Get-Command -Name $candidate -ErrorAction Ignore) { return $candidate }
     }
     return $null
 }
 
-function Test-XmipCommand([string] $Probe) {
+function Get-XmipCommandVersion {
+    <#
+        The first line a probe's command says to --version; 'present' where it
+        is on PATH and cannot be run; $null where it is not on PATH.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter()]
+        [AllowEmptyString()]
+        [AllowNull()]
+        [string] $Probe
+    )
+
     if (-not $Probe) { return $null }
-    $name = ($Probe -split '\s+')[0]
-    if (-not (Get-Command $name -ErrorAction SilentlyContinue)) { return $null }
+    [string] $name = ($Probe -split '\s+')[0]
+    if (-not (Get-Command -Name $name -ErrorAction Ignore)) { return $null }
+    # What it says is the answer, whatever its exit code (powershell-style.md 5a).
+    $PSNativeCommandUseErrorActionPreference = $false
     try { return (& $name --version 2>$null | Select-Object -First 1) }
-    catch { return 'present' }
+    catch [System.Management.Automation.ApplicationFailedException] { return 'present' }
 }
 
 function Get-XmipReportedVersion {
@@ -59,7 +93,7 @@ function Get-XmipReportedVersion {
     [CmdletBinding()]
     [OutputType([version])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [AllowNull()]
         [string] $Text
@@ -76,12 +110,14 @@ function Get-XmipReportedVersion {
         return $null
     }
 
-    try {
-        return [version]::Parse($match.Value)
+    # Five parts, or a part past Int32, is no version: tested, not caught.
+    [version] $version = $null
+
+    if ([version]::TryParse($match.Value, [ref] $version)) {
+        return $version
     }
-    catch {
-        return $null
-    }
+
+    return $null
 }
 
 function Test-XmipFloor {
@@ -97,15 +133,15 @@ function Test-XmipFloor {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [AllowNull()]
         [string] $Found,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Minimum
     )
@@ -117,7 +153,7 @@ function Test-XmipFloor {
     [version] $actual = Get-XmipReportedVersion -Text $Found
 
     if ($null -eq $actual) {
-        Write-Warning ("UNVERIFIABLE: $Name reports '$Found', " +
+        Write-Warning -Message ("UNVERIFIABLE: $Name reports '$Found', " +
             "which carries no version to compare against $Minimum.")
         return $true
     }
@@ -146,7 +182,7 @@ function Test-XmipFloor {
     [version] $required = $null
 
     if (-not [version]::TryParse($floor, [ref] $required)) {
-        Write-Warning "UNREADABLE FLOOR: $Name declares '$Minimum', which is no version."
+        Write-Warning -Message "UNREADABLE FLOOR: $Name declares '$Minimum', which is no version."
         return $true
     }
 
@@ -157,11 +193,7 @@ function Test-XmipFloor {
         return Test-XmipPreviewFloor -Name $Name -Found $Found -Floor $floor
     }
 
-    if ($actual -ge $required) {
-        return $true
-    }
-
-    return $false
+    return $actual -ge $required
 }
 
 function Test-XmipPreviewFloor {
@@ -175,22 +207,22 @@ function Test-XmipPreviewFloor {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [AllowNull()]
         [string] $Found,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Floor
     )
 
     [semver] $required = $null
 
     if (-not [semver]::TryParse($Floor, [ref] $required)) {
-        Write-Warning "UNREADABLE FLOOR: $Name declares '$Floor', which is no version."
+        Write-Warning -Message "UNREADABLE FLOOR: $Name declares '$Floor', which is no version."
         return $true
     }
 
@@ -199,7 +231,7 @@ function Test-XmipPreviewFloor {
     [semver] $actual = $null
 
     if (-not $match.Success -or -not [semver]::TryParse($match.Value, [ref] $actual)) {
-        Write-Warning ("UNVERIFIABLE: $Name reports '$Found', " +
+        Write-Warning -Message ("UNVERIFIABLE: $Name reports '$Found', " +
             "which carries no version to compare against $Floor.")
         return $true
     }
@@ -213,18 +245,18 @@ function Resolve-XmipRole {
         are cumulative and declared in the manifest, not here.
     #>
     [CmdletBinding()]
-    [OutputType([System.Collections.Generic.List[string]])]
+    [OutputType([List[string]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         $RoleTable,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
-    $seen = [Collections.Generic.List[string]]::new()
-    $pending = [Collections.Generic.Stack[string]]::new()
+    [List[string]] $seen = [List[string]]::new()
+    [Stack[string]] $pending = [Stack[string]]::new()
     $pending.Push($Name)
 
     while ($pending.Count -gt 0) {
@@ -260,7 +292,7 @@ function Get-XmipGalleryModule {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Id
     )
 
@@ -268,12 +300,17 @@ function Get-XmipGalleryModule {
         Sort-Object -Property Version -Descending |
         Select-Object -First 1 -ExpandProperty Version
     [string] $latest = ''
+    # The gallery named: PSResourceGet asks every registered repository in
+    # turn otherwise. Silence, offline or a name it lacks, is an answer
+    # tested here, not an error caught (powershell-style.md 5a).
+    $released = Find-PSResource -Name $Id -Repository PSGallery -ErrorAction Ignore |
+        Select-Object -First 1
 
-    try {
-        $latest = [string](Find-Module -Name $Id -ErrorAction Stop).Version
+    if ($null -ne $released) {
+        $latest = [string] $released.Version
     }
-    catch {
-        Write-Host "    the gallery did not answer; $Id is judged by its declared floor"
+    else {
+        Write-Host -Object "    the gallery did not answer; $Id is judged by its declared floor"
     }
 
     [pscustomobject]@{
@@ -281,78 +318,4 @@ function Get-XmipGalleryModule {
         Newest = $newest
         Latest = $latest
     }
-}
-
-function Read-XmipRustCheck {
-    <#
-        What `rustup check` said about one toolchain: what it is and what is
-        current. Its lines, rather than the command, so the reading is
-        testable without a network.
-
-            stable-x86_64-pc-windows-msvc - update available: 1.94.1 (…) -> 1.98.1 (…)
-            stable-x86_64-pc-windows-msvc - up to date: 1.98.1 (…)
-
-        Latest is empty where the toolchain is current, and Unverifiable is
-        true where rustup said nothing about it.
-    #>
-    [CmdletBinding()]
-    [OutputType([pscustomobject])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [AllowEmptyCollection()]
-        [string[]] $Said,
-
-        [Parameter(Mandatory = $true)]
-        [string] $Toolchain
-    )
-
-    # Select-Object, not [0]: indexing an empty array is an error under
-    # Set-StrictMode, and rustup says nothing about a toolchain it does not
-    # know.
-    [string] $line = $Said | Where-Object { $_ -like "$Toolchain - *" } | Select-Object -First 1
-    [string] $current = ''
-    [string] $latest = ''
-
-    if ($line -match 'update available: (\S+) .*-> (\S+)') {
-        $current = $Matches[1]
-        $latest = $Matches[2]
-    }
-    elseif ($line -match 'up to date: (\S+)') {
-        $current = $Matches[1]
-    }
-
-    [pscustomobject]@{
-        Toolchain    = $Toolchain
-        Current      = $current
-        Latest       = $latest
-        Unverifiable = '' -eq $current
-    }
-}
-
-function Get-XmipRustChannel {
-    <#
-        Whether the toolchain a channel names is the channel's current
-        release. ADR-0021 says Rust is latest stable, and rust-toolchain.toml
-        says `channel = "stable"`, but rustup resolves that to whatever stable
-        it last installed: on 2026-09-22 this machine's stable was 1.94.1 of
-        March while stable was 1.98.1, and nothing said so.
-
-        Asks `rustup check`, which asks the network.
-    #>
-    [CmdletBinding()]
-    [OutputType([pscustomobject])]
-    param(
-        [Parameter(Mandatory = $true)]
-        [string] $Channel
-    )
-
-    # `rustup default` names the host's toolchain: stable-x86_64-pc-windows-msvc.
-    [string] $default = ((@(rustup default 2>$null) -join ' ') -split '\s+')[0]
-    [string] $toolchain = if ($default -like "$Channel-*") { $default } else { $Channel }
-
-    # Its exit code is no verdict: rustup check exits 100 where an update is
-    # available. The line for the toolchain is what says.
-    [string[]] $said = @(rustup check 2>&1 | ForEach-Object { [string] $_ })
-
-    Read-XmipRustCheck -Said $said -Toolchain $toolchain
 }

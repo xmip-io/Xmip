@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The estate's files and its working area's folders are named in one place,
@@ -7,17 +6,18 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:ModuleFolder = Join-Path $script:Root 'Xmip'
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    [string] $script:ModuleFolder = Join-Path -Path $script:Root -ChildPath 'Xmip'
 }
 
 Describe 'The estate layout' {
     # Where cargo builds follows CARGO_TARGET_DIR, which this run may have
     # inherited from the landing running it (its copy of the runtime
-    # library): saved, cleared and given back.
+    # library): saved, cleared and given back. Assigning $null removes an
+    # environment variable, and asks nothing of one that is not there.
     BeforeAll {
         $script:TargetWas = $env:CARGO_TARGET_DIR
-        Remove-Item -Path 'env:CARGO_TARGET_DIR' -ErrorAction SilentlyContinue
+        $env:CARGO_TARGET_DIR = $null
     }
 
     AfterAll {
@@ -25,33 +25,39 @@ Describe 'The estate layout' {
     }
 
     It 'answers cargo''s build directory by cargo''s rule' {
-        InModuleScope Xmip -Parameters @{ Estate = (Join-Path $TestDrive 'estate') } {
+        InModuleScope Xmip -Parameters @{ Estate = (
+                Join-Path -Path $TestDrive -ChildPath 'estate')
+        } {
             param([string] $Estate)
-            [string] $elsewhere = Join-Path $TestDrive 'built'
+            [string] $elsewhere = Join-Path -Path $TestDrive -ChildPath 'built'
 
             try {
-                (Get-XmipEstateLayout -Root $Estate).Build | Should -Be (Join-Path $Estate 'target')
+                (Get-XmipEstateLayout -Root $Estate).Build |
+                    Should-Be (Join-Path -Path $Estate -ChildPath 'target')
                 $env:CARGO_TARGET_DIR = $elsewhere
-                (Get-XmipEstateLayout -Root $Estate).Build | Should -Be $elsewhere
+                (Get-XmipEstateLayout -Root $Estate).Build | Should-Be $elsewhere
             }
             finally {
-                Remove-Item -Path 'env:CARGO_TARGET_DIR' -ErrorAction SilentlyContinue
+                $env:CARGO_TARGET_DIR = $null
             }
         }
     }
 
     It 'answers every path under the root it is given' {
-        InModuleScope Xmip -Parameters @{ Estate = (Join-Path $TestDrive 'estate') } {
+        InModuleScope Xmip -Parameters @{ Estate = (
+                Join-Path -Path $TestDrive -ChildPath 'estate')
+        } {
             param([string] $Estate)
 
             [pscustomobject] $layout = Get-XmipEstateLayout -Root $Estate
 
             foreach ($property in $layout.PSObject.Properties) {
-                $property.Value | Should -BeLike "$Estate*"
+                $property.Value | Should-BeLikeString "$Estate*"
             }
 
-            $layout.Manifest | Should -Be (Join-Path $Estate $script:XmipManifestName)
-            $layout.SystemTest | Should -BeLike "$($layout.Work)*"
+            $layout.Manifest |
+                Should-Be (Join-Path -Path $Estate -ChildPath $script:XmipManifestName)
+            $layout.SystemTest | Should-BeLikeString "$($layout.Work)*"
         }
     }
 
@@ -72,6 +78,6 @@ Describe 'The estate layout' {
                     } | ForEach-Object { "${file}:$($_.Extent.StartLineNumber)" }
                 })
 
-        $spelled | Should -BeNullOrEmpty
+        $spelled | Should-BeCollection -Count 0
     }
 }

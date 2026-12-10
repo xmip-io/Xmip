@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The deploy profiles: targets and roles under deploy/profile, and what the
@@ -30,18 +27,18 @@ function Get-XmipProfileName {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('target', 'role')]
         [string] $Kind
     )
 
-    [string] $directory = Join-Path $Root "$script:XmipProfileDirectory/$Kind"
+    [string] $directory = Join-Path -Path $Root -ChildPath "$script:XmipProfileDirectory/$Kind"
     [object[]] $file = @(Get-ChildItem -LiteralPath $directory -Filter '*.toml' -File)
 
-    return @($file.BaseName | Sort-Object)
+    return [string[]] @($file.BaseName | Sort-Object)
 }
 
 
@@ -54,24 +51,26 @@ function Get-XmipProfile {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('target', 'role')]
         [string] $Kind,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
     [string[]] $known = @(Get-XmipProfileName -Root $Root -Kind $Kind)
 
     if ($Name -cnotin $known) {
-        throw "REFUSED: there is no $Kind called '$Name'; the ${Kind}s are $($known -join ', ')."
+        throw [System.ArgumentException]::new(
+            "REFUSED: there is no $Kind called '$Name'; the ${Kind}s are $($known -join ', ').")
     }
 
-    return (Read-XmipToml -Path (Join-Path $Root "$script:XmipProfileDirectory/$Kind/$Name.toml"))
+    return (Read-XmipToml -Path (
+            Join-Path -Path $Root -ChildPath "$script:XmipProfileDirectory/$Kind/$Name.toml"))
 }
 
 
@@ -85,10 +84,10 @@ function Get-XmipRoleComposition {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Role
     )
 
@@ -111,10 +110,10 @@ function Get-XmipRoleFeature {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Role
     )
 
@@ -150,11 +149,11 @@ function Get-XmipRootCargo {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root
     )
 
-    [string] $manifest = Join-Path $Root 'Cargo.toml'
+    [string] $manifest = Join-Path -Path $Root -ChildPath 'Cargo.toml'
     $cargo = Read-XmipToml -Path $manifest
     $features = Get-TomlValue -Node $cargo -Name 'features' -Default @{}
     [hashtable] $workspace = Get-XmipWorkspaceDependency -RepositoryRoot $Root

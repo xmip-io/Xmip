@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipOperationWeb {
     <#
         .SYNOPSIS
@@ -22,7 +18,6 @@ function Get-XmipOperationWeb {
     [OutputType('Xmip.Web')]
     param()
 
-    $ErrorActionPreference = 'Stop'
     $layout = Get-XmipSystemTestLayout
 
     [System.Diagnostics.Process[]] $hosts = @(
@@ -47,7 +42,9 @@ function ConvertTo-XmipOperationWeb {
         [System.Diagnostics.Process] $Process
     )
 
-    [string] $line = try { "$($Process.CommandLine)" } catch { '' }
+    # A getter that cannot read the line, the process gone or not this
+    # account's, gives $null: an empty line, tested rather than caught.
+    [string] $line = $Process.CommandLine
 
     # One surface per cluster, each of its own kind, as
     # Get-XmipOperationWebClusterArgument wrote them (the design approved
@@ -58,12 +55,8 @@ function ConvertTo-XmipOperationWeb {
         Every       = $true
     }
     [string[]] $kinds = @(Read-XmipOperationWebArgument @read -Name 'Xmip:Clusters:*:Surface')
-    [string] $surface = if ($kinds.Count -gt 0) {
-        $kinds -join ', '
-    }
-    else {
-        Read-XmipOperationWebArgument -CommandLine $line -Name 'Xmip:Surface'
-    }
+    [string] $surface = $kinds.Count -gt 0 ? $kinds -join ', ' :
+    (Read-XmipOperationWebArgument -CommandLine $line -Name 'Xmip:Surface')
 
     $url = @{
         CommandLine = $line
@@ -74,7 +67,7 @@ function ConvertTo-XmipOperationWeb {
         PSTypeName = 'Xmip.Web'
         Id         = $Process.Id
         Url        = Read-XmipOperationWebArgument @url
-        Surface    = if ([string]::IsNullOrEmpty($surface)) { 'configured' } else { $surface }
+        Surface    = $surface -eq '' ? 'configured' : $surface
         Local      = @(Read-XmipOperationWebArgument @read -Name 'Xmip:Clusters:*:Local')
         Snapshot   = @(
             Read-XmipOperationWebArgument @read -Name 'Xmip:Clusters:*:Snapshot'
@@ -135,6 +128,6 @@ function Read-XmipOperationWebArgument {
         return ''
     }
 
-    return @([regex]::Matches($CommandLine, $pattern) |
-            ForEach-Object { $_.Groups['v'].Value.Trim('"') })
+    return [regex]::Matches($CommandLine, $pattern) |
+        ForEach-Object { $_.Groups['v'].Value.Trim('"') }
 }

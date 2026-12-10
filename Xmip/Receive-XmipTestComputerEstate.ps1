@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A test computer receiving a send (Send-XmipTestComputerEstate) into its
@@ -61,6 +58,8 @@ function Receive-XmipTestComputerEstate {
             # -m: each file gets the time it was received. Kept, a file edited
             # before a build there but sent after it looked older than that
             # build's output, and cargo kept the stale build (2026-12-09).
+            # tar's exit code is answered, not thrown (powershell-style.md 5a).
+            $PSNativeCommandUseErrorActionPreference = $false
             & tar -xmf $packed.FullName -C $mirror | Out-Host
 
             if ($LASTEXITCODE -ne 0) {
@@ -85,7 +84,7 @@ function Remove-XmipMirrorGone {
             then every folder left empty, the deepest first, so a folder
             emptied by another's going goes too.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -94,6 +93,10 @@ function Remove-XmipMirrorGone {
         [Parameter(Mandatory)]
         [string] $Gone
     )
+
+    if (-not $PSCmdlet.ShouldProcess($Mirror, 'Take what is gone')) {
+        return
+    }
 
     [string[]] $named = @(
         if (Test-Path -LiteralPath $Gone -PathType Leaf) {

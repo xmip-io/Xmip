@@ -1,5 +1,6 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+
+using namespace System.Collections.Generic
 
 <#
     One clock (ADR-0068, amendment 2026-11-14): every wall-clock reading in
@@ -25,7 +26,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The one production Clock.
     [string] $script:Clock = 'module/foundation/core/src/clock.rs'
@@ -109,17 +110,17 @@ BeforeAll {
     #>
     function Find-XmipClockReading {
         [CmdletBinding()]
-        [OutputType([string[]])]
+        [OutputType([string])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Path,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyCollection()]
             [AllowEmptyString()]
             [string[]] $Line,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Pattern
         )
 
@@ -136,7 +137,7 @@ BeforeAll {
         }
     }
 
-    $script:Counted = [System.Collections.Generic.List[string]]::new()
+    $script:Counted = [List[string]]::new()
     $script:Held = @{}
 
     foreach ($file in @(Get-XmipSourceFile -Root $script:Root -Language Rust)) {
@@ -145,7 +146,7 @@ BeforeAll {
             continue
         }
 
-        [string] $full = Join-Path $script:Root $file.Path
+        [string] $full = Join-Path -Path $script:Root -ChildPath $file.Path
         [string[]] $line = @(Get-Content -LiteralPath $full -TotalCount $file.Code)
         $script:Counted.AddRange([string[]] @(
                 Find-XmipClockReading -Path $file.Path -Line $line -Pattern $script:Monotonic
@@ -161,10 +162,10 @@ BeforeAll {
 
 Describe 'A decision reads the Clock it was handed, not the monotonic clock' {
     It 'tells a test''s own file from production code' {
-        'module/x/tests/measured/main.rs' | Should -Match $script:TestOwn
-        'module/x/.src/fixture/crowd.rs' | Should -Match $script:TestOwn
-        'module/x/src/storage/commit/tests.rs' | Should -Match $script:TestOwn
-        'module/x/src/contest.rs' | Should -Not -Match $script:TestOwn
+        'module/x/tests/measured/main.rs' | Should-MatchString $script:TestOwn
+        'module/x/.src/fixture/crowd.rs' | Should-MatchString $script:TestOwn
+        'module/x/src/storage/commit/tests.rs' | Should-MatchString $script:TestOwn
+        'module/x/src/contest.rs' | Should-NotMatchString $script:TestOwn
     }
 
     It 'reads no Instant in a file whose decisions read the Clock' {
@@ -173,29 +174,29 @@ Describe 'A decision reads the Clock it was handed, not the monotonic clock' {
         )
         [string[]] $read = @($script:Held.Values | ForEach-Object { $_ })
 
-        $missing | Should -BeNullOrEmpty -Because 'each file held is production code'
-        $read | Should -BeNullOrEmpty -Because (
-            "a decision counts its span on the Clock handed in, " +
+        $missing | Should-BeCollection -Count 0 -Because 'each file held is production code'
+        $read | Should-BeCollection -Count 0 -Because (
+            'a decision counts its span on the Clock handed in, ' +
             "Clock::monotonic_nanos with xcore::clock::between and nanos:`n" +
             ($read -join "`n")
         )
     }
 
     It 'reads Instant::now no more often than the ratchet allows' {
-        Write-Host "  production code reads Instant::now $($script:Counted.Count) times"
+        Write-Host -Object "  production code reads Instant::now $($script:Counted.Count) times"
 
-        $script:Counted.Count | Should -BeLessOrEqual $script:MonotonicCeiling -Because (
+        $script:Counted.Count | Should-BeLessThanOrEqual $script:MonotonicCeiling -Because (
             'a new decision reads the Clock handed in, and a wait or a reported span ' +
             'that reads Instant replaces one, never adds one: lower the ceiling as they move'
         )
     }
 
     It 'holds the one monotonic reading of the one production Clock, its origin' {
-        [string] $full = Join-Path $script:Root $script:Clock
-        [string[]] $line = @(Get-Content -LiteralPath $full)
+        [string] $full = Join-Path -Path $script:Root -ChildPath $script:Clock
+        [string[]] $line = [System.IO.File]::ReadAllLines($full)
 
         @(Find-XmipClockReading -Path $script:Clock -Line $line -Pattern $script:Monotonic).Count |
-            Should -Be 1 -Because 'SystemClock counts its monotonic reading from one origin'
+            Should-Be 1 -Because 'SystemClock counts its monotonic reading from one origin'
     }
 
     It 'finds a monotonic reading when there is one, so the gate is not silent by accident' {
@@ -209,8 +210,8 @@ Describe 'A decision reads the Clock it was handed, not the monotonic clock' {
         [string] $path = 'module/x/src/lib.rs'
 
         @(Find-XmipClockReading -Path $path -Line $sample -Pattern $script:Monotonic) |
-            Should -Be @("${path}:1", "${path}:2")
+            Should-BeCollection @("${path}:1", "${path}:2")
         @(Find-XmipClockReading -Path $path -Line $sample -Pattern $script:Instant) |
-            Should -Be @("${path}:1", "${path}:2", "${path}:5")
+            Should-BeCollection @("${path}:1", "${path}:2", "${path}:5")
     }
 }

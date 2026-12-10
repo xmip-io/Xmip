@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The Desktop check over a Reference Environment roll: the Desktop operations app
@@ -69,7 +66,8 @@ function Test-XmipDesktopPart {
     $app = Start-XmipOperationWeb @asked
 
     if ($null -eq $app) {
-        throw 'Start-XmipOperationWeb -Desktop started no app.'
+        throw [System.InvalidOperationException]::new(
+            'Start-XmipOperationWeb -Desktop started no app.')
     }
 
     $Run['launched']['document'] = $app.Document
@@ -83,14 +81,15 @@ function Test-XmipDesktopPart {
     [string] $told = Get-XmipDesktopPartDirectory -Document $app.Document
 
     if ($told -ne 'tester') {
-        throw ("the app, pid $($app.Id), reads $($app.Document), which names no tester " +
+        throw [System.InvalidOperationException]::new(
+            "the app, pid $($app.Id), reads $($app.Document), which names no tester " +
             "directory but '$told', so it opens as an Observer, with no Configure and no acts")
     }
 
     try {
         Wait-XmipDesktopPartUp -Process $app.Process -For $script:XmipDesktopPartUp
     }
-    catch {
+    catch [System.InvalidOperationException] {
         # Ended by itself: its pid is the system's to give again, and the
         # Stop part must never end what was given it.
         $Run['launched']['desktop'] = 0
@@ -101,7 +100,8 @@ function Test-XmipDesktopPart {
     [string] $read = Get-XmipDesktopPartRead -Process $app.Process
 
     if ($read -ne $monitoring.Endpoint) {
-        throw ("the app, pid $($app.Id), declares it reads '$read', not the roll's " +
+        throw [System.InvalidOperationException]::new(
+            "the app, pid $($app.Id), declares it reads '$read', not the roll's " +
             "monitoring node at $($monitoring.Endpoint) that $($app.Document) names")
     }
 
@@ -156,7 +156,7 @@ function Get-XmipDesktopPartRead {
         [System.Diagnostics.Process] $Process
     )
 
-    $declared = @(Get-XmipProcess | Where-Object -Property Id -EQ $Process.Id)
+    [object[]] $declared = @(Get-XmipProcess | Where-Object -Property Id -EQ $Process.Id)
 
     return [string] ($declared | Select-Object -First 1 -ExpandProperty Location)
 }
@@ -186,14 +186,14 @@ function Wait-XmipDesktopPartUp {
 
     [System.Diagnostics.Stopwatch] $clock = [System.Diagnostics.Stopwatch]::StartNew()
 
-    while ($clock.Elapsed -lt $For) {
-        if ($Process.HasExited) {
-            [int] $seconds = [int] $clock.Elapsed.TotalSeconds
-
-            throw ("it ended $seconds s after it started, exit code $($Process.ExitCode); " +
-                'its audit and the operating system''s log say why.')
-        }
-
-        Start-Sleep -Milliseconds 500
+    # Waited on the process itself, so an end is seen as it happens.
+    if (-not $Process.WaitForExit([int] $For.TotalMilliseconds)) {
+        return
     }
+
+    [int] $seconds = [int] $clock.Elapsed.TotalSeconds
+
+    throw [System.InvalidOperationException]::new(
+        "it ended $seconds s after it started, exit code $($Process.ExitCode); " +
+        'its audit and the operating system''s log say why.')
 }

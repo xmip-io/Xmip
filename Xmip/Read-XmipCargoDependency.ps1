@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 using namespace System.Collections.Specialized
 
@@ -109,7 +106,8 @@ function Read-XmipCargoDependency {
         while ($line -match '^\s*[A-Za-z0-9_-]+\s*=\s*\{' -and
             -not $script:XmipCargoEntry.IsMatch($line)) {
             if (++$index -ge $lines.Count) {
-                throw "REFUSED. ${Path}:$($first + 1) opens an inline table it never closes."
+                throw [System.IO.InvalidDataException]::new(
+                    "REFUSED. ${Path}:$($first + 1) opens an inline table it never closes.")
             }
 
             $line = "$line $($lines[$index].Trim())"

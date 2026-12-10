@@ -7,7 +7,7 @@
 # (deploy/dsc/msdsc/hyperv/HyperVResource.ps1), and Ansible's xmip_machine
 # role hands it to the host whole as win_powershell's script
 # (tasks/hyperv.yml), so it runs under Windows PowerShell there.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Get-HyperVUplinkFinding {
@@ -19,8 +19,10 @@ function Get-HyperVUplinkFinding {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: Hyper-V is Windows''s')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Name
     )

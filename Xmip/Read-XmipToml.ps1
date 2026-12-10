@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The module's one reader and writer of the estate's own TOML — its
@@ -35,20 +32,21 @@ function Get-TomlKey {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         $Node
     )
 
     if ($null -eq $Node) {
-        return @()
+        return
     }
 
+    # Copied, never the live collection: a caller may change the node.
     if ($Node -is [System.Collections.IDictionary]) {
-        return @($Node.Keys)
+        return [string[]] $Node.Keys
     }
 
-    return @($Node.PSObject.Properties.Name)
+    return [string[]] $Node.PSObject.Properties.Name
 }
 
 
@@ -58,15 +56,16 @@ function Get-TomlValue {
         returning $Default when absent or null.
     #>
     [CmdletBinding()]
+    [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         $Node,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         $Default = $null
     )
 
@@ -95,11 +94,11 @@ function Get-TomlTime {
     [CmdletBinding()]
     [OutputType([datetime])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         $Node,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -125,7 +124,7 @@ function ConvertTo-XmipTomlTable {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         $Node
     )
@@ -160,11 +159,19 @@ function Import-XmipToml {
     [OutputType([void])]
     param()
 
-    try {
-        Import-Module -Name PSToml -ErrorAction Stop
+    # Loaded is the usual answer, asked first: Import-Module of a module
+    # already loaded took 10 ms a call, Get-Module 0.1 (2026-12-09). Absent is
+    # the one failure caught, by its type, and said how to mend.
+    if ($null -ne (Get-Module -Name PSToml)) {
+        return
     }
-    catch {
-        throw ('Reading or writing TOML needs PSToml. ' +
+
+    try {
+        Import-Module -Name PSToml
+    }
+    catch [System.IO.FileNotFoundException] {
+        throw [System.InvalidOperationException]::new(
+            'Reading or writing TOML needs PSToml. ' +
             'Run Install-XmipPrerequisite -Role developer -Install.')
     }
 }
@@ -180,7 +187,7 @@ function Read-XmipToml {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -200,13 +207,13 @@ function Write-XmipToml {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $Value,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $NoClobber
     )
 

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Deploy-XmipEnvironment {
     <#
         .SYNOPSIS
@@ -126,22 +122,23 @@ function Deploy-XmipEnvironment {
         [string[]] $Operator
     )
 
-    $ErrorActionPreference = 'Stop'
     [string] $kind = Get-XmipDeployHypervisor -Hypervisor $Hypervisor -Technology $Technology
     [string] $file = (Resolve-Path -LiteralPath $Path).Path
     if ($Technology -eq 'ansible' -and $IsWindows) {
-        throw (Get-XmipDeployWslRefusal -Path $file -Bound $PSBoundParameters)
+        throw [System.PlatformNotSupportedException]::new(
+            (Get-XmipDeployWslRefusal -Path $file -Bound $PSBoundParameters))
     }
     # The file names the cluster, and nothing typed does (ADR-0028, amendment 2026-11-28).
     [string] $Cluster = Get-XmipClusterName -Path $file
     if ($kind -eq 'hyperv' -and $IsWindows -and -not (Test-XmipDeployElevated)) {
-        throw ('REFUSED: Hyper-V''s network, its switch''s address and its NAT, are an ' +
+        throw [System.UnauthorizedAccessException]::new(
+            'REFUSED: Hyper-V''s network, its switch''s address and its NAT, are an ' +
             'administrator''s to make: run this in an elevated Xmip PowerShell Console.')
     }
     [string] $estate = Split-Path -Path $PSScriptRoot -Parent
     $content = Read-XmipToml -Path $file
     [string] $log = Get-XmipDeployRunFolder -Cluster $Cluster
-    New-Item -Path $log -ItemType Directory -Force -WhatIf:$false | Out-Null
+    $null = New-Item -Path $log -ItemType Directory -Force -WhatIf:$false
     [string] $act = "Make its virtual machines and nodes with $Technology"
     [bool] $apply = $PSCmdlet.ShouldProcess("Xmip-$Cluster", $act)
     # -WhatIf means test and change nothing; the log, state and YAML are still written.
@@ -164,13 +161,13 @@ function Deploy-XmipEnvironment {
         }
         [hashtable] $read = Get-XmipDeployEnvironment @reading
         Write-XmipDeployHost -Folder $folder -Facts $facts
-        [hashtable] $state = Initialize-XmipDeployState -Read $read -Folder $folder -Technology (
-            $Technology) -Record:$apply
+        [hashtable] $initial = @{ Read = $read; Folder = $folder; Technology = $Technology }
+        [hashtable] $state = Initialize-XmipDeployState @initial -Record:$apply
         Initialize-XmipDeployIdentity -Read $read -Facts $facts
         $state['Operator'] = $facts.Operator
         if ($Technology -eq 'ansible') {
-            [string] $inventory = Write-XmipDeployInventory -Read $read -State $state -Estate (
-                $estate) -Run $log
+            [hashtable] $listed = @{ Read = $read; State = $state; Estate = $estate; Run = $log }
+            [string] $inventory = Write-XmipDeployInventory @listed
             # A Windows host or machine is logged on to with a password no file holds.
             [bool] $windows = $kind -eq 'hyperv' -or @($read.Machines |
                     Where-Object { $_['image'].family -eq 'Windows' }).Count -gt 0
@@ -180,14 +177,14 @@ function Deploy-XmipEnvironment {
                 $read.NameServer | Where-Object { $_ } | ForEach-Object { $_.name }) + @(
                 $read['Proxies'] | Where-Object { $_ } | ForEach-Object { $_.machine.name })
             [hashtable] $played = @{ Inventory = $inventory; Estate = $estate; Log = $log
-                Named = $named
+                Named = $named; Check = -not $apply; AskPass = $windows
             }
-            [object[]] $hosts = @(Invoke-XmipDeployPlaybook @played -Check:(-not $apply) -AskPass:(
-                    $windows))
+            [object[]] $hosts = @(Invoke-XmipDeployPlaybook @played)
             if ($apply -and @($hosts | Where-Object { -not $_.InDesiredState }).Count -eq 0) {
                 Write-XmipDeployedEnvironment -Read $read -State $state
             }
-            return $hosts
+            Write-Output -InputObject $hosts
+            return
         }
         Invoke-XmipDeployRun -Read $read -State $state -Estate $estate -Log $log -Apply:$apply
         if ($apply) {
@@ -225,23 +222,25 @@ function Invoke-XmipDeployRun {
         [switch] $Apply
     )
 
-    [string] $operation = if ($Apply) { 'set' } else { 'test' }
+    [string] $operation = $Apply ? 'set' : 'test'
     [hashtable[]] $step = @(Get-XmipDeployStep -Read $Read -State $State -Estate $Estate)
     [hashtable] $line = @{ Count = $step.Count; Started = [datetime]::UtcNow }
-    [Collections.Generic.List[object]] $last = @()
-    for ([int] $index = 0; $index -lt $step.Count; $index++) {
-        [hashtable] $asked = @{ Step = $step[$index]; Operation = $operation; Log = $Log }
-        [hashtable] $result = Invoke-XmipDeployStep @asked
-        Write-XmipDeployLine -Step $step[$index] -Result $result -Index $index @line
-        # A machine installs on its own; it is moved on every thirty seconds
-        # until it answers, and only then is the next one made.
-        while ($Apply -and $step[$index].ContainsKey('Install') -and -not $result.InDesiredState) {
-            Start-Sleep -Seconds 30
-            $result = Invoke-XmipDeployStep -Step $step[$index] -Operation 'set' -Log $Log
-            Write-XmipDeployLine -Step $step[$index] -Result $result -Index -1 @line
-        }
-        $last.Add([pscustomobject] $result)
-    }
+    [object[]] $last = @(for ([int] $index = 0; $index -lt $step.Count; $index++) {
+            [hashtable] $asked = @{ Step = $step[$index]; Operation = $operation; Log = $Log }
+            [hashtable] $result = Invoke-XmipDeployStep @asked
+            Write-XmipDeployLine -Step $step[$index] -Result $result -Index $index @line
+            # A machine installs on its own; it is moved on every thirty seconds
+            # until it answers, and only then is the next one made. Nothing on
+            # this host can be waited on: the installation runs inside the
+            # machine, and each set is what moves it on.
+            while ($Apply -and $step[$index].ContainsKey('Install') -and
+                -not $result.InDesiredState) {
+                Start-Sleep -Seconds 30
+                $result = Invoke-XmipDeployStep -Step $step[$index] -Operation 'set' -Log $Log
+                Write-XmipDeployLine -Step $step[$index] -Result $result -Index -1 @line
+            }
+            [pscustomobject] $result
+        })
     # A node's service runs only once every node is started together, the last
     # step, so a step not in its desired state is tested once more after it.
     for ([int] $index = 0; $Apply -and $index -lt $step.Count; $index++) {
@@ -251,11 +250,12 @@ function Invoke-XmipDeployRun {
         }
     }
     # Each step's last result, once, after the lines, so a table never splits them.
-    $last
+    Write-Output -InputObject $last
     [string[]] $differ = @($last | Where-Object { -not $_.InDesiredState } |
             ForEach-Object { $_.Step })
     if ($Apply -and $differ.Count -gt 0) {
-        throw "FAILED: not in their desired state after set: $($differ -join ', ') ($Log)."
+        throw [System.InvalidOperationException]::new(
+            "FAILED: not in their desired state after set: $($differ -join ', ') ($Log).")
     }
 }
 
@@ -277,9 +277,10 @@ function Get-XmipDeployWslRefusal {
     )
 
     [string] $wsl = ConvertTo-XmipWslPath -Path $Path
-    [string] $module = ConvertTo-XmipWslPath -Path (Join-Path $PSScriptRoot 'Xmip.psd1')
-    [string] $reached = if ($Bound.Keys -contains 'WindowsHost') { $Bound['WindowsHost'] }
-    else { Get-XmipDeployWslHost }
+    [string] $module =
+    ConvertTo-XmipWslPath -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1')
+    [string] $reached = $Bound.Keys -contains 'WindowsHost' ? $Bound['WindowsHost'] : (
+        Get-XmipDeployWslHost)
     if (-not $reached) {
         $reached = '<the Windows host''s address as WSL reaches it>'
     }
@@ -297,11 +298,13 @@ function Get-XmipDeployWslHost {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: asked only where Ansible is refused on Windows')]
     param()
 
-    return [string] (@(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-                Where-Object { $_.InterfaceAlias -like 'vEthernet (WSL*' }) |
-                Select-Object -First 1 | ForEach-Object { $_.IPAddress })
+    return [string] (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Ignore |
+            Where-Object { $_.InterfaceAlias -like 'vEthernet (WSL*' } |
+            Select-Object -First 1 | ForEach-Object { $_.IPAddress })
 }
 
 function Test-XmipDeployElevated {

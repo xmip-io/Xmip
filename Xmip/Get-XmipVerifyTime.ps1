@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     How long each module, the root crate and test/ took when a landing last
@@ -39,6 +36,8 @@ function Get-XmipVerifyTime {
         return $time
     }
 
+    # Whatever the record holds, an estimate is never worth stopping a landing
+    # for, so this catch takes every failure and warns.
     try {
         $read = Get-Content -Raw -LiteralPath $path | ConvertFrom-Json -AsHashtable
 
@@ -47,7 +46,7 @@ function Get-XmipVerifyTime {
         }
     }
     catch {
-        Write-Warning "The recorded verify times were not read: $($_.Exception.Message)"
+        Write-Warning -Message "The recorded verify times were not read: $($_.Exception.Message)"
     }
 
     return $time
@@ -78,7 +77,7 @@ function Set-XmipVerifyTime {
     $time.Keys | ForEach-Object { $second[$_] = [math]::Round($time[$_].TotalSeconds, 1) }
 
     if ($PSCmdlet.ShouldProcess($path, "Record $Name's verify time")) {
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $path -Parent)
         $second | ConvertTo-Json | Set-Content -LiteralPath $path -Encoding utf8
     }
 }

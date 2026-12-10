@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
     The Desktop operations app's Configure over a System Tests roll: the
     cluster file it edits, the node it configures and where it writes each
@@ -36,6 +32,9 @@ function Set-XmipOperationDesktopCluster {
             The roll's own cluster file (Get-XmipRollClusterFile), or empty.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets keys of a table in memory; its caller writes the file.')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -59,14 +58,11 @@ function Set-XmipOperationDesktopCluster {
         Get-XmipOperatorNode -File (Get-XmipTestClusterPath) |
             Where-Object { $_ -cin $rolled.Nodes }
     )
-    [hashtable] $slices = @{
-        Path                = (Get-XmipSystemTestLayout).Area
-        ChildPath           = 'slice'
-        AdditionalChildPath = $rolled.Name
-    }
+    [string] $slices =
+    Join-Path -Path (Get-XmipSystemTestLayout).Area -ChildPath 'slice', $rolled.Name
 
     $Xmip['ClusterConfiguration'] = [System.IO.Path]::GetFullPath($Cluster)
-    $Xmip['SliceDirectory'] = [System.IO.Path]::GetFullPath((Join-Path @slices))
+    $Xmip['SliceDirectory'] = [System.IO.Path]::GetFullPath($slices)
 
     if ($operating.Count -eq 1) {
         $Xmip['Node'] = $operating[0]

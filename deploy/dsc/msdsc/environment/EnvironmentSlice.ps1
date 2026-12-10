@@ -33,7 +33,7 @@ function Get-EnvironmentSignedText {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Slice
     )
@@ -58,22 +58,20 @@ function Get-EnvironmentSliced {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [string[]] $argument = @(
         '--configuration', $Instance.configuration, '--node', $Instance.node,
         '--cluster', $Instance.cluster, '--authority', $Instance.authority
+        Get-EnvironmentBinding -Instance $Instance
+        # Who operates the nodes, listed among each slice's [operate] operators.
+        if ($Instance.Contains('operators') -and $Instance.operators) {
+            '--operators', $Instance.operators
+        }
+        '--slice'
     )
-    $argument += @(Get-EnvironmentBinding -Instance $Instance)
-
-    # Who operates the nodes, listed among each slice's [operate] operators.
-    if ($Instance.Contains('operators') -and $Instance.operators) {
-        $argument += @('--operators', $Instance.operators)
-    }
-
-    $argument += '--slice'
 
     return ((Invoke-DscProgram -Program $Instance.program -Argument $argument) -join "`n") + "`n"
 }
@@ -86,23 +84,21 @@ function Get-EnvironmentBinding {
     bind, and --listen where it says listen.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     if (-not ($Instance.Contains('bind') -and $Instance.bind)) {
-        return @()
+        return
     }
 
-    [string[]] $argument = @('--bind', $Instance.bind, '--nodes', $Instance.nodes)
+    '--bind', $Instance.bind, '--nodes', $Instance.nodes
     # The far ends push to each Receive Location, listening on its node.
     if ($Instance.Contains('listen') -and $Instance.listen) {
-        $argument += '--listen'
+        '--listen'
     }
-
-    return $argument
 }
 
 function Get-EnvironmentOpenings {
@@ -116,16 +112,16 @@ function Get-EnvironmentOpenings {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [string[]] $argument = @(
         '--configuration', $Instance.configuration, '--node', $Instance.node,
         '--cluster', $Instance.cluster
+        Get-EnvironmentBinding -Instance $Instance
+        '--openings'
     )
-    $argument += @(Get-EnvironmentBinding -Instance $Instance)
-    $argument += '--openings'
 
     [string[]] $said = @(Invoke-DscProgram -Program $Instance.program -Argument $argument |
             Where-Object { $_ })
@@ -145,13 +141,13 @@ function Get-EnvironmentSliceFile {
     instance's into folder.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
-    return @(
+    Write-Output -InputObject @(
         (Join-Path -Path $Instance.into -ChildPath 'node.xmip'),
         (Join-Path -Path $Instance.into -ChildPath 'authority/authority.pem'),
         (Join-Path -Path $Instance.into -ChildPath 'openings')
@@ -169,7 +165,7 @@ function Get-EnvironmentSlice {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -186,7 +182,8 @@ function Get-EnvironmentSlice {
 
     if ($placed) {
         [string] $have = Get-EnvironmentSignedText -Slice ([IO.File]::ReadAllText($slice))
-        [string] $fresh = Get-EnvironmentSignedText -Slice (Get-EnvironmentSliced -Instance $Instance)
+        [string] $fresh =
+        Get-EnvironmentSignedText -Slice (Get-EnvironmentSliced -Instance $Instance)
         [bool] $same = [IO.File]::ReadAllText($certificate) -ceq [IO.File]::ReadAllText($anchor)
         [bool] $opened = [IO.File]::ReadAllText($openings) -ceq
         (Get-EnvironmentOpenings -Instance $Instance)
@@ -203,9 +200,10 @@ function Set-EnvironmentSlice {
     openings into the instance's folder, for Xmip.Environment/Machine to
     ship.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -219,7 +217,7 @@ function Set-EnvironmentSlice {
 
     [string] $sliced = Get-EnvironmentSliced -Instance $Instance
     [string] $anchor = Join-Path -Path $Instance.authority -ChildPath 'authority.pem'
-    New-Item -ItemType Directory -Force -Path $Instance.into | Out-Null
+    $null = New-Item -ItemType Directory -Force -Path $Instance.into
     # The openings are written whatever the slice: a node keeps its slice,
     # and so is not restarted, when only its openings changed.
     [IO.File]::WriteAllText($files[2], (Get-EnvironmentOpenings -Instance $Instance))
@@ -234,7 +232,7 @@ function Set-EnvironmentSlice {
     if ($kept) {
         return
     }
-    New-Item -ItemType Directory -Force -Path (Split-Path -Path $certificate) | Out-Null
+    $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $certificate)
     [IO.File]::WriteAllText($certificate, [IO.File]::ReadAllText($anchor))
     [IO.File]::WriteAllText($slice, $sliced)
 }

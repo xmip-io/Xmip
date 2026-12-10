@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What git status says, across every repository of the estate at once.
@@ -61,8 +58,6 @@ function Get-XmipStatus {
         [string] $RepositoryRoot = (Get-XmipRepositoryRoot)
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     # The platform repository first. It is a repository like the others, and it
     # holds the PowerShell module, the decision records and the assembly — the
@@ -81,12 +76,11 @@ function Get-XmipStatus {
     )
 
     foreach ($module in $estate) {
-        $path =
-        if ($module -eq '.') { $RepositoryRoot }
-        else { Join-Path -Path $RepositoryRoot -ChildPath $module }
+        [string] $path = $module -eq '.' ? $RepositoryRoot :
+        (Join-Path -Path $RepositoryRoot -ChildPath $module)
 
         if (-not (Test-Path -LiteralPath $path)) {
-            Write-Warning "$module is declared and not present. Run Sync-XmipEstate."
+            Write-Warning -Message "$module is declared and not present. Run Sync-XmipEstate."
             continue
         }
 
@@ -94,11 +88,11 @@ function Get-XmipStatus {
 
         if (-not $isNew -and
             -not (Test-Path -LiteralPath (Join-Path -Path $path -ChildPath '.git'))) {
-            Write-Warning "$module is not a git repository."
+            Write-Warning -Message "$module is not a git repository."
             continue
         }
 
-        $git = Get-XmipModuleStatus -At $path -Module $module -New $new -IsNew $isNew
+        $git = Get-XmipModuleStatus -At $path -Module $module -New $new -IsNew:$isNew
         $files = @($git.Entry | ForEach-Object { $_.Path } | Sort-Object -Unique)
 
         if ($files.Count -eq 0 -and $git.BehindBy -eq 0 -and $git.AheadBy -eq 0) {
@@ -170,18 +164,18 @@ function Get-XmipModuleStatus {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $At,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Module,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $New,
 
-        [Parameter(Mandatory = $true)]
-        [bool] $IsNew
+        [Parameter()]
+        [switch] $IsNew
     )
 
     if ($IsNew) {
@@ -201,7 +195,7 @@ function Get-XmipModuleStatus {
     }
 
     [pscustomobject] $git = Get-XmipRepositoryStatus -At $At -EveryFile
-    [string] $prefix = if ($Module -eq '.') { '' } else { "$Module/" }
+    [string] $prefix = $Module -eq '.' ? '' : "$Module/"
     [string[]] $inside = @(
         $New |
             Where-Object { $_.StartsWith($prefix, [System.StringComparison]::Ordinal) } |
@@ -258,18 +252,19 @@ function Get-XmipRepositoryStatus {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $At,
 
         [Parameter()]
         [switch] $EveryFile
     )
 
-    [string[]] $asked = @('status', '--porcelain=v2', '--branch')
-
-    if ($EveryFile) {
-        $asked += '--untracked-files=all'
-    }
+    [string[]] $asked = @(
+        'status', '--porcelain=v2', '--branch'
+        if ($EveryFile) {
+            '--untracked-files=all'
+        }
+    )
 
     [string[]] $said = @(Invoke-XmipGit -At $At -Arguments $asked)
     [hashtable] $branch = @{}
@@ -346,13 +341,13 @@ function ConvertFrom-XmipStatusLine {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Line
     )
 
     [hashtable] $fields = @{ '1' = 8; '2' = 9; 'u' = 10 }
-    [string] $kind = if ($Line.Length -gt 1) { $Line.Substring(0, 1) } else { '' }
+    [string] $kind = $Line.Length -gt 1 ? $Line.Substring(0, 1) : ''
     [string] $state = ''
     [string] $path = ''
 

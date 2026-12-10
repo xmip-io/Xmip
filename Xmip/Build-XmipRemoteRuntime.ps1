@@ -1,8 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
-using namespace System.Collections.Generic
-
 <#
 .SYNOPSIS
     The operate library's remote build, module/core/operation/operate with
@@ -58,25 +53,23 @@ function Find-XmipAndroidNdk {
     elseif ($IsWindows) { Join-Path -Path "$env:LOCALAPPDATA" -ChildPath 'Android/Sdk' }
     else { Join-Path -Path $HOME -ChildPath 'Android/Sdk' }
 
-    [List[string]] $candidate = [List[string]]::new()
-
-    if ($env:ANDROID_NDK_HOME) {
-        $candidate.Add($env:ANDROID_NDK_HOME)
-    }
-
     [string] $versions = Join-Path -Path $sdk -ChildPath 'ndk'
+    [version] $parsed = $null
+    [string[]] $candidate = @(
+        if ($env:ANDROID_NDK_HOME) {
+            $env:ANDROID_NDK_HOME
+        }
 
-    if (Test-Path -LiteralPath $versions -PathType Container) {
-        [version] $parsed = $null
-        Get-ChildItem -LiteralPath $versions -Directory |
-            Where-Object { [version]::TryParse($_.Name, [ref] $parsed) } |
-            Sort-Object -Property { [version] $_.Name } -Descending |
-            ForEach-Object { $candidate.Add($_.FullName) }
-    }
+        if (Test-Path -LiteralPath $versions -PathType Container) {
+            Get-ChildItem -LiteralPath $versions -Directory |
+                Where-Object { [version]::TryParse($_.Name, [ref] $parsed) } |
+                Sort-Object -Property { [version] $_.Name } -Descending |
+                ForEach-Object { $_.FullName }
+        }
+    )
 
     foreach ($ndk in $candidate) {
-        [string] $bin = Join-Path -Path $ndk -ChildPath (
-            "toolchains/llvm/prebuilt/$hostFolder/bin")
+        [string] $bin = Join-Path -Path $ndk -ChildPath "toolchains/llvm/prebuilt/$hostFolder/bin"
 
         if (Test-Path -LiteralPath $bin -PathType Container) {
             return $bin
@@ -103,14 +96,14 @@ function Get-XmipRemoteRuntimeBuild {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('Desktop', 'Android', 'iOS')]
         [string] $Platform,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyString()]
         [string] $Ndk = ''
     )
@@ -155,8 +148,8 @@ function Get-XmipRemoteRuntimeBuild {
     }
 
     [string] $android = Join-Path -Path $Root -ChildPath '.ai-interaction/target-android'
-    [string] $script = if ($IsWindows) { '.cmd' } else { '' }
-    [string] $archiver = if ($IsWindows) { 'llvm-ar.exe' } else { 'llvm-ar' }
+    [string] $script = $IsWindows ? '.cmd' : ''
+    [string] $archiver = $IsWindows ? 'llvm-ar.exe' : 'llvm-ar'
 
     foreach ($triple in @('aarch64-linux-android', 'x86_64-linux-android')) {
         [string] $clang = Join-Path -Path $Ndk -ChildPath "${triple}26-clang$script"
@@ -192,7 +185,8 @@ function Assert-XmipMacOS {
     param()
 
     if (-not $IsMacOS) {
-        throw ('REFUSED: the runtime builds for iOS only on macOS, where Apple''s ' +
+        throw [System.PlatformNotSupportedException]::new(
+            'REFUSED: the runtime builds for iOS only on macOS, where Apple''s ' +
             'tools (the iOS SDK, xcodebuild) run. It is built by hand there alone: ' +
             'Build-XmipService -Remote iOS.')
     }
@@ -209,10 +203,10 @@ function Get-XmipRemoteRuntimeBundle {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Build
     )
@@ -245,14 +239,14 @@ function Get-XmipRemoteRuntimeCommand {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('Desktop', 'Android', 'iOS')]
         [string] $Platform,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyString()]
         [string] $Ndk = ''
     )
@@ -283,10 +277,10 @@ function Build-XmipRemoteRuntime {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('Desktop', 'Android', 'iOS')]
         [string] $Platform
     )
@@ -297,7 +291,8 @@ function Build-XmipRemoteRuntime {
         $ndk = Find-XmipAndroidNdk
 
         if ([string]::IsNullOrEmpty($ndk)) {
-            throw ('FAILED: the Android NDK is absent, so the runtime cannot be built for ' +
+            throw [System.InvalidOperationException]::new(
+                'FAILED: the Android NDK is absent, so the runtime cannot be built for ' +
                 'Android. Install-XmipPrerequisite -Role developer says where it goes.')
         }
     }
@@ -307,8 +302,8 @@ function Build-XmipRemoteRuntime {
     [object[]] $builds = @(Get-XmipRemoteRuntimeBuild @asked)
 
     foreach ($build in $builds) {
-        [string] $named = if ($build.Triple) { $build.Triple } else { $Platform }
-        Write-Host "== the runtime's remote build, $named" -ForegroundColor Cyan
+        [string] $named = $build.Triple ? $build.Triple : $Platform
+        Write-Host -Object "== the runtime's remote build, $named" -ForegroundColor Cyan
         Invoke-XmipRemoteRuntimeBuild -Root $Root -Build $build
 
         [pscustomobject] @{
@@ -320,14 +315,18 @@ function Build-XmipRemoteRuntime {
     }
 
     foreach ($bundle in @(Get-XmipRemoteRuntimeBundle -Root $Root -Build $builds)) {
-        Write-Host "== the runtime's remote build, $Platform, joined" -ForegroundColor Cyan
-        Remove-Item -LiteralPath $bundle.Output -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host -Object "== the runtime's remote build, $Platform, joined" -ForegroundColor Cyan
+        Remove-Item -LiteralPath $bundle.Output -Recurse -Force -ErrorAction Ignore
         [string] $tool = $bundle.Command
         [string[]] $argument = $bundle.Argument
-        & $tool @argument 2>&1 | ForEach-Object { Write-Host "     $tool| $_" }
+        # The exit code is read below, once the tool's lines are shown
+        # (powershell-style.md 5a). This scope alone.
+        $PSNativeCommandUseErrorActionPreference = $false
+        & $tool @argument 2>&1 | ForEach-Object { Write-Host -Object "     $tool| $_" }
 
         if ($LASTEXITCODE -ne 0) {
-            throw "FAILED: $tool $($argument -join ' ') exited $LASTEXITCODE."
+            throw [System.InvalidOperationException]::new(
+                "FAILED: $tool $($argument -join ' ') exited $LASTEXITCODE.")
         }
 
         [pscustomobject] @{
@@ -351,10 +350,10 @@ function Invoke-XmipRemoteRuntimeBuild {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Build
     )
 
@@ -376,8 +375,10 @@ function Invoke-XmipRemoteRuntimeBuild {
         Invoke-XmipCrateBuild @building
     }
     finally {
+        # A variable unset before is removed again: PowerShell passes $null to
+        # a string as '', which on Linux leaves the variable set and empty.
         foreach ($name in $was.Keys) {
-            [Environment]::SetEnvironmentVariable($name, $was[$name])
+            [Environment]::SetEnvironmentVariable($name, $was[$name] ?? [NullString]::Value)
         }
     }
 }

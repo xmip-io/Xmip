@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The start of a program the Extension check makes and ends itself:
@@ -20,7 +17,6 @@
 
     Style: doc/governance/powershell-style.md
 #>
-
 
 function Start-XmipLanguageServer {
     <#
@@ -63,7 +59,7 @@ function Start-XmipLanguageServer {
     $start.CreateNoWindow = $true
     Initialize-XmipAudit
     Initialize-XmipRuntimeDirectory
-    $server = [System.Diagnostics.Process]::Start($start)
+    [System.Diagnostics.Process] $server = [System.Diagnostics.Process]::Start($start)
     Write-XmipAudit -Action 'Start-XmipLanguageServer' -Phase Begin -Property @{
         Id       = $server.Id
         Program  = $Path

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The estate map as a page: the tree, who uses whom, and where the manifest
@@ -35,7 +32,7 @@ function ConvertTo-XmipEstateShortName {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -65,19 +62,22 @@ function New-XmipEstatePageModule {
         .PARAMETER Module
             The full names of every module the graph draws.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject] $Entry,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Weight,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Module
     )
 
@@ -135,20 +135,23 @@ function New-XmipEstatePage {
         .PARAMETER Map
             The generated estate-map.md, whose tree the page shows as it is.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [PSCustomObject[]] $Source,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Map
     )
 
@@ -195,13 +198,13 @@ function New-XmipEstatePage {
 
     # The tree exactly as estate-map.md draws it, so the page and the document
     # cannot disagree about a single count.
+    [bool] $inside = $false
     [string[]] $tree = @(
-        ($Map -split "`n") |
-            ForEach-Object -Begin { $inside = $false } -Process {
-                if ($_ -eq '```text') { $inside = $true; return }
-                if ($inside -and $_ -eq '```') { $inside = $false; return }
-                if ($inside) { $_ }
-            }
+        foreach ($text in $Map -split "`n") {
+            if ($text -eq '```text') { $inside = $true; continue }
+            if ($inside -and $text -eq '```') { $inside = $false; continue }
+            if ($inside) { $text }
+        }
     )
 
     [int] $total = 0
@@ -226,7 +229,8 @@ function New-XmipEstatePage {
 
     # Inside a <script>, `</` would end it. JSON allows the escaped slash.
     [string] $json = ($data | ConvertTo-Json -Depth 8 -Compress) -replace '</', '<\/'
-    [string] $template = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'estate-page.html')
+    [string] $template =
+    Get-Content -Raw -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'estate-page.html')
 
     return $template.Replace('/*ESTATE*/null', $json)
 }

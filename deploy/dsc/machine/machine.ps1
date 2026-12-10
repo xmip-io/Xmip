@@ -30,11 +30,11 @@
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('libvirt', 'hyperv')]
     [string] $Hypervisor,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('Network', 'Pool', 'Machine', 'Answer', 'State', 'Install', 'Complete')]
     [string] $Kind,
 
@@ -43,7 +43,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
+# A program that fails stops the script; a caller whose exit code is an
+# answer sets this $false in its own scope.
+$PSNativeCommandUseErrorActionPreference = $true
+Set-StrictMode -Version 3.0
 
 foreach ($part in 'LibvirtInstallation.ps1', 'HyperVDefinition.ps1') {
     . (Join-Path -Path $PSScriptRoot -ChildPath $part)
@@ -53,10 +56,11 @@ foreach ($part in 'LibvirtInstallation.ps1', 'HyperVDefinition.ps1') {
 [bool] $libvirt = $Hypervisor -eq 'libvirt'
 
 if ($Kind -in 'Network', 'Pool', 'State', 'Install', 'Complete' -and -not $libvirt) {
-    throw "REFUSED: -Kind $Kind is libvirt's; Hyper-V's are made by its own commands."
+    throw [System.NotSupportedException]::new(
+        "REFUSED: -Kind $Kind is libvirt's; Hyper-V's are made by its own commands.")
 }
 if ($Kind -eq 'Answer' -and -not $Path) {
-    throw 'REFUSED: -Kind Answer writes the answer medium at -Path.'
+    throw [System.ArgumentException]::new('REFUSED: -Kind Answer writes the answer medium at -Path.')
 }
 
 switch ($Kind) {
@@ -67,8 +71,8 @@ switch ($Kind) {
         Get-LibvirtPoolDefinition -Instance $instance
     }
     'Machine' {
-        [hashtable] $plan = if ($libvirt) { Get-LibvirtMachinePlan -Instance $instance }
-        else { Get-HyperVMachinePlan -Instance $instance }
+        [hashtable] $plan = $libvirt ? (Get-LibvirtMachinePlan -Instance $instance) :
+        (Get-HyperVMachinePlan -Instance $instance)
         $plan | ConvertTo-Json -Compress -Depth 5
     }
     'Answer' {

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Where each repository mounts, where it is mounted now, and what composing would change.
@@ -14,6 +11,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
+using namespace System.Collections.Generic
 
 <#
     .SYNOPSIS
@@ -30,10 +28,10 @@ function Get-XmipDeclaredOwner {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Declared
     )
@@ -69,34 +67,37 @@ function Get-XmipComposePlan {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Actual,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root
     )
 
     $exists = Get-XmipNameSet -Entries $Actual
-    [string[]] $declared = @(
-        Get-XmipPropertyValue -Object $Manifest -Name 'repositories' -Default @() |
-            ForEach-Object { [string](Get-XmipPropertyValue -Object $_ -Name 'name') }
-    )
-
-    $ready = [System.Collections.Generic.List[object]]::new()
-    $misplaced = [System.Collections.Generic.List[object]]::new()
-    [hashtable] $where = Get-XmipMountedPath -Root $Root
-    [int] $mounted = 0
-    [int] $waiting = 0
     [object[]] $repositories = @(
         Get-XmipPropertyValue -Object $Manifest -Name 'repositories' -Default @()
     )
+    [string[]] $declared = @(
+        foreach ($repository in $repositories) {
+            [string] (Get-XmipPropertyValue -Object $repository -Name 'name')
+        }
+    )
+
+    # One pass sorts each repository into ready or misplaced and counts the rest:
+    # two lists the loop fills, not two assigned loops over the manifest.
+    [List[object]] $ready = [List[object]]::new()
+    [List[object]] $misplaced = [List[object]]::new()
+    [hashtable] $where = Get-XmipMountedPath -Root $Root
+    [int] $mounted = 0
+    [int] $waiting = 0
 
     foreach ($repository in $repositories) {
-        [string] $name = [string](Get-XmipPropertyValue -Object $repository -Name 'name')
+        [string] $name = Get-XmipPropertyValue -Object $repository -Name 'name'
         $mount = Get-XmipMountPath -Repository $repository -Declared $declared
 
         # Waiting: not created yet, or owned by a module that must itself be
@@ -124,8 +125,8 @@ function Get-XmipComposePlan {
     }
 
     return @{
-        ready     = @($ready.ToArray())
-        misplaced = @($misplaced.ToArray())
+        ready     = $ready.ToArray()
+        misplaced = $misplaced.ToArray()
         mounted   = $mounted
         waiting   = $waiting
     }

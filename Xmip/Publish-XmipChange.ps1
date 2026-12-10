@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What the estate's repositories need instead of `git status` and `git push`.
@@ -188,8 +185,6 @@ function Publish-XmipChange {
         [string] $RepositoryRoot = (Get-XmipRepositoryRoot)
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     # A landing that failed is audited, whatever failed in it (ADR-0062): a
     # throw ends the call here, is recorded, and goes on to the caller
@@ -232,7 +227,7 @@ function Publish-XmipChange {
     [string[]] $landing = @($changed + @($plan.Unpushed))
 
     if ($landing.Count -eq 0 -and -not $plan.Platform) {
-        Write-Host 'Nothing to land.' -ForegroundColor DarkGray
+        Write-Host -Object 'Nothing to land.' -ForegroundColor DarkGray
         return
     }
 
@@ -243,7 +238,7 @@ function Publish-XmipChange {
         # The same verification as any landing, with no module in it: the root
         # crate built and tested, and test/ against the runtime built from the
         # working tree, never a stale one.
-        Write-Host 'Only the platform repository has changes.' -ForegroundColor Cyan
+        Write-Host -Object 'Only the platform repository has changes.' -ForegroundColor Cyan
     }
     else {
         # What changed lands; what consumes it, unchanged, is compiled and
@@ -260,16 +255,17 @@ function Publish-XmipChange {
                 Where-Object { $landing -notcontains $_ }
         )
         $ordered = @(
-            Sort-XmipModuleDependency -RepositoryRoot $RepositoryRoot -Module (
+            Get-XmipModuleOrder -RepositoryRoot $RepositoryRoot -Module (
                 @($landing) + $consumers)
         )
 
-        Write-Host "Landing $($landing.Count) module(s), dependencies first:" -ForegroundColor Cyan
+        Write-Host -ForegroundColor Cyan -Object (
+            "Landing $($landing.Count) module(s), dependencies first:")
         $ordered | Where-Object { $consumers -notcontains $_ } | ForEach-Object {
-            Write-Host "  $_"
+            Write-Host -Object "  $_"
         }
         [string] $against = "Checking $($consumers.Count) unchanged consumer(s) against them."
-        Write-Host $against -ForegroundColor Cyan
+        Write-Host -Object $against -ForegroundColor Cyan
     }
 
     # The dependency tree is verified whole, then landed whole (the owner,
@@ -288,6 +284,14 @@ function Publish-XmipChange {
     [string[]] $verified = @($checked.Verified)
 
     if ($checked.Failed) {
+        # An error the command goes on after, to return what it did: through
+        # $PSCmdlet, so $? is false, and under 'Continue' unless the caller
+        # asked -ErrorAction Stop (powershell-style.md 5a).
+        $ErrorActionPreference = 'Continue'
+        $PSCmdlet.WriteError([System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new($checked.Stopped), 'XmipLandingStopped',
+                [System.Management.Automation.ErrorCategory]::InvalidResult, $checked.Failed))
+
         return [PSCustomObject]@{
             PSTypeName = 'Xmip.Change'
             Landed     = @()
@@ -306,7 +310,7 @@ function Publish-XmipChange {
     # The whole tree verified: push what is committed and not on origin, then
     # land what changed, dependencies first, without building again.
     [string[]] $unpushed = @($plan.Unpushed | Where-Object { $verified -contains $_ })
-    Publish-XmipUnpushed -RepositoryRoot $RepositoryRoot -Module $unpushed | Out-Null
+    $null = Publish-XmipUnpushed -RepositoryRoot $RepositoryRoot -Module $unpushed
 
     [hashtable] $submit = @{
         RepositoryRoot = $RepositoryRoot
@@ -323,7 +327,8 @@ function Publish-XmipChange {
     Publish-XmipPin -RepositoryRoot $RepositoryRoot -Message $Message @pinning
 
     if ($skipped.Count -gt 0) {
-        Write-Host "SKIPPED, unverifiable here: $($skipped -join ', ')" -ForegroundColor DarkGray
+        Write-Host -ForegroundColor DarkGray -Object (
+            "SKIPPED, unverifiable here: $($skipped -join ', ')")
     }
 
     Write-XmipAudit -Action 'Publish-XmipChange' -Phase Finished -Property @{

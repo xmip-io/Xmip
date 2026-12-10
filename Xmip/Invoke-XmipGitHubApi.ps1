@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Talking to GitHub for Sync-XmipEstate: the REST calls, the paging and what exists.
@@ -22,12 +19,13 @@ function Assert-XmipCommand {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
-    if (-not (Get-Command -Name $Name -ErrorAction SilentlyContinue)) {
-        throw "Required command '$Name' was not found."
+    if (-not (Get-Command -Name $Name -ErrorAction Ignore)) {
+        throw [System.Management.Automation.CommandNotFoundException]::new(
+            "Required command '$Name' was not found.")
     }
 }
 
@@ -39,7 +37,7 @@ function Get-XmipGitHubHeader {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
@@ -68,29 +66,25 @@ function Invoke-XmipGitHubApi {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('GET', 'POST', 'PATCH', 'PUT', 'DELETE')]
         [string] $Method,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [object] $Body,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [ref] $StatusCode,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
-    [string] $uri = if ($Path -match '^https?://') {
-        $Path
-    }
-    else {
-        "$($GitHub.BaseUri.TrimEnd('/'))/$($Path.TrimStart('/'))"
-    }
+    [string] $uri = ($Path -match '^https?://') ? $Path :
+    "$($GitHub.BaseUri.TrimEnd('/'))/$($Path.TrimStart('/'))"
 
     [hashtable] $parameters = @{
         Method      = $Method
@@ -126,13 +120,13 @@ function Test-XmipGitHubRepository {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Owner,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
@@ -145,13 +139,10 @@ function Test-XmipGitHubRepository {
     }
 
     if ($status -ge 400) {
-        [string] $detail = ''
+        [string] $detail = $repository.message ? (': {0}' -f $repository.message) : ''
 
-        if ($repository.message) {
-            $detail = ': {0}' -f $repository.message
-        }
-
-        throw "GitHub returned $status for /repos/$Owner/$Name$detail"
+        throw [System.Net.Http.HttpRequestException]::new(
+            "GitHub returned $status for /repos/$Owner/$Name$detail")
     }
 
     # A renamed repository keeps its old name as a redirect, and the request
@@ -179,17 +170,18 @@ function Get-XmipGitHubOwnerType {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Owner,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
     $ownerInfo = Invoke-XmipGitHubApi -Method GET -Path "/users/$Owner" -GitHub $GitHub
     [string] $ownerType = [string](Get-XmipPropertyValue -Object $ownerInfo -Name 'type')
     if ($ownerType -notin @('User', 'Organization')) {
-        throw "Unsupported GitHub owner type '$ownerType' for '$Owner'."
+        throw [System.NotSupportedException]::new(
+            "Unsupported GitHub owner type '$ownerType' for '$Owner'.")
     }
 
     return $ownerType
@@ -207,17 +199,17 @@ function Get-XmipGitHubRepositoryPage {
     [CmdletBinding()]
     [OutputType([object[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Owner,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('User', 'Organization')]
         [string] $OwnerType,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Page,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
@@ -247,10 +239,10 @@ function Get-XmipGitHubRepository {
     [CmdletBinding()]
     [OutputType([object[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $GitHub
     )
 
@@ -273,5 +265,5 @@ function Get-XmipGitHubRepository {
         $page++
     }
 
-    return @($actual.ToArray())
+    return $actual.ToArray()
 }

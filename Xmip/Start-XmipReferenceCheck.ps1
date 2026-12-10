@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Starting the checks over a Reference Environment roll: detached, in a
@@ -33,13 +30,14 @@ function Get-XmipReferenceCheckTaken {
     param()
 
     [object[]] $runs = @(Get-XmipCheckRun -Path (Get-XmipSystemTestLayout).Check)
-    [int[]] $running = @($runs | Where-Object { $_.State -eq 'running' } | ForEach-Object Id)
+    [int[]] $running = @(
+        $runs | Where-Object { $_.State -eq 'running' } | ForEach-Object -Process { $_.Id })
 
     if ($running.Count -eq 0) {
         return ''
     }
 
-    return ("REFUSED. The checks over the Reference Environment run as pid " +
+    return ('REFUSED. The checks over the Reference Environment run as pid ' +
         "$($running -join ', ') still, and two would share one web address and one " +
         "desktop app's folder and gui.toml. Stop-XmipTest -Id $($running -join ', ') " +
         'stops it; Get-XmipTestStatus says when it ends.')
@@ -83,6 +81,12 @@ function Start-XmipReferenceCheck {
             Where the roll writes, as -Path named it, or empty.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSShouldProcess', '',
+        Justification = 'Asks through -Caller, Start-XmipTest''s own, so -WhatIf speaks once.')]
     [OutputType('Xmip.TestStatus')]
     param(
         [Parameter(Mandatory)]
@@ -119,7 +123,7 @@ function Start-XmipReferenceCheck {
     }
 
     Remove-XmipRunFinished -Run $runs
-    New-Item -ItemType Directory -Path $area -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $area -Force
     [string] $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
     [hashtable] $run = @{
         Record  = Join-Path -Path $area -ChildPath "check-$stamp.toml"
@@ -134,7 +138,7 @@ function Start-XmipReferenceCheck {
     $process = Start-XmipDetachedShell -Script (New-XmipReferenceCheckCommand @run) -Log $run.Log
     Write-XmipReferenceCheckStart -Run $run -Process $process
 
-    Write-Host ("Started $what as pid $($process.Id), in its own pwsh, detached. Log: " +
+    Write-Host -Object ("Started $what as pid $($process.Id), in its own pwsh, detached. Log: " +
         "$($run.Log). Get-XmipTestStatus says which check it is on, Get-XmipTestResult " +
         "-Suite $script:XmipReferenceEnvironmentSuite what each said, and Stop-XmipTest " +
         "-Id $($process.Id) stops it and what it started.")
@@ -177,6 +181,9 @@ function New-XmipReferenceCheckCommand {
             The run's log.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds the text of a script in memory; it runs nothing.')]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
@@ -204,7 +211,8 @@ function New-XmipReferenceCheckCommand {
     )
 
     [string] $module = Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1'
-    [string] $checks = @($Check | ForEach-Object { ConvertTo-XmipLiteral -Text $_ }) -join ', '
+    [string] $checks = $Check | ForEach-Object { ConvertTo-XmipLiteral -Text $_ } |
+        Join-String -Separator ', '
     [string] $moment = ConvertTo-XmipLiteral -Text $Since.ToUniversalTime().ToString('o')
 
     return @(
@@ -263,14 +271,17 @@ function Write-XmipReferenceCheckStart {
     }
     $state = New-XmipReferenceCheckState @began
 
+    # The run's own record, written first, is the one refusal NoClobber gives,
+    # an IOException; any other is the write's failure and goes on up.
     try {
         Write-XmipReferenceCheckRecord -Run $state -NoClobber
     }
-    catch {
+    catch [System.IO.IOException] {
         if (-not (Test-Path -LiteralPath $Run.Record)) {
             throw
         }
 
-        Write-Verbose "the run wrote $($Run.Record) before its start was recorded; its own stands"
+        Write-Verbose -Message (
+            "the run wrote $($Run.Record) before its start was recorded; its own stands")
     }
 }

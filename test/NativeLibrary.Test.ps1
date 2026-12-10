@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     RocksDB's C++ is compiled once per version and linked from
@@ -9,7 +8,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 }
 
 Describe 'RocksDB is linked from the one library kept for its version' {
@@ -27,7 +26,8 @@ Describe 'RocksDB is linked from the one library kept for its version' {
         # by Git nor sent to a test computer, which this read until 2026-11-24
         # (open problem 145).
         [string] $lock = Join-Path -Path $script:Root -ChildPath 'Cargo.lock'
-        $lock | Should -Exist -Because 'Git holds the workspace''s lock at the root'
+        Test-Path -LiteralPath $lock | Should-BeTrue -Because (
+            'Git holds the workspace''s lock at the root')
         [string] $entry = 'name = "librocksdb-sys"\s*\r?\nversion = "[^+"]+\+([^"]+)"'
         [string[]] $resolved = @(
             [regex]::Matches((Get-Content -Raw -LiteralPath $lock), $entry) |
@@ -39,7 +39,7 @@ Describe 'RocksDB is linked from the one library kept for its version' {
         ".cargo/config.toml links ${version}: name the new version there, then " +
         'Install-XmipPrerequisite -Install compiles it once'
 
-        $resolved | Should -Be @($version) -Because $why
-        $native.Library | Should -Exist
+        $resolved | Should-BeCollection @($version) -Because $why
+        Test-Path -LiteralPath $native.Library | Should-BeTrue
     }
 }

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The phone host's package (ADR-0014, amendment 2026-10-22): the APK a
@@ -20,29 +17,31 @@ function Assert-XmipPhonePackage {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Remote,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Package,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Address = ''
     )
 
     if ($Address -and $Package -notcontains 'apk') {
-        throw ('REFUSED: -Address is the node the APK follows: ' +
+        throw [System.ArgumentException]::new('REFUSED: -Address is the node the APK follows: ' +
             '-Remote Android -Package apk -Address.')
     }
 
     foreach ($kind in $Package) {
         if ($kind -ne 'apk') {
-            throw "REFUSED: -Package $kind is a site's; -Remote makes apk alone."
+            throw [System.ArgumentException]::new(
+                "REFUSED: -Package $kind is a site's; -Remote makes apk alone.")
         }
 
         if ($Remote -notcontains 'Android') {
-            throw 'REFUSED: -Package apk is the Android phone host: -Remote Android -Package apk.'
+            throw [System.ArgumentException]::new(
+                'REFUSED: -Package apk is the Android phone host: -Remote Android -Package apk.')
         }
     }
 }
@@ -73,10 +72,10 @@ function Find-XmipAndroidJdk {
         @('/usr/lib/jvm/msopenjdk-21*', '/usr/lib/jvm/java-21-openjdk*')
     }
 
-    [string] $java = if ($IsWindows) { 'bin/java.exe' } else { 'bin/java' }
+    [string] $java = $IsWindows ? 'bin/java.exe' : 'bin/java'
 
     foreach ($each in $pattern) {
-        [string] $found = Get-Item -Path $each -ErrorAction SilentlyContinue |
+        [string] $found = Get-Item -Path $each -ErrorAction Ignore |
             Where-Object { Test-Path -LiteralPath (Join-Path -Path $_.FullName -ChildPath $java) } |
             Sort-Object -Property Name -Descending |
             Select-Object -First 1 -ExpandProperty FullName
@@ -109,20 +108,25 @@ function New-XmipApk {
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Its one caller, Build-XmipService, asks ShouldProcess before it runs')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Address = ''
     )
 
-    $cargo = Read-XmipToml -Path (Join-Path $Root 'Cargo.toml')
+    $cargo = Read-XmipToml -Path (Join-Path -Path $Root -ChildPath 'Cargo.toml')
     $crate = Get-TomlValue -Node $cargo -Name 'package'
     [string] $version = Get-TomlValue -Node $crate -Name 'version'
-    [string] $output = Join-Path (Get-XmipEstateLayout -Root $Root).Package $version
-    [string] $stage = Join-Path $output 'android'
-    [string] $project = Join-Path $Root 'module/core/operation/gui/src/Xmip.Operations'
+    [string] $output =
+    Join-Path -Path (Get-XmipEstateLayout -Root $Root).Package -ChildPath $version
+    [string] $stage = Join-Path -Path $output -ChildPath 'android'
+    [string] $project =
+    Join-Path -Path $Root -ChildPath 'module/core/operation/gui/src/Xmip.Operations'
 
     if (Test-Path -LiteralPath $stage) {
         Remove-Item -LiteralPath $stage -Recurse -Force
@@ -131,7 +135,8 @@ function New-XmipApk {
     [string] $jdk = Find-XmipAndroidJdk
 
     if (-not $jdk) {
-        throw ('FAILED: no OpenJDK 21 for the .NET for Android build; install the ' +
+        throw [System.InvalidOperationException]::new(
+            'FAILED: no OpenJDK 21 for the .NET for Android build; install the ' +
             'android-jdk prerequisite (Install-XmipPrerequisite).')
     }
 
@@ -141,31 +146,34 @@ function New-XmipApk {
     )
 
     if ($Address) {
-        [string] $shipped = Join-Path $project 'Resources/Raw/gui.toml'
-        [string] $document = Join-Path $output 'android-gui.toml'
+        [string] $shipped = Join-Path -Path $project -ChildPath 'Resources/Raw/gui.toml'
+        [string] $document = Join-Path -Path $output -ChildPath 'android-gui.toml'
         $null = New-Item -ItemType Directory -Path $output -Force
         [string] $text = Get-Content -LiteralPath $shipped -Raw
         [string] $line = "Address = `"$Address`""
         [regex] $named = '(?m)^#?\s*Address\s*=.*$'
 
         if (-not $named.IsMatch($text)) {
-            throw "FAILED: $shipped says nowhere where its Address goes."
+            throw [System.IO.InvalidDataException]::new(
+                "FAILED: $shipped says nowhere where its Address goes.")
         }
 
         Set-Content -LiteralPath $document -Value $named.Replace($text, $line, 1) -NoNewline
         $argument += "-p:XmipPhoneDocument=$document"
     }
     if (-not (Invoke-XmipTool -Tool dotnet -Argument $argument -Prefix '    dotnet| ').Passed) {
-        throw "FAILED: dotnet publish of $project for Android."
+        throw [System.InvalidOperationException]::new(
+            "FAILED: dotnet publish of $project for Android.")
     }
 
     $signed = @(Get-ChildItem -LiteralPath $stage -Filter '*-Signed.apk' -File)
 
     if ($signed.Count -ne 1) {
-        throw "FAILED: dotnet publish of $project left $($signed.Count) signed APKs in $stage."
+        throw [System.InvalidOperationException]::new(
+            "FAILED: dotnet publish of $project left $($signed.Count) signed APKs in $stage.")
     }
 
-    [string] $apk = Join-Path $output "xmip-operations-$version-android.apk"
+    [string] $apk = Join-Path -Path $output -ChildPath "xmip-operations-$version-android.apk"
     Copy-Item -LiteralPath $signed[0].FullName -Destination $apk -Force
     Write-XmipStep -Message "OK: apk $apk"
 

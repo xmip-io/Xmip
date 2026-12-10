@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Where each gitlink would move, and the two rules a move keeps: forward
@@ -70,16 +67,10 @@ function Get-XmipPinMove {
         }
 
         [string] $parent = Get-XmipModuleParent -Module $module -Declared $declared
-        [string] $from = $module
+        [string] $from = $parent -ne '.' ? $module.Substring($parent.Length + 1) : $module
 
-        if ($parent -ne '.') {
-            $from = $module.Substring($parent.Length + 1)
-        }
-
-        if (-not $byParent.ContainsKey($parent)) {
-            $byParent[$parent] = [System.Collections.Generic.List[pscustomobject]]::new()
-        }
-
+        # Each parent's modules, gathered so its gitlinks are read in one call.
+        $byParent[$parent] ??= [System.Collections.Generic.List[pscustomobject]]::new()
         $byParent[$parent].Add([pscustomobject] @{
                 Module = $module; Path = $from; At = $at; Head = $State[$at].Head
             })
@@ -295,7 +286,7 @@ function Assert-XmipPinForward {
         'this clone lacks is fetched. Name a module in -Rewind to pin it where it is anyway.')
     )
 
-    throw ($said -join "`n")
+    throw [System.InvalidOperationException]::new($said -join "`n")
 }
 
 
@@ -348,7 +339,8 @@ function Assert-XmipStagedPin {
     )
 
     if ($wrong.Count -gt 0) {
-        throw ((@("REFUSED. Nothing of $At was committed:") + $wrong) -join "`n")
+        throw [System.InvalidOperationException]::new(
+            (@("REFUSED. Nothing of $At was committed:") + $wrong) -join "`n")
     }
 }
 

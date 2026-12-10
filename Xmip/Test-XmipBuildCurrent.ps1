@@ -1,5 +1,3 @@
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Build once, start many: whether a .NET project's last build is still
@@ -25,7 +23,6 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
 
 # The stamp's name in a project's obj folder.
 [string] $script:XmipBuildStampName = 'xmip.program'
@@ -70,7 +67,7 @@ function Test-XmipBuildCurrent {
     )
 
     if (-not (Test-Path -LiteralPath $Output -PathType Leaf)) {
-        Write-Verbose "not built: $Output is not there"
+        Write-Verbose -Message "not built: $Output is not there"
         return $false
     }
 
@@ -79,7 +76,7 @@ function Test-XmipBuildCurrent {
 
     foreach ($path in $inputs) {
         if ([System.IO.File]::GetLastWriteTimeUtc($path) -gt $built) {
-            Write-Verbose "not current: $path is newer than $Output"
+            Write-Verbose -Message "not current: $path is newer than $Output"
             return $false
         }
     }
@@ -87,7 +84,7 @@ function Test-XmipBuildCurrent {
     [string[]] $stamped = @(Get-Content -LiteralPath $Output -TotalCount 2)
 
     if ($stamped.Count -lt 2 -or $stamped[1] -ne (Get-XmipBuildListing -File $inputs)) {
-        Write-Verbose "not current: a file was removed or added since $Output was written"
+        Write-Verbose -Message "not current: a file was removed or added since $Output was written"
         return $false
     }
 
@@ -128,7 +125,7 @@ function Get-XmipCurrentBuild {
     [string] $stamp = Get-XmipBuildStampPath -Project $Project
 
     if (-not (Test-Path -LiteralPath $stamp -PathType Leaf)) {
-        Write-Verbose "not built: no stamp at $stamp"
+        Write-Verbose -Message "not built: no stamp at $stamp"
         return ''
     }
 
@@ -136,7 +133,7 @@ function Get-XmipCurrentBuild {
 
     if ([string]::IsNullOrWhiteSpace($program) -or
         -not (Test-Path -LiteralPath $program.Trim() -PathType Leaf)) {
-        Write-Verbose "not built: the stamp names no program that is there ('$program')"
+        Write-Verbose -Message "not built: the stamp names no program that is there ('$program')"
         return ''
     }
 
@@ -244,5 +241,5 @@ function Get-XmipBuildStampPath {
 
     [string] $folder = Get-XmipProjectFolder -Project $Project
 
-    return Join-Path -Path $folder -ChildPath "obj/$script:XmipBuildStampName"
+    return Join-Path -Path $folder -ChildPath 'obj', $script:XmipBuildStampName
 }

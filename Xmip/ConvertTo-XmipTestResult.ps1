@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function ConvertTo-XmipTestResult {
     <#
         .SYNOPSIS
@@ -68,12 +64,7 @@ function ConvertTo-XmipTestResult {
     # The stage is its first kind's, by the node crate's own rule
     # (node::Scope::stage; ADR-0027, amendment 2026-12-09), never a word read
     # here.
-    [string] $stage = ''
-
-    if ($node -ne '') {
-        $stage = [Xmip.Surface.ScopeTree]::Stage($Record.Scope)
-    }
-
+    [string] $stage = ($node -ne '') ? [Xmip.Surface.ScopeTree]::Stage($Record.Scope) : ''
     [bool] $staged = $stage -ne ''
     [string] $location = ''
     [string] $test = ''
@@ -115,19 +106,19 @@ function ConvertTo-XmipTestResult {
         $segments = @($segments[0]) + @($segments | Select-Object -Skip 2)
     }
 
-    [string] $scenario = if ($segments.Count -ge 1) { $segments[0] } else { '' }
+    [string] $scenario = ($segments.Count -ge 1) ? $segments[0] : ''
     [bool] $paired = $test -eq '' -and $scenario -ne ''
 
     return [PSCustomObject]@{
         PSTypeName = 'Xmip.TestResult'
         Suite      = $script:XmipReferenceEnvironmentSuite
-        Test       = if ($test -ne '') { $test } else { ConvertTo-XmipTestName -Scenario $scenario }
+        Test       = ($test -ne '') ? $test : (ConvertTo-XmipTestName -Scenario $scenario)
         Scenario   = $scenario
         Node       = $node
         Stage      = $stage
         Location   = $location
-        Transport  = if ($paired -and $segments.Count -ge 2) { $segments[1] } else { '' }
-        Contract   = if ($paired) { @($segments | Select-Object -Skip 2) -join '/' } else { '' }
+        Transport  = ($paired -and $segments.Count -ge 2) ? $segments[1] : ''
+        Contract   = $paired ? (@($segments | Select-Object -Skip 2) -join '/') : ''
         State      = [Xmip.Surface.English]::Mood($Record.State)
         Severity   = [int] $Record.Severity
         Evidence   = $Record.Evidence

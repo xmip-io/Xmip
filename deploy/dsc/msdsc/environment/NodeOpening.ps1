@@ -24,7 +24,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Get-NodeListening {
     <#
@@ -36,15 +36,15 @@ function Get-NodeListening {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [string[]] $argument = @('--configuration', $Instance.configuration, '--listening')
 
-    return @(Invoke-DscProgram -Program $Instance.program -Argument $argument |
-            Where-Object { $_ -match '^\d+/(tcp|udp)\b' } |
-            ForEach-Object { ($_ -split '\s+')[0] } | Sort-Object -Unique)
+    Invoke-DscProgram -Program $Instance.program -Argument $argument |
+        Where-Object { $_ -match '^\d+/(tcp|udp)\b' } |
+        ForEach-Object { ($_ -split '\s+')[0] } | Sort-Object -Unique
 }
 
 function Read-NodeOpenings {
@@ -62,22 +62,22 @@ function Read-NodeOpenings {
     )
 
     if ([string]::IsNullOrWhiteSpace($Path)) {
-        return @()
+        return
     }
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        return @()
+        return
     }
 
-    return @(foreach ($line in [IO.File]::ReadAllLines($Path)) {
-            if ($line -cmatch '^(inbound|outbound) (\d+/(?:tcp|udp)) (\S+)$') {
-                [pscustomobject] @{
-                    Direction = $Matches[1]
-                    Port      = $Matches[2]
-                    FarEnd    = $Matches[3]
-                }
+    foreach ($line in [IO.File]::ReadAllLines($Path)) {
+        if ($line -cmatch '^(inbound|outbound) (\d+/(?:tcp|udp)) (\S+)$') {
+            [pscustomobject] @{
+                Direction = $Matches[1]
+                Port      = $Matches[2]
+                FarEnd    = $Matches[3]
             }
-        })
+        }
+    }
 }
 
 function Resolve-NodeAddress {
@@ -89,15 +89,17 @@ function Resolve-NodeAddress {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
     try {
         [System.Net.IPAddress[]] $found = [System.Net.Dns]::GetHostAddresses($Name)
     }
-    catch {
-        throw "FAILED: the far end $Name resolves to no address here: $($_.Exception.Message)"
+    catch [System.Net.Sockets.SocketException] {
+        throw [System.InvalidOperationException]::new(
+            "FAILED: the far end $Name resolves to no address here: $($_.Exception.Message)",
+            $_.Exception)
     }
 
     [System.Net.Sockets.AddressFamily] $ipv4 = [System.Net.Sockets.AddressFamily]::InterNetwork
@@ -105,7 +107,8 @@ function Resolve-NodeAddress {
             ForEach-Object { $_.IPAddressToString })
 
     if ($addresses.Count -eq 0) {
-        throw "FAILED: the far end $Name resolves to no IPv4 address here"
+        throw [System.InvalidOperationException]::new(
+            "FAILED: the far end $Name resolves to no IPv4 address here")
     }
 
     return $addresses
@@ -120,7 +123,7 @@ function Get-NodeAddressList {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $FarEnd
     )
 
@@ -142,7 +145,7 @@ function Get-NodeWanted {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
         [Parameter()]
@@ -150,26 +153,22 @@ function Get-NodeWanted {
     )
 
     [pscustomobject[]] $openings = @(Read-NodeOpenings -Path ([string] $Instance['openings']))
-    [string[]] $wanted = @(foreach ($port in @(Get-NodeListening -Instance $Instance)) {
+    [string[]] $wanted = @(
+        foreach ($port in @(Get-NodeListening -Instance $Instance)) {
             [string[]] $farEnds = @($openings |
                     Where-Object { $_.Direction -ceq 'inbound' -and $_.Port -ceq $port } |
                     ForEach-Object { $_.FarEnd } | Sort-Object -Unique)
-            if ($farEnds.Count -eq 0) {
-                $port
-            }
-            else {
-                "$port from $(Get-NodeAddressList -FarEnd $farEnds)"
-            }
-        })
-
-    if ($Outbound) {
-        foreach ($opening in @($openings | Where-Object { $_.Direction -ceq 'outbound' })) {
-            [string] $to = Get-NodeAddressList -FarEnd @($opening.FarEnd)
-            $wanted += "out $($opening.FarEnd) $($opening.Port) to $to"
+            $farEnds.Count -eq 0 ? $port : "$port from $(Get-NodeAddressList -FarEnd $farEnds)"
         }
-    }
+        if ($Outbound) {
+            foreach ($opening in @($openings | Where-Object { $_.Direction -ceq 'outbound' })) {
+                [string] $to = Get-NodeAddressList -FarEnd @($opening.FarEnd)
+                "out $($opening.FarEnd) $($opening.Port) to $to"
+            }
+        }
+    )
 
-    return @($wanted | Sort-Object -Unique)
+    $wanted | Sort-Object -Unique
 }
 
 function Get-NodeOpened {
@@ -181,15 +180,16 @@ function Get-NodeOpened {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node
     )
 
     if ($IsWindows) {
-        return @(Get-NodeWindowsOpened -Node $Node)
+        Get-NodeWindowsOpened -Node $Node
+        return
     }
 
-    return @(Get-NodeLinuxOpened -Node $Node)
+    Get-NodeLinuxOpened -Node $Node
 }
 
 function Get-NodeWindowsOpened {
@@ -201,13 +201,15 @@ function Get-NodeWindowsOpened {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: asked behind $IsWindows')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node
     )
 
     [string] $prefix = "xmip-$Node-"
-    [object[]] $rules = @(Get-NetFirewallRule -Name "$prefix*" -ErrorAction SilentlyContinue)
+    [object[]] $rules = @(Get-NetFirewallRule -Name "$prefix*" -ErrorAction Ignore)
     [string[]] $opened = @(foreach ($rule in $rules) {
             [string] $rest = $rule.Name.Substring($prefix.Length)
             [string[]] $remote = @(@(($rule | Get-NetFirewallAddressFilter).RemoteAddress) |
@@ -217,15 +219,12 @@ function Get-NodeWindowsOpened {
             if ($rest -cmatch '^out-(.+)-(\d+)-(tcp|udp)$') {
                 "out $($Matches[1]) $($Matches[2])/$($Matches[3]) to $to"
             }
-            elseif ($remote.Count -eq 0) {
-                $port
-            }
             else {
-                "$port from $to"
+                $remote.Count -eq 0 ? $port : "$port from $to"
             }
         })
 
-    return @($opened | Sort-Object -Unique)
+    $opened | Sort-Object -Unique
 }
 
 function ConvertTo-NodeFirewallRule {
@@ -239,10 +238,10 @@ function ConvertTo-NodeFirewallRule {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Wanted
     )
 
@@ -259,7 +258,7 @@ function ConvertTo-NodeFirewallRule {
     }
 
     if ($Wanted -cnotmatch '^(\d+(?:-\d+)?)/(tcp|udp)(?: from (\S+))?$') {
-        throw "FAILED: '$Wanted' is no rule of node $Node"
+        throw [System.ArgumentException]::new("FAILED: '$Wanted' is no rule of node $Node")
     }
 
     [hashtable] $rule = @{
@@ -282,9 +281,10 @@ function Set-NodeOpened {
     .SYNOPSIS
     Make exactly the rules wanted, and close every other rule the node had.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -301,10 +301,10 @@ function Test-NodeOpening {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Wanted
     )
@@ -327,12 +327,15 @@ function Set-NodeOpening {
     other rule it had: the rules named xmip-<node>-* on Windows, firewalld's
     on Linux (NodeFirewalld.ps1).
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: the branch behind $IsWindows')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Node,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Wanted
     )
@@ -342,12 +345,12 @@ function Set-NodeOpening {
     }
 
     if ($IsWindows) {
-        Get-NetFirewallRule -Name "xmip-$Node-*" -ErrorAction SilentlyContinue |
+        Get-NetFirewallRule -Name "xmip-$Node-*" -ErrorAction Ignore |
             Remove-NetFirewallRule
 
         foreach ($opening in $Wanted) {
             [hashtable] $rule = ConvertTo-NodeFirewallRule -Node $Node -Wanted $opening
-            New-NetFirewallRule @rule | Out-Null
+            $null = New-NetFirewallRule @rule
         }
 
         return

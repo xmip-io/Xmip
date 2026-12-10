@@ -3834,6 +3834,44 @@ compiler's words. The assistant's, for the owner to change: the refusal said
 outside the audit, a smaller share kept, and a `-Fresh` build, a library
 there and other systems left as they were.
 
+## Amendment, 2026-12-09: a run on a test computer builds nothing on the computer that starts it
+
+**Provenance.** The coordinator, 2026-12-09, on the owner's rule since
+2026-12-02 that work is verified on the Linux test computer and nothing is
+built on the computer that hands it on, asked why the cmdlet builds on the
+starting computer first, and, unless the run on the test computer needs
+that Windows step, to take it out, so such a run builds only where it runs.
+Narrows the amendment above.
+
+**What happened.** `Start-XmipTest -Suite Xmip.Core -ComputerName <name>`,
+started from a Windows clone with no runtime library, built that library
+there, at Idle with four jobs, for 148 minutes, and only then sent the
+tree. Nothing sent used it: the test computer builds its own runtime
+library from the copy it is sent (`Install-XmipTestComputerLibrary`), and
+its own `Start-XmipTest` records the start in its audit. The build here
+served one record, the start's audit on this computer, which reads through
+the operator module and so through the runtime library, and would have
+built both, the operator module by `dotnet build`.
+
+- **Nothing built here for a run there.** `Start-XmipTest -ComputerName`
+  builds no runtime library first (`Initialize-XmipRuntimeLibrary` is for
+  a run here), and its records here, the start and a failure, are written
+  only where the operator module is already built
+  (`Write-XmipAudit -Built`, `Test-XmipOperatorModuleAtHand`); where it is
+  not, one warning says the start is not recorded on this computer and why.
+  `Stop-XmipTest` records a stop on test computers alone the same way.
+- **A run here is as before:** its runtime library built first, at Idle on
+  Windows, and a build that fails refusing the start in the compiler's
+  words.
+
+`test/OperatorModule.Test.ps1` holds both: a start on a test computer
+builds and loads nothing here and says so once, and where the audit is
+built the start is recorded through it.
+
+Who decided what. The coordinator's: nothing built here for a run there.
+The assistant's, for the owner to change: the record kept where it costs no
+build, and a warning, not silence, where it would.
+
 ## Amendment, 2026-12-09: what takes work is paused and resumed as its own type
 
 **Amends that day's amendment, *an action belongs to the type of an object*.**

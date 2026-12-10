@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The VS Code extension built without Node.js: its TypeScript shell
@@ -27,6 +24,8 @@
     Style: doc/governance/powershell-style.md
 #>
 
+using namespace System.Collections.Generic
+
 
 function Get-XmipExtensionPackage {
     <#
@@ -44,24 +43,25 @@ function Get-XmipExtensionPackage {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Lock,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Runtime
     )
 
     [hashtable] $packages = $Lock['packages']
     [hashtable] $top = $packages['']
-    [string[]] $wanted = @($top['dependencies'].Keys)
+    [string[]] $wanted = @(
+        $top['dependencies'].Keys
+        if (-not $Runtime) { $top['devDependencies'].Keys | Where-Object { $_ -like '@types/*' } }
+    )
 
-    if (-not $Runtime) {
-        $wanted += @($top['devDependencies'].Keys | Where-Object { $_ -like '@types/*' })
+    [HashSet[string]] $found = [HashSet[string]]::new()
+    [Queue[string]] $queue = [Queue[string]]::new()
+    foreach ($name in $wanted) {
+        $queue.Enqueue("node_modules/$name")
     }
-
-    $found = [System.Collections.Generic.HashSet[string]]::new()
-    $queue = [System.Collections.Generic.Queue[string]]::new()
-    $wanted | ForEach-Object { $queue.Enqueue("node_modules/$_") }
 
     while ($queue.Count -gt 0) {
         [string] $at = $queue.Dequeue()
@@ -73,25 +73,16 @@ function Get-XmipExtensionPackage {
         [hashtable] $entry = $packages[$at]
 
         if ($null -eq $entry) {
-            throw "package-lock.json holds no $at; restore the lock in the CI."
+            throw [System.IO.InvalidDataException]::new(
+                "package-lock.json holds no $at; restore the lock in the CI.")
         }
 
-        [string[]] $needs = @()
-
-        if ($entry.Contains('dependencies')) {
-            $needs = @($entry['dependencies'].Keys)
-        }
+        [string[]] $needs = $entry.Contains('dependencies') ? @($entry['dependencies'].Keys) : @()
 
         foreach ($name in $needs) {
             # A nested copy wins over the top one, as Node resolves it.
             [string] $nested = "$at/node_modules/$name"
-            [string] $next = "node_modules/$name"
-
-            if ($packages.Contains($nested)) {
-                $next = $nested
-            }
-
-            $queue.Enqueue($next)
+            $queue.Enqueue($packages.Contains($nested) ? $nested : "node_modules/$name")
         }
     }
 
@@ -112,11 +103,12 @@ function Restore-XmipExtensionPackage {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Extension
     )
 
-    [hashtable] $lock = Get-Content -LiteralPath (Join-Path $Extension 'package-lock.json') -Raw |
+    [hashtable] $lock = Get-Content -LiteralPath (
+        Join-Path -Path $Extension -ChildPath 'package-lock.json') -Raw |
         ConvertFrom-Json -AsHashtable
 
     foreach ($at in Get-XmipExtensionPackage -Lock $lock) {
@@ -137,28 +129,26 @@ function Restore-XmipExtensionPackage {
         try {
             Invoke-WebRequest -Uri $entry['resolved'] -OutFile $tarball
             [string] $algorithm, [string] $expected = $entry['integrity'] -split '-', 2
-            [byte[]] $bytes = [System.IO.File]::ReadAllBytes($tarball)
-            [byte[]] $hash = switch ($algorithm) {
-                'sha512' { [System.Security.Cryptography.SHA512]::HashData($bytes) }
-                'sha1' { [System.Security.Cryptography.SHA1]::HashData($bytes) }
-                default { throw "REFUSED: $at states integrity of $algorithm, which is not read." }
+            if ($algorithm -notin 'sha512', 'sha1') {
+                throw [System.NotSupportedException]::new(
+                    "REFUSED: $at states integrity of $algorithm, which is not read.")
             }
 
-            if ([Convert]::ToBase64String($hash) -ne $expected) {
-                throw ("REFUSED: $($entry['resolved']) is not the package the lock states; " +
+            # Hashed as it is read, never held whole (powershell-style.md 5a).
+            [string] $hex = (Get-FileHash -LiteralPath $tarball -Algorithm $algorithm).Hash
+
+            if ([Convert]::ToBase64String([Convert]::FromHexString($hex)) -ne $expected) {
+                throw [System.IO.InvalidDataException]::new(
+                    "REFUSED: $($entry['resolved']) is not the package the lock states; " +
                     'nothing was unpacked.')
             }
 
-            Remove-Item -LiteralPath $into -Recurse -Force -ErrorAction SilentlyContinue
-            New-Item -ItemType Directory -Path $into -Force | Out-Null
-            & tar -xzf $tarball -C $into --strip-components=1
-
-            if ($LASTEXITCODE -ne 0) {
-                throw "tar could not unpack $at (exit $LASTEXITCODE)."
-            }
+            Remove-Item -LiteralPath $into -Recurse -Force -ErrorAction Ignore
+            $null = New-Item -ItemType Directory -Path $into -Force
+            Expand-XmipTarball -Path $tarball -Destination $into -Name $at -Strip 1
         }
         finally {
-            Remove-Item -LiteralPath $tarball -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $tarball -Force -ErrorAction Ignore
         }
     }
 }
@@ -179,25 +169,31 @@ function Invoke-XmipExtensionCompile {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Extension
     )
 
     $tsc = Get-XmipArchiveTool -Root $Root -Name 'typescript'
 
     if (-not $tsc.Present) {
-        throw ("REFUSED: TypeScript's native compiler $($tsc.Version) is not at " +
-            "$($tsc.Executable): Install-XmipPrerequisite -Install -IncludeOptional")
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED: TypeScript's native compiler $($tsc.Version) is not at " +
+            "$($tsc.Executable): Install-XmipPrerequisite -Install -IncludeOptional",
+            $tsc.Executable)
     }
+
+    # tsc's exit code is read below (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
 
     foreach ($project in @($Extension, (Join-Path -Path $Extension -ChildPath 'webview'))) {
         & $tsc.Executable -p $project 2>&1 | Out-Host
 
         if ($LASTEXITCODE -ne 0) {
-            throw "FAILED: tsc -p $project exited $LASTEXITCODE."
+            throw [System.InvalidOperationException]::new(
+                "FAILED: tsc -p $project exited $LASTEXITCODE.")
         }
     }
 }
@@ -220,64 +216,75 @@ function New-XmipExtensionPackage {
     #>
     [CmdletBinding()]
     [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Its one caller, Build-XmipService, asks ShouldProcess before it runs')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Extension,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $License,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Into
     )
 
-    $package = Get-Content -LiteralPath (Join-Path $Extension 'package.json') -Raw |
+    $package = Get-Content -LiteralPath (
+        Join-Path -Path $Extension -ChildPath 'package.json') -Raw |
         ConvertFrom-Json
-    [hashtable] $lock = Get-Content -LiteralPath (Join-Path $Extension 'package-lock.json') -Raw |
+    [hashtable] $lock = Get-Content -LiteralPath (
+        Join-Path -Path $Extension -ChildPath 'package-lock.json') -Raw |
         ConvertFrom-Json -AsHashtable
     [string] $stage = (New-TemporaryDirectory).FullName
     [string] $content = Join-Path -Path $stage -ChildPath 'extension'
 
     try {
-        New-Item -ItemType Directory -Path $content -Force | Out-Null
-        Copy-Item -LiteralPath (Join-Path $Extension 'package.json') -Destination $content
-        Copy-Item -LiteralPath (Join-Path $Extension 'README.md') -Destination $content
-        Copy-Item -LiteralPath $License -Destination (Join-Path $content 'LICENSE.txt')
-        Copy-Item -LiteralPath (Join-Path $Extension 'media') -Destination $content -Recurse
-        Copy-Item -LiteralPath (Join-Path $Extension 'out') -Destination $content -Recurse
+        $null = New-Item -ItemType Directory -Path $content -Force
+        Copy-Item -LiteralPath (
+            Join-Path -Path $Extension -ChildPath 'package.json') -Destination $content
+        Copy-Item -LiteralPath (
+            Join-Path -Path $Extension -ChildPath 'README.md') -Destination $content
+        Copy-Item -LiteralPath $License -Destination (
+            Join-Path -Path $content -ChildPath 'LICENSE.txt')
+        Copy-Item -LiteralPath (
+            Join-Path -Path $Extension -ChildPath 'media') -Destination $content -Recurse
+        Copy-Item -LiteralPath (
+            Join-Path -Path $Extension -ChildPath 'out') -Destination $content -Recurse
         [string] $tests = Join-Path -Path $content -ChildPath 'out/test'
-        Remove-Item -LiteralPath $tests -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $tests -Recurse -Force -ErrorAction Ignore
         Get-ChildItem -LiteralPath $content -Recurse -File -Filter '*.map' | Remove-Item
 
         foreach ($at in Get-XmipExtensionPackage -Lock $lock -Runtime) {
             [string] $to = Join-Path -Path $content -ChildPath $at
-            New-Item -ItemType Directory -Path (Split-Path $to -Parent) -Force | Out-Null
-            Copy-Item -LiteralPath (Join-Path $Extension $at) -Destination $to -Recurse
+            $null = New-Item -ItemType Directory -Path (Split-Path -Path $to -Parent) -Force
+            Copy-Item -LiteralPath (
+                Join-Path -Path $Extension -ChildPath $at) -Destination $to -Recurse
         }
 
         [string] $manifest = Get-XmipExtensionManifest -Package $package
         [string] $written = Join-Path -Path $stage -ChildPath 'extension.vsixmanifest'
         Set-Content -LiteralPath $written -Value $manifest -Encoding utf8NoBOM
         [System.IO.FileInfo[]] $files = @(Get-ChildItem -LiteralPath $stage -Recurse -File)
-        [string[]] $kinds = @($files | Where-Object Extension -ne '' |
+        [string[]] $kinds = @($files | Where-Object Extension -NE '' |
                 ForEach-Object { $_.Extension.ToLowerInvariant() } | Sort-Object -Unique)
-        [string[]] $bare = @($files | Where-Object Extension -eq '' | ForEach-Object {
+        [string[]] $bare = @($files | Where-Object Extension -EQ '' | ForEach-Object {
                 '/' + [System.IO.Path]::GetRelativePath($stage, $_.FullName).Replace('\', '/')
             })
         [string] $types = Get-XmipExtensionContentType -Extension $kinds -Part $bare
         [string] $typed = Join-Path -Path $stage -ChildPath '[Content_Types].xml'
         Set-Content -LiteralPath $typed -Value $types -Encoding utf8NoBOM
 
-        New-Item -ItemType Directory -Path $Into -Force | Out-Null
+        $null = New-Item -ItemType Directory -Path $Into -Force
         [string] $file = "$($package.name)-$($package.version).vsix"
         [string] $vsix = Join-Path -Path $Into -ChildPath $file
-        Remove-Item -LiteralPath $vsix -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $vsix -Force -ErrorAction Ignore
         [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $vsix)
 
         return $vsix
     }
     finally {
-        Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction Ignore
     }
 }
 
@@ -294,7 +301,7 @@ function Get-XmipExtensionManifest {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Package
     )
 
@@ -360,10 +367,10 @@ function Get-XmipExtensionContentType {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Extension,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyCollection()]
         [string[]] $Part = @()
     )
@@ -379,12 +386,7 @@ function Get-XmipExtensionContentType {
         "  <Override PartName=`"$escaped`" ContentType=`"application/octet-stream`" />"
     }
     [string[]] $lines = foreach ($kind in $Extension) {
-        [string] $said = 'application/octet-stream'
-
-        if ($type.ContainsKey($kind)) {
-            $said = $type[$kind]
-        }
-
+        [string] $said = $type[$kind] ?? 'application/octet-stream'
         "  <Default Extension=`"$kind`" ContentType=`"$said`" />"
     }
 

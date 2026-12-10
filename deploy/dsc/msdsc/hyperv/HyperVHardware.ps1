@@ -11,7 +11,11 @@
 # never the uplink's, and a virtual TPM where its image asks for one). It
 # changes only while the VM is off; the disk is never replaced and an
 # adapter never removed.
-Set-StrictMode -Version Latest
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+    Justification = 'Windows only by design: Hyper-V is Windows''s')]
+param()
+
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Get-HyperVMachineSetting {
@@ -22,7 +26,7 @@ function Get-HyperVMachineSetting {
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -50,10 +54,10 @@ function Get-HyperVHardwareFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -68,7 +72,7 @@ function Get-HyperVHardwareFinding {
         Get-HyperVDeviceFinding -Instance $Instance -Vm $Vm
         Get-HyperVFirmwareFinding -Instance $Instance
     )
-    return $finding
+    Write-Output -InputObject $finding
 }
 
 function Test-HyperVMachineDisk {
@@ -79,10 +83,10 @@ function Test-HyperVMachineDisk {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -101,10 +105,10 @@ function Get-HyperVDeviceFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -132,25 +136,22 @@ function Get-HyperVAdapterPlan {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
     [hashtable] $mac = @{ Address = $Instance['address']; Prefix = $script:HyperVMacPrefix }
     [object[]] $adapters = @($Vm.NetworkAdapters)
     return @{
-        Own    = @{
-            Switch = $Instance['network']['name']
-            Mac    = Get-MachineMacAddress @mac
-            Held   = @($adapters | Where-Object { $_.Name -ne $script:HyperVUplinkAdapter })
+        Own    = @{ Switch = $Instance['network']['name']; Mac = Get-MachineMacAddress @mac
+            Held = @($adapters | Where-Object { $_.Name -ne $script:HyperVUplinkAdapter })
         }
-        Uplink = @{
-            Switch = [string] $Instance['network']['uplink']
-            Mac    = Get-MachineMacAddress @mac -Uplink
-            Held   = @($adapters | Where-Object { $_.Name -eq $script:HyperVUplinkAdapter })
+        Uplink = @{ Switch = [string] $Instance['network']['uplink']
+            Mac            = Get-MachineMacAddress @mac -Uplink
+            Held           = @($adapters | Where-Object { $_.Name -eq $script:HyperVUplinkAdapter })
         }
     }
 }
@@ -165,10 +166,10 @@ function Get-HyperVAdapterFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -200,7 +201,7 @@ function Get-HyperVFirmwareFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -232,28 +233,31 @@ function Set-HyperVHardware {
     more than one adapter of its own, which would give each the machine's
     MAC, or an Uplink it is not given: an adapter is never removed.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [string] $name = $Instance['name']
     [object] $vm = Get-HyperVVm -Name $name
     if ("$($vm.State)" -ne 'Off') {
-        throw "REFUSED: ${name} is $($vm.State); its hardware changes only while it is off."
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: ${name} is $($vm.State); its hardware changes only while it is off.")
     }
     if (-not (Test-HyperVMachineDisk -Instance $Instance -Vm $vm)) {
-        throw "REFUSED: ${name} does not hold its disk at SCSI 0:0; a disk is never replaced."
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: ${name} does not hold its disk at SCSI 0:0; a disk is never replaced.")
     }
     [hashtable] $plan = Get-HyperVAdapterPlan -Instance $Instance -Vm $vm
     [int] $uplink = $plan.Uplink.Held.Count
     [bool] $unasked = $uplink -gt 0 -and -not $plan.Uplink.Switch
     if ($plan.Own.Held.Count -gt 1 -or $uplink -gt 1 -or $unasked) {
-        [string] $wanted = if ($plan.Uplink.Switch) { "one and one $script:HyperVUplinkAdapter" }
-        else { 'one' }
-        throw ("REFUSED: ${name} has $(@($vm.NetworkAdapters).Count) adapters, not $wanted; " +
+        [string] $wanted =
+        $plan.Uplink.Switch ? "one and one $script:HyperVUplinkAdapter" : 'one'
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: ${name} has $(@($vm.NetworkAdapters).Count) adapters, not $wanted; " +
             'an adapter is never removed.')
     }
     if (-not $PSCmdlet.ShouldProcess($name, 'Set its settings, devices and firmware')) {
@@ -287,21 +291,24 @@ function Set-HyperVDevice {
     gateway machine its Uplink on the uplink with its own, each by its name,
     and its two DVD drives where they are missing.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
     [string] $name = $Instance['name']
+    if (-not $PSCmdlet.ShouldProcess($name, 'Give it its adapters and DVD drives')) {
+        return
+    }
     [hashtable] $plan = Get-HyperVAdapterPlan -Instance $Instance -Vm $Vm
     # The name New-VM and Add-VMNetworkAdapter give an adapter named none.
     [hashtable] $own = $plan.Own
-    $own['Name'] = if ($own.Held.Count -gt 0) { $own.Held[0].Name } else { 'Network Adapter' }
+    $own['Name'] = $own.Held.Count -gt 0 ? $own.Held[0].Name : 'Network Adapter'
     [hashtable] $uplink = $plan.Uplink
     $uplink['Name'] = $script:HyperVUplinkAdapter
     foreach ($side in @($own, $uplink | Where-Object { $_.Switch })) {
@@ -328,14 +335,17 @@ function Set-HyperVFirmware {
     then the two DVD drives, then the network, never the uplink, and turns
     on the virtual TPM where the image asks for one.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [string] $name = $Instance['name']
+    if (-not $PSCmdlet.ShouldProcess($name, 'Set its Secure Boot, boot order and TPM')) {
+        return
+    }
     [hashtable] $controller = @{ VMName = $name; ControllerNumber = 0 }
     [object[]] $order = @(
         Get-VMHardDiskDrive @controller -ControllerLocation $script:HyperVDiskLocation

@@ -13,7 +13,7 @@
 # medium and the installation images are volumes any machine can read.
 #
 # What each is, is deploy/dsc/machine's (LibvirtDefinition.ps1).
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Get-LibvirtNetworkFinding {
@@ -24,7 +24,7 @@ function Get-LibvirtNetworkFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -60,7 +60,7 @@ function Get-LibvirtNetworkSummary {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [xml] $Xml
     )
 
@@ -92,10 +92,10 @@ function Set-LibvirtNetwork {
     the host. A network whose definition changed is defined anew and, if it
     ran, restarted: its machines lose their link for that moment.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -109,13 +109,13 @@ function Set-LibvirtNetwork {
             Get-LibvirtNetworkDefinition -Instance $Instance)
         if ($null -ne (Invoke-Virsh -Argument @('net-info', $name) -Quiet) -and
             (Invoke-Virsh -Argument @('net-info', $name)) -match '(?m)^Active:\s+yes') {
-            Invoke-Virsh -Argument @('net-destroy', $name) | Out-Null
+            $null = Invoke-Virsh -Argument @('net-destroy', $name)
         }
     }
     if ((Invoke-Virsh -Argument @('net-info', $name)) -notmatch '(?m)^Active:\s+yes') {
-        Invoke-Virsh -Argument @('net-start', $name) | Out-Null
+        $null = Invoke-Virsh -Argument @('net-start', $name)
     }
-    Invoke-Virsh -Argument @('net-autostart', $name) | Out-Null
+    $null = Invoke-Virsh -Argument @('net-autostart', $name)
 }
 
 function Get-LibvirtPoolFinding {
@@ -126,7 +126,7 @@ function Get-LibvirtPoolFinding {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -156,10 +156,10 @@ function Set-LibvirtPool {
     with the host. A pool at another path is refused, never moved: its
     volumes are machines' disks.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -169,15 +169,16 @@ function Set-LibvirtPool {
         return
     }
     if ($finding -match 'not a directory pool') {
-        throw "REFUSED: $($finding -match 'not a directory pool'); it is not moved."
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $($finding -match 'not a directory pool'); it is not moved.")
     }
     if ($finding -match 'no such pool') {
         Invoke-VirshDefinition -Command 'pool-define' -Definition (
             Get-LibvirtPoolDefinition -Instance $Instance)
-        Invoke-Virsh -Argument @('pool-build', $name) | Out-Null
+        $null = Invoke-Virsh -Argument @('pool-build', $name)
     }
     if ((Invoke-Virsh -Argument @('pool-info', $name)) -notmatch '(?m)^State:\s+running') {
-        Invoke-Virsh -Argument @('pool-start', $name) | Out-Null
+        $null = Invoke-Virsh -Argument @('pool-start', $name)
     }
-    Invoke-Virsh -Argument @('pool-autostart', $name) | Out-Null
+    $null = Invoke-Virsh -Argument @('pool-autostart', $name)
 }

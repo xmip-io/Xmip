@@ -1,5 +1,6 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+
+using namespace System.Collections.Generic
 
 <#
     A timing test runs alone, in its module's timing program
@@ -57,7 +58,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The condition of an assertion: its text up to its message.
     [string] $script:Bound = '\s<=?\s'
@@ -113,7 +114,9 @@ BeforeAll {
             build, as the module reads it once for every gate
             (Find-XmipRustTestLine), or the line count.
     #>
-    function Find-TestLine([string[]] $Line, [int] $From) {
+    function Find-TestLine {
+        param([string[]] $Line, [int] $From)
+
         return (& (Get-Module -Name Xmip) {
                 param($Line, $From)
                 Find-XmipRustTestLine -Line $Line -From $From
@@ -129,13 +132,15 @@ BeforeAll {
             production code opens an account (`Spent::begin`), and a test
             item's own `#[cfg(test)]` above it does not make it a test's.
     #>
-    function Get-TestStart([string] $Path, [string[]] $Line, [switch] $Module) {
+    function Get-TestStart {
+        param([string] $Path, [string[]] $Line, [switch] $Module)
+
         if ($Path -match '(^|/)(tests|test)/') {
             return 0
         }
 
-        for ([int] $index = (Find-TestLine -Line $Line -From 0); $index -lt $Line.Count;
-            $index = (Find-TestLine -Line $Line -From ($index + 1))) {
+        [int] $index = Find-TestLine -Line $Line -From 0
+        while ($index -lt $Line.Count) {
             [int] $next = $index + 1
             while ($Module -and $next -lt $Line.Count -and $Line[$next] -match '^\s*#\[') {
                 $next++
@@ -146,6 +151,8 @@ BeforeAll {
             if (-not $Module -or $opens) {
                 return $index
             }
+
+            $index = Find-TestLine -Line $Line -From ($index + 1)
         }
 
         return $Line.Count
@@ -157,8 +164,10 @@ BeforeAll {
             and its condition, the text before its message, split at `&&` and
             `||` into clauses.
     #>
-    function Get-Assertion([string[]] $Line, [int] $Start) {
-        [string] $text = ''
+    function Get-Assertion {
+        param([string[]] $Line, [int] $Start)
+
+        [System.Text.StringBuilder] $text = [System.Text.StringBuilder]::new()
         [int] $at = 0
         [int] $depth = 0
 
@@ -170,18 +179,19 @@ BeforeAll {
                     continue
                 }
 
-                $text = ''
+                $null = $text.Clear()
                 $at = $index
                 $code = $code.Substring($code.IndexOf('assert!(') + 'assert!('.Length)
                 $depth = 1
             }
 
-            $text += " $code"
+            $null = $text.Append(' ').Append($code)
             $depth += ([regex]::Matches($code, '\(')).Count - ([regex]::Matches($code, '\)')).Count
 
             if ($depth -le 0 -or $code -match ';\s*$') {
                 $depth = 0
-                [string] $condition = (($text -split ',\s*"')[0] -replace '\)\s*;\s*$', '').Trim()
+                [string] $condition =
+                (($text.ToString() -split ',\s*"')[0] -replace '\)\s*;\s*$', '').Trim()
                 [pscustomobject] @{ At = $at; Clause = @($condition -split '&&|\|\|') }
             }
         }
@@ -192,7 +202,9 @@ BeforeAll {
             The constants `Line` declares by name, each `const` on one line and
             each `let` of a Duration made from a literal: its type and its text.
     #>
-    function Get-Constant([string[]] $Line) {
+    function Get-Constant {
+        param([string[]] $Line)
+
         [hashtable] $found = @{}
 
         foreach ($code in $Line) {
@@ -213,7 +225,9 @@ BeforeAll {
             resolved in `Local`, else in the estate's: `Micros`, and `Time`, whether
             it is a Duration; $null where anything in it is not a constant.
     #>
-    function Measure-Bound([string] $Text, [hashtable] $Local, [int] $Depth = 0) {
+    function Measure-Bound {
+        param([string] $Text, [hashtable] $Local, [int] $Depth = 0)
+
         if ($Depth -gt 8) {
             return $null
         }
@@ -258,10 +272,25 @@ BeforeAll {
             return $null
         }
 
-        try {
-            [double] $micros = [System.Data.DataTable]::new().Compute($expression, '')
+        # Parentheses split out of a clause are the usual miss, and are tested.
+        if ($expression.Split('(').Count -ne $expression.Split(')').Count) {
+            return $null
         }
-        catch {
+
+        # Compute has no Try form: what the tests above cannot tell, an
+        # operator with nothing beside it, is caught by its type.
+        [object] $computed = $null
+        try {
+            $computed = [System.Data.DataTable]::new().Compute($expression, '')
+        }
+        catch [System.Data.InvalidExpressionException], [System.DivideByZeroException],
+        [System.OverflowException] {
+            return $null
+        }
+
+        [double] $micros = 0
+        if (-not [double]::TryParse([string] $computed, [System.Globalization.NumberStyles]::Float,
+                $script:Invariant, [ref] $micros)) {
             return $null
         }
 
@@ -273,7 +302,9 @@ BeforeAll {
             The constant `Name` names: the file's own where `Local` declares it,
             else the estate's one.
     #>
-    function Find-Constant([string] $Name, [hashtable] $Local) {
+    function Find-Constant {
+        param([string] $Name, [hashtable] $Local)
+
         if ($Local.ContainsKey($Name)) {
             return $Local[$Name]
         }
@@ -287,7 +318,9 @@ BeforeAll {
             constant makes it; $null where it is no upper bound, or no constant,
             or not a time.
     #>
-    function Get-ConstantBound([string] $Clause, [hashtable] $Local) {
+    function Get-ConstantBound {
+        param([string] $Clause, [hashtable] $Local)
+
         if ($Clause -notmatch '^(?<left>.*?)\s<=?\s(?<right>.*)$') {
             return $null
         }
@@ -320,7 +353,9 @@ BeforeAll {
         .SYNOPSIS
             Each timing assertion in a file's tests, as `path:line`.
     #>
-    function Find-TimingAssertion([string] $Path, [string[]] $Line) {
+    function Find-TimingAssertion {
+        param([string] $Path, [string[]] $Line)
+
         [int] $start = Get-TestStart -Path $Path -Line $Line
         [int] $module = Get-TestStart -Path $Path -Line $Line -Module
         [hashtable] $local = Get-Constant -Line $Line
@@ -356,7 +391,9 @@ BeforeAll {
             Each gate in a file's tests, or anywhere in a timing program, that
             only a build without debug assertions passes, as `path:line`.
     #>
-    function Find-ReleaseOnly([string] $Path, [string[]] $Line) {
+    function Find-ReleaseOnly {
+        param([string] $Path, [string[]] $Line)
+
         [int] $start = 0
         if ($Path -notmatch '(^|/)measured/') {
             $start = Get-TestStart -Path $Path -Line $Line
@@ -376,7 +413,9 @@ BeforeAll {
             function of the file that holds a fastest answers, or to another
             such name.
     #>
-    function Get-HeldName([string[]] $Line) {
+    function Get-HeldName {
+        param([string[]] $Line)
+
         [string] $source = $script:Fastest
         [string[]] $holding = @(Get-HoldingFunction -Line $Line)
         if ($holding.Count -gt 0) {
@@ -384,7 +423,7 @@ BeforeAll {
         }
 
         [object[]] $lets = @(Get-Let -Line $Line)
-        [System.Collections.Generic.HashSet[string]] $held = @()
+        [HashSet[string]] $held = @()
         do {
             [int] $before = $held.Count
             foreach ($let in $lets) {
@@ -393,19 +432,23 @@ BeforeAll {
                     $held | Where-Object { $let.Value -match "\b$_\b" }
                 ).Count -gt 0
                 if ($known -lt $let.Name.Count -and ($let.Value -match $source -or $references)) {
-                    $let.Name | ForEach-Object { [void] $held.Add($_) }
+                    foreach ($name in $let.Name) {
+                        $null = $held.Add($name)
+                    }
                 }
             }
         } while ($held.Count -gt $before)
 
-        return , $held
+        Write-Output -NoEnumerate -InputObject $held
     }
 
     <#
         .SYNOPSIS
             The functions in `Line` whose body holds a fastest.
     #>
-    function Get-HoldingFunction([string[]] $Line) {
+    function Get-HoldingFunction {
+        param([string[]] $Line)
+
         for ([int] $index = 0; $index -lt $Line.Count; $index++) {
             if ($Line[$index] -notmatch '^(?<indent>\s*)(pub(\([\w:]+\))?\s+)?fn\s+(?<name>\w+)') {
                 continue
@@ -429,18 +472,21 @@ BeforeAll {
         .SYNOPSIS
             Each `let` in `Line`: the names it binds and the text it binds them to.
     #>
-    function Get-Let([string[]] $Line) {
+    function Get-Let {
+        param([string[]] $Line)
+
         for ([int] $index = 0; $index -lt $Line.Count; $index++) {
             if ($Line[$index] -notmatch '^\s*let\s+(?<pattern>\([^=]*\)|\[[^=]*\]|(mut\s+)?\w+)') {
                 continue
             }
 
             [string] $pattern = $Matches['pattern']
-            [string] $text = $Line[$index]
-            while ($text -notmatch ';\s*(//.*)?$' -and $index + 1 -lt $Line.Count) {
+            [int] $first = $index
+            while ($Line[$index] -notmatch ';\s*(//.*)?$' -and $index + 1 -lt $Line.Count) {
                 $index++
-                $text += "`n$($Line[$index])"
             }
+
+            [string] $text = $Line[$first..$index] -join "`n"
 
             [string[]] $names = @(
                 [regex]::Matches($pattern, '\b[a-z_]\w*\b') | ForEach-Object -MemberName Value |
@@ -456,9 +502,11 @@ BeforeAll {
             by neither a fastest of five nor what is measured beside it, as
             `path:line`.
     #>
-    function Find-UnheldAssertion([string] $Path, [string[]] $Line) {
+    function Find-UnheldAssertion {
+        param([string] $Path, [string[]] $Line)
+
         [hashtable] $local = Get-Constant -Line $Line
-        [System.Collections.Generic.HashSet[string]] $held = Get-HeldName -Line $Line
+        [HashSet[string]] $held = Get-HeldName -Line $Line
 
         foreach ($assertion in (Get-Assertion -Line $Line -Start 0)) {
             foreach ($clause in $assertion.Clause) {
@@ -485,7 +533,8 @@ BeforeAll {
     # the file that declares it.
     [hashtable] $script:Estate = @{}
     [hashtable] $said = @{}
-    [string[]] $files = @($script:Paths | ForEach-Object { Join-Path $script:Root $_ })
+    [string[]] $files =
+    @($script:Paths | ForEach-Object { Join-Path -Path $script:Root -ChildPath $_ })
     [object[]] $hits = @(Select-String -LiteralPath $files -Pattern $script:Declared -CaseSensitive)
     foreach ($hit in $hits) {
         [System.Text.RegularExpressions.Match] $match = [regex]::Match($hit.Line, $script:Declared)
@@ -511,14 +560,15 @@ Describe 'A timing test runs alone, in its module''s measured program' {
                     continue
                 }
 
-                [string[]] $line = @(Get-Content -LiteralPath (Join-Path $script:Root $path))
+                [string[]] $line = [System.IO.File]::ReadAllLines(
+                    (Join-Path -Path $script:Root -ChildPath $path))
                 Find-TimingAssertion -Path $path -Line $line
             }
         )
 
         [string] $because = "each belongs in its module's measured program (rust-style.md 5c):`n" +
         ($outside -join "`n")
-        $outside.Count | Should -Be 0 -Because $because
+        $outside.Count | Should-Be 0 -Because $because
     }
 
     It 'holds every time in a measured program by a fastest of five or what is beside it' {
@@ -528,14 +578,15 @@ Describe 'A timing test runs alone, in its module''s measured program' {
                     continue
                 }
 
-                [string[]] $line = @(Get-Content -LiteralPath (Join-Path $script:Root $path))
+                [string[]] $line = [System.IO.File]::ReadAllLines(
+                    (Join-Path -Path $script:Root -ChildPath $path))
                 Find-UnheldAssertion -Path $path -Line $line
             }
         )
 
         [string] $because = 'a single sample, a batch, a mean or a median fails on load alone ' +
         "(rust-style.md 5c):`n" + ($unheld -join "`n")
-        $unheld.Count | Should -Be 0 -Because $because
+        $unheld.Count | Should-Be 0 -Because $because
     }
 
     It 'runs every timing test in the build the estate tests with, debug assertions on' {
@@ -545,14 +596,15 @@ Describe 'A timing test runs alone, in its module''s measured program' {
                     continue
                 }
 
-                [string[]] $line = @(Get-Content -LiteralPath (Join-Path $script:Root $path))
+                [string[]] $line = [System.IO.File]::ReadAllLines(
+                    (Join-Path -Path $script:Root -ChildPath $path))
                 Find-ReleaseOnly -Path $path -Line $line
             }
         )
 
         [string] $because = 'a hold only a release build runs never runs here (rust-style.md 5c):' +
         "`n" + ($gated -join "`n")
-        $gated.Count | Should -Be 0 -Because $because
+        $gated.Count | Should-Be 0 -Because $because
     }
 
     It 'finds a gate only a release build passes, so the check is not silent' {
@@ -578,12 +630,12 @@ Describe 'A timing test runs alone, in its module''s measured program' {
         )
 
         @(Find-ReleaseOnly -Path 'module/x/src/lib.rs' -Line $test) |
-            Should -Be @(
+            Should-BeCollection @(
                 'module/x/src/lib.rs:7', 'module/x/src/lib.rs:9', 'module/x/src/lib.rs:12',
                 'module/x/src/lib.rs:13', 'module/x/src/lib.rs:15'
             )
         @(Find-ReleaseOnly -Path 'module/x/tests/measured/main.rs' -Line $test)[0] |
-            Should -Be 'module/x/tests/measured/main.rs:2'
+            Should-Be 'module/x/tests/measured/main.rs:2'
     }
 
     It 'finds a bound a constant makes, and a time held by nothing, so neither gate is silent' {
@@ -610,7 +662,7 @@ Describe 'A timing test runs alone, in its module''s measured program' {
         )
 
         @(Find-TimingAssertion -Path 'module/x/src/lib.rs' -Line $test) |
-            Should -Be @(
+            Should-BeCollection @(
                 'module/x/src/lib.rs:7', 'module/x/src/lib.rs:9', 'module/x/src/lib.rs:11',
                 'module/x/src/lib.rs:12', 'module/x/src/lib.rs:14', 'module/x/src/lib.rs:17'
             )
@@ -618,7 +670,7 @@ Describe 'A timing test runs alone, in its module''s measured program' {
         # never the outcome, the count, at_once's figure, the fastest of five
         # or the figure beside a plain wake.
         @(Find-UnheldAssertion -Path 'module/x/tests/measured/main.rs' -Line $test) |
-            Should -Be @(
+            Should-BeCollection @(
                 'module/x/tests/measured/main.rs:7', 'module/x/tests/measured/main.rs:9',
                 'module/x/tests/measured/main.rs:17'
             )
@@ -647,7 +699,7 @@ Describe 'A timing test runs alone, in its module''s measured program' {
         )
 
         @(Find-TimingAssertion -Path 'module/x/src/lib.rs' -Line $test) |
-            Should -Be @(
+            Should-BeCollection @(
                 'module/x/src/lib.rs:4', 'module/x/src/lib.rs:8', 'module/x/src/lib.rs:11',
                 'module/x/src/lib.rs:12', 'module/x/src/lib.rs:13', 'module/x/src/lib.rs:14',
                 'module/x/src/lib.rs:15'
@@ -671,7 +723,7 @@ Describe 'A timing test runs alone, in its module''s measured program' {
         )
 
         @(Find-TimingAssertion -Path 'module/x/src/lib.rs' -Line $test) |
-            Should -Be @('module/x/src/lib.rs:10')
+            Should-BeCollection @('module/x/src/lib.rs:10')
     }
 
     It 'declares every measured program with test = false' {
@@ -682,19 +734,19 @@ Describe 'A timing test runs alone, in its module''s measured program' {
                 Where-Object { $_ -match $program } |
                 ForEach-Object {
                     [string] $crate = $_ -replace $program, ''
-                    if ($crate) { "$crate/Cargo.toml" } else { 'Cargo.toml' }
+                    $crate ? "$crate/Cargo.toml" : 'Cargo.toml'
                 }
         )
 
-        $manifests.Count | Should -BeGreaterThan 0
+        $manifests.Count | Should-BeGreaterThan 0
         foreach ($manifest in $manifests) {
             [string] $declared = InModuleScope Xmip -Parameters @{
-                Path = (Join-Path $script:Root $manifest)
+                Path = (Join-Path -Path $script:Root -ChildPath $manifest)
             } {
                 Get-XmipMeasuredDeclaration -ManifestPath $Path
             }
 
-            $declared | Should -Match '(?m)^test\s*=\s*false\s*$' -Because $manifest
+            $declared | Should-MatchString '(?m)^test\s*=\s*false\s*$' -Because $manifest
         }
     }
 }

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 function Build-XmipService {
     <#
         .SYNOPSIS
@@ -160,142 +157,166 @@ function Build-XmipService {
             that make the xcframework Xmip.Operations links for an iPhone
             and its simulator, building nothing.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true, DefaultParameterSetName = 'Site')]
+    [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Site')]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true, ParameterSetName = 'Site')]
+        [Parameter(Mandatory, ParameterSetName = 'Site')]
         [ValidateNotNullOrEmpty()]
         [string] $Site,
 
-        [Parameter(Mandatory = $false, ParameterSetName = 'Site')]
+        [Parameter(ParameterSetName = 'Site')]
         [AllowEmptyCollection()]
         [string[]] $CargoArgument = @(),
 
-        [Parameter(Mandatory = $false, ParameterSetName = 'Site')]
-        [Parameter(Mandatory = $false, ParameterSetName = 'Remote')]
+        [Parameter(ParameterSetName = 'Site')]
+        [Parameter(ParameterSetName = 'Remote')]
         [ValidateSet('msi', 'deb', 'rpm', 'pkg', 'archive', 'apk')]
         [string[]] $Package = @(),
 
-        [Parameter(Mandatory = $true, ParameterSetName = 'Remote')]
+        [Parameter(Mandatory, ParameterSetName = 'Remote')]
         [ValidateSet('Desktop', 'Android', 'iOS')]
         [string[]] $Remote,
 
-        [Parameter(Mandatory = $false, ParameterSetName = 'Remote')]
+        [Parameter(ParameterSetName = 'Remote')]
         [ValidatePattern('^(\[[0-9A-Fa-f:.]+\]|[^\s:\[\]]+):\d{1,5}$')]
         [string] $Address = '',
 
-        [Parameter(Mandatory = $true, ParameterSetName = 'Extension')]
+        [Parameter(Mandatory, ParameterSetName = 'Extension')]
         [ValidateSet('VsCode')]
         [string] $Extension
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
-    trap {
-        Write-XmipAudit -Action 'Build-XmipService' -ErrorRecord $_
-        break
-    }
+    try {
+        [string] $root = Get-XmipRepositoryRoot
 
-    [string] $root = Get-XmipRepositoryRoot
+        if ($PSCmdlet.ParameterSetName -eq 'Remote') {
+            Assert-XmipPhonePackage -Remote $Remote -Package $Package -Address $Address
+            [object[]] $built = @(
+                Build-XmipServiceRemote -Root $root -Remote $Remote
+                if ($Package -contains 'apk' -and
+                    $PSCmdlet.ShouldProcess('the phone host, Android', 'dotnet publish an APK')) {
+                    New-XmipApk -Root $root -Address $Address
+                }
+            )
 
-    if ($PSCmdlet.ParameterSetName -eq 'Remote') {
-        Assert-XmipPhonePackage -Remote $Remote -Package $Package -Address $Address
-        [object[]] $built = @(Build-XmipServiceRemote -Root $root -Remote $Remote)
-
-        if ($Package -contains 'apk' -and
-            $PSCmdlet.ShouldProcess('the phone host, Android', 'dotnet publish an APK')) {
-            $built += New-XmipApk -Root $root -Address $Address
-        }
-
-        return $built
-    }
-
-    if ($Package -contains 'apk') {
-        throw ('REFUSED: -Package apk is the phone host''s, not a site''s: ' +
-            'Build-XmipService -Remote Android -Package apk.')
-    }
-
-    if ($PSCmdlet.ParameterSetName -eq 'Extension') {
-        [string] $module = (Get-XmipSystemTestLayout).Extension
-        [string] $shell = Join-Path -Path $module -ChildPath 'extension'
-
-        if (-not $PSCmdlet.ShouldProcess($shell, 'restore, compile with tsc and zip a VSIX')) {
+            Write-Output -InputObject $built
             return
         }
 
-        # Audited as a site's build is, begun and finished (ADR-0062).
-        Write-XmipAudit -Action 'Build-XmipService' -Phase Begin -Property @{
-            Extension = $Extension
-        }
-        Restore-XmipExtensionPackage -Extension $shell
-        Invoke-XmipExtensionCompile -Root $root -Extension $shell
-        [hashtable] $packaging = @{
-            Extension = $shell
-            License   = Join-Path -Path $module -ChildPath 'LICENSE'
-            Into      = Join-Path -Path (Get-XmipEstateLayout -Root $root).Package -ChildPath (
-                'vscode')
-        }
-        [string] $vsix = New-XmipExtensionPackage @packaging
-        Write-XmipStep -Message "OK: built the VS Code extension, $vsix"
-        Write-XmipAudit -Action 'Build-XmipService' -Phase Finished -Property @{
-            Extension = $Extension
-            Package   = $vsix
+        if ($Package -contains 'apk') {
+            throw [System.ArgumentException]::new(
+                'REFUSED: -Package apk is the phone host''s, not a site''s: ' +
+                'Build-XmipService -Remote Android -Package apk.')
         }
 
-        return [pscustomobject]@{ Extension = $Extension; Path = $vsix }
-    }
-
-    $manifest = Get-XmipManifest -Path (Get-XmipEstateLayout -Root $root).Manifest
-    [hashtable] $asked = @{
-        Root          = $root
-        Site          = $Site
-        Manifest      = $manifest
-        CargoArgument = $CargoArgument
-    }
-    $plan = Resolve-XmipSite @asked
-
-    if ($Package.Count -gt 0) {
-        Assert-XmipPackageBuildable -Package $Package
-    }
-    $plan | Add-Member -NotePropertyName Package -NotePropertyValue @()
-
-    if ($plan.Unlinked.Count -gt 0) {
-        Write-Verbose "Not linked by xmip-service yet: $($plan.Unlinked -join ', ')"
-    }
-
-    if ($PSCmdlet.ShouldProcess("site $($plan.Site)", $plan.Command)) {
-        Write-XmipAudit -Action 'Build-XmipService' -Phase Begin -Property @{
-            Site    = $plan.Site
-            Command = $plan.Command
+        if ($PSCmdlet.ParameterSetName -eq 'Extension') {
+            return Build-XmipServiceExtension -Root $root -Extension $Extension
         }
-        # At the estate root, in CARGO_TARGET_DIR where that is set.
-        $binary = Get-XmipPackageBinary -Root $root -CargoArgument $CargoArgument
-        [hashtable] $service = @{
-            Root            = $root
-            Folder          = '.'
-            TargetDirectory = $binary.Target
-            Argument        = $plan.Argument
+
+        $manifest = Get-XmipManifest -Path (Get-XmipEstateLayout -Root $root).Manifest
+        [hashtable] $asked = @{
+            Root          = $root
+            Site          = $Site
+            Manifest      = $manifest
+            CargoArgument = $CargoArgument
         }
-        Invoke-XmipCrateBuild @service
-        Write-XmipStep -Message "OK: built xmip-service for site $($plan.Site)"
+        $plan = Resolve-XmipSite @asked
 
         if ($Package.Count -gt 0) {
-            [hashtable] $packaged = @{
-                Root          = $root
-                Site          = $plan.Site
-                Package       = $Package
-                CargoArgument = $CargoArgument
+            Assert-XmipPackageBuildable -Package $Package
+        }
+        $plan | Add-Member -NotePropertyName Package -NotePropertyValue @()
+
+        if ($plan.Unlinked.Count -gt 0) {
+            Write-Verbose -Message "Not linked by xmip-service yet: $($plan.Unlinked -join ', ')"
+        }
+
+        if ($PSCmdlet.ShouldProcess("site $($plan.Site)", $plan.Command)) {
+            Write-XmipAudit -Action 'Build-XmipService' -Phase Begin -Property @{
+                Site    = $plan.Site
+                Command = $plan.Command
             }
-            $plan.Package = @(New-XmipPackage @packaged)
+            # At the estate root, in CARGO_TARGET_DIR where that is set.
+            $binary = Get-XmipPackageBinary -Root $root -CargoArgument $CargoArgument
+            [hashtable] $service = @{
+                Root            = $root
+                Folder          = '.'
+                TargetDirectory = $binary.Target
+                Argument        = $plan.Argument
+            }
+            Invoke-XmipCrateBuild @service
+            Write-XmipStep -Message "OK: built xmip-service for site $($plan.Site)"
+
+            if ($Package.Count -gt 0) {
+                [hashtable] $packaged = @{
+                    Root          = $root
+                    Site          = $plan.Site
+                    Package       = $Package
+                    CargoArgument = $CargoArgument
+                }
+                $plan.Package = @(New-XmipPackage @packaged)
+            }
+            Write-XmipAudit -Action 'Build-XmipService' -Phase Finished -Property @{
+                Site    = $plan.Site
+                Package = $plan.Package | Join-String -Property Path -Separator ', '
+            }
         }
-        Write-XmipAudit -Action 'Build-XmipService' -Phase Finished -Property @{
-            Site    = $plan.Site
-            Package = (@($plan.Package | ForEach-Object -Process { $_.Path }) -join ', ')
-        }
+
+        return $plan
+    }
+    catch {
+        # Audited, then the same error goes on to the caller (ADR-0062).
+        Write-XmipAudit -Action 'Build-XmipService' -ErrorRecord $_
+        throw
+    }
+}
+
+
+function Build-XmipServiceExtension {
+    <#
+        .SYNOPSIS
+            Build-XmipService -Extension: restores, compiles and zips the VS
+            Code extension, audited begun and finished as a site's build is
+            (ADR-0062); -WhatIf says what it would do. Returns Extension and
+            Path.
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Root,
+
+        [Parameter(Mandatory)]
+        [string] $Extension
+    )
+
+    [string] $module = (Get-XmipSystemTestLayout).Extension
+    [string] $shell = Join-Path -Path $module -ChildPath 'extension'
+
+    if (-not $PSCmdlet.ShouldProcess($shell, 'restore, compile with tsc and zip a VSIX')) {
+        return
     }
 
-    return $plan
+    Write-XmipAudit -Action 'Build-XmipService' -Phase Begin -Property @{
+        Extension = $Extension
+    }
+    Restore-XmipExtensionPackage -Extension $shell
+    Invoke-XmipExtensionCompile -Root $Root -Extension $shell
+    [string] $packages = (Get-XmipEstateLayout -Root $Root).Package
+    [hashtable] $packaging = @{
+        Extension = $shell
+        License   = Join-Path -Path $module -ChildPath 'LICENSE'
+        Into      = Join-Path -Path $packages -ChildPath 'vscode'
+    }
+    [string] $vsix = New-XmipExtensionPackage @packaging
+    Write-XmipStep -Message "OK: built the VS Code extension, $vsix"
+    Write-XmipAudit -Action 'Build-XmipService' -Phase Finished -Property @{
+        Extension = $Extension
+        Package   = $vsix
+    }
+
+    return [pscustomobject]@{ Extension = $Extension; Path = $vsix }
 }
 
 
@@ -305,18 +326,18 @@ function Build-XmipServiceRemote {
             Build-XmipService -Remote: each platform's remote build of the
             runtime, audited, one after another; -WhatIf says the commands.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Remote
     )
 
     foreach ($platform in $Remote) {
-        [string] $ndk = if ($platform -eq 'Android') { Find-XmipAndroidNdk } else { '' }
+        [string] $ndk = $platform -eq 'Android' ? (Find-XmipAndroidNdk) : ''
         [string[]] $command = @(
             Get-XmipRemoteRuntimeCommand -Root $Root -Platform $platform -Ndk $ndk)
         [string] $what = "the runtime's remote build, $platform"

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Stopping what a run of the checks over a roll started: the one
@@ -23,6 +20,8 @@
     Style: doc/governance/powershell-style.md
 #>
 
+using namespace System.Collections.Generic
+
 
 function Stop-XmipCheckLaunched {
     <#
@@ -36,6 +35,9 @@ function Stop-XmipCheckLaunched {
             New-XmipReferenceCheckState.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Its callers, the run''s Stop part and Stop-XmipTest, have asked.')]
     [OutputType('Xmip.CheckPart')]
     param(
         [Parameter(Mandatory)]
@@ -47,8 +49,9 @@ function Stop-XmipCheckLaunched {
     [int] $desktop = [int](Get-TomlValue -Node $Launched -Name 'desktop' -Default 0)
     [string] $document = [string](Get-TomlValue -Node $Launched -Name 'document' -Default '')
     [string] $source = [string](Get-TomlValue -Node $Launched -Name 'source' -Default '')
-    [System.Collections.Generic.List[string]] $said = @()
-    [System.Collections.Generic.List[string]] $failed = @()
+    # Two lists, since each stop below adds to one or the other.
+    [List[string]] $said = [List[string]]::new()
+    [List[string]] $failed = [List[string]]::new()
 
     # Named by id, never piped: an empty pipeline leaves Stop-XmipOperationWeb
     # its default, which is every host.
@@ -65,6 +68,7 @@ function Stop-XmipCheckLaunched {
             }
         }
         catch {
+            # Any failure is said, and never keeps the rest from being stopped.
             $failed.Add("the web host, pid $web, was not stopped: $($_.Exception.Message)")
         }
     }
@@ -75,7 +79,7 @@ function Stop-XmipCheckLaunched {
             [string] $program = Get-TomlValue -Node $Launched -Name 'desktop_program' -Default ''
             [hashtable] $same = @{
                 Id      = $desktop
-                Started = if ($since -ne '') { [datetime] $since } else { [datetime]::MinValue }
+                Started = ($since -ne '') ? [datetime] $since : [datetime]::MinValue
                 Program = $program
             }
 
@@ -88,6 +92,7 @@ function Stop-XmipCheckLaunched {
             }
         }
         catch {
+            # Any failure is said, and never keeps the rest from being stopped.
             $failed.Add("the desktop app, pid $desktop, was not stopped: $($_.Exception.Message)")
         }
     }
@@ -98,6 +103,7 @@ function Stop-XmipCheckLaunched {
             $said.Add("gave $document back as the build deploys it")
         }
         catch {
+            # Any failure is said, and never keeps the rest from being stopped.
             $failed.Add("$document was not given back: $($_.Exception.Message)")
         }
     }
@@ -106,7 +112,7 @@ function Stop-XmipCheckLaunched {
         $said.Add('it had started nothing')
     }
 
-    [string] $state = if ($failed.Count -eq 0) { 'OK' } else { 'FAILED' }
+    [string] $state = ($failed.Count -eq 0) ? 'OK' : 'FAILED'
     [string] $reason = (@($failed) + @($said)) -join '; '
 
     return New-XmipCheckPart -Name 'Stop' -State $state -Reason $reason
@@ -131,6 +137,9 @@ function Stop-XmipCheckRun {
             The run, from Get-XmipTestStatus or Get-XmipCheckRun.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Its callers, Start-XmipReferenceCheck and Stop-XmipTest, have asked.')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -146,5 +155,5 @@ function Stop-XmipCheckRun {
     }
 
     $part = Stop-XmipCheckLaunched -Launched $launched
-    Write-Host "$($Run.Suite) run $($Run.Id): $(Format-XmipCheckPart -Part $part)"
+    Write-Host -Object "$($Run.Suite) run $($Run.Id): $(Format-XmipCheckPart -Part $part)"
 }

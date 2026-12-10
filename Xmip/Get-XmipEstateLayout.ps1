@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Where everything of the estate is: its own files and every folder of its
@@ -57,8 +54,8 @@ function Get-XmipEstateLayout {
         # Where cargo builds, by its own rule: CARGO_TARGET_DIR, else the
         # workspace root's target (ADR-0016, amendment 2026-11-20). Every
         # command that reads or builds the estate's Rust reads it here.
-        Build        = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR }
-        else { Join-Path -Path $Root -ChildPath 'target' }
+        Build        = $env:CARGO_TARGET_DIR ? $env:CARGO_TARGET_DIR :
+        (Join-Path -Path $Root -ChildPath 'target')
         Manifest     = Join-Path -Path $Root -ChildPath $script:XmipManifestName
         Prerequisite = Join-Path -Path $Root -ChildPath $script:XmipPrerequisiteName
         Solution     = Join-Path -Path $Root -ChildPath $script:XmipSolutionName

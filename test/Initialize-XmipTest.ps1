@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
 .SYNOPSIS
@@ -9,7 +8,7 @@
 .DESCRIPTION
     Dot-sourced first in each test file's BeforeAll:
 
-        . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+        . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     It sets $script:Root to the estate root, resolved, and imports
     Xmip/Xmip.psd1 after removing every copy already loaded. Pester runs the
@@ -37,7 +36,7 @@
 
 $script:Root = (Resolve-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath '..')).Path
 
-Get-Module -Name Xmip -All | Remove-Module -Force -ErrorAction SilentlyContinue
+Get-Module -Name Xmip -All | Remove-Module -Force -ErrorAction Ignore
 Import-Module -Name (Join-Path -Path $script:Root -ChildPath 'Xmip/Xmip.psd1') -Force
 
 function Read-XmipTestYaml {
@@ -48,7 +47,7 @@ function Read-XmipTestYaml {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -63,10 +62,10 @@ function Write-XmipTestYaml {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $Value
     )
 
@@ -88,10 +87,10 @@ function Write-XmipTestEchoDocument {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Folder
     )
 
@@ -107,7 +106,8 @@ function Write-XmipTestEchoDocument {
             }
             $echo
         })
-    Write-XmipTestYaml -Path (Join-Path $Folder (Split-Path -Path $Path -Leaf)) -Value $document
+    [string] $copy = Join-Path -Path $Folder -ChildPath (Split-Path -Path $Path -Leaf)
+    Write-XmipTestYaml -Path $copy -Value $document
 }
 
 function Get-XmipTestCluster {
@@ -135,7 +135,8 @@ function Get-XmipTestCluster {
     }
 
     if ($read.Nodes.Count -eq 0) {
-        throw "the test cluster $($read.Path) declares no node"
+        throw [System.IO.InvalidDataException]::new(
+            "the test cluster $($read.Path) declares no node")
     }
 
     return $read
@@ -151,17 +152,19 @@ function Get-XmipTestFloor {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
     $prerequisite = & (Get-Module -Name Xmip) {
-        Read-XmipToml -Path (Join-Path (Get-XmipRepositoryRoot) 'prerequisite.toml')
+        Read-XmipToml -Path (
+            Join-Path -Path (Get-XmipRepositoryRoot) -ChildPath 'prerequisite.toml')
     }
     [string] $floor = [string] $prerequisite.prerequisite.$Name.minimum
 
     if ([string]::IsNullOrEmpty($floor)) {
-        throw "prerequisite.toml declares no minimum for $Name"
+        throw [System.IO.InvalidDataException]::new(
+            "prerequisite.toml declares no minimum for $Name")
     }
 
     return $floor
@@ -186,8 +189,11 @@ function New-XmipTestEnvironment {
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Test fixture: writes only into the test''s own -Folder')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Folder,
 
         [Parameter()]
@@ -200,7 +206,7 @@ function New-XmipTestEnvironment {
         [switch] $Linux
     )
 
-    New-Item -Path $Folder -ItemType Directory -Force | Out-Null
+    $null = New-Item -Path $Folder -ItemType Directory -Force
     [string] $source = (& (Get-Module -Name Xmip) { Get-XmipSystemTestLayout }).Configuration
     $content = & (Get-Module -Name Xmip) { param($Path) Read-XmipToml -Path $Path } $source
     if ($Linux) {
@@ -213,71 +219,78 @@ function New-XmipTestEnvironment {
             $environment['machines'][$name]['os'] = 'AlmaLinux10'
             $environment['machines'][$name].Remove('dynamic_memory')
         }
-        $Hypervisor = if ($Hypervisor) { $Hypervisor } else { 'libvirt' }
+        $Hypervisor = ($Hypervisor -ne '') ? $Hypervisor : 'libvirt'
     }
-    $Hypervisor = if ($Hypervisor) { $Hypervisor } else { 'hyperv' }
+    $Hypervisor = ($Hypervisor -ne '') ? $Hypervisor : 'hyperv'
     foreach ($each in 'xmip-service', 'xmip.rpm', 'xmip.zip', 'pwsh.tar.gz', 'dsc.tar.gz',
         'pwsh.zip', 'dsc.zip', 'image.iso', 'xmip-system-test-external',
         'xmip-system-test-external.exe') {
-        Set-Content -LiteralPath (Join-Path $Folder $each) -Value $each
+        Set-Content -LiteralPath (Join-Path -Path $Folder -ChildPath $each) -Value $each
     }
     # The file as changed, so a command reading it reads what the test reads.
-    [string] $file = Join-Path $Folder 'cluster.xmip'
-    & (Get-Module -Name Xmip) { param($Path, $Value) Write-XmipToml -Path $Path -Value $Value } (
-        $file) $content
+    [string] $file = Join-Path -Path $Folder -ChildPath 'cluster.xmip'
+    & (Get-Module -Name Xmip) {
+        param($Path, $Value)
+        Write-XmipToml -Path $Path -Value $Value
+    } $file $content
     # The proxy settings it names, beside it, where Read-XmipDeployProxy
     # reads them (ADR-0079).
     [string] $proxy = [string] $content['environment']['proxy']
     if ($proxy) {
-        Copy-Item -LiteralPath (Join-Path (Split-Path -Path $source -Parent) $proxy) -Destination (
-            Join-Path $Folder $proxy)
+        [string] $named = Join-Path -Path (Split-Path -Path $source -Parent) -ChildPath $proxy
+        Copy-Item -LiteralPath $named -Destination (Join-Path -Path $Folder -ChildPath $proxy)
     }
     [hashtable] $images = @{}
     foreach ($os in @($content['environment']['images'].Keys)) {
-        $images[$os] = Join-Path $Folder 'image.iso'
+        $images[$os] = Join-Path -Path $Folder -ChildPath 'image.iso'
     }
     [hashtable] $facts = @{
         Network      = '10.77.0.0/24'
-        Root         = Join-Path $Folder 'disks'
+        Root         = Join-Path -Path $Folder -ChildPath 'disks'
         Uplink       = 'Uplink'
         WindowsHost  = '127.0.0.1'
         Operators    = @('CN=tester')
         LinuxAccount = 'account'
-        Authority    = Join-Path $Folder 'state/authority'
-        Identity     = Join-Path $Folder 'state/identity'
-        Operator     = Join-Path $Folder 'state/operator'
-        Secret       = Join-Path $Folder 'state/secret.xml'
+        Authority    = Join-Path -Path $Folder -ChildPath 'state/authority'
+        Identity     = Join-Path -Path $Folder -ChildPath 'state/identity'
+        Operator     = Join-Path -Path $Folder -ChildPath 'state/operator'
+        Secret       = Join-Path -Path $Folder -ChildPath 'state/secret.xml'
         Images       = $images
         Tools        = @{
             Linux   = @{
-                pwsh = @{ path = Join-Path $Folder 'pwsh.tar.gz'; sha256 = 'ab' }
-                dsc  = @{ path = Join-Path $Folder 'dsc.tar.gz'; sha256 = 'cd' }
+                pwsh = @{ path = Join-Path -Path $Folder -ChildPath 'pwsh.tar.gz'; sha256 = 'ab' }
+                dsc  = @{ path = Join-Path -Path $Folder -ChildPath 'dsc.tar.gz'; sha256 = 'cd' }
             }
             Windows = @{
-                pwsh = @{ path = Join-Path $Folder 'pwsh.zip'; sha256 = 'ef' }
-                dsc  = @{ path = Join-Path $Folder 'dsc.zip'; sha256 = '01' }
+                pwsh = @{ path = Join-Path -Path $Folder -ChildPath 'pwsh.zip'; sha256 = 'ef' }
+                dsc  = @{ path = Join-Path -Path $Folder -ChildPath 'dsc.zip'; sha256 = '01' }
             }
         }
         Packages     = @{
-            Linux   = @{ path = Join-Path $Folder 'xmip.rpm' }
-            Windows = @{ path = Join-Path $Folder 'xmip.zip' }
+            Linux   = @{ path = Join-Path -Path $Folder -ChildPath 'xmip.rpm' }
+            Windows = @{ path = Join-Path -Path $Folder -ChildPath 'xmip.zip' }
         }
         Programs     = @{
             Linux   = @{
-                path = Join-Path $Folder 'xmip-system-test-external'
+                path = Join-Path -Path $Folder -ChildPath 'xmip-system-test-external'
                 file = 'xmip-system-test-external'
             }
             Windows = @{
-                path = Join-Path $Folder 'xmip-system-test-external.exe'
+                path = Join-Path -Path $Folder -ChildPath 'xmip-system-test-external.exe'
                 file = 'xmip-system-test-external.exe'
             }
         }
-        Slicer       = Join-Path $Folder 'xmip-service'
+        Slicer       = Join-Path -Path $Folder -ChildPath 'xmip-service'
         Hashes       = @{}
         Given        = @{}
     }
-    return @{ Content = $content; File = $file; Facts = $facts; Technology = $Technology
-        Hypervisor = $Hypervisor; Folder = $Folder
+    return @{
+        Content    = $content
+        File       = $file
+        Facts      = $facts
+        Technology = $Technology
+        Hypervisor = $Hypervisor
+        Folder     = $Folder
     }
 }
 
@@ -290,20 +303,25 @@ function Read-XmipTestEnvironment {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Environment,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Run
     )
 
     [string] $cluster = (Get-XmipTestCluster).Name
     & (Get-Module -Name Xmip) {
         param($Environment, $Estate, $Run, $Cluster)
-        [hashtable] $reading = @{ Cluster = $Environment.Content; Name = $Cluster
-            File = $Environment.File; Technology = $Environment.Technology
-            Hypervisor = $Environment.Hypervisor; Facts = $Environment.Facts; Estate = $Estate
-            Run = $Run
+        [hashtable] $reading = @{
+            Cluster    = $Environment.Content
+            Name       = $Cluster
+            File       = $Environment.File
+            Technology = $Environment.Technology
+            Hypervisor = $Environment.Hypervisor
+            Facts      = $Environment.Facts
+            Estate     = $Estate
+            Run        = $Run
         }
         Get-XmipDeployEnvironment @reading
     } $Environment $script:Root $Run $cluster
@@ -319,18 +337,21 @@ function Get-XmipTestDeployStep {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Environment,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Run
     )
 
     [hashtable] $read = Read-XmipTestEnvironment -Environment $Environment -Run $Run
     & (Get-Module -Name Xmip) {
         param($Read, $Estate, $Run)
-        [hashtable] $state = @{ Folder = $Run; Key = 'key'; KnownHosts = 'known_hosts'
-            HostKey = @{}
+        [hashtable] $state = @{
+            Folder     = $Run
+            Key        = 'key'
+            KnownHosts = 'known_hosts'
+            HostKey    = @{}
         }
         Get-XmipDeployStep -Read $Read -State $state -Estate $Estate
     } $read $script:Root $Run
@@ -346,18 +367,21 @@ function Write-XmipTestInventory {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Environment,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Run
     )
 
     [hashtable] $read = Read-XmipTestEnvironment -Environment $Environment -Run $Run
     & (Get-Module -Name Xmip) {
         param($Read, $Estate, $Run)
-        [hashtable] $state = @{ Folder = $Run; Key = 'key'; KnownHosts = 'known_hosts'
-            HostKey = @{}
+        [hashtable] $state = @{
+            Folder     = $Run
+            Key        = 'key'
+            KnownHosts = 'known_hosts'
+            HostKey    = @{}
         }
         Write-XmipDeployInventory -Read $Read -State $state -Estate $Estate -Run $Run
     } $read $script:Root $Run

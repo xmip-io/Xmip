@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Invoke-XmipDeployStep {
     <#
         One document applied or tested by dsc, with the values of the
@@ -31,16 +27,18 @@ function Invoke-XmipDeployStep {
             $value[$name] = $Step.Value[$name]
         }
     }
-    [string] $parameters = Join-Path $Log "$($Step.Name).parameters.yaml"
+    [string] $parameters = Join-Path -Path $Log -ChildPath "$($Step.Name).parameters.yaml"
     Write-XmipYaml -Path $parameters -Value @{ parameters = $value }
     # A node's step sends its family's module libraries as one zip, written
     # here, once the run holds its lock.
     if ($Step.Value.ContainsKey('packages')) {
         New-XmipDeployModuleArchive -Packages $Step.Value['packages']
     }
-    [string] $trace = Join-Path $Log 'run.log'
+    [string] $trace = Join-Path -Path $Log -ChildPath 'run.log'
     [datetime] $begun = [datetime]::UtcNow
     "== $($begun.ToString('o')) $Operation $($Step.Name)" | Add-Content -LiteralPath $trace
+    # dsc's exit code is the step's verdict, an answer (powershell-style.md 5a).
+    $PSNativeCommandUseErrorActionPreference = $false
     # The template's own resources are found on PATH, beside its documents.
     [string] $path = $env:PATH
     $env:PATH = (Split-Path -Path $Step.Document -Parent) + [IO.Path]::PathSeparator + $path
@@ -65,7 +63,8 @@ function Invoke-XmipDeployStep {
     # Every template's resources answer what is not there yet as absent, so a
     # dsc that fails is refused, tested or set.
     if ($exit -ne 0) {
-        throw "REFUSED: $($Step.Name): dsc $Operation exit $exit. $($errors -join ' ') ($trace)"
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $($Step.Name): dsc $Operation exit $exit. $($errors -join ' ') ($trace)")
     }
     [object[]] $results = @(($json | ConvertFrom-Json -AsHashtable)['results'])
     [object[]] $differ = @($results | Where-Object { -not $_['result']['inDesiredState'] })
@@ -104,8 +103,8 @@ function Write-XmipDeployLine {
 
     [datetime] $now = [datetime]::UtcNow
     [timespan] $elapsed = $now - $Started
-    [string] $state = if ($Result.InDesiredState) { 'in its desired state' }
-    else { 'not yet in its desired state' }
+    [string] $state = $Result.InDesiredState ? 'in its desired state' :
+    'not yet in its desired state'
     # The departure, expected and actual, is the command's start; the arrival
     # is estimated at the pace so far. A round of waiting has no estimate.
     [string] $departure = $Started.ToLocalTime().ToString('HH:mm')
@@ -119,7 +118,7 @@ function Write-XmipDeployLine {
         $total = ($elapsed + $remaining).ToString('h\:mm\:ss')
         $eta = $now.Add($remaining).ToLocalTime().ToString('HH:mm')
     }
-    [string] $place = if ($Index -ge 0) { "step $($Index + 1) of $Count" } else { 'waiting' }
+    [string] $place = ($Index -ge 0) ? "step $($Index + 1) of $Count" : 'waiting'
     # A middle dot between the fields, written by its code point.
     [string] $dot = " $([char] 0x00B7) "
     [string] $times = @(

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The winget manifest of a Xmip MSI, generated from the MSI itself and
@@ -27,26 +24,29 @@ function New-XmipWingetManifest {
             Writes the manifest of the MSI at Msi under
             Destination/<version>, and returns that folder.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs only within Build-XmipService''s ShouldProcess (New-XmipMsi)')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Msi,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Version,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('x64', 'arm64')]
         [string] $Architecture,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Destination
     )
 
     [string] $identifier = 'Xmip.Xmip'
     [string] $schema = '1.28.0'
-    [string] $folder = Join-Path $Destination $Version
+    [string] $folder = Join-Path -Path $Destination -ChildPath $Version
     $null = New-Item -ItemType Directory -Path $folder -Force
 
     [string] $sha = (Get-FileHash -LiteralPath $Msi -Algorithm SHA256).Hash
@@ -76,14 +76,14 @@ function New-XmipWingetManifest {
         "PackageLocale: en-US`nPublisher: Xmip`nPackageName: Xmip`n" +
         "License: AGPL-3.0-or-later`n" +
         "PackageUrl: $project`n" +
-        "ShortDescription: The cross-platform Messaging & Integration Platform, " +
+        'ShortDescription: The cross-platform Messaging & Integration Platform, ' +
         "one node as a Windows service.`n" +
         "ManifestType: defaultLocale`n$tail"
     }
 
-    $files.GetEnumerator() | ForEach-Object {
-        [string] $path = Join-Path $folder $_.Key
-        Set-Content -LiteralPath $path -Value $_.Value -NoNewline -Encoding utf8NoBOM
+    foreach ($each in $files.GetEnumerator()) {
+        [string] $path = Join-Path -Path $folder -ChildPath $each.Key
+        Set-Content -LiteralPath $path -Value $each.Value -NoNewline -Encoding utf8NoBOM
     }
 
     return $folder
@@ -99,10 +99,10 @@ function Get-XmipMsiProperty {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Msi,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -115,7 +115,7 @@ function Get-XmipMsiProperty {
 
     try {
         if ($null -eq $record) {
-            throw "FAILED: $Msi has no property $Name."
+            throw [System.IO.InvalidDataException]::new("FAILED: $Msi has no property $Name.")
         }
 
         return [string] $record.StringData(1)

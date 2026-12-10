@@ -15,7 +15,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function ConvertTo-EnvironmentShellWord {
     <#
@@ -25,7 +25,7 @@ function ConvertTo-EnvironmentShellWord {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Value
     )
@@ -40,13 +40,13 @@ function Get-EnvironmentSshOption {
     environment's known_hosts, strict checking and no prompt.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
-    return @(
+    Write-Output -InputObject @(
         '-i', $Instance.keyPath,
         '-o', "UserKnownHostsFile=$($Instance.knownHosts)",
         '-o', 'StrictHostKeyChecking=yes',
@@ -65,24 +65,27 @@ function Invoke-EnvironmentSsh {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Command,
 
         [Parameter()]
         [string] $Trace = ''
     )
 
-    [string] $said = if ($Trace) { $Trace } else { [IO.Path]::GetTempFileName() }
+    [string] $said = $Trace ? $Trace : (New-TemporaryFile).FullName
     try {
         [string[]] $argument = @(Get-EnvironmentSshOption -Instance $Instance) + @(
             "$($Instance.login)@$($Instance.address)", '--', $Command)
+        # The exit code is checked by hand, so the refusal carries what ssh said.
+        $PSNativeCommandUseErrorActionPreference = $false
         [string[]] $out = @(& ssh @argument 2> $said | ForEach-Object { "$_" })
         if ($LASTEXITCODE -ne 0) {
             [string] $why = (Get-Content -LiteralPath $said -Tail 5) -join ' '
-            throw "REFUSED: $($Instance.name): ssh exited $LASTEXITCODE`: $why"
+            throw [System.InvalidOperationException]::new(
+                "REFUSED: $($Instance.name): ssh exited $LASTEXITCODE`: $why")
         }
         return $out
     }
@@ -103,13 +106,13 @@ function Send-EnvironmentFile {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $File,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Folder
     )
 
@@ -127,6 +130,8 @@ function Send-EnvironmentFile {
             $held[$field[1].TrimStart('*')] = $field[0]
         }
     }
+    # The exit code is checked by hand, so the refusal carries what scp said.
+    $PSNativeCommandUseErrorActionPreference = $false
     foreach ($name in $names) {
         [string] $remote = "$Folder/$name"
         [string] $want = (Get-FileHash -LiteralPath $File[$name] -Algorithm SHA256).Hash
@@ -137,7 +142,8 @@ function Send-EnvironmentFile {
             '-q', $File[$name], "$($Instance.login)@$($Instance.address):$remote")
         [string] $said = (& scp @argument 2>&1) -join ' '
         if ($LASTEXITCODE -ne 0) {
-            throw "REFUSED: $($Instance.name): scp of $($File[$name]) exited $LASTEXITCODE`: $said"
+            throw [System.InvalidOperationException]::new(
+                "REFUSED: $($Instance.name): scp of $($File[$name]) exited $LASTEXITCODE`: $said")
         }
     }
 }
@@ -151,33 +157,31 @@ function Install-EnvironmentTool {
     Answers the folders, for the PATH dsc runs with.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Staging
     )
 
     [System.Collections.IDictionary] $tool = $Instance.tools
     [Collections.Specialized.OrderedDictionary] $tarball = [ordered] @{}
-    [string[]] $unpack = @()
-    foreach ($name in @($tool.Keys | Sort-Object)) {
+    [string[]] $unpack = foreach ($name in @($tool.Keys | Sort-Object)) {
         [string] $path = $tool[$name].path
         [string] $sha256 = Assert-EnvironmentToolDigest -Tool $tool[$name]
         $tarball["$name.tar.gz"] = $path
         [string] $into = ConvertTo-EnvironmentShellWord -Value "$Staging/tools/$name"
         [string] $from = ConvertTo-EnvironmentShellWord -Value "$Staging/tools/$name.tar.gz"
         [string] $mark = ConvertTo-EnvironmentShellWord -Value "$Staging/tools/$name/.sha256"
-        $unpack += "if [ `"`$(cat $mark 2>/dev/null)`" != '$sha256' ]; then " +
+        "if [ `"`$(cat $mark 2>/dev/null)`" != '$sha256' ]; then " +
         "rm -rf $into && mkdir -p $into && tar -xzf $from -C $into && " +
         "echo '$sha256' > $mark; fi"
     }
     Send-EnvironmentFile -Instance $Instance -File $tarball -Folder "$Staging/tools"
-    Invoke-EnvironmentSsh -Instance $Instance -Command ('set -e; ' + ($unpack -join '; ')) |
-        Out-Null
-    return @($tool.Keys | Sort-Object | ForEach-Object { "$Staging/tools/$_" })
+    $null = Invoke-EnvironmentSsh -Instance $Instance -Command ('set -e; ' + ($unpack -join '; '))
+    $tool.Keys | Sort-Object | ForEach-Object { "$Staging/tools/$_" }
 }
 
 function Invoke-EnvironmentSshDocument {
@@ -192,28 +196,27 @@ function Invoke-EnvironmentSshDocument {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('test', 'set')]
         [string] $Operation,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Staging,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Parameters
     )
 
     [string] $quoted = ConvertTo-EnvironmentShellWord -Value $Staging
     # The staging folder is this login's alone, 0700, the files folder too:
     # one another account made or owns is refused, never written into.
-    Invoke-EnvironmentSsh -Instance $Instance -Command (
+    $null = Invoke-EnvironmentSsh -Instance $Instance -Command (
         "mkdir -p -m 0700 $quoted && { [ -O $quoted ] || { echo 'REFUSED: $Staging is not " +
         "owned by this login' >&2; exit 3; }; } && chmod 0700 $quoted && " +
-        "mkdir -p $quoted/template $quoted/files $quoted/tools && chmod 0700 $quoted/files") |
-        Out-Null
+        "mkdir -p $quoted/template $quoted/files $quoted/tools && chmod 0700 $quoted/files")
     [Collections.Specialized.OrderedDictionary] $template = [ordered] @{}
     foreach ($file in @(Get-ChildItem -LiteralPath $PSScriptRoot -File)) {
         $template[$file.Name] = $file.FullName
@@ -238,15 +241,16 @@ function Invoke-EnvironmentSshDocument {
         '--file', (ConvertTo-EnvironmentShellWord -Value "$Staging/template/$($Instance.document)"),
         "; status=`$?; rm -rf -- $files; exit `$status"
     ) -join ' '
-    [string] $trace = [IO.Path]::GetTempFileName()
+    [string] $trace = (New-TemporaryFile).FullName
     try {
         [hashtable] $asked = @{ Instance = $Instance; Command = $command; Trace = $trace }
         return (Invoke-EnvironmentSsh @asked) -join "`n"
     }
-    catch {
-        [string] $why = (Get-Content -LiteralPath $trace | Where-Object { $_ -match 'ERROR' } |
+    catch [System.InvalidOperationException] {
+        # ssh's refusal, given the errors dsc wrote on the machine.
+        [string] $why = (@([IO.File]::ReadLines($trace)) -match 'ERROR' |
                 Select-Object -Last 3) -join ' '
-        throw "$($_.Exception.Message) $why"
+        throw [System.InvalidOperationException]::new("$($_.Exception.Message) $why", $_.Exception)
     }
     finally {
         Remove-Item -LiteralPath $trace -Force -ErrorAction Ignore

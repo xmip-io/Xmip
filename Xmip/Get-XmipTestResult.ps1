@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipTestResult {
     <#
         .SYNOPSIS
@@ -117,15 +113,10 @@ function Get-XmipTestResult {
         [string] $Suite = $script:XmipReferenceEnvironmentSuite,
 
         [Parameter()]
-        [ArgumentCompleter({
-                & (Get-Module -Name Xmip | Select-Object -First 1) {
-                    Get-XmipTestComputerChoice -Word $args[0] } $args[2]
-            })]
         [ValidateNotNullOrWhiteSpace()]
         [string] $ComputerName
     )
 
-    $ErrorActionPreference = 'Stop'
 
     # There, that computer's own Get-XmipTestResult answers, as Xmip.TestResult.
     if ($PSBoundParameters.ContainsKey('ComputerName')) {
@@ -152,14 +143,14 @@ function Get-XmipTestResult {
     [string] $refused = Get-XmipTestSuiteRefusal -Name $Suite -Known $known
 
     if ($refused -ne '') {
-        Write-Error $refused
+        Write-Error -Message $refused
         return
     }
 
     [object[]] $matched = @(Get-XmipNamedTestSuite -Name $Suite -Known $known)
 
     foreach ($one in @($matched | Where-Object { $_.Kind -eq 'command' })) {
-        Write-Error ("REFUSED. $($one.Name) reports through its provider's own command, " +
+        Write-Error -Message ("REFUSED. $($one.Name) reports through its provider's own command, " +
             "$($one.Command); Xmip keeps no record of it.")
     }
 
@@ -181,14 +172,14 @@ function Get-XmipTestResult {
     }
 
     if (-not $Worst) {
-        $checked
+        Write-Output -InputObject $checked
     }
 
     # -Path is the estate's record directory only when the estate alone was
     # asked for; beside the roll it is the snapshot's. Xmip.Internal
     # records its runs there too.
     foreach ($one in @($matched | Where-Object { $_.Kind -in 'pester', 'internal' })) {
-        [string] $area = if ($rolls) { '' } else { $Path }
+        [string] $area = $rolls ? '' : $Path
         Get-XmipEstateResult -Path $area -Test $Test -Worst:$Worst -Suite $one.Name
     }
 
@@ -204,18 +195,14 @@ function Get-XmipTestResult {
     # ended, and for its one cluster's where no record names one.
     if (Test-Path -LiteralPath $Path -PathType Container) {
         [string] $latest = Get-XmipLatestRollSnapshot -Path $Path
-        $Path = if ($latest -ne '') {
-            $latest
-        }
-        else {
-            Resolve-XmipClusterFile -Directory $Path -Kind 'snapshot'
-        }
+        $Path = ($latest -ne '') ? $latest :
+        (Resolve-XmipClusterFile -Directory $Path -Kind 'snapshot')
     }
 
     # A run of the Extension check alone rolls nothing and publishes none.
     if (-not (Test-Path -LiteralPath $Path)) {
         if ($checked.Count -eq 0) {
-            Write-Error "No snapshot at $Path. A roll publishes one after its first round."
+            Write-Error -Message "No snapshot at $Path. A roll publishes one after its first round."
         }
 
         return
@@ -235,8 +222,8 @@ function Get-XmipTestResult {
     # configured: a read node's verdict stands beneath one (ADR-0027,
     # amendment 2026-12-09), wherever its Receive Port puts it.
     $index = $surface.Index()
-    $located = [System.Collections.Generic.Dictionary[string, string]]::new(
-        [StringComparer]::Ordinal)
+    [System.Collections.Generic.Dictionary[string, string]] $located =
+    [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
 
     foreach ($at in @($index.Configured([Xmip.Surface.ScopeTree]::Stages[0]))) {
         $located[$at] = $index.Label($at)

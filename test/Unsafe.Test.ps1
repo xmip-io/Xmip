@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Where unsafe code may live (ADR-0050, amendment 2026-09-25): the
@@ -22,7 +21,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # A crate whose C boundary is too long for one file keeps it in one folder
     # (ADR-0050, refined 2026-09-25 and amended 2026-10-21 and 2026-11-16):
@@ -37,14 +36,14 @@ BeforeAll {
     # (ADR-0064, amendment 2026-11-15); and Linux's IEEE 802.15.4 socket,
     # the one radio Thread, Zigbee and WirelessHART reach (ADR-0050,
     # amendment 2026-11-27).
-    $script:Folders = @(
+    [string[]] $script:Folders = @(
         'module/platform/runtime/src/ffi/'
         'module/core/operation/operate/src/ffi/'
         'module/core/library/net/src/system/'
     )
 
     # Every other crate: exactly one file, and why it crosses a C interface.
-    $script:Allowed = [ordered]@{
+    [System.Collections.Specialized.OrderedDictionary] $script:Allowed = [ordered]@{
         # The far side of xmip_module.h: the conforming module a loader probes.
         'module/foundation/abi/examples/conforming.rs'                 =
         'ADR-0012, the probe fixture'
@@ -99,42 +98,65 @@ BeforeAll {
         'module/core/library/proxy/src/system.rs'                      = 'ADR-0079'
     }
 
-    # The crate a file belongs to: the nearest directory above it with a
-    # Cargo.toml.
-    function Get-UnsafeCrate([string] $Path) {
-        [string] $at = Split-Path -Parent (Join-Path $script:Root $Path)
+    <#
+        .SYNOPSIS
+        The crate a file belongs to: the nearest directory above it with a
+        Cargo.toml.
+    #>
+    function Get-UnsafeCrate {
+        [CmdletBinding()]
+        [OutputType([string])]
+        param(
+            [Parameter(Mandatory)]
+            [string] $Path
+        )
 
-        while ($at -and -not (Test-Path -LiteralPath (Join-Path $at 'Cargo.toml'))) {
-            $at = Split-Path -Parent $at
+        [string] $at = Split-Path -Path (Join-Path -Path $script:Root -ChildPath $Path) -Parent
+
+        while ($at -and -not (
+                Test-Path -LiteralPath (Join-Path -Path $at -ChildPath 'Cargo.toml'))) {
+            $at = Split-Path -Path $at -Parent
         }
 
         return [System.IO.Path]::GetFullPath($at)
     }
 
-    function Test-UnsafePlace([string] $Path) {
+    <#
+        .SYNOPSIS
+        Whether a file may allow unsafe code: in a listed folder, or listed.
+    #>
+    function Test-UnsafePlace {
+        [CmdletBinding()]
+        [OutputType([bool])]
+        param(
+            [Parameter(Mandatory)]
+            [string] $Path
+        )
+
         return @($script:Folders | Where-Object { $Path.StartsWith($_) }).Count -gt 0 -or
         $script:Allowed.Contains($Path)
     }
 
-    $script:Rust = @(Get-XmipSourceFile -Language Rust)
+    [object[]] $script:Rust = @(Get-XmipSourceFile -Language Rust)
 
     # `#![expect(unsafe_code, reason = "...")]`, the form a boundary file
     # opens with, and `allow`, which clippy refuses beside it
     # (`allow_attributes`), each inner or outer and over lines.
-    $script:Lowering = '#!?\[\s*(allow|expect)\(\s*unsafe_code'
+    [string] $script:Lowering = '#!?\[\s*(allow|expect)\(\s*unsafe_code'
 }
 
 Describe 'Unsafe code lives only in the files the estate lists' {
     It 'finds no file allowing unsafe code that is not on the list' {
         [string[]] $found = @(
             $script:Rust | Where-Object {
-                (Get-Content -LiteralPath (Join-Path $script:Root $_.Path) -Raw) -match
+                (Get-Content -LiteralPath (
+                    Join-Path -Path $script:Root -ChildPath $_.Path) -Raw) -match
                 $script:Lowering
             } | ForEach-Object { $_.Path -replace '\\', '/' }
         )
-        [string[]] $stranger = @($found | Where-Object { -not (Test-UnsafePlace $_) })
+        [string[]] $stranger = @($found | Where-Object { -not (Test-UnsafePlace -Path $_) })
 
-        $stranger | Should -BeNullOrEmpty -Because (
+        $stranger | Should-BeCollection -Count 0 -Because (
             'unsafe lives in a listed folder or one named file per crate (ADR-0050)')
     }
 
@@ -142,22 +164,25 @@ Describe 'Unsafe code lives only in the files the estate lists' {
         # A folder's crate is found from a file in it, as a listed file's is.
         [string[]] $twice = @(
             @($script:Allowed.Keys) + @($script:Folders | ForEach-Object { $_ + 'any.rs' }) |
-                ForEach-Object { Get-UnsafeCrate $_ } |
-                Group-Object | Where-Object Count -gt 1 | ForEach-Object Name
+                ForEach-Object { Get-UnsafeCrate -Path $_ } |
+                Group-Object |
+                Where-Object -Property Count -GT -Value 1 |
+                ForEach-Object -MemberName Name
         )
 
-        $twice | Should -BeNullOrEmpty -Because 'one file per crate, or one folder (ADR-0050)'
+        $twice | Should-BeCollection -Count 0 -Because (
+            'one file per crate, or one folder (ADR-0050)')
     }
 
     It 'lists no file that is gone or no longer allows it' {
         [string[]] $stale = @(
             $script:Allowed.Keys | Where-Object {
-                $path = Join-Path $script:Root $_
+                [string] $path = Join-Path -Path $script:Root -ChildPath $_
                 -not (Test-Path -LiteralPath $path) -or
                 (Get-Content -LiteralPath $path -Raw) -notmatch $script:Lowering
             }
         )
 
-        $stale | Should -BeNullOrEmpty -Because 'the list says what is true'
+        $stale | Should-BeCollection -Count 0 -Because 'the list says what is true'
     }
 }

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Building and spawning a System Tests roll detached, in a pwsh of its own.
@@ -37,6 +34,9 @@ function Start-XmipSystemTestBuild {
             roll will publish, or empty when that is not known yet.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Start-XmipSystemTestRoll asks Start-XmipTest''s ShouldProcess before it.')]
     [OutputType([int])]
     param(
         [Parameter(Mandatory)]
@@ -60,11 +60,19 @@ function Start-XmipSystemTestBuild {
     [hashtable] $began = @{ Start = $Start; Id = $process.Id; Started = $process.StartTime }
     $written = New-XmipSystemTestBuildRecord @began
 
+    # The build's own record, written first, is the one refusal NoClobber
+    # gives; any other is the write's failure and goes on up, as the estate
+    # run's and the Reference Check's do.
     try {
         Write-XmipToml -Path $record -Value $written -NoClobber
     }
-    catch {
-        Write-Verbose "the build wrote $record before its start was recorded; its own stands"
+    catch [System.IO.IOException] {
+        if (-not (Test-Path -LiteralPath $record)) {
+            throw
+        }
+
+        Write-Verbose -Message (
+            "the build wrote $record before its start was recorded; its own stands")
     }
 
     return $process.Id
@@ -88,6 +96,9 @@ function New-XmipSystemTestBuildCommand {
             The handed-over start's path.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds the text of a script in memory; it runs nothing.')]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
@@ -128,6 +139,9 @@ function New-XmipSystemTestBuildRecord {
             When the build's process started.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds a record in memory; its caller writes it.')]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param(
         [Parameter(Mandatory)]
@@ -191,7 +205,7 @@ function Complete-XmipSystemTestBuild {
     Remove-Item -LiteralPath $Handed -Force
 
     try {
-        Invoke-XmipSystemTestBuild -Binary roll | Out-Null
+        $null = Invoke-XmipSystemTestBuild -Binary roll
         [string] $runsAs = [string] $start['RunsAs']
 
         # The xmip-service every node of the run not real is started as; on
@@ -215,10 +229,12 @@ function Complete-XmipSystemTestBuild {
         }
 
         [int] $roll = Start-XmipSystemTestRollProcess -Start $start
-        Remove-Item -LiteralPath $Record -Force -ErrorAction SilentlyContinue
-        Write-Verbose "built; cluster $($start.Cluster) rolls as pid $roll"
+        Remove-Item -LiteralPath $Record -Force -ErrorAction Ignore
+        Write-Verbose -Message "built; cluster $($start.Cluster) rolls as pid $roll"
     }
     catch {
+        # Any failure, whatever its type, is the build's verdict: written into
+        # its record, since no console waits for this pwsh.
         [string] $fault = $_.Exception.Message
 
         # A build that failed once it made containers takes them away, a
@@ -229,16 +245,17 @@ function Complete-XmipSystemTestBuild {
                 Remove-XmipSystemTestContainer @made -Confirm:$false
             }
             catch {
+                # Any failure here is said after the build's own.
                 $fault += " The containers were not taken away: $($_.Exception.Message)"
             }
         }
 
-        [datetime] $began = (Get-Process -Id $PID).StartTime
+        [datetime] $began = [System.Diagnostics.Process]::GetCurrentProcess().StartTime
         $written = New-XmipSystemTestBuildRecord -Start $start -Id $PID -Started $began
         $written.state = 'FAILED'
         $written.fault = $fault
         $written.finished = [datetime]::UtcNow.ToString('o')
         Write-XmipToml -Path $Record -Value $written
-        Write-Verbose "FAILED: $($_.Exception.Message)"
+        Write-Verbose -Message "FAILED: $($_.Exception.Message)"
     }
 }

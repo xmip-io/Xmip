@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The estate map's section on what is built: one implementation state per
@@ -51,14 +48,14 @@ function Get-XmipMapImplementation {
     [CmdletBinding()]
     [OutputType([PSCustomObject[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest
     )
 
     $table = Get-TomlValue -Node $Manifest -Name 'implementation' -Default $null
 
     if ($null -eq $table) {
-        return @()
+        return
     }
 
     [string[]] $order = @($script:XmipImplementationState.Keys)
@@ -68,7 +65,8 @@ function Get-XmipMapImplementation {
             [string] $state = [string](Get-TomlValue -Node $node -Name 'state' -Default '')
 
             if ($state -notin $order) {
-                throw ("$script:XmipManifestName [implementation.$key] says state = '$state'; " +
+                throw [System.IO.InvalidDataException]::new(
+                    "$script:XmipManifestName [implementation.$key] says state = '$state'; " +
                     "it is one of: $($order -join ', ')")
             }
 
@@ -83,11 +81,9 @@ function Get-XmipMapImplementation {
         }
     )
 
-    return @(
-        $entry | Sort-Object -Property @(
-            @{ Expression = { [array]::IndexOf($order, $_.State) } }
-            @{ Expression = { $_.Key } }
-        )
+    return $entry | Sort-Object -Property @(
+        @{ Expression = { [array]::IndexOf($order, $_.State) } }
+        @{ Expression = { $_.Key } }
     )
 }
 
@@ -104,17 +100,20 @@ function New-XmipMapImplementation {
         .PARAMETER Manifest
             The parsed manifest.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest
     )
 
     [PSCustomObject[]] $entry = @(Get-XmipMapImplementation -Manifest $Manifest)
 
     if ($entry.Count -eq 0) {
-        return @()
+        return
     }
 
     [string] $opening = 'One state per user-facing capability, declared in the manifest''s ' +
@@ -126,30 +125,38 @@ function New-XmipMapImplementation {
     'say. The requirement stays in the document; this says how much of it is true ' +
     'now, and changes in the same change as the code that changes it.'
 
-    [string[]] $line = @('## What is built', '') +
-    @(Format-XmipMapLine -Text $opening -Indent '') + @('')
+    [string[]] $line = @(
+        '## What is built'
+        ''
+        Format-XmipMapLine -Text $opening -Indent ''
+        ''
 
-    foreach ($state in $script:XmipImplementationState.Keys) {
-        [PSCustomObject[]] $group = @($entry | Where-Object { $_.State -eq $state })
+        foreach ($state in $script:XmipImplementationState.Keys) {
+            [PSCustomObject[]] $group = @($entry | Where-Object { $_.State -eq $state })
 
-        if ($group.Count -eq 0) {
-            continue
-        }
-
-        [string] $said = [string] $script:XmipImplementationState[$state]
-        $line += @("### $($said.Substring(0, 1).ToUpperInvariant())$($said.Substring(1))", '')
-
-        foreach ($one in $group) {
-            [string] $text = "**$($one.Name).** $($one.Note)"
-
-            if ($one.Record.Count -gt 0) {
-                $text += " Records: $($one.Record -join ', ')."
+            if ($group.Count -eq 0) {
+                continue
             }
 
-            $line += @("#### ``$($one.Key)``", '') +
-            @(Format-XmipMapLine -Text $text.Trim() -Indent '') + @('')
-        }
-    }
+            [string] $said = [string] $script:XmipImplementationState[$state]
+            "### $($said.Substring(0, 1).ToUpperInvariant())$($said.Substring(1))"
+            ''
 
-    return ($line + @('---', ''))
+            foreach ($one in $group) {
+                [string] $records = ($one.Record.Count -gt 0) ?
+                " Records: $($one.Record -join ', ')." : ''
+                [string] $text = "**$($one.Name).** $($one.Note)$records"
+
+                "#### ``$($one.Key)``"
+                ''
+                Format-XmipMapLine -Text $text.Trim() -Indent ''
+                ''
+            }
+        }
+
+        '---'
+        ''
+    )
+
+    return [string[]] $line
 }

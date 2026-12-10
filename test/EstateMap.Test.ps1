@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     doc/architecture/estate-map.md is every repository the estate declares and
@@ -19,15 +18,20 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:MapPath = Join-Path $script:Root 'doc/architecture/estate-map.md'
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    [string] $script:MapPath =
+    Join-Path -Path $script:Root -ChildPath 'doc/architecture/estate-map.md'
 
+    [string] $script:Map = [System.IO.File]::ReadAllText($script:MapPath)
 
-    $script:Map = Get-Content -LiteralPath $script:MapPath -Raw
-
-    [PSCustomObject[]] $script:Repository = @(
+    [pscustomobject[]] $script:Repository = @(
         Get-XmipEstateRepository -Root $script:Root
     )
+
+    # Each host's technologies by the host's name, looked up once per host
+    # rather than filtered out of every repository for each.
+    [hashtable] $script:Hosted =
+    $script:Repository | Group-Object -Property Parent -AsHashTable -AsString
 
     <#
         .SYNOPSIS
@@ -41,9 +45,9 @@ BeforeAll {
     #>
     function Get-MapCount {
         [CmdletBinding()]
-        [OutputType([PSCustomObject])]
+        [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Label
         )
 
@@ -55,7 +59,7 @@ BeforeAll {
             return $null
         }
 
-        return [PSCustomObject] @{
+        return [pscustomobject]@{
             Declared   = [int] $Matches[1]
             Mounted    = [int] $Matches[2]
             NotMounted = [int] $Matches[3]
@@ -76,22 +80,23 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([int])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Block
         )
 
-        [string[]] $named = @()
-
-        foreach ($line in ($Block -split '\r?\n')) {
-            if ($line -match '^- \*\*\w+\*\*, \d+ — (.+)$') {
-                $named += ($Matches[1] -split ',\s*')
-                continue
+        # A continuation line counts once a bullet has opened the list.
+        [bool] $opened = $false
+        [string[]] $named = @(
+            foreach ($line in ($Block -split '\r?\n')) {
+                if ($line -match '^- \*\*\w+\*\*, \d+ — (.+)$') {
+                    $opened = $true
+                    $Matches[1] -split ',\s*'
+                }
+                elseif ($opened -and $line -match '^  (\S.*)$') {
+                    $Matches[1] -split ',\s*'
+                }
             }
-
-            if ($named.Count -gt 0 -and $line -match '^  (\S.*)$') {
-                $named += ($Matches[1] -split ',\s*')
-            }
-        }
+        )
 
         return @($named | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count
     }
@@ -107,11 +112,11 @@ Describe 'The map is generated, not written' {
         # composes nothing. Initialize the submodules recursively before
         # reading a failure here as a stale map.
         [string] $generated = New-XmipEstateMap -Root $script:Root
-        [string] $committed = Get-Content -LiteralPath $script:MapPath -Raw
+        [string] $committed = [System.IO.File]::ReadAllText($script:MapPath)
 
         [string] $because = 'run: New-XmipEstateMap -Save'
 
-        $generated | Should -Be $committed -Because $because
+        $generated | Should-Be $committed -Because $because
     }
 
     It 'produces the same text twice' {
@@ -121,7 +126,7 @@ Describe 'The map is generated, not written' {
         [string] $first = New-XmipEstateMap -Root $script:Root
         [string] $second = New-XmipEstateMap -Root $script:Root
 
-        $first | Should -Be $second -Because 'the map must not depend on run order'
+        $first | Should-Be $second -Because 'the map must not depend on run order'
     }
 
     It 'wraps every line inside a hundred columns' {
@@ -129,13 +134,13 @@ Describe 'The map is generated, not written' {
         # A generated document is written by the module and is held to the
         # same width, which means the generator has to wrap.
         [string[]] $long = @(
-            Get-Content -LiteralPath $script:MapPath |
+            [System.IO.File]::ReadLines($script:MapPath) |
                 Where-Object { $_.Length -gt 100 }
         )
 
         [string] $detail = $long -join "`n"
 
-        $long.Count | Should -Be 0 -Because "these lines are too long:`n$detail"
+        $long.Count | Should-Be 0 -Because "these lines are too long:`n$detail"
     }
 }
 
@@ -143,45 +148,45 @@ Describe 'The map counts what the manifest declares' {
     It 'states the same total the manifest does' {
         $counted = Get-MapCount -Label 'Total'
 
-        $null -ne $counted | Should -BeTrue -Because 'the map needs a total row'
-        $counted.Declared | Should -Be $script:Repository.Count
+        $counted | Should-NotBeNull -Because 'the map needs a total row'
+        $counted.Declared | Should-Be $script:Repository.Count
     }
 
     It 'states the same count for every domain' {
         [string[]] $domain = @(
-            $script:Repository | ForEach-Object { $_.Domain } | Sort-Object -Unique
+            $script:Repository | ForEach-Object -MemberName Domain | Sort-Object -Unique
         )
+        [hashtable] $byDomain =
+        $script:Repository | Group-Object -Property Domain -AsHashTable -AsString
 
-        $domain.Count | Should -BeGreaterThan 3
+        $domain.Count | Should-BeGreaterThan 3
 
         foreach ($name in $domain) {
-            [int] $declared = @(
-                $script:Repository | Where-Object { $_.Domain -eq $name }
-            ).Count
+            [int] $declared = @($byDomain[$name] ?? @()).Count
 
             $counted = Get-MapCount -Label $name
 
-            $null -ne $counted | Should -BeTrue -Because "$name needs a row"
-            $counted.Declared | Should -Be $declared -Because "$name declares $declared"
+            $counted | Should-NotBeNull -Because "$name needs a row"
+            $counted.Declared | Should-Be $declared -Because "$name declares $declared"
         }
     }
 
     It 'states the same count for every maturity' {
         [string[]] $maturity = @(
-            $script:Repository | ForEach-Object { $_.Maturity } | Sort-Object -Unique
+            $script:Repository | ForEach-Object -MemberName Maturity | Sort-Object -Unique
         )
+        [hashtable] $byMaturity =
+        $script:Repository | Group-Object -Property Maturity -AsHashTable -AsString
 
-        $maturity.Count | Should -BeGreaterThan 0
+        $maturity.Count | Should-BeGreaterThan 0
 
         foreach ($word in $maturity) {
-            [int] $declared = @(
-                $script:Repository | Where-Object { $_.Maturity -eq $word }
-            ).Count
+            [int] $declared = @($byMaturity[$word] ?? @()).Count
 
             $counted = Get-MapCount -Label $word
 
-            $null -ne $counted | Should -BeTrue -Because "$word needs a row"
-            $counted.Declared | Should -Be $declared -Because "$word declares $declared"
+            $counted | Should-NotBeNull -Because "$word needs a row"
+            $counted.Declared | Should-Be $declared -Because "$word declares $declared"
         }
     }
 
@@ -198,9 +203,9 @@ Describe 'The map counts what the manifest declares' {
             }
         )
 
-        [string] $detail = ($wrong | ForEach-Object { $_.Value }) -join "`n"
+        [string] $detail = $wrong | Join-String -Property Value -Separator "`n"
 
-        $wrong.Count | Should -Be 0 -Because "these rows do not add up:`n$detail"
+        $wrong.Count | Should-Be 0 -Because "these rows do not add up:`n$detail"
     }
 }
 
@@ -214,34 +219,32 @@ Describe 'The map names every repository' {
             $script:Repository |
                 Where-Object { $_.Domain -ne 'Technology' } |
                 Where-Object { -not $script:Map.Contains($_.Name) } |
-                ForEach-Object { $_.Name }
+                ForEach-Object -MemberName Name
         )
 
         [string] $detail = $missing -join "`n"
 
-        $missing.Count | Should -Be 0 -Because "not on the map:`n$detail"
+        $missing.Count | Should-Be 0 -Because "not on the map:`n$detail"
     }
 
     It 'puts every technology under the repository that hosts it' {
         # 290 of the 330 are technologies, and a technology on no parent's
         # list is a repository nobody can find. The heading is the parent's
         # name; the count beside it is how many it hosts.
-        [PSCustomObject[]] $parent = @(
+        [pscustomobject[]] $parent = @(
             $script:Repository |
                 Where-Object { $_.Domain -ne 'Technology' } |
-                Where-Object { $_.Name -in $script:Repository.Parent }
+                Where-Object { $script:Hosted.ContainsKey($_.Name) }
         )
 
-        $parent.Count | Should -BeGreaterThan 10
+        $parent.Count | Should-BeGreaterThan 10
 
         foreach ($entry in $parent) {
-            [int] $hosted = @(
-                $script:Repository | Where-Object { $_.Parent -eq $entry.Name }
-            ).Count
+            [int] $hosted = @($script:Hosted[$entry.Name] ?? @()).Count
 
             [string] $heading = '(?m)^### `' + [regex]::Escape($entry.Name) + '`, '
 
-            $script:Map | Should -Match $heading -Because "$($entry.Name) hosts $hosted"
+            $script:Map | Should-MatchString $heading -Because "$($entry.Name) hosts $hosted"
         }
     }
 
@@ -252,14 +255,10 @@ Describe 'The map names every repository' {
         # this long, and this is what sees it.
         [string] $block = '(?ms)^### `([^`]+)`, .+?(?=^### |^---)'
 
-        [object[]] $wrong = @(
+        [string[]] $wrong = @(
             [regex]::Matches($script:Map, $block) | ForEach-Object {
                 [string] $name = $_.Groups[1].Value
-
-                [int] $declared = @(
-                    $script:Repository | Where-Object { $_.Parent -eq $name }
-                ).Count
-
+                [int] $declared = @($script:Hosted[$name] ?? @()).Count
                 [int] $named = Measure-MapName -Block $_.Value
 
                 if ($named -ne $declared) {
@@ -270,7 +269,7 @@ Describe 'The map names every repository' {
 
         [string] $detail = $wrong -join "`n"
 
-        $wrong.Count | Should -Be 0 -Because "a host is missing technologies:`n$detail"
+        $wrong.Count | Should-Be 0 -Because "a host is missing technologies:`n$detail"
     }
 }
 
@@ -279,14 +278,14 @@ Describe 'The map says what the manifest cannot' {
         # The fact the manifest does not hold. Composition lives in the
         # .gitmodules files, at two levels, and a repository composed here
         # shows the path it is composed at.
-        [PSCustomObject[]] $mounted = @(
-            $script:Repository | Where-Object { $_.Mounted }
+        [pscustomobject[]] $mounted = @(
+            $script:Repository | Where-Object -Property Mounted
         )
 
-        $mounted.Count | Should -BeGreaterThan 40
+        $mounted.Count | Should-BeGreaterThan 40
 
-        foreach ($entry in ($mounted | Where-Object { $_.Domain -ne 'Technology' })) {
-            $script:Map | Should -Match ([regex]::Escape($entry.Mount))
+        foreach ($entry in ($mounted | Where-Object -Property Domain -NE -Value 'Technology')) {
+            $script:Map | Should-MatchString ([regex]::Escape($entry.Mount))
         }
     }
 
@@ -294,11 +293,11 @@ Describe 'The map says what the manifest cannot' {
         # The manifest's maturity is known unreliable — repositories marked
         # `planned` hold six figures of Rust. The map makes that visible and
         # must not be read as endorsing it.
-        $script:Map | Should -Match 'declared, not observed'
+        $script:Map | Should-MatchString 'declared, not observed'
     }
 
     It 'links to the section that draws where the modules mount' {
-        $script:Map | Should -Match 'repository-model\.md'
+        $script:Map | Should-MatchString 'repository-model\.md'
     }
 }
 
@@ -307,9 +306,10 @@ Describe 'The section 7 tree points at the map' {
         # The two are a pair: the tree is where things mount, the map is the
         # whole estate. A reader who finds one must be told about the other,
         # or the tree goes on looking complete.
-        [string] $path = Join-Path $script:Root 'doc/architecture/repository-model.md'
-        [string] $model = Get-Content -LiteralPath $path -Raw
+        [string] $path =
+        Join-Path -Path $script:Root -ChildPath 'doc/architecture/repository-model.md'
+        [string] $model = [System.IO.File]::ReadAllText($path)
 
-        $model | Should -Match 'estate-map\.md'
+        $model | Should-MatchString 'estate-map\.md'
     }
 }

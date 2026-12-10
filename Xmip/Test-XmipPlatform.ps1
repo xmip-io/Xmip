@@ -1,14 +1,13 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
-    Running the platform repository's own tests during a landing.
+    Running the platform repository's own tests during a landing, and how
+    Pester is told to find them.
 
 .DESCRIPTION
     Apart from Test-XmipChangeTree.ps1 since 2026-10-13, when the landing's
     progress line would have taken that file past the 400 lines the estate
-    allows a file.
+    allows a file. Get-XmipPesterConfiguration was in Test-XmipDotnetModule.ps1
+    until 2026-12-09, when that file reached the same 400.
 
     Style: doc/governance/powershell-style.md
 #>
@@ -32,7 +31,7 @@ function Test-XmipPlatform {
         [string] $RepositoryRoot
     )
 
-    Write-Host '== the platform repository (test/)' -ForegroundColor Cyan
+    Write-Host -Object '== the platform repository (test/)' -ForegroundColor Cyan
 
     [string] $tests = Join-Path -Path $RepositoryRoot -ChildPath 'test'
     [string] $manifest = Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1'
@@ -51,8 +50,46 @@ function Test-XmipPlatform {
         Invoke-Pester -Configuration $configuration
     }
 
+    # The exit code is the verdict returned, an answer (powershell-style.md 5a).
+    $PSNativeCommandUseErrorActionPreference = $false
     & pwsh -NoProfile -Command $run -args $manifest, $tests 2>&1 |
-        ForEach-Object { Write-Host $_ }
+        ForEach-Object { Write-Host -Object $_ }
 
-    $LASTEXITCODE -eq 0
+    return $LASTEXITCODE -eq 0
+}
+
+
+<#
+    .SYNOPSIS
+    How Pester is told to find the estate's tests.
+
+    .DESCRIPTION
+    A test file is named for what it defines, in the singular, like every
+    other file in the estate: `Allocation.Test.ps1` is the allocation test.
+    Pester's own discovery pattern is the plural `*.Tests.ps1`, so the estate
+    tells Pester its extension here rather than bending its files to the
+    tool (the owner's ruling, 2026-09-11). Every run goes through this, so
+    nothing discovers a different set.
+
+    Pester 5's `Should -Be` is switched off: every test asserts with Pester
+    6's `Should-*` commands, and an old form fails rather than slipping back
+    in (powershell-style.md 5a; ADR-0021, amendment 2026-12-09).
+#>
+function Get-XmipPesterConfiguration {
+    [CmdletBinding()]
+    [OutputType('PesterConfiguration')]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Path
+    )
+
+    $configuration = New-PesterConfiguration
+
+    $configuration.Run.Path = $Path
+    $configuration.Run.TestExtension = '.Test.ps1'
+    $configuration.Run.PassThru = $true
+    $configuration.Output.Verbosity = 'None'
+    $configuration.Should.DisableV5 = $true
+
+    return $configuration
 }

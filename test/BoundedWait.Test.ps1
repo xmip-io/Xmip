@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     A wait with no bound turns a failure into a hang, and a hang has no
@@ -29,7 +28,7 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
 
     [hashtable] $script:Unbounded = @{
@@ -43,7 +42,7 @@ BeforeAll {
     #>
     function Find-XmipUnboundedWait {
         [CmdletBinding()]
-        [OutputType([string[]])]
+        [OutputType([string])]
         param()
 
         foreach ($file in @(Get-XmipSourceFile -Root $script:Root -Language Rust)) {
@@ -51,7 +50,7 @@ BeforeAll {
                 continue
             }
 
-            [string] $full = Join-Path $script:Root $file.Path
+            [string] $full = Join-Path -Path $script:Root -ChildPath $file.Path
             [string[]] $line = @(Get-Content -LiteralPath $full -TotalCount $file.Code)
 
             for ([int] $index = 0; $index -lt $line.Count; $index++) {
@@ -82,9 +81,9 @@ Describe 'Every socket wait in the estate has a bound' {
     It 'opens no connection and accepts none except through the transport''s helpers' {
         [string] $detail = $script:Found -join "`n"
 
-        $script:Found.Count | Should -Be 0 -Because (
-            "a wait with no bound turns a failure into a hang. Use " +
-            "transport::socket::connect_tcp or accept_tcp with the timeout " +
+        $script:Found.Count | Should-Be 0 -Because (
+            'a wait with no bound turns a failure into a hang. Use ' +
+            'transport::socket::connect_tcp or accept_tcp with the timeout ' +
             "in scope:`n$detail"
         )
     }
@@ -93,11 +92,11 @@ Describe 'Every socket wait in the estate has a bound' {
         # A gate that passes because its pattern matches nothing is worse than
         # no gate. The pattern is asserted against the line it exists to catch.
         'let stream = TcpStream::connect(address)' |
-            Should -Match $script:Unbounded['a bare connect']
-        '        .accept()' | Should -Match $script:Unbounded['a bare accept']
-        'let (s, p) = listener.accept()?;' | Should -Match $script:Unbounded['a bare accept']
+            Should-MatchString $script:Unbounded['a bare connect']
+        '        .accept()' | Should-MatchString $script:Unbounded['a bare accept']
+        'let (s, p) = listener.accept()?;' | Should-MatchString $script:Unbounded['a bare accept']
         [string] $method = 'pdu::write(&mut w, &accepted.accept())?;'
-        $method | Should -Not -Match $script:Unbounded['a bare accept'] -Because (
+        $method | Should-NotMatchString $script:Unbounded['a bare accept'] -Because (
             'a method named accept is not a socket'
         )
     }

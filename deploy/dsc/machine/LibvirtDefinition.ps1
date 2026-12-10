@@ -8,7 +8,7 @@
 # (deploy/dsc/ansible, through machine.ps1) ask it, and neither writes a
 # definition of its own. Every rule about a network, a pool or a domain is
 # libvirt's; this only writes what it is handed.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 foreach ($part in 'MachineAnswer.ps1', 'MachineGuest.ps1') {
@@ -50,7 +50,7 @@ function ConvertTo-LibvirtText {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Value
     )
@@ -67,7 +67,7 @@ function Get-LibvirtMacAddress {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Address,
 
         [Parameter()]
@@ -88,7 +88,7 @@ function Get-LibvirtVolumeName {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -103,7 +103,7 @@ function Test-LibvirtWindows {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -124,7 +124,7 @@ function Get-LibvirtNetworkDefinition {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -135,11 +135,13 @@ function Get-LibvirtNetworkDefinition {
         [string] $name = ConvertTo-LibvirtText -Value $machine.name
         [string] $mac = Get-LibvirtMacAddress -Address $machine.address
         $dhcp.Add("      <host mac='$mac' name='$name' ip='$($machine.address)'/>")
-        $named[$machine.address] = @($named[$machine.address]) + $name
+        $named[$machine.address] ??= [Collections.Generic.List[string]]::new()
+        $named[$machine.address].Add($name)
     }
     foreach ($entry in @($Instance['names'])) {
         foreach ($address in @($entry.addresses)) {
-            $named[$address] = @($named[$address]) + (ConvertTo-LibvirtText -Value $entry.name)
+            $named[$address] ??= [Collections.Generic.List[string]]::new()
+            $named[$address].Add((ConvertTo-LibvirtText -Value $entry.name))
         }
     }
     [string[]] $dns = @(foreach ($address in $named.Keys) {
@@ -175,7 +177,7 @@ function Get-LibvirtPoolDefinition {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -204,26 +206,22 @@ function Get-LibvirtMachineDefinition {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [hashtable] $volume = Get-LibvirtVolumeName -Instance $Instance
     [bool] $windows = Test-LibvirtWindows -Instance $Instance
     [string] $pool = ConvertTo-LibvirtText -Value $Instance['pool']
-    [string] $disk = if ($windows) { "dev='sda' bus='sata'" } else { "dev='vda' bus='virtio'" }
-    [string] $model = if ($windows) { 'e1000e' } else { 'virtio' }
+    [string] $disk = $windows ? "dev='sda' bus='sata'" : "dev='vda' bus='virtio'"
+    [string] $model = $windows ? 'e1000e' : 'virtio'
     [string] $mac = Get-LibvirtMacAddress -Address $Instance['address']
     # A gateway machine's second adapter, on the uplink, a bridge of the host's.
     [string] $uplink = ConvertTo-LibvirtText -Value ([string] $Instance['network']['uplink'])
     [string] $outside = Get-LibvirtMacAddress -Address $Instance['address'] -Uplink
     [string[]] $guest = @(Get-LibvirtGuestDevice -Instance $Instance)
-    [string[]] $feature = @()
-    [string[]] $clock = @()
-    if ($windows) {
-        $feature = $script:LibvirtWindowsFeature
-        $clock = @($script:LibvirtWindowsClock)
-    }
+    [string[]] $feature = $windows ? $script:LibvirtWindowsFeature : @()
+    [string[]] $clock = $windows ? @($script:LibvirtWindowsClock) : @()
     return @(
         "<domain type='kvm'>"
         "  <name>$(ConvertTo-LibvirtText -Value $Instance['name'])</name>"
@@ -288,13 +286,13 @@ function Get-LibvirtMemoryLine {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [long] $start = [long] $Instance['memoryGB'] * 1024
     [Collections.IDictionary] $dynamic = Get-MachineDynamicMemory -Instance $Instance
-    [long] $most = if ($dynamic.Count -gt 0) { [long] $dynamic['maximumMB'] } else { $start }
+    [long] $most = $dynamic.Count -gt 0 ? [long] $dynamic['maximumMB'] : $start
     "  <memory unit='MiB'>$most</memory>"
     "  <currentMemory unit='MiB'>$start</currentMemory>"
 }
@@ -313,7 +311,7 @@ function Get-LibvirtGuestDevice {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -327,8 +325,9 @@ function Get-LibvirtGuestDevice {
     if (-not [bool] (Get-MachineValue -Of $Instance['image'] -Name 'tpm')) {
         return
     }
-    if ($null -eq (Get-Command -Name swtpm -ErrorAction SilentlyContinue)) {
-        throw ("REFUSED: $($Instance['name'])'s image asks for a TPM, and this host has no " +
+    if ($null -eq (Get-Command -Name swtpm -ErrorAction Ignore)) {
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $($Instance['name'])'s image asks for a TPM, and this host has no " +
             'swtpm to give it (deploy/dsc/msdsc/libvirt/README.md).')
     }
     "    <tpm model='tpm-crb'><backend type='emulator' version='2.0'/></tpm>"
@@ -341,13 +340,13 @@ function New-LibvirtAnswerMedium {
     its static MAC by KVM's prefix, the guest agent in its packages and
     KVM's clock as chrony's source.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -375,7 +374,7 @@ function Get-LibvirtMachinePlan {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -389,6 +388,6 @@ function Get-LibvirtMachinePlan {
             key    = 'xmip'
             record = "<machine installed='yes' technology='$technology'/>"
         }
-        port       = if (Test-LibvirtWindows -Instance $Instance) { 5985 } else { 22 }
+        port       = (Test-LibvirtWindows -Instance $Instance) ? 5985 : 22
     }
 }

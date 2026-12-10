@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -61,8 +58,8 @@ function Get-XmipWorkspacePlan {
     [string[]] $folders = @($crates | ForEach-Object { $_.Folder })
     [hashtable] $current = Get-XmipWorkspaceEntry -Root $root -Mount $mount
 
-    [string[]] $manifests = @(Join-Path $root 'Cargo.toml') +
-    @($folders | ForEach-Object { Join-Path (Join-Path $root $_) 'Cargo.toml' })
+    [string[]] $manifests = @(Join-Path -Path $root -ChildPath 'Cargo.toml') +
+    @($folders | ForEach-Object { Join-Path -Path $root -ChildPath $_, 'Cargo.toml' })
     [hashtable] $read = @{ Mount = $mount; Current = $current }
     [pscustomobject[]] $edges = @(
         foreach ($manifest in $manifests) {
@@ -136,12 +133,12 @@ function Get-XmipWorkspaceMount {
     [hashtable] $path = @{}
 
     foreach ($each in $Crate) {
-        [string] $at = if ($mounted.ContainsKey($each.Name)) { $mounted[$each.Name] }
-        else { $each.Folder }
+        [string] $at = $mounted.ContainsKey($each.Name) ? $mounted[$each.Name] : $each.Folder
 
         if ($at -cne $each.Folder) {
-            throw ("REFUSED. $($each.Name) is at $($each.Folder), and .gitmodules mounts " +
-                "its repository at $at; mount it where its crate is.")
+            throw [System.InvalidOperationException]::new("REFUSED. $($each.Name) is at " +
+                "$($each.Folder), and .gitmodules mounts its repository at $at; mount it " +
+                'where its crate is.')
         }
 
         $path[$each.Name] = $at
@@ -223,10 +220,8 @@ function Get-XmipEstateEdge {
         [bool] $git = $entry.Pair.Contains('git')
         [bool] $inherited = (Get-XmipCargoValue -Pair $entry.Pair -Name 'workspace') -eq 'true'
         [hashtable] $named = @{ Key = $entry.Key; Pair = $entry.Pair; Workspace = $none }
-        [string] $package = if ($inherited -and $Current.ContainsKey($entry.Key)) {
-            $Current[$entry.Key].Package
-        }
-        else { Resolve-XmipCargoPackage @named }
+        [string] $package = ($inherited -and $Current.ContainsKey($entry.Key)) ?
+        $Current[$entry.Key].Package : (Resolve-XmipCargoPackage @named)
 
         if (-not $Mount.ContainsKey($package) -or -not ($git -or $inherited)) {
             continue
@@ -270,14 +265,14 @@ function Assert-XmipEstateEdgePair {
     )
 
     if ($other.Count -gt 0) {
-        throw ("REFUSED. ${Manifest}:$($Entry.Index + 1) says $($other -join ', ') of the " +
-            "estate crate $($Entry.Key); a member names one with features, optional and " +
-            'default-features alone, the workspace the rest.')
+        throw [System.IO.InvalidDataException]::new("REFUSED. ${Manifest}:$($Entry.Index + 1) " +
+            "says $($other -join ', ') of the estate crate $($Entry.Key); a member names one " +
+            'with features, optional and default-features alone, the workspace the rest.')
     }
 
     if ($Entry.Last -ne $Entry.Index) {
-        throw ("REFUSED. ${Manifest}:$($Entry.Index + 1) names the estate crate " +
-            "$($Entry.Key) across lines; write it on one line.")
+        throw [System.IO.InvalidDataException]::new("REFUSED. ${Manifest}:$($Entry.Index + 1) " +
+            "names the estate crate $($Entry.Key) across lines; write it on one line.")
     }
 }
 
@@ -313,7 +308,7 @@ function Get-XmipWorkspaceKey {
         [bool] $third = $Current.ContainsKey($group.Name) -and -not $Current[$group.Name].Estate
 
         if ($packages.Count -gt 1 -or $third) {
-            Write-XmipWorkspaceClash -Key $group.Name -Edge $group.Group -Third $third
+            Write-XmipWorkspaceClash -Key $group.Name -Edge $group.Group -Third:$third
         }
 
         $keys[$group.Name] = [pscustomobject]@{
@@ -321,7 +316,7 @@ function Get-XmipWorkspaceKey {
         }
     }
 
-    return @($keys.Values)
+    return $keys.Values
 }
 
 
@@ -340,17 +335,18 @@ function Write-XmipWorkspaceClash {
         [Parameter(Mandatory)]
         [pscustomobject[]] $Edge,
 
-        [Parameter(Mandatory)]
-        [bool] $Third
+        [Parameter()]
+        [switch] $Third
     )
 
     [string[]] $where = @(
         $Edge | ForEach-Object { "$($_.Package) in $($_.Manifest)" } | Sort-Object -Unique
     )
-    [string] $also = if ($Third) { ', and the root''s entry a third party' } else { '' }
+    [string] $also = $Third ? ', and the root''s entry a third party' : ''
 
-    throw ("REFUSED. The key $Key names $($where -join '; ')$also. One key of the root's " +
-        '[workspace.dependencies] names one package: rename it where it means another.')
+    throw [System.IO.InvalidDataException]::new("REFUSED. The key $Key names " +
+        "$($where -join '; ')$also. One key of the root's [workspace.dependencies] names " +
+        'one package: rename it where it means another.')
 }
 
 
@@ -375,16 +371,17 @@ function ConvertTo-XmipWorkspaceEdge {
     )
 
     [pscustomobject] $entry = $Edge.Entry
-    [List[string]] $pairs = [List[string]]::new()
-    $pairs.Add('workspace = true')
+    [string[]] $pairs = @(
+        'workspace = true'
 
-    if (-not $Edge.Wants) {
-        $pairs.Add('default-features = false')
-    }
+        if (-not $Edge.Wants) {
+            'default-features = false'
+        }
 
-    foreach ($name in @($entry.Pair.Keys | Where-Object { $_ -in @('features', 'optional') })) {
-        $pairs.Add("$name = $($entry.Pair[$name])")
-    }
+        foreach ($name in @($entry.Pair.Keys | Where-Object { $_ -in @('features', 'optional') })) {
+            "$name = $($entry.Pair[$name])"
+        }
+    )
 
     [string] $text = "$($entry.Indent)$($entry.Key) = { $($pairs -join ', ') }$($entry.Tail)"
 

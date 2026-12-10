@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
     A node's Node capabilities as the System Tests write them into a run's
     cluster file: what -NodeCapability or the System Tests' own file says

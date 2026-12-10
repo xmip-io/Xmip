@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The one way the module runs git.
@@ -58,7 +55,7 @@ function Invoke-XmipGit {
         [Parameter()]
         [string] $At = '',
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Arguments,
 
         [Parameter()]
@@ -72,6 +69,9 @@ function Invoke-XmipGit {
         [int[]] $Answer = @(0)
     )
 
+    # The exit code is read here, against -Answer, so the failure names the
+    # command and what git said (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
     [string[]] $where = if ('' -ne $At) { @('-C', $At) } else { @() }
     [object[]] $said = @(
         if ($PSBoundParameters.ContainsKey('Given')) { $Given | & git @where @Arguments 2>&1 }
@@ -84,13 +84,15 @@ function Invoke-XmipGit {
     }
 
     if (-not $succeeded) {
-        [string] $place = if ('' -ne $At) { " in $At" } else { '' }
-        [string] $detail = ($said | ForEach-Object { [string] $_ }) -join [Environment]::NewLine
+        [string] $place = ('' -ne $At) ? " in $At" : ''
+        [string] $detail = $said | Join-String -Separator ([Environment]::NewLine)
 
-        throw "git $($Arguments -join ' ')$place failed:$([Environment]::NewLine)$detail"
+        throw [System.InvalidOperationException]::new(
+            "git $($Arguments -join ' ')$place failed:$([Environment]::NewLine)$detail")
     }
 
-    $said |
-        Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } |
-        ForEach-Object { [string] $_ }
+    # A statement, not a pipeline: git answers in thousands of lines.
+    foreach ($line in $said) {
+        if ($line -isnot [System.Management.Automation.ErrorRecord]) { [string] $line }
+    }
 }

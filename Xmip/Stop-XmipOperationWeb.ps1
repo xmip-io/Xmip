@@ -1,6 +1,4 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
+using namespace System.Collections.Generic
 
 function Stop-XmipOperationWeb {
     <#
@@ -36,8 +34,8 @@ function Stop-XmipOperationWeb {
     )
 
     begin {
-        $ErrorActionPreference = 'Stop'
-        [System.Collections.Generic.List[int]] $targets = @()
+        # A list, since the pipeline hands the hosts over one call at a time.
+        [List[int]] $targets = [List[int]]::new()
     }
 
     process {
@@ -62,14 +60,15 @@ function Stop-XmipOperationWeb {
         [object[]] $running = @(Get-XmipOperationWeb)
 
         if ($PSCmdlet.ParameterSetName -eq 'All') {
-            $targets.AddRange([int[]] @($running | ForEach-Object { $_.Id }))
+            $targets.AddRange([int[]] @($running | ForEach-Object -Process { $_.Id }))
         }
 
         foreach ($number in @($targets | Sort-Object -Unique)) {
             $found = $running | Where-Object { $_.Id -eq $number } | Select-Object -First 1
 
             if ($null -eq $found) {
-                Write-Error "No Xmip web monitor has pid $number. Get-XmipOperationWeb lists them."
+                Write-Error -Message (
+                    "No Xmip web monitor has pid $number. Get-XmipOperationWeb lists them.")
                 continue
             }
 
@@ -79,7 +78,7 @@ function Stop-XmipOperationWeb {
                     Id  = $number
                     Url = $found.Url
                 }
-                Write-Verbose "stopped web monitor $number"
+                Write-Verbose -Message "stopped web monitor $number"
             }
         }
     }

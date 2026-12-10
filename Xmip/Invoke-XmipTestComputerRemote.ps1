@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A test computer's side of -ComputerName: what its pwsh does when this
@@ -74,9 +71,13 @@ function Invoke-XmipTestComputerRemote {
         [string] $Encoded
     )
 
-    Set-StrictMode -Version Latest
+    # What Xmip.psm1 sets for the module, set here, where the functions sent
+    # as text run without it, so each behaves as it does in the module
+    # (powershell-style.md 5a).
+    Set-StrictMode -Version 3.0
     $ErrorActionPreference = 'Stop'
-    [hashtable] $asked = [Management.Automation.PSSerializer]::Deserialize(
+    $PSNativeCommandUseErrorActionPreference = $true
+    [hashtable] $asked = ConvertFrom-CliXml -InputObject (
         [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Encoded)))
     $asked.Folder = [IO.Path]::Combine($HOME, $asked.Folder)
 
@@ -104,7 +105,8 @@ function Invoke-XmipTestComputerRemote {
         }
     }
 
-    throw "REFUSED. A test computer is asked probe, receive, start or observe: $($asked.Asked)."
+    throw [System.ArgumentException]::new(
+        "REFUSED. A test computer is asked probe, receive, start or observe: $($asked.Asked).")
 }
 
 
@@ -122,6 +124,9 @@ function New-XmipTestComputerRemoteCommand {
             The files' texts, each dot-sourced alone, as each says what it
             requires.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds a command''s text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
@@ -139,8 +144,10 @@ function New-XmipTestComputerRemoteCommand {
     $zip.Write($bytes, 0, $bytes.Length)
     $zip.Dispose()
     [string] $text = [Convert]::ToBase64String($packed.ToArray())
+    # The CliXml commands (7.5): every test computer runs 7.7 (ADR-0028,
+    # amendment 2026-11-27).
     [string] $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(
-            [Management.Automation.PSSerializer]::Serialize($Asked)))
+            (ConvertTo-CliXml -InputObject $Asked)))
 
     return ('$PSStyle.OutputRendering = "PlainText"; foreach ($text in [IO.StreamReader]::new(' +
         '[IO.Compression.GZipStream]::new([IO.MemoryStream]::new([Convert]::FromBase64String(' +
@@ -218,7 +225,7 @@ function Test-XmipTestComputerReady {
     }
 
     # The floor's one rule, Install-XmipPrerequisite's (Test-XmipFloor).
-    [string] $git = Test-XmipCommand -Probe 'git --version'
+    [string] $git = Get-XmipCommandVersion -Probe 'git --version'
 
     if (-not (Test-XmipFloor -Name 'git' -Found $git -Minimum $Floor)) {
         Write-XmipTestComputerLine -Stream Error -Text ($script:XmipTestComputerOld -f $system,
@@ -236,7 +243,7 @@ function Test-XmipTestComputerReady {
     try {
         [string] $mirror = Join-Path -Path $Folder -ChildPath 'mirror'
         [bool] $sent = Test-Path -LiteralPath $mirror -PathType Container
-        Write-XmipTestComputerLine -Text $(if ($sent) { 'held' } else { 'none' })
+        Write-XmipTestComputerLine -Text ($sent ? 'held' : 'none')
 
         return 0
     }
@@ -328,12 +335,8 @@ function Write-XmipTestComputerLine {
         [string] $Stream = 'Output'
     )
 
-    [Microsoft.Win32.SafeHandles.SafeFileHandle] $handle = if ($Stream -eq 'Error') {
-        [Console]::OpenStandardErrorHandle()
-    }
-    else {
-        [Console]::OpenStandardOutputHandle()
-    }
+    [Microsoft.Win32.SafeHandles.SafeFileHandle] $handle = ($Stream -eq 'Error') ?
+    [Console]::OpenStandardErrorHandle() : [Console]::OpenStandardOutputHandle()
     [IO.FileStream] $writer = [IO.FileStream]::new($handle, [IO.FileAccess]::Write, 1)
 
     try {

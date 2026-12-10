@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
 .SYNOPSIS
     The container tool this host runs the System Tests' containers with, the
@@ -48,7 +44,8 @@ function Get-XmipContainerTool {
     [string] $family = if ($IsWindows) { 'Windows' } elseif ($IsLinux) { 'Linux' } else { '' }
 
     if ($family -eq '') {
-        throw ('REFUSED: running as containers takes WSL containers on Windows or Podman on ' +
+        throw [System.PlatformNotSupportedException]::new(
+            'REFUSED: running as containers takes WSL containers on Windows or Podman on ' +
             'Linux, and this host is neither.')
     }
 
@@ -57,7 +54,8 @@ function Get-XmipContainerTool {
         Select-Object -First 1
 
     if ($null -eq $found) {
-        throw ("REFUSED: running as containers on $family takes $($known.Tool), which this " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: running as containers on $family takes $($known.Tool), which this " +
             "host has not: $($known.Install).")
     }
 
@@ -76,6 +74,10 @@ function Invoke-XmipContainerTool {
 
         .PARAMETER Argument
             Everything after the tool's name: its verb first.
+
+        .PARAMETER Test
+            A question whose no may be the exit code: answers nothing, rather
+            than throwing, where the tool exits otherwise than 0.
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -84,9 +86,15 @@ function Invoke-XmipContainerTool {
         [string] $Tool,
 
         [Parameter(Mandatory)]
-        [string[]] $Argument
+        [string[]] $Argument,
+
+        [Parameter()]
+        [switch] $Test
     )
 
+    # The exit code is read here, so the failure says what the tool said
+    # (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
     # wsl's tools write UTF-16 unless told otherwise; podman reads nothing of it.
     [string] $was = $env:WSL_UTF8
     $env:WSL_UTF8 = '1'
@@ -101,7 +109,14 @@ function Invoke-XmipContainerTool {
     if ($LASTEXITCODE -ne 0) {
         [string] $words = @($said | Where-Object { $_.Trim() -ne '' }) -join ' '
         [string] $named = Split-Path -Path $Tool -Leaf
-        throw "FAILED: $named $($Argument[0]) exited $LASTEXITCODE`: $words"
+
+        if ($Test) {
+            Write-Verbose -Message "$named $($Argument -join ' ') exited $LASTEXITCODE`: $words"
+            return
+        }
+
+        throw [System.InvalidOperationException]::new(
+            "FAILED: $named $($Argument[0]) exited $LASTEXITCODE`: $words")
     }
 
     return $said
@@ -132,13 +147,9 @@ function Test-XmipContainerThere {
         [string[]] $Argument
     )
 
-    try {
-        [string[]] $said = @(Invoke-XmipContainerTool -Tool $Tool -Argument $Argument)
-    }
-    catch {
-        Write-Verbose "$($Argument -join ' '): $($_.Exception.Message)"
-        return $false
-    }
+    # Not there is an answer, an exit code or an empty array: tested, never
+    # caught (powershell-style.md 5a).
+    [string[]] $said = @(Invoke-XmipContainerTool -Tool $Tool -Argument $Argument -Test)
 
     # The array begins at the first line that opens one; words before it
     # are the tool's own.
@@ -148,13 +159,14 @@ function Test-XmipContainerThere {
         return $false
     }
     [string] $array = $said[$from..($said.Count - 1)] -join "`n"
-    try {
-        $found = ConvertFrom-Json -InputObject $array -NoEnumerate
-    }
-    catch {
-        Write-Verbose "$($Argument -join ' '): $($_.Exception.Message)"
+
+    # Words that only look like an array are no answer: tested, not caught.
+    if (-not (Test-Json -Json $array -ErrorAction Ignore)) {
+        Write-Verbose -Message "$($Argument -join ' '): no JSON array in what it said"
         return $false
     }
+
+    $found = ConvertFrom-Json -InputObject $array -NoEnumerate
     return @($found).Count -gt 0
 }
 
@@ -190,7 +202,8 @@ function Get-XmipContainerAddress {
     $networks = @(ConvertFrom-Json -InputObject ($said -join "`n"))[0].NetworkSettings.Networks
     [string] $address = $networks.$Network.IPAddress
     if ($address -eq '') {
-        throw "FAILED: the container $Container has no address on $Network."
+        throw [System.InvalidOperationException]::new(
+            "FAILED: the container $Container has no address on $Network.")
     }
     return $address
 }
@@ -211,6 +224,8 @@ function Get-XmipFreePort {
         [int] $Count
     )
 
+    # Each listener is held until all are found, and each is stopped even where one
+    # fails to start: a list the finally reads, not an assigned loop.
     [Collections.Generic.List[Net.Sockets.TcpListener]] $held = @()
     try {
         for ([int] $one = 0; $one -lt $Count; $one++) {
@@ -260,7 +275,8 @@ function Get-XmipContainerImage {
     [string] $image = Get-TomlValue -Node $container -Name 'image' -Default ''
 
     if ($image.Trim() -eq '') {
-        throw ("REFUSED: $File names no image a container runs: [environment.container] " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $File names no image a container runs: [environment.container] " +
             'image, a Linux image the container tool pulls where it has none.')
     }
 
@@ -295,22 +311,27 @@ function Get-XmipContainerBuild {
     )
 
     [hashtable] $built = Get-XmipBuiltProgram -Estate $Estate -Family Linux
-    [string] $where = if ($IsWindows) { ' in the WSL guest' } else { '' }
+    [string] $where = $IsWindows ? ' in the WSL guest' : ''
     [string] $how = "$($built.Build)$where"
 
     if (-not (Test-Path -LiteralPath $built.Service -PathType Leaf)) {
-        throw "REFUSED: a container runs $($built.Service), which is not there: $how."
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED: a container runs $($built.Service), which is not there: $how.",
+            $built.Service)
     }
 
     if (-not (Test-Path -LiteralPath $built.FarEnd -PathType Leaf)) {
-        throw ("REFUSED: a far end's container runs $($built.FarEnd), which is not there: " +
-            'the System Tests'' xmip-system-test-external built for Linux beside it.')
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED: a far end's container runs $($built.FarEnd), which is not there: " +
+            'the System Tests'' xmip-system-test-external built for Linux beside it.',
+            $built.FarEnd)
     }
 
     [bool] $modules = @(Get-TomlValue -Node $Content -Name 'modules' -Default @()).Count -gt 0
 
     if ($modules -and -not (Test-Path -LiteralPath $built.Modules -PathType Container)) {
-        throw ("REFUSED: the cluster file's [[modules]] name module libraries, which a " +
+        throw [System.IO.DirectoryNotFoundException]::new(
+            "REFUSED: the cluster file's [[modules]] name module libraries, which a " +
             "container is given from $($built.Modules), which is not there: their libraries " +
             'built for Linux.')
     }

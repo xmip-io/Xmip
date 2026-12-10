@@ -29,7 +29,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Open-EnvironmentDomainSession {
     <#
@@ -40,14 +40,20 @@ function Open-EnvironmentDomainSession {
     [CmdletBinding()]
     [OutputType([System.Management.Automation.Runspaces.PSSession])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     try {
         return New-EnvironmentSession -Instance $Instance -ErrorAction Stop
     }
+    catch [System.IO.InvalidDataException], [System.PlatformNotSupportedException] {
+        # Read-MachineSecret refused the secret file: an error, never a machine
+        # that does not answer yet.
+        throw
+    }
     catch {
+        # A restarting machine refuses with whatever its transport throws.
         return $null
     }
 }
@@ -61,8 +67,10 @@ function Get-EnvironmentDomain {
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows machine over its session')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -88,12 +96,13 @@ function Get-EnvironmentDomain {
                 # 4 and 5: a backup and the primary domain controller. The
                 # zone is asked too: the names step writes into it, and a
                 # zone not yet loaded would be made again as a file's.
-                $zone = Get-Command -Name Get-DnsServerZone -ErrorAction SilentlyContinue
+                $zone = Get-Command -Name Get-DnsServerZone -ErrorAction Ignore
                 return $system.DomainRole -ge 4 -and $null -ne $zone -and
-                $null -ne (Get-DnsServerZone -Name $Domain -ErrorAction SilentlyContinue)
+                $null -ne (Get-DnsServerZone -Name $Domain -ErrorAction Ignore)
             })
     }
     catch {
+        # The session broke as the machine restarts, with whatever PowerShell Remoting throws.
         $state.answering = $false
         $state._exist = $false
     }
@@ -110,17 +119,20 @@ function Set-EnvironmentDomain {
     restart it; nothing where the machine does not answer, or is already
     as asked.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows machine over its session')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     if ((Get-EnvironmentDomain -Instance $Instance)._exist) {
         return
     }
-    [string] $act = if ($Instance.controller) { "Make the forest $($Instance.domain)" }
-    else { "Join $($Instance.domain)" }
+    [string] $act =
+    $Instance.controller ? "Make the forest $($Instance.domain)" : "Join $($Instance.domain)"
     if (-not $PSCmdlet.ShouldProcess($Instance.name, $act)) {
         return
     }
@@ -141,8 +153,7 @@ function Set-EnvironmentDomain {
             # A controller already promoted, its zone not loaded yet, is left
             # to finish starting: only a change is followed by a restart.
             if ($Controller -and $system.DomainRole -lt 4) {
-                Install-WindowsFeature -Name AD-Domain-Services, DNS -IncludeManagementTools |
-                    Out-Null
+                $null = Install-WindowsFeature -Name AD-Domain-Services, DNS -IncludeManagementTools
                 [hashtable] $forest = @{
                     DomainName                    = $Domain
                     InstallDns                    = $true
@@ -150,7 +161,7 @@ function Set-EnvironmentDomain {
                     NoRebootOnCompletion          = $true
                     Force                         = $true
                 }
-                Install-ADDSForest @forest | Out-Null
+                $null = Install-ADDSForest @forest
             }
             elseif (-not $Controller -and -not ($system.PartOfDomain -and $system.Domain -eq $Domain)) {
                 [pscredential] $joining = [pscredential]::new(
@@ -162,7 +173,7 @@ function Set-EnvironmentDomain {
             }
             # Restarted a moment after the session returns, which a restart
             # inside it would break.
-            & shutdown.exe /r /t 5 /d p:4:1 /c 'Xmip: the environment''s domain' | Out-Null
+            $null = & shutdown.exe /r /t 5 /d p:4:1 /c 'Xmip: the environment''s domain'
         }
     }
     finally {

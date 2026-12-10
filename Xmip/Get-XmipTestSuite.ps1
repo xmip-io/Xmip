@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # A test suite carries a provider, exactly as a module does (ADR-0011), and
 # the qualified form is the canonical one, what every surface prints, records
 # and documents (ADR-0059, amendments 2026-09-20 and 2026-12-08). Xmip's own
@@ -84,12 +80,14 @@ function Get-XmipTestSuite {
     # that: the broken one is warned about by name and is absent, so asking
     # for it refuses with the same words as a suite nobody declared, and
     # Xmip's own are unaffected (ADR-0055 clause 5; a warning is not silence).
+    # The catch takes every failure on purpose: whatever a third party's file
+    # does, malformed TOML or an unsigned claim, stays that file's.
     foreach ($file in @(Get-ChildItem -LiteralPath $Path -Filter '*.toml' -File)) {
         try {
             Read-XmipTestSuiteDeclaration -Path $file.FullName
         }
         catch {
-            Write-Warning ([string]$_.Exception.Message)
+            Write-Warning -Message ([string]$_.Exception.Message)
         }
     }
 }
@@ -128,6 +126,9 @@ function New-XmipTestSuite {
             Xmip.Internal, whose whole suite is every module verified as a
             landing verifies it.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType('Xmip.TestSuite')]
     param(
@@ -261,7 +262,7 @@ function Get-XmipTestSuiteRefusal {
         return ''
     }
 
-    [string] $there = @($Known | ForEach-Object { $_.Name }) -join ', '
+    [string] $there = $Known | Join-String -Property Name -Separator ', '
 
     [string] $area = $script:XmipTestSuiteArea
     [string] $shape = "<Provider>.$script:XmipSuiteProvider.<Purpose>"
@@ -270,10 +271,10 @@ function Get-XmipTestSuiteRefusal {
     # its provider (the owner, 2026-12-08).
     if ($Name -notmatch '\.' -and $Name -notmatch '[*?\[]') {
         [string[]] $meant = @(
-            $Known | Where-Object { $_.Name -like "*.$Name" } | ForEach-Object { $_.Name }
+            $Known | Where-Object { $_.Name -like "*.$Name" } | ForEach-Object -Process { $_.Name }
         )
-        [string] $right = if ($meant.Count -gt 0) { "Say $($meant -join ' or ')." }
-        else { "The suites are $there." }
+        [string] $right = ($meant.Count -gt 0) ?
+        "Say $($meant -join ' or ')." : "The suites are $there."
 
         return ("REFUSED. $Name is a bare name: a suite is named with its provider, " +
             "<Provider>.<Name>, Xmip's own as Xmip.<Name>. $right")
@@ -284,7 +285,7 @@ function Get-XmipTestSuiteRefusal {
     # spelling complaint about something he never spelled.
     [type] $wild = [System.Management.Automation.WildcardPattern]
     [bool] $pattern = $wild::ContainsWildcardCharacters($Name)
-    [string] $how = if ($pattern) { 'matches' } else { 'is called' }
+    [string] $how = $pattern ? 'matches' : 'is called'
 
     # A pattern that would have reached a suite started by name alone says
     # so, rather than reading as a misspelling of it.
@@ -373,24 +374,23 @@ function Expand-XmipTestName {
         [string[]] $Known
     )
 
-    [System.Collections.Generic.List[string]] $chosen = @()
+    # The loop's own output, a test named twice kept once where it came first.
+    [string[]] $chosen = @(
+        @(
+            foreach ($pattern in $Test) {
+                [string[]] $found = @($Known | Where-Object { $_ -like $pattern })
 
-    foreach ($pattern in $Test) {
-        [string[]] $found = @($Known | Where-Object { $_ -like $pattern })
+                if ($found.Count -eq 0) {
+                    throw [System.ArgumentException]::new("REFUSED. No test matches $pattern. " +
+                        "The tests are $($Known -join ', ').")
+                }
 
-        if ($found.Count -eq 0) {
-            throw ("REFUSED. No test matches $pattern. The tests are " +
-                "$($Known -join ', ').")
-        }
-
-        foreach ($name in $found) {
-            if (-not $chosen.Contains($name)) {
-                $chosen.Add($name)
+                $found
             }
-        }
-    }
+        ) | Select-Object -Unique
+    )
 
-    return $chosen.ToArray()
+    return [string[]] $chosen
 }
 
 # What -Suite and -Test complete to is Get-XmipTestChoice.ps1 (2026-11-10).

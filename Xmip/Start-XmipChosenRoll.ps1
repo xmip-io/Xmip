@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Starting a run of Xmip.ReferenceEnvironment: the Reference Environment
@@ -164,6 +161,9 @@ function Start-XmipChosenRoll {
             $script:XmipRollHanded as Start-XmipTest holds them.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'The roll and checks ask through Choice.Caller, Start-XmipTest''s own.')]
     [OutputType('Xmip.TestStatus')]
     param(
         [Parameter(Mandatory)]
@@ -178,7 +178,7 @@ function Start-XmipChosenRoll {
     }
 
     if ($refused -ne '') {
-        Write-Error $refused
+        Write-Error -Message $refused
         return
     }
 

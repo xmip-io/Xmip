@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The environment templates (deploy/dsc/msdsc/environment and
@@ -42,19 +41,29 @@
 
     Style: doc/governance/powershell-style.md
 #>
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+    Justification = 'Stub with the real signature')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+    'PSUseShouldProcessForStateChangingFunctions', '',
+    Justification = 'Test stubs and helpers change nothing but the test drive')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+    'PSAvoidUsingConvertToSecureStringWithPlainText', '',
+    Justification = 'A test password for a session of this computer''s own')]
+param()
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    [string] $script:Template = Join-Path $script:Root 'deploy/dsc/msdsc/environment'
+    [string] $script:Template =
+    Join-Path -Path $script:Root -ChildPath 'deploy/dsc/msdsc/environment'
     foreach ($part in 'Program.ps1', 'NodeMachine.ps1', 'NodeFile.ps1', 'NodeOpening.ps1',
         'NodeFirewalld.ps1', 'NodeAccess.ps1', 'NodePackage.ps1', 'NodeProgram.ps1',
         'NodeService.ps1', 'NodeProxy.ps1', 'NodeProxySetting.ps1', 'EnvironmentSsh.ps1',
         'EnvironmentMachine.ps1',
         'EnvironmentSlice.ps1', 'EnvironmentDomain.ps1') {
-        . (Join-Path $script:Template $part)
+        . (Join-Path -Path $script:Template -ChildPath $part)
     }
-    [bool] $script:HasDsc = $null -ne (Get-Command -Name dsc -ErrorAction SilentlyContinue)
+    [bool] $script:HasDsc = $null -ne (Get-Command -Name dsc -ErrorAction Ignore)
     [string] $script:NoDsc = 'dsc (Microsoft DSC v3) is not on PATH; README.md installs it'
     [string[]] $script:Document = @('machine.dsc.yaml', 'names.dsc.yaml', 'node.dsc.yaml',
         'name.dsc.yaml', 'domain.dsc.yaml', 'gateway.dsc.yaml', 'started.dsc.yaml',
@@ -66,7 +75,8 @@ BeforeAll {
     # evaluated with the values of the parameters its document declares.
     # The machine an instance is applied on by its step's name, its slice as
     # "<name> slice".
-    $script:Made = New-XmipTestEnvironment -Folder (Join-Path $TestDrive 'environment')
+    $script:Made =
+    New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'environment')
     $script:Read = Read-XmipTestEnvironment -Environment $script:Made -Run ([string] $TestDrive)
     [hashtable[]] $script:Steps = @(Get-XmipTestDeployStep -Environment $script:Made -Run (
             [string] $TestDrive) | Where-Object {
@@ -79,11 +89,13 @@ BeforeAll {
 
     function Invoke-EchoEnvironment {
         foreach ($name in $script:Document) {
-            Write-XmipTestEchoDocument -Path (Join-Path $script:Template $name) -Folder $TestDrive
+            [string] $path = Join-Path -Path $script:Template -ChildPath $name
+            Write-XmipTestEchoDocument -Path $path -Folder $TestDrive
         }
         [hashtable] $result = @{}
         foreach ($step in $script:Steps) {
-            [string] $document = Join-Path $TestDrive (Split-Path -Path $step.Document -Leaf)
+            [string] $document =
+            Join-Path -Path $TestDrive -ChildPath (Split-Path -Path $step.Document -Leaf)
             [Collections.IDictionary] $declared = (Read-XmipTestYaml -Path $document).parameters
             [hashtable] $value = @{}
             foreach ($name in $declared.Keys) {
@@ -91,11 +103,12 @@ BeforeAll {
                     $value[$name] = $step.Value[$name]
                 }
             }
-            [string] $file = Join-Path $TestDrive "$($step.Name).parameters.yaml"
+            [string] $file = Join-Path -Path $TestDrive -ChildPath "$($step.Name).parameters.yaml"
             Write-XmipTestYaml -Path $file -Value @{ parameters = $value }
             [string] $json = dsc config --parameters-file $file get --file $document
             if ($LASTEXITCODE -ne 0) {
-                throw "dsc could not evaluate the cluster file's $($step.Name)."
+                throw [System.InvalidOperationException]::new(
+                    "dsc could not evaluate the cluster file's $($step.Name).")
             }
             foreach ($echo in ($json | ConvertFrom-Json -AsHashtable).results) {
                 $output = $echo.result.actualState.output
@@ -115,23 +128,23 @@ BeforeAll {
     # and WinRM. Hyper-V is never asked. Answers standard output and error.
     function Invoke-EnvironmentResourceHere {
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Kind,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [hashtable] $Instance,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Machine
         )
 
-        [string] $secret = Join-Path $TestDrive 'administrator.xml'
+        [string] $secret = Join-Path -Path $TestDrive -ChildPath 'administrator.xml'
         [securestring] $password = ConvertTo-SecureString -String 'Pa55word' -AsPlainText -Force
         [pscredential]::new('Administrator', $password) | Export-Clixml -LiteralPath $secret
         $Instance.secretPath = $secret
-        [string] $stub = Join-Path $TestDrive "$Kind.machine.ps1"
+        [string] $stub = Join-Path -Path $TestDrive -ChildPath "$Kind.machine.ps1"
         Set-Content -LiteralPath $stub -Value $Machine
-        [string] $probe = Join-Path $TestDrive "$Kind.probe.ps1"
+        [string] $probe = Join-Path -Path $TestDrive -ChildPath "$Kind.probe.ps1"
         Set-Content -LiteralPath $probe -Value @'
 param($Resource, $Kind, $Stub, $Folder)
 $global:MachineStub = [scriptblock]::Create((Get-Content -LiteralPath $Stub -Raw))
@@ -146,8 +159,8 @@ function global:New-PSSession {
 }
 & $Resource -Kind $Kind -Operation set
 '@
-        [string] $resource = Join-Path $script:Template 'environment.resource.ps1'
-        [string] $said = Join-Path $TestDrive "$Kind.err"
+        [string] $resource = Join-Path -Path $script:Template -ChildPath 'environment.resource.ps1'
+        [string] $said = Join-Path -Path $TestDrive -ChildPath "$Kind.err"
         [string[]] $out = @($Instance | ConvertTo-Json -Depth 5 -Compress |
                 & pwsh -NoLogo -NonInteractive -NoProfile -File $probe $resource $Kind $stub (
                     [string] $TestDrive) 2> $said)
@@ -157,7 +170,8 @@ function global:New-PSSession {
     if ($script:HasDsc) {
         $script:Parsed = @{}
         foreach ($name in $script:Document) {
-            $script:Parsed[$name] = Read-XmipTestYaml -Path (Join-Path $script:Template $name)
+            $script:Parsed[$name] =
+            Read-XmipTestYaml -Path (Join-Path -Path $script:Template -ChildPath $name)
         }
         $script:Evaluated = Invoke-EchoEnvironment
     }
@@ -176,7 +190,7 @@ Describe 'The documents' {
         'name.dsc.yaml', 'domain.dsc.yaml', 'gateway.dsc.yaml', 'started.dsc.yaml',
         'far-end.dsc.yaml', 'far-end-program.dsc.yaml', 'proxy.dsc.yaml',
         'proxy-software.dsc.yaml') {
-        $script:Parsed[$_] | Should -Not -BeNullOrEmpty
+        $script:Parsed[$_] | Should-NotBeNull
     }
 
     It 'declares in <_> every parameter it uses, and uses every one' -ForEach @(
@@ -184,12 +198,13 @@ Describe 'The documents' {
         'domain.dsc.yaml', 'gateway.dsc.yaml', 'started.dsc.yaml',
         'far-end.dsc.yaml', 'far-end-program.dsc.yaml', 'proxy.dsc.yaml',
         'proxy-software.dsc.yaml') {
-        [string] $text = Get-Content -LiteralPath (Join-Path $script:Template $_) -Raw
+        [string] $text =
+        Get-Content -LiteralPath (Join-Path -Path $script:Template -ChildPath $_) -Raw
         [string[]] $used = @(@([regex]::Matches($text, "parameters\('(\w+)'\)") |
                     ForEach-Object { $_.Groups[1].Value }) + 'staging' | Sort-Object -Unique)
         [string[]] $declared = @(@($script:Parsed[$_].parameters.Keys) + 'staging' |
                 Sort-Object -Unique)
-        ($used -join ',') | Should -Be ($declared -join ',')
+        ($used -join ',') | Should-Be ($declared -join ',')
     }
 
     It 'requires DSC''s floor or newer in <_>' -ForEach @('machine.dsc.yaml',
@@ -197,7 +212,7 @@ Describe 'The documents' {
         'gateway.dsc.yaml', 'started.dsc.yaml',
         'far-end.dsc.yaml', 'far-end-program.dsc.yaml', 'proxy.dsc.yaml',
         'proxy-software.dsc.yaml') {
-        $script:Parsed[$_].directives.version | Should -Be "^$(Get-XmipTestFloor -Name 'dsc')"
+        $script:Parsed[$_].directives.version | Should-Be "^$(Get-XmipTestFloor -Name 'dsc')"
     }
 
     It 'leaves elevation in <_> to each resource, never the whole document' -ForEach @(
@@ -205,7 +220,7 @@ Describe 'The documents' {
         'domain.dsc.yaml', 'gateway.dsc.yaml', 'started.dsc.yaml',
         'far-end.dsc.yaml', 'far-end-program.dsc.yaml', 'proxy.dsc.yaml',
         'proxy-software.dsc.yaml') {
-        $script:Parsed[$_].directives.Contains('securityContext') | Should -BeFalse
+        $script:Parsed[$_].directives.Contains('securityContext') | Should-BeFalse
     }
 
     It 'elevates exactly the methods of <Type> that need administrator rights' -ForEach @(
@@ -227,18 +242,19 @@ Describe 'The documents' {
     ) {
         [string] $file = ($Type -replace '^Xmip\.', 'xmip-' -replace '/', '-').ToLowerInvariant()
         [hashtable] $manifest = Read-XmipTestYaml -Path (
-            Join-Path $script:Template "$file.dsc.resource.yaml")
+            Join-Path -Path $script:Template -ChildPath "$file.dsc.resource.yaml")
         [string[]] $found = @('get', 'set', 'test' | Where-Object {
                 $manifest[$_]['requireSecurityContext'] -eq 'elevated'
             })
 
-        ($found -join ',') | Should -Be ($Elevated -join ',')
+        ($found -join ',') | Should-Be ($Elevated -join ',')
     }
 
     It 'uses no Windows PowerShell adapter' {
         foreach ($name in $script:Document) {
-            [string] $text = Get-Content -LiteralPath (Join-Path $script:Template $name) -Raw
-            $text | Should -Not -Match 'WindowsPowerShell' -Because "$name uses DSC's own"
+            [string] $text =
+            Get-Content -LiteralPath (Join-Path -Path $script:Template -ChildPath $name) -Raw
+            $text | Should-NotMatchString 'WindowsPowerShell' -Because "$name uses DSC's own"
         }
     }
 
@@ -254,7 +270,7 @@ Describe 'The documents' {
             $env:PATH = $path
         }
 
-        $found | Should -Be @('Xmip.Environment/Domain', 'Xmip.Environment/Gateway',
+        $found | Should-BeCollection @('Xmip.Environment/Domain', 'Xmip.Environment/Gateway',
             'Xmip.Environment/Machine', 'Xmip.Environment/Name',
             'Xmip.Environment/Slice', 'Xmip.Environment/Started',
             'Xmip.Node/Account', 'Xmip.Node/File', 'Xmip.Node/Opening', 'Xmip.Node/Package',
@@ -272,52 +288,48 @@ Describe 'The System Tests'' cluster file' {
 
     It 'maps every node the System Tests'' cluster file declares, each on a machine' {
         # The owner's node plan of 2026-11-22, OP1 on the operator's machine.
-        $script:Nodes.Count | Should -Be @($script:Declared.Nodes).Count
+        $script:Nodes.Count | Should-Be @($script:Declared.Nodes).Count
         foreach ($node in $script:Nodes.Keys) {
-            $node | Should -BeIn $script:Declared.Nodes
+            $script:Declared.Nodes | Should-ContainCollection $node
         }
     }
 
     It 'gives the names every node machine''s address under the cluster''s name' {
         $names = $script:Evaluated['names']
-        $names.document | Should -Be 'name.dsc.yaml'
+        $names.document | Should-Be 'name.dsc.yaml'
         # On the domain controller, the network's DNS server.
-        $names.name | Should -Be "XMIP-$($script:Made.Content['environment']['domain_controller'])"
+        $names.name | Should-Be "XMIP-$($script:Made.Content['environment']['domain_controller'])"
         [string[]] $addresses = @($script:Nodes.Values | ForEach-Object { $_.address } |
                 Sort-Object)
         [string] $named = $script:Read.Cluster
         $cluster = $names.parameters.records | Where-Object { $_.name -eq $named }
-        @($cluster.addresses | Sort-Object) | Should -Be $addresses
+        @($cluster.addresses | Sort-Object) | Should-BeCollection $addresses
     }
 
     It 'gives each node machine its node, its files and its family''s package' {
         foreach ($node in $script:Nodes.Keys) {
             $machine = $script:Evaluated[$node]
-            $machine.name | Should -Be $script:Nodes[$node].name
-            $machine.document | Should -Be 'node.dsc.yaml'
-            $machine.parameters.node | Should -Be $node
-            $machine.parameters.family | Should -Be $script:Nodes[$node].family
+            $machine.name | Should-Be $script:Nodes[$node].name
+            $machine.document | Should-Be 'node.dsc.yaml'
+            $machine.parameters.node | Should-Be $node
+            $machine.parameters.family | Should-Be $script:Nodes[$node].family
             # The node is given its slice, signed here, and the authority's
             # certificate; never the cluster's file (ADR-0031, 2026-11-06).
-            $machine.files.Keys | Should -Contain 'node.xmip'
-            $machine.files.Keys | Should -Contain 'authority.pem'
+            $machine.files.Keys | Should-ContainCollection 'node.xmip'
+            $machine.files.Keys | Should-ContainCollection 'authority.pem'
             # Its firewall's openings, as xmip-service --openings printed them
             # beside its slice (ADR-0028, amendment 2026-12-08).
-            $machine.files.Keys | Should -Contain 'openings'
-            $machine.files.Keys | Should -Not -Contain 'cluster.xmip'
-            $machine.files['node.xmip'] | Should -BeLike "**node.xmip"
-            $machine.files['node.key'] | Should -BeLike "*$node*node.key"
-            $machine.knownHosts | Should -Be 'known_hosts'
+            $machine.files.Keys | Should-ContainCollection 'openings'
+            $machine.files.Keys | Should-NotContainCollection 'cluster.xmip'
+            $machine.files['node.xmip'] | Should-BeLikeString '**node.xmip'
+            $machine.files['node.key'] | Should-BeLikeString "*$node*node.key"
+            $machine.knownHosts | Should-Be 'known_hosts'
             # Either family is brought PowerShell 7 and DSC: Windows Server
             # ships Windows PowerShell alone.
-            (@($machine.tools.Keys | Sort-Object) -join ',') | Should -Be 'dsc,pwsh'
-            [string] $account = if ($machine.parameters.family -eq 'Windows') {
-                "NT SERVICE\xmip-$node"
-            }
-            else {
-                'xmip'
-            }
-            $machine.parameters.account | Should -Be $account
+            (@($machine.tools.Keys | Sort-Object) -join ',') | Should-Be 'dsc,pwsh'
+            [string] $account =
+            $machine.parameters.family -eq 'Windows' ? "NT SERVICE\xmip-$node" : 'xmip'
+            $machine.parameters.account | Should-Be $account
         }
     }
 
@@ -326,17 +338,17 @@ Describe 'The System Tests'' cluster file' {
         # takes them; each Receive Location listens for the senders' push.
         [string[]] $receivers = @($script:Made.Content['environment']['far_ends']['receivers'])
         [string] $farEnd = $receivers -join ','
-        $farEnd | Should -Not -BeNullOrEmpty
+        $farEnd | Should-NotBeEmptyString
         [string[]] $mapped = @($script:Nodes.Keys | Sort-Object)
 
         foreach ($node in $script:Nodes.Keys) {
             $slice = $script:Evaluated["$node slice"]
-            $slice.node | Should -Be $node
-            $slice.bind | Should -Be $farEnd
-            $slice.listen | Should -Be ($receivers.Count -gt 0)
-            @($slice.nodes -split ',' | Sort-Object) | Should -Be $mapped
-            $slice.authority | Should -Be $script:Made.Facts.Authority
-            $slice.into | Should -BeLike "*$node"
+            $slice.node | Should-Be $node
+            $slice.bind | Should-Be $farEnd
+            $slice.listen | Should-Be ($receivers.Count -gt 0)
+            @($slice.nodes -split ',' | Sort-Object) | Should-BeCollection $mapped
+            $slice.authority | Should-Be $script:Made.Facts.Authority
+            $slice.into | Should-BeLikeString "*$node"
         }
     }
 
@@ -346,13 +358,13 @@ Describe 'The System Tests'' cluster file' {
         }
         $farEnds = $script:Made.Content['environment']['far_ends']
         [string[]] $far = @(@($farEnds['senders']) + @($farEnds['receivers']))
-        $far.Count | Should -Be 6
+        $far.Count | Should-Be 6
         foreach ($name in $far) {
             [hashtable] $machine = $script:Evaluated[$name]
-            $machine.document | Should -Be 'far-end-program.dsc.yaml'
-            $machine.parameters.name | Should -Be $name
-            $machine.files['node.key'] | Should -BeLike "*$name*node.key"
-            $machine.files.Keys | Should -Contain $machine.parameters.program
+            $machine.document | Should-Be 'far-end-program.dsc.yaml'
+            $machine.parameters.name | Should-Be $name
+            $machine.files['node.key'] | Should-BeLikeString "*$name*node.key"
+            $machine.files.Keys | Should-ContainCollection $machine.parameters.program
         }
     }
 
@@ -367,26 +379,27 @@ Describe 'The System Tests'' cluster file' {
         foreach ($name in $proxies) {
             [hashtable] $machine = $script:Evaluated[$name]
             [hashtable] $read = @($script:Read.Proxies | Where-Object { $_.name -eq $name })[0]
-            $machine.name | Should -Be "XMIP-$name"
-            $machine.family | Should -Be 'Linux'
-            $machine.document | Should -Be 'proxy-software.dsc.yaml'
-            $machine.files.Count | Should -Be 0
-            $machine.parameters.name | Should -Be $name
-            $machine.parameters.software.configuration | Should -Be $read.software.configuration
+            $machine.name | Should-Be "XMIP-$name"
+            $machine.family | Should-Be 'Linux'
+            $machine.document | Should-Be 'proxy-software.dsc.yaml'
+            $machine.files.Count | Should-Be 0
+            $machine.parameters.name | Should-Be $name
+            $machine.parameters.software.configuration | Should-Be $read.software.configuration
         }
     }
 }
 
 Describe 'The Ansible role xmip_node' {
     BeforeAll {
-        [string] $script:Tasks = Join-Path $script:Root 'deploy/dsc/ansible/roles/xmip_node/tasks'
+        [string] $script:Tasks =
+        Join-Path -Path $script:Root -ChildPath 'deploy/dsc/ansible/roles/xmip_node/tasks'
         $script:Role = @{}
         foreach ($family in 'linux', 'windows') {
             $script:Role[$family] = @(Read-XmipTestYaml -Path (
-                    Join-Path $script:Tasks "$family.yml"))
+                    Join-Path -Path $script:Tasks -ChildPath "$family.yml"))
         }
         [bool] $script:HasAnsible = $null -ne (
-            Get-Command -Name ansible-playbook -ErrorAction SilentlyContinue)
+            Get-Command -Name ansible-playbook -ErrorAction Ignore)
     }
 
     It 'makes node.xmip on Linux the node account''s and root''s, mode 0640' {
@@ -399,12 +412,12 @@ Describe 'The Ansible role xmip_node' {
                 $_['ansible.builtin.copy'].dest -like '*/node.xmip'
             })
 
-        $held.Count | Should -Be 1
-        $written.Count | Should -Be 1
+        $held.Count | Should-Be 1
+        $written.Count | Should-Be 1
         foreach ($task in $held[0]['ansible.builtin.file'], $written[0]['ansible.builtin.copy']) {
-            $task.owner | Should -Be '{{ xmip_account }}'
-            $task.group | Should -Be 'root'
-            $task.mode | Should -Be '0640'
+            $task.owner | Should-Be '{{ xmip_account }}'
+            $task.group | Should-Be 'root'
+            $task.mode | Should-Be '0640'
         }
     }
 
@@ -418,21 +431,21 @@ Describe 'The Ansible role xmip_node' {
             $_['ansible.windows.win_acl'].path -like '*node.xmip'
         }
 
-        $inheritance['ansible.windows.win_acl_inheritance'].state | Should -Be 'absent'
-        @($acl.loop | ForEach-Object { "$($_.user)=$($_.rights)" }) | Should -Be @(
+        $inheritance['ansible.windows.win_acl_inheritance'].state | Should-Be 'absent'
+        @($acl.loop | ForEach-Object { "$($_.user)=$($_.rights)" }) | Should-BeCollection @(
             'SYSTEM=FullControl', 'Administrators=FullControl', '{{ xmip_account }}=Modify')
     }
 
     It 'masks the node''s key on <_>, never logged or diffed' -ForEach 'linux', 'windows' {
         [object[]] $key = @($script:Role[$_] | Where-Object { $_.name -like '*key*' })
 
-        $key.Count | Should -Be 1
-        $key[0].no_log | Should -BeTrue
-        $key[0].Contains('diff') | Should -BeTrue
-        $key[0].diff | Should -BeFalse
-        $key[0].vars.xmip_node_key | Should -Match 'register_secret'
+        $key.Count | Should-Be 1
+        $key[0].no_log | Should-BeTrue
+        $key[0].Contains('diff') | Should-BeTrue
+        $key[0].diff | Should-BeFalse
+        $key[0].vars.xmip_node_key | Should-MatchString 'register_secret'
         @($script:Role[$_] | Where-Object { "$($_['loop'])" -match 'node\.key' }) |
-            Should -BeNullOrEmpty -Because 'the key is copied by its own task alone'
+            Should-BeCollection -Count 0 -Because 'the key is copied by its own task alone'
     }
 
     It 'names only modules the installed collections have, Hyper-V''s included' {
@@ -442,15 +455,15 @@ Describe 'The Ansible role xmip_node' {
             return
         }
 
-        [string] $roles = Join-Path $script:Root 'deploy/dsc/ansible/roles'
+        [string] $roles = Join-Path -Path $script:Root -ChildPath 'deploy/dsc/ansible/roles'
         [string[]] $named = @(Get-ChildItem -LiteralPath $roles -Recurse -File -Filter '*.yml' |
                 Select-String -Pattern '^\s+(?:- )?([a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+):\s*$' |
                 ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique)
         [hashtable] $listed = & ansible-doc --list --json 2>$null | ConvertFrom-Json -AsHashtable
         [string[]] $known = @($listed.Keys)
-        $named | Should -Contain 'microsoft.hyperv.hv_vm'
-        $named | Should -Contain 'community.libvirt.virt'
-        @($named | Where-Object { $_ -notin $known }) | Should -BeNullOrEmpty
+        $named | Should-ContainCollection 'microsoft.hyperv.hv_vm'
+        $named | Should-ContainCollection 'community.libvirt.virt'
+        @($named | Where-Object { $_ -notin $known }) | Should-BeCollection -Count 0
     }
 
     It 'passes ansible-playbook <_> over the inventory written for either hypervisor' -ForEach @(
@@ -461,9 +474,10 @@ Describe 'The Ansible role xmip_node' {
             return
         }
 
-        [string] $playbook = Join-Path $script:Root 'deploy/dsc/ansible/environment.yml'
+        [string] $playbook =
+        Join-Path -Path $script:Root -ChildPath 'deploy/dsc/ansible/environment.yml'
         foreach ($hypervisor in 'libvirt', 'hyperv') {
-            [string] $folder = Join-Path $TestDrive "ansible-$hypervisor"
+            [string] $folder = Join-Path -Path $TestDrive -ChildPath "ansible-$hypervisor"
             # A Linux host makes AlmaLinux machines alone (ADR-0015, the third
             # amendment of 2026-11-22).
             [hashtable] $asked = @{ Folder = $folder; Technology = 'ansible'
@@ -472,39 +486,41 @@ Describe 'The Ansible role xmip_node' {
             [hashtable] $made = New-XmipTestEnvironment @asked
             [string] $inventory = Write-XmipTestInventory -Environment $made -Run $folder
             [string[]] $said = @(& ansible-playbook $_ -i $inventory $playbook 2>&1)
-            $LASTEXITCODE | Should -Be 0 -Because "$hypervisor`: $($said -join ' ')"
+            $LASTEXITCODE | Should-Be 0 -Because "$hypervisor`: $($said -join ' ')"
         }
     }
 }
 
 Describe 'The Xmip resources'' own steps' {
     It 'finds a file in place only once it holds its source''s bytes' {
-        [string] $source = Join-Path $TestDrive 'source.xmip'
+        [string] $source = Join-Path -Path $TestDrive -ChildPath 'source.xmip'
         Set-Content -LiteralPath $source -Value 'one'
-        [string] $path = Join-Path $TestDrive 'config/cluster.xmip'
+        [string] $path = Join-Path -Path $TestDrive -ChildPath 'config/cluster.xmip'
         [hashtable] $file = @{ path = $path; source = $source }
 
-        (Get-NodeFileState -Instance $file)._exist | Should -BeFalse
+        (Get-NodeFileState -Instance $file)._exist | Should-BeFalse
         Set-NodeFile -Instance $file -Confirm:$false
-        (Get-NodeFileState -Instance $file)._exist | Should -BeTrue
+        (Get-NodeFileState -Instance $file)._exist | Should-BeTrue
         Set-Content -LiteralPath $source -Value 'two'
-        (Get-NodeFileState -Instance $file)._exist | Should -BeFalse
+        (Get-NodeFileState -Instance $file)._exist | Should-BeFalse
     }
 
     It 'places a file not private 0644, whatever the mode of its staged source' -Skip:$IsWindows {
         # The staging folder is the login's alone, its files 0600: a copy
         # keeping that mode left the authority's certificate unread by the node.
-        [string] $source = Join-Path $TestDrive 'authority.pem'
+        [string] $source = Join-Path -Path $TestDrive -ChildPath 'authority.pem'
         Set-Content -LiteralPath $source -Value 'authority'
         [IO.File]::SetUnixFileMode($source, [IO.UnixFileMode] 'UserRead, UserWrite')
-        [hashtable] $file = @{ path = Join-Path $TestDrive 'authority/authority.pem'
-            source = $source; private = $false
+        [hashtable] $file = @{
+            path    = Join-Path -Path $TestDrive -ChildPath 'authority/authority.pem'
+            source  = $source
+            private = $false
         }
         Set-NodeFile -Instance $file -Confirm:$false
-        (Get-Item -LiteralPath $file.path).UnixMode | Should -Be '-rw-r--r--'
-        (Get-NodeFileState -Instance $file)._exist | Should -BeTrue
+        (Get-Item -LiteralPath $file.path).UnixMode | Should-Be '-rw-r--r--'
+        (Get-NodeFileState -Instance $file)._exist | Should-BeTrue
         [IO.File]::SetUnixFileMode($file.path, [IO.UnixFileMode] 'UserRead, UserWrite')
-        (Get-NodeFileState -Instance $file)._exist | Should -BeFalse
+        (Get-NodeFileState -Instance $file)._exist | Should-BeFalse
     }
 
     It 'opens the ports xmip-service --listening says, each once' {
@@ -513,7 +529,7 @@ Describe 'The Xmip resources'' own steps' {
         }
         [hashtable] $asked = @{ program = 'xmip-service'; configuration = 'node.xmip' }
 
-        Get-NodeListening -Instance $asked | Should -Be @('7401/tcp', '9100/tcp')
+        Get-NodeListening -Instance $asked | Should-BeCollection @('7401/tcp', '9100/tcp')
     }
 
     It 'asks xmip-service here for the slice the environment''s authority signs, placed as given' {
@@ -524,11 +540,11 @@ Describe 'The Xmip resources'' own steps' {
         }
 
         [string] $asking = '--configuration cluster.xmip --node n --cluster c --authority keep'
-        Get-EnvironmentSliced -Instance $asked | Should -Be "$asking --slice`n"
+        Get-EnvironmentSliced -Instance $asked | Should-Be "$asking --slice`n"
         $asked.bind = '10.77.0.1'
         $asked.nodes = 'n,m'
         Get-EnvironmentSliced -Instance $asked |
-            Should -Be "$asking --bind 10.77.0.1 --nodes n,m --slice`n"
+            Should-Be "$asking --bind 10.77.0.1 --nodes n,m --slice`n"
     }
 
     It 'keeps a slice whose signed text is the one there, so its node is shipped the same bytes' {
@@ -538,32 +554,38 @@ Describe 'The Xmip resources'' own steps' {
         Mock -CommandName Invoke-DscProgram -MockWith {
             "[service]`nnode_name = `"n`"`n[signature]`nvalue = `"$script:Signature`""
         }
-        [string] $authority = Join-Path $TestDrive 'keep'
-        New-Item -ItemType Directory -Force -Path $authority | Out-Null
-        Set-Content -LiteralPath (Join-Path $authority 'authority.pem') -Value 'authority'
-        [hashtable] $asked = @{ program = 'xmip-service'; configuration = 'cluster.xmip'
-            node = 'n'; cluster = 'c'; authority = $authority; into = Join-Path $TestDrive 'n'
+        [string] $authority = Join-Path -Path $TestDrive -ChildPath 'keep'
+        $null = New-Item -ItemType Directory -Force -Path $authority
+        Set-Content -LiteralPath (
+            Join-Path -Path $authority -ChildPath 'authority.pem') -Value 'authority'
+        [hashtable] $asked = @{
+            program       = 'xmip-service'
+            configuration = 'cluster.xmip'
+            node          = 'n'
+            cluster       = 'c'
+            authority     = $authority
+            into          = Join-Path -Path $TestDrive -ChildPath 'n'
         }
         Set-EnvironmentSlice -Instance $asked -Confirm:$false
-        [string] $slice = Join-Path $TestDrive 'n/node.xmip'
+        [string] $slice = Join-Path -Path $TestDrive -ChildPath 'n/node.xmip'
         [string] $first = Get-Content -LiteralPath $slice -Raw
         $script:Signature = 'b'
         Set-EnvironmentSlice -Instance $asked -Confirm:$false
-        Get-Content -LiteralPath $slice -Raw | Should -BeExactly $first
+        Get-Content -LiteralPath $slice -Raw | Should-BeString -CaseSensitive $first
         Mock -CommandName Invoke-DscProgram -MockWith {
             "[service]`nnode_name = `"m`"`n[signature]`nvalue = `"c`""
         }
         Set-EnvironmentSlice -Instance $asked -Confirm:$false
-        Get-Content -LiteralPath $slice -Raw | Should -BeLike "*node_name = `"m`"*"
+        Get-Content -LiteralPath $slice -Raw | Should-BeLikeString "*node_name = `"m`"*"
     }
 
     It 'compares a signed slice by the text it signs, the same however often it is signed' {
         [string] $text = "[service]`nnode_name = `"n`"`n"
         foreach ($value in 'a', 'b') {
             Get-EnvironmentSignedText -Slice "$text[signature]`nvalue = `"$value`"`n" |
-                Should -BeExactly $text
+                Should-BeString -CaseSensitive $text
         }
-        Get-EnvironmentSignedText -Slice $text | Should -BeExactly $text
+        Get-EnvironmentSignedText -Slice $text | Should-BeString -CaseSensitive $text
     }
 
     It 'places the node''s shipped slice and its authority''s certificate, then finds them' {
@@ -576,57 +598,61 @@ Describe 'The Xmip resources'' own steps' {
             }
         }
         $script:AccessSet = $false
-        [string] $shipped = Join-Path $TestDrive 'files'
-        New-Item -ItemType Directory -Force -Path $shipped | Out-Null
-        Set-Content -LiteralPath (Join-Path $shipped 'node.xmip') -Value 'slice'
-        Set-Content -LiteralPath (Join-Path $shipped 'authority.pem') -Value 'certificate'
+        [string] $shipped = Join-Path -Path $TestDrive -ChildPath 'files'
+        $null = New-Item -ItemType Directory -Force -Path $shipped
+        Set-Content -LiteralPath (Join-Path -Path $shipped -ChildPath 'node.xmip') -Value 'slice'
+        Set-Content -LiteralPath (
+            Join-Path -Path $shipped -ChildPath 'authority.pem') -Value 'certificate'
         [hashtable] $slice = @{
-            configuration = Join-Path $TestDrive 'config'
-            source        = Join-Path $shipped 'node.xmip'
-            certificate   = Join-Path $shipped 'authority.pem'
+            configuration = Join-Path -Path $TestDrive -ChildPath 'config'
+            source        = Join-Path -Path $shipped -ChildPath 'node.xmip'
+            certificate   = Join-Path -Path $shipped -ChildPath 'authority.pem'
             node          = 'n'
             account       = 'NT SERVICE\xmip-n'
-            program       = Join-Path $TestDrive 'not-installed/xmip-service'
+            program       = Join-Path -Path $TestDrive -ChildPath 'not-installed/xmip-service'
         }
 
-        Test-NodeSlice -Instance $slice | Should -BeFalse
+        Test-NodeSlice -Instance $slice | Should-BeFalse
         Set-NodeSlice -Instance $slice -Confirm:$false
-        Test-NodeSlice -Instance $slice | Should -BeTrue
-        Join-Path $TestDrive 'config/authority/authority.pem' | Should -Exist
-        Should -Invoke -CommandName Set-NodeSliceAccess -Times 1 -ParameterFilter {
+        Test-NodeSlice -Instance $slice | Should-BeTrue
+        [string] $authority = Join-Path -Path $TestDrive -ChildPath 'config/authority/authority.pem'
+        Test-Path -LiteralPath $authority | Should-BeTrue
+        Should-Invoke -CommandName Set-NodeSliceAccess -Times 1 -ParameterFilter {
             $Account -eq 'NT SERVICE\xmip-n' -and $Path -like '*node.xmip'
         }
 
         # Its bytes in place and its access list another: out of desired state.
         $script:AccessSet = $false
-        Test-NodeSlice -Instance $slice | Should -BeFalse
+        Test-NodeSlice -Instance $slice | Should-BeFalse
     }
 
     It 'asks the installed node whether it runs the slice placed, and says why not' {
         # ADR-0031, amendment 2026-11-12: a correctly signed slice the node
         # cannot start is refused and the node runs the last one that ran.
-        [string] $program = Join-Path $TestDrive 'installed/xmip-service'
-        [hashtable] $slice = @{ configuration = Join-Path $TestDrive 'config'; program = $program }
+        [string] $program = Join-Path -Path $TestDrive -ChildPath 'installed/xmip-service'
+        [hashtable] $slice =
+        @{ configuration = Join-Path -Path $TestDrive -ChildPath 'config'; program = $program }
         Mock -CommandName Invoke-DscProgram -MockWith {
-            throw "$Program exited 2: node.xmip is not what the node runs: candidate refused"
+            throw [System.InvalidOperationException]::new(
+                "$Program exited 2: node.xmip is not what the node runs: candidate refused")
         }
 
-        (Get-NodeActivation -Instance $slice).active | Should -BeTrue -Because 'not installed'
-        Should -Invoke -CommandName Invoke-DscProgram -Times 0 -Exactly
+        (Get-NodeActivation -Instance $slice).active | Should-BeTrue -Because 'not installed'
+        Should-NotInvoke -CommandName Invoke-DscProgram
 
-        New-Item -ItemType File -Force -Path $program | Out-Null
+        $null = New-Item -ItemType File -Force -Path $program
         [hashtable] $refused = Get-NodeActivation -Instance $slice
-        $refused.active | Should -BeFalse
-        $refused.said | Should -BeLike '*is not what the node runs: candidate refused*'
+        $refused.active | Should-BeFalse
+        $refused.said | Should-BeLikeString '*is not what the node runs: candidate refused*'
         [string] $placed = Join-Path -Path $slice.configuration -ChildPath 'node.xmip'
-        Should -Invoke -CommandName Invoke-DscProgram -Times 1 -ParameterFilter {
+        Should-Invoke -CommandName Invoke-DscProgram -Times 1 -ParameterFilter {
             ($Argument -join ' ') -eq "--configuration $placed --activation"
         }
 
         Mock -CommandName Invoke-DscProgram -MockWith { 'activated: serial 3 of save sha256:00' }
         [hashtable] $runs = Get-NodeActivation -Instance $slice
-        $runs.active | Should -BeTrue
-        $runs.said | Should -Be 'activated: serial 3 of save sha256:00'
+        $runs.active | Should-BeTrue
+        $runs.said | Should-Be 'activated: serial 3 of save sha256:00'
     }
 
     It 'leaves a running node not running the slice it holds to its Service step to restart' {
@@ -644,19 +670,19 @@ Describe 'The Xmip resources'' own steps' {
         Mock -CommandName Restart-NodeService -MockWith { }
         Mock -CommandName Invoke-DscProgram -MockWith { }
         [hashtable] $slice = @{
-            configuration = Join-Path $TestDrive 'config'; source = 'node.xmip'
+            configuration = Join-Path -Path $TestDrive -ChildPath 'config'; source = 'node.xmip'
             certificate = 'authority.pem'; node = 'n'; account = 'xmip'
-            program = Join-Path $TestDrive 'installed/xmip-service'
+            program = Join-Path -Path $TestDrive -ChildPath 'installed/xmip-service'
         }
 
-        (Get-NodeMachineState -Kind Slice -Instance $slice)._exist | Should -BeFalse
-        (Get-NodeMachineState -Kind Slice -Instance $slice).activation | Should -Be 'refused'
+        (Get-NodeMachineState -Kind Slice -Instance $slice)._exist | Should-BeFalse
+        (Get-NodeMachineState -Kind Slice -Instance $slice).activation | Should-Be 'refused'
         Set-NodeSlice -Instance $slice -Confirm:$false
 
-        Should -Invoke -CommandName Restart-NodeService -Times 0 -Exactly
-        Should -Invoke -CommandName Invoke-DscProgram -Times 0 -Exactly
-        Should -Invoke -CommandName Wait-NodeReadiness -Times 0 -Exactly
-        Get-NodePending -Configuration $slice.configuration | Should -Be 'restart'
+        Should-NotInvoke -CommandName Restart-NodeService
+        Should-NotInvoke -CommandName Invoke-DscProgram
+        Should-NotInvoke -CommandName Wait-NodeReadiness
+        Get-NodePending -Configuration $slice.configuration | Should-Be 'restart'
     }
 
     It 'leaves no node that does not run a restart' {
@@ -670,33 +696,35 @@ Describe 'The Xmip resources'' own steps' {
         Mock -CommandName Wait-NodeReadiness -MockWith { }
         Mock -CommandName Invoke-DscProgram -MockWith { }
         [hashtable] $slice = @{
-            configuration = Join-Path $TestDrive 'stopped-config'; source = 'node.xmip'
+            configuration = Join-Path -Path $TestDrive -ChildPath 'stopped-config'
+            source = 'node.xmip'
             certificate = 'authority.pem'; node = 'n'; account = 'xmip'
-            program = Join-Path $TestDrive 'installed/xmip-service'
+            program = Join-Path -Path $TestDrive -ChildPath 'installed/xmip-service'
         }
 
         Set-NodeSlice -Instance $slice -Confirm:$false
 
-        Should -Invoke -CommandName Invoke-DscProgram -Times 0 -Exactly
-        Should -Invoke -CommandName Wait-NodeReadiness -Times 0 -Exactly
-        Get-NodePending -Configuration $slice.configuration | Should -BeNullOrEmpty
+        Should-NotInvoke -CommandName Invoke-DscProgram
+        Should-NotInvoke -CommandName Wait-NodeReadiness
+        Get-NodePending -Configuration $slice.configuration | Should-BeEmptyString
     }
 
     It 'leaves a running node whose certificate was placed a restart, and none that names no node' {
         Mock -CommandName Test-NodeServiceActive -MockWith { $true }
-        [string] $source = Join-Path $TestDrive 'files/node.pem'
-        New-Item -ItemType Directory -Force -Path (Split-Path $source) | Out-Null
+        [string] $source = Join-Path -Path $TestDrive -ChildPath 'files/node.pem'
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $source)
         Set-Content -LiteralPath $source -Value 'certificate'
-        [string] $configuration = Join-Path $TestDrive 'file-config'
-        [hashtable] $file = @{ path = Join-Path $configuration 'tls/node.pem'; source = $source }
+        [string] $configuration = Join-Path -Path $TestDrive -ChildPath 'file-config'
+        [hashtable] $file =
+        @{ path = Join-Path -Path $configuration -ChildPath 'tls/node.pem'; source = $source }
 
         Set-NodeFile -Instance $file -Confirm:$false
-        Get-NodePending -Configuration $configuration | Should -BeNullOrEmpty
+        Get-NodePending -Configuration $configuration | Should-BeEmptyString
 
         $file.node = 'n'
         $file.configuration = $configuration
         Set-NodeFile -Instance $file -Confirm:$false
-        Get-NodePending -Configuration $configuration | Should -Be 'restart'
+        Get-NodePending -Configuration $configuration | Should-Be 'restart'
     }
 
     It 'restarts a node left ''<Pending>'' <Restarts> time(s), waits <Waits>' -ForEach @(
@@ -710,54 +738,55 @@ Describe 'The Xmip resources'' own steps' {
         Mock -CommandName Restart-NodeService -MockWith { }
         Mock -CommandName Start-NodeService -MockWith { }
         Mock -CommandName Wait-NodeReadiness -MockWith { }
-        [string] $configuration = Join-Path $TestDrive "service-$Pending-$Ran"
+        [string] $configuration = Join-Path -Path $TestDrive -ChildPath "service-$Pending-$Ran"
         if ($Pending) {
             Set-NodePending -Configuration $configuration -Pending $Pending -Confirm:$false
         }
         [hashtable] $service = @{
             name = 'xmip-n'; node = 'n'; configuration = $configuration; ready = 180
-            program = Join-Path $TestDrive 'installed/xmip-service'
+            program = Join-Path -Path $TestDrive -ChildPath 'installed/xmip-service'
         }
 
         Set-NodeService -Instance $service -Confirm:$false
 
-        Should -Invoke -CommandName Restart-NodeService -Times $Restarts -Exactly
-        Should -Invoke -CommandName Start-NodeService -Times 1 -Exactly
-        Should -Invoke -CommandName Wait-NodeReadiness -Times $Waits -Exactly
-        Get-NodePending -Configuration $configuration | Should -BeNullOrEmpty
+        Should-Invoke -CommandName Restart-NodeService -Times $Restarts -Exactly
+        Should-Invoke -CommandName Start-NodeService -Times 1 -Exactly
+        Should-Invoke -CommandName Wait-NodeReadiness -Times $Waits -Exactly
+        Get-NodePending -Configuration $configuration | Should-BeEmptyString
     }
 
     It 'finds a running node left a restart out of its desired state' {
         Mock -CommandName Test-NodeServiceRunning -MockWith { $true }
-        [string] $configuration = Join-Path $TestDrive 'service-state'
+        [string] $configuration = Join-Path -Path $TestDrive -ChildPath 'service-state'
         [hashtable] $service = @{ name = 'xmip-n'; configuration = $configuration }
-        (Get-NodeMachineState -Kind Service -Instance $service)._exist | Should -BeTrue
+        (Get-NodeMachineState -Kind Service -Instance $service)._exist | Should-BeTrue
         Set-NodePending -Configuration $configuration -Pending 'restart' -Confirm:$false
         [hashtable] $state = Get-NodeMachineState -Kind Service -Instance $service
-        $state._exist | Should -BeFalse
-        $state.pending | Should -Be 'restart'
+        $state._exist | Should-BeFalse
+        $state.pending | Should-Be 'restart'
         (Get-NodeMachineState -Kind Service -Instance @{ name = 'xmip-n' })._exist |
-            Should -BeTrue -Because 'a far end''s service names no configuration'
+            Should-BeTrue -Because 'a far end''s service names no configuration'
     }
 
     It 'waits for a node it restarted as --readiness says, refused in words past its window' {
         [hashtable] $node = @{
-            configuration = Join-Path $TestDrive 'config'; node = 'n'; ready = 7
-            program = Join-Path $TestDrive 'installed/xmip-service'
+            configuration = Join-Path -Path $TestDrive -ChildPath 'config'; node = 'n'; ready = 7
+            program = Join-Path -Path $TestDrive -ChildPath 'installed/xmip-service'
         }
         Mock -CommandName Invoke-DscProgram -MockWith { 'activated: serial 3; Fine' }
         Wait-NodeReadiness -Instance $node
-        [string] $placed = Join-Path $node.configuration 'node.xmip'
-        Should -Invoke -CommandName Invoke-DscProgram -Times 1 -Exactly -ParameterFilter {
+        [string] $placed = Join-Path -Path $node.configuration -ChildPath 'node.xmip'
+        Should-Invoke -CommandName Invoke-DscProgram -Times 1 -Exactly -ParameterFilter {
             $Program -eq $node.program -and
             ($Argument -join ' ') -eq "--configuration $placed --readiness --within 7"
         }
 
         Mock -CommandName Invoke-DscProgram -MockWith {
-            throw 'the node is not ready: a standby Storage node, copying'
+            throw [System.InvalidOperationException]::new(
+                'the node is not ready: a standby Storage node, copying')
         }
         { Wait-NodeReadiness -Instance $node } |
-            Should -Throw -ExpectedMessage (
+            Should-Throw -ExceptionMessage (
                 'REFUSED: node n is not ready within 7 s, so no next node is deployed: ' +
                 'the node is not ready: a standby Storage node, copying')
     }
@@ -771,7 +800,7 @@ Describe 'The Xmip resources'' own steps' {
         $slice = $script:Parsed['node.dsc.yaml'].resources | Where-Object {
             $_.type -eq 'Xmip.Node/Slice'
         }
-        $slice.properties.account | Should -Be "[parameters('account')]"
+        $slice.properties.account | Should-Be "[parameters('account')]"
     }
 
     It 'computes a virtual account''s SID as Windows does, before its service exists' {
@@ -784,9 +813,9 @@ Describe 'The Xmip resources'' own steps' {
         [string] $windows = [System.Security.Principal.NTAccount]::new($named).Translate(
             [System.Security.Principal.SecurityIdentifier]).Value
 
-        Get-NodeAccountSid -Account $named | Should -Be $windows
+        Get-NodeAccountSid -Account $named | Should-Be $windows
         Get-NodeAccountSid -Account 'NT SERVICE\xmip-no-such-node' |
-            Should -Match '^S-1-5-80(-\d+){5}$'
+            Should-MatchString '^S-1-5-80(-\d+){5}$'
     }
 
     It 'makes node.xmip the node''s alone to write, and finds it so' {
@@ -797,17 +826,17 @@ Describe 'The Xmip resources'' own steps' {
         }
 
         # Unelevated: the file's owner may set its access list, and read it.
-        [string] $path = Join-Path $TestDrive 'access/node.xmip'
-        New-Item -ItemType Directory -Force -Path (Split-Path -Path $path) | Out-Null
+        [string] $path = Join-Path -Path $TestDrive -ChildPath 'access/node.xmip'
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $path)
         Set-Content -LiteralPath $path -Value 'slice'
         [string] $account = 'NT SERVICE\xmip-n'
         [string] $wanted = @(Get-NodeSliceWanted -Account $account) -join ','
 
-        (@(Get-NodeSliceAccess -Path $path) -join ',') | Should -Not -Be $wanted
+        (@(Get-NodeSliceAccess -Path $path) -join ',') | Should-NotBe $wanted
 
         try {
             Set-NodeSliceAccess -Path $path -Account $account -Confirm:$false
-            (@(Get-NodeSliceAccess -Path $path) -join ',') | Should -Be $wanted
+            (@(Get-NodeSliceAccess -Path $path) -join ',') | Should-Be $wanted
         }
         finally {
             # Inheritance given back, so Pester may remove its drive.
@@ -819,8 +848,8 @@ Describe 'The Xmip resources'' own steps' {
     }
 
     It 'stages a machine''s files in a folder of the machine''s own' {
-        Get-EnvironmentStaging -Family Windows | Should -Be 'C:\ProgramData\Xmip\environment'
-        Get-EnvironmentStaging -Family Linux | Should -Be '/var/tmp/xmip-environment'
+        Get-EnvironmentStaging -Family Windows | Should-Be 'C:\ProgramData\Xmip\environment'
+        Get-EnvironmentStaging -Family Linux | Should-Be '/var/tmp/xmip-environment'
     }
 
     It 'keeps nothing a node is given in the staging folder once dsc ran, in one this login owns' {
@@ -840,26 +869,26 @@ Describe 'The Xmip resources'' own steps' {
         [hashtable] $asked = @{ Instance = $instance; Operation = 'test'; Staging = '/s'
             Parameters = 'parameters.yaml'
         }
-        Invoke-EnvironmentSshDocument @asked | Out-Null
+        $null = Invoke-EnvironmentSshDocument @asked
         # Made 0700, and refused where another account owns it.
-        $script:Said[0] | Should -BeLike "mkdir -p -m 0700 '/s' && { ``[ -O '/s' ``]*exit 3*"
-        $script:Said[0] | Should -BeLike "*chmod 0700 '/s'/files"
+        $script:Said[0] | Should-BeLikeString "mkdir -p -m 0700 '/s' && { ``[ -O '/s' ``]*exit 3*"
+        $script:Said[0] | Should-BeLikeString "*chmod 0700 '/s'/files"
         # The node's files read by this login and root alone, and removed whatever dsc said.
-        $script:Said[1] | Should -BeLike "chmod -R go-rwx '/s/files' && sudo env *dsc config*"
-        $script:Said[1] | Should -BeLike "*; status=`$?; rm -rf -- '/s/files'; exit `$status"
+        $script:Said[1] | Should-BeLikeString "chmod -R go-rwx '/s/files' && sudo env *dsc config*"
+        $script:Said[1] | Should-BeLikeString "*; status=`$?; rm -rf -- '/s/files'; exit `$status"
     }
 
     It 'reaches an AlmaLinux machine with its key and known_hosts, checked strictly' {
         [string[]] $option = Get-EnvironmentSshOption -Instance @{
             keyPath = 'state/ssh/id_ed25519'; knownHosts = 'state/known_hosts'
         }
-        ($option -join ' ') | Should -Be ('-i state/ssh/id_ed25519 -o ' +
+        ($option -join ' ') | Should-Be ('-i state/ssh/id_ed25519 -o ' +
             'UserKnownHostsFile=state/known_hosts -o StrictHostKeyChecking=yes ' +
             '-o BatchMode=yes -o ConnectTimeout=10')
     }
 
     It 'brings DSC to a machine only from a tarball whose SHA-256 is the one named' {
-        [string] $tarball = Join-Path $TestDrive 'pwsh.tar.gz'
+        [string] $tarball = Join-Path -Path $TestDrive -ChildPath 'pwsh.tar.gz'
         Set-Content -LiteralPath $tarball -Value 'not the release'
         $script:Reached = $false
         function ssh { $script:Reached = $true }
@@ -869,44 +898,51 @@ Describe 'The Xmip resources'' own steps' {
             tools = @{ pwsh = @{ path = $tarball; sha256 = ('0' * 64) } }
         }
         { Install-EnvironmentTool -Instance $instance -Staging '/var/tmp/xmip-environment' } |
-            Should -Throw "REFUSED: $tarball has SHA-256 *, not $('0' * 64)."
-        $script:Reached | Should -BeFalse -Because 'nothing is sent before the check'
+            Should-Throw -ExceptionMessage "REFUSED: $tarball has SHA-256 *, not $('0' * 64)."
+        $script:Reached | Should-BeFalse -Because 'nothing is sent before the check'
     }
 
     It 'unpacks the module libraries into the configuration folder, again over what is there' {
-        [string] $from = Join-Path $TestDrive 'libraries'
-        [string] $configuration = Join-Path $TestDrive 'config'
-        [string] $zip = Join-Path $TestDrive 'modules.zip'
+        [string] $from = Join-Path -Path $TestDrive -ChildPath 'libraries'
+        [string] $configuration = Join-Path -Path $TestDrive -ChildPath 'config'
+        [string] $zip = Join-Path -Path $TestDrive -ChildPath 'modules.zip'
         $null = New-Item -ItemType Directory -Path $from -Force
-        Set-Content -LiteralPath (Join-Path $from 'liborder_approval.so') -Value 'unit'
+        Set-Content -LiteralPath (
+            Join-Path -Path $from -ChildPath 'liborder_approval.so') -Value 'unit'
         [System.IO.Compression.ZipFile]::CreateFromDirectory($from, $zip)
         [hashtable] $instance = @{ modules = $zip; configuration = $configuration }
-        Test-NodeModules -Instance $instance | Should -BeFalse
-        Install-NodeModules -Instance $instance
-        Install-NodeModules -Instance $instance
-        Test-NodeModules -Instance $instance | Should -BeTrue
+        Test-NodeModuleLibrary -Instance $instance | Should-BeFalse
+        Install-NodeModuleLibrary -Instance $instance
+        Install-NodeModuleLibrary -Instance $instance
+        Test-NodeModuleLibrary -Instance $instance | Should-BeTrue
     }
 
     It 'finds a module library built again at the same length not installed' {
-        [string] $from = Join-Path $TestDrive 'again'
-        [string] $configuration = Join-Path $TestDrive 'again-config'
-        [string] $zip = Join-Path $TestDrive 'again.zip'
+        [string] $from = Join-Path -Path $TestDrive -ChildPath 'again'
+        [string] $configuration = Join-Path -Path $TestDrive -ChildPath 'again-config'
+        [string] $zip = Join-Path -Path $TestDrive -ChildPath 'again.zip'
         $null = New-Item -ItemType Directory -Path $from, $configuration -Force
-        Set-Content -LiteralPath (Join-Path $from 'liborder_approval.so') -Value 'unit two'
+        Set-Content -LiteralPath (
+            Join-Path -Path $from -ChildPath 'liborder_approval.so') -Value 'unit two'
         [System.IO.Compression.ZipFile]::CreateFromDirectory($from, $zip)
-        Set-Content -LiteralPath (Join-Path $configuration 'liborder_approval.so') -Value 'unit one'
+        Set-Content -LiteralPath (
+            Join-Path -Path $configuration -ChildPath 'liborder_approval.so') -Value 'unit one'
         [hashtable] $instance = @{ modules = $zip; configuration = $configuration }
-        Test-NodeModules -Instance $instance |
-            Should -BeFalse -Because 'the same length, other bytes'
+        Test-NodeModuleLibrary -Instance $instance |
+            Should-BeFalse -Because 'the same length, other bytes'
     }
 
     It 'refuses module libraries the node names that are not there, never finding it current' {
-        [string] $missing = Join-Path $TestDrive 'missing.zip'
-        [hashtable] $instance = @{ modules = $missing; configuration = (Join-Path $TestDrive 'c') }
-        { Test-NodeModules -Instance $instance } |
-            Should -Throw "REFUSED: the module libraries $missing the node names are not there."
-        { Install-NodeModules -Instance $instance } | Should -Throw 'REFUSED: *'
-        Test-NodeModules -Instance @{ configuration = (Join-Path $TestDrive 'c') } | Should -BeTrue
+        [string] $missing = Join-Path -Path $TestDrive -ChildPath 'missing.zip'
+        [hashtable] $instance =
+        @{ modules = $missing; configuration = (Join-Path -Path $TestDrive -ChildPath 'c') }
+        [string] $absent = "REFUSED: the module libraries $missing the node names are not there."
+        { Test-NodeModuleLibrary -Instance $instance } | Should-Throw -ExceptionMessage $absent
+        { Install-NodeModuleLibrary -Instance $instance } |
+            Should-Throw -ExceptionMessage 'REFUSED: *'
+        Test-NodeModuleLibrary -Instance @{ configuration = (
+                Join-Path -Path $TestDrive -ChildPath 'c')
+        } | Should-BeTrue
     }
 
     It 'answers a restarting domain machine absent, never refused, and sets nothing on it' {
@@ -918,9 +954,9 @@ Describe 'The Xmip resources'' own steps' {
             domain = 'xmip.test'; controller = $true; secretPath = 'secret.xml'
         }
         [hashtable] $state = Get-EnvironmentDomain -Instance $instance
-        $state._exist | Should -BeFalse
-        $state.answering | Should -BeFalse
-        { Set-EnvironmentDomain -Instance $instance -Confirm:$false } | Should -Not -Throw
+        $state._exist | Should-BeFalse
+        $state.answering | Should-BeFalse
+        Set-EnvironmentDomain -Instance $instance -Confirm:$false
     }
 
     It 'reaches every Windows machine through Invoke-EnvironmentCommand alone' {
@@ -941,7 +977,7 @@ Describe 'The Xmip resources'' own steps' {
                 "$($file.Name) $($parent.Name)"
             }
         }
-        $callers | Should -Be @('EnvironmentMachine.ps1 Invoke-EnvironmentCommand')
+        $callers | Should-BeCollection @('EnvironmentMachine.ps1 Invoke-EnvironmentCommand')
     }
 
     # PowerShell Remoting writes a warning of the machine to this console,
@@ -960,7 +996,7 @@ function global:Get-CimInstance {
 }
 function global:Add-Computer {
     param($DomainName, $Credential, [switch] $Force)
-    New-Item -ItemType File -Path "$Folder\joined" | Out-Null
+    $null = New-Item -ItemType File -Path "$Folder\joined"
     Write-Warning 'The changes will take effect after you restart the computer.'
 }
 '@
@@ -969,9 +1005,10 @@ function global:Add-Computer {
         }
         [hashtable] $asked = @{ Kind = 'Domain'; Instance = $instance; Machine = $machine }
         [hashtable] $said = Invoke-EnvironmentResourceHere @asked
-        $said.Out.Count | Should -Be 1 -Because "standard output was: $($said.Out -join ' | ')"
-        ($said.Out[0] | ConvertFrom-Json -AsHashtable)._exist | Should -BeTrue
-        $said.Error | Should -Contain 'The changes will take effect after you restart the computer.'
+        $said.Out.Count | Should-Be 1 -Because "standard output was: $($said.Out -join ' | ')"
+        ($said.Out[0] | ConvertFrom-Json -AsHashtable)._exist | Should-BeTrue
+        [string] $restart = 'The changes will take effect after you restart the computer.'
+        $said.Error | Should-ContainCollection $restart
     }
 
     It 'answers its JSON alone while a node''s service is waited for' -Skip:(-not $IsWindows) {
@@ -984,7 +1021,7 @@ function global:Get-Service {
 }
 function global:Start-Service {
     param($Name, $ErrorAction)
-    New-Item -ItemType File -Path "$Folder\started" | Out-Null
+    $null = New-Item -ItemType File -Path "$Folder\started"
     Write-Warning "Waiting for service '$Name' to start..."
 }
 '@
@@ -997,25 +1034,25 @@ function global:Start-Service {
         }
         [hashtable] $asked = @{ Kind = 'Started'; Instance = $instance; Machine = $machine }
         [hashtable] $said = Invoke-EnvironmentResourceHere @asked
-        $said.Out.Count | Should -Be 1 -Because "standard output was: $($said.Out -join ' | ')"
-        ($said.Out[0] | ConvertFrom-Json -AsHashtable).services.in01 | Should -Be 'Running'
-        $said.Error | Should -Contain "Waiting for service 'xmip-in01' to start..."
+        $said.Out.Count | Should-Be 1 -Because "standard output was: $($said.Out -join ' | ')"
+        ($said.Out[0] | ConvertFrom-Json -AsHashtable).services.in01 | Should-Be 'Running'
+        $said.Error | Should-ContainCollection "Waiting for service 'xmip-in01' to start..."
     }
 
     It 'names in node.dsc.yaml no resource one family lacks, so DSC runs it on both' {
         [object[]] $resources = (Read-XmipTestYaml -Path (
-                Join-Path $script:Template 'node.dsc.yaml')).resources
+                Join-Path -Path $script:Template -ChildPath 'node.dsc.yaml')).resources
         [string[]] $types = @($resources | ForEach-Object { $_.type })
-        @($types | Where-Object { $_ -notlike 'Xmip.*' }) | Should -BeNullOrEmpty
+        @($types | Where-Object { $_ -notlike 'Xmip.*' }) | Should-BeCollection -Count 0
     }
 
     It 'answers the openings absent, never refused, before the package is installed' {
         [hashtable] $state = Get-NodeMachineState -Kind 'Opening' -Instance @{
-            program = (Join-Path $TestDrive 'no-such-xmip-service'); node = 'n'
+            program = (Join-Path -Path $TestDrive -ChildPath 'no-such-xmip-service'); node = 'n'
             configuration = 'node.xmip'
         }
-        $state._exist | Should -BeFalse
-        @($state.ports).Count | Should -Be 0
+        $state._exist | Should-BeFalse
+        @($state.ports).Count | Should-Be 0
     }
 
     It 'finds an .rpm installed only where it is the one shipped, by its header' -Skip:$IsWindows {
@@ -1023,12 +1060,12 @@ function global:Start-Service {
         $script:Header = @{ Shipped = 'aa'; Installed = 'bb' }
         function rpm {
             $global:LASTEXITCODE = 0
-            if ($args[0] -eq '-qp') { $script:Header.Shipped } else { $script:Header.Installed }
+            $args[0] -eq '-qp' ? $script:Header.Shipped : $script:Header.Installed
         }
         [hashtable] $package = @{ node = 'n'; path = 'xmip.rpm' }
-        Test-NodePackage -Instance $package | Should -BeFalse -Because 'a build made again'
+        Test-NodePackage -Instance $package | Should-BeFalse -Because 'a build made again'
         $script:Header.Installed = 'aa'
-        Test-NodePackage -Instance $package | Should -BeTrue
+        Test-NodePackage -Instance $package | Should-BeTrue
     }
 
     It 'installs an .rpm with dnf, and over another build with rpm''s upgrade' -Skip:$IsWindows {
@@ -1037,7 +1074,7 @@ function global:Start-Service {
         function rpm {
             $script:Ran.Add("rpm $($args -join ' ')")
             [bool] $none = $args[0] -eq '-q' -and -not $script:Installed
-            $global:LASTEXITCODE = if ($none) { 1 } else { 0 }
+            $global:LASTEXITCODE = $none ? 1 : 0
             if ($args[0] -eq '-q') { $script:Installed }
         }
         function dnf { $script:Ran.Add("dnf $($args -join ' ')"); $global:LASTEXITCODE = 0 }
@@ -1048,31 +1085,31 @@ function global:Start-Service {
         function Test-NodeServiceActive { param([string] $Name) $script:Running }
         function Stop-NodeService { param([string] $Name) }
         function Wait-NodeReadiness { param([hashtable] $Instance) $script:Ran.Add('ready') }
-        [string] $configuration = Join-Path $TestDrive 'package-config'
+        [string] $configuration = Join-Path -Path $TestDrive -ChildPath 'package-config'
         [hashtable] $package = @{ node = 'n'; path = 'xmip.rpm'; cluster = 'c'; account = 'xmip'
             configuration = $configuration
         }
         Install-NodePackage -Instance $package -Confirm:$false
-        Get-NodePending -Configuration $configuration | Should -BeNullOrEmpty
+        Get-NodePending -Configuration $configuration | Should-BeEmptyString
         $script:Installed = 'aa'
         $script:Running = $true
         Install-NodePackage -Instance $package -Confirm:$false
         @($script:Ran | Where-Object { $_ -notlike 'rpm -q *' }) |
-            Should -Be @('dnf install --assumeyes --disablerepo=* xmip.rpm',
+            Should-BeCollection @('dnf install --assumeyes --disablerepo=* xmip.rpm',
                 'rpm --upgrade --replacepkgs --replacefiles xmip.rpm')
-        Get-NodePending -Configuration $configuration | Should -Be 'ready'
+        Get-NodePending -Configuration $configuration | Should-Be 'ready'
     }
 
     It 'quotes every value it hands the machine''s shell as one word' {
-        ConvertTo-EnvironmentShellWord -Value "it's /var/tmp" | Should -Be "'it'\''s /var/tmp'"
+        ConvertTo-EnvironmentShellWord -Value "it's /var/tmp" | Should-Be "'it'\''s /var/tmp'"
     }
 }
 
 Describe 'A far end''s program, every command its machine runs a stub' {
     It 'is absent until it is placed and registered, then placed and registered by its --install' {
-        [string] $source = Join-Path $TestDrive 'staged-program'
+        [string] $source = Join-Path -Path $TestDrive -ChildPath 'staged-program'
         Set-Content -LiteralPath $source -Value 'a far end'
-        [string] $path = Join-Path $TestDrive 'far-end/xmip-system-test-external'
+        [string] $path = Join-Path -Path $TestDrive -ChildPath 'far-end/xmip-system-test-external'
         [hashtable] $instance = @{ path = $path; source = $source; node = 'far-end-a'
             arguments = @('--name', 'far-end-a', '--install', '--configuration', 'tls')
         }
@@ -1087,15 +1124,15 @@ Describe 'A far end''s program, every command its machine runs a stub' {
                 $script:Registered = $true
             }
         }
-        (Get-NodeProgramState -Instance $instance)._exist | Should -BeFalse
+        (Get-NodeProgramState -Instance $instance)._exist | Should-BeFalse
         Install-NodeProgram -Instance $instance -Confirm:$false
-        Get-Content -LiteralPath $path | Should -Be 'a far end'
-        $script:Ran[-1] | Should -Be "$path --name far-end-a --install --configuration tls"
+        Get-Content -LiteralPath $path | Should-Be 'a far end'
+        $script:Ran[-1] | Should-Be "$path --name far-end-a --install --configuration tls"
         [hashtable] $state = Get-NodeProgramState -Instance $instance
-        $state.placed | Should -BeTrue
-        $state._exist | Should -BeTrue
+        $state.placed | Should-BeTrue
+        $state._exist | Should-BeTrue
         # A program placed again stops its registered service first.
         Install-NodeProgram -Instance $instance -Confirm:$false
-        $script:Ran | Should -Contain 'stop xmip-far-end-a'
+        $script:Ran | Should-ContainCollection 'stop xmip-far-end-a'
     }
 }

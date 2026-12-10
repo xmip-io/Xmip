@@ -12,7 +12,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Get-EnvironmentNameAddress {
     <#
@@ -23,10 +23,10 @@ function Get-EnvironmentNameAddress {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Zone,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -34,11 +34,11 @@ function Get-EnvironmentNameAddress {
         ZoneName    = $Zone
         Name        = $Name
         RRType      = 'A'
-        ErrorAction = 'SilentlyContinue'
+        ErrorAction = 'Ignore'
     }
 
-    return @(Get-DnsServerResourceRecord @asked |
-            ForEach-Object { $_.RecordData.IPv4Address.IPAddressToString } | Sort-Object)
+    Get-DnsServerResourceRecord @asked |
+        ForEach-Object { $_.RecordData.IPv4Address.IPAddressToString } | Sort-Object
 }
 
 function Get-EnvironmentName {
@@ -50,15 +50,16 @@ function Get-EnvironmentName {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [hashtable] $state = $Instance.Clone()
-    $state._exist = $null -ne (Get-DnsServerZone -Name $Instance.zone -ErrorAction SilentlyContinue)
+    $state._exist = $null -ne (Get-DnsServerZone -Name $Instance.zone -ErrorAction Ignore)
 
     foreach ($record in @($Instance.records)) {
-        [string] $have = (Get-EnvironmentNameAddress -Zone $Instance.zone -Name $record.name) -join ','
+        [string] $have =
+        (Get-EnvironmentNameAddress -Zone $Instance.zone -Name $record.name) -join ','
         [string] $want = (@($record.addresses) | Sort-Object) -join ','
         $state._exist = $state._exist -and $have -eq $want
     }
@@ -72,9 +73,10 @@ function Set-EnvironmentName {
     Make the zone where it is not there, a primary zone in a file, and give
     each name exactly its addresses.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -84,7 +86,7 @@ function Set-EnvironmentName {
         return
     }
 
-    if ($null -eq (Get-DnsServerZone -Name $zone -ErrorAction SilentlyContinue)) {
+    if ($null -eq (Get-DnsServerZone -Name $zone -ErrorAction Ignore)) {
         Add-DnsServerPrimaryZone -Name $zone -ZoneFile "$zone.dns"
     }
 

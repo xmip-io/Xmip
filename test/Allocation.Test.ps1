@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     doc/planning/allocation.toml is the plan for moving every document and
@@ -28,8 +27,8 @@
 [int] $script:ExtraCeiling = 0
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    $script:AllocationPath = Join-Path $script:Root 'doc/planning/allocation.toml'
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    $script:AllocationPath = Join-Path -Path $script:Root -ChildPath 'doc/planning/allocation.toml'
     [int] $script:ExtraCeiling = 0
 
     $script:Allocation = InModuleScope Xmip -Parameters @{ Path = $script:AllocationPath } {
@@ -42,7 +41,8 @@ BeforeAll {
         # 'cannot call a method on a null-valued expression' — which is what
         # happened on 2026-08-30, when two orphaned reason keys cost a
         # diagnosis round that one honest message would have saved.
-        throw ('allocation.toml did not parse; every test below reads it, ' +
+        throw [System.IO.InvalidDataException]::new(
+            'allocation.toml did not parse; every test below reads it, ' +
             'so nothing else matters until it does.')
     }
 
@@ -57,9 +57,9 @@ BeforeAll {
     #>
     function Get-AllocationEntry {
         [CmdletBinding()]
-        [OutputType([object])]
+        [OutputType([object[]])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Section
         )
 
@@ -83,7 +83,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([string])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyString()]
             [string] $Path
         )
@@ -96,7 +96,7 @@ BeforeAll {
             return $null
         }
 
-        return Join-Path $script:Root $Path
+        return Join-Path -Path $script:Root -ChildPath $Path
     }
 }
 
@@ -107,72 +107,74 @@ Describe 'Every executable entry names a file that exists' {
         # months earlier — Xmip-Git.ps1, architecture.json, the scripts/ tree.
         # A keep is a promise that the file is wanted; a keep naming nothing
         # is the ledger lying in the one direction nobody checks.
-        [string[]] $missing = @()
+        # A [string] holds no $null: Resolve-AllocationPath's "not a single
+        # path" arrives as ''.
+        [string[]] $missing = @(
+            foreach ($entry in (Get-AllocationEntry -Section 'keep')) {
+                [string] $path = [string] $entry.path
 
-        foreach ($entry in (Get-AllocationEntry -Section 'keep')) {
-            [string] $path = [string] $entry.path
+                if ($path.Contains('*')) {
+                    # Wildcard keeps are deliberate — doc/decision/* keeps a
+                    # directory's contents. Test-Path globs them.
+                    if (-not (Test-Path -Path (Join-Path -Path $script:Root -ChildPath $path))) {
+                        $path
+                    }
 
-            if ($path.Contains('*')) {
-                # Wildcard keeps are deliberate — doc/decision/* keeps a
-                # directory's contents. Test-Path globs them.
-                if (-not (Test-Path -Path (Join-Path $script:Root $path))) {
-                    $missing += $path
+                    continue
                 }
 
-                continue
-            }
+                [string] $resolved = Resolve-AllocationPath -Path $path
 
-            [string] $resolved = Resolve-AllocationPath -Path $path
-
-            if ($null -ne $resolved -and -not (Test-Path -LiteralPath $resolved)) {
-                $missing += $path
+                if ($resolved -ne '' -and -not (Test-Path -LiteralPath $resolved)) {
+                    $path
+                }
             }
-        }
+        )
 
         [string] $detail = $missing -join "`n"
 
-        $missing.Count | Should -Be 0 -Because "these keeps name nothing:`n$detail"
+        $missing.Count | Should-Be 0 -Because "these keeps name nothing:`n$detail"
     }
 
     It 'has no [[merge]] whose source is missing' {
         # A merge names two implementations of one thing. If the source is gone
         # the merge already happened, or the entry was never true.
-        [string[]] $missing = @()
+        [string[]] $missing = @(
+            foreach ($entry in (Get-AllocationEntry -Section 'merge')) {
+                [string] $resolved = Resolve-AllocationPath -Path ([string] $entry.from)
 
-        foreach ($entry in (Get-AllocationEntry -Section 'merge')) {
-            [string] $resolved = Resolve-AllocationPath -Path ([string] $entry.from)
-
-            if ($null -ne $resolved -and -not (Test-Path -LiteralPath $resolved)) {
-                $missing += [string] $entry.from
+                if ($resolved -ne '' -and -not (Test-Path -LiteralPath $resolved)) {
+                    [string] $entry.from
+                }
             }
-        }
+        )
 
         [string] $detail = $missing -join "`n"
 
-        $missing.Count | Should -Be 0 -Because "these merge sources do not exist:`n$detail"
+        $missing.Count | Should-Be 0 -Because "these merge sources do not exist:`n$detail"
     }
 
     It 'has no [[move]] whose source is missing' {
         # The failure this catches by name: eleven entries pointing at
         # Xmip-Audit-Architecture.md, module-loading.md, database-selection.md
         # and eight more, all deleted during consolidation.
-        [string[]] $missing = @()
+        [string[]] $missing = @(
+            foreach ($entry in (Get-AllocationEntry -Section 'move')) {
+                [string] $resolved = Resolve-AllocationPath -Path ([string] $entry.from)
 
-        foreach ($entry in (Get-AllocationEntry -Section 'move')) {
-            [string] $resolved = Resolve-AllocationPath -Path ([string] $entry.from)
+                if ($resolved -eq '') {
+                    continue
+                }
 
-            if ($null -eq $resolved) {
-                continue
+                if (-not (Test-Path -LiteralPath $resolved)) {
+                    [string] $entry.from
+                }
             }
-
-            if (-not (Test-Path -LiteralPath $resolved)) {
-                $missing += [string] $entry.from
-            }
-        }
+        )
 
         [string] $detail = $missing -join "`n"
 
-        $missing.Count | Should -Be 0 -Because "these move sources do not exist:`n$detail"
+        $missing.Count | Should-Be 0 -Because "these move sources do not exist:`n$detail"
     }
 
     It 'supersedes nothing with a document that does not exist' {
@@ -194,33 +196,34 @@ Describe 'Every executable entry names a file that exists' {
         # Pull out every document it names and require each of them.
         [regex] $document = [regex]::new('[\w./-]+\.(?:md|toml)')
 
-        [string[]] $broken = @()
+        [string[]] $broken = @(
+            foreach ($entry in (Get-AllocationEntry -Section 'superseded')) {
+                [string] $replacement = [string] $entry.replacedBy
 
-        foreach ($entry in (Get-AllocationEntry -Section 'superseded')) {
-            [string] $replacement = [string] $entry.replacedBy
+                foreach ($named in $document.Matches($replacement)) {
+                    [string] $resolved = Resolve-AllocationPath -Path $named.Value
 
-            foreach ($named in $document.Matches($replacement)) {
-                [string] $resolved = Resolve-AllocationPath -Path $named.Value
+                    if ($resolved -eq '') {
+                        continue
+                    }
 
-                if ($null -eq $resolved) {
-                    continue
-                }
-
-                if (-not (Test-Path -LiteralPath $resolved)) {
-                    $broken += "$($entry.path) -> $($named.Value)"
+                    if (-not (Test-Path -LiteralPath $resolved)) {
+                        "$($entry.path) -> $($named.Value)"
+                    }
                 }
             }
-        }
+        )
 
         [string] $detail = $broken -join "`n"
 
-        $broken.Count | Should -Be 0 -Because "replaced by something absent:`n$detail"
+        $broken.Count | Should-Be 0 -Because "replaced by something absent:`n$detail"
     }
 }
 
 Describe 'Every destination is a real repository' {
     It 'moves only to repositories architecture.toml declares' {
-        $manifest = Get-XmipManifest -Path (Join-Path $script:Root 'architecture.toml')
+        $manifest =
+        Get-XmipManifest -Path (Join-Path -Path $script:Root -ChildPath 'architecture.toml')
         [string[]] $declared = @($manifest.repositories | ForEach-Object { [string] $_.name })
 
         foreach ($entry in (Get-AllocationEntry -Section 'move')) {
@@ -232,7 +235,7 @@ Describe 'Every destination is a real repository' {
 
             [string] $because = "allocation.toml moves a file to $destination"
 
-            $declared | Should -Contain $destination -Because $because
+            $declared | Should-ContainCollection $destination -Because $because
         }
     }
 }
@@ -242,7 +245,6 @@ Describe 'No file is claimed twice' {
         # A file that is both moved and superseded is a file whose fate depends
         # on which section the reader happened to open.
         [hashtable] $seen = @{}
-        [string[]] $collisions = @()
 
         [hashtable] $sections = @{
             move        = 'from'
@@ -252,34 +254,36 @@ Describe 'No file is claimed twice' {
             consolidate = 'paths'
         }
 
-        foreach ($section in $sections.Keys) {
-            foreach ($entry in (Get-AllocationEntry -Section $section)) {
-                [string[]] $paths = @($entry.($sections[$section]))
+        [string[]] $collisions = @(
+            foreach ($section in $sections.Keys) {
+                foreach ($entry in (Get-AllocationEntry -Section $section)) {
+                    [string[]] $paths = @($entry.($sections[$section]))
 
-                foreach ($path in $paths) {
-                    if ([string]::IsNullOrWhiteSpace($path) -or $path.Contains('*')) {
-                        continue
+                    foreach ($path in $paths) {
+                        if ([string]::IsNullOrWhiteSpace($path) -or $path.Contains('*')) {
+                            continue
+                        }
+
+                        if ($seen.ContainsKey($path)) {
+                            "$path is in both $($seen[$path]) and $section"
+                            continue
+                        }
+
+                        $seen[$path] = $section
                     }
-
-                    if ($seen.ContainsKey($path)) {
-                        $collisions += "$path is in both $($seen[$path]) and $section"
-                        continue
-                    }
-
-                    $seen[$path] = $section
                 }
             }
-        }
+        )
 
         [string] $detail = $collisions -join "`n"
 
-        $collisions.Count | Should -Be 0 -Because "claimed twice:`n$detail"
+        $collisions.Count | Should-Be 0 -Because "claimed twice:`n$detail"
     }
 }
 
 Describe 'ADR-0020: six architecture documents' {
     It "holds no more than $script:ExtraCeiling files beyond the six" {
-        [string] $architecture = Join-Path $script:Root 'doc/architecture'
+        [string] $architecture = Join-Path -Path $script:Root -ChildPath 'doc/architecture'
 
         [string[]] $allowed = @(
             'runtime-model.md'
@@ -304,12 +308,12 @@ Describe 'ADR-0020: six architecture documents' {
 
         [string[]] $extra = @($actual | Where-Object { $_ -notin $allowed })
 
-        Write-Host "  doc/architecture holds $($extra.Count) files beyond the six"
+        Write-Host -Object "  doc/architecture holds $($extra.Count) files beyond the six"
 
         [string] $detail = ($extra | Sort-Object) -join "`n"
         [string] $because = "waiting on allocation.toml section 3b:`n$detail"
 
-        $extra.Count | Should -BeLessOrEqual $script:ExtraCeiling -Because $because
+        $extra.Count | Should-BeLessThanOrEqual $script:ExtraCeiling -Because $because
     }
 
     It 'keeps the five documents that stay in Xmip' {
@@ -319,7 +323,7 @@ Describe 'ADR-0020: six architecture documents' {
         # Five, not six. identity-by-technology.md is the sixth and it moves to
         # xmip-core-authenticate per allocation.toml section 3, so requiring it
         # here would fail the moment Distribute succeeds.
-        [string] $architecture = Join-Path $script:Root 'doc/architecture'
+        [string] $architecture = Join-Path -Path $script:Root -ChildPath 'doc/architecture'
 
         [string[]] $required = @(
             'runtime-model.md'
@@ -330,10 +334,10 @@ Describe 'ADR-0020: six architecture documents' {
         )
 
         foreach ($name in $required) {
-            [string] $path = Join-Path $architecture $name
+            [string] $path = Join-Path -Path $architecture -ChildPath $name
 
             Test-Path -LiteralPath $path |
-                Should -BeTrue -Because "ADR-0020 names $name as one of the six"
+                Should-BeTrue -Because "ADR-0020 names $name as one of the six"
         }
     }
 }
@@ -409,10 +413,10 @@ Describe 'Distribute commits in the repository it added to' {
             }
         )
 
-        @($results | ForEach-Object -MemberName outcome) | Should -Be @('moved', 'moved')
-        @(& git -C $module log --format=%s) |
-            Should -Be @('Adopt the files this repository owns, per Xmip allocation.toml', 'one')
-        @(& git -C $module ls-files) | Should -Be @('README.md', 'b.md', 'doc/a.md')
-        @(Get-ChildItem -LiteralPath $elsewhere -Force).Count | Should -Be 0
+        @($results | ForEach-Object -MemberName outcome) | Should-BeCollection @('moved', 'moved')
+        [string] $adopted = 'Adopt the files this repository owns, per Xmip allocation.toml'
+        @(& git -C $module log --format=%s) | Should-BeCollection @($adopted, 'one')
+        @(& git -C $module ls-files) | Should-BeCollection @('README.md', 'b.md', 'doc/a.md')
+        @(Get-ChildItem -LiteralPath $elsewhere -Force).Count | Should-Be 0
     }
 }

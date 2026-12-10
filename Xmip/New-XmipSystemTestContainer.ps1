@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
 .SYNOPSIS
     One container of a run of the System Tests: its configuration's folder,
@@ -43,6 +39,9 @@ function New-XmipSystemTestContainer {
         .PARAMETER Port
             A free port on this computer for each of its ports, in order.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs in the detached build that Start-XmipTest''s ShouldProcess allowed.')]
     [CmdletBinding()]
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     param(
@@ -74,21 +73,26 @@ function New-XmipSystemTestContainer {
         '-v', "${Program}:/xmip/bin:ro", '-e', 'XMIP_AUDIT_DIRECTORY=/xmip/config/audit',
         '-e', 'XMIP_RUNTIME_DIRECTORY=/run')
     [Collections.Specialized.OrderedDictionary] $published = [ordered] @{}
-    for ([int] $at = 0; $at -lt @($Made.ports).Count; $at++) {
-        [string] $own = @($Made.ports)[$at]
-        [string] $hosted = "127.0.0.1:$($Port[$at])"
-        # A UDP port is published as UDP; until 2026-12-05 every port was
-        # published as TCP, a UDP Receive Location's too (ADR-0015,
-        # amendment 2026-12-05).
-        if ($own -match '^(\d+)/udp$') {
-            $argument += @('-p', "${hosted}:$($Matches[1])/udp")
-            continue
+    [string[]] $publish = @(
+        for ([int] $at = 0; $at -lt @($Made.ports).Count; $at++) {
+            [string] $own = @($Made.ports)[$at]
+            [string] $hosted = "127.0.0.1:$($Port[$at])"
+            # A UDP port is published as UDP; until 2026-12-05 every port was
+            # published as TCP, a UDP Receive Location's too (ADR-0015,
+            # amendment 2026-12-05).
+            if ($own -match '^(\d+)/udp$') {
+                '-p'
+                "${hosted}:$($Matches[1])/udp"
+                continue
+            }
+            [string] $number = $own -replace '/tcp$', ''
+            $published["$($Made.name):$number"] = $hosted
+            '-p'
+            "${hosted}:$number"
         }
-        [string] $number = $own -replace '/tcp$', ''
-        $published["$($Made.name):$number"] = $hosted
-        $argument += @('-p', "${hosted}:$number")
-    }
-    $null = Invoke-XmipContainerTool -Tool $Tool -Argument ($argument + $Image + $Made.command)
+    )
+    $null = Invoke-XmipContainerTool -Tool $Tool -Argument (
+        $argument + $publish + $Image + $Made.command)
     # Copied into /xmip, which the mount made: a copy from Windows keeps no
     # mode, and a program copied so would not run, so the programs are
     # mounted.
@@ -121,6 +125,9 @@ function New-XmipContainerFolder {
         .PARAMETER Modules
             The folder of the module libraries a node is given, if any.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs in the detached build that Start-XmipTest''s ShouldProcess allowed.')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
@@ -140,13 +147,15 @@ function New-XmipContainerFolder {
         [string] $Modules = ''
     )
 
-    [string] $config = Join-Path $State "$Name/config"
+    [string] $config = Join-Path -Path $State -ChildPath "$Name/config"
     [string] $own = Split-Path -Path $config -Parent
     Remove-Item -LiteralPath $own -Recurse -Force -ErrorAction Ignore
-    [string] $tls = Join-Path $config $Into
-    $null = New-Item -ItemType Directory -Path $tls, (Join-Path $config 'audit') -Force
+    [string] $tls = Join-Path -Path $config -ChildPath $Into
+    $null =
+    New-Item -ItemType Directory -Path $tls, (Join-Path -Path $config -ChildPath 'audit') -Force
     foreach ($leaf in 'node.pem', 'node.key', 'anchors.pem') {
-        Copy-Item -LiteralPath (Join-Path $Identity "$Name/$leaf") -Destination $tls
+        Copy-Item -LiteralPath (
+            Join-Path -Path $Identity -ChildPath "$Name/$leaf") -Destination $tls
     }
     if ($Modules -and (Test-Path -LiteralPath $Modules -PathType Container)) {
         Get-ChildItem -LiteralPath $Modules -File | Copy-Item -Destination $config
@@ -179,10 +188,14 @@ function Get-XmipListeningPort {
         [string] $Configuration
     )
 
+    # The exit code is read here, so the failure says what the program said
+    # (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
     [string[]] $said = @(& $Program --configuration $Configuration --listening 2>&1 |
             ForEach-Object { "$_" })
     if ($LASTEXITCODE -ne 0) {
-        throw "FAILED: $Program --listening exited $LASTEXITCODE`: $($said -join ' ')"
+        throw [System.InvalidOperationException]::new(
+            "FAILED: $Program --listening exited $LASTEXITCODE`: $($said -join ' ')")
     }
     # Until 2026-12-05 only the /tcp lines were kept, and a UDP Receive
     # Location's port went unpublished (open problem 173).

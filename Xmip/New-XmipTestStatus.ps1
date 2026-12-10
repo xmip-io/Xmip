@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The one constructor of Xmip.TestStatus, the row Get-XmipTestStatus lists.
@@ -56,24 +53,27 @@ function New-XmipTestStatus {
             test computer it runs on, null for this one. A name not given is
             null.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType('Xmip.TestStatus')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Suite,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidateSet('roll', 'pester', 'internal', 'build', 'check')]
         [string] $Kind,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $State,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Id,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [hashtable] $Property = @{}
     )
 
@@ -81,7 +81,7 @@ function New-XmipTestStatus {
 
     foreach ($name in $Property.Keys) {
         if ($name -notin $rest) {
-            throw "Xmip.TestStatus has no property '$name'."
+            throw [System.ArgumentException]::new("Xmip.TestStatus has no property '$name'.")
         }
     }
 
@@ -118,10 +118,10 @@ function ConvertFrom-XmipTestComputerStatus {
     [CmdletBinding()]
     [OutputType('Xmip.TestStatus')]
     param(
-        [Parameter(Mandatory = $true, ValueFromPipeline = $true)]
+        [Parameter(Mandatory, ValueFromPipeline)]
         [PSObject] $InputObject,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $ComputerName
     )
 

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Reading architecture.toml, checking its version, and validating what it declares.
@@ -25,7 +22,7 @@ function Expand-XmipManifestFromTree {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Source
     )
 
@@ -34,9 +31,11 @@ function Expand-XmipManifestFromTree {
     $estate = Get-TomlValue -Node $Source -Name 'xmip' -Default $null
 
     if ($null -eq $estate) {
-        throw 'The manifest has no [xmip] estate. Is it schema 2.0?'
+        throw [System.IO.InvalidDataException]::new(
+            'The manifest has no [xmip] estate. Is it schema 2.0?')
     }
 
+    # Expand-XmipEstate adds each repository it walks to this list.
     $repositories = [Collections.Generic.List[object]]::new()
 
     [hashtable] $walk = @{
@@ -49,30 +48,20 @@ function Expand-XmipManifestFromTree {
     Expand-XmipEstate @walk
 
     if ($repositories.Count -eq 0) {
-        throw 'The manifest tree produced no repositories. Is it schema 2.0?'
+        throw [System.IO.InvalidDataException]::new(
+            'The manifest tree produced no repositories. Is it schema 2.0?')
     }
 
-    $result = [pscustomobject]@{}
+    # Every top-level key, then the flat repositories: one object made once.
+    [Collections.Specialized.OrderedDictionary] $member = [ordered] @{}
 
     foreach ($key in (Get-TomlKey -Node $Source)) {
-        [hashtable] $member = @{
-            NotePropertyName  = $key
-            NotePropertyValue = (Get-TomlValue -Node $Source -Name $key)
-            Force             = $true
-        }
-
-        $result | Add-Member @member
+        $member[$key] = Get-TomlValue -Node $Source -Name $key
     }
 
-    [hashtable] $member = @{
-        NotePropertyName  = 'repositories'
-        NotePropertyValue = @($repositories.ToArray())
-        Force             = $true
-    }
+    $member['repositories'] = $repositories.ToArray()
 
-    $result | Add-Member @member
-
-    return $result
+    return [pscustomobject] $member
 }
 
 
@@ -92,10 +81,10 @@ function Assert-XmipManifestVersion {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Source,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -108,7 +97,8 @@ function Assert-XmipManifestVersion {
         [version] $version = $ExecutionContext.SessionState.Module.Version
 
         if ($version -lt [version]::Parse($required)) {
-            throw "Manifest requires script version $required; this module is $version."
+            throw [System.NotSupportedException]::new(
+                "Manifest requires script version $required; this module is $version.")
         }
     }
 
@@ -117,7 +107,8 @@ function Assert-XmipManifestVersion {
     )
 
     if ([string]::IsNullOrWhiteSpace($schemaVersion)) {
-        throw "The manifest declares no schemaVersion: $Path"
+        throw [System.IO.InvalidDataException]::new(
+            "The manifest declares no schemaVersion: $Path")
     }
 
     [int] $schemaMajor = [int]::Parse(($schemaVersion -split '\.')[0])
@@ -126,13 +117,11 @@ function Assert-XmipManifestVersion {
         return
     }
 
-    [string] $remedy = 'The manifest predates the tree schema and must be migrated.'
+    [string] $remedy = $schemaMajor -gt $script:XmipSchemaMajor ? 'Update the module.' :
+    'The manifest predates the tree schema and must be migrated.'
 
-    if ($schemaMajor -gt $script:XmipSchemaMajor) {
-        $remedy = 'Update the module.'
-    }
-
-    throw ("The manifest is schema $schemaVersion; this module reads " +
+    throw [System.NotSupportedException]::new(
+        "The manifest is schema $schemaVersion; this module reads " +
         "$($script:XmipSchemaMajor).x. $remedy")
 }
 
@@ -152,11 +141,11 @@ function Get-XmipManifest {
     )
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        throw "Manifest not found: $Path"
+        throw [System.IO.FileNotFoundException]::new("Manifest not found: $Path", $Path)
     }
 
     if ([IO.Path]::GetExtension($Path) -ine '.toml') {
-        throw "The manifest must be TOML: $Path"
+        throw [System.ArgumentException]::new("The manifest must be TOML: $Path")
     }
 
     $source = Read-XmipToml -Path $Path
@@ -175,14 +164,14 @@ function Assert-XmipRepositoryEntry {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [Collections.Generic.HashSet[string]] $KnownNames,
 
-        [Parameter(Mandatory = $true)]
-        [bool] $CrateMustMatchRepository
+        [Parameter()]
+        [switch] $CrateMustMatchRepository
     )
 
     [string] $name = [string](Get-XmipPropertyValue -Object $Repository -Name 'name')
@@ -198,27 +187,29 @@ function Assert-XmipRepositoryEntry {
     # xmip-core-contract-c_cpp, one segment for C and C++ together (ADR-0016,
     # amendment 2026-11-28); a hyphen still parts the segments.
     if ($name -notmatch "^xmip-$script:XmipNameSegment(?:-$script:XmipNameSegment)*$") {
-        throw "Invalid repository name: $name"
+        throw [System.IO.InvalidDataException]::new("Invalid repository name: $name")
     }
 
     if ([string]::IsNullOrWhiteSpace($description)) {
-        throw "Description missing: $name"
+        throw [System.IO.InvalidDataException]::new("Description missing: $name")
     }
 
     if ([string]::IsNullOrWhiteSpace($crateName)) {
-        throw "Primary crate missing: $name"
+        throw [System.IO.InvalidDataException]::new("Primary crate missing: $name")
     }
 
     if ($crateName -notmatch "^$script:XmipNameSegment(?:-$script:XmipNameSegment)*$") {
-        throw "Invalid primary crate name '$crateName' for '$name'"
+        throw [System.IO.InvalidDataException]::new(
+            "Invalid primary crate name '$crateName' for '$name'")
     }
 
     if ($CrateMustMatchRepository -and $crateName -cne $name) {
-        throw "Primary crate '$crateName' must match repository '$name'."
+        throw [System.IO.InvalidDataException]::new(
+            "Primary crate '$crateName' must match repository '$name'.")
     }
 
     if ($script:XmipMaturity -notcontains $maturity) {
-        throw "Invalid maturity '$maturity' for '$name'"
+        throw [System.IO.InvalidDataException]::new("Invalid maturity '$maturity' for '$name'")
     }
 
     [object[]] $dependencies = @(
@@ -227,11 +218,12 @@ function Assert-XmipRepositoryEntry {
 
     foreach ($dependency in $dependencies) {
         if (-not $KnownNames.Contains([string] $dependency)) {
-            throw "Unknown dependency '$dependency' for '$name'"
+            throw [System.IO.InvalidDataException]::new(
+                "Unknown dependency '$dependency' for '$name'")
         }
 
         if ($dependency -eq $name) {
-            throw "Self dependency: $name"
+            throw [System.IO.InvalidDataException]::new("Self dependency: $name")
         }
     }
 }
@@ -246,7 +238,7 @@ function Test-XmipManifest {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest
     )
 
@@ -258,11 +250,11 @@ function Test-XmipManifest {
     )
 
     if ([string]::IsNullOrWhiteSpace($owner)) {
-        throw 'Manifest owner is missing.'
+        throw [System.IO.InvalidDataException]::new('Manifest owner is missing.')
     }
 
     if ($repositories.Count -eq 0) {
-        throw 'Manifest contains no repositories.'
+        throw [System.IO.InvalidDataException]::new('Manifest contains no repositories.')
     }
 
     [string[]] $names = @(
@@ -272,7 +264,8 @@ function Test-XmipManifest {
     [object[]] $duplicates = @($names | Group-Object | Where-Object { $_.Count -gt 1 })
 
     if ($duplicates.Count -gt 0) {
-        throw "Duplicate repositories: $($duplicates.Name -join ', ')"
+        throw [System.IO.InvalidDataException]::new(
+            "Duplicate repositories: $($duplicates.Name -join ', ')")
     }
 
     $knownNames = [Collections.Generic.HashSet[string]]::new(

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A tool shipped as a release archive, fetched, verified and unpacked for
@@ -41,29 +38,31 @@ function Get-XmipArchiveTool {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
     Import-XmipToml
-    $manifest = Read-XmipToml -Path (Get-XmipEstateLayout -Root $Root).Prerequisite
+    $layout = Get-XmipEstateLayout -Root $Root
+    $manifest = Read-XmipToml -Path $layout.Prerequisite
     $archives = Get-TomlValue -Node $manifest -Name 'archive' -Default $null
     $tool = Get-TomlValue -Node $archives -Name $Name -Default $null
 
     if ($null -eq $tool) {
-        throw "$script:XmipPrerequisiteName declares no [archive.$Name]."
+        throw [System.ArgumentException]::new(
+            "$script:XmipPrerequisiteName declares no [archive.$Name].")
     }
 
-    [string] $architecture =
-    [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLower()
+    [System.Runtime.InteropServices.Architecture] $machine =
+    [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+    [string] $architecture = $machine.ToString().ToLowerInvariant()
     [string] $platform = "$(Get-XmipOperatingSystem)-$architecture"
     $asset = Get-TomlValue -Node $tool -Name $platform -Default $null
     [string] $version = [string](Get-TomlValue -Node $tool -Name 'version')
-    [string] $tool = (Get-XmipEstateLayout -Root $Root).Tool
-    [string] $directory = Join-Path -Path $tool -ChildPath "$Name/$version"
+    [string] $directory = Join-Path -Path $layout.Tool -ChildPath "$Name/$version"
     [string] $executable = ''
 
     if ($null -ne $asset) {
@@ -77,8 +76,8 @@ function Get-XmipArchiveTool {
         Platform   = $platform
         Optional   = [bool](Get-TomlValue -Node $tool -Name 'optional' -Default $false)
         Role       = [string](Get-TomlValue -Node $tool -Name 'role')
-        Url        = if ($asset) { [string](Get-TomlValue -Node $asset -Name 'url') } else { '' }
-        Sha256     = if ($asset) { [string](Get-TomlValue -Node $asset -Name 'sha256') } else { '' }
+        Url        = $asset ? [string](Get-TomlValue -Node $asset -Name 'url') : ''
+        Sha256     = $asset ? [string](Get-TomlValue -Node $asset -Name 'sha256') : ''
         Directory  = $directory
         Executable = $executable
         Present    = $executable -ne '' -and [System.IO.File]::Exists($executable)
@@ -111,26 +110,28 @@ function Install-XmipArchive {
         .PARAMETER Caller
             Install-XmipPrerequisite itself, for ShouldProcess.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+        Justification = 'Asks the caller''s ShouldProcess (-Caller): one -WhatIf for the run')]
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $ManifestPath,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Role,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Install,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $IncludeOptional,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Management.Automation.PSCmdlet] $Caller
     )
 
@@ -146,28 +147,28 @@ function Install-XmipArchive {
         }
 
         if ($tool.Present) {
-            Write-Host "PRESENT: $name  ($($tool.Executable))"
+            Write-Host -Object "PRESENT: $name  ($($tool.Executable))"
             New-XmipPrerequisiteResult -Name $name -Status 'present' -Detail $tool.Executable
             continue
         }
 
         if ($tool.Url -eq '') {
-            Write-Host "NOT APPLICABLE: $name on $($tool.Platform)"
+            Write-Host -Object "NOT APPLICABLE: $name on $($tool.Platform)"
             New-XmipPrerequisiteResult -Name $name -Status 'not-applicable' -Detail $tool.Platform
             continue
         }
 
         if ($tool.Optional -and -not $IncludeOptional) {
-            Write-Host "SKIPPED OPTIONAL: $name (absent)"
+            Write-Host -Object "SKIPPED OPTIONAL: $name (absent)"
             continue
         }
 
-        [string] $taking = if ($tool.Optional) { ' -IncludeOptional' } else { '' }
+        [string] $taking = $tool.Optional ? ' -IncludeOptional' : ''
         [string] $line = "Install-XmipPrerequisite -Install$taking fetches $($tool.Url)"
 
         if (-not $Install) {
-            Write-Warning "MISSING: $name"
-            Write-Host "    $line"
+            Write-Warning -Message "MISSING: $name"
+            Write-Host -Object "    $line"
             New-XmipPrerequisiteResult -Name $name -Status 'missing' -Detail $line
             continue
         }
@@ -177,7 +178,7 @@ function Install-XmipArchive {
             continue
         }
 
-        Write-Host "INSTALL: $name"
+        Write-Host -Object "INSTALL: $name"
         Expand-XmipArchiveTool -Tool $tool
         New-XmipPrerequisiteResult -Name $name -Status 'installed' -Detail $tool.Executable
     }
@@ -196,14 +197,14 @@ function Expand-XmipArchiveTool {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [pscustomobject] $Tool
     )
 
-    New-Item -ItemType Directory -Path $Tool.Directory -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $Tool.Directory -Force
     # A zip, as dprint releases each platform's, or a gzipped tar.
-    [bool] $zip = $Tool.Url.EndsWith('.zip', [StringComparison]::OrdinalIgnoreCase)
-    [string] $leaf = if ($zip) { 'archive.zip' } else { 'archive.tgz' }
+    [bool] $zip = $Tool.Url.EndsWith('.zip', [System.StringComparison]::OrdinalIgnoreCase)
+    [string] $leaf = $zip ? 'archive.zip' : 'archive.tgz'
     [string] $archive = Join-Path -Path $Tool.Directory -ChildPath $leaf
 
     try {
@@ -211,8 +212,9 @@ function Expand-XmipArchiveTool {
         [string] $digest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
 
         if ($digest -ne $Tool.Sha256) {
-            throw ("REFUSED: $($Tool.Url) has SHA-256 $($digest.ToLower()), and " +
-                "$script:XmipPrerequisiteName states $($Tool.Sha256); nothing was unpacked.")
+            throw [System.IO.InvalidDataException]::new("REFUSED: $($Tool.Url) has SHA-256 " +
+                "$($digest.ToLowerInvariant()), and $script:XmipPrerequisiteName states " +
+                "$($Tool.Sha256); nothing was unpacked.")
         }
 
         if ($zip) {
@@ -220,20 +222,16 @@ function Expand-XmipArchiveTool {
             Expand-Archive -LiteralPath $archive -DestinationPath $Tool.Directory -Force
         }
         else {
-            # tar ships with Windows 10 and later, macOS and Linux alike.
-            & tar -xzf $archive -C $Tool.Directory
-
-            if ($LASTEXITCODE -ne 0) {
-                throw "tar could not unpack $archive (exit $LASTEXITCODE)."
-            }
+            Expand-XmipTarball -Path $archive -Destination $Tool.Directory -Name $archive
         }
     }
     finally {
-        Remove-Item -LiteralPath $archive -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $archive -Force -ErrorAction Ignore
     }
 
     if (-not [System.IO.File]::Exists($Tool.Executable)) {
-        throw "The archive unpacked, and $($Tool.Executable) is not in it."
+        throw [System.IO.FileNotFoundException]::new(
+            "The archive unpacked, and $($Tool.Executable) is not in it.", $Tool.Executable)
     }
 
     # A zip keeps no mode a program runs by on Linux and macOS.
@@ -241,5 +239,61 @@ function Expand-XmipArchiveTool {
         [System.IO.UnixFileMode] $runs = (
             'UserRead, UserWrite, UserExecute, GroupRead, GroupExecute, OtherRead, OtherExecute')
         [System.IO.File]::SetUnixFileMode($Tool.Executable, $runs)
+    }
+}
+
+
+function Expand-XmipTarball {
+    <#
+        .SYNOPSIS
+            Unpacks a gzipped tarball into a directory, or throws naming it:
+            the one place the module unpacks one and reads tar's exit code.
+
+        .DESCRIPTION
+            tar ships with Windows 10 and later, macOS and Linux alike.
+            Expand-XmipArchiveTool and Restore-XmipExtensionPackage each ran
+            it and checked its exit code until 2026-12-09.
+
+        .PARAMETER Path
+            The tarball.
+
+        .PARAMETER Destination
+            The directory it unpacks into, which exists.
+
+        .PARAMETER Name
+            What a failure names: the archive or the package.
+
+        .PARAMETER Strip
+            How many leading folders of each entry are dropped: one for an npm
+            package, whose entries are under package/.
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Path,
+
+        [Parameter(Mandatory)]
+        [string] $Destination,
+
+        [Parameter(Mandatory)]
+        [string] $Name,
+
+        [Parameter()]
+        [int] $Strip = 0
+    )
+
+    [string[]] $argument = @(
+        '-xzf', $Path, '-C', $Destination
+        if ($Strip -gt 0) { "--strip-components=$Strip" }
+    )
+    # The exit code is read here, so the failure names what was unpacked
+    # (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
+    & tar @argument
+
+    if ($LASTEXITCODE -ne 0) {
+        throw [System.InvalidOperationException]::new(
+            "tar could not unpack $Name (exit $LASTEXITCODE).")
     }
 }

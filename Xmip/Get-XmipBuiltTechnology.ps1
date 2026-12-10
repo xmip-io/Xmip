@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The technologies the estate has built, each with the leaf of its tree
@@ -43,7 +40,7 @@ function Get-XmipBuiltTechnology {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest
     )
 
@@ -67,7 +64,7 @@ function Get-XmipBuiltTechnology {
         }
     )
 
-    return @($built | Sort-Object -Property Name)
+    return $built | Sort-Object -Property Name
 }
 
 
@@ -80,10 +77,10 @@ function Test-XmipBuiltTechnology {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $ByName
     )
 

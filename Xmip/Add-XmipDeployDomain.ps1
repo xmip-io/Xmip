@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Add-XmipDeployDomain {
     <#
         .SYNOPSIS
@@ -41,7 +37,8 @@ function Add-XmipDeployDomain {
             ForEach-Object { @{ name = $_.machine; address = $_.address; family = 'Windows' } })
     $controller = $windows | Where-Object { $_.name -eq "XMIP-$named" } | Select-Object -First 1
     if ($null -eq $controller) {
-        throw ("REFUSED: [environment] domain_controller names $named, no Windows machine " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: [environment] domain_controller names $named, no Windows machine " +
             'of the environment.')
     }
     $Read['Domain'] = @{

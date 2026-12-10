@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -120,11 +117,8 @@ function Read-XmipRepositoryState {
         }
     }
 
-    [string[]] $change = @()
-
-    if (@($said | Where-Object { -not $_.StartsWith('#') }).Count -gt 0) {
-        $change = @(Get-XmipStagedChange -At $At -Scratch)
-    }
+    [bool] $changed = @($said | Where-Object { -not $_.StartsWith('#') }).Count -gt 0
+    [string[]] $change = $changed ? @(Get-XmipStagedChange -At $At -Scratch) : @()
 
     return [pscustomobject] @{ Head = $head; Change = $change }
 }
@@ -185,7 +179,7 @@ function Get-XmipStagedChange {
         }
 
         $env:GIT_INDEX_FILE = $index
-        Invoke-XmipGit -At $At -Arguments @('add', '-A') | Out-Null
+        $null = Invoke-XmipGit -At $At -Arguments @('add', '-A')
 
         return Select-XmipFileChange -Line @(Invoke-XmipGit -At $At -Arguments $asked)
     }
@@ -196,10 +190,10 @@ function Get-XmipStagedChange {
             $env:GIT_INDEX_FILE = $before
         }
         else {
-            Remove-Item -LiteralPath 'Env:GIT_INDEX_FILE' -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath 'Env:GIT_INDEX_FILE' -ErrorAction Ignore
         }
 
-        Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction Ignore
     }
 }
 
@@ -284,7 +278,8 @@ function Assert-XmipStagedVerified {
     [object] $was = $Verified[$key]
 
     if ($null -eq $was) {
-        throw "REFUSED: $At was not read before the landing verified; nothing of it was committed."
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $At was not read before the landing verified; nothing of it was committed.")
     }
 
     [string] $head = (@(Invoke-XmipGit -At $At -Arguments @('rev-parse', 'HEAD')) -join '').Trim()
@@ -294,8 +289,9 @@ function Assert-XmipStagedVerified {
     [object[]] $differ = @(Compare-XmipEstateState -Before @{ $key = $was } -After @{ $key = $now })
 
     if ($differ.Count -gt 0) {
-        throw ("REFUSED: $($was.Module) is not as it was verified, and what is committed " +
-            "has to be what was verified; nothing of it was committed. It differs in " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $($was.Module) is not as it was verified, and what is committed " +
+            'has to be what was verified; nothing of it was committed. It differs in ' +
             "$($differ[0].Differ -join ', ').")
     }
 }
@@ -315,6 +311,9 @@ function Set-XmipVerifiedCommit {
     #>
     [CmdletBinding()]
     [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets a key of the landing''s state in memory; changes no system state')]
     param(
         [Parameter(Mandatory)]
         [string] $At,
@@ -360,7 +359,7 @@ function Compare-XmipEstateState {
     foreach ($at in $every) {
         [object] $was = $Before[$at]
         [object] $now = $After[$at]
-        [object] $either = if ($null -ne $was) { $was } else { $now }
+        [object] $either = $was ?? $now
         [string[]] $differ = @()
 
         if ($null -eq $was -or $null -eq $now) {

@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 # What a machine is given where neither [environment.machine] nor its own
 # table says: the built-in defaults of every hardware assumption (the owner,
 # 2026-10-03: configurable per cluster and node, kept in the Cluster TOML).
@@ -70,41 +66,44 @@ function Resolve-XmipDeployMachine {
     foreach ($side in @(@('senders', 'Sender'), @('receivers', 'Receiver'), @('proxies', ''))) {
         foreach ($name in @(Get-TomlValue -Node $farEnds -Name $side[0] -Default @())) {
             if ($farKind.Contains($name) -or $name -in $nodeNames) {
-                throw ("REFUSED: [environment.far_ends] names $name twice, or as a node: " +
+                throw [System.IO.InvalidDataException]::new(
+                    "REFUSED: [environment.far_ends] names $name twice, or as a node: " +
                     'a far end and a node are each a machine of their own.')
             }
             $farKind[$name] = $side[1]
         }
     }
-    [Collections.Generic.List[hashtable]] $listed = @()
-    foreach ($name in @(Get-TomlKey -Node $own | Where-Object {
-                $_ -notin $nodeNames -and -not $farKind.Contains($_) })) {
-        $listed.Add(@{ name = $name; kind = 'machine' })
-    }
-    foreach ($name in $farKind.Keys) {
-        if ($farKind[$name]) {
-            $listed.Add(@{ name = $name; kind = 'far end'; role = "$($farKind[$name]) far end" })
+    [hashtable[]] $listed = @(
+        foreach ($name in @(Get-TomlKey -Node $own | Where-Object {
+                    $_ -notin $nodeNames -and -not $farKind.Contains($_) })) {
+            @{ name = $name; kind = 'machine' }
         }
-        else {
-            $listed.Add(@{ name = $name; kind = 'proxy'
+        foreach ($name in $farKind.Keys) {
+            if ($farKind[$name]) {
+                @{ name = $name; kind = 'far end'; role = "$($farKind[$name]) far end" }
+            }
+            else {
+                @{
+                    name = $name; kind = 'proxy'
                     role = Get-XmipDeployProxyRole -Name $name -Proxy $Proxy
-                })
+                }
+            }
         }
-    }
-    foreach ($name in $nodeNames) {
-        $declared = Get-TomlValue -Node $nodes -Name $name
-        [string] $said = Get-TomlValue -Node $declared -Name 'roles' -Default ''
-        [string[]] $roles = @($said -split '[,+]' | ForEach-Object { $_.Trim() } |
-                Where-Object { $_ })
-        [string[]] $capabilities = @(
-            Get-TomlValue -Node $declared -Name 'capabilities' -Default @())
-        [string] $role = if ($roles.Count -eq 0) { 'Node' }
-        else { (Join-XmipDeployWord -Word $roles) + ' node' }
-        $listed.Add(@{
+        foreach ($name in $nodeNames) {
+            $declared = Get-TomlValue -Node $nodes -Name $name
+            [string] $said = Get-TomlValue -Node $declared -Name 'roles' -Default ''
+            [string[]] $roles = @($said -split '[,+]' | ForEach-Object { $_.Trim() } |
+                    Where-Object { $_ })
+            [string[]] $capabilities = @(
+                Get-TomlValue -Node $declared -Name 'capabilities' -Default @())
+            [string] $role = ($roles.Count -eq 0) ? 'Node' :
+            (Join-XmipDeployWord -Word $roles) + ' node'
+            @{
                 name = $name; kind = 'node'; roles = $roles; role = $role
                 online = 'online' -in $capabilities; storage = 'storage' -in $roles
-            })
-    }
+            }
+        }
+    )
     [string] $controller = Get-TomlValue -Node $environment -Name 'domain_controller' -Default ''
     [string] $gateway = Get-TomlValue -Node $environment -Name 'gateway' -Default ''
     $images = Get-TomlValue -Node $environment -Name 'images' -Default $null
@@ -119,23 +118,27 @@ function Resolve-XmipDeployMachine {
         $machine['purpose'] = [string] (Get-TomlValue -Node $mine -Name 'purpose' -Default '')
         [string] $table = "[environment.machines.$($machine.name)]"
         if (-not $machine.os) {
-            throw ("REFUSED: $($machine.name)'s virtual machine names no os: give it one in " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: $($machine.name)'s virtual machine names no os: give it one in " +
                 "$table, or every machine's in [environment.machine].")
         }
         $image = Get-TomlValue -Node $images -Name $machine.os -Default $null
         if ($null -eq $image) {
-            throw ("REFUSED: $($machine.name) runs $($machine.os), which no " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: $($machine.name) runs $($machine.os), which no " +
                 '[environment.images] names.')
         }
         $machine['family'] = [string] (Get-TomlValue -Node $image -Name 'family' -Default '')
         $machine['machine'] = "XMIP-$($machine.name)"
         [int] $most = $script:XmipDeployNameLength
         if ($machine.family -eq 'Windows' -and $machine.machine.Length -gt $most) {
-            throw ("REFUSED: $($machine.machine) is longer than the $most characters a " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: $($machine.machine) is longer than the $most characters a " +
                 'Windows computer''s name may be.')
         }
         if ($machine.kind -eq 'proxy' -and $machine.family -ne 'Linux') {
-            throw ("REFUSED: the proxy $($machine.name) runs $($machine.os), where a proxy's " +
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: the proxy $($machine.name) runs $($machine.os), where a proxy's " +
                 'machine is AlmaLinux: HAProxy and Dante build for no Windows, and Squid''s ' +
                 'Windows build is a third party''s. Give it os in its ' +
                 "[environment.machines.$($machine.name)].")
@@ -229,7 +232,7 @@ function Join-XmipDeployWord {
         [string[]] $Word
     )
 
-    [string] $said = if ($Word.Count -eq 1) { $Word[0] }
-    else { ($Word[0..($Word.Count - 2)] -join ', ') + ' and ' + $Word[-1] }
+    [string] $said = ($Word.Count -eq 1) ? $Word[0] :
+    ($Word[0..($Word.Count - 2)] -join ', ') + ' and ' + $Word[-1]
     return $said.Substring(0, 1).ToUpperInvariant() + $said.Substring(1)
 }

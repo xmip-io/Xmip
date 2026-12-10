@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The Coverage check over a Reference Environment roll: the roll this run
@@ -59,8 +56,8 @@ function Test-XmipCoveragePart {
     [string] $cluster = $Run['cluster']
     [datetime] $since = Get-TomlTime -Node $Run -Name 'since'
     [hashtable] $where = @{ Path = [string] $Run['path'] }
-    $spawned = Wait-XmipCoverageBuild @where -Cluster $cluster -Since $since
-    $rolled = Wait-XmipCoverageRoll @where -Roll $spawned
+    [PSObject] $spawned = Wait-XmipCoverageBuild @where -Cluster $cluster -Since $since
+    [PSObject] $rolled = Wait-XmipCoverageRoll @where -Roll $spawned
     $Run['snapshot'] = [string] $rolled.Roll.Snapshot
     Write-XmipReferenceCheckRecord -Run $Run
 
@@ -70,7 +67,8 @@ function Test-XmipCoveragePart {
     [string[]] $idle = @($declared.Node | Where-Object { $_ -notin $running })
 
     if ($idle.Count -gt 0) {
-        throw ("$cluster published $($Run['snapshot']) $($rolled.Seconds) s after its " +
+        throw [System.InvalidOperationException]::new(
+            "$cluster published $($Run['snapshot']) $($rolled.Seconds) s after its " +
             "spawn, and the nodes $($idle -join ', ') that $file declares do not run: " +
             "$script:XmipReferenceEnvironmentSuite rolls every node its file declares.")
     }
@@ -140,14 +138,19 @@ function Wait-XmipCoverageBuild {
         }
 
         if ($null -eq $build) {
-            throw "$Cluster stopped before its roll was spawned."
+            throw [System.InvalidOperationException]::new(
+                "$Cluster stopped before its roll was spawned.")
         }
 
         if ($build.State -ne 'building') {
-            throw "the build of $Cluster $($build.State): $($build.Fault)"
+            throw [System.InvalidOperationException]::new(
+                "the build of $Cluster $($build.State): $($build.Fault)")
         }
 
-        Start-Sleep -Seconds 2
+        # The build's record and the roll's are written in the area: woken as
+        # one is, never a poll's interval later.
+        [string] $area = ($Path -ne '') ? $Path : (Get-XmipSystemTestLayout).Area
+        Wait-XmipFileChange -Path $area -Filter '*.toml'
     }
 }
 
@@ -191,7 +194,8 @@ function Wait-XmipCoverageRoll {
     [string] $snapshot = [string] $Roll.Snapshot
 
     if ($snapshot -eq '') {
-        throw "$cluster rolls as pid $($Roll.Id), and its run record names no snapshot."
+        throw [System.IO.InvalidDataException]::new(
+            "$cluster rolls as pid $($Roll.Id), and its run record names no snapshot.")
     }
 
     Wait-XmipSnapshot -Path ([System.IO.Path]::GetFullPath($snapshot)) -Since $spawned
@@ -202,7 +206,8 @@ function Wait-XmipCoverageRoll {
         Select-Object -First 1
 
     if ($null -eq $published) {
-        throw "$cluster published $snapshot and then stopped."
+        throw [System.InvalidOperationException]::new(
+            "$cluster published $snapshot and then stopped.")
     }
 
     [string[]] $declared = @()
@@ -216,7 +221,8 @@ function Wait-XmipCoverageRoll {
     [string[]] $missing = @($declared | Where-Object { $_ -notin $running })
 
     if ($missing.Count -gt 0) {
-        throw ("$cluster published $snapshot $seconds s after its spawn, and its nodes " +
+        throw [System.InvalidOperationException]::new(
+            "$cluster published $snapshot $seconds s after its spawn, and its nodes " +
             "$($missing -join ', ') are not running.")
     }
 
@@ -256,6 +262,8 @@ function Wait-XmipCoverageCarried {
 
     [System.Diagnostics.Stopwatch] $clock = [System.Diagnostics.Stopwatch]::StartNew()
     [string] $full = [System.IO.Path]::GetFullPath($Snapshot)
+    [string] $folder = Split-Path -Path $full -Parent
+    [string] $name = Split-Path -Path $full -Leaf
 
     while ($true) {
         [object[]] $fact = @(Get-XmipCoverageFact -Snapshot $full)
@@ -266,10 +274,12 @@ function Wait-XmipCoverageCarried {
         }
 
         if ($clock.Elapsed -ge $For) {
-            throw ("within $For of its first snapshot, $Snapshot says that " +
+            throw [System.TimeoutException]::new(
+                "within $For of its first snapshot, $Snapshot says that " +
                 "$($missing -join '; ').")
         }
 
-        Start-Sleep -Seconds 2
+        # The roll rewrites its snapshot each round: woken as it does.
+        Wait-XmipFileChange -Path $folder -Filter $name
     }
 }

@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 using namespace System.Collections.Generic
 
@@ -28,11 +27,11 @@ using namespace System.Collections.Generic
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # The crate the surfaces' library links every declaration through.
     [string] $script:Gathering = 'xmip-core-declaration'
-    [string] $manifest = Join-Path $script:Root 'Cargo.toml'
+    [string] $manifest = Join-Path -Path $script:Root -ChildPath 'Cargo.toml'
 
     <#
         .SYNOPSIS
@@ -51,10 +50,10 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([hashtable])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string[]] $Package,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyCollection()]
             [string[]] $Argument
         )
@@ -86,7 +85,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([hashtable])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyCollection()]
             [AllowEmptyString()]
             [string[]] $Line
@@ -139,12 +138,12 @@ BeforeAll {
     #>
     function Get-XmipTestReached {
         [CmdletBinding()]
-        [OutputType([HashSet[string]])]
+        [OutputType([System.Collections.Generic.HashSet[string]])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $From,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [hashtable] $Under
         )
 
@@ -162,7 +161,7 @@ BeforeAll {
             }
         }
 
-        return , $reached
+        Write-Output -NoEnumerate -InputObject $reached
     }
 
     # The estate's crates, read once: which declare a `declaration` feature,
@@ -171,7 +170,7 @@ BeforeAll {
         'metadata', '--offline', '--no-deps', '--format-version', '1', '--manifest-path', $manifest
     )
     $metadata = & cargo @arguments 2>$null | ConvertFrom-Json -Depth 64 -AsHashtable
-    $script:Resolved = $LASTEXITCODE -eq 0 -and $null -ne $metadata
+    [bool] $script:Resolved = $LASTEXITCODE -eq 0 -and $null -ne $metadata
 
     [string[]] $script:Declaring = @(
         if ($script:Resolved) {
@@ -231,9 +230,9 @@ BeforeAll {
     #>
     function Get-XmipTestAllowed {
         [CmdletBinding()]
-        [OutputType([HashSet[string]])]
+        [OutputType([System.Collections.Generic.HashSet[string]])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Package
         )
 
@@ -244,7 +243,7 @@ BeforeAll {
             $allowed.UnionWith($script:Whole[$capability])
         }
 
-        return , $allowed
+        Write-Output -NoEnumerate -InputObject $allowed
     }
 }
 
@@ -257,29 +256,30 @@ Describe 'A technology built with its declaration alone pulls in no heavy depend
         )
         [string[]] $missing = @($technology | Where-Object { $script:Declaring -notcontains $_ })
 
-        $technology.Count | Should -BeGreaterThan 0 -Because (
+        $technology.Count | Should-BeGreaterThan 0 -Because (
             'the workspace holds the transport and contract technologies'
         )
-        $missing | Should -BeNullOrEmpty -Because (
-            "each carries its settings to the surfaces by a `declaration` feature, its code " +
+        $missing | Should-BeCollection -Count 0 -Because (
+            'each carries its settings to the surfaces by a `declaration` feature, its code ' +
             "behind the default (the capability's guide, 'The declaration'):`n" +
             ($missing -join "`n")
         )
     }
 
     It 'resolves the estate offline and finds the technologies that declare one' {
-        $script:Resolved | Should -BeTrue -Because (
+        $script:Resolved | Should-BeTrue -Because (
             'cargo metadata --offline resolves the workspace once its dependencies are ' +
             'fetched; fetch them once with a build'
         )
-        $script:Declaring.Count | Should -BeGreaterThan 0 -Because (
+        $script:Declaring.Count | Should-BeGreaterThan 0 -Because (
             'a technology crate declares a `declaration` feature, its code behind the ' +
             'default (ADR-0064, amendment 2026-10-22)'
         )
         @($script:Declaring | Where-Object { -not $script:Alone.ContainsKey($_) }) |
-            Should -BeNullOrEmpty -Because 'cargo builds every declaration alone'
+            Should-BeCollection -Count 0 -Because 'cargo builds every declaration alone'
         @($script:Capability | Where-Object { -not $script:Whole.ContainsKey($_) }) |
-            Should -BeNullOrEmpty -Because 'each declaration is held to its capability''s build'
+            Should-BeCollection -Count 0 -Because (
+                'each declaration is held to its capability''s build')
     }
 
     It 'compiles nothing for a declaration but its capability''s build and other declarations' {
@@ -297,14 +297,14 @@ Describe 'A technology built with its declaration alone pulls in no heavy depend
             }
         )
 
-        $heavy | Should -BeNullOrEmpty -Because (
+        $heavy | Should-BeCollection -Count 0 -Because (
             "a declaration's build compiles these, which only the technology's code " +
             "needs; put each behind the default feature:`n" + ($heavy -join "`n")
         )
     }
 
     It 'gathers every transport''s declaration into the crate the surfaces link, and nothing more' {
-        $script:Gathered.ContainsKey($script:Gathering) | Should -BeTrue -Because (
+        $script:Gathered.ContainsKey($script:Gathering) | Should-BeTrue -Because (
             "$script:Gathering is the crate the surfaces' library links every declaration through"
         )
         [HashSet[string]] $built = $script:Gathered[$script:Gathering]
@@ -314,7 +314,7 @@ Describe 'A technology built with its declaration alone pulls in no heavy depend
                 Where-Object { -not $built.Contains($_) }
         )
 
-        $ungathered | Should -BeNullOrEmpty -Because (
+        $ungathered | Should-BeCollection -Count 0 -Because (
             "every transport declaring its declaration is gathered:`n" + ($ungathered -join "`n")
         )
 
@@ -324,7 +324,7 @@ Describe 'A technology built with its declaration alone pulls in no heavy depend
         }
         [string[]] $heavy = @($built | Where-Object { -not $allowed.Contains($_) } | Sort-Object)
 
-        $heavy | Should -BeNullOrEmpty -Because (
+        $heavy | Should-BeCollection -Count 0 -Because (
             "the gathering crate builds a technology's code or what it is built on:`n" +
             ($heavy -join "`n")
         )

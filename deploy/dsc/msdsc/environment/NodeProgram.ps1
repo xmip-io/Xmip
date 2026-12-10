@@ -14,7 +14,7 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 
 function Get-NodeProgramState {
     <#
@@ -25,7 +25,7 @@ function Get-NodeProgramState {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -48,13 +48,15 @@ function Test-NodeServiceRegistered {
     #>
     [CmdletBinding()]
     [OutputType([bool])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: the branch behind $IsWindows')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
     if ($IsWindows) {
-        return $null -ne (Get-Service -Name $Name -ErrorAction SilentlyContinue)
+        return $null -ne (Get-Service -Name $Name -ErrorAction Ignore)
     }
     return Test-Path -LiteralPath "/etc/systemd/system/$Name.service" -PathType Leaf
 }
@@ -66,9 +68,10 @@ function Install-NodeProgram {
     where it runs so the file is free, and registered and started by its
     own --install with the instance's arguments.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -79,11 +82,12 @@ function Install-NodeProgram {
     if (Test-NodeServiceRegistered -Name $name) {
         Stop-NodeService -Name $name -Confirm:$false
     }
-    New-Item -ItemType Directory -Path (Split-Path -Path $Instance.path -Parent) -Force |
-        Out-Null
+    $null = New-Item -ItemType Directory -Path (Split-Path -Path $Instance.path -Parent) -Force
     Copy-Item -LiteralPath $Instance.source -Destination $Instance.path -Force
     if (-not $IsWindows) {
-        Invoke-DscProgram -Program 'chmod' -Argument @('0755', $Instance.path) | Out-Null
+        # 0755.
+        [IO.File]::SetUnixFileMode($Instance.path, [IO.UnixFileMode] ('UserRead, UserWrite, ' +
+                'UserExecute, GroupRead, GroupExecute, OtherRead, OtherExecute'))
     }
-    Invoke-DscProgram -Program $Instance.path -Argument @($Instance.arguments) | Out-Null
+    $null = Invoke-DscProgram -Program $Instance.path -Argument @($Instance.arguments)
 }

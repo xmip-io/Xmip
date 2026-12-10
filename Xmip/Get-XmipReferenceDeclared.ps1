@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What the Coverage check demands and what it finds: every node, Receive
@@ -131,9 +128,9 @@ function Get-XmipCoverageFact {
                     Stage    = $stage
                     Name     = [string] $index.Label($at)
                     Counted  = "$kind"
-                    Carried  = if ($null -eq $counted) { [uint64] 0 } else { [uint64] $counted }
-                    Delivery = if ($judged) { "$($verdict.State)" } else { '' }
-                    Evidence = if ($judged) { [string] $verdict.Evidence } else { '' }
+                    Carried  = [uint64] ($counted ?? 0)
+                    Delivery = $judged ? "$($verdict.State)" : ''
+                    Evidence = $judged ? [string] $verdict.Evidence : ''
                 }
             }
         }
@@ -166,7 +163,7 @@ function Get-XmipCoverageMissing {
             What the snapshot publishes (Get-XmipCoverageFact).
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory)]
         [PSObject] $Declared,

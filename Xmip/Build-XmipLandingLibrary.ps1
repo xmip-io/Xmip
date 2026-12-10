@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What the landing's parts load, built once from the working tree before
@@ -96,7 +93,8 @@ function Build-XmipLandingLibrary {
                 $null = Build-XmipRemoteRuntime -Root $RepositoryRoot -Platform $platform
             }
             catch {
-                Write-Host $_.Exception.Message -ForegroundColor Red
+                # Whatever stopped the build fails the landing, named by its reader.
+                Write-Host -Object $_.Exception.Message -ForegroundColor Red
                 return $reader
             }
         }
@@ -109,8 +107,7 @@ function Build-XmipLandingLibrary {
             return 'test/core/module'
         }
 
-        [string] $file = if ($IsWindows) { 'xmip_core_test_module.dll' }
-        else { 'libxmip_core_test_module.so' }
+        [string] $file = $IsWindows ? 'xmip_core_test_module.dll' : 'libxmip_core_test_module.so'
         $env:XMIP_MODULE_LIBRARY = Join-Path -Path $built -ChildPath $file
     }
 }
@@ -209,9 +206,8 @@ function Get-XmipProjectFramework {
 
     foreach ($reader in @($script:XmipRemoteBuildFor.Keys | Sort-Object)) {
         [string] $folder = Join-Path -Path $RepositoryRoot -ChildPath $reader
-        [string] $why = if (Test-XmipOwnFolder -Top $folder -Folder $Project.DirectoryName) {
-            Get-XmipLandingSkipReason -Module $reader
-        }
+        [bool] $own = Test-XmipOwnFolder -Top $folder -Folder $Project.DirectoryName
+        [string] $why = $own ? (Get-XmipLandingSkipReason -Module $reader) : ''
 
         if ([string]::IsNullOrEmpty($why)) {
             continue
@@ -235,12 +231,12 @@ function Get-XmipProjectFramework {
         }
 
         [string] $said = "   SKIPPED. $($Project.BaseName) for $($cannot -join ' and '): $why"
-        Write-Host $said -ForegroundColor DarkGray
+        Write-Host -Object $said -ForegroundColor DarkGray
 
-        return @($all | Where-Object { $_ -notin $cannot })
+        return $all | Where-Object { $_ -notin $cannot }
     }
 
-    return @('')
+    return ''
 }
 
 function Build-XmipTestLibrary {
@@ -259,7 +255,7 @@ function Build-XmipTestLibrary {
         [string] $Module
     )
 
-    Write-Host "== $Module's library, for the tests that load it" -ForegroundColor Cyan
+    Write-Host -Object "== $Module's library, for the tests that load it" -ForegroundColor Cyan
     Push-Location -LiteralPath (Join-Path -Path $RepositoryRoot -ChildPath $Module)
 
     try {

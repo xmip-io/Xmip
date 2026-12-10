@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The computers a suite runs on by -ComputerName: each one's file, read and
@@ -51,13 +48,14 @@ function Read-XmipTestComputer {
     )
 
     [string] $area = (Get-XmipEstateLayout).TestComputer
-    [string] $needed = ("host, the address ssh connects to; user, the account there; and " +
+    [string] $needed = ('host, the address ssh connects to; user, the account there; and ' +
         "key, the private key's path here; and may say folder, where the estate is " +
         "copied under that account's home ($script:XmipTestComputerFolder), and slots, " +
         "how many builds run there at once ($script:XmipTestComputerSlots)")
 
     if ($Name -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') {
-        throw ("REFUSED. $Name is no computer's name: a name is what its file is " +
+        throw [System.ArgumentException]::new(
+            "REFUSED. $Name is no computer's name: a name is what its file is " +
             "called, $area/<name>.toml.")
     }
 
@@ -65,9 +63,10 @@ function Read-XmipTestComputer {
 
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
         [string] $known = @(Get-XmipTestComputerChoice -Word '') -join ', '
-        [string] $there = if ($known) { " The computers named here: $known." } else { '' }
-        throw ("REFUSED. No test computer is called ${Name}: $file is not there. It is " +
-            "TOML, kept on this machine and never in Git, and says $needed.$there")
+        [string] $there = $known ? " The computers named here: $known." : ''
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED. No test computer is called ${Name}: $file is not there. It is " +
+            "TOML, kept on this machine and never in Git, and says $needed.$there", $file)
     }
 
     $read = Read-XmipToml -Path $file
@@ -78,7 +77,8 @@ function Read-XmipTestComputer {
     )
 
     if ($missing.Count -gt 0) {
-        throw "REFUSED. $file does not say $($missing -join ', '). It says $needed."
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED. $file does not say $($missing -join ', '). It says $needed.")
     }
 
     return New-XmipTestComputer -Name $Name -File $file -Read $read -Area $area
@@ -94,6 +94,9 @@ function New-XmipTestComputer {
         .PARAMETER Read
             What Read-XmipToml read of the file.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
@@ -119,11 +122,13 @@ function New-XmipTestComputer {
     # path under the account's home and nothing a shell reads as more.
     if ($folder -notmatch '^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$' -or
         @($folder.Split('/') | Where-Object { $_ -eq '..' }).Count -gt 0) {
-        throw "REFUSED. $File says folder = '$folder': a folder under the account's home, as a/b."
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED. $File says folder = '$folder': a folder under the account's home, as a/b.")
     }
 
     if ($slots -lt 1) {
-        throw "REFUSED. $File says slots = ${slots}: at least one build runs there at once."
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED. $File says slots = ${slots}: at least one build runs there at once.")
     }
 
     # The account and the host are written into ssh's and scp's command
@@ -132,12 +137,14 @@ function New-XmipTestComputer {
     [string] $account = [string](Get-TomlValue -Node $Read -Name 'user')
 
     if ($account -notmatch '^[A-Za-z0-9_][A-Za-z0-9._-]*$') {
-        throw ("REFUSED. $File says user = '$account': an account's name, of letters, " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED. $File says user = '$account': an account's name, of letters, " +
             "digits, '.', '_' and '-', never beginning with '-'.")
     }
 
     if ($address -notmatch '^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$') {
-        throw ("REFUSED. $File says host = '$address': a host's name, an alias of ssh's " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED. $File says host = '$address': a host's name, an alias of ssh's " +
             'configuration or an IPv4 address.')
     }
 
@@ -148,7 +155,8 @@ function New-XmipTestComputer {
     }
 
     if (-not (Test-Path -LiteralPath $key -PathType Leaf)) {
-        throw "REFUSED. $File says key = '$key', and there is no file there."
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED. $File says key = '$key', and there is no file there.", $key)
     }
 
     return [pscustomobject]@{
@@ -188,7 +196,7 @@ function Get-XmipTestComputerChoice {
     }
 
     Get-ChildItem -LiteralPath $area -Filter '*.toml' -File |
-        ForEach-Object { $_.BaseName } |
+        ForEach-Object -Process { $_.BaseName } |
         Where-Object { $_ -like "$Word*" } |
         Sort-Object
 }

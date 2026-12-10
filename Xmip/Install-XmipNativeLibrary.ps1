@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The RocksDB library every build under the estate root links, compiled
@@ -33,7 +30,7 @@ function Get-XmipNativeLibrary {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root
     )
 
@@ -43,12 +40,12 @@ function Get-XmipNativeLibrary {
     [System.Text.RegularExpressions.Match] $found = [regex]::Match($text, $named)
 
     if (-not $found.Success) {
-        throw "$configuration names no ROCKSDB_LIB_DIR."
+        throw [System.IO.InvalidDataException]::new("$configuration names no ROCKSDB_LIB_DIR.")
     }
 
     [string] $kept = $found.Groups[1].Value
     [string] $directory = Join-Path -Path $Root -ChildPath $kept
-    [string] $file = if ($IsWindows) { 'rocksdb.lib' } else { 'librocksdb.a' }
+    [string] $file = $IsWindows ? 'rocksdb.lib' : 'librocksdb.a'
     [string] $library = Join-Path -Path $directory -ChildPath $file
     # On Windows the library is the one compiled with the C runtime linked
     # in (.cargo/config.toml, crt-static), which Install-XmipNativeLibrary
@@ -92,23 +89,27 @@ function Install-XmipNativeLibrary {
         .PARAMETER Caller
             Install-XmipPrerequisite itself, for ShouldProcess.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+        Justification = 'Asks the caller''s ShouldProcess (-Caller): one -WhatIf for the run')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Manifest',
+        Justification = 'One splat serves the installers; Start-XmipTestOnComputer passes it')]
     [CmdletBinding()]
     [OutputType('Xmip.Prerequisite')]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $ManifestPath,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Role,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Install,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Management.Automation.PSCmdlet] $Caller
     )
 
@@ -121,15 +122,15 @@ function Install-XmipNativeLibrary {
     [string] $name = "rocksdb library ($($native.Version))"
 
     if ($native.Present) {
-        Write-Host "PRESENT: $name  ($($native.Library))"
+        Write-Host -Object "PRESENT: $name  ($($native.Library))"
         return New-XmipPrerequisiteResult -Name $name -Status 'present' -Detail $native.Library
     }
 
     [string] $line = 'Install-XmipPrerequisite -Install compiles it once, twenty minutes or more'
 
     if (-not $Install) {
-        Write-Warning "MISSING: $name at $($native.Kept)"
-        Write-Host "    $line"
+        Write-Warning -Message "MISSING: $name at $($native.Kept)"
+        Write-Host -Object "    $line"
         return New-XmipPrerequisiteResult -Name $name -Status 'missing' -Detail $line
     }
 
@@ -137,7 +138,7 @@ function Install-XmipNativeLibrary {
         return New-XmipPrerequisiteResult -Name $name -Status 'would-install' -Detail $line
     }
 
-    Write-Host "INSTALL: $name, compiling RocksDB's C++ once"
+    Write-Host -Object "INSTALL: $name, compiling RocksDB's C++ once"
 
     # Where cargo builds, the estate's one rule (Get-XmipEstateLayout, Build),
     # never a folder of its own: the compiler's object paths are long, and
@@ -172,10 +173,11 @@ function Install-XmipNativeLibrary {
         Sort-Object -Property LastWriteTimeUtc -Descending | Select-Object -First 1
 
     if ($null -eq $compiled) {
-        throw "RocksDB compiled, and no $($native.File) is under $build."
+        throw [System.IO.FileNotFoundException]::new(
+            "RocksDB compiled, and no $($native.File) is under $build.", $native.File)
     }
 
-    New-Item -ItemType Directory -Path $native.Directory -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $native.Directory -Force
     Copy-Item -LiteralPath $compiled.FullName -Destination $native.Library -Force
     if ($IsWindows) {
         Set-Content -LiteralPath $native.Marked -Value 'compiled with crt-static'

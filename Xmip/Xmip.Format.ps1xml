@@ -43,7 +43,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem><PropertyName>Suite</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($null -eq $_.ComputerName) { 'here' } else { $_.ComputerName }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>($null -eq $_.ComputerName) ? 'here' : $_.ComputerName</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>RunsAs</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>if ($_.Kind -in 'pester', 'internal') { '' } elseif ($null -eq $_.Cluster) { 'by hand' } else { $_.Cluster }</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>Id</PropertyName></TableColumnItem>
@@ -51,11 +51,11 @@
               <TableColumnItem><PropertyName>State</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Stress</PropertyName></TableColumnItem>
               <TableColumnItem><ScriptBlock>if ($null -eq $_.Rounds) { '' } elseif ($_.Rounds -eq 0) { 'open' } else { $_.Rounds }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($_.Tests.Count -eq 0) { 'all' } else { $_.Tests -join ',' }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>($_.Tests.Count -eq 0) ? 'all' : $_.Tests -join ','</ScriptBlock></TableColumnItem>
               <TableColumnItem><ScriptBlock>if ($null -eq $_.Nodes) { '' } elseif ($_.Nodes.Count -eq 0) { 'none' } else { $_.Nodes -join ',' }</ScriptBlock></TableColumnItem>
               <TableColumnItem><ScriptBlock>if ($null -eq $_.NodeCapability) { '' } elseif ($_.NodeCapability.Count -eq 0) { 'none' } else { $_.NodeCapability -join ',' }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($null -eq $_.RealNodes -or $_.RealNodes.Count -eq 0) { '' } else { $_.RealNodes -join ',' }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($_.Kind -in 'pester', 'internal', 'build', 'check') { $_.Tally } else { $_.Worst }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>($null -eq $_.RealNodes -or $_.RealNodes.Count -eq 0) ? '' : $_.RealNodes -join ','</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>($_.Kind -in 'pester', 'internal', 'build', 'check') ? $_.Tally : $_.Worst</ScriptBlock></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>
@@ -84,10 +84,10 @@
               <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Id</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Stress</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ([string]::IsNullOrEmpty($_.Role)) { 'none' } else { $_.Role }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($_.Capability.Count -eq 0) { 'none' } else { $_.Capability -join '+' }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($_.Rounds -eq 0) { 'open' } else { $_.Rounds }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($null -eq $_.Parent) { 'by hand' } else { $_.Parent }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>([string]::IsNullOrEmpty($_.Role)) ? 'none' : $_.Role</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>($_.Capability.Count -eq 0) ? 'none' : $_.Capability -join '+'</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>($_.Rounds -eq 0) ? 'open' : $_.Rounds</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>($null -eq $_.Parent) ? 'by hand' : $_.Parent</ScriptBlock></TableColumnItem>
               <TableColumnItem><ScriptBlock>$_.StartTime.ToString('MM-dd HH:mm')</ScriptBlock></TableColumnItem>
               <TableColumnItem><ScriptBlock>[System.IO.Path]::GetFileName("$($_.Snapshot)")</ScriptBlock></TableColumnItem>
             </TableColumnItems>
@@ -145,7 +145,7 @@
               <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Provider</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Kind</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ([string]::IsNullOrEmpty($_.Command)) { 'Xmip runs it' } else { $_.Command }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>([string]::IsNullOrEmpty($_.Command)) ? 'Xmip runs it' : $_.Command</ScriptBlock></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>
@@ -193,7 +193,7 @@
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem><PropertyName>Id</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ([string]::IsNullOrEmpty($_.Directory)) { 'none' } else { $_.Directory }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>([string]::IsNullOrEmpty($_.Directory)) ? 'none' : $_.Directory</ScriptBlock></TableColumnItem>
               <TableColumnItem><ScriptBlock>$_.StartTime.ToString('MM-dd HH:mm')</ScriptBlock></TableColumnItem>
               <TableColumnItem><ScriptBlock>$reads = @(@($_.Local) + @(@($_.Snapshot) | ForEach-Object { [System.IO.Path]::GetFileName($_) })); if ($reads.Count -eq 0) { 'its gui.toml' } else { $reads -join ', ' }</ScriptBlock></TableColumnItem>
             </TableColumnItems>
@@ -221,11 +221,11 @@
             <TableColumnItems>
               <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Id</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ([string]::IsNullOrEmpty($_.Purpose)) { 'unsaid' } else { $_.Purpose }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>([string]::IsNullOrEmpty($_.Purpose)) ? 'unsaid' : $_.Purpose</ScriptBlock></TableColumnItem>
               <TableColumnItem><PropertyName>Declared</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($null -eq $_.Started) { 'unknown' } else { $_.Started.ToString('MM-dd HH:mm') }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ([string]::IsNullOrEmpty($_.Description)) { 'unsaid' } else { $_.Description }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ([string]::IsNullOrEmpty($_.Location)) { 'unsaid' } else { $_.Location }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>($null -eq $_.Started) ? 'unknown' : $_.Started.ToString('MM-dd HH:mm')</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>([string]::IsNullOrEmpty($_.Description)) ? 'unsaid' : $_.Description</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>([string]::IsNullOrEmpty($_.Location)) ? 'unsaid' : $_.Location</ScriptBlock></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>
@@ -300,8 +300,8 @@
             <TableColumnItems>
               <TableColumnItem><PropertyName>Verified</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Platform</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($_.Landed.Count -eq 0) { 'none' } else { $_.Landed -join ',' }</ScriptBlock></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($_.Skipped.Count -eq 0) { 'none' } else { $_.Skipped -join ',' }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>($_.Landed.Count -eq 0) ? 'none' : $_.Landed -join ','</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>($_.Skipped.Count -eq 0) ? 'none' : $_.Skipped -join ','</ScriptBlock></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>
@@ -325,7 +325,7 @@
               <TableColumnItem><PropertyName>Number</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Title</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Status</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ([string]::IsNullOrEmpty($_.Theme)) { 'unthemed' } else { $_.Theme }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>([string]::IsNullOrEmpty($_.Theme)) ? 'unthemed' : $_.Theme</ScriptBlock></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>
@@ -349,7 +349,7 @@
               <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Domain</PropertyName></TableColumnItem>
               <TableColumnItem><PropertyName>Maturity</PropertyName></TableColumnItem>
-              <TableColumnItem><ScriptBlock>if ($_.Mounted) { $_.Mount } else { 'absent' }</ScriptBlock></TableColumnItem>
+              <TableColumnItem><ScriptBlock>($_.Mounted) ? $_.Mount : 'absent'</ScriptBlock></TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
         </TableRowEntries>

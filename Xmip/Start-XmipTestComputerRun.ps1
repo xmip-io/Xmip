@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The processes a test computer starts: a start's holder, detached, and the
@@ -37,6 +34,9 @@ function Start-XmipTestComputerRun {
             What Invoke-XmipTestComputerRemote was asked, the folder whole.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs on the test computer after Start-XmipTest''s ShouldProcess.')]
     [OutputType([int])]
     param(
         [Parameter(Mandatory)]
@@ -161,6 +161,9 @@ function Start-XmipTestComputerHeld {
             last process has ended. Answers the command's exit code.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs on the test computer after Start-XmipTest''s ShouldProcess.')]
     [OutputType([int])]
     param(
         [Parameter(Mandatory)]
@@ -177,10 +180,12 @@ function Start-XmipTestComputerHeld {
         [int] $code = Start-XmipTestComputerCommand -Tree $Tree -Given $Given
         $run.DisposeLocalCopyOfClientHandle()
 
+        # A console gone is a closed pipe, an IOException, and no failure of
+        # the run; it is caught by that type alone.
         try {
             Write-XmipTestComputerLine -Text "$script:XmipHolderEnded$code"
         }
-        catch {
+        catch [System.IO.IOException] {
             Write-Verbose -Message "The start's console went; the run is held all the same: $_"
         }
 
@@ -204,6 +209,9 @@ function Start-XmipTestComputerCommand {
             does, and reads nothing.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs on the test computer after Start-XmipTest''s ShouldProcess.')]
     [OutputType([int])]
     param(
         [Parameter(Mandatory)]

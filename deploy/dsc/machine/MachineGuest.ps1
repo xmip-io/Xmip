@@ -6,7 +6,7 @@
 # and LibvirtDefinition.ps1 dot-source it, each with its own device; the
 # cluster file's dynamic_memory is read once, by
 # Get-XmipDeployDynamicMemory, and reaches a template as dynamicMemory.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Get-MachineDynamicMemory {
@@ -16,9 +16,9 @@ function Get-MachineDynamicMemory {
     memory is static, as it is where the instance says none.
     #>
     [CmdletBinding()]
-    [OutputType([Collections.IDictionary])]
+    [OutputType([Collections.IDictionary], [hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -43,7 +43,7 @@ function Get-MachineClockLine {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidatePattern('^ptp_[a-z0-9_]+$')]
         [string] $Device,
 

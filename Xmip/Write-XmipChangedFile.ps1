@@ -1,28 +1,37 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     One file written where its bytes differ, said so: what the estate makes
-    or copies from one source, the brand's (Write-XmipBrand), each
-    module's workflow (Write-XmipWorkflow) and the estate's .NET solution
-    (Write-XmipSolution).
+    or copies from one source, the brand's (Write-XmipBrand), what each
+    module keeps from its template (Write-XmipWorkflow) and the estate's .NET
+    solution (Write-XmipSolution).
 
     Style: doc/governance/powershell-style.md
 #>
 
 function Write-XmipChangedFile {
-    # One file written where its bytes differ, said so.
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    <#
+        .SYNOPSIS
+            One file written where its bytes differ, said so.
+
+        .PARAMETER Path
+            The file.
+
+        .PARAMETER Content
+            Its bytes as they should be.
+
+        .PARAMETER What
+            What the file is, as the line that says it was written names it.
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [byte[]] $Content,
 
-        # What the file is, as the line that says it was written names it.
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $What
     )
 
@@ -32,7 +41,7 @@ function Write-XmipChangedFile {
     }
 
     if ($PSCmdlet.ShouldProcess($Path, "Write the $($What.ToLowerInvariant())")) {
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $Path -Parent)
         [System.IO.File]::WriteAllBytes($Path, $Content)
         Write-XmipStep -Message "${What}: $Path"
     }

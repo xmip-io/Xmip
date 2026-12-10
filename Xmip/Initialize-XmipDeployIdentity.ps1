@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Initialize-XmipDeployIdentity {
     <#
         .SYNOPSIS
@@ -44,33 +40,36 @@ function Initialize-XmipDeployIdentity {
     [string[]] $named = @(@($Read.Nodes | ForEach-Object { $_.node }) +
         @($Read.FarEnds | ForEach-Object { $_.name }))
     foreach ($name in $named) {
-        [string] $folder = Join-Path $Facts.Identity $name
-        if (Test-Path -LiteralPath (Join-Path $folder 'node.pem') -PathType Leaf) {
+        [string] $folder = Join-Path -Path $Facts.Identity -ChildPath $name
+        if (Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath 'node.pem') -PathType Leaf) {
             continue
         }
-        New-Item -Path $folder -ItemType Directory -Force | Out-Null
+        $null = New-Item -Path $folder -ItemType Directory -Force
         [hashtable] $issued = @{ Node = $name; Cluster = $Read.Cluster
             Authority = $Facts.Authority; Path = $folder
         }
-        New-XmipCertificate @issued -Confirm:$false | Out-Null
+        $null = New-XmipCertificate @issued -Confirm:$false
     }
     [string] $operator = $Facts.Operator
-    if (Test-Path -LiteralPath (Join-Path $operator 'operator.pem') -PathType Leaf) {
+    if (Test-Path -LiteralPath (
+            Join-Path -Path $operator -ChildPath 'operator.pem') -PathType Leaf) {
         return
     }
-    New-Item -Path $operator -ItemType Directory -Force | Out-Null
-    if (-not (Test-Path -LiteralPath (Join-Path $operator 'operator.key') -PathType Leaf)) {
+    $null = New-Item -Path $operator -ItemType Directory -Force
+    if (-not (Test-Path -LiteralPath (
+                Join-Path -Path $operator -ChildPath 'operator.key') -PathType Leaf)) {
         [string] $person = ([string] $Facts.Operators[0]) -replace '^CN=', ''
-        New-XmipCertificate -Operator $person -Path $operator -Confirm:$false | Out-Null
+        $null = New-XmipCertificate -Operator $person -Path $operator -Confirm:$false
     }
     [hashtable] $slicing = @{ File = $Read.File; Cluster = $Read.Cluster
         Authority = $Facts.Authority
     }
     [string] $configuration = Write-XmipOperatorSlice @slicing
-    [hashtable] $signed = @{ Request = Join-Path $operator 'operator.csr'
-        Configuration = $configuration; Path = Join-Path $operator 'operator.pem'
+    [hashtable] $signed = @{ Request = Join-Path -Path $operator -ChildPath 'operator.csr'
+        Configuration = $configuration; Path = Join-Path -Path $operator -ChildPath 'operator.pem'
     }
-    New-XmipCertificate @signed -Confirm:$false | Out-Null
-    Copy-Item -LiteralPath (Join-Path $Facts.Authority 'authority.pem') -Destination (
-        Join-Path $operator 'anchors.pem') -Force
+    $null = New-XmipCertificate @signed -Confirm:$false
+    Copy-Item -LiteralPath (
+        Join-Path -Path $Facts.Authority -ChildPath 'authority.pem') -Destination (
+        Join-Path -Path $operator -ChildPath 'anchors.pem') -Force
 }

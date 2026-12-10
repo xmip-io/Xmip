@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     ADR-0075: the packages a developer installs, Xmip.Module and
@@ -10,7 +9,7 @@
 
 Describe 'ADR-0075: the developer packages share one version' {
     BeforeAll {
-        . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+        . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
         $script:Dotnet = Join-Path -Path $script:Root -ChildPath 'module/foundation/abi/dotnet'
 
@@ -22,24 +21,24 @@ Describe 'ADR-0075: the developer packages share one version' {
             [CmdletBinding()]
             [OutputType([string])]
             param(
-                [Parameter(Mandatory = $true)]
+                [Parameter(Mandatory)]
                 [string] $Relative
             )
 
-            Get-Content -LiteralPath (Join-Path $script:Dotnet $Relative) -Raw
+            Get-Content -LiteralPath (Join-Path -Path $script:Dotnet -ChildPath $Relative) -Raw
         }
     }
 
     It 'declares the one version once, and each package takes it' {
         Get-ProjectText -Relative 'Directory.Build.props' |
-            Should -Match '<XmipPackageVersion>\d+\.\d+\.\d+[^<]*</XmipPackageVersion>'
+            Should-MatchString '<XmipPackageVersion>\d+\.\d+\.\d+[^<]*</XmipPackageVersion>'
 
         [string[]] $packages = @(
             'Xmip.Module/Xmip.Module.csproj', 'Xmip.Templates/Xmip.Templates.csproj'
         )
         foreach ($package in $packages) {
             Get-ProjectText -Relative $package |
-                Should -Match '<Version>\$\(XmipPackageVersion\)</Version>' -Because $package
+                Should-MatchString '<Version>\$\(XmipPackageVersion\)</Version>' -Because $package
         }
     }
 
@@ -48,8 +47,8 @@ Describe 'ADR-0075: the developer packages share one version' {
 
         [string] $reference =
         '<PackageReference Include="Xmip\.Module" Version="XMIP_MODULE_VERSION" />'
-        Get-ProjectText -Relative $module | Should -Match $reference
+        Get-ProjectText -Relative $module | Should-MatchString $reference
         Get-ProjectText -Relative 'Xmip.Templates/Xmip.Templates.csproj' |
-            Should -Match "Replace\('XMIP_MODULE_VERSION', '\`$\(Version\)'\)"
+            Should-MatchString 'Replace\(''XMIP_MODULE_VERSION'', ''\$\(Version\)''\)'
     }
 }

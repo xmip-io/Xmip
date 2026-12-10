@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The module's one YAML reader and writer.
@@ -25,11 +22,18 @@ function Import-XmipYaml {
     [OutputType([void])]
     param()
 
-    try {
-        Import-Module -Name powershell-yaml -ErrorAction Stop
+    # Loaded is the usual answer, asked first, as Import-XmipToml asks it;
+    # absent is the one failure caught, by its type, and said how to mend.
+    if ($null -ne (Get-Module -Name powershell-yaml)) {
+        return
     }
-    catch {
-        throw ('Reading or writing YAML needs powershell-yaml. ' +
+
+    try {
+        Import-Module -Name powershell-yaml
+    }
+    catch [System.IO.FileNotFoundException] {
+        throw [System.InvalidOperationException]::new(
+            'Reading or writing YAML needs powershell-yaml. ' +
             'Run Install-XmipPrerequisite -Role operator -Install.')
     }
 }
@@ -43,7 +47,7 @@ function Read-XmipYaml {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -61,10 +65,10 @@ function Write-XmipYaml {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.Collections.IDictionary] $Value
     )
 

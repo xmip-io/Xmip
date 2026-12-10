@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+using namespace System.Management.Automation.Language
 
 <#
     doc/governance/powershell-style.md states the rules. This file is what
@@ -10,8 +10,8 @@
     Get-XmipStyleFinding returns findings you can pipe, group and sort when a
     test fails, instead of a wall of output you have to read.
 
-        Get-XmipStyleFinding | Group-Object Rule
-        Get-XmipStyleFinding | Where-Object Rule -eq 'LineLength' | Format-Table
+        Get-XmipStyleFinding | Group-Object -Property Rule
+        Get-XmipStyleFinding | Where-Object -Property Rule -EQ -Value 'LineLength' | Format-Table
 
     Scope is the module and these tests. The superseded scripts/, tools/ and
     install/ were left unmeasured while they waited for deletion, because a
@@ -24,19 +24,19 @@
 # reads as 'at or under  characters' in the output.
 [int] $script:MaximumLineLength = 100
 [int] $script:MaximumFunctionLines = 35
-. (Join-Path $PSScriptRoot 'Initialize-XmipStyleLimit.ps1')
+. (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipStyleLimit.ps1')
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
     [int] $script:MaximumLineLength = 100
     [int] $script:MaximumFunctionLines = 35
-    . (Join-Path $PSScriptRoot 'Initialize-XmipStyleLimit.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipStyleLimit.ps1')
 
     # Named once: both the file walk and the nesting calculation ask the same
     # question of the AST, and a predicate defined twice drifts.
     [scriptblock] $script:IsFunctionAst = {
         param($node)
-        return $node -is [System.Management.Automation.Language.FunctionDefinitionAst]
+        return $node -is [FunctionDefinitionAst]
     }
 
     <#
@@ -52,7 +52,7 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $false)]
+            [Parameter()]
             [string] $At = $script:Root
         )
 
@@ -74,17 +74,15 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([System.IO.FileInfo])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $At
         )
 
-        [string] $module = Join-Path $At 'Xmip'
-        [string] $tests = Join-Path $At 'test'
+        [string] $module = Join-Path -Path $At -ChildPath 'Xmip'
+        [string] $tests = Join-Path -Path $At -ChildPath 'test'
 
-        return @(
-            Get-ChildItem -Path $module -File -Include '*.ps1', '*.psm1' -Recurse
-            Get-ChildItem -Path $tests -File -Filter '*.ps1' -Recurse
-        )
+        Get-ChildItem -Path $module -File -Include '*.ps1', '*.psm1' -Recurse
+        Get-ChildItem -Path $tests -File -Filter '*.ps1' -Recurse
     }
 
     <#
@@ -95,11 +93,11 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.IO.FileInfo] $File
         )
 
-        [string[]] $lines = @(Get-Content -LiteralPath $File.FullName)
+        [string[]] $lines = [System.IO.File]::ReadAllLines($File.FullName)
 
         for ([int] $index = 0; $index -lt $lines.Count; $index++) {
             [string] $line = $lines[$index]
@@ -120,27 +118,34 @@ BeforeAll {
         }
     }
 
+    <#
+        .SYNOPSIS
+        One finding, as the object every measure returns.
+    #>
     function New-Finding {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Test helper: builds an object in memory and changes nothing')]
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Rule,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.IO.FileInfo] $File,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [int] $Line,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [int] $Value,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyString()]
             [string] $Detail,
 
-            [Parameter(Mandatory = $false)]
+            [Parameter()]
             [int] $Branches = 0
         )
 
@@ -159,14 +164,17 @@ BeforeAll {
         A finding for the first parse error in a file.
     #>
     function New-ParseFinding {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Test helper: builds an object in memory and changes nothing')]
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.IO.FileInfo] $File,
 
-            [Parameter(Mandatory = $true)]
-            [System.Management.Automation.Language.ParseError[]] $Errors
+            [Parameter(Mandatory)]
+            [ParseError[]] $Errors
         )
 
         [hashtable] $finding = @{
@@ -186,20 +194,20 @@ BeforeAll {
     #>
     function Get-ParsedFile {
         [CmdletBinding()]
+        # The attribute's type in full: in a function BeforeAll defines, an
+        # attribute's type is found without the file's using namespace.
         [OutputType([System.Management.Automation.Language.ScriptBlockAst])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.IO.FileInfo] $File,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [ref] $Errors
         )
 
-        [System.Management.Automation.Language.Token[]] $tokens = @()
+        [Token[]] $tokens = @()
 
-        return [System.Management.Automation.Language.Parser]::ParseFile(
-            $File.FullName, [ref] $tokens, $Errors
-        )
+        return [Parser]::ParseFile($File.FullName, [ref] $tokens, $Errors)
     }
 
     <#
@@ -216,14 +224,14 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [System.IO.FileInfo] $File
         )
 
-        [System.Management.Automation.Language.ParseError[]] $errors = @()
-        $ast = Get-ParsedFile -File $File -Errors ([ref] $errors)
+        [ParseError[]] $errors = @()
+        [ScriptBlockAst] $ast = Get-ParsedFile -File $File -Errors ([ref] $errors)
 
-        if (0 -ne $errors.Count) {
+        if ($errors.Count -ne 0) {
             New-ParseFinding -File $File -Errors $errors
             return
         }
@@ -256,14 +264,14 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([System.Management.Automation.Language.FunctionDefinitionAst])]
         param(
-            [Parameter(Mandatory = $true)]
-            [System.Management.Automation.Language.Ast] $Node
+            [Parameter(Mandatory)]
+            [Ast] $Node
         )
 
-        $current = $Node.Parent
+        [Ast] $current = $Node.Parent
 
         while ($null -ne $current) {
-            if ($current -is [System.Management.Automation.Language.FunctionDefinitionAst]) {
+            if ($current -is [FunctionDefinitionAst]) {
                 return $current
             }
 
@@ -271,6 +279,33 @@ BeforeAll {
         }
 
         return $null
+    }
+
+    <#
+        .SYNOPSIS
+        The names a function's param() block declares; none without one.
+
+        .DESCRIPTION
+        Both parameter gates ask it. A function without a param() block has
+        no names to shadow.
+    #>
+    function Get-ParameterName {
+        [CmdletBinding()]
+        [OutputType([string])]
+        param(
+            [Parameter(Mandatory)]
+            [FunctionDefinitionAst] $Function
+        )
+
+        [ParamBlockAst] $block = $Function.Body.ParamBlock
+
+        if ($null -eq $block) {
+            return
+        }
+
+        foreach ($parameter in $block.Parameters) {
+            $parameter.Name.VariablePath.UserPath
+        }
     }
 
     <#
@@ -290,8 +325,8 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([int])]
         param(
-            [Parameter(Mandatory = $true)]
-            [System.Management.Automation.Language.FunctionDefinitionAst] $Function
+            [Parameter(Mandatory)]
+            [FunctionDefinitionAst] $Function
         )
 
         [int] $points = 0
@@ -299,12 +334,12 @@ BeforeAll {
         [scriptblock] $isBranch = {
             param($node)
 
-            return $node -is [System.Management.Automation.Language.IfStatementAst] -or
-            $node -is [System.Management.Automation.Language.LoopStatementAst] -or
-            $node -is [System.Management.Automation.Language.SwitchStatementAst] -or
-            $node -is [System.Management.Automation.Language.CatchClauseAst] -or
-            $node -is [System.Management.Automation.Language.TernaryExpressionAst] -or
-            $node -is [System.Management.Automation.Language.BinaryExpressionAst]
+            return $node -is [IfStatementAst] -or
+            $node -is [LoopStatementAst] -or
+            $node -is [SwitchStatementAst] -or
+            $node -is [CatchClauseAst] -or
+            $node -is [TernaryExpressionAst] -or
+            $node -is [BinaryExpressionAst]
         }
 
         foreach ($node in $Function.FindAll($isBranch, $true)) {
@@ -326,19 +361,19 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([int])]
         param(
-            [Parameter(Mandatory = $true)]
-            [System.Management.Automation.Language.Ast] $Node
+            [Parameter(Mandatory)]
+            [Ast] $Node
         )
 
-        if ($Node -is [System.Management.Automation.Language.IfStatementAst]) {
+        if ($Node -is [IfStatementAst]) {
             return @($Node.Clauses).Count
         }
 
-        if ($Node -is [System.Management.Automation.Language.SwitchStatementAst]) {
+        if ($Node -is [SwitchStatementAst]) {
             return @($Node.Clauses).Count
         }
 
-        if ($Node -is [System.Management.Automation.Language.BinaryExpressionAst]) {
+        if ($Node -is [BinaryExpressionAst]) {
             # Only the short-circuiting ones. Arithmetic and comparison are not
             # branches.
             [string] $operator = $Node.Operator.ToString()
@@ -361,8 +396,8 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([int])]
         param(
-            [Parameter(Mandatory = $true)]
-            [System.Management.Automation.Language.Ast] $Ast
+            [Parameter(Mandatory)]
+            [Ast] $Ast
         )
 
         return $Ast.Extent.EndLineNumber - $Ast.Extent.StartLineNumber + 1
@@ -381,8 +416,8 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([int])]
         param(
-            [Parameter(Mandatory = $true)]
-            [System.Management.Automation.Language.FunctionDefinitionAst] $Function
+            [Parameter(Mandatory)]
+            [FunctionDefinitionAst] $Function
         )
 
         [int] $total = Measure-Extent -Ast $Function
@@ -411,6 +446,20 @@ BeforeAll {
 
         return [Math]::Max(0, $total - $nested)
     }
+
+    # Measured once: every test below reads the same findings, and the gates
+    # walk the same trees, which were measured and parsed once per test.
+    [pscustomobject[]] $script:Finding = @(Get-XmipStyleFinding)
+    [pscustomobject[]] $script:Parsed = @(
+        foreach ($file in (Get-MeasuredFile -At $script:Root)) {
+            [ParseError[]] $errors = @()
+            [ScriptBlockAst] $ast = Get-ParsedFile -File $file -Errors ([ref] $errors)
+
+            if ($errors.Count -eq 0) {
+                [pscustomobject]@{ File = $file; Ast = $ast }
+            }
+        }
+    )
 }
 
 Describe 'PowerShell style, section 1: layout' {
@@ -426,31 +475,23 @@ Describe 'PowerShell style, section 1: layout' {
             file's recorded count of lines over the limit, it may only
             shrink, a file not listed must be clean, and deleting an entry is
             the goal. Fixing lines in a listed file means lowering its number
-            in the same change — that is the ratchet ratcheting.
+            in the same change — that is the ratchet ratcheting. The last two
+            entries, Decision.Test.ps1 and Documentation.Test.ps1, went on
+            2026-12-09: every file is clean, and the table stays empty.
         #>
-        $script:LineRatchet = @{
-            'Decision.Test.ps1'        = 1
-            'Documentation.Test.ps1'   = 4
-            'Sync-XmipEstate.Test.ps1' = 4
-        }
+        [hashtable] $script:LineRatchet = @{}
+        [pscustomobject[]] $script:Long = $script:Finding.Where({ $_.Rule -eq 'LineLength' })
     }
 
     It "keeps every line at or under $script:MaximumLineLength characters, less recorded debt" {
-        [object[]] $long = @(Get-XmipStyleFinding | Where-Object { $_.Rule -eq 'LineLength' })
+        foreach ($group in ($script:Long | Group-Object -Property Path)) {
+            [int] $allowed = $script:LineRatchet[$group.Name] ?? 0
 
-        foreach ($group in ($long | Group-Object Path)) {
-            [int] $allowed = 0
-
-            if ($script:LineRatchet.ContainsKey($group.Name)) {
-                $allowed = $script:LineRatchet[$group.Name]
-            }
-
-            [string] $detail = (
-                $group.Group | ForEach-Object { "$($_.Path):$($_.Line) is $($_.Value)" }
-            ) -join "`n"
+            [string] $detail = $group.Group |
+                Join-String -Separator "`n" -Property { "$($_.Path):$($_.Line) is $($_.Value)" }
 
             $group.Count |
-                Should -BeLessOrEqual $allowed -Because "over the recorded debt:`n$detail"
+                Should-BeLessThanOrEqual $allowed -Because "over the recorded debt:`n$detail"
         }
     }
 
@@ -458,15 +499,16 @@ Describe 'PowerShell style, section 1: layout' {
         # The shrinking half. A fixed line lowers the recorded number in the
         # same change, and a clean file loses its entry — otherwise the
         # ratchet is a waiver list with a flattering name.
-        [object[]] $long = @(Get-XmipStyleFinding | Where-Object { $_.Rule -eq 'LineLength' })
+        [hashtable] $byPath =
+        ($script:Long | Group-Object -Property Path -AsHashTable -AsString) ?? @{}
 
         foreach ($name in $script:LineRatchet.Keys) {
-            [int] $actual = @($long | Where-Object { $_.Path -eq $name }).Count
+            [int] $actual = @($byPath[$name] ?? @()).Count
 
             [string] $because =
             "$name changed; move its entry to $actual, or remove it at zero"
 
-            $actual | Should -Be $script:LineRatchet[$name] -Because $because
+            $actual | Should-Be $script:LineRatchet[$name] -Because $because
         }
     }
 }
@@ -482,8 +524,8 @@ Describe 'PowerShell style, section 1: a file has one subject' {
             file is not production, as a Rust file's tests are not.
         #>
 
-        [string] $module = Join-Path $script:Root 'Xmip'
-        $script:ProductionFiles = @(
+        [string] $module = Join-Path -Path $script:Root -ChildPath 'Xmip'
+        [System.IO.FileInfo[]] $script:ProductionFiles = @(
             Get-ChildItem -Path $module -File -Include '*.ps1', '*.psm1' -Recurse
         )
     }
@@ -491,7 +533,7 @@ Describe 'PowerShell style, section 1: a file has one subject' {
     It "keeps every file of the module at or under $script:MaximumFileLines lines" {
         [string[]] $over = @(
             foreach ($file in $script:ProductionFiles) {
-                [int] $length = @(Get-Content -LiteralPath $file.FullName).Count
+                [int] $length = [System.IO.File]::ReadAllLines($file.FullName).Count
 
                 if ($length -gt $script:MaximumFileLines) {
                     "$($file.Name) is $length lines"
@@ -499,7 +541,7 @@ Describe 'PowerShell style, section 1: a file has one subject' {
             }
         )
 
-        $over.Count | Should -Be 0 -Because (
+        $over.Count | Should-Be 0 -Because (
             "split by subject:`n" + ($over -join "`n")
         )
     }
@@ -509,13 +551,13 @@ Describe 'PowerShell style, section 3: calls' {
     It 'uses no backtick line continuation' {
         # Invisible, and one trailing space after it silently breaks the
         # statement. A splat, a pipeline or parentheses instead.
-        [object[]] $ticks = @(
-            Get-XmipStyleFinding | Where-Object { $_.Rule -eq 'BacktickContinuation' }
-        )
+        [pscustomobject[]] $ticks =
+        $script:Finding.Where({ $_.Rule -eq 'BacktickContinuation' })
 
-        [string] $detail = ($ticks | ForEach-Object { "$($_.Path):$($_.Line)" }) -join ', '
+        [string] $detail =
+        $ticks | Join-String -Separator ', ' -Property { "$($_.Path):$($_.Line)" }
 
-        $ticks.Count | Should -Be 0 -Because "backtick continuation at: $detail"
+        $ticks.Count | Should-Be 0 -Because "backtick continuation at: $detail"
     }
 }
 
@@ -537,34 +579,23 @@ Describe 'PowerShell style: a loop variable is not a parameter' {
             A gate rather than a report, unlike function length. There is no
             legitimate reason to write it, so there is nothing to waive.
         #>
-        [object[]] $shadowed = @(
-            foreach ($file in Get-MeasuredFile -At $script:Root) {
-                $errors = $null
-                $ast = Get-ParsedFile -File $file -Errors ([ref] $errors)
+        [scriptblock] $isLoop = { $args[0] -is [ForEachStatementAst] }
 
-                if ($errors) { continue }
+        [pscustomobject[]] $shadowed = @(
+            foreach ($parsed in $script:Parsed) {
+                foreach ($function in $parsed.Ast.FindAll($script:IsFunctionAst, $true)) {
+                    [string[]] $parameters = @(Get-ParameterName -Function $function)
 
-                [type] $functionAst =
-                [System.Management.Automation.Language.FunctionDefinitionAst]
+                    if ($parameters.Count -eq 0) {
+                        continue
+                    }
 
-                foreach ($function in $ast.FindAll({ $args[0] -is $functionAst }, $true)) {
-
-                    [string[]] $parameters = @(
-                        $function.Body.ParamBlock.Parameters.Name.VariablePath.UserPath
-                    )
-
-                    if ($parameters.Count -eq 0) { continue }
-
-                    [type] $loopAst =
-                    [System.Management.Automation.Language.ForEachStatementAst]
-
-                    foreach ($loop in $function.FindAll({ $args[0] -is $loopAst }, $true)) {
-
+                    foreach ($loop in $function.FindAll($isLoop, $true)) {
                         [string] $variable = $loop.Variable.VariablePath.UserPath
 
                         if ($parameters -contains $variable) {
-                            [PSCustomObject]@{
-                                Path     = $file.Name
+                            [pscustomobject]@{
+                                Path     = $parsed.File.Name
                                 Function = $function.Name
                                 Variable = $variable
                                 Line     = $loop.Extent.StartLineNumber
@@ -575,13 +606,11 @@ Describe 'PowerShell style: a loop variable is not a parameter' {
             }
         )
 
-        [string] $detail = (
-            $shadowed | ForEach-Object {
-                "$($_.Path):$($_.Line) $($_.Function) iterates `$$($_.Variable) into itself"
-            }
-        ) -join "`n"
+        [string] $detail = $shadowed | Join-String -Separator "`n" -Property {
+            "$($_.Path):$($_.Line) $($_.Function) iterates `$$($_.Variable) into itself"
+        }
 
-        $shadowed.Count | Should -Be 0 -Because "a loop variable must not be a parameter:`n$detail"
+        $shadowed.Count | Should-Be 0 -Because "a loop variable must not be a parameter:`n$detail"
     }
 
     It 'never assigns to a parameter under another spelling' {
@@ -598,57 +627,44 @@ Describe 'PowerShell style: a loop variable is not a parameter' {
             writer believed it was another variable. The spelling is compared
             exactly, so only that case is caught.
         #>
-        [object[]] $respelled = @(
-            foreach ($file in Get-MeasuredFile -At $script:Root) {
-                $errors = $null
-                $ast = Get-ParsedFile -File $file -Errors ([ref] $errors)
+        [scriptblock] $isAssignment = { $args[0] -is [AssignmentStatementAst] }
 
-                if ($errors) { continue }
+        [pscustomobject[]] $respelled = @(
+            foreach ($parsed in $script:Parsed) {
+                foreach ($function in $parsed.Ast.FindAll($script:IsFunctionAst, $true)) {
+                    # Each parameter by any spelling, to the spelling declared.
+                    [hashtable] $declaredAs = @{}
+                    foreach ($name in (Get-ParameterName -Function $function)) {
+                        $declaredAs[$name] = $name
+                    }
 
-                [type] $functionAst =
-                [System.Management.Automation.Language.FunctionDefinitionAst]
-                [type] $assignmentAst =
-                [System.Management.Automation.Language.AssignmentStatementAst]
+                    if ($declaredAs.Count -eq 0) {
+                        continue
+                    }
 
-                foreach ($function in $ast.FindAll({ $args[0] -is $functionAst }, $true)) {
-                    [string[]] $parameters = @(
-                        $function.Body.ParamBlock.Parameters.Name.VariablePath.UserPath
-                    )
-
-                    if ($parameters.Count -eq 0) { continue }
-
-                    [object[]] $assignments = @(
-                        $function.FindAll({ $args[0] -is $assignmentAst }, $true)
-                    )
-
-                    foreach ($assignment in $assignments) {
+                    foreach ($assignment in $function.FindAll($isAssignment, $true)) {
                         # Only this function's own statements: a function
                         # nested inside has its own scope and its own names.
-                        [object] $owner = $assignment.Parent
+                        if ((Get-EnclosingFunction -Node $assignment) -ne $function) {
+                            continue
+                        }
 
-                        while ($owner -and $owner -isnot $functionAst) { $owner = $owner.Parent }
+                        [ExpressionAst] $target = $assignment.Left
 
-                        if ($owner -ne $function) { continue }
+                        if ($target -is [ConvertExpressionAst]) {
+                            $target = $target.Child
+                        }
 
-                        [object] $target = $assignment.Left
-
-                        [type] $convert =
-                        [System.Management.Automation.Language.ConvertExpressionAst]
-                        [type] $variable =
-                        [System.Management.Automation.Language.VariableExpressionAst]
-
-                        if ($target -is $convert) { $target = $target.Child }
-
-                        if ($target -isnot $variable) { continue }
+                        if ($target -isnot [VariableExpressionAst]) {
+                            continue
+                        }
 
                         [string] $written = $target.VariablePath.UserPath
-                        [string] $declared = @(
-                            $parameters | Where-Object { $_ -ieq $written }
-                        )[0]
+                        [string] $declared = $declaredAs[$written]
 
                         if ($declared -and $declared -cne $written) {
-                            [PSCustomObject]@{
-                                Path     = $file.Name
+                            [pscustomobject]@{
+                                Path     = $parsed.File.Name
                                 Function = $function.Name
                                 Written  = $written
                                 Declared = $declared
@@ -660,14 +676,12 @@ Describe 'PowerShell style: a loop variable is not a parameter' {
             }
         )
 
-        [string] $detail = (
-            $respelled | ForEach-Object {
-                "$($_.Path):$($_.Line) $($_.Function) writes `$$($_.Written), " +
-                "which is its parameter `$$($_.Declared)"
-            }
-        ) -join "`n"
+        [string] $detail = $respelled | Join-String -Separator "`n" -Property {
+            "$($_.Path):$($_.Line) $($_.Function) writes `$$($_.Written), " +
+            "which is its parameter `$$($_.Declared)"
+        }
 
-        $respelled.Count | Should -Be 0 -Because (
+        $respelled.Count | Should-Be 0 -Because (
             "a local under another spelling of a parameter is that parameter:`n$detail"
         )
     }
@@ -698,30 +712,30 @@ Describe 'PowerShell style, section 2: functions' {
         caught, and a threshold set from measured data rather than guessed.
     #>
     It 'parses every measured file' {
-        [object[]] $broken = @(Get-XmipStyleFinding | Where-Object { $_.Rule -eq 'ParseError' })
-        [string] $detail = ($broken | ForEach-Object { "$($_.Path): $($_.Detail)" }) -join "`n"
+        [pscustomobject[]] $broken = $script:Finding.Where({ $_.Rule -eq 'ParseError' })
+        [string] $detail =
+        $broken | Join-String -Separator "`n" -Property { "$($_.Path): $($_.Detail)" }
 
-        $broken.Count | Should -Be 0 -Because $detail
+        $broken.Count | Should-Be 0 -Because $detail
     }
 
     It 'reports the shape of every function over 35 lines' {
         # A report, not a gate. Nothing here fails; it prints so a reviewer can
         # see where the weight sits. Branches is the number to read — length is
         # shape, branches is difficulty.
-        [object[]] $long = @(
-            Get-XmipStyleFinding |
-                Where-Object { $_.Rule -eq 'FunctionLength' } |
-                Sort-Object { - $_.Branches }
+        [pscustomobject[]] $long = @(
+            $script:Finding.Where({ $_.Rule -eq 'FunctionLength' }) |
+                Sort-Object -Property { - $_.Branches }
         )
 
         foreach ($finding in $long) {
-            Write-Host ('  {0,-30} {1,4} lines {2,4} branches' -f
+            Write-Host -Object ('  {0,-30} {1,4} lines {2,4} branches' -f
                 $finding.Detail, $finding.Value, $finding.Branches)
         }
 
         # Asserts only that measurement happened. If this ever reports nothing,
         # the AST walk has broken rather than the module having become tidy.
-        @(Get-XmipStyleFinding).Count | Should -BeGreaterOrEqual 0
+        $script:Finding.Count | Should-BeGreaterThanOrEqual 0
     }
 }
 
@@ -739,7 +753,7 @@ Describe 'PowerShell style, section 5: a temporary folder is the platform''s' {
             GetTempFileName(), and why it makes them. A file not listed makes
             none, and a listed file makes exactly its count.
         #>
-        $script:TemporaryPathAllowed = @{
+        [hashtable] $script:TemporaryPathAllowed = @{
             # Asserts the product's default folder, <temp>/xmip/process, which
             # the runtime spells from the same path (declared.rs): the test is
             # about that folder, so it names it.
@@ -748,20 +762,18 @@ Describe 'PowerShell style, section 5: a temporary folder is the platform''s' {
     }
 
     It 'calls GetTempPath() and GetTempFileName() nowhere but where it is allowed' {
-        [type] $callAst = [System.Management.Automation.Language.InvokeMemberExpressionAst]
+        [scriptblock] $isCall = { $args[0] -is [InvokeMemberExpressionAst] }
 
-        [object[]] $calls = @(
-            foreach ($file in Get-MeasuredFile -At $script:Root) {
-                $errors = $null
-                $ast = Get-ParsedFile -File $file -Errors ([ref] $errors)
-
-                if ($errors) { continue }
-
-                foreach ($call in $ast.FindAll({ $args[0] -is $callAst }, $true)) {
+        [pscustomobject[]] $calls = @(
+            foreach ($parsed in $script:Parsed) {
+                foreach ($call in $parsed.Ast.FindAll($isCall, $true)) {
                     [string] $member = $call.Member.Extent.Text
 
                     if ($call.Static -and $member -in 'GetTempPath', 'GetTempFileName') {
-                        [PSCustomObject]@{ Path = $file.Name; Line = $call.Extent.StartLineNumber }
+                        [pscustomobject]@{
+                            Path = $parsed.File.Name
+                            Line = $call.Extent.StartLineNumber
+                        }
                     }
                 }
             }
@@ -771,14 +783,11 @@ Describe 'PowerShell style, section 5: a temporary folder is the platform''s' {
             @($calls.Path) + @($script:TemporaryPathAllowed.Keys) | Sort-Object -Unique
         )
 
+        [hashtable] $byPath = ($calls | Group-Object -Property Path -AsHashTable -AsString) ?? @{}
         [string[]] $wrong = @(
             foreach ($name in $named) {
-                [object[]] $made = @($calls | Where-Object { $_.Path -eq $name })
-                [int] $allowed = 0
-
-                if ($script:TemporaryPathAllowed.ContainsKey($name)) {
-                    $allowed = $script:TemporaryPathAllowed[$name]
-                }
+                [object[]] $made = @($byPath[$name] ?? @())
+                [int] $allowed = $script:TemporaryPathAllowed[$name] ?? 0
 
                 if ($made.Count -ne $allowed) {
                     "$name makes $($made.Count) where $allowed is allowed, at " +
@@ -787,7 +796,7 @@ Describe 'PowerShell style, section 5: a temporary folder is the platform''s' {
             }
         )
 
-        $wrong.Count | Should -Be 0 -Because (
+        $wrong.Count | Should-Be 0 -Because (
             "New-TemporaryDirectory, New-TemporaryFile or `$TestDrive instead:`n" +
             ($wrong -join "`n")
         )
@@ -795,20 +804,20 @@ Describe 'PowerShell style, section 5: a temporary folder is the platform''s' {
 }
 
 Describe 'The style document describes what is enforced' {
-    It 'names this file as the thing that enforces it' {
-        [string] $path = Join-Path $script:Root 'doc/governance/powershell-style.md'
-        [string] $style = Get-Content -LiteralPath $path -Raw
+    BeforeAll {
+        [string] $path =
+        Join-Path -Path $script:Root -ChildPath 'doc/governance/powershell-style.md'
+        [string] $script:Style = [System.IO.File]::ReadAllText($path)
+    }
 
+    It 'names this file as the thing that enforces it' {
         # The failure that prompted this test: section 6 named a file that did
         # not exist, in a document about not letting rules decay.
-        $style | Should -Match 'Xmip\.Style\.Test\.ps1'
+        $script:Style | Should-MatchString 'Xmip\.Style\.Test\.ps1'
     }
 
     It 'states the same line length this file enforces' {
-        [string] $path = Join-Path $script:Root 'doc/governance/powershell-style.md'
-        [string] $style = Get-Content -LiteralPath $path -Raw
-
-        $style | Should -Match ([string] $script:MaximumLineLength)
+        $script:Style | Should-MatchString ([string] $script:MaximumLineLength)
     }
 
     It 'has a row for every gate this file applies' {
@@ -818,24 +827,20 @@ Describe 'The style document describes what is enforced' {
             loop-variable gate was added on 2026-08-29 and documented nowhere,
             and this Describe passed while its own claim was false.
 
-            A gate is an `It` that asserts `Should -Be 0` — the shape every
+            A gate is an `It` that asserts `Should-Be 0` — the shape every
             gate here uses, and the shape no report uses. Counting them against
             the rows marked `yes` in section 6 cannot say the rows are *right*,
             but it fails the moment a gate is added without one, which is the
             drift that actually happened.
         #>
-        [string] $source = Get-Content -LiteralPath $PSCommandPath -Raw
+        [string] $source = [System.IO.File]::ReadAllText($PSCommandPath)
 
-        [int] $gates = ([regex]::Matches($source, 'Should\s+-Be\s+0\s')).Count
-
-        [string] $style = Get-Content -Raw -LiteralPath (
-            Join-Path $script:Root 'doc/governance/powershell-style.md'
-        )
+        [int] $gates = [regex]::Matches($source, 'Should-Be\s+0\s').Count
 
         # Rows of the enforcement table whose last column is a bare "yes".
-        [int] $rows = ([regex]::Matches($style, '(?m)^\|[^|]+\|[^|]+\|\s*yes\s*\|')).Count
+        [int] $rows = [regex]::Matches($script:Style, '(?m)^\|[^|]+\|[^|]+\|\s*yes\s*\|').Count
 
         $rows |
-            Should -Be $gates -Because "section 6 lists $rows gates and this file applies $gates"
+            Should-Be $gates -Because "section 6 lists $rows gates and this file applies $gates"
     }
 }

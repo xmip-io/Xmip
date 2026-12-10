@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipOperationWebClusterArgument {
     <#
         .SYNOPSIS
@@ -25,7 +21,7 @@ function Get-XmipOperationWebClusterArgument {
             The full path of each snapshot to read, one cluster each.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter()]
         [AllowEmptyCollection()]

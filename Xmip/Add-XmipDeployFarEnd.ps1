@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Add-XmipDeployFarEnd {
     <#
         .SYNOPSIS
@@ -43,6 +39,7 @@ function Add-XmipDeployFarEnd {
                     }
                 }
             })
-    $Read['Programs'] = if ($Read.FarEnds.Count -gt 0) { $Facts.Programs } else { @{} }
-    $Read['Identity'] = if ($Read.FarEnds.Count -gt 0) { $Facts.Identity } else { '' }
+    [bool] $any = $Read.FarEnds.Count -gt 0
+    $Read['Programs'] = $any ? $Facts.Programs : @{}
+    $Read['Identity'] = $any ? $Facts.Identity : ''
 }

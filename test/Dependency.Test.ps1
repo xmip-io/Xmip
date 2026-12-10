@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The manifest says what each repository depends on, and until 2026-09-22 it
@@ -23,10 +22,10 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-
-    $script:Mounted = @(Get-XmipEstateRepository -Root $script:Root | Where-Object Mounted)
+    [object[]] $script:Mounted = @(
+        Get-XmipEstateRepository -Root $script:Root | Where-Object -Property Mounted)
 }
 
 Describe 'The manifest says what each build uses' {
@@ -41,14 +40,14 @@ Describe 'The manifest says what each build uses' {
                 [string[]] $drop = @($said | Where-Object { $_ -notin $real } | Sort-Object)
 
                 if ($add.Count -gt 0 -or $drop.Count -gt 0) {
-                    [string] $plus = if ($add.Count) { " add $($add -join ', ');" } else { '' }
-                    [string] $minus = if ($drop.Count) { " drop $($drop -join ', ');" } else { '' }
+                    [string] $plus = ($add.Count -gt 0) ? " add $($add -join ', ');" : ''
+                    [string] $minus = ($drop.Count -gt 0) ? " drop $($drop -join ', ');" : ''
                     "$($repository.Name):$plus$minus"
                 }
             }
         )
 
-        $drift | Should -BeNullOrEmpty -Because (
+        $drift | Should-BeCollection -Count 0 -Because (
             "the build is what is true, so architecture.toml follows it:`n" + ($drift -join "`n")
         )
     }
@@ -57,6 +56,6 @@ Describe 'The manifest says what each build uses' {
         # A reader that found no Cargo.toml would pass the test above for every
         # repository at once. Most mounted repositories use at least one other.
         @($script:Mounted | Where-Object { @($_.Uses).Count -gt 0 }).Count |
-            Should -BeGreaterThan ($script:Mounted.Count / 2)
+            Should-BeGreaterThan ($script:Mounted.Count / 2)
     }
 }

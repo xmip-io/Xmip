@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     One subject, one place. CONTRIBUTING.md says code is placed once and
@@ -53,8 +52,8 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
-    . (Join-Path $PSScriptRoot 'Find-XmipDuplication.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Find-XmipDuplication.ps1')
 
     # The kinds whose list is cleared, which fail on any group from then on.
     # None yet: the owner asked for the list first (2026-11-27).
@@ -71,16 +70,16 @@ BeforeAll {
         [CmdletBinding()]
         [OutputType([void])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Kind,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyCollection()]
             [object[]] $Group
         )
 
         [int] $places = ($Group | ForEach-Object { $_.Places.Count } | Measure-Object -Sum).Sum
-        Write-Host ("  {0}: {1} groups over {2} places" -f $Kind, $Group.Count, $places)
+        Write-Host -Object ('  {0}: {1} groups over {2} places' -f $Kind, $Group.Count, $places)
 
         foreach ($one in $Group) {
             [string] $text = $one.Text
@@ -89,32 +88,34 @@ BeforeAll {
                 $text = $text.Substring(0, 90) + '...'
             }
 
-            Write-Host ("    {0} places, {1} units in {2} files: {3}" -f $one.Places.Count,
+            Write-Host -Object ('    {0} places, {1} units in {2} files: {3}' -f $one.Places.Count,
                 $one.Units, $one.Files, $text)
-            Write-Host ('      ' + ($one.Places -join ', '))
+            Write-Host -Object ('      ' + ($one.Places -join ', '))
         }
     }
 }
 
 Describe 'Duplication: one subject, one place' {
     It 'reads the estate, and every file it exempts as generated is there' {
-        Write-Host ("  Read {0} files in {1} ms." -f $script:Found.Read, $script:Found.Milliseconds)
+        Write-Host -Object (
+            ('  Read {0} files in {1} ms.' -f $script:Found.Read, $script:Found.Milliseconds))
 
         [string[]] $missing = @(
             $script:XmipDuplicationGenerated |
-                Where-Object { -not (Test-Path -LiteralPath (Join-Path $script:Root $_)) }
+                Where-Object { -not (
+                        Test-Path -LiteralPath (Join-Path -Path $script:Root -ChildPath $_)) }
         )
 
-        $script:Found.Read | Should -BeGreaterThan 1000 -Because 'the estate tracks thousands'
-        $missing | Should -BeNullOrEmpty -Because 'an exemption names a file that is there'
+        $script:Found.Read | Should-BeGreaterThan 1000 -Because 'the estate tracks thousands'
+        $missing | Should-BeCollection -Count 0 -Because 'an exemption names a file that is there'
     }
 
     It 'finds each kind, and nothing the owner said, in files made to repeat' {
         # The instrument held to a small estate of its own: a sentence, a
         # block of code and a value line in two files, and one sentence they
         # share only inside the owner's quoted words.
-        [string] $estate = Join-Path $TestDrive 'estate'
-        New-Item -ItemType Directory -Path $estate | Out-Null
+        [string] $estate = Join-Path -Path $TestDrive -ChildPath 'estate'
+        $null = New-Item -ItemType Directory -Path $estate
         [string] $said = 'A sentence long enough to count says one thing in two places at once.'
         [string] $quoted = 'The owner, 2026-11-27: *Every word of this quote stays where he said ' +
         'it, in each record.*'
@@ -125,19 +126,21 @@ Describe 'Duplication: one subject, one place' {
         )
 
         foreach ($name in 'one', 'two') {
-            Set-Content -LiteralPath (Join-Path $estate "$name.md") -Value @($said, '', $quoted)
-            Set-Content -LiteralPath (Join-Path $estate "$name.rs") -Value $code
-            Set-Content -LiteralPath (Join-Path $estate "$name.toml") -Value 'timeout = 30'
+            Set-Content -LiteralPath (
+                Join-Path -Path $estate -ChildPath "$name.md") -Value @($said, '', $quoted)
+            Set-Content -LiteralPath (Join-Path -Path $estate -ChildPath "$name.rs") -Value $code
+            Set-Content -LiteralPath (
+                Join-Path -Path $estate -ChildPath "$name.toml") -Value 'timeout = 30'
         }
 
         git -C $estate init --quiet
         git -C $estate add --all
         $found = Find-XmipDuplication -Root $estate
 
-        @($found.Group | ForEach-Object { $_.Kind } | Sort-Object) |
-            Should -Be @('Code', 'Configuration', 'Prose')
+        @($found.Group | ForEach-Object -MemberName Kind | Sort-Object) |
+            Should-BeCollection @('Code', 'Configuration', 'Prose')
         ($found.Group | Where-Object -Property Kind -EQ -Value 'Prose').Text |
-            Should -Be $said.TrimEnd('.')
+            Should-Be $said.TrimEnd('.')
     }
 
     It 'reports repeated <Kind>' -ForEach @(
@@ -151,7 +154,7 @@ Describe 'Duplication: one subject, one place' {
         Write-XmipDuplicationReport -Kind $Kind -Group $group
 
         if ($Kind -in $script:Gated) {
-            $group.Count | Should -Be 0 -Because "$Kind is gated: each group has one home"
+            $group.Count | Should-Be 0 -Because "$Kind is gated: each group has one home"
         }
     }
 }

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Moving a submodule inside the estate, and repairing what the move leaves wrong.
@@ -40,23 +37,23 @@ function Repair-XmipSubmoduleLink {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $From,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $To
     )
 
-    [string] $modules = Join-Path $Root '.gitmodules'
+    [string] $modules = Join-Path -Path $Root -ChildPath '.gitmodules'
     $moved = Get-XmipSubmodule -Root $Root | Where-Object { $_.Path -eq $From } |
         Select-Object -First 1
 
     if ($null -ne $moved) {
         [string[]] $path = @('config', '--file', $modules, "submodule.$($moved.Name).path", $To)
-        Invoke-XmipGit -At $Root -Arguments $path | Out-Null
+        $null = Invoke-XmipGit -At $Root -Arguments $path
     }
 
     # A section named for its path is renamed with it, in .gitmodules and in
@@ -65,9 +62,9 @@ function Repair-XmipSubmoduleLink {
     if ($null -ne $moved -and $moved.Name -eq $From) {
         [string[]] $section = @("submodule.$From", "submodule.$To")
         [string[]] $inFile = @('config', '--file', $modules, '--rename-section') + $section
-        Invoke-XmipGit -At $Root -Arguments $inFile | Out-Null
-        Invoke-XmipGit -At $Root -Arguments (@('config', '--rename-section') + $section) -Test |
-            Out-Null
+        $null = Invoke-XmipGit -At $Root -Arguments $inFile
+        $null =
+        Invoke-XmipGit -At $Root -Arguments (@('config', '--rename-section') + $section) -Test
     }
 
     Repair-XmipGitPointer -Root $Root -Path $To
@@ -76,10 +73,10 @@ function Repair-XmipSubmoduleLink {
     # .git too, counted from where they sit, so the move made every one of
     # them a level wrong as well. Found when logic's http-api and matter
     # could not be opened after the move under module/core/ (2026-09-23).
-    foreach ($nested in Get-XmipNestedGit -Directory (Join-Path $Root $To)) {
+    foreach ($nested in Get-XmipNestedGit -Directory (Join-Path -Path $Root -ChildPath $To)) {
         [string] $relative = [IO.Path]::GetRelativePath($Root, $nested)
 
-        if (Test-Path -LiteralPath (Join-Path $nested '.git') -PathType Leaf) {
+        if (Test-Path -LiteralPath (Join-Path -Path $nested -ChildPath '.git') -PathType Leaf) {
             Repair-XmipGitPointer -Root $Root -Path $relative.Replace('\', '/')
         }
     }
@@ -101,7 +98,7 @@ function Get-XmipNestedGit {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Directory
     )
 
@@ -110,7 +107,7 @@ function Get-XmipNestedGit {
             continue
         }
 
-        if (Test-Path -LiteralPath (Join-Path $child.FullName '.git')) {
+        if (Test-Path -LiteralPath (Join-Path -Path $child.FullName -ChildPath '.git')) {
             $child.FullName
         }
 
@@ -138,14 +135,14 @@ function Repair-XmipGitPointer {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
-    [string] $pointer = Join-Path $Root (Join-Path $Path '.git')
+    [string] $pointer = Join-Path -Path $Root -ChildPath (Join-Path -Path $Path -ChildPath '.git')
     [string] $said = (Get-Content -LiteralPath $pointer -Raw).Trim()
     [string] $inner = ($said -replace '^gitdir:\s*', '') -replace '^(\.\./)+', ''
 
@@ -156,14 +153,13 @@ function Repair-XmipGitPointer {
     [string] $up = '../' * ($Path.Split('/').Count)
     Set-Content -LiteralPath $pointer -Value "gitdir: $up$inner"
 
-    [string] $configuration = Join-Path (Join-Path $Root $inner) 'config'
+    [string] $configuration = Join-Path -Path $Root -ChildPath $inner -AdditionalChildPath 'config'
 
     if (Test-Path -LiteralPath $configuration -PathType Leaf) {
         [string] $held = Get-Content -LiteralPath $configuration -Raw
         [string] $back = '../' * ($inner.Split('/').Count)
 
-        $held = $held -replace 'worktree = [^
-]*', "worktree = $back$Path"
+        $held = $held -replace 'worktree = [^\n]*', "worktree = $back$Path"
         Set-Content -LiteralPath $configuration -Value $held -NoNewline
     }
 }
@@ -195,16 +191,16 @@ function Repair-XmipGitPointer {
     Where it belongs.
 #>
 function Move-XmipSubmodule {
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $From,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $To
     )
 
@@ -214,28 +210,29 @@ function Move-XmipSubmodule {
 
     # git mv will not make the level module/core/ the day the provider enters
     # the path.
-    [string] $parent = Split-Path -Parent (Join-Path $Root $To)
+    [string] $parent = Split-Path -Path (Join-Path -Path $Root -ChildPath $To) -Parent
 
     if (-not (Test-Path -LiteralPath $parent -PathType Container)) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+        $null = New-Item -ItemType Directory -Path $parent -Force
     }
 
     # git's own fsmonitor daemon holds every working tree it watches open, and
     # Windows will not rename a directory something holds (xmip-core-path's
     # index, json-pointer and xpath, 2026-09-23). Stopped, it starts again on
     # the next git command that wants it.
-    [string] $source = Join-Path $Root $From
+    [string] $source = Join-Path -Path $Root -ChildPath $From
 
     # A daemon that is not running answers the stop with a failure, which is
     # the state wanted.
     foreach ($tree in @($source) + @(Get-XmipNestedGit -Directory $source)) {
-        Invoke-XmipGit -At $tree -Arguments @('fsmonitor--daemon', 'stop') -Test | Out-Null
+        $null = Invoke-XmipGit -At $tree -Arguments @('fsmonitor--daemon', 'stop') -Test
     }
 
     if (-not (Invoke-XmipGit -At $Root -Arguments @('mv', $From, $To) -Test)) {
         # Refused by the filesystem, not by git: rename it in two steps and
         # let git read the result.
-        [string] $beside = Join-Path $Root ".xmip-move-$([IO.Path]::GetRandomFileName())"
+        [string] $beside =
+        Join-Path -Path $Root -ChildPath ".xmip-move-$([IO.Path]::GetRandomFileName())"
 
         # A rename, never Move-Item: refused a directory rename, Move-Item
         # moves file by file and stops at the first held one, leaving the
@@ -244,17 +241,17 @@ function Move-XmipSubmodule {
         # git mv can fail after its rename, on the nested fix-up it does
         # next, and leave the directory already at its new path
         # (xmip-core-path, 2026-09-23). Then only the links are left to do.
-        if (Test-Path -LiteralPath (Join-Path $Root $From) -PathType Container) {
-            [IO.Directory]::Move((Join-Path $Root $From), $beside)
-            [IO.Directory]::Move($beside, (Join-Path $Root $To))
+        if (Test-Path -LiteralPath (Join-Path -Path $Root -ChildPath $From) -PathType Container) {
+            [IO.Directory]::Move((Join-Path -Path $Root -ChildPath $From), $beside)
+            [IO.Directory]::Move($beside, (Join-Path -Path $Root -ChildPath $To))
         }
 
         Repair-XmipSubmoduleLink -Root $Root -From $From -To $To
         [string[]] $forget = @('rm', '-q', '--cached', '--ignore-unmatch', $From)
-        Invoke-XmipGit -At $Root -Arguments $forget | Out-Null
+        $null = Invoke-XmipGit -At $Root -Arguments $forget
     }
 
     # The old path is out of the index by now, by git mv or by the rm above;
     # naming it here would be a pathspec that matches nothing.
-    Invoke-XmipGit -At $Root -Arguments @('add', '-A', '.gitmodules', $To) | Out-Null
+    $null = Invoke-XmipGit -At $Root -Arguments @('add', '-A', '.gitmodules', $To)
 }

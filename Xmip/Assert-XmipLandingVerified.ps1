@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What a landing refuses once its tree has verified and before anything
@@ -53,8 +50,9 @@ function Assert-XmipLandingVerified {
     )
 
     if (@($Plan.New).Count -gt 0) {
-        throw ((@('REFUSED. Verified, and nothing landed. No repository yet:') +
-                @($Plan.New | ForEach-Object { "  $_" }) +
+        throw [System.InvalidOperationException]::new((@(
+                    'REFUSED. Verified, and nothing landed. No repository yet:'
+                ) + @($Plan.New | ForEach-Object { "  $_" }) +
                 @('Create and compose each (Sync-XmipEstate), then run again.')) -join "`n")
     }
 
@@ -64,7 +62,7 @@ function Assert-XmipLandingVerified {
     [object[]] $changed = @(Compare-XmipEstateState -Before $Plan.State -After $after)
 
     if ($changed.Count -gt 0) {
-        throw ((@(
+        throw [System.InvalidOperationException]::new((@(
                     'REFUSED. Changed while the landing verified, and what is committed has to'
                     'be what was verified; nothing was landed:'
                 ) + @($changed | ForEach-Object { "  $($_.Module): $($_.Differ -join ', ')" }) +
@@ -80,7 +78,7 @@ function Assert-XmipLandingVerified {
     )
 
     if ($lacking.Count -gt 0) {
-        throw ((@(
+        throw [System.InvalidOperationException]::new((@(
                     'REFUSED. These would be pinned at commits their origin lacks, and this'
                     'landing pushes none of them, being unverifiable here; nothing was landed:'
                 ) + $lacking + @('Land them with -All, or reset them to their pin.')) -join "`n")

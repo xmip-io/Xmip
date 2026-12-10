@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Which estate repositories one repository actually uses, read from its code.
@@ -45,33 +42,28 @@ function Get-XmipRepositoryUse {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Mount,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Owner
     )
 
-    [string] $here = [IO.Path]::GetFullPath((Join-Path $Root $Mount))
+    [string] $here = [IO.Path]::GetFullPath((Join-Path -Path $Root -ChildPath $Mount))
     $here = $here.TrimEnd([char] 92, [char] 47)
 
     $uses = [System.Collections.Generic.SortedSet[string]]::new()
 
     [hashtable] $workspace = Get-XmipWorkspaceDependency -RepositoryRoot $Root
 
-    foreach ($name in @(Get-XmipCargoUse -Directory $here -Workspace $workspace)) {
-        [void] $uses.Add($name)
-    }
-
-    foreach ($name in @(Get-XmipProjectUse -Directory $here -Owner $Owner)) {
-        [void] $uses.Add($name)
-    }
+    $uses.UnionWith([string[]] @(Get-XmipCargoUse -Directory $here -Workspace $workspace))
+    $uses.UnionWith([string[]] @(Get-XmipProjectUse -Directory $here -Owner $Owner))
 
     [string] $self = [string] $Owner[$here]
-    [void] $uses.Remove($self)
+    $null = $uses.Remove($self)
 
     return [string[]] @($uses)
 }
@@ -103,15 +95,15 @@ function Get-XmipCargoUse {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Directory,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [hashtable] $Workspace
     )
 
-    [string] $cargo = Join-Path $Directory 'Cargo.toml'
+    [string] $cargo = Join-Path -Path $Directory -ChildPath 'Cargo.toml'
 
     if (-not (Test-Path -LiteralPath $cargo -PathType Leaf)) {
         return [string[]] @()
@@ -156,10 +148,10 @@ function Get-XmipProjectUse {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Directory,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Owner
     )
 
@@ -171,13 +163,13 @@ function Get-XmipProjectUse {
             Where-Object { (Resolve-XmipOwner -Path $_.DirectoryName -Owner $Owner) -eq $self }
     )
 
-    [string[]] $used = @(
+    return [string[]] @(
         foreach ($project in $projects) {
             [xml] $document = Get-Content -Raw -LiteralPath $project.FullName
 
             foreach ($reference in @($document.SelectNodes('//ProjectReference'))) {
                 [string] $include = [string] $reference.Include -replace '\\', '/'
-                [string] $named = Join-Path $project.DirectoryName $include
+                [string] $named = Join-Path -Path $project.DirectoryName -ChildPath $include
                 [string] $target = [IO.Path]::GetFullPath($named)
                 [string] $folder = [IO.Path]::GetDirectoryName($target)
                 [string] $holder = Resolve-XmipOwner -Path $folder -Owner $Owner
@@ -188,8 +180,6 @@ function Get-XmipProjectUse {
             }
         }
     )
-
-    return $used
 }
 
 
@@ -207,10 +197,10 @@ function Resolve-XmipOwner {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Owner
     )
 

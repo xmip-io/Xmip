@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
 .SYNOPSIS
     What Start-XmipTest's -Suite and -Test complete to.
@@ -28,7 +24,7 @@ function Get-XmipTestChoice {
             What has been typed of the test.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter()]
         [AllowEmptyString()]
@@ -42,10 +38,10 @@ function Get-XmipTestChoice {
     # The suite as Start-XmipTest reads it, by its full name (ADR-0059,
     # amendment 2026-12-08), and its tests by what kind of suite it is;
     # omitted or unknown, -Suite is the Reference Environment's.
-    $chosen = if ($Suite -ne '') {
-        Get-XmipNamedTestSuite -Name $Suite -Known @(Get-XmipTestSuite) | Select-Object -First 1
-    }
-    [string] $kind = if ($null -ne $chosen) { $chosen.Kind } else { 'roll' }
+    $chosen = $Suite -ne '' ?
+    (Get-XmipNamedTestSuite -Name $Suite -Known @(Get-XmipTestSuite) | Select-Object -First 1) :
+    $null
+    [string] $kind = $null -ne $chosen ? $chosen.Kind : 'roll'
     [string] $root = Get-XmipRepositoryRoot
 
     [string[]] $names = switch ($kind) {
@@ -72,7 +68,7 @@ function Get-XmipTestSuiteChoice {
             What has been typed of the suite.
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter()]
         [AllowEmptyString()]

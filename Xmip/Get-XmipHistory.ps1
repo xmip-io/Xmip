@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipHistory {
     <#
         .SYNOPSIS
@@ -67,7 +63,7 @@ function Get-XmipHistory {
     }
 
     if (-not (Test-Path -LiteralPath $Path)) {
-        Write-Error "No history file at $Path. A roll writes one after its first round."
+        Write-Error -Message "No history file at $Path. A roll writes one after its first round."
         return
     }
 
@@ -79,7 +75,7 @@ function Get-XmipHistory {
     )
 
     if ($Counted -and $Counted -cnotin $words) {
-        Write-Error ("REFUSED: no counted kind is called $Counted; the kinds are " +
+        Write-Error -Message ("REFUSED: no counted kind is called $Counted; the kinds are " +
             "$($words -join ', ').")
         return
     }
@@ -89,7 +85,7 @@ function Get-XmipHistory {
         (Get-Content -LiteralPath $Path -Raw), [ref] $refusal)
 
     if ($null -eq $points) {
-        Write-Error "The history at $Path is not one: $refusal"
+        Write-Error -Message "The history at $Path is not one: $refusal"
         return
     }
 
@@ -98,9 +94,14 @@ function Get-XmipHistory {
     # history the System Tests published between 2026-09-05 and 2026-09-19 was
     # one of these, and nobody noticed because nothing said anything.
     if ($points.Count -eq 0) {
-        Write-Warning "The history at $Path holds no points; its producer wrote none."
+        Write-Warning -Message "The history at $Path holds no points; its producer wrote none."
         return
     }
+
+    # The bound is made once, and only where it is given: an unset $Since is
+    # DateTime's least, which no offset east of UTC can stand for.
+    [bool] $bounded = $PSBoundParameters.ContainsKey('Since')
+    [DateTimeOffset] $from = $bounded ? [DateTimeOffset]::new($Since) : [DateTimeOffset]::MinValue
 
     foreach ($point in $points) {
         [string] $kind = [Xmip.Surface.English]::Kind($point.Counted)
@@ -109,8 +110,7 @@ function Get-XmipHistory {
             continue
         }
 
-        if ($PSBoundParameters.ContainsKey('Since') -and
-            $point.Observed -lt [DateTimeOffset]::new($Since)) {
+        if ($bounded -and $point.Observed -lt $from) {
             continue
         }
 

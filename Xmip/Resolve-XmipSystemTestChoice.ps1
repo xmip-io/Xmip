@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What Start-XmipTest refuses and warns of for a System Tests roll, before
@@ -16,7 +13,7 @@
 #>
 
 
-function Get-XmipRunsAs {
+function Get-XmipRunPlacement {
     <#
         .SYNOPSIS
             What a run runs as, in the word of the switch Start-XmipTest was
@@ -48,7 +45,7 @@ function Get-XmipRunsAs {
 }
 
 
-function Resolve-XmipRunsAs {
+function Resolve-XmipRunPlacement {
     <#
         .SYNOPSIS
             What a run reads before anything is built, by what it runs as:
@@ -79,7 +76,7 @@ function Resolve-XmipRunsAs {
         [string] $Cluster
     )
 
-    [string] $runsAs = Get-XmipRunsAs -Bound $Bound
+    [string] $runsAs = Get-XmipRunPlacement -Bound $Bound
 
     if ($runsAs -eq 'Container') {
         Resolve-XmipContainerRun -Bound $Bound
@@ -129,7 +126,8 @@ function Resolve-XmipContainerRun {
     )
 
     if ($chose.Count -gt 0) {
-        throw ("REFUSED. -$($chose -join ', -') belong to -Process, not -Container: the " +
+        throw [System.ArgumentException]::new(
+            "REFUSED. -$($chose -join ', -') belong to -Process, not -Container: the " +
             "containers run every node of $file with what it declares.")
     }
 
@@ -181,7 +179,8 @@ function Resolve-XmipVirtualMachineRun {
     )
 
     if ($chose.Count -gt 0) {
-        throw ("REFUSED. -$($chose -join ', -') belong to -Process, not -VirtualMachine: " +
+        throw [System.ArgumentException]::new(
+            "REFUSED. -$($chose -join ', -') belong to -Process, not -VirtualMachine: " +
             "the machines Deploy-XmipEnvironment made run every node of $file with what it " +
             'declares.')
     }
@@ -192,13 +191,15 @@ function Resolve-XmipVirtualMachineRun {
     $deployed = Read-XmipDeployedEnvironment -Cluster $Cluster
 
     if ($null -eq $deployed) {
-        throw "REFUSED. No environment of cluster $Cluster is deployed on this host. $deploy"
+        throw [System.InvalidOperationException]::new(
+            "REFUSED. No environment of cluster $Cluster is deployed on this host. $deploy")
     }
 
     [string] $now = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
 
     if ($now -ne [string] $deployed.Sha256) {
-        throw ("REFUSED. The environment of cluster $Cluster was deployed from a cluster " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED. The environment of cluster $Cluster was deployed from a cluster " +
             "file whose SHA-256 is $($deployed.Sha256), and $file is $now. $deploy")
     }
 
@@ -218,7 +219,7 @@ function Resolve-XmipSystemTestChoice {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Choice
     )
 
@@ -227,7 +228,7 @@ function Resolve-XmipSystemTestChoice {
     [string] $foreign = Get-XmipSuiteSwitchRefusal @switches
 
     if ($foreign -ne '') {
-        Write-Error $foreign
+        Write-Error -Message $foreign
         return $null
     }
 
@@ -259,7 +260,7 @@ function Resolve-XmipSystemTestChoice {
     [string] $refused = Get-XmipNodeSelectionRefusal @selection
 
     if ($refused -ne '') {
-        Write-Error $refused
+        Write-Error -Message $refused
         return $null
     }
 
@@ -271,8 +272,8 @@ function Resolve-XmipSystemTestChoice {
     # What the run runs as, by the switch given; on virtual machines the
     # environment Deploy-XmipEnvironment recorded, or REFUSED (ADR-0028,
     # amendment 2026-11-25).
-    $Choice.RunsAs = Get-XmipRunsAs -Bound $Choice.Bound
-    $Choice.Deployed = Resolve-XmipRunsAs -Bound $Choice.Bound -Cluster $Choice.Cluster
+    $Choice.RunsAs = Get-XmipRunPlacement -Bound $Choice.Bound
+    $Choice.Deployed = Resolve-XmipRunPlacement -Bound $Choice.Bound -Cluster $Choice.Cluster
 
     # A node named with no role states the roles the System Tests' own file
     # declares for it (ADR-0028, amendment 2026-10-21).
@@ -300,7 +301,7 @@ function Resolve-XmipSystemTestChoice {
     [string] $said = Get-XmipNodeRoleWarning @asked
 
     if ($said -ne '') {
-        Write-Warning $said
+        Write-Warning -Message $said
     }
 
     # A parameter nobody gave is not handed on. An unbound [timespan] is

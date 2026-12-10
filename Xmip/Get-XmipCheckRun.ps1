@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A run of the checks over a Reference Environment roll, as its record
@@ -151,12 +148,12 @@ function Get-XmipCheckResult {
         Select-Object -Last 1
 
     if ($null -eq $latest) {
-        Write-Verbose 'No run of the checks over a roll is recorded.'
+        Write-Verbose -Message 'No run of the checks over a roll is recorded.'
         return
     }
 
     if ($latest.State -eq 'running') {
-        Write-Host "The $($latest.Suite) run $($latest.Id) is $($latest.Tally)."
+        Write-Host -Object "The $($latest.Suite) run $($latest.Id) is $($latest.Tally)."
     }
 
     $record = Read-XmipToml -Path $latest.Record
@@ -197,6 +194,9 @@ function New-XmipCheckResult {
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestResult')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     param(
         [Parameter(Mandatory)]
         [PSObject] $Run,
@@ -212,8 +212,8 @@ function New-XmipCheckResult {
         [string] $Reason
     )
 
-    [string] $words = Format-XmipCheckPart -Part (
-        New-XmipCheckPart -Name $Name -State $State -Reason $Reason)
+    $part = New-XmipCheckPart -Name $Name -State $State -Reason $Reason
+    [string] $words = Format-XmipCheckPart -Part $part
 
     return [PSCustomObject]@{
         PSTypeName = 'Xmip.TestResult'

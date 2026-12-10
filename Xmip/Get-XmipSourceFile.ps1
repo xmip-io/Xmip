@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Every source file the estate holds, with production and test lines
@@ -44,8 +41,13 @@
 [hashtable] $script:XmipSourceLanguage = @{}
 
 foreach ($written in $script:XmipLanguage.GetEnumerator()) {
-    $written.Value.Extension | ForEach-Object { $script:XmipFormatLanguage[$_] = $written.Key }
-    $written.Value.Counted | ForEach-Object { $script:XmipSourceLanguage[$_] = $written.Key }
+    foreach ($extension in $written.Value.Extension) {
+        $script:XmipFormatLanguage[$extension] = $written.Key
+    }
+
+    foreach ($extension in $written.Value.Counted) {
+        $script:XmipSourceLanguage[$extension] = $written.Key
+    }
 }
 
 # Build output, fetched packages, git's own directory and the working areas.
@@ -106,15 +108,15 @@ function Measure-XmipSourceCode {
     [CmdletBinding()]
     [OutputType([int])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
         [string[]] $Line,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Language,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -161,10 +163,10 @@ function Find-XmipFile {
     [CmdletBinding()]
     [OutputType([System.IO.FileInfo])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Filter
     )
 
@@ -186,35 +188,37 @@ function Find-XmipFileBelow {
     [CmdletBinding()]
     [OutputType([System.IO.FileInfo])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [System.IO.DirectoryInfo] $Directory,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Filter
     )
 
     $Directory.GetFiles($Filter) | Sort-Object -Property Name
 
     # A directory's projects are listed only where it has a child called bin,
-    # so a directory without one is read once.
-    [System.IO.DirectoryInfo[]] $children = @(
-        $Directory.GetDirectories() |
-            Where-Object { $_.Name -notin $script:XmipSourceSkip } |
-            Where-Object {
-                $_.Name -ne $script:XmipDotnetOutput -or
-                $Directory.GetFiles($script:XmipDotnetProject).Count -eq 0
-            } |
-            Where-Object {
-                $Filter -ne $script:XmipDotnetProject -or
-                -not [System.IO.Directory]::Exists(
-                    (Join-Path -Path $_.FullName -ChildPath $script:XmipTemplateConfig))
-            } |
-            Where-Object { -not $_.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) } |
-            Where-Object {
-                -not [System.IO.File]::Exists((Join-Path $_.FullName $script:XmipCacheTag))
-            } |
-            Sort-Object -Property Name
+    # so a directory without one is read once. One loop over the children, not
+    # five pipelines: the walk enters every directory of the estate.
+    [System.IO.DirectoryInfo[]] $kept = @(
+        foreach ($child in $Directory.GetDirectories()) {
+            [string] $full = $child.FullName
+            [string] $config = [System.IO.Path]::Join($full, $script:XmipTemplateConfig)
+            [bool] $template = $Filter -eq $script:XmipDotnetProject -and
+            [System.IO.Directory]::Exists($config)
+            [bool] $pruned = $child.Name -in $script:XmipSourceSkip -or
+            ($child.Name -eq $script:XmipDotnetOutput -and
+            $Directory.GetFiles($script:XmipDotnetProject).Count -gt 0) -or
+            $template -or
+            $child.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) -or
+            [System.IO.File]::Exists([System.IO.Path]::Join($full, $script:XmipCacheTag))
+
+            if (-not $pruned) {
+                $child
+            }
+        }
     )
+    [System.IO.DirectoryInfo[]] $children = @($kept | Sort-Object -Property Name)
 
     foreach ($child in $children) {
         Find-XmipFileBelow -Directory $child -Filter $Filter
@@ -270,32 +274,25 @@ function Get-XmipSourceFile {
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Root,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [ValidateSet('Rust', 'C#', 'PowerShell', 'TypeScript', 'JSON', 'CSS', 'TOML', 'YAML',
             'Markdown')]
         [string[]] $Language,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string[]] $Repository
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     if ([string]::IsNullOrWhiteSpace($Root)) {
         $Root = Get-XmipRepositoryRoot
     }
 
     [bool] $whole = $PSBoundParameters.ContainsKey('Repository')
-    [hashtable] $reading = $script:XmipSourceLanguage
-
-    if ($whole) {
-        $reading = $script:XmipFormatLanguage
-    }
-
+    [hashtable] $reading = $whole ? $script:XmipFormatLanguage : $script:XmipSourceLanguage
     [string[]] $wanted = $Language
 
     if ($null -eq $wanted -or $wanted.Count -eq 0) {
@@ -306,8 +303,8 @@ function Get-XmipSourceFile {
 
     if ($whole) {
         foreach ($folder in $Repository) {
-            Get-XmipRepositoryFile -Root $Root -Repository $folder |
-                ConvertTo-XmipSourceFile @said -Repository $folder
+            [System.IO.FileInfo[]] $held = @(Get-XmipRepositoryFile -Root $Root -Repository $folder)
+            ConvertTo-XmipSourceFile @said -File $held -Repository $folder
         }
 
         return
@@ -315,7 +312,7 @@ function Get-XmipSourceFile {
 
     [string[]] $tree = @(
         $script:XmipSourceRoot |
-            ForEach-Object { Join-Path $Root $_ } |
+            ForEach-Object { Join-Path -Path $Root -ChildPath $_ } |
             Where-Object { Test-Path -LiteralPath $_ }
     )
 
@@ -323,7 +320,7 @@ function Get-XmipSourceFile {
         return
     }
 
-    Find-XmipFile -Path $tree -Filter '*' | ConvertTo-XmipSourceFile @said
+    ConvertTo-XmipSourceFile @said -File @(Find-XmipFile -Path $tree -Filter '*')
 }
 
 
@@ -334,43 +331,59 @@ function ConvertTo-XmipSourceFile {
             Xmip.SourceFile; with -Repository, its repository and formatter
             beside it.
 
+        .DESCRIPTION
+            One loop, and each file read in one .NET call: the walk hands it
+            every file of the estate.
+
+        .PARAMETER File
+            The files found.
+
+        .PARAMETER Root
+            The estate root each path is told from.
+
         .PARAMETER Language
             Each extension read, to its language.
 
         .PARAMETER Wanted
             The languages returned.
+
+        .PARAMETER Repository
+            The repository the files are of, given beside each with its
+            formatter; none where empty.
     #>
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
     param(
-        [Parameter(Mandatory = $true, ValueFromPipeline = $true)]
-        [System.IO.FileInfo] $File,
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [System.IO.FileInfo[]] $File,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Language,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Wanted,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Repository = ''
     )
 
-    process {
-        [string] $written = $Language[$File.Extension]
+    foreach ($one in $File) {
+        # An extension no language writes looks up nothing, which no language is.
+        [string] $written = $Language[$one.Extension]
 
-        if ([string]::IsNullOrEmpty($written) -or $written -notin $Wanted) {
-            return
+        if ($written -notin $Wanted) {
+            continue
         }
 
-        [string[]] $line = @(Get-Content -LiteralPath $File.FullName)
-        [int] $code = Measure-XmipSourceCode -Line $line -Language $written -Name $File.Name
+        [string[]] $line = [System.IO.File]::ReadAllLines($one.FullName)
+        [int] $code = Measure-XmipSourceCode -Line $line -Language $written -Name $one.Name
         [PSCustomObject] $found = [PSCustomObject]@{
             PSTypeName = 'Xmip.SourceFile'
-            Path       = [IO.Path]::GetRelativePath($Root, $File.FullName) -replace '\\', '/'
+            Path       = [IO.Path]::GetRelativePath($Root, $one.FullName) -replace '\\', '/'
             Language   = $written
             Code       = $code
             Tests      = $line.Count - $code
@@ -378,11 +391,11 @@ function ConvertTo-XmipSourceFile {
         }
 
         if ($Repository) {
-            $found | Add-Member -NotePropertyName Repository -NotePropertyValue $Repository
             [string] $formatter = $script:XmipLanguage[$written].Formatter
-            $found | Add-Member -NotePropertyName Formatter -NotePropertyValue $formatter
+            Add-Member -InputObject $found -NotePropertyName Repository -NotePropertyValue $Repository
+            Add-Member -InputObject $found -NotePropertyName Formatter -NotePropertyValue $formatter
         }
 
-        return $found
+        $found
     }
 }

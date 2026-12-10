@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
     Dot-sourced by Xmip.psm1. Style: doc/governance/powershell-style.md
 #>
@@ -18,7 +15,9 @@ function Get-XmipUserModulePath {
     [OutputType([string])]
     param()
 
-    [string] $home = [Environment]::GetFolderPath([Environment+SpecialFolder]::UserProfile)
+    # Not $home: that is PowerShell's own, read-only in every scope, and
+    # assigning it failed under 'Stop' (2026-12-09).
+    [string] $own = [Environment]::GetFolderPath([Environment+SpecialFolder]::UserProfile)
     [string[]] $candidates = $env:PSModulePath -split [IO.Path]::PathSeparator
 
     foreach ($candidate in $candidates) {
@@ -26,12 +25,13 @@ function Get-XmipUserModulePath {
             continue
         }
 
-        if ($candidate.StartsWith($home, [StringComparison]::OrdinalIgnoreCase)) {
+        if ($candidate.StartsWith($own, [StringComparison]::OrdinalIgnoreCase)) {
             return $candidate
         }
     }
 
-    throw 'No per-user directory found on PSModulePath. Xmip cannot decide where to link itself.'
+    throw [System.InvalidOperationException]::new(
+        'No per-user directory found on PSModulePath. Xmip cannot decide where to link itself.')
 }
 
 
@@ -60,20 +60,18 @@ function Install-XmipModule {
     .EXAMPLE
         Install-XmipModule -WhatIf
     #>
-    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
     [OutputType([void])]
     param(
         # Replace an existing link or directory of the same name.
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Force
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     [string] $source = $PSScriptRoot
     [string] $modulePath = Get-XmipUserModulePath
-    [string] $target = Join-Path $modulePath 'Xmip'
+    [string] $target = Join-Path -Path $modulePath -ChildPath 'Xmip'
 
     Write-XmipStep -Message "Linking $target to $source"
 
@@ -82,7 +80,8 @@ function Install-XmipModule {
         [bool] $isLink = ($null -ne $existing.LinkTarget)
 
         if (-not $isLink -and -not $Force) {
-            throw "$target exists and is a real directory, not a link. Move it, or pass -Force."
+            throw [System.InvalidOperationException]::new(
+                "$target exists and is a real directory, not a link. Move it, or pass -Force.")
         }
 
         if (-not $PSCmdlet.ShouldProcess($target, 'Remove the existing module directory')) {
@@ -94,17 +93,13 @@ function Install-XmipModule {
 
     if (-not (Test-Path -LiteralPath $modulePath)) {
         if ($PSCmdlet.ShouldProcess($modulePath, 'Create the per-user module directory')) {
-            New-Item -ItemType Directory -Path $modulePath -Force | Out-Null
+            $null = New-Item -ItemType Directory -Path $modulePath -Force
         }
     }
 
     # Junction on Windows: no elevation, no Developer Mode. SymbolicLink
     # elsewhere, where it needs neither.
-    [string] $linkType = 'SymbolicLink'
-
-    if ($IsWindows) {
-        $linkType = 'Junction'
-    }
+    [string] $linkType = $IsWindows ? 'Junction' : 'SymbolicLink'
 
     if (-not $PSCmdlet.ShouldProcess($target, "Create $linkType to $source")) {
         return
@@ -116,7 +111,7 @@ function Install-XmipModule {
         Value    = $source
     }
 
-    New-Item @link | Out-Null
+    $null = New-Item @link
 
     Write-XmipStep -Message 'Linked. Import-Module Xmip now works from any location.'
 }

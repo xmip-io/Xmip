@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 function Get-XmipDeployStateFolder {
     <#
         .SYNOPSIS
@@ -23,9 +19,9 @@ function Get-XmipDeployStateFolder {
     )
 
     if ($IsWindows) {
-        return Join-Path $Run 'state'
+        return Join-Path -Path $Run -ChildPath 'state'
     }
-    return Join-Path (Get-XmipAccountFolder) "deploy/$Name"
+    return Join-Path -Path (Get-XmipAccountFolder) -ChildPath "deploy/$Name"
 }
 
 function Initialize-XmipDeployState {
@@ -91,38 +87,41 @@ function Initialize-XmipDeployState {
     )
 
     [string] $name = $Read.Name
-    [string] $made = Join-Path $Folder 'technology'
+    [string] $made = Join-Path -Path $Folder -ChildPath 'technology'
     if (Test-Path -LiteralPath $made -PathType Leaf) {
         [string] $by = (Get-Content -LiteralPath $made -Raw).Trim()
         if ($by -ne $Technology) {
-            throw ("REFUSED: $name was made by $by, not $Technology`: an environment is made " +
-                'by one technology, never a mix. Remove it first (deploy/dsc/README.md, ' +
-                "Starting again from nothing), its state folder too: $Folder")
+            throw [System.InvalidOperationException]::new("REFUSED: $name was made by $by, " +
+                "not $Technology`: an environment is made by one technology, never a mix. " +
+                'Remove it first (deploy/dsc/README.md, Starting again from nothing), its ' +
+                "state folder too: $Folder")
         }
     }
     elseif ($Record) {
         [IO.File]::WriteAllText($made, "$Technology`n", [Text.UTF8Encoding]::new($false))
     }
-    foreach ($each in (Join-Path $Folder 'ssh'), (Join-Path $Folder 'host')) {
-        New-Item -Path $each -ItemType Directory -Force -WhatIf:$false | Out-Null
-        Protect-XmipDeployPath -Path $each
+    foreach ($each in 'ssh', 'host') {
+        [string] $below = Join-Path -Path $Folder -ChildPath $each
+        $null = New-Item -Path $below -ItemType Directory -Force -WhatIf:$false
+        Protect-XmipDeployPath -Path $below
     }
-    [string] $key = Join-Path $Folder 'ssh/id_ed25519'
+    [string] $key = Join-Path -Path $Folder -ChildPath 'ssh/id_ed25519'
     New-XmipDeployKey -Path $key -Comment "xmip-$name"
     [hashtable] $hostKey = @{}
-    [string[]] $known = @()
-    foreach ($machine in $Read.Machines) {
-        if ($machine['image'].family -ne 'Linux') {
-            continue
+    [string[]] $known = @(
+        foreach ($machine in $Read.Machines) {
+            if ($machine['image'].family -ne 'Linux') {
+                continue
+            }
+            [string] $machineName = $machine['name']
+            [string] $path = Join-Path -Path $Folder -ChildPath "host/$machineName"
+            New-XmipDeployKey -Path $path -Comment $machineName
+            $hostKey[$machineName] = $path
+            [string[]] $field = @((Get-Content -LiteralPath "$path.pub" -Raw).Trim() -split '\s+')
+            "$machineName,$($machine['address']) $($field[0]) $($field[1])"
         }
-        [string] $machineName = $machine['name']
-        [string] $path = Join-Path $Folder "host/$machineName"
-        New-XmipDeployKey -Path $path -Comment $machineName
-        $hostKey[$machineName] = $path
-        [string[]] $field = @((Get-Content -LiteralPath "$path.pub" -Raw).Trim() -split '\s+')
-        $known += "$machineName,$($machine['address']) $($field[0]) $($field[1])"
-    }
-    [string] $knownHosts = Join-Path $Folder 'known_hosts'
+    )
+    [string] $knownHosts = Join-Path -Path $Folder -ChildPath 'known_hosts'
     [IO.File]::WriteAllText($knownHosts, (($known + '') -join "`n"),
         [Text.UTF8Encoding]::new($false))
     if ($Read.Common.secretPath) {
@@ -147,7 +146,7 @@ function New-XmipDeploySecret {
             (deploy/dsc/machine/MachineSecret.ps1 cites Microsoft), and a
             Linux host makes no Windows machine yet, so it is refused there.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -158,15 +157,19 @@ function New-XmipDeploySecret {
         return
     }
     if (-not $IsWindows) {
-        throw ('REFUSED: the Windows machines'' Administrator secret is kept encrypted on ' +
-            'Windows alone, and this host is not Windows.')
+        throw [System.PlatformNotSupportedException]::new('REFUSED: the Windows machines'' ' +
+            'Administrator secret is kept encrypted on Windows alone, and this host is not ' +
+            'Windows.')
+    }
+    if (-not $PSCmdlet.ShouldProcess($Path, 'Make the Windows machines'' Administrator secret')) {
+        return
     }
     [string[]] $kinds = @('ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789',
         '!#%+-=?@^_')
     [string] $every = -join $kinds
     # One of each kind first, then any, and then shuffled.
     [char[]] $drawn = @(foreach ($index in 0..23) {
-            [string] $from = if ($index -lt $kinds.Count) { $kinds[$index] } else { $every }
+            [string] $from = ($index -lt $kinds.Count) ? $kinds[$index] : $every
             $from[[Security.Cryptography.RandomNumberGenerator]::GetInt32($from.Length)]
         })
     [type] $random = [Security.Cryptography.RandomNumberGenerator]
@@ -201,13 +204,14 @@ function Lock-XmipDeployState {
         [string] $Folder
     )
 
-    New-Item -Path $Folder -ItemType Directory -Force -WhatIf:$false | Out-Null
+    $null = New-Item -Path $Folder -ItemType Directory -Force -WhatIf:$false
     Protect-XmipDeployPath -Path $Folder
-    [string] $path = Join-Path $Folder 'run.lock'
+    [string] $path = Join-Path -Path $Folder -ChildPath 'run.lock'
     [IO.FileStream] $held = Lock-XmipFile -Path $path
 
     if ($null -eq $held) {
-        throw "REFUSED: another run of this environment holds $path; one runs at a time."
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: another run of this environment holds $path; one runs at a time.")
     }
 
     return $held
@@ -220,7 +224,7 @@ function New-XmipDeployKey {
             ssh-keygen where it is not there, with no passphrase, the
             private half this account's alone.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -230,10 +234,17 @@ function New-XmipDeployKey {
         [string] $Comment
     )
 
+    if (-not $PSCmdlet.ShouldProcess($Path, 'Make where it is not, this account''s alone')) {
+        return
+    }
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        # The exit code is read here, so the refusal says what ssh-keygen
+        # said (powershell-style.md 5a). This scope alone.
+        $PSNativeCommandUseErrorActionPreference = $false
         [string[]] $made = @(& ssh-keygen -q -t ed25519 -N '' -C $Comment -f $Path 2>&1)
         if ($LASTEXITCODE -ne 0) {
-            throw "REFUSED: ssh-keygen could not make the key $Path`: $made"
+            throw [System.InvalidOperationException]::new(
+                "REFUSED: ssh-keygen could not make the key $Path`: $made")
         }
     }
     Protect-XmipDeployPath -Path $Path
@@ -265,19 +276,17 @@ function Protect-XmipDeployPath {
     }
     # The access rules alone: the audit rules need a privilege an account
     # setting its own files does not hold.
-    [IO.FileSystemInfo] $item = if ($isFolder) { [IO.DirectoryInfo]::new($Path) }
-    else { [IO.FileInfo]::new($Path) }
+    [IO.FileSystemInfo] $item = $isFolder ? [IO.DirectoryInfo]::new($Path) :
+    [IO.FileInfo]::new($Path)
     $acl = [IO.FileSystemAclExtensions]::GetAccessControl($item,
         [Security.AccessControl.AccessControlSections]::Access)
     $acl.SetAccessRuleProtection($true, $false)
     foreach ($rule in @($acl.GetAccessRules($true, $true, [Security.Principal.NTAccount]))) {
-        $acl.RemoveAccessRule($rule) | Out-Null
+        $null = $acl.RemoveAccessRule($rule)
     }
     [string] $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-    [Security.AccessControl.InheritanceFlags] $inherit = if ($isFolder) {
-        'ContainerInherit, ObjectInherit'
-    }
-    else { 'None' }
+    [Security.AccessControl.InheritanceFlags] $inherit = $isFolder ?
+    'ContainerInherit, ObjectInherit' : 'None'
     $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
             $me, 'FullControl', $inherit, 'None', 'Allow'))
     [IO.FileSystemAclExtensions]::SetAccessControl($item, $acl)

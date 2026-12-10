@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Generates doc/decision/README.md from the decision records.
@@ -71,7 +68,7 @@ function ConvertTo-XmipNumberWord {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Number
     )
 
@@ -117,17 +114,20 @@ function New-XmipIndexPreamble {
         .PARAMETER Count
             How many records there are. Spelled, and therefore right.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Count
     )
 
     [string] $word = (ConvertTo-XmipNumberWord -Number $Count)
     [string] $spelled = $word.Substring(0, 1).ToUpperInvariant() + $word.Substring(1)
 
-    return @(
+    return [string[]] @(
         '# What Xmip has decided'
         ''
         "$spelled decisions, read as one document."
@@ -174,10 +174,13 @@ function New-XmipIndexClosing {
         .PARAMETER Record
             Every record.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Record
     )
 
@@ -233,43 +236,45 @@ function New-XmipDecisionIndex {
         .EXAMPLE
             New-XmipDecisionIndex -Save
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $DecisionRoot,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Save
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     if ([string]::IsNullOrWhiteSpace($DecisionRoot)) {
-        $DecisionRoot = Join-Path (Get-XmipRepositoryRoot) 'doc/decision'
+        $DecisionRoot = Join-Path -Path (Get-XmipRepositoryRoot) -ChildPath 'doc/decision'
     }
 
     [PSCustomObject[]] $record = @(Get-XmipDecisionRecord -DecisionRoot $DecisionRoot)
-    [string[]] $line = @(New-XmipIndexPreamble -Count $record.Count)
+    [string[]] $line = @(
+        New-XmipIndexPreamble -Count $record.Count
 
-    for ([int] $i = 0; $i -lt $script:XmipDecisionTheme.Count; $i++) {
-        [string] $theme = $script:XmipDecisionTheme[$i]
+        for ([int] $i = 0; $i -lt $script:XmipDecisionTheme.Count; $i++) {
+            [string] $theme = $script:XmipDecisionTheme[$i]
 
-        [PSCustomObject[]] $inTheme = @(
-            $record | Where-Object { $_.Theme -eq $theme } | Sort-Object -Property Order
-        )
+            [PSCustomObject[]] $inTheme = @(
+                $record | Where-Object { $_.Theme -eq $theme } | Sort-Object -Property Order
+            )
 
-        $line += @("## $($i + 1). $theme", '')
+            "## $($i + 1). $theme"
+            ''
 
-        foreach ($entry in $inTheme) {
-            $line += New-XmipIndexEntry -Record $entry -All $record
+            foreach ($entry in $inTheme) {
+                New-XmipIndexEntry -Record $entry -All $record
+            }
+
+            '---'
+            ''
         }
 
-        $line += @('---', '')
-    }
-
-    $line += New-XmipIndexClosing -Record $record
+        New-XmipIndexClosing -Record $record
+    )
 
     [string] $text = ($line -join "`n").TrimEnd() + "`n"
 
@@ -277,11 +282,11 @@ function New-XmipDecisionIndex {
         return $text
     }
 
-    [string] $path = Join-Path $DecisionRoot 'README.md'
+    [string] $path = Join-Path -Path $DecisionRoot -ChildPath 'README.md'
 
     if ($PSCmdlet.ShouldProcess($path, 'Write the generated decision index')) {
         Set-Content -LiteralPath $path -Value $text -NoNewline -Encoding utf8
-        Write-Host "OK       wrote $path, $($record.Count) records"
+        Write-Host -Object "OK       wrote $path, $($record.Count) records"
     }
 
     return $text

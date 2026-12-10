@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The one place a site becomes a build: the features its target, roles and
@@ -45,36 +42,39 @@ function Resolve-XmipSite {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Site,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowEmptyCollection()]
         [string[]] $CargoArgument = @()
     )
 
     [string] $path = Find-XmipSiteFile -Root $Root -Site $Site
-    [string] $siteName = [IO.Path]::GetFileNameWithoutExtension($path)
+    [string] $siteName = Split-Path -Path $path -LeafBase
     $read = Read-XmipToml -Path $path
     [string] $target = Get-TomlValue -Node $read -Name 'target' -Default ''
     [string[]] $roles = @(Get-TomlValue -Node $read -Name 'roles' -Default @())
     [string[]] $chosen = @(Get-TomlValue -Node $read -Name 'technologies' -Default @())
     $targetRead = Get-XmipProfile -Root $Root -Kind 'target' -Name $target
 
-    Assert-XmipTargetBuildsService -Root $Root -Site $siteName -Target $target -Read $targetRead
+    Assert-XmipTargetBuildsService -Site $siteName -Target $target -Read $targetRead
 
     $cargo = Get-XmipRootCargo -Root $Root
-    [string[]] $built = @((Get-XmipBuiltTechnology -Manifest $Manifest).Name)
+    [string[]] $built = @(
+        Get-XmipBuiltTechnology -Manifest $Manifest | ForEach-Object -Process { $_.Name }
+    )
     [string[]] $unknown = @($chosen | Where-Object { $_ -cnotin $built })
 
     if ($unknown.Count -gt 0) {
-        throw ("REFUSED: site $siteName names $($unknown -join ', '), " +
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: site $siteName names $($unknown -join ', '), " +
             "which is no built technology ($script:XmipManifestName).")
     }
 
@@ -85,23 +85,27 @@ function Resolve-XmipSite {
         foreach ($role in $roles) {
             Get-XmipRoleFeature -Root $Root -Role $role
         }
-    )
-    # Each technology the site chose that the root crate links, with the
-    # feature that links it.
-    foreach ($name in $chosen) {
-        if ($cargo.Linked.ContainsKey($name)) {
-            $needed += [pscustomobject] @{
-                Feature = $cargo.Linked[$name]
-                From    = "site $siteName (through $name)"
+        # Each technology the site chose that the root crate links, with the
+        # feature that links it.
+        foreach ($name in $chosen) {
+            if ($cargo.Linked.ContainsKey($name)) {
+                [pscustomobject] @{
+                    Feature = $cargo.Linked[$name]
+                    From    = "site $siteName (through $name)"
+                }
             }
         }
-    }
+    )
 
     [string[]] $member = @($chosen | Sort-Object -Unique)
 
     Assert-XmipTargetVeto -Site $siteName -Target $target -Read $targetRead -Needed $needed
 
-    [string[]] $features = @(@($cargo.Required) + @($needed.Feature) | Sort-Object -Unique)
+    # ForEach-Object, not $needed.Feature: strict mode refuses a member of an
+    # empty array, and a site may need no feature at all.
+    [string[]] $features = @(
+        @($cargo.Required) + @($needed | ForEach-Object -Process { $_.Feature }) |
+            Sort-Object -Unique)
     [string[]] $argument = @(
         'build', '--bin', 'xmip-service', '--no-default-features',
         '--features', ($features -join ',')
@@ -142,10 +146,10 @@ function Find-XmipSiteFile {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Root,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Site
     )
 
@@ -153,16 +157,18 @@ function Find-XmipSiteFile {
         return (Resolve-Path -LiteralPath $Site).ProviderPath
     }
 
-    [string] $directory = Join-Path $Root $script:XmipSiteDirectory
-    [string] $named = Join-Path $directory "$Site.xmip"
+    [string] $directory = Join-Path -Path $Root -ChildPath $script:XmipSiteDirectory
+    [string] $named = Join-Path -Path $directory -ChildPath "$Site.xmip"
 
     if (Test-Path -LiteralPath $named -PathType Leaf) {
         return $named
     }
 
-    [string[]] $known = @(Get-ChildItem -LiteralPath $directory -Filter '*.xmip' -File).BaseName
+    [string] $known = Get-ChildItem -LiteralPath $directory -Filter '*.xmip' -File |
+        Join-String -Property BaseName -Separator ', '
 
-    throw "REFUSED: there is no site called '$Site'; the sites are $($known -join ', ')."
+    throw [System.IO.FileNotFoundException]::new(
+        "REFUSED: there is no site called '$Site'; the sites are $known.", $named)
 }
 
 
@@ -175,16 +181,13 @@ function Assert-XmipTargetBuildsService {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
-        [string] $Root,
-
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Site,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Target,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Read
     )
 
@@ -198,10 +201,11 @@ function Assert-XmipTargetBuildsService {
     [string[]] $feature = @(Get-TomlValue -Node $instead -Name 'features' -Default @())
     [string] $command = 'cargo build --manifest-path {0} --no-default-features{1} --target {2}' -f
     (Get-TomlValue -Node $instead -Name 'manifest'),
-    $(if ($feature.Count -gt 0) { " --features $($feature -join ',')" } else { '' }),
+    (($feature.Count -gt 0) ? " --features $($feature -join ',')" : ''),
     $triple
 
-    throw ("REFUSED: site $Site is on the $Target target, which cannot run xmip-service: " +
+    throw [System.NotSupportedException]::new(
+        "REFUSED: site $Site is on the $Target target, which cannot run xmip-service: " +
         "$((Get-TomlValue -Node $instead -Name 'reason').Trim()) What builds for it: $command")
 }
 
@@ -217,16 +221,16 @@ function Assert-XmipTargetVeto {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Site,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Target,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Read,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [object[]] $Needed
     )
@@ -243,6 +247,7 @@ function Assert-XmipTargetVeto {
     $said = @($said | Sort-Object -Unique)
 
     if ($said.Count -gt 0) {
-        throw "REFUSED: site $Site cannot be built. $($said -join ' ')"
+        throw [System.NotSupportedException]::new(
+            "REFUSED: site $Site cannot be built. $($said -join ' ')")
     }
 }

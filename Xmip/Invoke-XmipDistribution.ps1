@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Git, run once per repository: what each is, where it stands, and handing
@@ -26,10 +23,10 @@ function Get-XmipRepositoryName {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $ModulesOnly
     )
 
@@ -44,10 +41,10 @@ function Get-XmipRepositoryName {
             })
     }
 
-    @($repositories |
-            ForEach-Object { [string](Get-XmipPropertyValue -Object $_ -Name 'name') } |
-            Where-Object { $_ } |
-            Sort-Object -Unique)
+    $repositories |
+        ForEach-Object { [string](Get-XmipPropertyValue -Object $_ -Name 'name') } |
+        Where-Object { $_ } |
+        Sort-Object -Unique
 }
 
 function Invoke-XmipDistribution {
@@ -57,20 +54,22 @@ function Invoke-XmipDistribution {
         into the repository that owns the file. Sync-XmipRepository
         -Distribute.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Allocation,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Source,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Destination
     )
 
     if (-not (Test-Path -LiteralPath $Allocation -PathType Leaf)) {
-        throw "Allocation map not found: $Allocation"
+        throw [System.IO.FileNotFoundException]::new("Allocation map not found: $Allocation",
+            $Allocation)
     }
     $map = Read-XmipToml -Path $Allocation
 
@@ -82,25 +81,26 @@ function Invoke-XmipDistribution {
     # Get-XmipPropertyValue returned @() for both sections. Distribute planned
     # nothing and reported "completed" — the same defect that made
     # -IncludeOptional permanently false.
-    $planned = [Collections.Generic.List[object]]::new()
-    foreach ($entry in @(Get-TomlValue -Node $map -Name 'move' -Default @())) {
-        $planned.Add([pscustomobject]@{
+    [object[]] $planned = @(
+        foreach ($entry in @(Get-TomlValue -Node $map -Name 'move' -Default @())) {
+            [pscustomobject]@{
                 From   = [string](Get-TomlValue -Node $entry -Name 'from')
                 To     = [string](Get-TomlValue -Node $entry -Name 'to')
                 Path   = [string](Get-TomlValue -Node $entry -Name 'path')
                 Source = 'move'
-            })
-    }
-    foreach ($entry in @(Get-TomlValue -Node $map -Name 'decision' -Default @())) {
-        $to = [string](Get-TomlValue -Node $entry -Name 'to')
-        if (-not $to) { continue }
-        $planned.Add([pscustomobject]@{
+            }
+        }
+        foreach ($entry in @(Get-TomlValue -Node $map -Name 'decision' -Default @())) {
+            [string] $to = [string](Get-TomlValue -Node $entry -Name 'to')
+            if (-not $to) { continue }
+            [pscustomobject]@{
                 From   = [string](Get-TomlValue -Node $entry -Name 'path')
                 To     = $to
                 Path   = [string](Get-TomlValue -Node $entry -Name 'newPath')
                 Source = "decision $([string](Get-TomlValue -Node $entry -Name 'question'))"
-            })
-    }
+            }
+        }
+    )
 
     # Validate the whole plan before performing any of it. This moves files
     # across repository boundaries and cannot be rolled back, so a bad entry
@@ -108,17 +108,18 @@ function Invoke-XmipDistribution {
     [string[]] $directories = @(
         $planned |
             Where-Object {
-                Test-Path -LiteralPath (Join-Path $Source $_.From) -PathType Container
+                Test-Path -LiteralPath (
+                    Join-Path -Path $Source -ChildPath $_.From) -PathType Container
             } |
-            ForEach-Object { $_.From }
+            ForEach-Object -Process { $_.From }
     )
 
     if (0 -lt $directories.Count) {
         [string] $detail = $directories -join ', '
-        throw "Distribute moves files, not directories. Name the file: $detail"
+        throw [System.IO.InvalidDataException]::new(
+            "Distribute moves files, not directories. Name the file: $detail")
     }
 
-    $results = [Collections.Generic.List[object]]::new()
     $touched = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 
     # A composed estate keeps its working copies as submodules inside this
@@ -128,78 +129,78 @@ function Invoke-XmipDistribution {
     # it.
     [hashtable] $mountOf = Get-XmipMountedPath -Root $Source
 
-    foreach ($item in $planned) {
-        $outcome = 'moved'
-        $from = Join-Path $Source $item.From
-        [string] $mount = [string] $mountOf[$item.To]
+    # The loop's own output, one answer for each planned move.
+    [object[]] $results = @(
+        foreach ($item in $planned) {
+            $outcome = 'moved'
+            $from = Join-Path -Path $Source -ChildPath $item.From
+            [string] $mount = [string] $mountOf[$item.To]
 
-        $repository = if ([string]::IsNullOrEmpty($mount)) {
-            Join-Path $Destination $item.To
-        }
-        else {
-            Join-Path $Source $mount
-        }
-        [string] $within = $item.Path ? $item.Path : (Split-Path -Leaf $item.From)
-        $target = Join-Path $repository $within
+            [string] $repository = [string]::IsNullOrEmpty($mount) ?
+            (Join-Path -Path $Destination -ChildPath $item.To) :
+            (Join-Path -Path $Source -ChildPath $mount)
+            [string] $within = $item.Path ? $item.Path : (Split-Path -Path $item.From -Leaf)
+            $target = Join-Path -Path $repository -ChildPath $within
 
-        if (-not (Test-Path -LiteralPath $from)) { $outcome = 'source-missing' }
-        elseif (-not (Test-Path -LiteralPath $repository -PathType Container)) {
-            $outcome = 'repository-absent'
-        }
-        elseif (Test-Path -LiteralPath $target) {
-            # Every module carries a four-line src/lib.rs from the template,
-            # so a target existing does not mean a target with content in
-            # it. Refusing there made the tool careful about the wrong
-            # thing: four real moves would have reported target-exists and
-            # been skipped, against a placeholder that says "replace this".
-            $outcome = if (Test-XmipTemplateStub -Path $target) { 'moved' } else { 'target-exists' }
-        }
+            if (-not (Test-Path -LiteralPath $from)) { $outcome = 'source-missing' }
+            elseif (-not (Test-Path -LiteralPath $repository -PathType Container)) {
+                $outcome = 'repository-absent'
+            }
+            elseif (Test-Path -LiteralPath $target) {
+                # Every module carries a four-line src/lib.rs from the template,
+                # so a target existing does not mean a target with content in
+                # it. Refusing there made the tool careful about the wrong
+                # thing: four real moves would have reported target-exists and
+                # been skipped, against a placeholder that says "replace this".
+                $outcome = (Test-XmipTemplateStub -Path $target) ? 'moved' : 'target-exists'
+            }
 
-        [string] $move = '{0} -> {1}/{2}' -f $item.From, $item.To, $item.Path
+            [string] $move = '{0} -> {1}/{2}' -f $item.From, $item.To, $item.Path
 
-        if ($outcome -eq 'moved' -and $PSCmdlet.ShouldProcess($move, 'Distribute')) {
-            $directory = Split-Path -Parent $target
-            if ($directory) { New-Item -ItemType Directory -Force -Path $directory | Out-Null }
+            if ($outcome -eq 'moved' -and $PSCmdlet.ShouldProcess($move, 'Distribute')) {
+                $directory = Split-Path -Path $target -Parent
+                if ($directory) { $null = New-Item -ItemType Directory -Force -Path $directory }
 
-            # A cross-repository move cannot keep history: git mv is
-            # in-repository only, and rewriting 51 files through
-            # filter-repo would cost more than it returns while Xmip's own
-            # history still holds every one of them. Copy, add, and remove
-            # from the source. The past stays findable where it happened.
-            Copy-Item -LiteralPath $from -Destination $target -Force
-            Invoke-XmipGit -At $repository -Arguments @('add', '--', $within) | Out-Null
-            # --force because git rm refuses a locally modified file, and
-            # the copy into the target is already made by this point.
-            [string[]] $remove = @('rm', '--quiet', '--force', '--', $item.From)
-            Invoke-XmipGit -At $Source -Arguments $remove | Out-Null
-            # The repository the file was added in, committed there: until
-            # 2026-12-06 the name was kept and the commit made in
-            # <Destination>/<name>, never the mount the add used (the estate
-            # code review).
-            [void] $touched.Add($repository)
-        }
+                # A cross-repository move cannot keep history: git mv is
+                # in-repository only, and rewriting 51 files through
+                # filter-repo would cost more than it returns while Xmip's own
+                # history still holds every one of them. Copy, add, and remove
+                # from the source. The past stays findable where it happened.
+                Copy-Item -LiteralPath $from -Destination $target -Force
+                $null = Invoke-XmipGit -At $repository -Arguments @('add', '--', $within)
+                # --force because git rm refuses a locally modified file, and
+                # the copy into the target is already made by this point.
+                [string[]] $remove = @('rm', '--quiet', '--force', '--', $item.From)
+                $null = Invoke-XmipGit -At $Source -Arguments $remove
+                # The repository the file was added in, committed there: until
+                # 2026-12-06 the name was kept and the commit made in
+                # <Destination>/<name>, never the mount the add used (the estate
+                # code review).
+                $null = $touched.Add($repository)
+            }
 
-        $results.Add([pscustomobject]@{
+            [pscustomobject]@{
                 from = $item.From; to = $item.To; path = $item.Path
                 origin = $item.Source; outcome = $outcome
-            })
-    }
+            }
+        }
+    )
 
     foreach ($at in $touched) {
         if ($PSCmdlet.ShouldProcess($at, 'Commit adopted files')) {
-            Invoke-XmipGit -At $at -Arguments @('commit', '--quiet', '-m',
-                'Adopt the files this repository owns, per Xmip allocation.toml') | Out-Null
+            $null = Invoke-XmipGit -At $at -Arguments @('commit', '--quiet', '-m',
+                'Adopt the files this repository owns, per Xmip allocation.toml')
         }
     }
 
-    $byOutcome = $results | Group-Object outcome | ForEach-Object { "$($_.Name): $($_.Count)" }
-    [string] $summary = $byOutcome -join '; '
+    [string] $summary = $results | Group-Object -Property outcome |
+        Join-String -Separator '; ' -Property { "$($_.Name): $($_.Count)" }
 
-    Write-Host "Distribute completed. Planned: $($results.Count); $summary"
-    Write-Host "Repositories committed: $($touched.Count)."
-    Write-Host ('Nothing was pushed. Review each repository, ' +
+    Write-Host -Object "Distribute completed. Planned: $($results.Count); $summary"
+    Write-Host -Object "Repositories committed: $($touched.Count)."
+    Write-Host -Object ('Nothing was pushed. Review each repository, ' +
         'then Sync-XmipRepository -Push <branch>.')
-    Write-Host 'Xmip itself is left with the removals staged and uncommitted, on purpose:'
-    Write-Host 'the source repository is the one worth reading before it changes.'
-    return $results
+    Write-Host -Object 'Xmip itself is left with the removals staged and uncommitted, on purpose:'
+    Write-Host -Object 'the source repository is the one worth reading before it changes.'
+    Write-Output -InputObject $results
 }

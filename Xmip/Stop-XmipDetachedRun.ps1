@@ -1,7 +1,3 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
-
 <#
 .SYNOPSIS
     Ending a run that is one detached pwsh, for Stop-XmipTest.
@@ -32,22 +28,26 @@ function Stop-XmipDetachedRun {
             The run, from Get-XmipEstateRun or Get-XmipSystemTestBuild.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Stop-XmipTest, its one caller, asks ShouldProcess before it.')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [PSObject] $Run
     )
 
-    try {
-        [System.Diagnostics.Process]::GetProcessById($Run.Id).Kill($true)
-    }
-    catch {
-        [string] $why = $_.Exception.Message
-        Write-Error "REFUSED: $($Run.Suite) run $($Run.Id) could not be stopped: $why"
+    # Get-Process, since GetProcessById throws for a pid that has ended.
+    [System.Diagnostics.Process] $process = Get-Process -Id $Run.Id -ErrorAction Ignore
+
+    if ($null -eq $process) {
+        Write-Error -Message (
+            "REFUSED: $($Run.Suite) run $($Run.Id) could not be stopped: its pwsh has ended.")
         return
     }
 
-    Wait-Process -Id $Run.Id -Timeout 5 -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $Run.Record -Force -ErrorAction SilentlyContinue
-    Write-Verbose "stopped the $($Run.Suite) run $($Run.Id)"
+    $process.Kill($true)
+    $null = $process.WaitForExit(5000)
+    Remove-Item -LiteralPath $Run.Record -Force -ErrorAction Ignore
+    Write-Verbose -Message "stopped the $($Run.Suite) run $($Run.Id)"
 }

@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The web host started over the clusters an operator names: what
@@ -89,44 +86,41 @@ function Start-XmipOperationWebHost {
     )
 
     $layout = Get-XmipSystemTestLayout
-    [string[]] $arguments = @("--Kestrel:Endpoints:Http:Url=$Url")
+    [string[]] $arguments = @(
+        "--Kestrel:Endpoints:Http:Url=$Url"
 
-    # What the host presents and trusts, named here or left to its document
-    # (ADR-0063 clause 1). Whether an address may be bound plain is the
-    # host's to decide, by the one rule in Xmip.Surface; it refuses before
-    # it listens and says why in its audit.
-    foreach ($pair in @(
-            @{ Key = 'Xmip:Certificate'; Path = $Certificate }
-            @{ Key = 'Xmip:PrivateKey'; Path = $PrivateKey }
-            @{ Key = 'Xmip:TrustAnchor'; Path = $TrustAnchor }
-        )) {
-        if ($pair.Path) {
-            [string] $full = (Resolve-Path -LiteralPath $pair.Path).ProviderPath
-            $arguments += "--$($pair.Key)=$full"
+        # What the host presents and trusts, named here or left to its document
+        # (ADR-0063 clause 1). Whether an address may be bound plain is the
+        # host's to decide, by the one rule in Xmip.Surface; it refuses before
+        # it listens and says why in its audit.
+        foreach ($pair in @(
+                @{ Key = 'Xmip:Certificate'; Path = $Certificate }
+                @{ Key = 'Xmip:PrivateKey'; Path = $PrivateKey }
+                @{ Key = 'Xmip:TrustAnchor'; Path = $TrustAnchor }
+            )) {
+            if ($pair.Path) {
+                "--$($pair.Key)=$((Resolve-Path -LiteralPath $pair.Path).ProviderPath)"
+            }
         }
-    }
 
-    # One surface per cluster, each of its own kind: every node's local
-    # endpoint and every snapshot, the list winning over gui.toml's.
-    $arguments += @(Get-XmipOperationWebClusterArgument -Local $Local -Snapshot $Snapshot)
+        # One surface per cluster, each of its own kind: every node's local
+        # endpoint and every snapshot, the list winning over gui.toml's.
+        Get-XmipOperationWebClusterArgument -Local $Local -Snapshot $Snapshot
 
-    # Over a roll the host says it is a test's in its declaration (ADR-0053),
-    # and is told the tester directory and the tester's subject.
-    if ($Roll) {
-        $arguments += '--Xmip:Purpose=test'
-        $arguments += '--Xmip:Directory=tester'
+        # Over a roll the host says it is a test's in its declaration (ADR-0053),
+        # and is told the tester directory and the tester's subject.
+        if ($Roll) {
+            '--Xmip:Purpose=test'
+            '--Xmip:Directory=tester'
 
-        if ($Tester) {
-            $arguments += "--Xmip:Tester=CN=$($Tester.Trim())"
+            if ($Tester) {
+                "--Xmip:Tester=CN=$($Tester.Trim())"
+            }
         }
-    }
+    )
 
     [string[]] $reads = @($Local) + @($Snapshot)
-    [string] $over = ''
-
-    if ($reads.Count -gt 0) {
-        $over = " over $($reads -join ', ')"
-    }
+    [string] $over = ($reads.Count -gt 0) ? " over $($reads -join ', ')" : ''
 
     if (-not $PSCmdlet.ShouldProcess("the Xmip web monitor at $Url", "Start$over")) {
         return
@@ -136,24 +130,19 @@ function Start-XmipOperationWebHost {
 
     # Over a roll, https under the System Tests' authority, the host's
     # certificate issued anew, unless the call named its own.
-    if ($Roll -and $Url.StartsWith('https:') -and -not $Certificate) {
-        $kept = Initialize-XmipSystemTestAuthority -Folder $layout.Authority -Confirm:$false
-        $arguments += "--Xmip:Certificate=$($kept.Certificate)"
-        $arguments += "--Xmip:PrivateKey=$($kept.PrivateKey)"
+    [string[]] $issued = @(
+        if ($Roll -and $Url.StartsWith('https:') -and -not $Certificate) {
+            $kept = Initialize-XmipSystemTestAuthority -Folder $layout.Authority -Confirm:$false
+            "--Xmip:Certificate=$($kept.Certificate)"
+            "--Xmip:PrivateKey=$($kept.PrivateKey)"
 
-        if (-not $TrustAnchor) {
-            $arguments += "--Xmip:TrustAnchor=$($kept.TrustAnchor)"
+            if (-not $TrustAnchor) {
+                "--Xmip:TrustAnchor=$($kept.TrustAnchor)"
+            }
         }
-    }
+    )
 
     Build-XmipOperationWeb -Root $layout.Root -Program $layout.Web
-
-    $launch = @{
-        FilePath         = $layout.Web
-        ArgumentList     = $arguments
-        WorkingDirectory = Split-Path -Parent $layout.Web
-        PassThru         = $true
-    }
 
     # The host's own output is kept beside its run, as a roll's is: a host
     # that dies at start says why in a file, not on a console nobody kept
@@ -164,11 +153,17 @@ function Start-XmipOperationWebHost {
     Initialize-XmipRuntimeDirectory
     $null = New-Item -ItemType Directory -Path $area -Force
     [string] $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-    $launch.RedirectStandardOutput = Join-Path -Path $area -ChildPath "web-$stamp.log"
-    $launch.RedirectStandardError = Join-Path -Path $area -ChildPath "web-$stamp.err"
+    [hashtable] $launch = @{
+        FilePath               = $layout.Web
+        ArgumentList           = @($arguments) + $issued
+        WorkingDirectory       = Split-Path -Path $layout.Web -Parent
+        RedirectStandardOutput = Join-Path -Path $area -ChildPath "web-$stamp.log"
+        RedirectStandardError  = Join-Path -Path $area -ChildPath "web-$stamp.err"
+        PassThru               = $true
+    }
 
     $process = Start-XmipHiddenProcess -Launch $launch
-    Write-Verbose "web monitor starting at $Url as pid $($process.Id)"
+    Write-Verbose -Message "web monitor starting at $Url as pid $($process.Id)"
     Write-XmipAudit -Action 'Start-XmipOperationWeb' -Phase Begin -Property @{
         Id       = $process.Id
         Url      = $Url

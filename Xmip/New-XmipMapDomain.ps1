@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The estate map's counts and its per-domain sections, with the technologies each hosts.
@@ -25,13 +22,16 @@ function New-XmipMapCountRow {
         .PARAMETER Row
             The repositories the row counts.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Label,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [PSCustomObject[]] $Row
     )
@@ -54,39 +54,39 @@ function New-XmipMapCount {
         .PARAMETER Repository
             Every declared repository.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Repository
     )
 
     [string[]] $line = @(
         '| Domain | Declared | Mounted | Not mounted |'
         '| --- | ---: | ---: | ---: |'
-    )
 
-    foreach ($name in ($script:XmipMapDomain + 'Technology')) {
-        $line += New-XmipMapCountRow -Label $name -Row @(
-            $Repository | Where-Object { $_.Domain -eq $name }
-        )
-    }
+        foreach ($name in ($script:XmipMapDomain + 'Technology')) {
+            New-XmipMapCountRow -Label $name -Row @(
+                $Repository | Where-Object { $_.Domain -eq $name }
+            )
+        }
 
-    $line += (New-XmipMapCountRow -Label '**Total**' -Row $Repository)
-
-    $line += @(
+        New-XmipMapCountRow -Label '**Total**' -Row $Repository
         ''
         '| Maturity | Declared | Mounted | Not mounted |'
         '| --- | ---: | ---: | ---: |'
+
+        foreach ($word in ($Repository.Maturity | Sort-Object -Unique)) {
+            New-XmipMapCountRow -Label $word -Row @(
+                $Repository | Where-Object { $_.Maturity -eq $word }
+            )
+        }
     )
 
-    foreach ($word in ($Repository.Maturity | Sort-Object -Unique)) {
-        $line += New-XmipMapCountRow -Label $word -Row @(
-            $Repository | Where-Object { $_.Maturity -eq $word }
-        )
-    }
-
-    return $line
+    return [string[]] $line
 }
 
 
@@ -106,31 +106,24 @@ function New-XmipMapRow {
         .PARAMETER Repository
             Every declared repository, for counting what this one hosts.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject] $Entry,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Repository
     )
 
-    [string] $mount = 'not mounted'
-
-    if ($Entry.Mounted) {
-        $mount = "``$($Entry.Mount)``"
-    }
-
+    [string] $mount = $Entry.Mounted ? "``$($Entry.Mount)``" : 'not mounted'
     [int] $hosted = @(
         $Repository | Where-Object { $_.Parent -eq $Entry.Name }
     ).Count
-
-    [string] $count = '—'
-
-    if ($hosted -gt 0) {
-        $count = [string] $hosted
-    }
+    [string] $count = ($hosted -gt 0) ? [string] $hosted : '—'
 
     return "| ``$($Entry.Name)`` | $($Entry.Maturity) | $mount | $count |"
 }
@@ -155,10 +148,10 @@ function Format-XmipMapName {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject] $Entry,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Mounted
     )
 
@@ -184,16 +177,19 @@ function New-XmipMapTechnologyState {
         .PARAMETER Mounted
             How many of them are composed here.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject] $Parent,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Hosted,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Mounted
     )
 
@@ -240,13 +236,16 @@ function New-XmipMapTechnology {
         .PARAMETER Repository
             Every declared repository.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject] $Parent,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Repository
     )
 
@@ -257,34 +256,33 @@ function New-XmipMapTechnology {
     )
 
     if ($hosted.Count -eq 0) {
-        return @()
+        return
     }
 
     [int] $mounted = @($hosted | Where-Object { $_.Mounted }).Count
-    [string] $said = "$($hosted.Count) technologies"
-
-    if ($hosted.Count -eq 1) {
-        $said = 'one technology'
-    }
+    [string] $said = ($hosted.Count -eq 1) ? 'one technology' : "$($hosted.Count) technologies"
 
     [string[]] $line = @(
         "### ``$($Parent.Name)``, $said"
         ''
-    ) + (New-XmipMapTechnologyState -Parent $Parent -Hosted $hosted -Mounted $mounted)
+        New-XmipMapTechnologyState -Parent $Parent -Hosted $hosted -Mounted $mounted
 
-    foreach ($word in ($hosted.Maturity | Sort-Object -Unique)) {
-        [PSCustomObject[]] $group = @($hosted | Where-Object { $_.Maturity -eq $word })
+        foreach ($word in ($hosted.Maturity | Sort-Object -Unique)) {
+            [PSCustomObject[]] $group = @($hosted | Where-Object { $_.Maturity -eq $word })
 
-        [string[]] $named = @(
-            $group | ForEach-Object { Format-XmipMapName -Entry $_ -Mounted $mounted }
-        )
+            [string[]] $named = @(
+                $group | ForEach-Object { Format-XmipMapName -Entry $_ -Mounted $mounted }
+            )
 
-        [string] $lead = "- **$word**, $($group.Count) — " + ($named -join ', ')
+            [string] $lead = "- **$word**, $($group.Count) — " + ($named -join ', ')
 
-        $line += Format-XmipMapLine -Text $lead -Indent '  '
-    }
+            Format-XmipMapLine -Text $lead -Indent '  '
+        }
 
-    return ($line + '')
+        ''
+    )
+
+    return [string[]] $line
 }
 
 
@@ -308,16 +306,19 @@ function New-XmipMapDomain {
         .PARAMETER Description
             What the manifest's [classification] table says this domain is.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Domain,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Description
     )
@@ -331,17 +332,17 @@ function New-XmipMapDomain {
         ''
         '| Repository | Maturity | Mount | Technologies |'
         '| --- | --- | --- | ---: |'
+
+        foreach ($entry in $own) {
+            New-XmipMapRow -Entry $entry -Repository $Repository
+        }
+
+        ''
+
+        foreach ($entry in $own) {
+            New-XmipMapTechnology -Parent $entry -Repository $Repository
+        }
     )
 
-    foreach ($entry in $own) {
-        $line += New-XmipMapRow -Entry $entry -Repository $Repository
-    }
-
-    $line += ''
-
-    foreach ($entry in $own) {
-        $line += New-XmipMapTechnology -Parent $entry -Repository $Repository
-    }
-
-    return $line
+    return [string[]] $line
 }

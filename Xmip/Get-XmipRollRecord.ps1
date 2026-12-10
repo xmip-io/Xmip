@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A System Tests roll's run record: where it is and what it says.
@@ -26,10 +23,10 @@ function Get-XmipRollRecordPath {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $Id
     )
 
@@ -57,14 +54,14 @@ function Get-XmipRollRecord {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [int] $Id = 0
     )
 
-    [string] $one = if ($Id -gt 0) { "$Id" } else { '*' }
+    [string] $one = $Id -gt 0 ? "$Id" : '*'
 
     foreach ($read in @(Read-XmipRunRecord -Path $Path -Kind roll -Name $one)) {
         if ($read.Name -notmatch '^\d+$') {
@@ -92,7 +89,7 @@ function Get-XmipLatestRollSnapshot {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -136,15 +133,15 @@ function Get-XmipLatestRollSnapshot {
         [CmdletBinding()]
         [OutputType([string])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [AllowEmptyCollection()]
             [string[]] $Snapshot,
 
-            [Parameter(Mandatory = $false)]
+            [Parameter()]
             [AllowEmptyCollection()]
             [string[]] $Local = @(),
 
-            [Parameter(Mandatory = $false)]
+            [Parameter()]
             [string] $Path = (Get-XmipSystemTestLayout).Area
         )
 
@@ -197,7 +194,7 @@ function Get-XmipLatestRollSnapshot {
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $false)]
+            [Parameter()]
             [string] $Path = (Get-XmipSystemTestLayout).Area
         )
 
@@ -245,10 +242,10 @@ function Get-XmipLatestRollSnapshot {
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Snapshot,
 
-            [Parameter(Mandatory = $false)]
+            [Parameter()]
             [string] $Path = (Get-XmipSystemTestLayout).Area
         )
 
@@ -260,7 +257,8 @@ function Get-XmipLatestRollSnapshot {
         )
 
         if ($monitoring.Count -ne 1) {
-            throw ("the roll publishing $Snapshot declares $($monitoring.Count) nodes with the " +
+            throw [System.IO.InvalidDataException]::new(
+                "the roll publishing $Snapshot declares $($monitoring.Count) nodes with the " +
                 'monitoring role in its cluster file; its Desktop and Web follow the one that does')
         }
 

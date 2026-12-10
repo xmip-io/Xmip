@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Spawning a built System Tests roll and writing its run record.
@@ -33,6 +30,9 @@ function Start-XmipSystemTestRollProcess {
             ClusterFile, Named, Seconds, TimeFactor, Choice and What.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs in the detached build that Start-XmipTest''s ShouldProcess allowed.')]
     [OutputType([int])]
     param(
         [Parameter(Mandatory)]
@@ -48,7 +48,8 @@ function Start-XmipSystemTestRollProcess {
     [int[]] $rolling = @(Get-XmipSystemTestRolling -Path $path -Cluster $cluster)
 
     if ($rolling.Count -gt 0) {
-        throw ("REFUSED: cluster $cluster began rolling as pid $($rolling -join ', ') " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: cluster $cluster began rolling as pid $($rolling -join ', ') " +
             'while this one built.')
     }
 
@@ -66,17 +67,17 @@ function Start-XmipSystemTestRollProcess {
         $null = Initialize-XmipSystemTestAuthority -Folder $authority -Confirm:$false
     }
 
-    $launch = New-XmipSystemTestRollLaunch -Start $Start
+    [hashtable] $launch = New-XmipSystemTestRollLaunch -Start $Start
 
     # What it starts audits where the tooling does (ADR-0062).
     Initialize-XmipAudit
     Initialize-XmipRuntimeDirectory
-    $process = Start-XmipHiddenProcess -Launch $launch
+    [System.Diagnostics.Process] $process = Start-XmipHiddenProcess -Launch $launch
 
     # The nodes are the cluster file's either way: an operator who named none
     # can read what they got, node_names says which of the two it was, and
     # cluster_file where they came from.
-    $record = [ordered]@{
+    [System.Collections.Specialized.OrderedDictionary] $record = [ordered]@{
         suite        = $Start.Suite
         runs_as      = [string] $Start['RunsAs']
         cluster      = $cluster
@@ -86,7 +87,7 @@ function Start-XmipSystemTestRollProcess {
         tests        = @($Start.Test)
         rounds       = [int] $Start.Rounds
         nodes        = @($nodes)
-        node_names   = if ([bool] $Start.Named) { 'named' } else { 'configured' }
+        node_names   = ([bool] $Start.Named) ? 'named' : 'configured'
         cluster_file = $clusterFile
         capabilities = @(Get-XmipNodeCapabilityEntry -Capability $Start['Capability'])
         duration_s   = [double] $Start.Seconds
@@ -100,8 +101,9 @@ function Start-XmipSystemTestRollProcess {
     [string] $recordPath = Get-XmipRollRecordPath -Path $path -Id $process.Id
     Write-XmipToml -Path $recordPath -Value $record
     [string] $declared = Get-XmipNodeRoleText -Nodes $nodes -NodeRole $Start.NodeRole
-    [string] $roster = if ($declared -ne '') { "; roster $declared" } else { '' }
-    Write-Verbose "started $($Start.What)$roster as pid $($process.Id); record at $recordPath"
+    [string] $roster = ($declared -ne '') ? "; roster $declared" : ''
+    Write-Verbose -Message (
+        "started $($Start.What)$roster as pid $($process.Id); record at $recordPath")
 
     return $process.Id
 }
@@ -130,6 +132,9 @@ function New-XmipSystemTestRollLaunch {
             What Start-XmipSystemTestRoll decided.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs in the detached build that Start-XmipTest''s ShouldProcess allowed.')]
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory)]

@@ -8,7 +8,7 @@
 # DSC's Xmip.Libvirt resources dot-source it and Ansible's xmip_machine role
 # asks machine.ps1, so neither does any of it its own way. Every rule about a
 # network, a pool or a domain is libvirt's.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path -Path $PSScriptRoot -ChildPath 'LibvirtDefinition.ps1')
@@ -27,20 +27,23 @@ function Invoke-Virsh {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string[]] $Argument,
 
         [Parameter()]
         [switch] $Quiet
     )
 
+    # The exit code is checked by hand: -Quiet makes a failure an answer.
+    $PSNativeCommandUseErrorActionPreference = $false
     [string[]] $output = @(& virsh --connect $script:LibvirtConnection @Argument 2>&1 |
             ForEach-Object { "$_" })
     if ($LASTEXITCODE -ne 0) {
         if ($Quiet) {
             return $null
         }
-        throw "REFUSED: virsh $($Argument -join ' '): $($output -join ' ')"
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: virsh $($Argument -join ' '): $($output -join ' ')")
     }
     return ($output -join "`n")
 }
@@ -53,17 +56,17 @@ function Invoke-VirshDefinition {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Command,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Definition
     )
 
-    [string] $file = [IO.Path]::GetTempFileName()
+    [string] $file = (New-TemporaryFile).FullName
     try {
         [IO.File]::WriteAllText($file, $Definition, [Text.UTF8Encoding]::new($false))
-        Invoke-Virsh -Argument @($Command, $file) | Out-Null
+        $null = Invoke-Virsh -Argument @($Command, $file)
     }
     finally {
         Remove-Item -LiteralPath $file -Force -ErrorAction Ignore
@@ -81,10 +84,10 @@ function Test-LibvirtVolumeWhole {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Pool,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -108,13 +111,13 @@ function Add-LibvirtVolume {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Pool,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
@@ -123,12 +126,12 @@ function Add-LibvirtVolume {
         return
     }
     if ($false -eq $whole) {
-        Invoke-Virsh -Argument @('vol-delete', '--pool', $Pool, $Name) | Out-Null
+        $null = Invoke-Virsh -Argument @('vol-delete', '--pool', $Pool, $Name)
     }
     [long] $size = (Get-Item -LiteralPath $Path).Length
-    Invoke-Virsh -Argument @('vol-create-as', $Pool, $Name, "$size", '--allocation', '0',
-        '--format', 'raw') | Out-Null
-    Invoke-Virsh -Argument @('vol-upload', '--pool', $Pool, $Name, $Path) | Out-Null
+    $null = Invoke-Virsh -Argument @('vol-create-as', $Pool, $Name, "$size", '--allocation', '0',
+        '--format', 'raw')
+    $null = Invoke-Virsh -Argument @('vol-upload', '--pool', $Pool, $Name, $Path)
 }
 
 function Get-LibvirtMachineRecord {
@@ -141,22 +144,23 @@ function Get-LibvirtMachineRecord {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [string] $name = $Instance['name']
     [bool] $defined = $null -ne (Invoke-Virsh -Argument @('domstate', $name) -Quiet)
-    [string] $record = if ($defined) {
-        Invoke-Virsh -Argument @('metadata', $name, $script:LibvirtMetadata, '--config') -Quiet
-    }
+    [string] $record = $defined ?
+    (Invoke-Virsh -Argument @('metadata', $name, $script:LibvirtMetadata, '--config') -Quiet) :
+    ''
     if ([string]::IsNullOrWhiteSpace($record)) {
         return @{ defined = $defined; installed = $false }
     }
     [Xml.XmlElement] $machine = ([xml] $record).DocumentElement
     [string] $made = $machine.GetAttribute('technology')
     if ($made -ne [string] $Instance['technology']) {
-        throw ("REFUSED: $name was made by '$made', not $($Instance['technology']): an " +
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $name was made by '$made', not $($Instance['technology']): an " +
             'environment is made by one technology, never a mix. Remove it first ' +
             '(deploy/dsc/README.md, Starting again from nothing).')
     }
@@ -170,11 +174,13 @@ function New-LibvirtPrivateFolder {
     named at random under the temporary folder and, on Linux and macOS,
     0700, as .NET makes it, so no other account reads it or makes it first.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
     [OutputType([IO.DirectoryInfo])]
     param()
 
-    return [IO.Directory]::CreateTempSubdirectory('xmip-answer-')
+    if ($PSCmdlet.ShouldProcess([IO.Path]::GetTempPath(), 'Make a private folder')) {
+        return [IO.Directory]::CreateTempSubdirectory('xmip-answer-')
+    }
 }
 
 function Start-LibvirtMachineInstallation {
@@ -188,13 +194,16 @@ function Start-LibvirtMachineInstallation {
     holds the machine's keys or password, so it is written in a folder made
     for it alone, 0700 and named at random, and that folder is removed.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
+    if (-not $PSCmdlet.ShouldProcess($Instance['name'], 'Put its media in the pool and start it')) {
+        return
+    }
     [string] $iso = $Instance['image'].path
     [string] $pool = $Instance['pool']
     [hashtable] $plan = Get-LibvirtMachinePlan -Instance $Instance
@@ -202,14 +211,15 @@ function Start-LibvirtMachineInstallation {
     if ($true -ne (Test-LibvirtVolumeWhole -Pool $pool -Name $image)) {
         [string] $hash = (Get-FileHash -LiteralPath $iso -Algorithm SHA256).Hash
         if ($hash -ne $Instance['image'].sha256) {
-            throw "REFUSED: $iso has SHA-256 $hash, not $($Instance['image'].sha256)."
+            throw [System.IO.InvalidDataException]::new(
+                "REFUSED: $iso has SHA-256 $hash, not $($Instance['image'].sha256).")
         }
         Add-LibvirtVolume -Pool $pool -Name $image -Path $iso
     }
     [string] $disk = $plan.volume.Disk
     if ($null -eq (Invoke-Virsh -Argument @('vol-info', '--pool', $pool, $disk) -Quiet)) {
-        Invoke-Virsh -Argument @('vol-create-as', $pool, $plan.volume.Disk,
-            "$($Instance['diskGB'])G", '--format', 'qcow2') | Out-Null
+        $null = Invoke-Virsh -Argument @('vol-create-as', $pool, $plan.volume.Disk,
+            "$($Instance['diskGB'])G", '--format', 'qcow2')
     }
     if ($true -ne (Test-LibvirtVolumeWhole -Pool $pool -Name $plan.volume.Answer)) {
         [IO.DirectoryInfo] $private = New-LibvirtPrivateFolder
@@ -235,24 +245,25 @@ function Start-LibvirtMachine {
     countdown, and only Enter then chooses Windows Setup. Once Windows is on
     the disk the disk boots and the prompt is never shown.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [string] $name = $Instance['name']
-    if ((Invoke-Virsh -Argument @('domstate', $name)) -match '^running') {
+    if ((Invoke-Virsh -Argument @('domstate', $name)) -match '^running' -or
+        -not $PSCmdlet.ShouldProcess($name, 'Start')) {
         return
     }
-    Invoke-Virsh -Argument @('start', $name) | Out-Null
+    $null = Invoke-Virsh -Argument @('start', $name)
     if (-not (Test-LibvirtWindows -Instance $Instance)) {
         return
     }
     [datetime] $until = [datetime]::UtcNow.AddSeconds(20)
     while ([datetime]::UtcNow -lt $until) {
-        Invoke-Virsh -Argument @('send-key', $name, 'KEY_ENTER') -Quiet | Out-Null
+        $null = Invoke-Virsh -Argument @('send-key', $name, 'KEY_ENTER') -Quiet
         Start-Sleep -Milliseconds 500
     }
 }
@@ -269,35 +280,40 @@ function Complete-LibvirtMachineInstallation {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [string] $name = $Instance['name']
     [hashtable] $plan = Get-LibvirtMachinePlan -Instance $Instance
-    [string[]] $where = @('--config')
-    if ((Invoke-Virsh -Argument @('domstate', $name)) -match '^running') {
-        $where += '--live'
-    }
+    [string[]] $where = @(
+        '--config'
+        if ((Invoke-Virsh -Argument @('domstate', $name)) -match '^running') {
+            '--live'
+        }
+    )
     foreach ($target in $plan.drives) {
         # A drive already empty refuses the eject; the listing below is the answer.
-        Invoke-Virsh -Argument (@('change-media', $name, $target, '--eject') + $where) -Quiet |
-            Out-Null
+        $null =
+        Invoke-Virsh -Argument (@('change-media', $name, $target, '--eject') + $where) -Quiet
     }
     foreach ($listing in @('--inactive'), @()) {
         [string] $drives = Invoke-Virsh -Argument (@('domblklist', $name, '--details') + $listing)
         foreach ($target in $plan.drives) {
             if ($drives -match "(?m)^\s*\S+\s+cdrom\s+$target\s+(?!-\s*$)\S") {
-                throw "REFUSED: $name`: its drive $target still holds a medium."
+                throw [System.InvalidOperationException]::new(
+                    "REFUSED: $name`: its drive $target still holds a medium.")
             }
         }
     }
     [string] $pool = $Instance['pool']
     [string[]] $answer = @('--pool', $pool, $plan.volume.Answer)
-    Invoke-Virsh -Argument (@('vol-delete') + $answer) -Quiet | Out-Null
+    $null = Invoke-Virsh -Argument (@('vol-delete') + $answer) -Quiet
     if ($null -ne (Invoke-Virsh -Argument (@('vol-info') + $answer) -Quiet)) {
-        throw "REFUSED: $name`: its answer medium $($plan.volume.Answer) is still in $pool."
+        throw [System.InvalidOperationException]::new(
+            "REFUSED: $name`: its answer medium $($plan.volume.Answer) is still in $pool.")
     }
-    Invoke-Virsh -Argument @('metadata', $name, $plan.metadata.uri, '--key', $plan.metadata.key,
-        '--set', $plan.metadata.record, '--config') | Out-Null
+    $null = Invoke-Virsh -Argument @(
+        'metadata', $name, $plan.metadata.uri, '--key', $plan.metadata.key,
+        '--set', $plan.metadata.record, '--config')
 }

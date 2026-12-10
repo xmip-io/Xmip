@@ -1,5 +1,3 @@
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     What a .NET project's build is built from: the inputs a start holds the
@@ -19,7 +17,8 @@
     Style: doc/governance/powershell-style.md
 #>
 
-Set-StrictMode -Version Latest
+using namespace System.Collections.Generic
+
 
 # The files MSBuild, the compiler and dotnet read from a project's folder and
 # every folder above it, which change a build without changing a project's own
@@ -61,8 +60,7 @@ function Get-XmipBuildInput {
         [string[]] $Shipped = @()
     )
 
-    $found = [System.Collections.Generic.HashSet[string]]::new(
-        [System.StringComparer]::OrdinalIgnoreCase)
+    [HashSet[string]] $found = [HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     [string[]] $folders = @(Get-XmipProjectClosure -Project $Project)
 
     foreach ($folder in $folders) {
@@ -122,9 +120,8 @@ function Get-XmipProjectClosure {
         [string] $Project
     )
 
-    $seen = [System.Collections.Generic.HashSet[string]]::new(
-        [System.StringComparer]::OrdinalIgnoreCase)
-    $pending = [System.Collections.Generic.Stack[string]]::new()
+    [HashSet[string]] $seen = [HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    [Stack[string]] $pending = [Stack[string]]::new()
     $pending.Push((Get-XmipProjectFolder -Project $Project))
 
     while ($pending.Count -gt 0) {
@@ -159,24 +156,22 @@ function Get-XmipProjectReference {
         [string] $Folder
     )
 
-    [string[]] $found = @()
-
     if (-not (Test-Path -LiteralPath $Folder -PathType Container)) {
-        return $found
+        return [string[]] @()
     }
 
-    foreach ($file in @(Get-ChildItem -LiteralPath $Folder -Filter '*.csproj' -File)) {
-        [xml] $document = Get-Content -LiteralPath $file.FullName -Raw
-        $references = $document.SelectNodes('//*[local-name()="ProjectReference"]')
+    return [string[]] @(
+        foreach ($file in @(Get-ChildItem -LiteralPath $Folder -Filter '*.csproj' -File)) {
+            [xml] $document = Get-Content -LiteralPath $file.FullName -Raw
+            $references = $document.SelectNodes('//*[local-name()="ProjectReference"]')
 
-        foreach ($reference in @($references)) {
-            [string] $include = $reference.GetAttribute('Include').Replace('\', '/')
-            [string] $joined = Join-Path -Path $Folder -ChildPath $include
-            $found += Get-XmipProjectFolder -Project ([System.IO.Path]::GetFullPath($joined))
+            foreach ($reference in @($references)) {
+                [string] $include = $reference.GetAttribute('Include').Replace('\', '/')
+                [string] $joined = Join-Path -Path $Folder -ChildPath $include
+                Get-XmipProjectFolder -Project ([System.IO.Path]::GetFullPath($joined))
+            }
         }
-    }
-
-    return $found
+    )
 }
 
 
@@ -204,8 +199,7 @@ function Get-XmipBuildSetting {
         [string] $Root
     )
 
-    $found = [System.Collections.Generic.HashSet[string]]::new(
-        [System.StringComparer]::OrdinalIgnoreCase)
+    [HashSet[string]] $found = [HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     [string] $top = [System.IO.Path]::GetFullPath($Root).TrimEnd([char[]] @('/', '\'))
 
     foreach ($start in $Folder) {
@@ -251,13 +245,13 @@ function Get-XmipFolderFile {
         [string] $Folder
     )
 
-    $found = [System.Collections.Generic.List[string]]::new()
-
     if (-not (Test-Path -LiteralPath $Folder -PathType Container)) {
         return [string[]] @()
     }
 
-    $pending = [System.Collections.Generic.Stack[string]]::new()
+    # A list, not an assigned loop: AddRange takes each folder's files in one call.
+    [List[string]] $found = [List[string]]::new()
+    [Stack[string]] $pending = [Stack[string]]::new()
     $pending.Push($Folder)
 
     while ($pending.Count -gt 0) {

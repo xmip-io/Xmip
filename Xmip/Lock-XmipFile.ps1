@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The estate's one exclusive lock on a file: what a deployment's run, a send
@@ -41,11 +38,14 @@ function Lock-XmipFile {
         [string] $Path
     )
 
+    # Held is what a sharing violation says; no API asks it without opening.
+    # Caught by its type, the IOException PowerShell finds beneath the
+    # method call's own exception, and by the exact type below.
     try {
         return [IO.FileStream]::new($Path, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite,
             [IO.FileShare]::None)
     }
-    catch {
+    catch [IO.IOException] {
         [Exception] $failure = $_.Exception
 
         while ($failure -is [Management.Automation.MethodInvocationException] -and

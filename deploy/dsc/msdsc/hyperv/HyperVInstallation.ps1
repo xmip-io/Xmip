@@ -5,7 +5,11 @@
 # loaded into the VM's two DVD drives, the VM started, and once the guest
 # answers from its disk both drives emptied, the medium deleted and the
 # machine recorded installed, so it is never installed again.
-Set-StrictMode -Version Latest
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+    Justification = 'Windows only by design: Hyper-V is Windows''s')]
+param()
+
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 
 function Test-HyperVGuestInstalled {
@@ -18,16 +22,16 @@ function Test-HyperVGuestInstalled {
     [CmdletBinding()]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     if ($Instance['image'].family -eq 'Windows') {
         [hashtable] $direct = @{
             VMName      = $Instance['name']
-            Credential  = Import-Clixml -LiteralPath $Instance['secretPath']
+            Credential  = Read-MachineSecret -Path $Instance['secretPath']
             ScriptBlock = { $true }
-            ErrorAction = 'SilentlyContinue'
+            ErrorAction = 'Ignore'
         }
         return [bool] (Invoke-Command @direct)
     }
@@ -46,10 +50,10 @@ function Get-HyperVInstallationState {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Vm
     )
 
@@ -71,17 +75,21 @@ function Start-HyperVInstallation {
     Checks the ISO against its SHA-256, writes the answer medium, loads both
     into the VM's DVD drives and starts it.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
     [string] $iso = $Instance['image'].path
     [string] $hash = (Get-FileHash -LiteralPath $iso -Algorithm SHA256).Hash
     if ($hash -ne $Instance['image'].sha256) {
-        throw "REFUSED: $iso has SHA-256 $hash, not $($Instance['image'].sha256)."
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $iso has SHA-256 $hash, not $($Instance['image'].sha256).")
+    }
+    if (-not $PSCmdlet.ShouldProcess($Instance['name'], 'Load its media and start it')) {
+        return
     }
     [string] $answer = Get-HyperVMachineFile -Instance $Instance -Name 'answer.iso'
     New-HyperVAnswerMedium -Instance $Instance -Path $answer -Confirm:$false
@@ -107,7 +115,7 @@ function Complete-HyperVInstallation {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
@@ -125,7 +133,7 @@ function Complete-HyperVInstallation {
     [string] $answer = Get-HyperVMachineFile -Instance $Instance -Name 'answer.iso'
     Remove-Item -LiteralPath $answer -Force -ErrorAction Ignore
     [string] $installed = Get-HyperVMachineFile -Instance $Instance -Name 'installed'
-    New-Item -Path $installed -ItemType File -Force | Out-Null
+    $null = New-Item -Path $installed -ItemType File -Force
 }
 
 function Set-HyperVInstallation {
@@ -137,10 +145,10 @@ function Set-HyperVInstallation {
     its state says so: DSC reads what the resource writes as its answer, so
     nothing else is written.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 

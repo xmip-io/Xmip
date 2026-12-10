@@ -1,6 +1,4 @@
-#requires -Version 7.7.0
-
-Set-StrictMode -Version Latest
+using namespace System.Collections.Generic
 
 function Stop-XmipTest {
     <#
@@ -126,12 +124,11 @@ function Stop-XmipTest {
         [Parameter(ParameterSetName = 'Filter')]
         [SupportsWildcards()]
         [ArgumentCompleter({
-                param($commandName, $parameterName, $wordToComplete, $commandAst,
-                    $fakeBoundParameters)
-
                 # The tests running now (ADR-0055 clause 4). A completer runs in
                 # the caller's scope, so the whole-suite list is asked of the
-                # module (see Start-XmipTest's -Suite completer).
+                # module (see Start-XmipTest's -Suite completer). The word typed is
+                # the third argument; the others are not needed.
+                [string] $wordToComplete = $args[2]
                 $module = Get-Module -Name Xmip | Select-Object -First 1
 
                 if ($null -eq $module) {
@@ -152,25 +149,20 @@ function Stop-XmipTest {
 
         [Parameter(ParameterSetName = 'Id')]
         [Parameter(ParameterSetName = 'Filter')]
-        [ArgumentCompleter({
-                & (Get-Module -Name Xmip | Select-Object -First 1) {
-                    Get-XmipTestComputerChoice -Word $args[0] } $args[2]
-            })]
         [ValidateNotNullOrWhiteSpace()]
         [string] $ComputerName
     )
 
     begin {
-        $ErrorActionPreference = 'Stop'
-        [System.Collections.Generic.List[int]] $targets = @()
+        # A list, since the pipeline hands the runs over one call at a time.
+        [List[int]] $targets = [List[int]]::new()
         [hashtable] $far = @{} # The ids of piped runs on a test computer, by computer.
     }
 
     process {
         foreach ($item in @($InputObject | Where-Object { $null -ne $_ })) {
-            [string] $there = if ($item.PSObject.Properties['ComputerName']) {
-                "$($item.ComputerName)"
-            }
+            [string] $there = ($null -ne $item.PSObject.Properties['ComputerName']) ?
+            "$($item.ComputerName)" : ''
 
             if ($there -eq '') {
                 $targets.Add([int] $item.Id)
@@ -189,9 +181,12 @@ function Stop-XmipTest {
     end {
         # Every stop is audited, and so is every refusal and failure
         # (ADR-0062): with 'Stop' in begin, a Write-Error ends the call here,
-        # is recorded, and goes on to the caller unchanged.
+        # is recorded, and goes on to the caller unchanged. A stop on test
+        # computers alone builds nothing here to record it: they record it.
+        [bool] $onlyThere = $targets.Count -eq 0 -and
+        ($PSBoundParameters.ContainsKey('ComputerName') -or $far.Count -gt 0)
         trap {
-            Write-XmipAudit -Action 'Stop-XmipTest' -ErrorRecord $_
+            Write-XmipAudit -Action 'Stop-XmipTest' -ErrorRecord $_ -Built:$onlyThere
             break
         }
 
@@ -219,14 +214,14 @@ function Stop-XmipTest {
             }
 
             [object[]] $picked = @(Select-XmipTestRoll @asked)
-            $targets.AddRange([int[]] @($picked | ForEach-Object { $_.Id }))
+            $targets.AddRange([int[]] @($picked | ForEach-Object -Process { $_.Id }))
         }
 
         foreach ($number in @($targets | Sort-Object -Unique)) {
             $roll = $listed | Where-Object { $_.Id -eq $number } | Select-Object -First 1
 
             if ($null -eq $roll) {
-                Write-Error "No test run has pid $number. Get-XmipTestStatus lists them."
+                Write-Error -Message "No test run has pid $number. Get-XmipTestStatus lists them."
                 continue
             }
 
@@ -246,8 +241,8 @@ function Stop-XmipTest {
             [bool] $ended = $roll.State -notin 'running', 'building'
 
             if ((($detached -and -not $left) -or $roll.Kind -eq 'roll') -and $ended) {
-                [string] $verdict = if ($roll.State -ne 'ended') { " ($($roll.State))" }
-                Write-Error ("REFUSED: the $($roll.Suite) run $number has ended" +
+                [string] $verdict = ($roll.State -ne 'ended') ? " ($($roll.State))" : ''
+                Write-Error -Message ("REFUSED: the $($roll.Suite) run $number has ended" +
                     "$verdict; there is nothing to stop.")
                 continue
             }
@@ -268,7 +263,7 @@ function Stop-XmipTest {
                     }
 
                     if ($left) {
-                        Remove-Item -LiteralPath $roll.Record -Force -ErrorAction SilentlyContinue
+                        Remove-Item -LiteralPath $roll.Record -Force -ErrorAction Ignore
                     }
                     else {
                         Stop-XmipDetachedRun -Run $roll
@@ -297,13 +292,15 @@ function Stop-XmipTest {
                 Stop-XmipProcess -Id $number -ErrorAction Stop
             }
             catch {
+                # Any failure to end it, rights or otherwise, is said as a refusal.
                 [string] $why = $_.Exception.Message
-                Write-Error "REFUSED: roll $number could not be stopped from this session: $why"
+                Write-Error -Message (
+                    "REFUSED: roll $number could not be stopped from this session: $why")
                 continue
             }
 
             if (-not [string]::IsNullOrWhiteSpace($roll.Record)) {
-                Remove-Item -LiteralPath $roll.Record -Force -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath $roll.Record -Force -ErrorAction Ignore
             }
 
             # A roll ended in the fault every fifty seconds could not give back
@@ -330,7 +327,7 @@ function Stop-XmipTest {
                 Suite   = $roll.Suite
                 Cluster = $roll.Cluster
             }
-            Write-Verbose "stopped roll $number"
+            Write-Verbose -Message "stopped roll $number"
         }
 
         # The prompt followed one of the rolls and was told how many others
@@ -355,6 +352,9 @@ function Update-XmipPromptFollowing {
             quiet by itself. Nothing is loaded that is not loaded already.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Tells this session''s prompt what to follow; nothing else changes.')]
     [OutputType([void])]
     param()
 

@@ -6,7 +6,7 @@
 # hypervisor (hyperv, libvirt) and both technologies: Microsoft DSC's machine
 # resources dot-source it, and Ansible's xmip_machine role asks machine.ps1;
 # $Machine is the machine as a machine resource is given it.
-Set-StrictMode -Version Latest
+Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
 . (Join-Path -Path $PSScriptRoot -ChildPath 'MachineSecret.ps1')
 
@@ -26,10 +26,10 @@ function Get-MachineMacAddress {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Address,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [ValidatePattern('^[0-9A-F]{6}$')]
         [string] $Prefix,
 
@@ -57,10 +57,10 @@ function ConvertTo-UnattendPassword {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [securestring] $Password,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Element
     )
 
@@ -83,13 +83,13 @@ function Get-MachineWindowsAnswer {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Machine,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $MacAddress,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [securestring] $AdministratorPassword
     )
 
@@ -123,7 +123,7 @@ function Get-MachineNetmask {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [int] $PrefixLength
     )
 
@@ -148,18 +148,18 @@ function Get-MachineKickstart {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Machine,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $PublicKey,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $MacAddress,
 
         # The package of the hypervisor's guest services: hyperv-daemons on
         # Hyper-V, qemu-guest-agent on KVM.
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $GuestPackage,
 
         # The %post lines that give chrony the hypervisor's own clock, which
@@ -182,16 +182,14 @@ function Get-MachineKickstart {
     [object] $network = $Machine.network
     [string] $netmask = Get-MachineNetmask -PrefixLength $network.prefixLength
     [string] $user = $Machine.linuxAccount
-    [string] $gateway = if ($network.gateway) { "--gateway=$($network.gateway) " } else { '' }
+    [string] $gateway = $network.gateway ? "--gateway=$($network.gateway) " : ''
     [object] $image = Get-MachineValue -Of $Machine -Name 'image'
     [string] $environment = Get-MachineValue -Of $image -Name 'environment'
     if (-not $environment) {
         $environment = 'minimal-environment'
     }
     # A desktop starts to its graphical target; a minimal machine has no X.
-    [string] $display = if ($environment -eq 'minimal-environment') { 'skipx' } else {
-        'xconfig --startxonboot'
-    }
+    [string] $display = $environment -eq 'minimal-environment' ? 'skipx' : 'xconfig --startxonboot'
     [string[]] $kickstart = @(
         "# $($Machine.name), installed from the DVD."
         'cdrom'
@@ -247,11 +245,11 @@ function Get-MachineValue {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowNull()]
         [object] $Of,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Name
     )
 
@@ -275,7 +273,7 @@ function Get-MachineHostKeyLine {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $HostKey
     )
@@ -301,14 +299,14 @@ function Get-MachinePublicKey {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path
     )
 
     [string[]] $fields = @((Get-Content -LiteralPath $Path -Raw).Trim() -split '\s+')
     if ($fields.Count -lt 2 -or $fields[0] -ne 'ssh-ed25519' -or
         $fields[1] -notmatch '^[A-Za-z0-9+/=]+$') {
-        throw "REFUSED: not an ed25519 public key: $Path"
+        throw [System.IO.InvalidDataException]::new("REFUSED: not an ed25519 public key: $Path")
     }
     return "$($fields[0]) $($fields[1])"
 }
@@ -327,13 +325,13 @@ function Get-MachineAnswerMedium {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Machine,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $MacAddress,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $GuestPackage,
 
         # The hypervisor's clock as chrony's source, Get-MachineKickstart's.
@@ -356,10 +354,8 @@ function Get-MachineAnswerMedium {
     }
     [string] $key = Get-MachinePublicKey -Path $Machine.sshPublicKeyPath
     [object] $named = $Machine.PSObject.Properties['hostKeyPath']
-    [string] $hostKey = if ($null -ne $named -and $named.Value) {
-        Get-Content -LiteralPath $named.Value -Raw
-    }
-    else { '' }
+    [string] $hostKey = $null -ne $named -and $named.Value ?
+    (Get-Content -LiteralPath $named.Value -Raw) : ''
     [hashtable] $asked = @{
         Machine      = $Machine
         PublicKey    = $key
@@ -378,18 +374,13 @@ function Test-MachineImageMastering {
     <#
     .SYNOPSIS
     Whether this host has the image mastering API: a COM class only Windows
-    registers; elsewhere asking for one is refused, which is the answer too.
+    registers, and asks for on Windows alone.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
     param()
 
-    try {
-        return $null -ne [type]::GetTypeFromProgID('IMAPI2FS.MsftFileSystemImage')
-    }
-    catch [System.PlatformNotSupportedException] {
-        return $false
-    }
+    return $IsWindows -and $null -ne [type]::GetTypeFromProgID('IMAPI2FS.MsftFileSystemImage')
 }
 
 function New-MachineAnswerMedium {
@@ -399,13 +390,13 @@ function New-MachineAnswerMedium {
     through the image mastering API where the host has it, as every Windows
     host does, otherwise through xorriso, which virt-install brings.
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [hashtable] $Medium
     )
 
@@ -413,7 +404,7 @@ function New-MachineAnswerMedium {
         return
     }
     [string] $stage = "$Path.files"
-    New-Item -Path $stage -ItemType Directory -Force | Out-Null
+    $null = New-Item -Path $stage -ItemType Directory -Force
     try {
         [System.Text.UTF8Encoding] $utf8 = [System.Text.UTF8Encoding]::new($false)
         foreach ($name in $Medium.File.Keys) {
@@ -423,9 +414,11 @@ function New-MachineAnswerMedium {
         if (-not (Test-MachineImageMastering)) {
             [string[]] $iso = @('-as', 'mkisofs', '-quiet', '-output', $Path,
                 '-volid', $Medium.Label, '-joliet', '-rational-rock', $stage)
+            # The exit code is checked by hand, so the refusal names the medium.
+            $PSNativeCommandUseErrorActionPreference = $false
             & xorriso @iso
             if ($LASTEXITCODE -ne 0) {
-                throw "REFUSED: xorriso could not write $Path."
+                throw [System.InvalidOperationException]::new("REFUSED: xorriso could not write $Path.")
             }
             return
         }
@@ -449,10 +442,10 @@ function Save-MachineImageStream {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [object] $Result
     )
 
@@ -465,7 +458,7 @@ function Save-MachineImageStream {
     try {
         while ($left -gt 0) {
             [int] $count = [Math]::Min($left, $buffer.Length)
-            $read.Invoke($Result.ImageStream, @($buffer, $count, [IntPtr]::Zero)) | Out-Null
+            $null = $read.Invoke($Result.ImageStream, @($buffer, $count, [IntPtr]::Zero))
             $out.Write($buffer, 0, $count)
             $left -= $count
         }

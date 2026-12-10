@@ -1,10 +1,15 @@
-#requires -Version 7.7.0
+<#
+.SYNOPSIS
+    Waiting for what a roll writes: its first snapshot, or any file a check
+    waits on.
 
-Set-StrictMode -Version Latest
+    Style: doc/governance/powershell-style.md
+#>
+
 
 # How long a fresh roll is given to publish its first round before the wait
 # below gives up and says so. A System Tests round is minutes, not hours.
-[timespan] $script:SnapshotWait = [timespan]::FromMinutes(10)
+[timespan] $script:XmipSnapshotWait = [timespan]::FromMinutes(10)
 
 
 <#
@@ -42,31 +47,34 @@ function Wait-XmipSnapshot {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Path,
 
         [Parameter()]
         [datetime] $Since = (Get-Date)
     )
 
-    [Nullable[datetime]] $spawned = if ($PSBoundParameters.ContainsKey('Since')) { $Since }
+    [Nullable[datetime]] $spawned = ($PSBoundParameters.ContainsKey('Since')) ? $Since : $null
 
     if (Test-XmipSnapshotPublished -Path $Path -Since $spawned) {
         return
     }
 
     [object] $rolling = Get-XmipTestStatus |
-        Where-Object { $_.Snapshot -and ([IO.Path]::GetFullPath($_.Snapshot) -eq $Path) } |
+        Where-Object { Test-XmipSamePath -Left ([string] $_.Snapshot) -Right $Path } |
         Select-Object -First 1
 
-    if (-not $rolling) {
-        throw "REFUSED. No snapshot at '$Path'. Get-XmipTestStatus names the one a roll publishes."
+    if ($null -eq $rolling) {
+        throw [System.IO.FileNotFoundException]::new(
+            "REFUSED. No snapshot at '$Path'. Get-XmipTestStatus names the one a roll publishes.",
+            $Path)
     }
 
     [string] $cluster = [string] $rolling.Cluster
-    Write-Host "   waiting for $cluster to publish its first round..." -ForegroundColor DarkGray
+    Write-Host -ForegroundColor DarkGray -Object (
+        "   waiting for $cluster to publish its first round...")
 
-    [datetime] $until = $Since.Add($script:SnapshotWait)
+    [datetime] $until = $Since.Add($script:XmipSnapshotWait)
     [string] $area = (Get-XmipSystemTestLayout).Area
 
     while ((Get-Date) -lt $until) {
@@ -80,15 +88,71 @@ function Wait-XmipSnapshot {
         [int[]] $alive = @(Get-XmipClusterRunning -Path $area -Cluster $cluster)
 
         if ($alive.Count -eq 0) {
-            throw "REFUSED. $cluster stopped without publishing '$Path'."
+            throw [System.InvalidOperationException]::new(
+                "REFUSED. $cluster stopped without publishing '$Path'.")
         }
 
+        # Slept, not watched (Wait-XmipFileChange): the estate's tests end the
+        # round inside this sleep, and move to that wait with it.
         Start-Sleep -Seconds 2
     }
 
-    [string] $waited = "$cluster published no snapshot within $($script:SnapshotWait)."
+    [string] $waited = "$cluster published no snapshot within $($script:XmipSnapshotWait)."
 
-    throw "REFUSED. $waited Is its round longer than that?"
+    throw [System.TimeoutException]::new("REFUSED. $waited Is its round longer than that?")
+}
+
+function Wait-XmipFileChange {
+    <#
+        .SYNOPSIS
+            Waits until a file in a folder is written, or the timeout passes,
+            whichever comes first: the event a poll would otherwise sleep out.
+
+        .DESCRIPTION
+            What a check waits on is a file another process writes: a
+            snapshot, a run record. The watcher wakes the wait as the file is
+            written, not up to a poll's interval later (the millisecond rule);
+            the timeout bounds it where no event comes, a write between the
+            caller's look and the watch among them, so the caller looks again
+            at least that often. A folder not there yet has nothing to watch,
+            and the timeout is slept.
+
+        .PARAMETER Path
+            The folder watched.
+
+        .PARAMETER Filter
+            The names of the files watched, wildcards allowed; all by default.
+
+        .PARAMETER Timeout
+            The most it waits.
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Path,
+
+        [Parameter()]
+        [string] $Filter = '*',
+
+        [Parameter()]
+        [timespan] $Timeout = [timespan]::FromSeconds(2)
+    )
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
+        Start-Sleep -Duration $Timeout
+        return
+    }
+
+    [System.IO.FileSystemWatcher] $watcher = [System.IO.FileSystemWatcher]::new($Path, $Filter)
+
+    try {
+        $null = $watcher.WaitForChanged(
+            [System.IO.WatcherChangeTypes]::All, [int] $Timeout.TotalMilliseconds)
+    }
+    finally {
+        $watcher.Dispose()
+    }
 }
 
 
@@ -127,5 +191,5 @@ function Test-XmipSnapshotPublished {
     }
 
     # PowerShell hands a nullable date in as the date itself.
-    return (Get-Item -LiteralPath $Path).LastWriteTimeUtc -ge ([datetime] $Since).ToUniversalTime()
+    return [System.IO.File]::GetLastWriteTimeUtc($Path) -ge ([datetime] $Since).ToUniversalTime()
 }

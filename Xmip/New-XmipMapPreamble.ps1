@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     The estate map's opening and its note on composition.
@@ -30,13 +27,16 @@ function New-XmipMapPreamble {
         .PARAMETER Extra
             Submodules mounted here that the estate tree does not declare.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Extra
     )
@@ -66,19 +66,23 @@ function New-XmipMapPreamble {
         'modules mount and says why. This is the whole estate, including every'
         'technology, and whether each one is composed here.'
         ''
+
+        if ($Extra.Count -gt 0) {
+            [string] $said = 'Mounted here and not repositories of the estate: ' +
+            (($Extra | ForEach-Object { "``$_``" }) -join ', ') +
+            '. They are declared under `crate.template` rather' +
+            ' than in the estate tree, and are counted nowhere' +
+            ' below.'
+
+            Format-XmipMapLine -Text $said -Indent ''
+            ''
+        }
+
+        '---'
+        ''
     )
 
-    if ($Extra.Count -gt 0) {
-        [string] $said = 'Mounted here and not repositories of the estate: ' +
-        (($Extra | ForEach-Object { "``$_``" }) -join ', ') +
-        '. They are declared under `crate.template` rather' +
-        ' than in the estate tree, and are counted nowhere' +
-        ' below.'
-
-        $line += @(Format-XmipMapLine -Text $said -Indent '') + ''
-    }
-
-    return ($line + @('---', ''))
+    return [string[]] $line
 }
 
 
@@ -92,11 +96,14 @@ function New-XmipMapComposition {
             technologies as missing. It is the one thing about the map that
             neither the manifest nor a count can state.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string[]])]
     param()
 
-    return @(
+    return [string[]] @(
         '**Mounted means composed as a submodule, and composition happens at two'
         'levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes'
         'the modules under `module/`, `test/` and `template/`, the SDK at `sdk/`'
@@ -131,11 +138,11 @@ function Get-XmipMapDescription {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [AllowNull()]
         $Classification,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [string] $Domain
     )
 

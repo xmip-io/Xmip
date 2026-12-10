@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Every cargo, dotnet and dprint the module runs, and the one place what
@@ -29,9 +26,11 @@
 [int] $script:XmipCeiling = 12
 
 # The landing's parts side by side (Invoke-XmipLandingPart): the Rust part
-# compiles and takes most; .NET and Pester build little and mostly wait, and
-# Format reads files.
-[hashtable] $script:XmipShare = @{ Rust = 8; '.NET' = 2; Pester = 2; Format = 1 }
+# compiles and takes most; .NET and Pester build little and mostly wait;
+# PowerShell's analyzer runs on one thread, and Format reads files.
+[hashtable] $script:XmipShare = @{
+    Rust = 6; '.NET' = 2; Pester = 2; PowerShell = 1; Format = 1
+}
 
 # No .NET build server outlives the build that started it: MSBuild's nodes
 # are not kept for reuse, MSBuild's own server is not started, and the
@@ -91,8 +90,7 @@ function Invoke-XmipTool {
         [string] $Prefix = ''
     )
 
-    [string[]] $given = @($Argument)
-    [string] $subcommand = if ($given.Count -gt 0) { $given[0] } else { '' }
+    [string] $subcommand = ($Argument.Count -gt 0) ? $Argument[0] : ''
     [string] $program = Resolve-XmipToolProgram -Tool $Tool
 
     # A tool that is not installed fails the call in words, never as a
@@ -109,11 +107,13 @@ function Invoke-XmipTool {
 
     [string[]] $parallel = @('build', 'test', 'publish', 'pack', 'restore')
     [int] $jobs = Get-XmipToolParallel
-
-    if ($Tool -eq 'dotnet' -and $subcommand -in $parallel -and
-        -not @($given | Where-Object { $_ -like '-m:*' })) {
-        $given += "-m:$jobs"
-    }
+    # MSBuild's nodes, for a dotnet that builds and was not told how many.
+    [bool] $nodes = $Tool -eq 'dotnet' -and $subcommand -in $parallel -and
+    @($Argument -like '-m:*').Count -eq 0
+    [string[]] $given = @(
+        $Argument
+        if ($nodes) { "-m:$jobs" }
+    )
 
     [hashtable] $before = @{}
     [string[]] $kept = @('CARGO_BUILD_JOBS', 'RUST_TEST_THREADS') + @($script:XmipBuildServer.Keys)
@@ -135,7 +135,10 @@ function Invoke-XmipTool {
     # manager (ADR-0014, amendment 2026-11-15).
     Initialize-XmipRuntimeDirectory
 
-    # Every line is kept whatever is shown, so a failure is read from them.
+    # Every line is kept whatever is shown, so a failure is read from them,
+    # and the exit code is the verdict returned: an answer, not an error
+    # (powershell-style.md 5a). This scope alone.
+    $PSNativeCommandUseErrorActionPreference = $false
     [System.Collections.Generic.List[string]] $said = @()
     [string] $hung = ''
     [datetime] $started = Get-Date
@@ -148,7 +151,7 @@ function Invoke-XmipTool {
             $said.Add($line)
 
             if ($Output -eq 'Show') {
-                Write-Host "$Prefix$line"
+                Write-Host -Object "$Prefix$line"
             }
 
             if ($Tool -eq 'cargo' -and -not $hung -and $line -match $script:XmipHungTest) {
@@ -161,9 +164,9 @@ function Invoke-XmipTool {
     finally {
         # One that was absent is removed: PowerShell hands a .NET method an
         # empty string for $null, which Linux keeps as a variable set empty
-        # (pluto, 2026-12-06). Under a caller's -WhatIf too, which a check run
-        # under it hands down (Sync-XmipEstate -Format -WhatIf), and which
-        # left the variables set (2026-12-09).
+        # (a Linux test computer, 2026-12-06). Under a caller's -WhatIf too,
+        # which a check run under it hands down (Sync-XmipEstate -Format
+        # -WhatIf), and which left the variables set (2026-12-09).
         foreach ($name in $before.Keys) {
             if ($null -eq $before[$name]) {
                 Remove-Item -LiteralPath "Env:$name" -ErrorAction Ignore -WhatIf:$false
@@ -176,7 +179,7 @@ function Invoke-XmipTool {
 
     if ($hung) {
         [string] $stopped = "   FAILED. $hung ran a minute and was stopped, with the run."
-        Write-Host $stopped -ForegroundColor Red
+        Write-Host -Object $stopped -ForegroundColor Red
         $passed = $false
     }
 
@@ -218,11 +221,7 @@ function Resolve-XmipToolProgram {
 
     [pscustomobject] $kept = Get-XmipArchiveTool -Root (Get-XmipRepositoryRoot) -Name $Tool
 
-    if ($kept.Present) {
-        return $kept.Executable
-    }
-
-    return ''
+    return $kept.Present ? $kept.Executable : ''
 }
 
 
@@ -239,19 +238,21 @@ function Stop-XmipToolRun {
             rustup, and the cargo beneath it.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [datetime] $Since
     )
 
     foreach ($process in @(Get-Process)) {
-        try {
-            if ($process.Parent.Id -ne $PID -or $process.StartTime -lt $Since) {
-                continue
-            }
-        }
-        catch {
-            # Another user's process, or one that has already ended.
+        # Another user's process, or one that has already ended, has no
+        # parent or start this session reads: PowerShell answers such a
+        # property with $null, tested here, never an error caught.
+        $parent = $process.Parent
+        $started = $process.StartTime
+
+        if ($null -eq $parent -or $null -eq $started -or $parent.Id -ne $PID -or
+            $started -lt $Since) {
             continue
         }
 

@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     The landing verified one tree and committed another (the estate code
@@ -28,7 +27,7 @@ BeforeAll {
     $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
 
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # git's settings for this run alone, given back after: a local path is a
     # submodule's URL here, which git refuses by default since 2.38.
@@ -59,17 +58,18 @@ BeforeAll {
     #>
     function Invoke-XmipFixtureGit {
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $At,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string[]] $Arguments
         )
 
         [object[]] $said = @(& git -C $At @Arguments 2>&1)
 
         if ($LASTEXITCODE -ne 0) {
-            throw "git $($Arguments -join ' ') in $At failed: $($said -join ' ')"
+            throw [System.InvalidOperationException]::new(
+                "git $($Arguments -join ' ') in $At failed: $($said -join ' ')")
         }
 
         return @(
@@ -84,19 +84,22 @@ BeforeAll {
         One commit in a working tree: a file written, everything staged.
     #>
     function New-XmipFixtureCommit {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'A fixture that commits in this run''s drive; -WhatIf has no use here')]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $At,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $File,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Text
         )
 
         [string] $path = Join-Path -Path $At -ChildPath $File
-        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force
+        $null = New-Item -ItemType Directory -Path (Split-Path -Path $path -Parent) -Force
         Set-Content -LiteralPath $path -Value $Text
         $null = Invoke-XmipFixtureGit -At $At -Arguments @('add', '-A')
         $null = Invoke-XmipFixtureGit -At $At -Arguments @('commit', '-q', '-m', $Text)
@@ -108,8 +111,11 @@ BeforeAll {
         cloned recursively from them under estate/. Returns the folder.
     #>
     function New-XmipLandingEstate {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'A fixture estate in this run''s drive; -WhatIf has no use here')]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Name
         )
 
@@ -160,10 +166,10 @@ BeforeAll {
     #>
     function Get-XmipFixtureOrigin {
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Folder,
 
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Repository
         )
 
@@ -178,8 +184,11 @@ BeforeAll {
         hold it.
     #>
     function New-XmipFixtureElsewhere {
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'A fixture that clones in this run''s drive; -WhatIf has no use here')]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Folder
         )
 
@@ -197,7 +206,7 @@ BeforeAll {
     Mock -ModuleName Xmip Update-XmipGeneratedDocument { }
     Mock -ModuleName Xmip Test-XmipCodeChange { $true }
     Mock -ModuleName Xmip Get-XmipModuleConsumer { }
-    Mock -ModuleName Xmip Sort-XmipModuleDependency { $Module }
+    Mock -ModuleName Xmip Get-XmipModuleOrder { $Module }
     Mock -ModuleName Xmip Test-XmipChangeTree {
         [pscustomobject] @{ Verified = @($Ordered); Skipped = @(); Failed = ''; Failure = @() }
     }
@@ -217,17 +226,17 @@ Describe 'What is committed is what was verified' {
         [string] $estate = Join-Path -Path $folder -ChildPath 'estate'
         Set-Content -LiteralPath "$estate/module/a/src/lib.rs" -Value 'a two'
 
-        Publish-XmipChange -RepositoryRoot $estate -Message 'Two' 6>$null | Out-Null
+        $null = Publish-XmipChange -RepositoryRoot $estate -Message 'Two' 6>$null
 
         [string] $landed = Get-XmipFixtureOrigin -Folder $folder -Repository 'a'
         [string] $bareA = Join-Path -Path $folder -ChildPath 'remote/a.git'
         [string] $bareRoot = Join-Path -Path $folder -ChildPath 'remote/root.git'
         Invoke-XmipFixtureGit -At $bareA -Arguments @('show', 'main:src/lib.rs') |
-            Should -Be 'a two'
+            Should-Be 'a two'
         (Invoke-XmipFixtureGit -At $bareRoot -Arguments @('ls-tree', 'main', 'module/a')) |
-            Should -Match $landed
+            Should-MatchString $landed
         Invoke-XmipFixtureGit -At $bareRoot -Arguments @('diff', '--name-only', 'main~1', 'main') |
-            Should -Be @('module/a')
+            Should-BeCollection @('module/a')
     }
 
     It 'refuses a file written while the tree verified, naming it, and pushes nothing' {
@@ -244,10 +253,10 @@ Describe 'What is committed is what was verified' {
         [string] $said = '*Changed while the landing verified*module/a: src/late.rs*'
 
         { Publish-XmipChange -RepositoryRoot $estate -Message 'Two' 6>$null } |
-            Should -Throw -ExpectedMessage $said
+            Should-Throw -ExceptionMessage $said
 
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should -Be $before
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should -Be $root
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should-Be $before
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should-Be $root
     }
 
     It 'refuses build output the verification left, as it refuses it before' {
@@ -264,9 +273,9 @@ Describe 'What is committed is what was verified' {
         [string] $said = '*Verified, and these would now commit build output*src/X/bin/Debug/x.dll*'
 
         { Publish-XmipChange -RepositoryRoot $estate -Message 'Two' 6>$null } |
-            Should -Throw -ExpectedMessage $said
+            Should-Throw -ExceptionMessage $said
 
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should -Be $before
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should-Be $before
     }
 
     It 'refuses, at the commit, a file changed since the landing read it' {
@@ -285,8 +294,8 @@ Describe 'What is committed is what was verified' {
             }
 
             { Submit-XmipRepositoryChange @commit 6>$null } |
-                Should -Throw -ExpectedMessage '*not as it was verified*src/lib.rs*'
-            @(git -C $at log --format=%s) | Should -Be @('a one')
+                Should-Throw -ExceptionMessage '*not as it was verified*src/lib.rs*'
+            @(git -C $at log --format=%s) | Should-BeCollection @('a one')
         }
     }
 }
@@ -299,11 +308,12 @@ Describe 'Only main is ever pushed' {
         New-XmipFixtureCommit -At $at -File 'src/side.rs' -Text 'side'
         [string] $before = Get-XmipFixtureOrigin -Folder $folder -Repository 'a'
 
-        { Publish-XmipChange -RepositoryRoot (Split-Path (Split-Path $at)) 6>$null } |
-            Should -Throw -ExpectedMessage '*module*a is on the branch side*'
+        [string] $estate = Split-Path -Path (Split-Path -Path $at -Parent) -Parent
+        { Publish-XmipChange -RepositoryRoot $estate 6>$null } |
+            Should-Throw -ExceptionMessage '*module*a is on the branch side*'
 
-        Should -Invoke -ModuleName Xmip Test-XmipChangeTree -Times 0 -Exactly
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should -Be $before
+        Should-NotInvoke -ModuleName Xmip Test-XmipChangeTree
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should-Be $before
     }
 
     It 'refuses commits origin lacks on a detached head that is not main' {
@@ -311,10 +321,11 @@ Describe 'Only main is ever pushed' {
         [string] $at = Join-Path -Path $folder -ChildPath 'estate/module/a'
         New-XmipFixtureCommit -At $at -File 'src/loose.rs' -Text 'loose'
 
-        { Publish-XmipChange -RepositoryRoot (Split-Path (Split-Path $at)) 6>$null } |
-            Should -Throw -ExpectedMessage '*holds commits not on origin on a detached head*'
+        [string] $estate = Split-Path -Path (Split-Path -Path $at -Parent) -Parent
+        { Publish-XmipChange -RepositoryRoot $estate 6>$null } |
+            Should-Throw -ExceptionMessage '*holds commits not on origin on a detached head*'
 
-        Should -Invoke -ModuleName Xmip Test-XmipChangeTree -Times 0 -Exactly
+        Should-NotInvoke -ModuleName Xmip Test-XmipChangeTree
     }
 
     It 'verifies a clean module ahead of origin on main, then pushes and pins it' {
@@ -325,15 +336,15 @@ Describe 'Only main is ever pushed' {
         New-XmipFixtureCommit -At $at -File 'src/ahead.rs' -Text 'ahead'
         [string] $head = (Invoke-XmipFixtureGit -At $at -Arguments @('rev-parse', 'HEAD'))[0]
 
-        Publish-XmipChange -RepositoryRoot $estate -Message 'Ahead' 6>$null | Out-Null
+        $null = Publish-XmipChange -RepositoryRoot $estate -Message 'Ahead' 6>$null
 
-        Should -Invoke -ModuleName Xmip Test-XmipChangeTree -Times 1 -Exactly -ParameterFilter {
+        Should-Invoke -ModuleName Xmip Test-XmipChangeTree -Times 1 -Exactly -ParameterFilter {
             $Ordered -contains 'module/a'
         }
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should -Be $head
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should-Be $head
         [string] $bareRoot = Join-Path -Path $folder -ChildPath 'remote/root.git'
         (Invoke-XmipFixtureGit -At $bareRoot -Arguments @('ls-tree', 'main', 'module/a')) |
-            Should -Match $head
+            Should-MatchString $head
     }
 
     It 'pushes and pins no commit that did not verify here' {
@@ -348,9 +359,9 @@ Describe 'Only main is ever pushed' {
         }
 
         { Publish-XmipChange -RepositoryRoot $estate -Message 'Ahead' 6>$null } |
-            Should -Throw -ExpectedMessage '*pinned at commits their origin lacks*module/a*'
+            Should-Throw -ExceptionMessage '*pinned at commits their origin lacks*module/a*'
 
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should -Be $before
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should-Be $before
     }
 
     It 'never puts main at a detached head over commits main alone holds' {
@@ -364,10 +375,10 @@ Describe 'Only main is ever pushed' {
         Set-Content -LiteralPath "$at/src/lib.rs" -Value 'a two'
 
         { Publish-XmipChange -RepositoryRoot $estate -Message 'Two' 6>$null } |
-            Should -Throw -ExpectedMessage '*holds 1 commit(s) neither at the head nor on origin*'
+            Should-Throw -ExceptionMessage '*holds 1 commit(s) neither at the head nor on origin*'
 
-        (Invoke-XmipFixtureGit -At $at -Arguments @('rev-parse', 'main'))[0] | Should -Be $mine
-        Should -Invoke -ModuleName Xmip Test-XmipChangeTree -Times 0 -Exactly
+        (Invoke-XmipFixtureGit -At $at -Arguments @('rev-parse', 'main'))[0] | Should-Be $mine
+        Should-NotInvoke -ModuleName Xmip Test-XmipChangeTree
     }
 
     It 'pushes nothing but main' {
@@ -375,10 +386,9 @@ Describe 'Only main is ever pushed' {
         [string] $at = Join-Path -Path $folder -ChildPath 'estate/module/a'
 
         InModuleScope Xmip -Parameters @{ At = $at } {
-            param([string] $At)
-
+            # $At is a -Parameters entry, which Pester makes this block's variable.
             { Push-XmipMain -At $At } |
-                Should -Throw -ExpectedMessage '*on a detached head, and only main is pushed*'
+                Should-Throw -ExceptionMessage '*on a detached head, and only main is pushed*'
         }
     }
 }
@@ -392,7 +402,7 @@ Describe 'A pin moves only forward, to a commit origin has' {
         #>
         function Initialize-XmipFixturePull {
             param(
-                [Parameter(Mandatory = $true)]
+                [Parameter(Mandatory)]
                 [string] $Folder
             )
 
@@ -417,11 +427,11 @@ Describe 'A pin moves only forward, to a commit origin has' {
         [string] $root = Get-XmipFixtureOrigin -Folder $folder -Repository 'root'
 
         { Publish-XmipChange -RepositoryRoot $estate -Pin 6>$null } |
-            Should -Throw -ExpectedMessage '*A pin moves only forward*module/a*'
+            Should-Throw -ExceptionMessage '*A pin moves only forward*module/a*'
         { Publish-XmipChange -RepositoryRoot $estate -Message 'Back' 6>$null } |
-            Should -Throw -ExpectedMessage '*A pin moves only forward*module/a*'
+            Should-Throw -ExceptionMessage '*A pin moves only forward*module/a*'
 
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should -Be $root
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should-Be $root
     }
 
     It 'pins it back when -Rewind names it' {
@@ -435,7 +445,7 @@ Describe 'A pin moves only forward, to a commit origin has' {
 
         [string] $bareRoot = Join-Path -Path $folder -ChildPath 'remote/root.git'
         (Invoke-XmipFixtureGit -At $bareRoot -Arguments @('ls-tree', 'main', 'module/a')) |
-            Should -Match $head
+            Should-MatchString $head
     }
 
     It 'refuses a -Rewind that names no declared module' {
@@ -443,7 +453,7 @@ Describe 'A pin moves only forward, to a commit origin has' {
         [string] $estate = Join-Path -Path $folder -ChildPath 'estate'
 
         { Publish-XmipChange -RepositoryRoot $estate -Pin -Rewind 'module/z' 6>$null } |
-            Should -Throw -ExpectedMessage '*-Rewind names module/z*'
+            Should-Throw -ExceptionMessage '*-Rewind names module/z*'
     }
 
     It 'refuses under -Pin a module commit origin lacks, and pushes no module' {
@@ -456,10 +466,10 @@ Describe 'A pin moves only forward, to a commit origin has' {
         [string] $root = Get-XmipFixtureOrigin -Folder $folder -Repository 'root'
 
         { Publish-XmipChange -RepositoryRoot $estate -Pin 6>$null } |
-            Should -Throw -ExpectedMessage '*-Pin moves gitlinks to commits origin has*module/a*'
+            Should-Throw -ExceptionMessage '*-Pin moves gitlinks to commits origin has*module/a*'
 
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should -Be $before
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should -Be $root
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should-Be $before
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should-Be $root
     }
 
     It 'pushes the root with push.recurseSubmodules=check, which refuses an unpushed pin' {
@@ -472,12 +482,11 @@ Describe 'A pin moves only forward, to a commit origin has' {
         [string] $root = Get-XmipFixtureOrigin -Folder $folder -Repository 'root'
 
         InModuleScope Xmip -Parameters @{ At = $estate } {
-            param([string] $At)
-
-            { Push-XmipMain -At $At } | Should -Throw -ExpectedMessage '*any remote*module/a*'
+            # $At is a -Parameters entry, which Pester makes this block's variable.
+            { Push-XmipMain -At $At } | Should-Throw -ExceptionMessage '*any remote*module/a*'
         }
 
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should -Be $root
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should-Be $root
     }
 }
 
@@ -508,14 +517,14 @@ Describe '-Pin stages gitlinks and nothing else' {
         [string] $bareC = Join-Path -Path $folder -ChildPath 'remote/c.git'
         [string[]] $pinned = @('diff', '--name-only', 'main~1', 'main')
         Invoke-XmipFixtureGit -At $bareRoot -Arguments $pinned |
-            Should -Be @('module/a', 'module/c')
-        Invoke-XmipFixtureGit -At $bareC -Arguments $pinned | Should -Be @('t')
+            Should-BeCollection @('module/a', 'module/c')
+        Invoke-XmipFixtureGit -At $bareC -Arguments $pinned | Should-BeCollection @('t')
         Invoke-XmipFixtureGit -At $estate -Arguments @('status', '--short', '--', 'README.md') |
-            Should -Be ' M README.md'
+            Should-Be ' M README.md'
         [string] $c = Join-Path -Path $estate -ChildPath 'module/c'
         Invoke-XmipFixtureGit -At $c -Arguments @('status', '--short', '--', 'src/lib.rs') |
-            Should -Be ' M src/lib.rs'
-        Should -Invoke -ModuleName Xmip Update-XmipGeneratedDocument -Times 0 -Exactly
+            Should-Be ' M src/lib.rs'
+        Should-NotInvoke -ModuleName Xmip Update-XmipGeneratedDocument
     }
 }
 
@@ -533,7 +542,7 @@ Describe 'What it says it pinned is every gitlink it pinned' {
         #>
         function Add-XmipFixtureTestMount {
             param(
-                [Parameter(Mandatory = $true)]
+                [Parameter(Mandatory)]
                 [string] $Folder
             )
 
@@ -564,10 +573,10 @@ Describe 'What it says it pinned is every gitlink it pinned' {
                 ForEach-Object { [string] $_ }
         )
 
-        $said | Should -Contain 'OK. Platform repository landed, 2 modules pinned.'
+        $said | Should-ContainCollection 'OK. Platform repository landed, 2 modules pinned.'
         [string] $bareRoot = Join-Path -Path $folder -ChildPath 'remote/root.git'
         Invoke-XmipFixtureGit -At $bareRoot -Arguments @('diff', '--name-only', 'main~1', 'main') |
-            Should -Be @('README.md', 'module/a', 'test/s')
+            Should-BeCollection @('README.md', 'module/a', 'test/s')
     }
 
     It 'says it, and counts it in the subject, pinning with no message' {
@@ -586,12 +595,12 @@ Describe 'What it says it pinned is every gitlink it pinned' {
             Publish-XmipPin -RepositoryRoot $estate 6>&1 | ForEach-Object { [string] $_ }
         )
 
-        $said | Should -Contain 'OK. Pinned 2 modules.'
+        $said | Should-ContainCollection 'OK. Pinned 2 modules.'
         [string] $bareRoot = Join-Path -Path $folder -ChildPath 'remote/root.git'
         Invoke-XmipFixtureGit -At $bareRoot -Arguments @('log', '-1', '--format=%s', 'main') |
-            Should -Be 'Pin 2 modules'
+            Should-Be 'Pin 2 modules'
         Invoke-XmipFixtureGit -At $bareRoot -Arguments @('diff', '--name-only', 'main~1', 'main') |
-            Should -Be @('module/a', 'test/s')
+            Should-BeCollection @('module/a', 'test/s')
     }
 }
 
@@ -603,11 +612,11 @@ Describe 'A declared module that is missing is refused' {
         [string] $root = Get-XmipFixtureOrigin -Folder $folder -Repository 'root'
 
         { Publish-XmipChange -RepositoryRoot $estate -Pin 6>$null } |
-            Should -Throw -ExpectedMessage '*missing from the working tree*module/a*'
+            Should-Throw -ExceptionMessage '*missing from the working tree*module/a*'
         { Publish-XmipChange -RepositoryRoot $estate -Message 'Gone' 6>$null } |
-            Should -Throw -ExpectedMessage '*missing from the working tree*module/a*'
+            Should-Throw -ExceptionMessage '*missing from the working tree*module/a*'
 
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should -Be $root
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should-Be $root
     }
 }
 
@@ -623,10 +632,10 @@ Describe 'A refusal after verification fails the run' {
         [string] $said = '*Verified, and nothing landed. No repository yet*module/n*'
 
         { Publish-XmipChange -RepositoryRoot $estate -Message 'New' 6>$null } |
-            Should -Throw -ExpectedMessage $said
+            Should-Throw -ExceptionMessage $said
 
-        Should -Invoke -ModuleName Xmip Test-XmipChangeTree -Times 1 -Exactly
-        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should -Be $root
+        Should-Invoke -ModuleName Xmip Test-XmipChangeTree -Times 1 -Exactly
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should-Be $root
     }
 }
 
@@ -643,9 +652,10 @@ Describe 'A repository behind origin is refused before anything is verified' {
         $null = Invoke-XmipFixtureGit -At $at -Arguments @('fetch', '-q', 'origin')
         Set-Content -LiteralPath "$at/src/lib.rs" -Value 'a three'
 
-        { Publish-XmipChange -RepositoryRoot (Split-Path (Split-Path $at)) 6>$null } |
-            Should -Throw -ExpectedMessage '*Behind origin*module/a, 1 commit(s) behind*'
+        [string] $estate = Split-Path -Path (Split-Path -Path $at -Parent) -Parent
+        { Publish-XmipChange -RepositoryRoot $estate 6>$null } |
+            Should-Throw -ExceptionMessage '*Behind origin*module/a, 1 commit(s) behind*'
 
-        Should -Invoke -ModuleName Xmip Test-XmipChangeTree -Times 0 -Exactly
+        Should-NotInvoke -ModuleName Xmip Test-XmipChangeTree
     }
 }

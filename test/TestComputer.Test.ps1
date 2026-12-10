@@ -1,5 +1,6 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+
+using namespace System.Collections.Generic
 
 <#
     A suite of the internal tests runs on another computer by -ComputerName:
@@ -16,12 +17,19 @@
     macOS since 2026-11-27. The computer's name in these tests is a
     stand-in, build1.
 #>
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingComputerNameHardcoded', '',
+    Justification = 'build1 is a stand-in: every command that would reach it is mocked')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidGlobalVars', '',
+    Justification = 'Mocks in the module''s scope record into a global list the test reads back')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+    Justification = 'Mock bodies read the InModuleScope parameters by dynamic scope')]
+param()
 
 BeforeAll {
     $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
 
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     # A computer as Read-XmipTestComputer returns it, and nothing it names
     # exists: every test that needs one mocks what would reach it.
@@ -82,7 +90,7 @@ BeforeAll {
 Describe 'A test computer is a file of this machine, never of Git' {
     BeforeAll {
         $script:Area = Join-Path -Path $TestDrive -ChildPath 'test-computer'
-        New-Item -ItemType Directory -Path $script:Area | Out-Null
+        $null = New-Item -ItemType Directory -Path $script:Area
         $script:KeyFile = Join-Path -Path $TestDrive -ChildPath 'id_test'
         Set-Content -LiteralPath $script:KeyFile -Value 'not a key'
     }
@@ -93,14 +101,15 @@ Describe 'A test computer is a file of this machine, never of Git' {
 
             Mock Get-XmipEstateLayout { [pscustomobject]@{ TestComputer = $Area } }
 
-            { Read-XmipTestComputer -Name build1 } | Should -Throw -ExpectedMessage (
+            { Read-XmipTestComputer -Name build1 } | Should-Throw -ExceptionMessage (
                 '*REFUSED. No test computer is called build1*build1.toml is not there*' +
                 'never in Git*host*user*key*')
         }
     }
 
     It 'refuses a file that does not say a key it needs, naming it' {
-        Set-Content -LiteralPath (Join-Path $script:Area 'half.toml') -Value 'host = "h"'
+        Set-Content -LiteralPath (
+            Join-Path -Path $script:Area -ChildPath 'half.toml') -Value 'host = "h"'
 
         InModuleScope Xmip -Parameters @{ Area = $script:Area } {
             param($Area)
@@ -108,20 +117,20 @@ Describe 'A test computer is a file of this machine, never of Git' {
             Mock Get-XmipEstateLayout { [pscustomobject]@{ TestComputer = $Area } }
 
             { Read-XmipTestComputer -Name half } |
-                Should -Throw -ExpectedMessage '*half.toml does not say user, key.*'
+                Should-Throw -ExceptionMessage '*half.toml does not say user, key.*'
         }
     }
 
     It 'reads its defaults, and refuses a folder a shell would read as more' {
         [string] $key = $script:KeyFile.Replace('\', '/')
-        Set-Content -LiteralPath (Join-Path $script:Area 'build1.toml') -Value @(
+        Set-Content -LiteralPath (Join-Path -Path $script:Area -ChildPath 'build1.toml') -Value @(
             'host = "build1.example"', 'user = "tester"', "key = `"$key`"")
-        Set-Content -LiteralPath (Join-Path $script:Area 'up.toml') -Value @(
+        Set-Content -LiteralPath (Join-Path -Path $script:Area -ChildPath 'up.toml') -Value @(
             'host = "h"', 'user = "u"', "key = `"$key`"", 'folder = "../elsewhere"')
         # ssh and scp would read either as an option and run what it names.
-        Set-Content -LiteralPath (Join-Path $script:Area 'dash.toml') -Value @(
+        Set-Content -LiteralPath (Join-Path -Path $script:Area -ChildPath 'dash.toml') -Value @(
             'host = "h"', 'user = "-oProxyCommand=touch x"', "key = `"$key`"")
-        Set-Content -LiteralPath (Join-Path $script:Area 'far.toml') -Value @(
+        Set-Content -LiteralPath (Join-Path -Path $script:Area -ChildPath 'far.toml') -Value @(
             'host = "-oProxyCommand=touch x"', 'user = "u"', "key = `"$key`"")
 
         InModuleScope Xmip -Parameters @{ Area = $script:Area } {
@@ -130,19 +139,19 @@ Describe 'A test computer is a file of this machine, never of Git' {
             Mock Get-XmipEstateLayout { [pscustomobject]@{ TestComputer = $Area } }
 
             $read = Read-XmipTestComputer -Name build1
-            $read.Folder | Should -Be 'xmip-test'
-            $read.Slots | Should -Be 2
-            $read.State | Should -Be (Join-Path $Area 'build1')
+            $read.Folder | Should-Be 'xmip-test'
+            $read.Slots | Should-Be 2
+            $read.State | Should-Be (Join-Path -Path $Area -ChildPath 'build1')
 
             { Read-XmipTestComputer -Name up } |
-                Should -Throw -ExpectedMessage "*REFUSED*folder = '../elsewhere'*"
+                Should-Throw -ExceptionMessage "*REFUSED*folder = '../elsewhere'*"
             { Read-XmipTestComputer -Name dash } |
-                Should -Throw -ExpectedMessage "*REFUSED*user = '-oProxyCommand=touch x'*"
+                Should-Throw -ExceptionMessage "*REFUSED*user = '-oProxyCommand=touch x'*"
             { Read-XmipTestComputer -Name far } |
-                Should -Throw -ExpectedMessage "*REFUSED*host = '-oProxyCommand=touch x'*"
+                Should-Throw -ExceptionMessage "*REFUSED*host = '-oProxyCommand=touch x'*"
             { Read-XmipTestComputer -Name 'a;b' } |
-                Should -Throw -ExpectedMessage '*REFUSED. a;b is no computer''s name*'
-            @(Get-XmipTestComputerChoice -Word 'bu') | Should -Be @('build1')
+                Should-Throw -ExceptionMessage '*REFUSED. a;b is no computer''s name*'
+            @(Get-XmipTestComputerChoice -Word 'bu') | Should-BeCollection @('build1')
         }
     }
 
@@ -151,7 +160,7 @@ Describe 'A test computer is a file of this machine, never of Git' {
         [string] $relative = [IO.Path]::GetRelativePath($script:Root, $area).Replace('\', '/')
 
         & git -C $script:Root check-ignore -q "$relative/build1.toml"
-        $LASTEXITCODE | Should -Be 0 -Because "$relative holds addresses and keys"
+        $LASTEXITCODE | Should-Be 0 -Because "$relative holds addresses and keys"
     }
 }
 
@@ -162,10 +171,11 @@ Describe 'The estate travels as a difference' {
             [string[]] $now = @("a`t1`t10", "b`t2`t21", "d`t4`t40")
 
             $difference = Compare-XmipEstateSent -Sent $sent -Now $now
-            $difference.Changed | Should -Be @('b', 'd')
-            $difference.Gone | Should -Be @('c')
+            $difference.Changed | Should-BeCollection @('b', 'd')
+            $difference.Gone | Should-BeCollection @('c')
 
-            (Compare-XmipEstateSent -Sent @() -Now $now).Changed | Should -Be @('a', 'b', 'd')
+            (Compare-XmipEstateSent -Sent @() -Now $now).Changed |
+                Should-BeCollection @('a', 'b', 'd')
         }
     }
 
@@ -174,27 +184,30 @@ Describe 'The estate travels as a difference' {
         # and every ignored Cargo.lock and log among it (open problem 145).
         # deploy/profile/target is source, and a name rule once lost it; a
         # repository's own .git never travels.
-        [string] $estate = Join-Path $TestDrive 'walked'
-        [string] $one = Join-Path $estate 'module/one'
+        [string] $estate = Join-Path -Path $TestDrive -ChildPath 'walked'
+        [string] $one = Join-Path -Path $estate -ChildPath 'module/one'
 
         foreach ($file in 'src/lib.rs', 'new.rs', 'ignored.txt', 'logs/a.log', 'local/x.json',
             'deploy/profile/target/p.toml', 'out/target/x.o', 'out/target/CACHEDIR.TAG',
             'Cargo.lock', 'module/one/Cargo.toml', 'module/one/Cargo.lock',
             'module/one/extra.rs', 'module/one/secret.env') {
-            [string] $full = Join-Path $estate $file
-            New-Item -ItemType Directory -Path (Split-Path -Parent $full) -Force | Out-Null
+            [string] $full = Join-Path -Path $estate -ChildPath $file
+            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $full) -Force
             Set-Content -LiteralPath $full -Value 'x'
         }
 
         # The workspace's lock is Git's and sent, so the computer builds what
         # this one resolved (ADR-0016, amendment 2026-12-02). A submodule's is
         # ignored and never read.
-        Set-Content -LiteralPath (Join-Path $estate '.gitignore') -Value 'ignored.txt', 'logs/'
-        Set-Content -LiteralPath (Join-Path $one '.gitignore') -Value '*.env', 'Cargo.lock'
+        Set-Content -LiteralPath (
+            Join-Path -Path $estate -ChildPath '.gitignore') -Value 'ignored.txt', 'logs/'
+        Set-Content -LiteralPath (
+            Join-Path -Path $one -ChildPath '.gitignore') -Value '*.env', 'Cargo.lock'
         & git -C $estate init -q 2>$null
         & git -C $one init -q 2>$null
         # This clone's own exclude, which no copy of the estate carries.
-        Add-Content -LiteralPath (Join-Path $estate '.git/info/exclude') -Value 'local/'
+        Add-Content -LiteralPath (
+            Join-Path -Path $estate -ChildPath '.git/info/exclude') -Value 'local/'
         & git -C $estate add .gitignore Cargo.lock src/lib.rs deploy/profile/target/p.toml 2>$null
         & git -C $one add .gitignore Cargo.toml 2>$null
 
@@ -204,16 +217,17 @@ Describe 'The estate travels as a difference' {
             [string[]] $paths = @(Get-XmipEstateSent -Root $Estate | ForEach-Object {
                     $_.Split("`t")[0] })
 
-            $paths | Should -Be @('.gitignore', 'Cargo.lock', 'deploy/profile/target/p.toml',
+            $paths | Should-BeCollection @(
+                '.gitignore', 'Cargo.lock', 'deploy/profile/target/p.toml',
                 'module/one/.gitignore', 'module/one/Cargo.toml', 'module/one/extra.rs',
                 'new.rs', 'src/lib.rs')
         }
     }
 
     It 'sends everything once, then only the difference, and everything where the mirror went' {
-        [string] $estate = Join-Path $TestDrive 'sending'
-        New-Item -ItemType Directory -Path (Join-Path $estate 'src') -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $estate 'src/lib.rs') -Value 'one'
+        [string] $estate = Join-Path -Path $TestDrive -ChildPath 'sending'
+        $null = New-Item -ItemType Directory -Path (Join-Path -Path $estate -ChildPath 'src') -Force
+        Set-Content -LiteralPath (Join-Path -Path $estate -ChildPath 'src/lib.rs') -Value 'one'
         & git -C $estate init -q 2>$null
 
         [hashtable] $given = @{ Estate = $estate; Computer = $script:Computer }
@@ -229,17 +243,18 @@ Describe 'The estate travels as a difference' {
             }
 
             Send-XmipTestComputerEstate -Computer $Computer 6>$null
-            Should -Invoke Copy-XmipTestComputerFile -Times 1 -Exactly -ParameterFilter {
+            [hashtable] $once = @{ Times = 1; Exactly = $true }
+            Should-Invoke -CommandName Copy-XmipTestComputerFile @once -ParameterFilter {
                 $Name -contains 'send.tar' -and $Name -contains 'gone.txt'
             }
-            Should -Invoke Invoke-XmipTestComputerShell -Times 1 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName Invoke-XmipTestComputerShell @once -ParameterFilter {
                 $Asked -eq 'receive' -and $Given -eq 'whole'
             }
 
             $script:Held = 'held'
             [string] $said = Send-XmipTestComputerEstate -Computer $Computer 6>&1
-            $said | Should -BeLike '*the difference to build1: 0 changed, 0 gone.*'
-            Should -Invoke Invoke-XmipTestComputerShell -Times 1 -Exactly -ParameterFilter {
+            $said | Should-BeLikeString '*the difference to build1: 0 changed, 0 gone.*'
+            Should-Invoke -CommandName Invoke-XmipTestComputerShell @once -ParameterFilter {
                 $Asked -eq 'receive' -and $Given -eq 'difference'
             }
 
@@ -247,7 +262,8 @@ Describe 'The estate travels as a difference' {
             # into nothing.
             $script:Held = 'none'
             Send-XmipTestComputerEstate -Computer $Computer 6>$null
-            Should -Invoke Invoke-XmipTestComputerShell -Times 2 -Exactly -ParameterFilter {
+            [hashtable] $twice = @{ Times = 2; Exactly = $true }
+            Should-Invoke -CommandName Invoke-XmipTestComputerShell @twice -ParameterFilter {
                 $Asked -eq 'receive' -and $Given -eq 'whole'
             }
         }
@@ -257,12 +273,12 @@ Describe 'The estate travels as a difference' {
         # 2026-11-24: a receive that failed left the list of what was sent
         # as it was, so every later send computed the same difference and
         # failed the same way.
-        [string] $estate = Join-Path $TestDrive 'failing'
-        New-Item -ItemType Directory -Path (Join-Path $estate 'src') -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $estate 'src/lib.rs') -Value 'one'
+        [string] $estate = Join-Path -Path $TestDrive -ChildPath 'failing'
+        $null = New-Item -ItemType Directory -Path (Join-Path -Path $estate -ChildPath 'src') -Force
+        Set-Content -LiteralPath (Join-Path -Path $estate -ChildPath 'src/lib.rs') -Value 'one'
         & git -C $estate init -q 2>$null
         $computer = $script:Computer.PSObject.Copy()
-        $computer.State = Join-Path $TestDrive 'state-failing'
+        $computer.State = Join-Path -Path $TestDrive -ChildPath 'state-failing'
 
         InModuleScope Xmip -Parameters @{ Estate = $estate; Computer = $computer } {
             param($Estate, $Computer)
@@ -275,40 +291,40 @@ Describe 'The estate travels as a difference' {
                     return [pscustomobject]@{ Code = 0; Out = @('held'); Err = @() }
                 }
 
-                [string] $said = if ($script:Code -eq $script:XmipTestComputerBusy) {
-                    'REFUSED. A run is going on there.'
-                }
-                else { 'tar: p: Cannot open: Not a directory' }
+                [string] $said = ($script:Code -eq $script:XmipTestComputerBusy) ?
+                'REFUSED. A run is going on there.' : 'tar: p: Cannot open: Not a directory'
                 [pscustomobject]@{ Code = $script:Code; Out = @(); Err = @($said) }
             }
-            [string] $listed = Join-Path $Computer.State 'sent.tsv'
+            [string] $listed = Join-Path -Path $Computer.State -ChildPath 'sent.tsv'
 
             Send-XmipTestComputerEstate -Computer $Computer 6>$null
-            $listed | Should -Exist
+            Test-Path -LiteralPath $listed | Should-BeTrue
 
             $script:Code = 2
             { Send-XmipTestComputerEstate -Computer $Computer 6>$null } |
-                Should -Throw -ExpectedMessage '*FAILED*Not a directory*'
-            $listed | Should -Not -Exist
+                Should-Throw -ExceptionMessage '*FAILED*Not a directory*'
+            Test-Path -LiteralPath $listed | Should-BeFalse
 
             $script:Code = 0
             Send-XmipTestComputerEstate -Computer $Computer 6>$null
-            Should -Invoke Invoke-XmipTestComputerShell -Times 2 -Exactly -ParameterFilter {
+            [hashtable] $twice = @{ Times = 2; Exactly = $true }
+            Should-Invoke -CommandName Invoke-XmipTestComputerShell @twice -ParameterFilter {
                 $Asked -eq 'receive' -and $Given -eq 'whole'
             }
 
             $script:Code = $script:XmipTestComputerBusy
             { Send-XmipTestComputerEstate -Computer $Computer 6>$null } |
-                Should -Throw -ExpectedMessage 'REFUSED. A run is going on there.'
-            $listed | Should -Exist -Because 'a refused receive changed nothing there'
+                Should-Throw -ExceptionMessage 'REFUSED. A run is going on there.'
+            Test-Path -LiteralPath $listed |
+                Should-BeTrue -Because 'a refused receive changed nothing there'
         }
     }
 
     It 'takes a path that turned from a file into a folder, or back; a run holds the copy' {
         # The computer's own side, run here as it runs there, on every system:
         # until 2026-11-27 a bash script, tried on Linux alone.
-        [string] $folder = Join-Path $TestDrive 'far/w'
-        [string] $mirror = Join-Path $folder 'mirror'
+        [string] $folder = Join-Path -Path $TestDrive -ChildPath 'far/w'
+        [string] $mirror = Join-Path -Path $folder -ChildPath 'mirror'
         [hashtable] $asked = @{ Folder = $folder; Slots = 2; Work = '.local-work' }
         [scriptblock] $receive = {
             param([string] $How)
@@ -316,26 +332,29 @@ Describe 'The estate travels as a difference' {
         }
         [scriptblock] $pack = {
             param([string] $From, [string[]] $Path, [string[]] $Gone)
-            & tar -cf (Join-Path $folder 'send.tar') -C $From @Path
-            [string] $text = if ($Gone.Count -gt 0) { ($Gone -join "`n") + "`n" } else { '' }
-            Set-Content -LiteralPath (Join-Path $folder 'gone.txt') -Value $text -NoNewline
+            & tar -cf (Join-Path -Path $folder -ChildPath 'send.tar') -C $From @Path
+            [string] $text = ($Gone.Count -gt 0) ? (($Gone -join "`n") + "`n") : ''
+            Set-Content -LiteralPath (
+                Join-Path -Path $folder -ChildPath 'gone.txt') -Value $text -NoNewline
         }
 
-        [string] $first = Join-Path $TestDrive 'first'
-        New-Item -ItemType Directory -Path (Join-Path $first 'q'), $folder -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $first 'p') -Value 'file'
-        Set-Content -LiteralPath (Join-Path $first 'q/x') -Value 'in a folder'
+        [string] $first = Join-Path -Path $TestDrive -ChildPath 'first'
+        $null = New-Item -ItemType Directory -Path (
+            Join-Path -Path $first -ChildPath 'q'), $folder -Force
+        Set-Content -LiteralPath (Join-Path -Path $first -ChildPath 'p') -Value 'file'
+        Set-Content -LiteralPath (Join-Path -Path $first -ChildPath 'q/x') -Value 'in a folder'
         & $pack $first @('p', 'q/x') @()
-        & $receive 'whole' | Should -Be 0
+        & $receive 'whole' | Should-Be 0
 
-        [string] $second = Join-Path $TestDrive 'second'
-        New-Item -ItemType Directory -Path (Join-Path $second 'p') -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $second 'p/a') -Value 'now a folder'
-        Set-Content -LiteralPath (Join-Path $second 'q') -Value 'now a file'
+        [string] $second = Join-Path -Path $TestDrive -ChildPath 'second'
+        $null = New-Item -ItemType Directory -Path (Join-Path -Path $second -ChildPath 'p') -Force
+        Set-Content -LiteralPath (Join-Path -Path $second -ChildPath 'p/a') -Value 'now a folder'
+        Set-Content -LiteralPath (Join-Path -Path $second -ChildPath 'q') -Value 'now a file'
         & $pack $second @('p/a', 'q') @('p', 'q/x')
-        & $receive 'difference' | Should -Be 0
-        Join-Path $mirror 'p/a' | Should -Exist
-        (Get-Item -LiteralPath (Join-Path $mirror 'q')).PSIsContainer | Should -BeFalse
+        & $receive 'difference' | Should-Be 0
+        Test-Path -LiteralPath (Join-Path -Path $mirror -ChildPath 'p/a') | Should-BeTrue
+        (Get-Item -LiteralPath (Join-Path -Path $mirror -ChildPath 'q')).PSIsContainer |
+            Should-BeFalse
 
         # A run holds the copy's lock, the estate's one: a send is refused
         # before anything moves.
@@ -349,9 +368,10 @@ Describe 'The estate travels as a difference' {
             & $pack $first @('p') @()
             [hashtable] $again = $asked + @{ Asked = 'receive'; Given = 'difference' }
             $refused = & $script:Remote -Asked $again
-            $refused.Code | Should -Be $busy
-            $refused.Err | Should -BeLike "*REFUSED. A run is going on in $folder*"
-            Join-Path $mirror 'p/a' | Should -Exist -Because 'a refused receive moves nothing'
+            $refused.Code | Should-Be $busy
+            $refused.Err | Should-BeLikeString "*REFUSED. A run is going on in $folder*"
+            Test-Path -LiteralPath (Join-Path -Path $mirror -ChildPath 'p/a') |
+                Should-BeTrue -Because 'a refused receive moves nothing'
         }
         finally {
             $held.Dispose()
@@ -362,36 +382,38 @@ Describe 'The estate travels as a difference' {
         # Unpacked with its write time kept, a file edited before a build
         # there but sent after it looked older than that build's output, and
         # cargo kept the stale build (2026-12-09).
-        [string] $folder = Join-Path $TestDrive 'far/m'
-        [string] $from = Join-Path $TestDrive 'edited'
-        New-Item -ItemType Directory -Path $from, $folder -Force | Out-Null
-        [string] $file = Join-Path $from 'edited.rs'
+        [string] $folder = Join-Path -Path $TestDrive -ChildPath 'far/m'
+        [string] $from = Join-Path -Path $TestDrive -ChildPath 'edited'
+        $null = New-Item -ItemType Directory -Path $from, $folder -Force
+        [string] $file = Join-Path -Path $from -ChildPath 'edited.rs'
         Set-Content -LiteralPath $file -Value 'edited before a build there'
         (Get-Item -LiteralPath $file).LastWriteTimeUtc =
         [datetime]::new(2020, 1, 1, 0, 0, 0, [DateTimeKind]::Utc)
-        & tar -cf (Join-Path $folder 'send.tar') -C $from 'edited.rs'
-        Set-Content -LiteralPath (Join-Path $folder 'gone.txt') -Value '' -NoNewline
+        & tar -cf (Join-Path -Path $folder -ChildPath 'send.tar') -C $from 'edited.rs'
+        Set-Content -LiteralPath (
+            Join-Path -Path $folder -ChildPath 'gone.txt') -Value '' -NoNewline
         [datetime] $before = [datetime]::UtcNow.AddSeconds(-2)
 
         [hashtable] $asked = @{
             Folder = $folder; Slots = 2; Work = '.local-work'; Asked = 'receive'; Given = 'whole'
         }
-        (& $script:Remote -Asked $asked).Code | Should -Be 0
-        (Get-Item -LiteralPath (Join-Path $folder 'mirror/edited.rs')).LastWriteTimeUtc |
-            Should -BeGreaterOrEqual $before -Because 'a file received is newer than any build'
+        (& $script:Remote -Asked $asked).Code | Should-Be 0
+        (Get-Item -LiteralPath (
+            Join-Path -Path $folder -ChildPath 'mirror/edited.rs')).LastWriteTimeUtc |
+            Should-BeGreaterThanOrEqual $before -Because 'a file received is newer than any build'
     }
 
     It 'refuses a computer that lacks what a test computer needs, naming each' {
         # 2026-11-27: Linux or macOS, with pwsh, which runs this, rsync, tar
         # and git, and nothing of util-linux's or GNU's.
         [hashtable] $asked = @{
-            Asked = 'probe'; Folder = (Join-Path $TestDrive 'bare'); Slots = 2
+            Asked = 'probe'; Folder = (Join-Path -Path $TestDrive -ChildPath 'bare'); Slots = 2
             Work = '.local-work'; Given = ''
         }
         $said = & $script:Remote -Asked $asked -Environment @{ PATH = '' }
 
-        $said.Code | Should -Be (InModuleScope Xmip { $script:XmipTestComputerLacking })
-        $said.Err | Should -BeLike ('REFUSED. * here lacks what a test computer needs: ' +
+        $said.Code | Should-Be (InModuleScope Xmip { $script:XmipTestComputerLacking })
+        $said.Err | Should-BeLikeString ('REFUSED. * here lacks what a test computer needs: ' +
             'rsync, tar, git. A test computer is Linux or macOS, with pwsh, rsync, tar and git.*')
     }
 
@@ -401,24 +423,24 @@ Describe 'The estate travels as a difference' {
         # floor and lacks what Get-XmipStatus asks of git (open problem 220).
         # A git of the test's own, first on the path, says what it is.
         [string] $floor = Get-XmipTestFloor -Name 'git'
-        [string] $bin = Join-Path $TestDrive 'old-git'
-        [string] $git = Join-Path $bin 'git'
-        New-Item -ItemType Directory -Path $bin -Force | Out-Null
+        [string] $bin = Join-Path -Path $TestDrive -ChildPath 'old-git'
+        [string] $git = Join-Path -Path $bin -ChildPath 'git'
+        $null = New-Item -ItemType Directory -Path $bin -Force
         Set-Content -LiteralPath $git -Value "#!/bin/sh`necho 'git version 2.39.5'"
         [IO.File]::SetUnixFileMode($git, [IO.UnixFileMode] 'UserRead, UserWrite, UserExecute')
         [hashtable] $asked = @{
-            Asked = 'probe'; Folder = (Join-Path $TestDrive 'old'); Slots = 2
+            Asked = 'probe'; Folder = (Join-Path -Path $TestDrive -ChildPath 'old'); Slots = 2
             Work = '.local-work'; Given = ''; Floor = $floor
         }
         [hashtable] $path = @{ PATH = $bin + [IO.Path]::PathSeparator + $env:PATH }
         $said = & $script:Remote -Asked $asked -Environment $path
 
-        $said.Code | Should -Be (InModuleScope Xmip { $script:XmipTestComputerLacking })
-        $said.Err | Should -BeLike ("REFUSED. * here runs git version 2.39.5, below git $floor, " +
-            'the estate''s floor; *')
+        $said.Code | Should-Be (InModuleScope Xmip { $script:XmipTestComputerLacking })
+        $said.Err | Should-BeLikeString (
+            "REFUSED. * here runs git version 2.39.5, below git $floor, the estate's floor; *")
 
         Set-Content -LiteralPath $git -Value "#!/bin/sh`necho 'git version $floor.0'"
-        (& $script:Remote -Asked $asked -Environment $path).Out.Trim() | Should -Be 'none'
+        (& $script:Remote -Asked $asked -Environment $path).Out.Trim() | Should-Be 'none'
     }
 }
 
@@ -426,10 +448,10 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
     It 'is a parameter of the four test cmdlets' {
         foreach ($name in 'Start-XmipTest', 'Get-XmipTestStatus', 'Stop-XmipTest',
             'Get-XmipTestResult') {
-            (Get-Command -Name $name).Parameters.Keys | Should -Contain 'ComputerName'
+            (Get-Command -Name $name).Parameters.Keys | Should-ContainCollection 'ComputerName'
         }
 
-        Get-Command -Module Xmip -Noun '*Computer*' | Should -BeNullOrEmpty
+        @(Get-Command -Module Xmip -Noun '*Computer*') | Should-BeCollection -Count 0
     }
 
     It 'says in its help which suites run there and which are started by name alone' {
@@ -455,9 +477,9 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
             (@($Name | Select-Object -SkipLast 1) -join ', ') + " and $($Name[-1])"
         }
 
-        $help | Should -Match ([regex]::Escape(
+        $help | Should-MatchString ([regex]::Escape(
                 "$(& $listed $table.There) run on a Linux or macOS test computer by -ComputerName"))
-        $help | Should -Match ([regex]::Escape(
+        $help | Should-MatchString ([regex]::Escape(
                 "started by their name alone, $(& $listed $table.Alone);"))
     }
 
@@ -465,13 +487,13 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
         Mock Send-XmipTestComputerEstate -ModuleName Xmip { }
 
         { Start-XmipTest -Suite Xmip.ReferenceEnvironment -ComputerName build1 -ErrorAction Stop } |
-            Should -Throw -ExpectedMessage ('*REFUSED. -ComputerName belong to Xmip.Core and ' +
+            Should-Throw -ExceptionMessage ('*REFUSED. -ComputerName belong to Xmip.Core and ' +
                 'Xmip.Internal, not Xmip.ReferenceEnvironment.*')
         { Start-XmipTest -Suite Xmip.Core -Path . -ComputerName build1 -ErrorAction Stop } |
-            Should -Throw -ExpectedMessage '*REFUSED. -Path names a folder of this computer*'
+            Should-Throw -ExceptionMessage '*REFUSED. -Path names a folder of this computer*'
         { Start-XmipTest -Suite Xmip.Core -Test Nope* -ComputerName build1 -ErrorAction Stop } |
-            Should -Throw -ExpectedMessage '*REFUSED. No test matches Nope*'
-        Should -Invoke Send-XmipTestComputerEstate -ModuleName Xmip -Times 0
+            Should-Throw -ExceptionMessage '*REFUSED. No test matches Nope*'
+        Should-NotInvoke -CommandName Send-XmipTestComputerEstate -ModuleName Xmip
     }
 
     It 'sends nothing for -WhatIf' {
@@ -482,8 +504,8 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
         Start-XmipTest -Suite Xmip.Core -ComputerName build1 -WhatIf
         Stop-XmipTest -ComputerName build1 -Suite Xmip.Core -WhatIf
 
-        Should -Invoke Send-XmipTestComputerEstate -ModuleName Xmip -Times 0
-        Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 0
+        Should-NotInvoke -CommandName Send-XmipTestComputerEstate -ModuleName Xmip
+        Should-NotInvoke -CommandName Invoke-XmipTestComputer -ModuleName Xmip
     }
 
     It 'starts the suite there through that computer''s own Start-XmipTest' {
@@ -493,11 +515,12 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
 
         $run = Start-XmipTest -Suite Xmip.Core -Test Toml -ComputerName build1 6>$null
 
-        $run.PSObject.TypeNames[0] | Should -Be 'Xmip.TestStatus'
-        $run.ComputerName | Should -Be 'build1'
-        $run.Id | Should -Be 42
-        Should -Invoke Send-XmipTestComputerEstate -ModuleName Xmip -Times 1 -Exactly
-        Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 1 -Exactly -ParameterFilter {
+        $run.PSObject.TypeNames[0] | Should-Be 'Xmip.TestStatus'
+        $run.ComputerName | Should-Be 'build1'
+        $run.Id | Should-Be 42
+        [hashtable] $once = @{ ModuleName = 'Xmip'; Times = 1; Exactly = $true }
+        Should-Invoke -CommandName Send-XmipTestComputerEstate @once
+        Should-Invoke -CommandName Invoke-XmipTestComputer @once -ParameterFilter {
             $Command -eq 'Start-XmipTest' -and $Start -and $Parameter.Suite -eq 'Xmip.Core' -and
             "$($Parameter.Test)" -eq 'Toml' -and -not $Parameter.ContainsKey('ComputerName')
         }
@@ -513,20 +536,21 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
         }
 
         $listed = @(Get-XmipTestStatus -ComputerName build1)
-        $listed.Count | Should -Be 1
-        $listed[0].ComputerName | Should -Be 'build1'
-        Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 1 -ParameterFilter {
+        $listed.Count | Should-Be 1
+        $listed[0].ComputerName | Should-Be 'build1'
+        [hashtable] $there = @{ ModuleName = 'Xmip'; Times = 1 }
+        Should-Invoke -CommandName Invoke-XmipTestComputer @there -ParameterFilter {
             $Command -eq 'Get-XmipTestStatus' -and $AllowAbsent -and $Parameter.Count -eq 0
         }
 
         Stop-XmipTest -ComputerName build1 -Suite Xmip.Core -Confirm:$false
-        Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 1 -ParameterFilter {
+        Should-Invoke -CommandName Invoke-XmipTestComputer @there -ParameterFilter {
             $Command -eq 'Stop-XmipTest' -and $Parameter.Suite -eq 'Xmip.Core' -and
             $Parameter.Confirm -eq $false
         }
 
         $listed | Stop-XmipTest -Confirm:$false
-        Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 1 -ParameterFilter {
+        Should-Invoke -CommandName Invoke-XmipTestComputer @there -ParameterFilter {
             $Command -eq 'Stop-XmipTest' -and "$($Parameter.Id)" -eq '42'
         }
     }
@@ -538,10 +562,11 @@ Describe 'Start, Get and Stop take -ComputerName, and nothing new is a cmdlet' {
 
         Stop-XmipTest -ComputerName build1 -Id $PID -Confirm:$false
 
-        Should -Invoke Invoke-XmipTestComputer -ModuleName Xmip -Times 1 -Exactly -ParameterFilter {
+        [hashtable] $once = @{ ModuleName = 'Xmip'; Times = 1; Exactly = $true }
+        Should-Invoke -CommandName Invoke-XmipTestComputer @once -ParameterFilter {
             $Command -eq 'Stop-XmipTest' -and "$($Parameter.Id)" -eq "$PID"
         }
-        Should -Invoke Get-XmipTestStatus -ModuleName Xmip -Times 0
+        Should-NotInvoke -CommandName Get-XmipTestStatus -ModuleName Xmip
     }
 }
 
@@ -551,28 +576,29 @@ Describe 'What crosses to the computer and back' {
             [hashtable] $given = @{ Suite = 'Xmip.Internal'; Test = [string[]] @('a', 'b') }
             [string] $script = New-XmipTestComputerCommand -Command Start-XmipTest -Parameter $given
 
-            $script | Should -Match ([regex]::Escape('Import-Module -Name ./Xmip/Xmip.psd1'))
-            $script | Should -Match ([regex]::Escape("& 'Start-XmipTest' @given"))
+            $script | Should-MatchString ([regex]::Escape('Import-Module -Name ./Xmip/Xmip.psd1'))
+            $script | Should-MatchString ([regex]::Escape("& 'Start-XmipTest' @given"))
             [string] $quoted = "(?m)^\s+'([A-Za-z0-9+/=]+)'\)\)"
             [string] $packed = [regex]::Match($script, $quoted).Groups[1].Value
             [string] $text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($packed))
             $back = [System.Management.Automation.PSSerializer]::Deserialize($text)
 
-            $back.Suite | Should -Be 'Xmip.Internal'
-            @($back.Test) | Should -Be @('a', 'b')
+            $back.Suite | Should-Be 'Xmip.Internal'
+            @($back.Test) | Should-BeCollection @('a', 'b')
 
             # A start makes the copy ready to build first, RocksDB's library
             # compiled once as any clone's is; nothing else does.
-            $script | Should -Not -Match 'Install-XmipTestComputerLibrary'
+            $script | Should-NotMatchString 'Install-XmipTestComputerLibrary'
             New-XmipTestComputerCommand -Command Start-XmipTest -Parameter $given -Prepare |
-                Should -Match 'Install-XmipTestComputerLibrary -Confirm:\$false'
+                Should-MatchString 'Install-XmipTestComputerLibrary -Confirm:\$false'
             Mock Invoke-XmipTestComputerShell {
                 [pscustomobject]@{ Code = 0; Out = @(); Err = @() }
             }
             Mock New-XmipTestComputerCommand { 'x' }
             $null = Invoke-XmipTestComputer -Computer ([pscustomobject]@{ Name = 'n' }) -Command (
                 'Start-XmipTest') -Parameter @{} -Start
-            Should -Invoke New-XmipTestComputerCommand -Times 1 -Exactly -ParameterFilter {
+            [hashtable] $once = @{ Times = 1; Exactly = $true }
+            Should-Invoke -CommandName New-XmipTestComputerCommand @once -ParameterFilter {
                 $Prepare
             }
         }
@@ -583,7 +609,7 @@ Describe 'What crosses to the computer and back' {
         # read as it was: 391 tests failed before testing anything (open
         # problem 208).
         InModuleScope Xmip {
-            $global:XmipTestPrepared = [System.Collections.Generic.List[string]]::new()
+            $global:XmipTestPrepared = [List[string]]::new()
 
             try {
                 Mock Read-XmipToml { @{} }
@@ -602,8 +628,8 @@ Describe 'What crosses to the computer and back' {
                 Remove-Variable -Name XmipTestPrepared -Scope Global
             }
 
-            $done | Should -Be @('native', 'runtime fresh=True')
-            $whatIf | Should -Not -Contain 'runtime fresh=True'
+            $done | Should-BeCollection @('native', 'runtime fresh=True')
+            $whatIf | Should-NotContainCollection 'runtime fresh=True'
         }
     }
 
@@ -620,13 +646,13 @@ Describe 'What crosses to the computer and back' {
                 Invoke-XmipTestComputerShell -Computer $Computer -Asked observe -Given 'Zm9v' 6>&1
             )
             @($said | Where-Object { $_ -is $information } | ForEach-Object { "$_" }) |
-                Should -Be @('build1| said ]52;c;Zm9vthere')
-            ($said | Where-Object { $_ -isnot $information }).Out.Count | Should -Be 2
+                Should-BeCollection @('build1| said ]52;c;Zm9vthere')
+            ($said | Where-Object { $_ -isnot $information }).Out.Count | Should-Be 2
 
             # Nothing after `--` is an option, whatever the account begins with.
             # The account's shell, bash or zsh, starts pwsh, naming it where it
             # is not there, and pwsh runs the computer's side, asked in base64.
-            Should -Invoke ssh -Times 1 -Exactly -ParameterFilter {
+            Should-Invoke -CommandName ssh -Times 1 -Exactly -ParameterFilter {
                 [string] $all = $args -join ' '
                 [string] $asked = [regex]::Match($all, '-Encoded "([A-Za-z0-9+/=]+)"').Groups[1]
                 $given = [System.Management.Automation.PSSerializer]::Deserialize(
@@ -657,8 +683,8 @@ Describe 'What crosses to the computer and back' {
             $given = [System.Management.Automation.PSSerializer]::Deserialize(
                 [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($asked)))
 
-            $given.Asked | Should -Be 'probe'
-            $given.Floor | Should -Be $Floor
+            $given.Asked | Should-Be 'probe'
+            $given.Floor | Should-Be $Floor
         }
     }
 
@@ -675,13 +701,13 @@ Describe 'What crosses to the computer and back' {
                 Answer = [pscustomobject]@{ Code = 0; Out = @('said there', $line); Err = @() }
             }
 
-            @(Read-XmipTestComputerAnswer @read)[0].Id | Should -Be 7
+            @(Read-XmipTestComputerAnswer @read)[0].Id | Should-Be 7
 
             $read.Answer = [pscustomobject]@{
                 Code = 1; Out = @(); Err = @('REFUSED. No test matches Nope*.')
             }
             { Read-XmipTestComputerAnswer @read } |
-                Should -Throw -ExpectedMessage 'REFUSED. No test matches Nope*'
+                Should-Throw -ExceptionMessage 'REFUSED. No test matches Nope*'
         }
     }
 
@@ -692,14 +718,15 @@ Describe 'What crosses to the computer and back' {
         # pipe every process of the run inherits has no writer left. pwsh
         # given -EncodedCommand also writes what it shows to stderr as CLIXML,
         # shown twice at this side (2026-11-23): the command runs by -Command.
-        [string] $folder = Join-Path $TestDrive 'kept/w'
-        [string] $slots = Join-Path $TestDrive 'kept/slots'
+        [string] $folder = Join-Path -Path $TestDrive -ChildPath 'kept/w'
+        [string] $slots = Join-Path -Path $TestDrive -ChildPath 'kept/slots'
         [hashtable] $probe = @{ Asked = 'probe'; Folder = $folder; Slots = 1; Work = '.local-work' }
-        (& $script:Remote -Asked $probe).Out.Trim() | Should -Be 'none' -Because 'nothing was sent'
-        New-Item -ItemType Directory -Path (Join-Path $folder 'mirror/src'), $slots -Force |
-            Out-Null
-        Set-Content -LiteralPath (Join-Path $folder 'mirror/src/lib.rs') -Value 'sent'
-        (& $script:Remote -Asked $probe).Out.Trim() | Should -Be 'held'
+        (& $script:Remote -Asked $probe).Out.Trim() | Should-Be 'none' -Because 'nothing was sent'
+        $null = New-Item -ItemType Directory -Path (
+            Join-Path -Path $folder -ChildPath 'mirror/src'), $slots -Force
+        Set-Content -LiteralPath (
+            Join-Path -Path $folder -ChildPath 'mirror/src/lib.rs') -Value 'sent'
+        (& $script:Remote -Asked $probe).Out.Trim() | Should-Be 'held'
         # What a start runs there: a run detached, as Start-XmipTest starts
         # one, and its answer.
         [string] $run = ('Start-Process -FilePath sleep -ArgumentList 8 ' +
@@ -708,9 +735,9 @@ Describe 'What crosses to the computer and back' {
             Asked = 'start'; Folder = $folder; SlotFolder = $slots; Slots = 1; Work = '.local-work'
             Given = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($run))
         }
-        [string] $copy = Join-Path $folder 'tree.lock'
-        [string] $slot = Join-Path $slots 'slot1.lock'
-        [string] $record = Join-Path $slots 'slot1.holder'
+        [string] $copy = Join-Path -Path $folder -ChildPath 'tree.lock'
+        [string] $slot = Join-Path -Path $slots -ChildPath 'slot1.lock'
+        [string] $record = Join-Path -Path $slots -ChildPath 'slot1.holder'
         [scriptblock] $free = {
             param([string] $Path)
             InModuleScope Xmip -Parameters @{ Path = $Path } {
@@ -727,21 +754,24 @@ Describe 'What crosses to the computer and back' {
 
         $started = & $script:Remote -Asked $asked
 
-        $started.Code | Should -Be 0
-        $started.Out | Should -Match 'Build slot 1 of 1 taken\.'
-        $started.Out | Should -Match 'xmip-answer started'
-        $started.Out | Should -Not -Match 'xmip-ask|xmip-ended' -Because 'the holder''s own words'
-        $started.Err | Should -Not -Match 'CLIXML'
-        Join-Path $folder 'xmip/src/lib.rs' | Should -Exist
-        Join-Path $folder 'xmip/.git' | Should -Exist -Because 'the copy is one Git repository'
-        Get-Content -LiteralPath $record -Raw | Should -BeLike "*`t$folder"
-        & $free -Path $copy | Should -BeFalse
-        & $free -Path $slot | Should -BeFalse
+        $started.Code | Should-Be 0
+        $started.Out | Should-MatchString 'Build slot 1 of 1 taken\.'
+        $started.Out | Should-MatchString 'xmip-answer started'
+        $started.Out |
+            Should-NotMatchString 'xmip-ask|xmip-ended' -Because 'the holder''s own words'
+        $started.Err | Should-NotMatchString 'CLIXML'
+        Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath 'xmip/src/lib.rs') |
+            Should-BeTrue
+        Test-Path -LiteralPath (Join-Path -Path $folder -ChildPath 'xmip/.git') |
+            Should-BeTrue -Because 'the copy is one Git repository'
+        Get-Content -LiteralPath $record -Raw | Should-BeLikeString "*`t$folder"
+        & $free -Path $copy | Should-BeFalse
+        & $free -Path $slot | Should-BeFalse
         [int] $busy = InModuleScope Xmip { $script:XmipTestComputerBusy }
         $again = & $script:Remote -Asked $asked
-        $again.Code | Should -Be $busy
-        $again.Err | Should -BeLike '*REFUSED. A run is going on in*'
-        (& $script:Remote -Asked $probe).Code | Should -Be $busy
+        $again.Code | Should-Be $busy
+        $again.Err | Should-BeLikeString '*REFUSED. A run is going on in*'
+        (& $script:Remote -Asked $probe).Code | Should-Be $busy
 
         # The run's last process ends, and the holder lets both go.
         [Diagnostics.Stopwatch] $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -750,9 +780,9 @@ Describe 'What crosses to the computer and back' {
             Start-Sleep -Milliseconds 200
         }
 
-        $clock.Elapsed.TotalSeconds | Should -BeLessThan 30
-        & $free -Path $slot | Should -BeTrue
-        $record | Should -Not -Exist
+        $clock.Elapsed.TotalSeconds | Should-BeLessThan 30
+        & $free -Path $slot | Should-BeTrue
+        Test-Path -LiteralPath $record | Should-BeFalse
     }
 
     It 'waits for a build slot where each is taken, saying who holds it, then starts' -Skip:(
@@ -761,15 +791,17 @@ Describe 'What crosses to the computer and back' {
         # gone for cannot be written: the wait ends there. Who holds a slot is
         # its record, checked against the processes running, where a walk of
         # /proc found every holder until 2026-11-27.
-        [string] $folder = Join-Path $TestDrive 'waiting/w'
-        [string] $slots = Join-Path $TestDrive 'waiting/slots'
-        New-Item -ItemType Directory -Path (Join-Path $folder 'mirror'), $slots -Force | Out-Null
+        [string] $folder = Join-Path -Path $TestDrive -ChildPath 'waiting/w'
+        [string] $slots = Join-Path -Path $TestDrive -ChildPath 'waiting/slots'
+        $null = New-Item -ItemType Directory -Path (
+            Join-Path -Path $folder -ChildPath 'mirror'), $slots -Force
         [IO.FileStream] $taken = InModuleScope Xmip -Parameters @{ Slots = $slots } {
             param([string] $Slots)
             Lock-XmipFile -Path (Join-Path -Path $Slots -ChildPath 'slot1.lock')
         }
         [string] $since = [DateTimeOffset]::Now.ToString('o')
-        Set-Content -LiteralPath (Join-Path $slots 'slot1.holder') -NoNewline -Value (
+        Set-Content -LiteralPath (
+            Join-Path -Path $slots -ChildPath 'slot1.holder') -NoNewline -Value (
             "$PID`t$since`telsewhere")
         [string] $run = "'xmip-answer started'"
         [hashtable] $asked = @{
@@ -781,9 +813,9 @@ Describe 'What crosses to the computer and back' {
 
         try {
             [Threading.Tasks.Task[string]] $first = $start.StandardOutput.ReadLineAsync()
-            $first.Wait(60000) | Should -BeTrue
+            $first.Wait(60000) | Should-BeTrue
             $first.Result |
-                Should -Match "^Waiting for a build slot: slot1, $PID, 00:00:\d\d, elsewhere;$"
+                Should-MatchString "^Waiting for a build slot: slot1, $PID, 00:00:\d\d, elsewhere;$"
         }
         finally {
             $taken.Dispose()
@@ -791,9 +823,9 @@ Describe 'What crosses to the computer and back' {
 
         [string] $rest = $start.StandardOutput.ReadToEnd()
         $start.WaitForExit()
-        $start.ExitCode | Should -Be 0 -Because $err.Result
-        $rest | Should -Match 'Build slot 1 of 1 taken\.'
-        $rest | Should -Match 'xmip-answer started'
+        $start.ExitCode | Should-Be 0 -Because $err.Result
+        $rest | Should-MatchString 'Build slot 1 of 1 taken\.'
+        $rest | Should-MatchString 'xmip-answer started'
     }
 }
 
@@ -801,16 +833,16 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
     It 'is started by its name alone, and knows the modules a landing names' {
         InModuleScope Xmip {
             $internal = Get-XmipTestSuite | Where-Object Name -EQ 'Xmip.Internal'
-            $internal.Kind | Should -Be 'internal'
-            $internal.ByName | Should -BeTrue
+            $internal.Kind | Should-Be 'internal'
+            $internal.ByName | Should-BeTrue
 
             [string[]] $known = @(Get-XmipInternalTest -RepositoryRoot (Get-XmipRepositoryRoot))
-            $known | Should -Contain '.'
-            $known | Should -Contain 'module/foundation/core'
+            $known | Should-ContainCollection '.'
+            $known | Should-ContainCollection 'module/foundation/core'
         }
 
         { Start-XmipTest -Suite Xmip.Internal -Test 'nowhere/*' -WhatIf -ErrorAction Stop } |
-            Should -Throw -ExpectedMessage '*REFUSED. No test matches nowhere/*'
+            Should-Throw -ExceptionMessage '*REFUSED. No test matches nowhere/*'
     }
 
     It 'verifies the crates named alone, one cargo for each mode over them, then each built alone' {
@@ -821,7 +853,7 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
         InModuleScope Xmip -Parameters @{ Root = $TestDrive } {
             param($Root)
 
-            $script:Ran = [System.Collections.Generic.List[string]]::new()
+            $script:Ran = [List[string]]::new()
             Mock Get-XmipWorkspaceMember {
                 'one', 'two' | ForEach-Object { [pscustomobject]@{ Folder = "module/$_" } }
             }
@@ -838,7 +870,7 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
             Test-XmipRustChange -RepositoryRoot $Root -Module $named -Alone 6>$null
 
             [string] $both = '-p pkg-module/one -p pkg-module/two'
-            $script:Ran | Should -Be @(
+            $script:Ran | Should-BeCollection @(
                 "clippy --all-targets --all-features --keep-going $both"
                 "test --no-fail-fast $both"
                 "clippy --all-targets --keep-going $both"
@@ -854,7 +886,7 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
         InModuleScope Xmip -Parameters @{ Root = $TestDrive } {
             param($Root)
 
-            $script:Ran = [System.Collections.Generic.List[string]]::new()
+            $script:Ran = [List[string]]::new()
             Mock Get-XmipWorkspaceMember {
                 'one', 'two' | ForEach-Object { [pscustomobject]@{ Folder = "module/$_" } }
             }
@@ -891,12 +923,12 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
                 Test-XmipRustChange -RepositoryRoot $Root -Module $named -Alone 6>$null
             )
 
-            $failed.Count | Should -Be 1
-            $failed[0].Module | Should -Be 'module/two'
-            $failed[0].Test | Should -Be 'tests::adds_up'
-            $failed[0].Message | Should -Be ('the tests: panicked at src/lib.rs:10:9: ' +
+            $failed.Count | Should-Be 1
+            $failed[0].Module | Should-Be 'module/two'
+            $failed[0].Test | Should-Be 'tests::adds_up'
+            $failed[0].Message | Should-Be ('the tests: panicked at src/lib.rs:10:9: ' +
                 'assertion `left == right` failed: two is not three')
-            $script:Ran | Should -Contain 'check --all-targets -p pkg-two' -Because (
+            $script:Ran | Should-ContainCollection 'check --all-targets -p pkg-two' -Because (
                 'Xmip.Internal runs every step to its end')
         }
     }
@@ -918,23 +950,23 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
             )
             [object[]] $read = @(Get-XmipToolFailure -Tool cargo -Line $built)
 
-            $read.Count | Should -Be 3
-            $read[0].Package | Should -Be 'probe-a'
-            $read[0].Message | Should -Be ('warns, and a warning fails the build: warning: ' +
+            $read.Count | Should-Be 3
+            $read[0].Package | Should-Be 'probe-a'
+            $read[0].Message | Should-Be ('warns, and a warning fails the build: warning: ' +
                 'unused variable: `unused` at a/src/lib.rs:2:9')
-            $read[1].Package | Should -Be 'probe-b'
-            $read[1].Message | Should -Be ('error[E0425]: cannot find value `missing_value` in ' +
+            $read[1].Package | Should-Be 'probe-b'
+            $read[1].Message | Should-Be ('error[E0425]: cannot find value `missing_value` in ' +
                 'this scope at b/src/lib.rs:2:5')
-            $read[2].Path | Should -Be '\\?\D:\x\c\src\lib.rs'
+            $read[2].Path | Should-Be '\\?\D:\x\c\src\lib.rs'
 
             # A failure that names a file is read back to the crate holding it.
             [System.Collections.Specialized.OrderedDictionary] $package = [ordered]@{
                 'module/one' = 'pkg-one'; 'module/one/two' = 'pkg-two'
             }
             Find-XmipFailedCrate -RepositoryRoot $Root -Package $package -Path (
-                'module/one/two/src/lib.rs') | Should -Be 'module/one/two'
+                'module/one/two/src/lib.rs') | Should-Be 'module/one/two'
             Find-XmipFailedCrate -RepositoryRoot $Root -Package $package -Named 'pkg_one' |
-                Should -Be 'module/one'
+                Should-Be 'module/one'
 
             [string[]] $tested = @(
                 '  D:\x\Foo.cs(12,5): error CS0103: The name ''x'' does not exist [D:\x\Foo.csproj]'
@@ -944,11 +976,11 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
             )
             [object[]] $read = @(Get-XmipToolFailure -Tool dotnet -Line $tested)
 
-            $read.Count | Should -Be 2
-            $read[0].Package | Should -Be 'Foo'
-            $read[0].Message | Should -BeLike 'error CS0103: *at D:\x\Foo.cs(12,5)'
-            $read[1].Test | Should -Be 'Xmip.Surface.Test.ReadsIt'
-            $read[1].Message | Should -Be 'Assert.Equal() Failure: Values differ'
+            $read.Count | Should-Be 2
+            $read[0].Package | Should-Be 'Foo'
+            $read[0].Message | Should-BeLikeString 'error CS0103: *at D:\x\Foo.cs(12,5)'
+            $read[1].Test | Should-Be 'Xmip.Surface.Test.ReadsIt'
+            $read[1].Message | Should-Be 'Assert.Equal() Failure: Values differ'
 
             # What a part's pwsh returned: a string names a module; a failure
             # crosses whole; a passing $true is no failure.
@@ -956,50 +988,50 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
                     'module/x', $true,
                     [pscustomobject]@{ Module = 'm'; Test = 't'; Message = 'why' }))
             @($parts | ForEach-Object { "$($_.Module)|$($_.Test)|$($_.Message)" }) |
-                Should -Be @('module/x||', 'm|t|why')
+                Should-BeCollection @('module/x||', 'm|t|why')
         }
     }
 
     It 'writes its verdict where an estate run is read, as its own suite' {
-        [string] $area = Join-Path $TestDrive 'internal'
-        New-Item -ItemType Directory -Path $area | Out-Null
+        [string] $area = Join-Path -Path $TestDrive -ChildPath 'internal'
+        $null = New-Item -ItemType Directory -Path $area
 
         InModuleScope Xmip -Parameters @{ Area = $area; Root = $script:Root } {
             param($Area, $Root)
 
             [hashtable] $run = @{
-                Record = Join-Path $Area 'estate-20261123-120000-000.toml'
+                Record = Join-Path -Path $Area -ChildPath 'estate-20261123-120000-000.toml'
                 Suite = 'Xmip.Internal'; Path = $Root; Test = @('module/one')
-                Log    = Join-Path $Area 'estate-20261123-120000-000.log'
+                Log = Join-Path -Path $Area -ChildPath 'estate-20261123-120000-000.log'
             }
             $stopped = [pscustomobject]@{ Verified = @(); Skipped = @(); Failed = 'module/one' }
             Complete-XmipInternalRun @run -Verdict $stopped -Started (Get-Date)
 
             $listed = Get-XmipEstateRun -Path $Area
-            $listed.Kind | Should -Be 'internal'
-            $listed.State | Should -Be 'FAILED'
+            $listed.Kind | Should-Be 'internal'
+            $listed.State | Should-Be 'FAILED'
 
             $failed = @(Get-XmipEstateResult -Path $Area -Suite Xmip.Internal)
-            $failed[0].Test | Should -Be 'module/one'
-            $failed[0].Message | Should -BeLike 'module/one did not verify*'
+            $failed[0].Test | Should-Be 'module/one'
+            $failed[0].Message | Should-BeLikeString 'module/one did not verify*'
             { Get-XmipEstateResult -Path $Area -ErrorAction Stop } |
-                Should -Throw -ExpectedMessage '*No run of Xmip.Core is recorded*'
+                Should-Throw -ExceptionMessage '*No run of Xmip.Core is recorded*'
         }
     }
 
     It 'records each crate and test that failed with why, as Get-XmipTestResult reads it there' {
         # The record is what -ComputerName brings back: the words that say
         # why are in it, the part's log stays on the computer that ran it.
-        [string] $area = Join-Path $TestDrive 'internal-named'
-        New-Item -ItemType Directory -Path $area | Out-Null
+        [string] $area = Join-Path -Path $TestDrive -ChildPath 'internal-named'
+        $null = New-Item -ItemType Directory -Path $area
 
         InModuleScope Xmip -Parameters @{ Area = $area; Root = $script:Root } {
             param($Area, $Root)
 
             [hashtable] $run = @{
-                Record = Join-Path $Area 'estate-20261124-120000-000.toml'
+                Record = Join-Path -Path $Area -ChildPath 'estate-20261124-120000-000.toml'
                 Suite = 'Xmip.Internal'; Path = $Root; Test = @('module/one', 'module/two')
-                Log    = Join-Path $Area 'estate-20261124-120000-000.log'
+                Log = Join-Path -Path $Area -ChildPath 'estate-20261124-120000-000.log'
             }
             $verdict = [pscustomobject]@{
                 Verified = @('module/one'); Skipped = @(); Failed = 'module/two'
@@ -1011,24 +1043,25 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
             }
             Complete-XmipInternalRun @run -Verdict $verdict -Started (Get-Date)
 
-            (Get-XmipEstateRun -Path $Area).Tally | Should -BeLike '1 passed, 1 failed, 0 skipped*'
+            (Get-XmipEstateRun -Path $Area).Tally |
+                Should-BeLikeString '1 passed, 1 failed, 0 skipped*'
             $failed = @(Get-XmipEstateResult -Path $Area -Suite Xmip.Internal)
-            $failed.Count | Should -Be 1
-            $failed[0].Test | Should -Be 'module/two'
-            $failed[0].Name | Should -Be 'tests::adds_up'
+            $failed.Count | Should-Be 1
+            $failed[0].Test | Should-Be 'module/two'
+            $failed[0].Name | Should-Be 'tests::adds_up'
             $failed[0].Message |
-                Should -BeLike '*two is not three (Rust; its log: /far/part-rust.log)'
+                Should-BeLikeString '*two is not three (Rust; its log: /far/part-rust.log)'
         }
     }
 
     It 'verifies a module''s own .NET projects, never those of a module nested in it' {
         # 2026-11-24: the root, which holds no project, found every module's,
         # and the whole suite built and tested each twice (review finding M8).
-        [string] $estate = Join-Path $TestDrive 'projects'
+        [string] $estate = Join-Path -Path $TestDrive -ChildPath 'projects'
 
         foreach ($file in 'own/Own.csproj', 'nested/.git', 'nested/src/Nested.csproj') {
-            [string] $full = Join-Path $estate $file
-            New-Item -ItemType Directory -Path (Split-Path -Parent $full) -Force | Out-Null
+            [string] $full = Join-Path -Path $estate -ChildPath $file
+            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $full) -Force
             Set-Content -LiteralPath $full -Value 'x'
         }
 
@@ -1036,9 +1069,10 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
             param($Estate)
 
             @(Find-XmipModuleProject -Path $Estate | ForEach-Object Name) |
-                Should -Be @('Own.csproj')
-            @(Find-XmipModuleProject -Path (Join-Path $Estate 'nested') | ForEach-Object Name) |
-                Should -Be @('Nested.csproj')
+                Should-BeCollection @('Own.csproj')
+            @(Find-XmipModuleProject -Path (
+                    Join-Path -Path $Estate -ChildPath 'nested') | ForEach-Object Name) |
+                Should-BeCollection @('Nested.csproj')
         }
     }
 
@@ -1049,7 +1083,7 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
             [string] $value = "a$([char] 0x2019); Write-Output 'run' $([char] 0x2018)b"
             [string] $literal = ConvertTo-XmipLiteral -Text $value
 
-            & ([scriptblock]::Create($literal)) | Should -Be $value
+            & ([scriptblock]::Create($literal)) | Should-Be $value
         }
     }
 }

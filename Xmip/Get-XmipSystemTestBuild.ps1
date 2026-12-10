@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     A System Tests roll that is still building, as its build record says it.
@@ -86,14 +83,9 @@ function ConvertTo-XmipSystemTestBuild {
 
     # A build writes a verdict only where it FAILED: one that started its
     # roll has given way to the roll's record.
-    [string] $state = if ($run.State -eq 'building') { 'building' } else { 'FAILED' }
+    [string] $state = $run.State -eq 'building' ? 'building' : 'FAILED'
     [string] $fault = $run.Fault
-    [string] $tally = if ($state -eq 'building') {
-        Get-XmipSystemTestBuildProgress -Log $log
-    }
-    else {
-        $fault
-    }
+    [string] $tally = $state -eq 'building' ? (Get-XmipSystemTestBuildProgress -Log $log) : $fault
 
     [hashtable] $row = @{
         Suite    = [string](Get-TomlValue -Node $Record -Name 'suite' -Default '')
@@ -147,6 +139,12 @@ function Get-XmipSystemTestBuildProgress {
 
     [string] $text = ''
 
+    # A log not written yet is an answer, tested; one the build holds
+    # otherwise than shared is the one failure caught, by its type.
+    if ([string]::IsNullOrEmpty($Log) -or -not [System.IO.File]::Exists($Log)) {
+        return 'building'
+    }
+
     try {
         [System.IO.FileStream] $stream = [System.IO.FileStream]::new(
             $Log, 'Open', 'Read', 'ReadWrite')
@@ -159,7 +157,7 @@ function Get-XmipSystemTestBuildProgress {
             $reader.Dispose()
         }
     }
-    catch {
+    catch [System.IO.IOException], [System.UnauthorizedAccessException] {
         return 'building'
     }
 
@@ -168,7 +166,7 @@ function Get-XmipSystemTestBuildProgress {
             ForEach-Object { $_.Groups[1].Value }
     )
 
-    [string] $crates = if ($compiled.Count -eq 1) { '1 crate' } else { "$($compiled.Count) crates" }
+    [string] $crates = $compiled.Count -eq 1 ? '1 crate' : "$($compiled.Count) crates"
 
     if ($text -match '(?m)^\s*Finished\s') {
         return "built $crates; starting the roll"
@@ -217,8 +215,9 @@ function Remove-XmipSystemTestBuildEnded {
 
         [string] $stem = $build.Record -replace '\.toml$', ''
 
+        # A file the build never wrote is not there to remove: no failure.
         foreach ($extension in 'toml', 'log', 'err', 'clixml') {
-            Remove-Item -LiteralPath "$stem.$extension" -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath "$stem.$extension" -Force -ErrorAction Ignore
         }
     }
 }

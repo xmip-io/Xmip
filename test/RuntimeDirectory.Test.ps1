@@ -1,5 +1,4 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
 
 <#
     Where the nodes and surfaces the tooling starts keep their local
@@ -13,9 +12,9 @@
 #>
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    $script:Before = @{
+    [hashtable] $script:Before = @{
         XMIP_RUNTIME_DIRECTORY = $env:XMIP_RUNTIME_DIRECTORY
         XDG_RUNTIME_DIR        = $env:XDG_RUNTIME_DIR
         TMPDIR                 = $env:TMPDIR
@@ -41,7 +40,7 @@ Describe 'The folder of local endpoints for a run the tooling starts' {
 
             Initialize-XmipRuntimeDirectory
 
-            $env:XMIP_RUNTIME_DIRECTORY | Should -Be '/run/user/1000/xmip'
+            $env:XMIP_RUNTIME_DIRECTORY | Should-Be '/run/user/1000/xmip'
         }
     }
 
@@ -51,7 +50,7 @@ Describe 'The folder of local endpoints for a run the tooling starts' {
 
             Initialize-XmipRuntimeDirectory
 
-            $env:XMIP_RUNTIME_DIRECTORY | Should -Be '/var/folders/x/T/xmip'
+            $env:XMIP_RUNTIME_DIRECTORY | Should-Be '/var/folders/x/T/xmip'
         }
     }
 
@@ -62,7 +61,7 @@ Describe 'The folder of local endpoints for a run the tooling starts' {
 
             Initialize-XmipRuntimeDirectory
 
-            $env:XMIP_RUNTIME_DIRECTORY | Should -Be '/srv/xmip-run'
+            $env:XMIP_RUNTIME_DIRECTORY | Should-Be '/srv/xmip-run'
         }
     }
 
@@ -70,12 +69,12 @@ Describe 'The folder of local endpoints for a run the tooling starts' {
         InModuleScope Xmip {
             Mock Get-XmipOperatingSystem { 'windows' }
             Initialize-XmipRuntimeDirectory
-            $env:XMIP_RUNTIME_DIRECTORY | Should -BeNullOrEmpty
+            $env:XMIP_RUNTIME_DIRECTORY | Should-BeNull
 
             Mock Get-XmipOperatingSystem { 'linux' }
             $env:XDG_RUNTIME_DIR = $null
             Initialize-XmipRuntimeDirectory
-            $env:XMIP_RUNTIME_DIRECTORY | Should -BeNullOrEmpty
+            $env:XMIP_RUNTIME_DIRECTORY | Should-BeNull
         }
     }
 
@@ -91,17 +90,17 @@ Describe 'The folder of local endpoints for a run the tooling starts' {
                 Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match $audited }
         )
 
-        $starters.Count | Should -BeGreaterThan 0
+        $starters.Count | Should-BeGreaterThan 0
 
         foreach ($file in $starters) {
             [string] $text = Get-Content -LiteralPath $file.FullName -Raw
             [int] $audit = [regex]::Matches($text, $audited).Count
 
             [regex]::Matches($text, $placed).Count |
-                Should -Be $audit -Because "$($file.Name) starts what may reach a node"
+                Should-Be $audit -Because "$($file.Name) starts what may reach a node"
         }
 
-        Get-Content -LiteralPath (Join-Path $module 'Invoke-XmipTool.ps1') -Raw |
-            Should -Match $placed
+        Get-Content -LiteralPath (Join-Path -Path $module -ChildPath 'Invoke-XmipTool.ps1') -Raw |
+            Should-MatchString $placed
     }
 }

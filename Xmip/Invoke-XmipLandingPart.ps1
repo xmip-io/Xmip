@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -116,16 +113,10 @@ function Invoke-XmipLandingPart {
         [string] $leaf = "part-$($one.Name.ToLowerInvariant()).log"
         [string] $log = Join-Path -Path $folder -ChildPath $leaf
         Set-Content -LiteralPath $log -Value $null
-        Write-Host "   $($one.Name): started, $($share[$one.Name]) threads; its lines: $log"
-        [hashtable] $environment = @{}
-
-        if ($one.ContainsKey('Environment')) {
-            $environment = $one.Environment
-        }
-
+        Write-Host -Object "   $($one.Name): started, $($share[$one.Name]) threads; its lines: $log"
+        [hashtable] $environment = $one.ContainsKey('Environment') ? $one.Environment : @{}
         [object[]] $given = @($manifest, $share[$one.Name], $one.Command, $one.Argument,
-            $environment,
-            $log)
+            $environment, $log)
         $job = Start-Job -Name $one.Name -ScriptBlock $run -ArgumentList $given
         $running.Add([pscustomobject]@{ Job = $job; Name = $one.Name; Log = $log })
     }
@@ -137,25 +128,26 @@ function Invoke-XmipLandingPart {
 
         if (-not $done) {
             [int] $minutes = ((Get-Date) - $started).TotalMinutes
-            Write-Host "   still running after $minutes min: $(@($running.Name) -join ', ')"
+            Write-Host -Object "   still running after $minutes min: $(@($running.Name) -join ', ')"
             continue
         }
 
         $entry = $running | Where-Object { $_.Job.Id -eq $done.Id } | Select-Object -First 1
-        [object[]] $said = @(Receive-Job -Job $done -ErrorAction SilentlyContinue 2>&1)
+        # The part's errors are in its log; a job that failed says so in its state.
+        [object[]] $said = @(Receive-Job -Job $done -ErrorAction Ignore)
         [object[]] $failure = @(ConvertTo-XmipPartFailure -Said $said)
         [bool] $passed = $done.State -eq 'Completed' -and $failure.Count -eq 0 -and
         @($said | Where-Object { $_ -is [bool] -and -not $_ }).Count -eq 0
         Remove-Job -Job $done -Force
-        Remove-Item -LiteralPath "$($entry.Log).pid" -ErrorAction SilentlyContinue
-        $running.Remove($entry) | Out-Null
+        Remove-Item -LiteralPath "$($entry.Log).pid" -ErrorAction Ignore
+        $null = $running.Remove($entry)
 
         [timespan] $took = (Get-Date) - $started
         [string[]] $telling = @(
             if (-not $passed) {
-                Get-Content -LiteralPath $entry.Log -ErrorAction SilentlyContinue |
+                Get-Content -LiteralPath $entry.Log -ErrorAction Ignore |
                     Select-String -Pattern $script:XmipToolTelling |
-                    Select-Object -Last $script:XmipToolTold | ForEach-Object { $_.Line }
+                    Select-Object -Last $script:XmipToolTold | ForEach-Object -Process { $_.Line }
             }
         )
 
@@ -172,14 +164,18 @@ function Invoke-XmipLandingPart {
 
         if ($passed) {
             [string] $ok = 'OK       {0}, {1:N1} min' -f $entry.Name, $took.TotalMinutes
-            Write-Host $ok -ForegroundColor Green
+            Write-Host -Object $ok -ForegroundColor Green
             continue
         }
 
         [string] $headline = 'FAILED   {0}, {1:N1} min' -f $entry.Name, $took.TotalMinutes
-        Write-Host $headline -ForegroundColor Red
-        $failure | ForEach-Object { Write-Host "         $($_.Module) $($_.Test): $($_.Message)" }
-        $telling | ForEach-Object { Write-Host "         $_" }
+        Write-Host -Object $headline -ForegroundColor Red
+        foreach ($one in $failure) {
+            Write-Host -Object "         $($one.Module) $($one.Test): $($one.Message)"
+        }
+        foreach ($line in $telling) {
+            Write-Host -Object "         $line"
+        }
 
         if ($Whole) {
             continue
@@ -190,13 +186,13 @@ function Invoke-XmipLandingPart {
             Stop-XmipLandingPart -Log $other.Log
             Stop-Job -Job $other.Job
             Remove-Job -Job $other.Job -Force
-            Remove-Item -LiteralPath "$($other.Log).pid" -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath "$($other.Log).pid" -ErrorAction Ignore
             $verdicts.Add([pscustomobject]@{
                     Name = $other.Name; Passed = $false; Took = $took; Log = $other.Log
                     Failure = @()
                 })
             [string] $stopped = "STOPPED  $($other.Name), after $($entry.Name) failed"
-            Write-Host $stopped -ForegroundColor Yellow
+            Write-Host -Object $stopped -ForegroundColor Yellow
         }
 
         $running.Clear()
@@ -214,6 +210,9 @@ function New-XmipPartFailure {
             known; Test, the test, the target or the step; Message, the words
             that say why.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds an object in memory; changes no state')]
     [CmdletBinding()]
     [OutputType('Xmip.PartFailure')]
     param(
@@ -275,18 +274,20 @@ function Stop-XmipLandingPart {
             the test programs and whatever they started.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [string] $Log
     )
 
-    [string] $written = Get-Content -LiteralPath "$Log.pid" -ErrorAction SilentlyContinue
+    # A part not yet started, or already ended, has no process written.
+    [string] $written = Get-Content -LiteralPath "$Log.pid" -ErrorAction Ignore
 
     if (-not $written) {
         return
     }
 
-    $process = Get-Process -Id ([int] $written) -ErrorAction SilentlyContinue
+    $process = Get-Process -Id ([int] $written) -ErrorAction Ignore
 
     [string] $named = "$($process.Name) $($process.Id)"
 

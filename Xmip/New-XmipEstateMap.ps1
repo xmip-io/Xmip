@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 <#
 .SYNOPSIS
     Generates doc/architecture/estate-map.md from architecture.toml.
@@ -60,38 +57,38 @@ function Format-XmipMapLine {
     [CmdletBinding()]
     [OutputType([string[]])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Text,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string] $Indent
     )
 
-    [string[]] $line = @()
     [string] $current = ''
+    [string[]] $line = @(
+        foreach ($word in ($Text -split ' ')) {
+            if ([string]::IsNullOrEmpty($current)) {
+                $current = $word
+                continue
+            }
 
-    foreach ($word in ($Text -split ' ')) {
-        if ([string]::IsNullOrEmpty($current)) {
-            $current = $word
-            continue
+            if (($current.Length + 1 + $word.Length) -le $script:XmipMapWidth) {
+                $current = "$current $word"
+                continue
+            }
+
+            $current
+            $current = "$Indent$word"
         }
 
-        if (($current.Length + 1 + $word.Length) -le $script:XmipMapWidth) {
-            $current = "$current $word"
-            continue
+        if (-not [string]::IsNullOrEmpty($current)) {
+            $current
         }
+    )
 
-        $line += $current
-        $current = "$Indent$word"
-    }
-
-    if (-not [string]::IsNullOrEmpty($current)) {
-        $line += $current
-    }
-
-    return $line
+    return [string[]] $line
 }
 
 
@@ -117,43 +114,55 @@ function New-XmipMapText {
         .PARAMETER Source
             Every source file, for the tree's counts.
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Builds text in memory; changes no state')]
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         $Manifest,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [PSCustomObject[]] $Repository,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [string[]] $Extra,
 
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [PSCustomObject[]] $Source
     )
 
     $classification = Get-TomlValue -Node $Manifest -Name 'classification' -Default $null
 
-    [string[]] $line = @(New-XmipMapPreamble -Repository $Repository -Extra $Extra) + @(
+    [string[]] $line = @(
+        New-XmipMapPreamble -Repository $Repository -Extra $Extra
         '## The count'
         ''
-    ) + (New-XmipMapCount -Repository $Repository) + @('') +
-    (New-XmipMapComposition) + @('---', '') +
-    (New-XmipMapImplementation -Manifest $Manifest) +
-    (New-XmipMapTree -Repository $Repository -Source $Source) + @('---', '')
+        New-XmipMapCount -Repository $Repository
+        ''
+        New-XmipMapComposition
+        '---'
+        ''
+        New-XmipMapImplementation -Manifest $Manifest
+        New-XmipMapTree -Repository $Repository -Source $Source
+        '---'
+        ''
 
-    foreach ($name in $script:XmipMapDomain) {
-        [hashtable] $section = @{
-            Domain      = $name
-            Repository  = $Repository
-            Description = (Get-XmipMapDescription -Classification $classification -Domain $name)
+        foreach ($name in $script:XmipMapDomain) {
+            [hashtable] $section = @{
+                Domain      = $name
+                Repository  = $Repository
+                Description = (Get-XmipMapDescription -Classification $classification -Domain $name)
+            }
+
+            New-XmipMapDomain @section
+            '---'
+            ''
         }
-
-        $line += (New-XmipMapDomain @section) + @('---', '')
-    }
+    )
 
     return (($line -join "`n").TrimEnd() + "`n")
 }
@@ -189,26 +198,24 @@ function New-XmipEstateMap {
         .EXAMPLE
             New-XmipEstateMap -Save
     #>
-    [CmdletBinding(SupportsShouldProcess = $true)]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [string] $Root,
 
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [switch] $Save,
 
         # The same map as a page, for publishing where the owner reads it.
         # Html is returned, or with -Save written to .local-work, never to
         # doc/: a page is a view of the document, not a second document
         # (ADR-0060, amendment 2026-09-21).
-        [Parameter(Mandatory = $false)]
+        [Parameter()]
         [ValidateSet('Markdown', 'Html')]
         [string] $Format = 'Markdown'
     )
 
-    Set-StrictMode -Version Latest
-    $ErrorActionPreference = 'Stop'
 
     if ([string]::IsNullOrWhiteSpace($Root)) {
         $Root = Get-XmipRepositoryRoot
@@ -218,7 +225,7 @@ function New-XmipEstateMap {
     [PSCustomObject[]] $repository = @(Get-XmipEstateRepository -Root $Root)
     [hashtable] $composed = Get-XmipMountedPath -Root $Root -Recurse
 
-    [string[]] $declared = @($repository | ForEach-Object { $_.Name })
+    [string[]] $declared = @($repository | ForEach-Object -Process { $_.Name })
     [string[]] $extra = @($composed.Keys | Where-Object { $_ -notin $declared } | Sort-Object)
 
     [PSCustomObject[]] $source = @(Get-XmipSourceFile -Root $Root)
@@ -244,9 +251,9 @@ function New-XmipEstateMap {
 
         if ($Save) {
             [string] $where = (Get-XmipEstateLayout -Root $Root).EstateMap
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $where) | Out-Null
+            $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $where -Parent)
             Set-Content -LiteralPath $where -Value $html -NoNewline -Encoding utf8
-            Write-Host "OK       wrote $where"
+            Write-Host -Object "OK       wrote $where"
         }
 
         return $html
@@ -256,14 +263,14 @@ function New-XmipEstateMap {
         return $text
     }
 
-    [string] $path = Join-Path $Root 'doc/architecture/estate-map.md'
+    [string] $path = Join-Path -Path $Root -ChildPath 'doc/architecture/estate-map.md'
 
     if ($PSCmdlet.ShouldProcess($path, 'Write the generated estate map')) {
         Set-Content -LiteralPath $path -Value $text -NoNewline -Encoding utf8
 
         [int] $mounted = @($repository | Where-Object { $_.Mounted }).Count
 
-        Write-Host "OK       wrote $path, $($repository.Count) declared, $mounted mounted"
+        Write-Host -Object "OK       wrote $path, $($repository.Count) declared, $mounted mounted"
     }
 
     return $text

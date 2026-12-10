@@ -1,4 +1,4 @@
-#Requires -Version 7.7.0
+using namespace System.Collections.Generic
 
 # The operator module is built once per change, not once per session
 # (Import-XmipOperatorModule): into .local-work/operator/<key>, the key naming
@@ -11,17 +11,29 @@
 # (Build-XmipRuntimeLibrary): a Windows clone's first at Idle with at most four
 # jobs, by Start-XmipTest before anything is recorded, a build that fails
 # refusing the start in the compiler's words (Initialize-XmipRuntimeLibrary).
+#
+# What a mock records it keeps in the module's own scope, where the mock runs,
+# and the test reads it back as InModuleScope's answer.
 
 BeforeAll {
-    . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    # The layout the key reads, with one file in each place and the build
-    # output a build leaves under bin/ and obj/.
+    <#
+        .SYNOPSIS
+        The layout the key reads, with one file in each place and the build
+        output a build leaves under bin/ and obj/.
+
+        .PARAMETER Name
+        The tree's folder under the test drive.
+    #>
     function New-OperatorTree {
         [CmdletBinding()]
         [OutputType([string])]
+        [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+            'PSUseShouldProcessForStateChangingFunctions', '',
+            Justification = 'Test fixture: writes only into the test drive')]
         param(
-            [Parameter(Mandatory = $true)]
+            [Parameter(Mandatory)]
             [string] $Name
         )
 
@@ -41,8 +53,7 @@ BeforeAll {
 
         foreach ($relative in $file) {
             [string] $path = Join-Path -Path $tree -ChildPath $relative
-            New-Item -ItemType Directory -Path (Split-Path -Path $path -Parent) -Force |
-                Out-Null
+            $null = New-Item -ItemType Directory -Path (Split-Path -Path $path -Parent) -Force
             Set-Content -LiteralPath $path -Value $relative -NoNewline
         }
 
@@ -54,13 +65,14 @@ Describe 'The key of the operator module build' {
     # Where cargo builds is CARGO_TARGET_DIR, else the workspace root's
     # target (Get-XmipEstateLayout, Build): each tree here is its own root.
     BeforeAll {
-        $script:TargetBefore = $env:CARGO_TARGET_DIR
+        [string] $script:TargetBefore = $env:CARGO_TARGET_DIR
         $env:CARGO_TARGET_DIR = $null
     }
 
     AfterAll {
         $env:CARGO_TARGET_DIR = $script:TargetBefore
     }
+
     It 'is the same for an unchanged tree' {
         [string] $tree = New-OperatorTree -Name 'unchanged'
 
@@ -68,8 +80,8 @@ Describe 'The key of the operator module build' {
             param([string] $Tree)
 
             [string] $first = Get-XmipOperatorModuleKey -Root $Tree
-            $first | Should -Match '^[0-9A-F]{16}$'
-            Get-XmipOperatorModuleKey -Root $Tree | Should -Be $first
+            $first | Should-MatchString '^[0-9A-F]{16}$'
+            Get-XmipOperatorModuleKey -Root $Tree | Should-Be $first
         }
     }
 
@@ -95,7 +107,7 @@ Describe 'The key of the operator module build' {
             [System.IO.File]::SetLastWriteTimeUtc(
                 $path, [System.IO.File]::GetLastWriteTimeUtc($path).AddSeconds(2))
 
-            Get-XmipOperatorModuleKey -Root $Tree | Should -Not -Be $before
+            Get-XmipOperatorModuleKey -Root $Tree | Should-NotBe $before
         }
     }
 
@@ -109,7 +121,7 @@ Describe 'The key of the operator module build' {
             [string] $added = 'module/core/operation/operate/dotnet/Xmip.Surface/New.cs'
             Set-Content -Value 'x' -LiteralPath (Join-Path -Path $Tree -ChildPath $added)
 
-            Get-XmipOperatorModuleKey -Root $Tree | Should -Not -Be $before
+            Get-XmipOperatorModuleKey -Root $Tree | Should-NotBe $before
         }
     }
 
@@ -127,7 +139,7 @@ Describe 'The key of the operator module build' {
             [string] $assets = Join-Path -Path $project -ChildPath 'obj/project.assets.json'
             Set-Content -Value 'restored' -LiteralPath $assets
 
-            Get-XmipOperatorModuleKey -Root $Tree | Should -Be $before
+            Get-XmipOperatorModuleKey -Root $Tree | Should-Be $before
         }
     }
 }
@@ -138,13 +150,14 @@ Describe 'Reusing a build of the operator module' {
             param([string] $Area)
 
             [string] $built = Join-Path -Path $Area -ChildPath 'reuse/0123456789ABCDEF'
-            Test-XmipOperatorModuleBuild -Directory $built | Should -BeFalse
+            Test-XmipOperatorModuleBuild -Directory $built | Should-BeFalse
 
-            New-Item -ItemType Directory -Path $built -Force | Out-Null
-            Test-XmipOperatorModuleBuild -Directory $built | Should -BeFalse
+            $null = New-Item -ItemType Directory -Path $built -Force
+            Test-XmipOperatorModuleBuild -Directory $built | Should-BeFalse
 
-            Set-Content -Value 'module' -LiteralPath (Join-Path $built 'Xmip.PowerShell.dll')
-            Test-XmipOperatorModuleBuild -Directory $built | Should -BeTrue
+            Set-Content -Value 'module' -LiteralPath (
+                Join-Path -Path $built -ChildPath 'Xmip.PowerShell.dll')
+            Test-XmipOperatorModuleBuild -Directory $built | Should-BeTrue
         }
     }
 
@@ -156,24 +169,28 @@ Describe 'Reusing a build of the operator module' {
 
             foreach ($name in @('KEEP', 'FREE', 'HELD', 'KEEP.build-1234abcd')) {
                 [string] $directory = Join-Path -Path $operator -ChildPath $name
-                New-Item -ItemType Directory -Path $directory -Force | Out-Null
-                Set-Content -Value $name -LiteralPath (Join-Path $directory 'Xmip.PowerShell.dll')
+                $null = New-Item -ItemType Directory -Path $directory -Force
+                Set-Content -Value $name -LiteralPath (
+                    Join-Path -Path $directory -ChildPath 'Xmip.PowerShell.dll')
             }
 
             # A session that imported a build holds its binary module open.
-            [System.IO.FileStream] $held = [System.IO.File]::Open(
-                (Join-Path $operator 'HELD/Xmip.PowerShell.dll'), 'Open', 'Read', 'Read')
+            [string] $binary = Join-Path -Path $operator -ChildPath 'HELD/Xmip.PowerShell.dll'
+            [System.IO.FileStream] $held = [System.IO.File]::Open($binary, 'Open', 'Read', 'Read')
 
             try {
-                Remove-XmipOperatorModuleBuild -Keep (Join-Path $operator 'KEEP')
+                Remove-XmipOperatorModuleBuild -Keep (Join-Path -Path $operator -ChildPath 'KEEP')
             }
             finally {
                 $held.Dispose()
             }
 
-            [string[]] $left = @(Get-ChildItem -LiteralPath $operator -Directory |
-                    ForEach-Object -MemberName Name | Sort-Object)
-            $left | Should -Be @('HELD', 'KEEP', 'KEEP.build-1234abcd')
+            [string[]] $left = @(
+                Get-ChildItem -LiteralPath $operator -Directory |
+                    ForEach-Object -MemberName Name |
+                    Sort-Object
+            )
+            $left | Should-BeCollection @('HELD', 'KEEP', 'KEEP.build-1234abcd')
         }
     }
 }
@@ -187,7 +204,7 @@ Describe 'The built operator module reads the snapshot under the estate root' {
 
             [string] $tree = Join-Path -Path $Area -ChildPath 'estate'
             [string] $build = Join-Path -Path $tree -ChildPath '.local-work/operator/KEY.build-1'
-            New-Item -ItemType Directory -Path $build -Force | Out-Null
+            $null = New-Item -ItemType Directory -Path $build -Force
             [string] $document = Join-Path -Path $build -ChildPath 'powershell.toml'
             [string] $shipped = Join-Path -Path $Estate -ChildPath (
                 'module/core/operation/powershell/src/Xmip.PowerShell/powershell.toml')
@@ -195,14 +212,14 @@ Describe 'The built operator module reads the snapshot under the estate root' {
 
             # The snapshot's file is the shipped document's configuration, a
             # cluster's name in it: what is held is the climb to it.
-            [string] $leaf = @(Get-Content -LiteralPath $shipped |
-                    Where-Object { $_ -match '^Snapshot\s*=' })[0] -replace '^.*/|"\s*$', ''
+            [string] $leaf = [System.IO.File]::ReadAllLines($shipped).Where(
+                { $_ -match '^Snapshot\s*=' }, 'First')[0] -replace '^.*/|"\s*$', ''
 
             Set-XmipOperatorModuleRoot -Directory $build -Root $tree
 
-            [string] $line = @(Get-Content -LiteralPath $document |
-                    Where-Object { $_ -match '^Snapshot\s*=' })[0]
-            $line | Should -Be "Snapshot = `"../../../.local-work/system-test/$leaf`""
+            [string] $line = [System.IO.File]::ReadAllLines($document).Where(
+                { $_ -match '^Snapshot\s*=' }, 'First')[0]
+            $line | Should-Be "Snapshot = `"../../../.local-work/system-test/$leaf`""
         }
     }
 }
@@ -221,7 +238,7 @@ Describe 'The types this module names' {
                 ForEach-Object -MemberName Matches |
                 ForEach-Object { $_.Groups[1].Value } |
                 Sort-Object -Unique)
-        $named | Should -Contain 'Xmip.Surface.ProgramAudit'
+        $named | Should-ContainCollection @('Xmip.Surface.ProgramAudit')
 
         [scriptblock] $asked = {
             param([string] $Manifest, [string[]] $Named)
@@ -237,7 +254,7 @@ Describe 'The types this module names' {
             pwsh -NoProfile -NonInteractive -Command $asked -args $manifest, $named)
 
         [string[]] $expected = @($named | ForEach-Object { "$_ found: True" })
-        @($said | Where-Object { $_ -match ' found: ' }) | Should -Be $expected
+        @($said | Where-Object { $_ -match ' found: ' }) | Should-BeCollection $expected
     }
 }
 
@@ -247,7 +264,7 @@ Describe 'The runtime library the operator module copies' {
     # estate's tooling reads through Xmip.Surface failed, the estate's Pester
     # suite on Linux first among them (2026-11-20).
     BeforeAll {
-        $script:TargetBefore = $env:CARGO_TARGET_DIR
+        [string] $script:TargetBefore = $env:CARGO_TARGET_DIR
     }
 
     AfterAll {
@@ -256,107 +273,112 @@ Describe 'The runtime library the operator module copies' {
 
     It 'is built where cargo builds, where it is not, and found there after' {
         [string] $tree = Join-Path -Path $TestDrive -ChildPath 'runtime'
-        $global:XmipTestCrateBuild = [System.Collections.Generic.List[object]]::new()
 
-        try {
-            [string[]] $said = InModuleScope Xmip -Parameters @{ Tree = $tree } {
-                param([string] $Tree)
+        [pscustomobject] $answer = InModuleScope Xmip -Parameters @{ Tree = $tree } {
+            param([string] $Tree)
 
-                Mock Invoke-XmipCrateBuild {
-                    $global:XmipTestCrateBuild.Add([pscustomobject] @{
-                            Folder   = $Folder
-                            Target   = $TargetDirectory
-                            Argument = $Argument -join ' '
-                        })
-                    $library = Get-XmipPackageProgram | Where-Object -Property Kind -EQ 'Library'
-                    [string] $debug = Join-Path -Path $TargetDirectory -ChildPath 'debug'
-                    $null = New-Item -ItemType Directory -Path $debug -Force
-                    Set-Content -LiteralPath (Join-Path $debug $library.File) -Value 'library'
-                }
-
-                $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'shared'
-                Build-XmipRuntimeLibrary -Root $Tree
-                Build-XmipRuntimeLibrary -Root $Tree
-                Remove-Item -Path 'env:CARGO_TARGET_DIR'
-                Build-XmipRuntimeLibrary -Root $Tree
+            [List[object]] $script:XmipTestCrateBuild = [List[object]]::new()
+            Mock -CommandName Invoke-XmipCrateBuild -MockWith {
+                $script:XmipTestCrateBuild.Add([pscustomobject]@{
+                        Folder   = $Folder
+                        Target   = $TargetDirectory
+                        Argument = $Argument -join ' '
+                    })
+                $library = Get-XmipPackageProgram | Where-Object -Property Kind -EQ -Value 'Library'
+                [string] $debug = Join-Path -Path $TargetDirectory -ChildPath 'debug'
+                $null = New-Item -ItemType Directory -Path $debug -Force
+                Set-Content -LiteralPath (
+                    Join-Path -Path $debug -ChildPath $library.File) -Value 'library'
             }
-            [object[]] $built = @($global:XmipTestCrateBuild)
+
+            $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'shared'
+            [string] $first = Build-XmipRuntimeLibrary -Root $Tree
+            [string] $again = Build-XmipRuntimeLibrary -Root $Tree
+            $env:CARGO_TARGET_DIR = $null
+            [string] $workspace = Build-XmipRuntimeLibrary -Root $Tree
+
+            [pscustomobject]@{
+                Said  = @($first, $again, $workspace)
+                Built = $script:XmipTestCrateBuild.ToArray()
+            }
+            Remove-Variable -Name XmipTestCrateBuild -Scope Script
         }
-        finally {
-            Remove-Variable -Name XmipTestCrateBuild -Scope Global
-        }
+        [string[]] $said = $answer.Said
+        [object[]] $built = $answer.Built
 
         [string] $file = (InModuleScope Xmip {
-                Get-XmipPackageProgram | Where-Object -Property Kind -EQ 'Library'
+                Get-XmipPackageProgram | Where-Object -Property Kind -EQ -Value 'Library'
             }).File
         [string] $shared = Join-Path -Path $tree -ChildPath 'shared'
         [string] $workspace = Join-Path -Path $tree -ChildPath 'target'
-        $said | Should -Be @(
-            (Join-Path $shared "debug/$file"), (Join-Path $shared "debug/$file"),
-            (Join-Path $workspace "debug/$file"))
-        @($built.Target) | Should -Be @($shared, $workspace)
-        @($built.Folder | Sort-Object -Unique) | Should -Be 'module/core/operation/operate'
-        @($built.Argument | Sort-Object -Unique) | Should -Be 'build --lib'
+        $said | Should-BeCollection @(
+            (Join-Path -Path $shared -ChildPath "debug/$file")
+            (Join-Path -Path $shared -ChildPath "debug/$file")
+            (Join-Path -Path $workspace -ChildPath "debug/$file")
+        )
+        @($built.Target) | Should-BeCollection @($shared, $workspace)
+        @($built.Folder | Sort-Object -Unique) |
+            Should-BeCollection @('module/core/operation/operate')
+        @($built.Argument | Sort-Object -Unique) | Should-BeCollection @('build --lib')
     }
 
     It 'is built again with -Fresh where one is there, cargo deciding what changed' {
         # A test computer's copy kept the morning's library after a send changed
         # its sources, and 391 tests failed on it (open problem 208).
         [string] $tree = Join-Path -Path $TestDrive -ChildPath 'fresh'
-        $global:XmipTestCrateBuild = [System.Collections.Generic.List[object]]::new()
 
-        try {
-            InModuleScope Xmip -Parameters @{ Tree = $tree } {
-                param([string] $Tree)
+        [string[]] $built = InModuleScope Xmip -Parameters @{ Tree = $tree } {
+            param([string] $Tree)
 
-                Mock Invoke-XmipCrateBuild {
-                    $global:XmipTestCrateBuild.Add($Argument -join ' ')
-                    $library = Get-XmipPackageProgram | Where-Object -Property Kind -EQ 'Library'
-                    [string] $debug = Join-Path -Path $TargetDirectory -ChildPath 'debug'
-                    $null = New-Item -ItemType Directory -Path $debug -Force
-                    Set-Content -LiteralPath (Join-Path $debug $library.File) -Value 'library'
-                }
-
-                $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'shared'
-                $null = Build-XmipRuntimeLibrary -Root $Tree
-                $null = Build-XmipRuntimeLibrary -Root $Tree -Fresh
-                $null = Build-XmipRuntimeLibrary -Root $Tree -Fresh
-                Remove-Item -Path 'env:CARGO_TARGET_DIR'
+            [List[string]] $script:XmipTestCrateBuild = [List[string]]::new()
+            Mock -CommandName Invoke-XmipCrateBuild -MockWith {
+                $script:XmipTestCrateBuild.Add($Argument -join ' ')
+                $library = Get-XmipPackageProgram | Where-Object -Property Kind -EQ -Value 'Library'
+                [string] $debug = Join-Path -Path $TargetDirectory -ChildPath 'debug'
+                $null = New-Item -ItemType Directory -Path $debug -Force
+                Set-Content -LiteralPath (
+                    Join-Path -Path $debug -ChildPath $library.File) -Value 'library'
             }
-            [string[]] $built = @($global:XmipTestCrateBuild)
-        }
-        finally {
-            Remove-Variable -Name XmipTestCrateBuild -Scope Global
+
+            $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'shared'
+            $null = Build-XmipRuntimeLibrary -Root $Tree
+            $null = Build-XmipRuntimeLibrary -Root $Tree -Fresh
+            $null = Build-XmipRuntimeLibrary -Root $Tree -Fresh
+            $env:CARGO_TARGET_DIR = $null
+
+            $script:XmipTestCrateBuild.ToArray()
+            Remove-Variable -Name XmipTestCrateBuild -Scope Script
         }
 
-        $built | Should -Be @('build --lib', 'build --lib', 'build --lib')
+        $built | Should-BeCollection @('build --lib', 'build --lib', 'build --lib')
     }
 
     It 'is built before the operator module, which copies it' {
         [string] $tree = Join-Path -Path $TestDrive -ChildPath 'order'
-        $global:XmipTestOrder = [System.Collections.Generic.List[string]]::new()
 
-        try {
-            InModuleScope Xmip -Parameters @{ Tree = $tree } {
-                param([string] $Tree)
+        [string[]] $order = InModuleScope Xmip -Parameters @{ Tree = $tree } {
+            param([string] $Tree)
 
-                Mock Build-XmipRuntimeLibrary { $global:XmipTestOrder.Add('runtime'); 'runtime' }
-                Mock Invoke-XmipTool {
-                    $global:XmipTestOrder.Add($Tool)
-                    [pscustomobject] @{ Passed = $false; Said = @() }
-                }
-                [string] $output = Join-Path -Path $Tree -ChildPath 'operator/0123456789ABCDEF'
-
-                { Build-XmipOperatorModule -Root $Tree -Output $output } |
-                    Should -Throw 'The operator module did not build*'
+            [List[string]] $script:XmipTestOrder = [List[string]]::new()
+            Mock -CommandName Build-XmipRuntimeLibrary -MockWith {
+                $script:XmipTestOrder.Add('runtime')
+                'runtime'
             }
-            [string[]] $order = @($global:XmipTestOrder)
-        }
-        finally {
-            Remove-Variable -Name XmipTestOrder -Scope Global
+            Mock -CommandName Invoke-XmipTool -MockWith {
+                $script:XmipTestOrder.Add($Tool)
+                [pscustomobject]@{ Passed = $false; Said = @() }
+            }
+            [string] $output = Join-Path -Path $Tree -ChildPath 'operator/0123456789ABCDEF'
+
+            # Should-Throw answers with the error; the order alone is the answer here.
+            $null = { Build-XmipOperatorModule -Root $Tree -Output $output } |
+                Should-Throw -ExceptionMessage 'The operator module did not build*'
+
+            $script:XmipTestOrder.ToArray()
+            Remove-Variable -Name XmipTestOrder -Scope Script
         }
 
-        $order | Should -Be @('runtime', 'dotnet')
+        $order | Should-BeCollection @('runtime', 'dotnet')
     }
 }
 
@@ -365,8 +387,8 @@ Describe 'A clone''s first runtime library' {
     # other builds, the build ended with no word from the compiler, the audit
     # warned that it was not reached, and Start-XmipTest started its run anyway.
     BeforeAll {
-        $script:TargetBefore = $env:CARGO_TARGET_DIR
-        $script:ShareBefore = $env:XMIP_TOOL_SHARE
+        [string] $script:TargetBefore = $env:CARGO_TARGET_DIR
+        [string] $script:ShareBefore = $env:XMIP_TOOL_SHARE
     }
 
     AfterAll {
@@ -375,72 +397,133 @@ Describe 'A clone''s first runtime library' {
     }
 
     It 'is built on Windows at Idle with at most four jobs, and otherwise as it was' {
-        $global:XmipTestCrateBuild = [System.Collections.Generic.List[string]]::new()
+        [string[]] $built = InModuleScope Xmip -Parameters @{ Tree = [string] $TestDrive } {
+            param([string] $Tree)
 
-        try {
-            InModuleScope Xmip -Parameters @{ Tree = [string] $TestDrive } {
-                param([string] $Tree)
-
-                Mock Invoke-XmipAtIdle {
-                    $global:XmipTestAtIdle = $true
-                    try { & $Script } finally { $global:XmipTestAtIdle = $false }
+            [List[string]] $script:XmipTestCrateBuild = [List[string]]::new()
+            [bool] $script:XmipTestAtIdle = $false
+            Mock -CommandName Invoke-XmipAtIdle -MockWith {
+                $script:XmipTestAtIdle = $true
+                try {
+                    & $Script
                 }
-                Mock Invoke-XmipCrateBuild {
-                    [string] $idle = if ($global:XmipTestAtIdle) { 'Idle' } else { 'as it was' }
-                    $global:XmipTestCrateBuild.Add("$idle, share '$env:XMIP_TOOL_SHARE'")
-                    $library = Get-XmipPackageProgram | Where-Object -Property Kind -EQ 'Library'
-                    [string] $debug = Join-Path -Path $TargetDirectory -ChildPath 'debug'
-                    $null = New-Item -ItemType Directory -Path $debug -Force
-                    Set-Content -LiteralPath (Join-Path $debug $library.File) -Value 'library'
+                finally {
+                    $script:XmipTestAtIdle = $false
                 }
-                Mock Get-XmipOperatingSystem { 'windows' }
-                Remove-Item -LiteralPath 'Env:XMIP_TOOL_SHARE' -ErrorAction Ignore
-
-                $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'first'
-                $null = Build-XmipRuntimeLibrary -Root $Tree
-                $null = Build-XmipRuntimeLibrary -Root $Tree -Fresh
-                $env:XMIP_TOOL_SHARE = '2'
-                $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'smaller'
-                $null = Build-XmipRuntimeLibrary -Root $Tree
-                $env:XMIP_TOOL_SHARE | Should -Be '2' -Because 'the share told is given back'
-                Remove-Item -LiteralPath 'Env:XMIP_TOOL_SHARE'
-                Mock Get-XmipOperatingSystem { 'linux' }
-                $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'linux'
-                $null = Build-XmipRuntimeLibrary -Root $Tree
-                $env:XMIP_TOOL_SHARE | Should -BeNullOrEmpty -Because 'none was told'
             }
-            [string[]] $built = @($global:XmipTestCrateBuild)
-        }
-        finally {
-            [string[]] $kept = @('XmipTestCrateBuild', 'XmipTestAtIdle')
-            Remove-Variable -Name $kept -Scope Global -ErrorAction Ignore
+            Mock -CommandName Invoke-XmipCrateBuild -MockWith {
+                [string] $idle = ($script:XmipTestAtIdle) ? 'Idle' : 'as it was'
+                $script:XmipTestCrateBuild.Add("$idle, share '$env:XMIP_TOOL_SHARE'")
+                $library = Get-XmipPackageProgram | Where-Object -Property Kind -EQ -Value 'Library'
+                [string] $debug = Join-Path -Path $TargetDirectory -ChildPath 'debug'
+                $null = New-Item -ItemType Directory -Path $debug -Force
+                Set-Content -LiteralPath (
+                    Join-Path -Path $debug -ChildPath $library.File) -Value 'library'
+            }
+            Mock -CommandName Get-XmipOperatingSystem -MockWith { 'windows' }
+            # Assigning nothing removes the variable, set or not.
+            $env:XMIP_TOOL_SHARE = $null
+
+            $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'first'
+            $null = Build-XmipRuntimeLibrary -Root $Tree
+            $null = Build-XmipRuntimeLibrary -Root $Tree -Fresh
+            $env:XMIP_TOOL_SHARE = '2'
+            $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'smaller'
+            $null = Build-XmipRuntimeLibrary -Root $Tree
+            $env:XMIP_TOOL_SHARE | Should-Be '2' -Because 'the share told is given back'
+            $env:XMIP_TOOL_SHARE = $null
+            Mock -CommandName Get-XmipOperatingSystem -MockWith { 'linux' }
+            $env:CARGO_TARGET_DIR = Join-Path -Path $Tree -ChildPath 'linux'
+            $null = Build-XmipRuntimeLibrary -Root $Tree
+            $env:XMIP_TOOL_SHARE | Should-BeNull -Because 'none was told'
+
+            $script:XmipTestCrateBuild.ToArray()
+            Remove-Variable -Name XmipTestCrateBuild, XmipTestAtIdle -Scope Script
         }
 
-        $built | Should -Be @(
+        $built | Should-BeCollection @(
             "Idle, share '4'", "as it was, share ''", "Idle, share '2'", "as it was, share ''")
     }
 
     It 'is built by Start-XmipTest before anything is recorded, and nothing under -WhatIf' {
-        $global:XmipTestOrder = [System.Collections.Generic.List[string]]::new()
-
-        try {
-            InModuleScope Xmip {
-                Mock Build-XmipRuntimeLibrary { $global:XmipTestOrder.Add('library'); 'library' }
-                Mock Write-XmipAudit { $global:XmipTestOrder.Add("audit $Phase") }
-                Mock Assert-XmipModuleCurrent { }
-                Mock Resolve-XmipTestSuite { @() }
-
-                Start-XmipTest -Suite Xmip.Core
-                Start-XmipTest -Suite Xmip.Core -WhatIf
+        [string[]] $order = InModuleScope Xmip {
+            [List[string]] $script:XmipTestOrder = [List[string]]::new()
+            Mock -CommandName Build-XmipRuntimeLibrary -MockWith {
+                $script:XmipTestOrder.Add('library')
+                'library'
             }
-            [string[]] $order = @($global:XmipTestOrder)
-        }
-        finally {
-            Remove-Variable -Name XmipTestOrder -Scope Global
+            Mock -CommandName Write-XmipAudit -MockWith {
+                $script:XmipTestOrder.Add("audit $Phase")
+            }
+            Mock -CommandName Assert-XmipModuleCurrent
+            Mock -CommandName Resolve-XmipTestSuite -MockWith { @() }
+
+            $null = Start-XmipTest -Suite Xmip.Core
+            $null = Start-XmipTest -Suite Xmip.Core -WhatIf
+
+            $script:XmipTestOrder.ToArray()
+            Remove-Variable -Name XmipTestOrder -Scope Script
         }
 
         # The second start's Begin is under -WhatIf, which builds nothing.
-        $order | Should -Be @('library', 'audit Begin', 'audit Begin')
+        $order | Should-BeCollection @('library', 'audit Begin', 'audit Begin')
+    }
+
+    It 'is not built here for a run on a test computer, which builds its own and records it' {
+        # 2026-12-09: a start on a Linux test computer, from a Windows clone
+        # with no runtime library, built it here at Idle for 148 minutes, for
+        # an audit record alone; the run there builds its own from the copy
+        # sent (Install-XmipTestComputerLibrary).
+        [object[]] $said = InModuleScope Xmip {
+            [List[string]] $script:XmipTestOrder = [List[string]]::new()
+            Mock -CommandName Build-XmipRuntimeLibrary -MockWith {
+                $script:XmipTestOrder.Add('library')
+                'library'
+            }
+            Mock -CommandName Import-XmipOperatorModule -MockWith {
+                $script:XmipTestOrder.Add('operator module')
+            }
+            Mock -CommandName Test-XmipOperatorModuleAtHand -MockWith { $false }
+            Mock -CommandName Assert-XmipModuleCurrent
+            Mock -CommandName Resolve-XmipTestSuite -MockWith { @() }
+
+            # The warnings, merged into what this block returns. The name is
+            # no computer's.
+            [string] $computer = 'linux-test'
+            [object[]] $warning = @(Start-XmipTest -Suite Xmip.Core -ComputerName $computer 3>&1)
+            $script:XmipTestOrder.ToArray()
+            $warning
+            Remove-Variable -Name XmipTestOrder -Scope Script
+        }
+
+        [string[]] $warned = @(
+            $said |
+                Where-Object { $_ -is [System.Management.Automation.WarningRecord] } |
+                ForEach-Object -Process { $_.Message }
+        )
+        [string[]] $done = @($said | Where-Object { $_ -is [string] })
+
+        $done | Should-BeCollection -Count 0 -Because 'nothing is built or loaded here'
+        $warned.Count | Should-Be 1
+        $warned[0] | Should-MatchString "^'Start-XmipTest' is not recorded on this computer"
+    }
+
+    It 'records a run on a test computer here where the audit is already built' {
+        [string[]] $warned = InModuleScope Xmip {
+            Mock -CommandName Build-XmipRuntimeLibrary -MockWith { 'library' }
+            Mock -CommandName Test-XmipOperatorModuleAtHand -MockWith { $true }
+            # Reached is all this asks: the record itself is the operator module's.
+            Mock -CommandName Import-XmipOperatorModule -MockWith {
+                throw [System.InvalidOperationException]::new('reached')
+            }
+
+            @(Write-XmipAudit -Action 'Start-XmipTest' -Phase Begin -Built 3>&1) |
+                ForEach-Object -Process { $_.Message }
+            Should-NotInvoke -CommandName Build-XmipRuntimeLibrary
+        }
+
+        $warned.Count | Should-Be 1
+        $warned[0] | Should-MatchString ': reached$'
     }
 
     It 'refuses the start in the compiler''s words where it does not build' {
@@ -449,20 +532,28 @@ Describe 'A clone''s first runtime library' {
         InModuleScope Xmip -Parameters @{ Words = $words } {
             param([string] $Words)
 
-            $script:Words = $Words
-            Mock Build-XmipRuntimeLibrary { throw "FAILED: cargo build --lib, in X. $script:Words" }
-            Mock Write-XmipAudit { }
-            Mock Assert-XmipModuleCurrent { }
-            Mock Resolve-XmipTestSuite { @() }
+            [string] $script:Words = $Words
+            Mock -CommandName Build-XmipRuntimeLibrary -MockWith {
+                throw [System.InvalidOperationException]::new(
+                    "FAILED: cargo build --lib, in X. $script:Words")
+            }
+            Mock -CommandName Write-XmipAudit
+            Mock -CommandName Assert-XmipModuleCurrent
+            Mock -CommandName Resolve-XmipTestSuite -MockWith { @() }
 
             $said = Start-XmipTest -Suite Xmip.Core -ErrorVariable refused 2>$null
-            $said | Should -BeNullOrEmpty
-            [string[]] $told = @($refused | ForEach-Object { "$_" } |
-                    Where-Object { $_.StartsWith('REFUSED. ') })
-            $told.Count | Should -Be 1
-            $told[0].EndsWith($Words) | Should -BeTrue -Because $told[0]
-            Should -Invoke Write-XmipAudit -Times 0 -Exactly -Because 'the audit reads through it'
-            Should -Invoke Resolve-XmipTestSuite -Times 0 -Exactly -Because 'nothing starts'
+            $said | Should-BeNull
+            [string[]] $told = @(
+                $refused |
+                    ForEach-Object { "$_" } |
+                    Where-Object { $_.StartsWith('REFUSED. ') }
+            )
+            $told.Count | Should-Be 1
+            $told[0].EndsWith($Words) | Should-BeTrue -Because $told[0]
+            Should-Invoke -CommandName Write-XmipAudit -Times 0 -Exactly -Because (
+                'the audit reads through it')
+            Should-Invoke -CommandName Resolve-XmipTestSuite -Times 0 -Exactly -Because (
+                'nothing starts')
         }
     }
 }

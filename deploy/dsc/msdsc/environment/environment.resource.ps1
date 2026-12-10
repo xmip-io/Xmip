@@ -37,17 +37,20 @@
 
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('Machine', 'Slice', 'Name', 'Domain', 'Gateway', 'Started')]
     [string] $Kind,
 
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory)]
     [ValidateSet('get', 'set', 'test')]
     [string] $Operation
 )
 
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
+# A program that fails stops the resource; a caller whose exit code is an
+# answer sets this $false in its own scope.
+$PSNativeCommandUseErrorActionPreference = $true
+Set-StrictMode -Version 3.0
 
 # Name runs on the DNS server, where Machine copied this folder alone, so it
 # reads its own part and nothing of deploy/dsc/machine; every other kind
@@ -65,9 +68,12 @@ foreach ($part in $parts) {
 
 [hashtable] $instance = [Console]::In.ReadToEnd() | ConvertFrom-Json -AsHashtable
 # Standard output is the instance's JSON alone, which DSC reads: every
-# warning, message and stray line goes to standard error, DSC's trace. A
-# restarting machine's "attempting to reconnect" warning and the domain
-# promotion's warnings made it no JSON (2026-11-21). A warning written on a
+# warning, message and stray line goes to standard error. A restarting
+# machine's "attempting to reconnect" warning and the domain promotion's
+# warnings made it no JSON (2026-11-21). DSC reads standard error as JSON
+# Lines too, one message each under its level's name, warn, info or debug;
+# a plain line it logs as trace whatever it was, which made a warning one
+# until 2026-12-09 (DSC's command_resource.rs). A warning written on a
 # Windows machine is made this side's in Invoke-EnvironmentCommand, since
 # PowerShell Remoting writes it to the console past any redirection here.
 [hashtable] $state = & { switch ($Kind) {
@@ -112,7 +118,16 @@ foreach ($part in $parts) {
             }
         }
     } } 3>&1 4>&1 5>&1 6>&1 | ForEach-Object {
-    if ($_ -is [hashtable]) { $_ } else { [Console]::Error.WriteLine([string] $_) }
+    if ($_ -is [hashtable]) {
+        return $_
+    }
+
+    [string] $level = switch ($_) {
+        { $_ -is [System.Management.Automation.WarningRecord] } { 'warn' }
+        { $_ -is [System.Management.Automation.InformationRecord] } { 'info' }
+        default { 'debug' }
+    }
+    [Console]::Error.WriteLine((ConvertTo-Json -InputObject @{ $level = [string] $_ } -Compress))
 }
 
 if ($Operation -eq 'test') {

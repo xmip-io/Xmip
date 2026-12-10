@@ -1,6 +1,3 @@
-#requires -PSEdition Core
-#requires -Version 7.7.0
-
 using namespace System.Collections.Generic
 
 <#
@@ -47,12 +44,16 @@ function Get-XmipDeclaredModule {
 
     # A submodule with no submodules of its own is the ordinary case; only the
     # estate root is required to have one.
-    if (-not (Test-Path -LiteralPath (Join-Path -Path $RepositoryRoot -ChildPath '.gitmodules'))) {
-        throw "No .gitmodules under $RepositoryRoot. Is that the Xmip working tree?"
+    [string] $gitmodules = Join-Path -Path $RepositoryRoot -ChildPath '.gitmodules'
+    if (-not (Test-Path -LiteralPath $gitmodules)) {
+        throw [System.IO.FileNotFoundException]::new(
+            "No .gitmodules under $RepositoryRoot. Is that the Xmip working tree?", $gitmodules)
     }
 
     [object[]] $mounted = @(Get-XmipSubmodule -Root $RepositoryRoot -Recurse)
-    $mounted | ForEach-Object { $_.Path }
+    foreach ($one in $mounted) {
+        $one.Path
+    }
 
     Get-XmipNewModule -RepositoryRoot $RepositoryRoot -Submodule $mounted
 }
@@ -116,7 +117,7 @@ function Read-XmipModuleManifest {
         Find-XmipFile -Path $at -Filter '*.csproj' |
             ForEach-Object {
                 [string] $project = "$_"
-                [string] $folder = Split-Path -Parent $project
+                [string] $folder = Split-Path -Path $project -Parent
                 [string] $projectText = Get-Content -LiteralPath $project -Raw
 
                 # A ProjectReference or other Include by relative path, and a
@@ -185,7 +186,7 @@ function Get-XmipManifestPackage {
             (Get-XmipWorkspaceDependency).
     #>
     [CmdletBinding()]
-    [OutputType([string[]])]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
@@ -200,16 +201,14 @@ function Get-XmipManifestPackage {
     # `xmip-...`. Matching only aliases that start with xmip landed ethercat
     # before ethernet on 2026-09-11. What decides is the package, which an
     # entry taken from the workspace names through the root's.
-    @(
-        foreach ($each in $Entry) {
-            [hashtable] $named = @{ Key = $each.Key; Pair = $each.Pair; Workspace = $Workspace }
-            [string] $package = Resolve-XmipCargoPackage @named
+    foreach ($each in $Entry) {
+        [hashtable] $named = @{ Key = $each.Key; Pair = $each.Pair; Workspace = $Workspace }
+        [string] $package = Resolve-XmipCargoPackage @named
 
-            if ($package -like 'xmip*') {
-                $package
-            }
+        if ($package -like 'xmip*') {
+            $package
         }
-    )
+    }
 }
 
 function Get-XmipModuleConsumer {
@@ -254,10 +253,10 @@ function Get-XmipModuleConsumer {
     # A module is reached by its package (Cargo) and by its path (.NET).
     [HashSet[string]] $reached = [HashSet[string]]::new()
     foreach ($name in $Module) {
-        [void] $reached.Add("path:$name")
+        $null = $reached.Add("path:$name")
 
         if ($read.ContainsKey($name) -and $read[$name].Package) {
-            [void] $reached.Add($read[$name].Package)
+            $null = $reached.Add($read[$name].Package)
         }
     }
 
@@ -291,10 +290,10 @@ function Get-XmipModuleConsumer {
 
             if ($uses) {
                 $consumers.Add($name)
-                [void] $reached.Add("path:$name")
+                $null = $reached.Add("path:$name")
 
                 if ($entry.Package) {
-                    [void] $reached.Add($entry.Package)
+                    $null = $reached.Add($entry.Package)
                 }
 
                 $grew = $true
@@ -302,10 +301,10 @@ function Get-XmipModuleConsumer {
         }
     } while ($grew)
 
-    $consumers
+    Write-Output -InputObject $consumers
 }
 
-function Sort-XmipModuleDependency {
+function Get-XmipModuleOrder {
     <#
         .SYNOPSIS
             Orders modules so that nothing is landed before what it depends on.
@@ -351,8 +350,7 @@ function Sort-XmipModuleDependency {
     }
 
     [List[string]] $placed = [List[string]]::new()
-    [List[string]] $waiting = [List[string]]::new()
-    $Module | ForEach-Object { $waiting.Add($_) }
+    [List[string]] $waiting = [List[string]]::new($Module)
 
     while ($waiting.Count -gt 0) {
         [string[]] $ready = @(
@@ -378,14 +376,15 @@ function Sort-XmipModuleDependency {
             )
 
             if ($ready.Count -eq 0) {
-                throw "The manifests declare a dependency cycle among: $($waiting -join ', ')"
+                throw [System.IO.InvalidDataException]::new(
+                    "The manifests declare a dependency cycle among: $($waiting -join ', ')")
             }
 
             foreach ($name in $ready) {
                 $placed.Add($name)
-                [void] $waiting.Remove($name)
+                $null = $waiting.Remove($name)
             }
         }
 
-        $placed
+        Write-Output -InputObject $placed
     }
