@@ -5540,6 +5540,7 @@ version = "0.1.0"
 dependencies = [
  "xmip-core-archive",
  "xmip-core-transport-google-cloud-storage",
+ "xmip-core-transport-http",
 ]
 
 [[package]]
@@ -8606,8 +8607,6 @@ dependencies = [
  "xmip-core",
  "xmip-core-library-codec",
  "xmip-core-library-mariadb",
- "xmip-core-library-sql",
- "xmip-core-library-tls",
  "xmip-core-transport",
 ]
 
@@ -8678,8 +8677,6 @@ version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-library-mariadb",
- "xmip-core-library-sql",
- "xmip-core-library-tls",
  "xmip-core-transport",
 ]
 
@@ -8806,7 +8803,6 @@ name = "xmip-core-transport-rabbitmq"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
- "xmip-core-context",
  "xmip-core-library-net",
  "xmip-core-transport",
  "xmip-core-transport-amqp",
@@ -8979,7 +8975,6 @@ dependencies = [
  "xmip-core",
  "xmip-core-context",
  "xmip-core-library-codec",
- "xmip-core-library-net",
  "xmip-core-transport",
  "xmip-core-transport-can-bus",
  "xmip-core-transport-iso-tp",

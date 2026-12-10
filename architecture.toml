@@ -659,7 +659,7 @@ dependency = ["xmip-core-library-codec"]
     [xmip.core.transport.profinet]
     maturity = "scaffolded"
     description = "PROFINET transport: IEC 61158 real-time class 1 over raw Ethernet — DCP identify and set, cyclic frames with a FrameID and the APDU status trailer; a Stream rides in the IO data across as many cycles as it takes. A xmip-core-transport technology."
-    dependency = ["xmip-core-transport-ethernet", "xmip-core-library-net", "xmip-core"]
+    dependency = ["xmip-core-transport-ethernet", "xmip-core-library-net", "xmip-core-library-codec", "xmip-core"]
     specification = "IEC 61158 and IEC 61784. Real-time classes bypass IP"
     [xmip.core.transport.s7comm]
     maturity = "scaffolded"
@@ -672,7 +672,7 @@ dependency = ["xmip-core-library-codec"]
     [xmip.core.transport.uds]
     maturity = "scaffolded"
     description = "UDS transport: ISO 14229 diagnostics over ISO-TP — a Send Location writes a data identifier, by WriteDataByIdentifier or a download in TransferData blocks; a Receive Location serves one as an ECU would, and the bytes written to it arrive as a Stream. A xmip-core-transport technology."
-    dependency = ["xmip-core-transport-iso-tp", "xmip-core-transport-can-bus", "xmip-core-library-net", "xmip-core-library-codec", "xmip-core-context", "xmip-core"]
+    dependency = ["xmip-core-transport-iso-tp", "xmip-core-transport-can-bus", "xmip-core-library-codec", "xmip-core-context", "xmip-core"]
     specification = "ISO 14229, unified diagnostic services"
     [xmip.core.transport.wireless-hart]
     maturity = "scaffolded"
@@ -770,7 +770,7 @@ dependency = ["xmip-core-library-codec"]
     maturity = "scaffolded"
     description = "MariaDB transport: one row of a query is one Stream, a send is one INSERT; the client/server protocol of xmip-core-library-mariadb, its login a plugin's presenter and its far end's check an Admit handed in, over the estate's TLS where asked. A xmip-core-transport technology."
     specification = "MariaDB client/server protocol, the protocol-41 handshake: native password, COM_QUERY text protocol"
-    dependency = ["xmip-core-library-mariadb", "xmip-core-library-sql", "xmip-core-library-tls", "xmip-core"]
+    dependency = ["xmip-core"]
     [xmip.core.transport.modbus]
       dependency = ["xmip-core"]
     maturity = "scaffolded"
@@ -787,7 +787,7 @@ dependency = ["xmip-core-library-codec"]
     maturity = "scaffolded"
     description = "MySQL transport: a query's row is one Stream, a send one INSERT; xmip-core-library-mariadb's protocol, its login a plugin's presenter, caching_sha2_password first, its far end's check an Admit handed in, the estate's TLS if asked. Oracle's MySQL changes stay here and in its login modules. Never a Storage server. A xmip-core-transport technology."
     specification = "MySQL client/server protocol, the protocol-41 handshake: caching_sha2_password (fast and full authentication, RSA-OAEP or TLS), mysql_native_password where a server still switches to it, COM_QUERY text protocol"
-    dependency = ["xmip-core-library-mariadb", "xmip-core-library-sql", "xmip-core-library-tls", "xmip-core"]
+    dependency = ["xmip-core"]
     [xmip.core.transport.named-pipe]
       dependency = ["xmip-core-library-net", "xmip-core-context", "xmip-core"]
     maturity = "scaffolded"
@@ -819,7 +819,7 @@ dependency = ["xmip-core-library-codec"]
     [xmip.core.transport.rabbitmq]
     maturity = "scaffolded"
     specification = "AMQP 0-9-1, the RabbitMQ native protocol"
-    dependency = ["xmip-core-transport-amqp", "xmip-core-library-net", "xmip-core-context", "xmip-core"]
+    dependency = ["xmip-core-transport-amqp", "xmip-core-library-net", "xmip-core"]
     [xmip.core.transport.redis-streams]
       dependency = ["xmip-core-library-net", "xmip-core"]
     maturity = "scaffolded"

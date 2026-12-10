@@ -257,7 +257,8 @@ pub(crate) fn every(
     "mbus://{far}", ["meter" = 1], false}
     standing! {all, "transport-mariadb", "mariadb",
     stood(xmip_transport_mariadb::MariaDbTransport::loopback().with_wire(
-        xmip_transport_mariadb::MariaDb::default().admitting(admitting::plugin_account("xmip")),
+        xmip_transport::sql::family::Plugged::default()
+            .admitting(admitting::plugin_account("xmip")),
     )),
     "mariadb://{far}/probe/inbox/payload", ["database" = "probe", "user" = "xmip"], false}
     standing! {all, "transport-mdns", "mdns", Some(announced::browser()),
@@ -277,7 +278,8 @@ pub(crate) fn every(
     "mssql://{far}/probe/inbox/payload", ["database" = "probe", "user" = "xmip"], false}
     standing! {all, "transport-mysql", "mysql",
     stood(xmip_transport_mysql::MySqlTransport::loopback().with_wire(
-        xmip_transport_mysql::MySql::default().admitting(admitting::plugin_account("xmip")),
+        xmip_transport::sql::family::Plugged::default()
+            .admitting(admitting::plugin_account("xmip")),
     )),
     "mysql://{far}/probe/inbox/payload", ["database" = "probe", "user" = "xmip"], false}
     standing! {all, "transport-named-pipe", "named-pipe",
