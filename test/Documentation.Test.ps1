@@ -98,8 +98,10 @@ Describe 'README names every command that exists' {
 
 Describe 'README links resolve' {
     It 'links to no file that does not exist' {
+        # The file a link names, before any ?query (?raw=true downloads it)
+        # or #fragment; a link with a scheme (https:, mailto:) is not a file.
         [string[]] $links = @(
-            [regex]::Matches($script:Readme, '\]\(([^)#:]+)\)') |
+            [regex]::Matches($script:Readme, '\]\(([^)#:?]+)(?:[?#][^)]*)?\)') |
                 ForEach-Object { $_.Groups[1].Value } |
                 Where-Object { -not $_.StartsWith('http') } |
                 Select-Object -Unique
