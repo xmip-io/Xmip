@@ -14,23 +14,23 @@ xmip-service --configuration <layout>/config/cluster.xmip \
 
 That command — written once, in `xmip-service` (`.src/service/install.rs`)
 — lays the node out (`bin`, `config`, `modules`, `data`, `logs`; ADR-0015
-clause 10),
-writes a starter cluster `cluster.xmip` where there is none (one node,
-offline; its local operate endpoint, `xmip-<node>`, always starts and needs
-no line), slices the
-node's `node.xmip` from it, writes the command line's `cli.toml` beside
-`xmip` where there is none, makes `data/audit`, and registers the Xmip
-Service `xmip-<node>` the way `registration.rs` defines it, to start with
-the machine, and starts it. Removal runs
+clause 10), writes a starter cluster `cluster.xmip` where there is none
+(one node, offline; its local operate endpoint, `xmip-<node>`, always starts
+and needs no line), slices the node's `node.xmip` from it, writes the
+command line's `cli.toml` beside `xmip` where there is none, makes
+`data/audit`, and registers the Xmip Service `xmip-<node>` the way
+`registration.rs` defines it, to start with the machine, and starts it.
+Removal runs
 `xmip-service --configuration <layout>/config/node.xmip --uninstall`,
 which stops the service, waits for the drain and removes it; configuration,
 `cli.toml`, data, audit and logs stay (ADR-0040). No package keeps its own
 copy of the layout, the starter, `cli.toml` or the registration.
 
 **Decided 2026-12-09, not built** (ADR-0078; ADR-0015, amendment
-2026-12-09; [decided, not built](../../doc/architecture/estate-map.md#first-node-install)):
-every package runs the command line's `install` in place of that command, from one
-module, `xmip-core-install`, behind the C ABI. It keeps the cluster's
+2026-12-09;
+[decided, not built](../../doc/architecture/estate-map.md#first-node-install)):
+every package runs the command line's `install` in place of that command,
+from one module, `xmip-core-install`, behind the C ABI. It keeps the cluster's
 authority in the installing person's own Xmip folder, makes that account
 the first Administrator, writes the starter `cluster.xmip` in a folder of
 the person's own rather than `config/`, signs the node's slice and places
@@ -194,22 +194,23 @@ Makes `xmip-<version>-<site>-linux-x64.rpm` under
 `deploy/package/linux` with `XMIP_BINARY_DIRECTORY`, `XMIP_VERSION` and
 `XMIP_ARCH` (`amd64`, or `arm64` with `--target aarch64-unknown-linux-gnu`)
 set to the staged build (`New-XmipLinuxPackage`). On 2026-11-11 the `.rpm`
-was built in an AlmaLinux guest under Windows Subsystem for Linux, the systemd branches of
-`xmip-service --install` compiled for the first time with no change, and
-installed by both environment templates on AlmaLinux 10.2. The layout
-is `/opt/xmip`; the unit is `/etc/systemd/system/xmip-<node>.service`, and
-its `RuntimeDirectory=xmip/xmip-<node>` makes `/run/xmip/xmip-<node>` for
-the node's account and `/run/xmip` above it root's, where the node's local
-endpoint is, `/run/xmip/xmip-<node>/xmip-<node>.sock`: the folder is named as
-the endpoint the node's configuration names at install, `xmip-<node>`
+was built in an AlmaLinux guest under Windows Subsystem for Linux, the
+systemd branches of `xmip-service --install` compiled for the first time
+with no change, and installed by both environment templates on AlmaLinux
+10.2. The layout is `/opt/xmip`; the unit is
+`/etc/systemd/system/xmip-<node>.service`, and its
+`RuntimeDirectory=xmip/xmip-<node>` makes `/run/xmip/xmip-<node>` for the
+node's account and `/run/xmip` above it root's, where the node's local
+endpoint is, `/run/xmip/xmip-<node>/xmip-<node>.sock`: the folder is named
+as the endpoint the node's configuration names at install, `xmip-<node>`
 unless its `[operate] local` names another (ADR-0014, amendment
-2026-11-15).
-`postinstall.sh` runs `--install`, `preremove.sh` runs `--uninstall` on
-removal only, never on an upgrade; the package owns its three files under
-`/opt/xmip/bin` and the link `/usr/bin/xmip`. `XMIP_NODE`, `XMIP_CLUSTER` and
-`XMIP_ACCOUNT` in the installer's environment say the node, the cluster and
-the account its unit runs as, `User=` (root unless said), as the MSI's
-properties do; the macOS `postinstall` takes the same three.
+2026-11-15). `postinstall.sh` runs `--install`, `preremove.sh` runs
+`--uninstall` on removal only, never on an upgrade; the package owns its
+three files under `/opt/xmip/bin` and the link `/usr/bin/xmip`.
+`XMIP_NODE`, `XMIP_CLUSTER` and `XMIP_ACCOUNT` in the installer's
+environment say the node, the cluster and the account its unit runs as,
+`User=` (root unless said), as the MSI's properties do; the macOS
+`postinstall` takes the same three.
 
 ## macOS (written, not built)
 
@@ -261,16 +262,15 @@ adb install -r .local-work/package/<version>/xmip-operations-<version>-android.a
 ```
 
 The build needs the maui-android workload, the Android SDK and native
-development kit (NDK) and
-Microsoft's OpenJDK 21, each optional in `prerequisite.toml`, which says how
-to install each; none needs Node.js. Instead of `adb`, copy the file to the
-phone and open it there, allowing installs from that source. On the phone
-the app reads the node it follows from the document shipped inside it, the
-one `-Address` wrote, and makes its key in the Android Keystore on its
-Certificate page; the cluster's authority signs the request it shares
-(ADR-0034, amendment 2026-10-15). That keeper, the Android Keystore, has
-not run on a phone yet: the first phone that runs it proves it (ADR-0014,
-amendment 2026-10-22).
+development kit (NDK) and Microsoft's OpenJDK 21, each optional in
+`prerequisite.toml`, which says how to install each; none needs Node.js.
+Instead of `adb`, copy the file to the phone and open it there, allowing
+installs from that source. On the phone the app reads the node it follows
+from the document shipped inside it, the one `-Address` wrote, and makes
+its key in the Android Keystore on its Certificate page; the cluster's
+authority signs the request it shares (ADR-0034, amendment 2026-10-15).
+That keeper, the Android Keystore, has not run on a phone yet: the first
+phone that runs it proves it (ADR-0014, amendment 2026-10-22).
 
 ## The archive
 

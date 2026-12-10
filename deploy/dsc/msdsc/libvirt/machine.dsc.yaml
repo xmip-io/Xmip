@@ -63,11 +63,14 @@ parameters:
       where its memory is static.
   cpu:
     type: int
+    description: The domain's virtual processors.
   diskGB:
     type: int
+    description: The size of the domain's new disk, in GiB.
 resources:
   - name: Machine
     type: Xmip.Libvirt/Machine
+    requireVersion: ^0.1
     properties:
       name: "[parameters('name')]"
       technology: "[parameters('technology')]"

@@ -1,10 +1,11 @@
 #!/bin/sh
 # After the .deb or .rpm is unpacked (nfpm.yaml): xmip-service lays the node
-# out and registers it — the starter /opt/xmip/config/cluster.xmip where there
-# is none, the node's slice, the folders, the systemd unit registration.rs
-# writes, started; its RuntimeDirectory makes /run/xmip/xmip-<node> for the node's
-# account, where its local endpoint is. An upgrade finds its configuration and keeps it, and the
-# unit is restarted on the new program.
+# out and registers it — the starter /opt/xmip/config/cluster.xmip where
+# there is none, the node's slice, the folders, the systemd unit
+# registration.rs writes, started; its RuntimeDirectory makes
+# /run/xmip/xmip-<node> for the node's account, where its local endpoint is.
+# An upgrade finds its configuration and keeps it, and the unit is restarted
+# on the new program.
 #
 # XMIP_NODE and XMIP_CLUSTER name the node and the cluster, each the host's
 # short name unless set; the cluster is used where the machine's cluster.xmip
@@ -17,17 +18,10 @@ set -e
 node="${XMIP_NODE:-$(hostname -s)}"
 cluster="${XMIP_CLUSTER:-$node}"
 
+# The package manager's own arguments are not read: the positional
+# parameters become xmip-service's, the one list sh has.
+set -- --configuration /opt/xmip/config/cluster.xmip --node "$node" --cluster "$cluster"
 if [ -n "${XMIP_ACCOUNT:-}" ]; then
-    /opt/xmip/bin/xmip-service \
-        --configuration /opt/xmip/config/cluster.xmip \
-        --node "$node" \
-        --cluster "$cluster" \
-        --account "$XMIP_ACCOUNT" \
-        --install
-else
-    /opt/xmip/bin/xmip-service \
-        --configuration /opt/xmip/config/cluster.xmip \
-        --node "$node" \
-        --cluster "$cluster" \
-        --install
+    set -- "$@" --account "$XMIP_ACCOUNT"
 fi
+/opt/xmip/bin/xmip-service "$@" --install

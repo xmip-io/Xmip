@@ -2,9 +2,9 @@ $schema: https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json
 type: Xmip.Node/Service
 version: "0.1.0"
 description: >-
-  The node's service running and started with the machine, its Windows service or its
-  systemd unit, restarted once where a step before changed what it runs and waited for
-  once until it is ready.
+  The node's service running and started with the machine, its Windows
+  service or its systemd unit, restarted once where a step before changed
+  what it runs and waited for once until it is ready.
 tags:
   - Xmip
 get:
@@ -50,9 +50,6 @@ set:
   requireSecurityContext: elevated
   implementsPretest: true
   return: state
-exitCodes:
-  "0": Success
-  "1": Error
 schema: !embedded
   $schema: https://json-schema.org/draft/2020-12/schema
   type: object

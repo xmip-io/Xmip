@@ -23,6 +23,7 @@ parameters:
 resources:
   - name: Network
     type: Xmip.HyperV/Network
+    requireVersion: ^0.1
     properties:
       name: "[parameters('network').name]"
       environment: "[parameters('environment')]"

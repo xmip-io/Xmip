@@ -1,8 +1,8 @@
 # Xmip, the portable archive
 
 For people who want no installer (architecture decision record ADR-0015
-clause 5). The archive holds one
-folder, `xmip`, with three programs in `bin`:
+clause 5). The archive holds one folder, `xmip`, with three programs in
+`bin`:
 
 | file | what it is |
 | --- | --- |
@@ -30,9 +30,9 @@ bin/xmip-service --configuration config/cluster.xmip --node <node> --cluster <cl
 
 This is what every Xmip package runs. It writes a starter cluster
 configuration, `config/cluster.xmip`, if there is none — one node, declaring
-the `storage` role so it keeps its own storage, offline,
-operated from this machine on its local endpoint — slices the node's own
-configuration, `config/node.xmip`, from it, writes `bin/cli.toml`, which
+the `storage` role so it keeps its own storage, offline, operated from this
+machine on its local endpoint — slices the node's own configuration,
+`config/node.xmip`, from it, writes `bin/cli.toml`, which
 points the command line at the node's local endpoint, makes the `modules`,
 `logs`, `data` and `data/audit` folders, and registers and starts the Xmip
 Service, `xmip-<node>`, to start with the machine. A configuration already
@@ -46,8 +46,8 @@ bin/xmip-service --configuration config/node.xmip --uninstall
 
 It stops the service, waiting for the node to drain, and removes it.
 Nothing else is deleted: configuration, `bin/cli.toml`, data, audit and
-logs stay (ADR-0040).
-Delete the folder yourself when you no longer want them.
+logs stay (ADR-0040). Delete the folder yourself when you no longer want
+them.
 
 ## Run it in a terminal instead
 
