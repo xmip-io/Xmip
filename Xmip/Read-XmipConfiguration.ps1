@@ -39,9 +39,11 @@ function Read-XmipConfiguration {
     [string] $text = Get-Content -LiteralPath $Path -Raw -Encoding utf8 -ErrorAction Stop
     Import-XmipOperatorModule
     [string] $answer = ''
+    [string] $refusal = ''
 
-    if (-not [Xmip.Surface.RuntimeLibrary]::Rules.Documents.TryRead($text, [ref] $answer)) {
-        throw [System.IO.InvalidDataException]::new("REFUSED. ${Path}: $answer")
+    if (-not [Xmip.Surface.RuntimeLibrary]::Rules.Documents.TryRead(
+            $text, [ref] $answer, [ref] $refusal)) {
+        throw [System.IO.InvalidDataException]::new("REFUSED. ${Path}: $refusal")
     }
 
     return (ConvertFrom-Json -InputObject $answer -AsHashtable)
@@ -117,9 +119,11 @@ function Write-XmipConfiguration {
     Import-XmipOperatorModule
     [string] $json = ConvertTo-Json -InputObject $Value -Depth 32 -Compress
     [string] $text = ''
+    [string] $refusal = ''
 
-    if (-not [Xmip.Surface.RuntimeLibrary]::Rules.Documents.TryWrite($json, [ref] $text)) {
-        throw [System.ArgumentException]::new("REFUSED. ${Path}: $text")
+    if (-not [Xmip.Surface.RuntimeLibrary]::Rules.Documents.TryWrite(
+            $json, [ref] $text, [ref] $refusal)) {
+        throw [System.ArgumentException]::new("REFUSED. ${Path}: $refusal")
     }
 
     if ($PSCmdlet.ShouldProcess($Path, 'Write the configuration')) {

@@ -8565,12 +8565,9 @@ Found 2026-12-06 by the estate code review. The stream round replaced the
 name in the tests and in the command line's help; what is left is
 package metadata:
 
-- NuGet's `<Authors>` in
-  `module/foundation/abi/dotnet/Directory.Build.props` (line 40),
-  `module/core/operation/powershell/Directory.Build.props`
-  (line 40), `module/core/operation/gui/Directory.Build.props` (line 37)
-  and `template/dotnet/Directory.Build.props` (line 37), stamped into
-  every package built from them.
+- NuGet's `<Authors>` in the root `Directory.Build.props` (line 72),
+  where the .NET redo of 2026-12-10 gathered the four modules' copies,
+  stamped into every package built in the estate.
 - The PowerShell manifests' `Author` and `Copyright`: `Xmip.PowerShell.psd1`
   (`module/core/operation/powershell/src/Xmip.PowerShell`, lines 13 and
   15) and `Xmip/Xmip.psd1` (lines 15 and 17).
@@ -9262,8 +9259,8 @@ Found 2026-12-10 landing the Firewall and Proxy round, with the fix of
 problem 479 tried: `xmip-service`'s test
 `failover::every_file_dropped_arrives_once_when_the_primary_storage_node_stops_in_order_and_returns`
 starts the test cluster's first Storage node alone, and it exits at
-accept-work: *what is paused on xmip:///CRE/node/DS1 could not be read:
-Xmip Storage: no Storage node answered*. Since 2026-12-09 a node reads
+accept-work: *what is paused on `xmip:///<cluster>/node/<first Storage node>`
+could not be read: Xmip Storage: no Storage node answered*. Since 2026-12-09 a node reads
 what is paused on it from Xmip Storage as it starts (`scope_pause`), and a
 Storage node is promoted only once every one listed answers (`persist`'s
 `standby`), so the first started has no primary to read from. The other

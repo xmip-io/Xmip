@@ -208,12 +208,13 @@ function Get-XmipBuildSetting {
         while (-not [string]::IsNullOrEmpty($here)) {
             # By name, never by listing: a folder above may be a temp folder
             # of thousands. Both spellings of NuGet's, for a case-sensitive
-            # file system; one file on Windows, kept once.
+            # file system; one file on Windows, kept once. -Force, for a
+            # name that starts with a dot is a hidden file on Linux and macOS.
             foreach ($name in $script:XmipBuildSettingName) {
                 [string] $candidate = Join-Path -Path $here -ChildPath $name
 
                 if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-                    $null = $found.Add((Get-Item -LiteralPath $candidate).FullName)
+                    $null = $found.Add((Get-Item -LiteralPath $candidate -Force).FullName)
                 }
             }
 

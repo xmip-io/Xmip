@@ -112,15 +112,17 @@ Describe 'A complete configuration a document shows is one the runtime would sta
             'cargo build in module/core/operation/operate')
 
         [hashtable] $given = @{
-            Marked  = $script:Marked
-            Runtime = $script:Runtime
-            Area    = [string] $TestDrive
+            Marked = $script:Marked
+            Area   = [string] $TestDrive
         }
 
         [string[]] $refused = @(
             InModuleScope Xmip -Parameters $given {
-                param([pscustomobject[]] $Marked, [string] $Runtime, [string] $Area)
+                param([pscustomobject[]] $Marked, [string] $Area)
 
+                # The operator module carries that runtime, copied beside it
+                # when it is built from it, and a process calls one runtime
+                # library, the first it loads (NativeRuntime): the module's.
                 Import-XmipOperatorModule
 
                 [int] $count = 0
@@ -130,7 +132,7 @@ Describe 'A complete configuration a document shows is one the runtime would sta
                     [string] $file = Join-Path -Path $Area -ChildPath "example-$count.xmip"
                     Set-Content -LiteralPath $file -Value $example.Text -Encoding utf8NoBOM
 
-                    [object] $verdict = Test-XmipNodeConfiguration -Path $file -Library $Runtime
+                    [object] $verdict = Test-XmipNodeConfiguration -Path $file
 
                     if (-not $verdict.Ok) {
                         "$($example.Where): $($verdict.Problems -join '; ')"

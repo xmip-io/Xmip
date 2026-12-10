@@ -51,12 +51,14 @@ function Write-XmipOperatorSlice {
     }
 
     [string] $answer = ''
+    [string] $refusal = ''
     $design = [Xmip.Surface.RuntimeLibrary]::Rules.Design
     [string] $text = Get-Content -LiteralPath $File -Raw -Encoding utf8
 
-    if (-not $design.TrySignedSlice($text, $signing[0], $Cluster, $Authority, [ref] $answer)) {
+    if (-not $design.TrySignedSlice(
+            $text, $signing[0], $Cluster, $Authority, [ref] $answer, [ref] $refusal)) {
         throw [System.InvalidOperationException]::new(
-            "REFUSED. The slice of $($signing[0]) from ${File}: $answer")
+            "REFUSED. The slice of $($signing[0]) from ${File}: $refusal")
     }
 
     [string] $beside = Split-Path -Path $Authority -Parent

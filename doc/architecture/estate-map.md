@@ -736,7 +736,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 516656 lines of production
+Where each repository mounts and what it holds: 516798 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -880,8 +880,8 @@ hold no source to count.
 │   │   │   │   ├── certificate                  152
 │   │   │   │   └── mutual-tls                   130
 │   │   │   ├── provision                       3782
-│   │   │   │   ├── internal-ca                 2483
-│   │   │   │   ├── acme                        1396
+│   │   │   │   ├── internal-ca                 2499
+│   │   │   │   ├── acme                        1406
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
@@ -1006,7 +1006,7 @@ hold no source to count.
 │   │   │   ├── codec                           7499
 │   │   │   ├── tls                             5158
 │   │   │   ├── ssh                             3035
-│   │   │   ├── proxy                           2665
+│   │   │   ├── proxy                           2726
 │   │   │   ├── mariadb                         2069
 │   │   │   ├── sql                             1377
 │   │   │   ├── postgresql                      1134
@@ -1015,8 +1015,8 @@ hold no source to count.
 │   │   │   ├── asn1                             724
 │   │   │   └── file                             560
 │   │   └── operation/
-│   │       ├── operate                        59846  C# 37905 · Rust 21941
-│   │       ├── gui                            16773
+│   │       ├── operate                        59886  C# 37945 · Rust 21941
+│   │       ├── gui                            16771
 │   │       │   └── vscode                      3746
 │   │       ├── cli                            14931
 │   │       ├── observe                        10315
@@ -1113,11 +1113,11 @@ hold no source to count.
 │       │   ├── sqlite                           302
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           8239
+│       ├── configure                           8247
 │       └── cluster                             5642
 └── test/
     └── core/
-        ├── system-test                        22460
+        ├── system-test                        22469
         └── module                                83
 ```
 

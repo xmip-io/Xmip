@@ -327,9 +327,8 @@ function Get-XmipSourceFile {
 function ConvertTo-XmipSourceFile {
     <#
         .SYNOPSIS
-            Each file written in a language wanted, counted, as
-            Xmip.SourceFile; with -Repository, its repository and formatter
-            beside it.
+            Each file written in a language wanted, counted, as Xmip.SourceFile;
+            with -Repository, its repository and formatter beside it.
 
         .DESCRIPTION
             One loop, and each file read in one .NET call: the walk hands it
@@ -391,9 +390,9 @@ function ConvertTo-XmipSourceFile {
         }
 
         if ($Repository) {
-            [string] $formatter = $script:XmipLanguage[$written].Formatter
-            Add-Member -InputObject $found -NotePropertyName Repository -NotePropertyValue $Repository
-            Add-Member -InputObject $found -NotePropertyName Formatter -NotePropertyValue $formatter
+            $found | Add-Member -NotePropertyName Repository -NotePropertyValue $Repository
+            $found | Add-Member -NotePropertyName Formatter -NotePropertyValue (
+                $script:XmipLanguage[$written].Formatter)
         }
 
         $found

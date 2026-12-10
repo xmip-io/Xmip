@@ -408,7 +408,7 @@ BeforeAll {
             return
         }
 
-        [string] $opens = '^\s*(pub\s+)?const\s+USAGE\s*:'
+        [string] $opens = '^\s*(pub(\(crate\))?\s+)?const\s+USAGE\s*:'
 
         [bool] $inUsage = $false
 
@@ -797,7 +797,15 @@ Describe 'No cluster or node is named in code or tests' {
             Test-Path -LiteralPath (Join-Path -Path $script:Root -ChildPath $fixture) |
                 Should-BeTrue -Because "$fixture is listed"
             Test-Path -LiteralPath $test | Should-BeTrue -Because "$($held.Test) holds it"
-            [string] $text = [IO.File]::ReadAllText($test)
+            # The test's class with every part of it, one subject a file
+            # (ClusterSnapshotTest.Topology.cs beside ClusterSnapshotTest.cs).
+            [string] $class = [IO.Path]::GetFileNameWithoutExtension($test)
+            [regex] $part = [regex]::new("^$([regex]::Escape($class))(\.\w+)?\.cs$")
+            [string] $text = @(
+                Get-ChildItem -LiteralPath (Split-Path -Path $test -Parent) -File |
+                    Where-Object { $part.IsMatch($_.Name) } |
+                    ForEach-Object { [IO.File]::ReadAllText($_.FullName) }
+            ) -join "`n"
             $text | Should-MatchString "\b$($held.Name)\(" -Because "$($held.Test) holds $leaf"
             $text | Should-MatchString ([regex]::Escape("`"$leaf`"")) -Because (
                 "$($held.Test) reads $leaf")

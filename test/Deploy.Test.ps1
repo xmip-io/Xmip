@@ -230,8 +230,10 @@ BeforeAll {
     # declares them (`transport::Configured::FRAMES`; ADR-0019, amendment
     # 2026-12-04): each `Frame::<name>` a `const FRAMES` of its lists, or,
     # where one names another crate's, `kafka::KafkaTransport::FRAMES`, that
-    # crate's. A SQL technology declaring none carries its wire's default,
-    # `transport::sql::Wire::FRAMES`, read where the capability declares it.
+    # crate's. A SQL technology declaring none carries its wire's: a member
+    # of a family, `SqlTransport<Plugged<...>>`, the family's
+    # (`transport::sql::family`), any other the wire's default,
+    # `transport::sql::Wire::FRAMES`, read where the capability declares them.
     function Get-XmipTestFrame {
         param([string] $Package)
 
@@ -241,8 +243,9 @@ BeforeAll {
 
         if ($found.Count -eq 0 -and $text -match '\bSqlTransport<') {
             [string] $transport = $script:Read.Crate['xmip-core-transport']
-            [string] $wire = Join-Path -Path $transport -ChildPath '.src/sql/wire.rs'
-            $found = [regex]::Matches((Get-Content -LiteralPath $wire -Raw), $declared)
+            [string] $wire = $text -match '\bPlugged<' ? 'family' : 'wire'
+            [string] $source = Join-Path -Path $transport -ChildPath ".src/sql/$wire.rs"
+            $found = [regex]::Matches((Get-Content -LiteralPath $source -Raw), $declared)
         }
 
         foreach ($one in $found) {

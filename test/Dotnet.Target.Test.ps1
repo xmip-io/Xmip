@@ -28,9 +28,9 @@ Describe 'ADR-0021: the .NET surfaces are on the latest target' {
         # The SDK every .NET project builds with: one global.json, which dotnet
         # finds walking up from any project to the estate root. The module
         # template's content, a folder holding .template.config, carries one
-        # too: it becomes a developer's own repository, whose `dotnet test`
-        # needs the runner named, and whose package sources are the
-        # developer's. It builds nothing in the estate, so it is read apart.
+        # too: it becomes a developer's own repository, whose `dotnet test` needs
+        # the runner named, and whose package sources are the developer's. It
+        # builds nothing in the estate, so it is read apart.
         [System.IO.FileInfo[]] $script:Found = @(
             InModuleScope Xmip -Parameters @{ Root = $script:Root } {
                 param($Root)

@@ -11,6 +11,7 @@
   </Folder>
   <Folder Name="/module/core/operation/operate/">
     <Project Path="module/core/operation/operate/dotnet/Xmip.Operate/Xmip.Operate.csproj" />
+    <Project Path="module/core/operation/operate/dotnet/Xmip.Operate.RemoteBuild.Test/Xmip.Operate.RemoteBuild.Test.csproj" />
     <Project Path="module/core/operation/operate/dotnet/Xmip.Operate.Test/Xmip.Operate.Test.csproj" />
     <Project Path="module/core/operation/operate/dotnet/Xmip.Surface/Xmip.Surface.csproj" />
     <Project Path="module/core/operation/operate/dotnet/Xmip.Surface.Relay/Xmip.Surface.Relay.csproj" />

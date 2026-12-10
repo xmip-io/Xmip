@@ -242,21 +242,18 @@ function New-XmipExtensionPackage {
 
     try {
         $null = New-Item -ItemType Directory -Path $content -Force
-        Copy-Item -LiteralPath (
-            Join-Path -Path $Extension -ChildPath 'package.json') -Destination $content
-        Copy-Item -LiteralPath (
-            Join-Path -Path $Extension -ChildPath 'README.md') -Destination $content
+        # As the extension holds them: package.json, the README, media/, the
+        # xmip language's configuration and grammar, and the compiled out/.
+        [string[]] $carried = @(
+            'package.json', 'README.md', 'media', 'language-configuration.json', 'syntaxes', 'out')
+
+        foreach ($name in $carried) {
+            [string] $from = Join-Path -Path $Extension -ChildPath $name
+            Copy-Item -LiteralPath $from -Destination $content -Recurse
+        }
+
         Copy-Item -LiteralPath $License -Destination (
             Join-Path -Path $content -ChildPath 'LICENSE.txt')
-        Copy-Item -LiteralPath (
-            Join-Path -Path $Extension -ChildPath 'media') -Destination $content -Recurse
-        # The xmip language package.json contributes: its configuration and grammar.
-        [string] $language = Join-Path -Path $Extension -ChildPath 'language-configuration.json'
-        Copy-Item -LiteralPath $language -Destination $content
-        Copy-Item -LiteralPath (
-            Join-Path -Path $Extension -ChildPath 'syntaxes') -Destination $content -Recurse
-        Copy-Item -LiteralPath (
-            Join-Path -Path $Extension -ChildPath 'out') -Destination $content -Recurse
         [string] $tests = Join-Path -Path $content -ChildPath 'out/test'
         Remove-Item -LiteralPath $tests -Recurse -Force -ErrorAction Ignore
         Get-ChildItem -LiteralPath $content -Recurse -File -Filter '*.map' | Remove-Item

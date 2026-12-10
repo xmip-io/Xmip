@@ -396,7 +396,7 @@ dependency = ["xmip-core-library-codec"]
     repositoryRole = "common-capability"
     maturity = "scaffolded"
     mount = "sdk"
-    dependency = ["xmip-core-transport"]
+    dependency = ["xmip-core-transport", "xmip-core"]
 
     [xmip.core.stream]
     description = "Incoming and prepared Stream data before and during Message creation."
@@ -1200,7 +1200,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core", "xmip-core-message", "xmip-core-context", "xmip-core-library-jose"]
         [xmip.core.identify.kerberos]
         maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-library-codec", "xmip-core-context"]
+        dependency = ["xmip-core", "xmip-core-context"]
         [xmip.core.identify.mac]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
@@ -1209,7 +1209,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core", "xmip-core-context", "xmip-core-message"]
         [xmip.core.identify.ntlm]
         maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-library-codec", "xmip-core-library-ntlm", "xmip-core-context"]
+        dependency = ["xmip-core", "xmip-core-library-ntlm", "xmip-core-context"]
         [xmip.core.identify.oidc]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-jose"]
@@ -2062,10 +2062,12 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.persist.rocksdb]
         description = "The runtime store: RocksDB, an embedded log-structured key/value engine, holding persist's sealed records. Needs a C++ toolchain and libclang to build. A xmip-core-persist technology."
         maturity = "scaffolded"
+        dependency = ["xmip-core"]
         [xmip.core.persist.sqlite]
         description = "The management store: an embedded SQLite file, bundled, holding persist's sealed records in one table. A xmip-core-persist technology."
         maturity = "scaffolded"
         specification = "SQLite 3 database file, one record table"
+        dependency = ["xmip-core"]
 
     [xmip.core.configure]
     description = "Reads and validates declared Xmip configuration — a node's configuration and the Xmip Applications it binds — and turns it into a service configuration; and every configuration document's TOML, read, written and one key set in place, once for the runtime, the surfaces and the tooling (ADR-0031, amendment 2026-11-17)."

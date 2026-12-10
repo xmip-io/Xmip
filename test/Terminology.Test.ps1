@@ -280,6 +280,9 @@ Describe 'Terminology: Receiving, Work Processing and Sending, and the nodes WPn
             '(?<![*\w/])\*(?=[^*\s])(?:[^*\n]|\n(?![ \t]*\n))*?(?<=[^*\s])\*(?![*\w])'
             '(?m)^\| \*\*Executing\*\*, the node role \|.*$'
             'except\s+executing\s+it\s+on\s+a'
+            # RFC 8555's order status (section 7.1.6), the protocol's word.
+            'The order is `processing` while it is issued'
+            'order\.status = "processing";'
         )
         # Processing is a word of its own, so only its forms as the role's
         # count: the role's variant and profile, the word quoted or declared,
