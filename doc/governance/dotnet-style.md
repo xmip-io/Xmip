@@ -262,8 +262,11 @@ From Securing state data and Generating keys for encryption and decryption:
   option's `:severity` suffix: the root `.globalconfig` for every project,
   `application.globalconfig` for an application, a user interface and a test
   (added from `Directory.Build.props`, since an analyzer file a `.targets`
-  file adds is dropped), and a project's own `.globalconfig` beside it
-  (Xmip.Abi: CA1815; Xmip.PowerShell: CA1819). Each line states its reason.
+  file adds is dropped), and a project's own file beside it, named by what
+  it holds and added by its project file (Xmip.Abi's `interop.globalconfig`:
+  CA1815; Xmip.PowerShell's `cmdlet.globalconfig`: CA1819). Only the root's
+  is named `.globalconfig`, since the compiler reads a file of that name for
+  every project below it. Each line states its reason.
 - A rule answered at one site names its reason there: `#pragma warning
   disable CAxxxx // why`, restored after the line, or `[SuppressMessage(...,
   Justification = "...")]`.

@@ -26,12 +26,24 @@ Describe 'ADR-0021: the .NET surfaces are on the latest target' {
         )
 
         # The SDK every .NET project builds with: one global.json, which dotnet
-        # finds walking up from any project to the estate root.
-        [System.IO.FileInfo[]] $script:Sdks = @(
+        # finds walking up from any project to the estate root. The module
+        # template's content, a folder holding .template.config, carries one
+        # too: it becomes a developer's own repository, whose `dotnet test`
+        # needs the runner named, and whose package sources are the
+        # developer's. It builds nothing in the estate, so it is read apart.
+        [System.IO.FileInfo[]] $script:Found = @(
             InModuleScope Xmip -Parameters @{ Root = $script:Root } {
                 param($Root)
                 Find-XmipFile -Path $Root -Filter 'global.json'
             }
+        )
+        [System.IO.FileInfo[]] $script:Templated = @(
+            $script:Found | Where-Object {
+                Test-Path -LiteralPath (Join-Path $_.DirectoryName '.template.config')
+            }
+        )
+        [System.IO.FileInfo[]] $script:Sdks = @(
+            $script:Found | Where-Object { $_.FullName -notin $script:Templated.FullName }
         )
 
         # Every file a .NET build reads walking up from a project, by name,
@@ -152,6 +164,15 @@ Describe 'ADR-0021: the .NET surfaces are on the latest target' {
         $said = (Get-Content -LiteralPath $script:Sdks[0].FullName -Raw | ConvertFrom-Json).sdk
 
         [bool] $said.allowPrerelease | Should -Be $preview -Because "the channel is $($script:Policy.sdk)"
+
+        # The template's names the same SDK, so a module starts where the
+        # estate stands.
+        foreach ($template in $script:Templated) {
+            $own = (Get-Content -LiteralPath $template.FullName -Raw | ConvertFrom-Json).sdk
+
+            $own.version | Should -Be $said.version -Because $template.FullName
+            [bool] $own.allowPrerelease | Should -Be $preview -Because $template.FullName
+        }
     }
 
     It 'places each build settings file once, at the estate root' {
