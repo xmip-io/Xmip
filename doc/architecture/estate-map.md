@@ -654,7 +654,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 475795 lines of production
+Where each repository mounts and what it holds: 475802 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1019,7 +1019,7 @@ hold no source to count.
 │   │   ├── stream                               438
 │   │   └── party                                193
 │   └── platform/
-│       ├── runtime                            59977
+│       ├── runtime                            59984
 │       ├── persist                            27218
 │       │   ├── rocksdb                          323
 │       │   ├── sqlite                           288
