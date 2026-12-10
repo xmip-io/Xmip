@@ -7571,6 +7571,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "xmip-core-report-application-dependency"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-report",
+]
+
+[[package]]
 name = "xmip-core-report-assistance-and-access-act"
 version = "0.1.0"
 dependencies = [
@@ -7779,9 +7788,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "xmip-core-report-resilience"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-configure",
+ "xmip-core-report",
+]
+
+[[package]]
 name = "xmip-core-report-safeguard"
 version = "0.1.0"
 dependencies = [
+ "xmip-core-report",
+]
+
+[[package]]
+name = "xmip-core-report-security"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-configure",
  "xmip-core-report",
 ]
 
@@ -7802,33 +7829,6 @@ version = "0.1.0"
 dependencies = [
  "xmip-core-report",
  "xmip-core-report-exposure",
-]
-
-[[package]]
-name = "xmip-core-report-application-dependency"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-configure",
- "xmip-core-report",
-]
-
-[[package]]
-name = "xmip-core-report-resilience"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-configure",
- "xmip-core-report",
-]
-
-[[package]]
-name = "xmip-core-report-security"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-configure",
- "xmip-core-report",
 ]
 
 [[package]]
