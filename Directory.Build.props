@@ -28,7 +28,8 @@
          not been built with it, so it compiles its own code without it until
          one has (ADR-0014, amendment 2026-12-09). Conditioned on the target,
          never on the machine that builds. -->
-    <Features Condition="'$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))' == ''">$(Features);runtime-async=on</Features>
+    <XmipTargetPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</XmipTargetPlatform>
+    <Features Condition="'$(XmipTargetPlatform)' == ''">$(Features);runtime-async=on</Features>
 
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
