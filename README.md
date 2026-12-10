@@ -4,6 +4,9 @@
 
 **Accountable messaging and integration, under your control.**
 
+[Download the overview presentation (PowerPoint)](asset/brand/presentation/Xmip-overview_en-US.pptx?raw=true)
+or [watch the overview video (MP4, about 11 minutes)](asset/brand/presentation/Xmip-overview_en-US.mp4?raw=true).
+
 > **Release status.** `main` is Xmip Continuum, the continuously evolving
 > project stream. There is no Xmip Linear release yet.
 > [release-model.md](doc/governance/release-model.md) defines both.
