@@ -93,7 +93,7 @@ step writes the node's `openings` beside its slice, as this machine's
 no firewall. They are written whatever the slice, so a node whose openings
 alone changed keeps its slice and is not restarted. The firewall's file is
 the one source for the enforcement on processes, the machines' own rules
-and the Firewall Report; nothing here reads it.
+and the Firewall & Proxy Report; nothing here reads it.
 
 **Each far end's machine** (`far-end-program.dsc.yaml`, from the host's
 `far-end.dsc.yaml`), for each far end of the System Tests and the Systems

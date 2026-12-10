@@ -2,7 +2,7 @@
 //! the node's machine's own rule, one line each, `<inbound|outbound>
 //! <port>/<tcp|udp> <far end>` (ADR-0028, amendment 2026-12-08: the
 //! firewall's file is the one source for the enforcement on processes, the
-//! machines' own firewall rules and the Firewall Report's declared rows). It
+//! machines' own firewall rules and the Firewall & Proxy Report's declared rows). It
 //! is asked on the machine deploying the environment, where the cluster's
 //! file and the firewall's beside it are, never on a node, which holds
 //! neither: the environment templates write what it prints beside the
@@ -144,6 +144,7 @@ fn folded(placed: Placed, name: &str, node: &str) -> String {
         application: String::new(),
         name: name.to_string(),
         node: node.to_string(),
+        port: None,
     };
     placement.folded()
 }

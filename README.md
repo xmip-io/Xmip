@@ -927,7 +927,7 @@ node processes. Its far ends reach only the nodes the firewall beside it
 opens, `reference-environment-firewall.toml`: each far end one or two nodes
 and never every one, enforced by the far ends as processes, by the machines'
 own firewall rules on virtual machines, every refused pair tried in a run's
-first round, and every crossing shown by the Firewall Report (ADR-0028 and
+first round, and every crossing shown by the Firewall & Proxy Report (ADR-0028 and
 ADR-0072, amendments 2026-12-08). Every surface shows the cluster by the short name that file
 declares, `[service] short_name`, with a tooltip (`doc/governance/ui-style.md`,
 section 1; ADR-0028, amendment 2026-11-28).

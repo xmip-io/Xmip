@@ -8621,7 +8621,7 @@ directory gives the name and address; with none, the TOML directory file of
 problem 444 holds them. A plain name or e-mail address is accepted where no
 entry exists. The contact reaches every surface in surface order: the ABI,
 the command line, PowerShell and the GUI, where a failing Location, the
-Dead Message Queue, an Instance and the Firewall Report show it with its
+Dead Message Queue, an Instance and the Firewall & Proxy Report show it with its
 tooltip. A contact is personal data (GDPR): the cluster file names it, the
 directory keeps it, and Audit records who looked it up. ITIL's
 configuration item owner is the nearest standard.
@@ -8936,11 +8936,11 @@ Size: medium, a few days.
 
 ## 465. An inbound attempt the machine's firewall drops is counted nowhere
 
-**At GA:** required. The Firewall Report says what Xmip attempted on
+**At GA:** required. The Firewall & Proxy Report says what Xmip attempted on
 both sides of the firewall, as the owner asked it to.
 
 The owner, 2026-12-08: *The firewall report has to be done. Open and
-closed, what are Xmip banging*. The Firewall Report counts what a node
+closed, what are Xmip banging*. The Firewall & Proxy Report counts what a node
 attempts, and what reached it, at the transport (ADR-0072, amendment
 2026-12-08, clause 4): a send refused on its way is counted refused, and a
 Stream that arrived was let through. A far end's attempt that the
@@ -8975,7 +8975,7 @@ to the node's anchors. Size: medium, a day.
 
 **At GA:** after GA. A server's proxy is set statically by IT (WinHTTP,
 the environment); a PAC file is a desktop's, and a node that cannot read
-one reaches through the static setting, which the Proxy Report shows.
+one reaches through the static setting, which the Firewall & Proxy Report shows.
 
 Filed 2026-12-09 with ADR-0079. WinHTTP's
 auto-detect flag and a PAC URL in its setting are read as no proxy, and
@@ -9009,15 +9009,14 @@ Size: small, half a day, once a datagram seam exists in `net`.
 
 ## 474. A node does not publish its own reach
 
-**At GA:** after GA. The Proxy Report probes from where it is composed;
-what each node met reaching through its proxy is in its audit, not yet in
-the Report.
+**At GA:** after GA. The Firewall & Proxy Report probes from where it is
+composed; what each node met reaching through its proxy is in its audit,
+not yet in the Report.
 
-Filed 2026-12-09 with ADR-0079. The Firewall
-Report counts what the nodes attempted from their publication
-(`observe::Crossing`); a node could publish, beside each attempt, the
-route it took (through, bypassing, direct) and who said it (node,
-environment, platform), so the Proxy Report sets the node's own reach
+Filed 2026-12-09 with ADR-0079. The Report counts what the nodes attempted
+from their publication (`observe::Crossing`); a node could publish, beside
+each attempt, the route it took (through, bypassing, direct) and who said
+it (node, environment, platform), so the Report sets the node's own reach
 beside the infrastructure's settings. Size: medium, a day.
 
 ## 475. macOS's proxy setting is read by `scutil`
@@ -9053,7 +9052,7 @@ and the SQL clients reach through `net::reach`; the LDAP directory
 client and the ACME client still call `net::connect`. Each is a crossing
 and moves to `net::reach`, its tests with it. Size: small, half a day.
 
-## 478. The Proxy Quest probes a crossing at its protocol's port
+## 478. The Firewall & Proxy Quest probes a crossing at its protocol's port
 
 **At GA:** required. A Send Port whose far end listens on a port of its
 own, an SFTP server on 2222, is probed through its proxy at the
@@ -9085,44 +9084,7 @@ waits in the redo now under way, and lands with it.
 
 Size: small, an hour once the redo lands.
 
-## 480. The roll's Coverage check reads a Message count a Receive Location does not publish
-
-**At GA:** not needed. The System Tests' own check, which no user runs.
-
-Found 2026-12-10 landing the Firewall and Proxy round. The System Tests'
-Coverage check (`Get-XmipCoverageFact`, `Get-XmipCoverageMissing`; ADR-0028)
-holds each Receive Location the Reference Environment declares to a count
-of what it carried. A Receive Location's own record publishes the Streams
-it received and no Message count, so a check reading Messages there reads
-nothing and names the Location as having carried nothing, every roll.
-
-Needed: the check reads at each stage the figure that stage counts, as
-the runtime says it (`observe::Counted::at`, `ScopeTree.CountedAt`):
-Streams received, Messages sent; a roll then shows the check passing.
-
-Size: small, an hour with a roll to prove it.
-
-## 481. The Desktop's test of every choice takes over eight minutes
-
-**At GA:** not needed. A test of the Desktop's, which no user runs; the
-Desktop itself answers each choice at once.
-
-Found 2026-12-10 landing the Firewall and Proxy round: the GUI test
-`TheDesktopProbesForEveryChoiceByItsNameAndSaysARecordBehindIt` took 8 min
-23 s on pluto. It probes every regulation the Regulation Quest takes, now
-twenty-five, and opens every requirement row of each in full, each a probe
-of its own. Over a millisecond beyond the work a load asks is a defect
-(the owner's millisecond rule), and the time grows with every regulation
-a module adds.
-
-Needed: the test probes each regulation once and opens one row of each in
-full, or the rows of one regulation, so it proves every choice by its name
-and a record behind a row without probing a requirement twice; or a probe
-answered by a cached installation the Quest is given once.
-
-Size: small, an hour.
-
-## 482. pluto's copy of the estate has no TypeScript, so the roll's Extension check fails there
+## 480. pluto's copy of the estate has no TypeScript, so the roll's Extension check fails there
 
 **At GA:** not needed. The System Tests' own check on the Linux test
 computer, which no user runs.
@@ -9138,6 +9100,67 @@ Needed: pluto's copy is given the compiler as the estate's computer is,
 the tool is missing and is skipped where no extension is built.
 
 Size: small, under an hour.
+
+## 481. Start-XmipTest builds the runtime library here when the tests run on another computer
+
+**At GA:** not needed. The estate's own test command, which no user runs.
+
+Found 2026-12-10 landing the Firewall and Proxy round. A start builds the
+runtime library first where a clone has none (`Initialize-XmipRuntimeLibrary`,
+called from `Start-XmipTest`), because its audit is written through it; it
+does so on the Windows computer even when `-ComputerName` runs every test
+on another one, so a quick check of a clone on pluto builds the whole
+runtime library on the computer the owner works on.
+
+Needed: a start whose tests run on another computer builds nothing here,
+its audit written without the clone's own library.
+
+Size: small, two hours.
+
+## 482. A restore treating advisories as errors fails on WinHttpHandler 11.0.0
+
+**At GA:** required. A build of the PowerShell module fails wherever NuGet's
+audit reads the advisory, and a user building it is stopped there.
+
+Found 2026-12-10 landing the Firewall and Proxy round. `Xmip.PowerShell.csproj`
+takes `System.Net.Http.WinHttpHandler` 11.0.0 through
+`Microsoft.PowerShell.SDK` 7.7.0 (`packages.lock.json`), which NuGet's
+audit names in advisory NU1902; the module's `Directory.Build.props` treats
+every warning as an error, so the restore fails.
+
+Needed: the package at a version the advisory does not name, taken through
+the SDK's own release or pinned where the module takes it.
+
+Size: small, under an hour once a release carries the fix.
+
+## 483. The tests of what a run says read the computer's own check runs
+
+**At GA:** not needed. Tests of the estate's own test command, which no
+user runs.
+
+Found 2026-12-10 landing the Firewall and Proxy round. The tests under
+`What a run says` (`test/XmipTest.Test.ps1`) list the runs the computer
+holds under `.local-work/check`, beside the snapshot they write, so a check
+run finished on that computer fails nine of them.
+
+Needed: the tests read runs from an area of their own, as they write their
+snapshot to their own drive.
+
+Size: small, an hour.
+
+## 484. Xmip.Internal's format step and `cargo fmt --check` order one file's imports apart
+
+**At GA:** not needed. The landing's own format check, which no user runs.
+
+Found 2026-12-10 landing the Firewall and Proxy round: in
+`xmip-core-transport-nfs`, the format step `Start-XmipTest -Suite
+Xmip.Internal` runs and `cargo fmt --check` disagreed on the order of one
+file's imports, so one passed what the other refused.
+
+Needed: the two read one configuration, so a file either formats passes
+the other.
+
+Size: small, an hour.
 
 # Decided in a record, not built
 

@@ -85,9 +85,10 @@ BeforeAll {
         function Resolve-ProxyNode {
             param([string] $Text)
 
-            return $Text.Replace('{receiver}', $script:Receiving[0]).Replace(
-                '{second sender}', $script:Sending[1]).Replace('{sender}', $script:Sending[0]).Replace(
-                '{absent}', $script:Absent)
+            [string] $named = $Text.Replace('{receiver}', $script:Receiving[0])
+            $named = $named.Replace('{second sender}', $script:Sending[1])
+            $named = $named.Replace('{sender}', $script:Sending[0])
+            return $named.Replace('{absent}', $script:Absent)
         }
 
         # The Reference Environment naming PRX1, PRX2 and RPX1 its proxies and
@@ -186,7 +187,8 @@ BeforeAll {
             [byte[]] $blob = [BitConverter]::GetBytes(24) + [BitConverter]::GetBytes(7) +
             [BitConverter]::GetBytes($Flags)
             foreach ($text in $Server, $Bypass) {
-                $blob += [BitConverter]::GetBytes($text.Length) + [Text.Encoding]::ASCII.GetBytes($text)
+                $blob += [BitConverter]::GetBytes($text.Length)
+                $blob += [Text.Encoding]::ASCII.GetBytes($text)
             }
             return , $blob
         }
@@ -238,7 +240,8 @@ BeforeAll {
             $proxy.Proxies.RPX1.kind | Should -Be 'reverse'
             $proxy.Proxies.RPX1.in_front_of | Should -Be @($script:Receiving[0])
             $proxy.Proxies.RPX1.tells | Should -Be 'proxy-protocol'
-            @($proxy.Nodes.Keys) | Should -Be @($script:Sending[2], $script:Serving, $script:Sending[1])
+            [string[]] $nodes = @($script:Sending[2], $script:Serving, $script:Sending[1])
+            @($proxy.Nodes.Keys) | Should -Be $nodes
             @($proxy.Nodes[$script:Serving].Keys) | Should -Be @('https_proxy', 'no_proxy')
             $proxy.Nodes[$script:Sending[1]].all_proxy | Should -Be 'socks5://PRX2:1080'
         }

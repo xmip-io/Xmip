@@ -19,7 +19,7 @@
     file names no firewall. The node's Opening step restricts its rules by
     it (NodeOpening.ps1; ADR-0028, amendment 2026-12-08: the firewall's file
     is the one source for the enforcement on processes, the machines' own
-    firewall rules and the Firewall Report).
+    firewall rules and the Firewall & Proxy Report).
 
     Style: doc/governance/powershell-style.md
 #>

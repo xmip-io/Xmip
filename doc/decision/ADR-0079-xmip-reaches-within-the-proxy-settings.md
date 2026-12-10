@@ -8,8 +8,8 @@
   2026-11-14), ADR-0050 (unsafe code in one named file), ADR-0051 (a
   technology brings its own far end), ADR-0063 (Xmip's own TLS), ADR-0067
   (a node has one address), ADR-0068 (every dependency a trait, handed
-  in), ADR-0072 (a Quest probes; the Firewall Quest, amendments 2026-12-08
-  and 2026-12-09), open problems 381 (a secret never in an error), 470 to
+  in), ADR-0072 (a Quest probes; the Firewall & Proxy Report, amendments
+  2026-12-08, 2026-12-09 and 2026-12-10), open problems 381 (a secret never in an error), 470 to
   477 (this record's, numbered provisionally)
 
 ## In brief
@@ -18,7 +18,7 @@
 - Subject: Which proxy a node reaches through, whom it accepts through, and the Report that says so for every crossing
 - Name: Xmip reaches within the proxy settings, and accepts through the proxies it trusts
 - Order: 19
-- Concepts: proxy settings; reach or accept; tunnel; bypass; trusted proxy; PROXY protocol; inspecting proxy; the Proxy Quest; stand-in
+- Concepts: proxy settings; reach or accept; tunnel; bypass; trusted proxy; PROXY protocol; inspecting proxy; the Firewall & Proxy Report; stand-in
 
 **The infrastructure's proxy settings make the rules for Xmip's reach: the
 node's `[proxy]` where IT names a proxy there, else the environment's
@@ -30,12 +30,12 @@ and never around it; TLS to the far end stays Xmip's own, end to end. A
 proxy's login is a secret Xmip holds. The reverse proxies and load
 balancers trusted in front of a node's Receive Locations are declared
 once, each with how it tells whom a connection is for — the PROXY protocol
-v2, `Forwarded` or `X-Forwarded-For` — and where TLS ends. The Proxy Quest
-sets the settings beside every crossing, reach or accept: each outbound
-crossing reached through a proxy, blocked, bypassing it or reached
-directly, each inbound one accepted through a trusted proxy or not, and
-probes the proxy, the tunnel and the certificate the far end shows through
-it.**
+v2, `Forwarded` or `X-Forwarded-For` — and where TLS ends. The Firewall &
+Proxy Report sets the settings beside every crossing, reach or accept, with
+the firewall's: each outbound crossing reached through a proxy, blocked,
+bypassing it or reached directly, each inbound one accepted through a
+trusted proxy or not; and, for a crossing opened in full, probes the proxy,
+the tunnel and the certificate the far end shows through it.**
 
 ## Context
 
@@ -128,11 +128,13 @@ so only where TLS ends at it, `tls = "proxy"`; where TLS ends at Xmip the
 proxy tells by the PROXY protocol, the one word it can write before
 Xmip's handshake.
 
-### 5. Reach or accept: the Proxy Quest
+### 5. Reach or accept, in the Firewall & Proxy Report
 
-The Proxy Quest (ADR-0072) sets the infrastructure's proxy settings beside
-every crossing the cluster's nodes make (`xfirewall::crossings`), reach or
-accept, and the Proxy Report presents it beside the Firewall Report:
+The Firewall & Proxy Report (ADR-0072, amendment 2026-12-10) sets the
+infrastructure's proxy settings beside every crossing the cluster's nodes
+make or accept (`xfirewall::crossings`), reach or accept, in the one row
+that also says what the firewall declares, so a reader learns what blocks a
+crossing, the firewall, the proxy or both, and why:
 
 - **Reach**, each outbound crossing: *reached through* a proxy, *blocked*
   by it, *bypassing* it (the entry that lets it past, named), or *reached
@@ -144,7 +146,8 @@ accept, and the Proxy Report presents it beside the Firewall Report:
   node that `[[proxy.trusted]]` does not name, so the far end is not known,
   or *accepted directly*. A trusted proxy no Receive Location is accepted
   through is a row of its own, *trusted, unused*.
-- **Probed**, where the proxy answers the Quest's composer: the proxy
+- **Probed**, for the one crossing opened in full, where the proxy answers
+  the Quest's composer: the proxy
   reachable, the tunnel opened, and the certificate the far end shows
   through it — the Party's own, or another, which an inspecting proxy that
   opens TLS shows and the Report flags.
@@ -185,8 +188,9 @@ ends in the cluster file's `[environment]`, deployed by
 - A Receive Location behind a load balancer sees the far end's address,
   not the balancer's, wherever the balancer is trusted, and refuses a
   connection from it that says nothing.
-- The Proxy Report shows a security review board, beside the Firewall
-  Report, where Xmip's traffic goes through a proxy and where it does not.
+- The Firewall & Proxy Report shows a security review board, in one row a
+  crossing, where Xmip's traffic goes through a proxy and where it does
+  not, and what blocks it.
 
 ## Not decided
 
@@ -211,8 +215,9 @@ ends in the cluster file's `[environment]`, deployed by
 `xmip-core-library-proxy`, `net` (`reach`, `front`), the transport
 capability's socket, the MariaDB and PostgreSQL clients, configure's
 `[proxy]`, the runtime's `proxied`, and the ip identifier. Clause 5 is
-built as `xmip-core-proxy` and the Proxy Quest, on every surface from the
-one catalog. The Reference Environment's file puts the Send Ports of its
+built as `xmip-core-proxy` and, since 2026-12-10, the Firewall & Proxy
+Report (ADR-0072, amendment 2026-12-10), on every surface from the one
+catalog. The Reference Environment's file puts the Send Ports of its
 nodes through `PRX1`, an HTTP CONNECT proxy, and `PRX2`, a SOCKS5 proxy,
 and accepts `RX1`'s Receive Location through `RPX1`, a reverse proxy
 writing the PROXY protocol v2. The System Tests start `PRX1` and `PRX2`
@@ -224,11 +229,12 @@ computer.
 
 ## Provenance
 
-The Proxy Report beside the Firewall Report, the infrastructure's settings
-as the rules for reach, the words *reach or accept*, and modules of their
-own are the owner's, 2026-12-09, quoted in Context and relayed by the
-coordinator. The sources and their order, every crossing a tunnel, the
-login as a secret, the trusted proxies' keys, the verdicts' words, the
-stand-in file's form and the two modules' names are the assistant's
-drafting, open to the owner's striking. The number of this record and of
+The infrastructure's settings as the rules for reach, the words *reach or
+accept*, and modules of their own are the owner's, 2026-12-09, quoted in
+Context and relayed by the coordinator; one Report, Firewall & Proxy,
+saying what is blocked and why, is the owner's, 2026-12-10 (ADR-0072,
+amendment 2026-12-10). The sources and their order, every crossing a
+tunnel, the login as a secret, the trusted proxies' keys, the verdicts'
+words, the stand-in file's form and the two modules' names are the
+assistant's drafting, open to the owner's striking. The number of this record and of
 its open problems are provisional until it lands.

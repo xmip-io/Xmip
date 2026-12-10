@@ -268,17 +268,11 @@ state = "built"
 note = "Each Report of data that already exists and no view presents, which section 25 reads itself (`Data::Read`), is a module of its own beneath `xmip-core-report`, answering through its opening the one shape every opened Report answers (`Sheet`; ADR-0072, amendment 2026-12-09), and listed with Xmip's own by `xmip-core-operate` (`reports`), which carries them into the runtime's list, a platform service depending on no technology: the Parties Report (`xmip-core-report-parties`), each Party a node's configuration declares, how the node reaches it — a Receive Location taking it, a Send Location presenting its send identities, as `configure::presenting::presents` reads it — and its identities, a secret by its name and never its value; and the Expiring certificates and secrets Report (`xmip-core-report-expiring`), each certificate the node presents, read by the runtime where its configuration names it, with the standing `provision::renewal::Standing` says, and each secret the configuration names, for which Xmip records no end. The runtime's library opens them through `xmip_report_v1`, auditing each as `report.read`, and every surface lists and opens them: `xmip report`, `Get-XmipReport` and the GUI's Reports view on the desktop and on a web host whose `gui.toml` names a cluster's file. Two read what the node running on this computer publishes now, asked once at the local endpoint its configuration names and read into rows once by the capability (`report::published`): the Throughput and latency Report (`xmip-core-report-throughput`), what moved through each Receive Location, Subscription and Send Port and the median from a document's drop to its arrival, which the runtime measures once as each send ends and publishes as `latency_us` at the Send Port; and the Capacity Report (`xmip-core-report-capacity`), the bytes Xmip Storage keeps and how fast they grow (`stored_bytes`, `growth_bytes_per_hour`, published beside `room_bytes`) and what waits in each queue."
 record = ["ADR-0072 (amendment 2026-12-09)", "ADR-0034", "ADR-0019", "ADR-0027", "ADR-0076"]
 
-[implementation.firewall-quest]
-name = "The Firewall Quest: every crossing open or closed, and what Xmip attempted"
+[implementation.firewall-proxy-quest]
+name = "The Firewall & Proxy Quest: every crossing open or blocked, by the firewall or the proxy, and why"
 state = "built"
-note = "`xmip-core-firewall`, a module of its own since 2026-12-09 (the owner: \"Prefer repos, modules instead of baking things into an existing module or repo where functionality, enums or objects does not belong.\"), reads an environment's firewall, a file of its own beside the cluster's file, named in `[environment] firewall`, each opening a Node capability with its direction, ends, protocol and path or port, and refuses a cluster file and a firewall that disagree; `xmip-core-configure` places each Location behind it through the `placed::Gate` seam the firewall implements, and never names it. `xmip-core-report` holds the Firewall Quest, listed as the Firewall Report: a row per crossing every node of the cluster makes, its operate and Storage listeners and each Location placed on it, open, closed or not declared as the firewall says, with what the nodes attempted across it, and each row refused, undeclared, unused, used, closed, not declared or not counted, at three levels, in the one shape every opened Report answers. The runtime counts each send as its transport is tried, refused where `transport::refusal` met a refusal on its way, and each Stream as it arrives (`runtime::crossed`), carries the counts in Xmip Storage's `crossing` table with the commits a node makes anyway, and publishes them (`observe::Crossing`); the runtime's library composes the crossings from a cluster's `cluster.xmip` and the firewall beside it and the publication a surface hands in, through `xmip_operate.h` section 25, and every surface opens it: `xmip report`, `Get-XmipReport` and the Reports view. The System Tests' far ends enforce the Reference Environment's firewall as local processes and try every refused pair in a run's first round, and the fault every fifty seconds makes one Send Port's folder unwritable for ten, so refused rows appear on processes; `xmip-service --openings` gives Deploy-XmipEnvironment the same openings as the machines' firewall rules. An inbound attempt a machine's firewall drops is counted nowhere yet (open problem 465)."
-record = ["ADR-0028 (amendment 2026-12-08)", "ADR-0072 (amendments 2026-12-08 and 2026-12-09)"]
-
-[implementation.proxy-quest]
-name = "Reach or accept: every crossing within the proxy settings, and the Proxy Quest"
-state = "built"
-note = "`xmip-core-library-proxy` reads the proxy settings a node reaches within, the node's `[proxy] reach`, then the environment's `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, then the platform's own, and opens every TCP transport's connection through an HTTP CONNECT or a SOCKS5 tunnel or past it, the login a secret Xmip holds, Xmip's own TLS to the far end inside the tunnel (`net::reach`); a Receive Location reads the far end a trusted proxy tells, by the Forwarded header where TLS ends at the proxy or the PROXY protocol v2 where it ends at Xmip (`net::front`, `[[proxy.trusted]]`). `xmip-core-proxy`, a module of its own (the owner, 2026-12-09: \"Prefer repos, modules instead of baking things into an existing module or repo where functionality, enums or objects does not belong.\"), reads the stand-in a cluster's file names in `[environment] proxy` and judges every crossing `xmip-core-firewall` lists within it and each node's own `[proxy]`: reached through, blocked, bypassing, not through its proxy or reached directly; accepted through a trusted proxy, from an untrusted one or directly; a trusted proxy unused. `xmip-core-report` holds the Proxy Quest, listed as the Proxy Report beside the Firewall Report, each crossing through a proxy probed through it by the runtime's library, the far end's certificate its own or an inspecting proxy's, and every surface opens it: `xmip report Proxy`, `Get-XmipReport -Name Proxy` and the Reports view. The System Tests run the Reference Environment's forward proxies as processes and probe every crossing through them in a run's first round; Deploy-XmipEnvironment sets the machines' settings and deploys the proxies. A crossing does not carry its far end's port, so a probe asks for its protocol's (open problem 478)."
-record = ["ADR-0079", "ADR-0072 (amendment 2026-12-09)"]
+note = "One Report, Firewall & Proxy (the owner, 2026-12-10: \"A user, developer, operator just wants to know what is blocked and why. Firewall or Proxy\"), mandatory, composes two judgments in one place, `found` in `xmip-core-report`'s `firewall.rs`. `xmip-core-firewall`, a module of its own since 2026-12-09 (the owner: \"Prefer repos, modules instead of baking things into an existing module or repo where functionality, enums or objects does not belong.\"), reads an environment's firewall, a file of its own beside the cluster's file, named in `[environment] firewall`, each opening a Node capability with its direction, ends, protocol and path or port, refuses a cluster file and a firewall that disagree, and holds each crossing to it (`Firewall::tried`); `xmip-core-configure` places each Location behind it through the `placed::Gate` seam the firewall implements, and never names it. `xmip-core-proxy` reads the stand-in a cluster's file names in `[environment] proxy` and judges every crossing within it and each node's own `[proxy]`: reached through, blocked, bypassing, not through its proxy or reached directly; accepted through a trusted proxy, from an untrusted one or directly; a trusted proxy unused. `xmip-core-library-proxy` reads the proxy settings a node reaches within, the node's `[proxy] reach`, then the environment's `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, then the platform's own, and opens every TCP transport's connection through an HTTP CONNECT or a SOCKS5 tunnel or past it, the login a secret Xmip holds, Xmip's own TLS to the far end inside the tunnel (`net::reach`); a Receive Location reads the far end a trusted proxy tells, by the Forwarded header where TLS ends at the proxy or the PROXY protocol v2 where it ends at Xmip (`net::front`, `[[proxy.trusted]]`). The Report sets a row per crossing every node of the cluster makes or accepts, its operate and Storage listeners and each Location placed on it, its state blocked by firewall and proxy, blocked by firewall, blocked by proxy, refused, open or not declared, its cause the firewall's word beside the proxy's, with what the nodes attempted across it, at three levels, in the one shape every opened Report answers; one crossing opened in full through a proxy is probed through it by the runtime's library, the far end's certificate its own or an inspecting proxy's. The runtime counts each send as its transport is tried, refused where `transport::refusal` met a refusal on its way, and each Stream as it arrives (`runtime::crossed`), carries the counts in Xmip Storage's `crossing` table with the commits a node makes anyway, and publishes them (`observe::Crossing`); the runtime's library composes the crossings from a cluster's `cluster.xmip`, the firewall and the proxy settings beside it and the publication a surface hands in, through `xmip_operate.h` section 25, and every surface opens it: `xmip report 'Firewall & Proxy'`, `Get-XmipReport -Name 'Firewall & Proxy'` and the Reports view. The System Tests' far ends enforce the Reference Environment's firewall as local processes and try every refused pair in a run's first round, run its forward proxies as processes and probe every crossing through them in that round, and the fault every fifty seconds makes one Send Port's folder unwritable for ten, so refused rows appear on processes; `xmip-service --openings` gives Deploy-XmipEnvironment the same openings as the machines' firewall rules, and Deploy-XmipEnvironment sets the machines' proxy settings and deploys the proxies. An inbound attempt a machine's firewall drops is counted nowhere yet (open problem 465), and a crossing does not carry its far end's port, so a probe asks for its protocol's (open problem 478)."
+record = ["ADR-0028 (amendment 2026-12-08)", "ADR-0072 (amendments 2026-12-08, 2026-12-09 and 2026-12-10)", "ADR-0079"]
 
 [implementation.embedded-storage]
 name = "A node as its own embedded Storage node"
@@ -1518,10 +1512,10 @@ dependency = ["xmip-core-library-codec"]
     # the Installation seam hands a Report — a certificate's standing, what a
     # running node publishes, the stages its scopes sit beneath (amendment
     # 2026-12-09).
-    # xmip-core-firewall: every crossing the Firewall Quest presents;
+    # xmip-core-firewall: every crossing the Firewall & Proxy Quest presents;
     # xmip-core-library-codec: when a crossing was last attempted, in UTC;
     # xmip-core-proxy: every crossing judged within the proxy settings,
-    # which the Proxy Quest presents (ADR-0079).
+    # which the same Quest presents (ADR-0079).
     dependency = ["xmip-core", "xmip-core-abi", "xmip-core-action", "xmip-core-configure", "xmip-core-firewall", "xmip-core-library-codec", "xmip-core-node", "xmip-core-observe", "xmip-core-provision", "xmip-core-proxy"]
         # Each Report section 25 reads itself, a module of its own (the owner,
         # 2026-12-09: modules and repositories rather than a Report baked into
@@ -1715,8 +1709,8 @@ dependency = ["xmip-core-library-codec"]
     [xmip.core.firewall]
     # Enforced by the System Tests as local processes, written by
     # Deploy-XmipEnvironment as the machines' own firewall rules and presented
-    # by the Firewall Report (ADR-0028 and ADR-0072, amendments 2026-12-08 and
-    # 2026-12-09).
+    # by the Firewall & Proxy Report (ADR-0028 and ADR-0072, amendments
+    # 2026-12-08, 2026-12-09 and 2026-12-10).
     description = "The firewall an environment declares between a cluster and its Parties' far ends, a file beside the cluster's file: each opening a Node capability with its direction, ends, protocol and path or port, held to the cluster's file, and every crossing each node makes, open, closed or not declared (ADR-0072)."
     architecturalDomain = "Operation"
     repositoryRole = "operational-capability"
@@ -1730,7 +1724,7 @@ dependency = ["xmip-core-library-codec"]
     # stand in for the infrastructure's own, and are no part of Xmip's
     # configuration (ADR-0079).
     [xmip.core.proxy]
-    # Presented by the Proxy Report and written by Deploy-XmipEnvironment as
+    # Presented by the Firewall & Proxy Report and written by Deploy-XmipEnvironment as
     # each machine's own proxy settings (ADR-0079).
     description = "The proxy settings an environment declares for a cluster: each node's, the forward proxies and the reverse proxies in front of its nodes, and every crossing reached or accepted within them, probed through the proxy where it answers."
     architecturalDomain = "Operation"
@@ -1970,8 +1964,8 @@ dependency = ["xmip-core-library-codec"]
         # test-support alone (`fixture::subscription`).
         "xmip-core-expression",
         # The direction each attempt across the firewall crosses in, and the
-        # crossings the Firewall Report sets the counts beside (ADR-0072,
-        # amendments 2026-12-08 and 2026-12-09).
+        # crossings the Firewall & Proxy Report sets the counts beside (ADR-0072,
+        # amendments 2026-12-08, 2026-12-09 and 2026-12-10).
         "xmip-core-firewall",
         "xmip-core-identify",
         "xmip-core-journey",
@@ -1995,7 +1989,7 @@ dependency = ["xmip-core-library-codec"]
         # 2026-10-22): the capability, never a design format of it.
         "xmip-core-process",
         # The proxy settings beside a cluster's file and each node's own, which
-        # the Proxy Report presents (`report::composed`; ADR-0079).
+        # the Firewall & Proxy Report presents (`report::composed`; ADR-0079).
         "xmip-core-proxy",
         # An operator's request signed on a node (ADR-0034, amendment
         # 2026-10-15): the capability, never a technology of it.

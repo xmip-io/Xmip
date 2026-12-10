@@ -4,7 +4,7 @@
 <#
     The firewall a node machine is given (ADR-0028, amendment 2026-12-08:
     the firewall's file is the one source for the enforcement on processes,
-    the machines' own firewall rules and the Firewall Report), without the
+    the machines' own firewall rules and the Firewall & Proxy Report), without the
     machines: the openings xmip-service --openings prints on the machine
     deploying the environment, written beside each node's slice
     (EnvironmentSlice.ps1); each port the node listens on held to the far

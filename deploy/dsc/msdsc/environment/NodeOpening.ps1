@@ -8,7 +8,7 @@
     firewall opens it for, and on Windows an outbound rule for each outbound
     opening (ADR-0028, amendment 2026-12-08: the firewall's file is the one
     source for the enforcement on processes, the machines' own firewall
-    rules and the Firewall Report). The openings are what xmip-service
+    rules and the Firewall & Proxy Report). The openings are what xmip-service
     --openings printed on the machine deploying the environment, shipped
     beside the node's slice as openings: a node holds neither the cluster's
     file nor the firewall's. firewalld lets every outbound connection

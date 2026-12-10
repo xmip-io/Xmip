@@ -72,7 +72,7 @@ of December. So let's say the 10th of December. So hold me back.*
   tester who trusts it trusts nothing else; a few hours.
 - **What the machine's firewall drops** (465; the owner, 2026-12-08). On
   machines, a node counts the inbound attempts its machine's firewall logs
-  as dropped, so the Firewall Report sees a closed crossing knocked on;
+  as dropped, so the Firewall & Proxy Report sees a closed crossing knocked on;
   about three hours.
 - **An action belongs to the type of an object** (ADR-0052, amendment
   2026-12-09; the owner, 2026-12-09: *Do it.*). Built 2026-12-09 in a work
@@ -216,9 +216,12 @@ every module pluggable, and no Message lost or held when a node stops.
 - **434.** A Peppol Send Location finds an access point only in its own
   directory
 - **477.** Reaches outside the transports dial directly
-- **478.** The Proxy Quest probes a crossing at its protocol's port
+- **478.** The Firewall & Proxy Quest probes a crossing at its protocol's
+  port
 - **479.** The root's service and measured tests do not compile with every
   feature
+- **482.** A restore treating advisories as errors fails on WinHttpHandler
+  11.0.0
 
 ### D. What a buyer checks
 
@@ -615,8 +618,8 @@ cluster is drawn and checked in one view:
   where it belongs on the drawing: Throughput and latency on each
   integration, Capacity on each Storage node, Expiring certificates and
   secrets on each node, Dead Messages where they lie. Each Quest is started
-  from the drawing and probes what is drawn: the Firewall Quest every port
-  and path a node opens, the Security Quest its identities and isolation,
+  from the drawing and probes what is drawn: the Firewall & Proxy Quest
+  every crossing a node makes or accepts, the Security Quest its identities and isolation,
   the Resilience Quest its single points of failure, the Dependency Quest
   how its integrations connect. A Quest probes a configuration, a node's or
   the cluster file sliced for one node, so it probes a changed or future
@@ -658,11 +661,12 @@ What it reuses:
 - **The cluster designer** in VS Code: the same document, the runtime's
   section 10 exports, its views per artifact kind beside the drawing.
 - **Reports and Quests** (ADR-0072): one list, a Quest probing and changing
-  nothing, every role allowed to probe. The Firewall and Security Reports,
-  mandatory, are the first a drawing needs: the Firewall Report is built,
-  every crossing each node makes, open or closed as the firewall its
-  cluster's file names declares, beside what Xmip attempted across it
-  (ADR-0072, amendment 2026-12-08), and the Security Report is not
+  nothing, every role allowed to probe. The Firewall & Proxy and Security
+  Reports, mandatory, are the first a drawing needs: the Firewall & Proxy
+  Report is built, every crossing each node makes or accepts, open or
+  blocked, by the firewall its cluster's file names or the proxy settings
+  beside it, and why, beside what Xmip attempted across it (ADR-0072,
+  amendments 2026-12-08 and 2026-12-10), and the Security Report is not
   yet available.
 - **The operate listener**, through which every surface already follows a
   node's state.

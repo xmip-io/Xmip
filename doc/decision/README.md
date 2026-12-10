@@ -265,12 +265,12 @@ and never around it; TLS to the far end stays Xmip's own, end to end. A
 proxy's login is a secret Xmip holds. The reverse proxies and load
 balancers trusted in front of a node's Receive Locations are declared
 once, each with how it tells whom a connection is for — the PROXY protocol
-v2, `Forwarded` or `X-Forwarded-For` — and where TLS ends. The Proxy Quest
-sets the settings beside every crossing, reach or accept: each outbound
-crossing reached through a proxy, blocked, bypassing it or reached
-directly, each inbound one accepted through a trusted proxy or not, and
-probes the proxy, the tunnel and the certificate the far end shows through
-it.**
+v2, `Forwarded` or `X-Forwarded-For` — and where TLS ends. The Firewall &
+Proxy Report sets the settings beside every crossing, reach or accept, with
+the firewall's: each outbound crossing reached through a proxy, blocked,
+bypassing it or reached directly, each inbound one accepted through a
+trusted proxy or not; and, for a crossing opened in full, probes the proxy,
+the tunnel and the certificate the far end shows through it.**
 
 → [Xmip reaches within the proxy settings, and accepts through the proxies it trusts, in full](ADR-0079-xmip-reaches-within-the-proxy-settings.md) — **still Proposed**
 
@@ -1209,6 +1209,7 @@ You have a word. This gives you the decision that governs it.
 | capacity | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
 | capacity advice | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
 | capacity request | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
+| cause | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Ceiling, one Message held whole | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | Certificates, mutual-TLS | [Certificates on Receive and Send](ADR-0033-certificates-on-receive-and-send.md) |
 | change authority | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
@@ -1454,6 +1455,7 @@ You have a word. This gives you the decision that governs it.
 | the data boundary | [Locale-neutral internally](ADR-0038-locale-neutral-internally.md) |
 | the Dependency Quest | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the Event wire form | [Events are subscribed from any language](ADR-0065-events-are-subscribed-from-any-language.md) |
+| the Firewall & Proxy Report | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md), [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0079-xmip-reaches-within-the-proxy-settings.md) |
 | the foreign laws that reach what a provider holds | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the Foundation-Platform test | [Foundation is a noun; Platform is a lifecycle](ADR-0058-foundation-is-a-noun-platform-is-a-lifecycle.md) |
 | the glossary as arbiter | [Overloaded words stay qualified](ADR-0035-overloaded-words-stay-qualified.md) |
@@ -1463,7 +1465,6 @@ You have a word. This gives you the decision that governs it.
 | the one adapter | [A transport brings its own far end](ADR-0051-a-transport-brings-its-own-far-end.md) |
 | the operating system's log | [Every Xmip tool audits](ADR-0062-every-xmip-tool-audits.md) |
 | the prefix | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
-| the Proxy Quest | [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0079-xmip-reaches-within-the-proxy-settings.md) |
 | the Regulation Quest | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the scope tree | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | the surface is chosen, never guessed | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |

@@ -171,7 +171,7 @@ does (ADR-0079, clause 1). Where the cluster file's `[environment]` names a
 on an AlmaLinux machine of its own, and gives each node's machine the
 settings the file writes for it (ADR-0079, clauses 5 and 7). The file
 stands in for what the infrastructure sets, so it is not Xmip's
-configuration: no node is given it, and the Proxy Report reads the same
+configuration: no node is given it, and the Firewall & Proxy Report reads the same
 file (`xmip-core-proxy`). The Reference Environment's is
 `test/core/system-test/configuration/reference-environment-proxy.toml`;
 its form:
@@ -488,7 +488,7 @@ an opening names to its far ends' addresses, with an outbound rule for
 each outbound opening on Windows: the openings `xmip-service --openings`
 prints beside each node's slice (ADR-0028, amendment 2026-12-08: the
 firewall's file is the one source for the enforcement on processes, the
-machines' own rules and the Firewall Report). On
+machines' own rules and the Firewall & Proxy Report). On
 its machine each node presents the certificate its environment gave it,
 `tls/node.pem`, on its operate listener and to the Storage nodes, which
 serve on port 7443 — the port a Storage node's `xmip-service --listening`

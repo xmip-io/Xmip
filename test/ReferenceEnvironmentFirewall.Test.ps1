@@ -6,7 +6,7 @@
     amendment 2026-12-08; the owner, 2026-12-08: "Keep it in a TOML file").
     Placement reads the Node capabilities in the cluster's file and never the
     firewall's file, which the far ends, the machines' firewall rules and the
-    Firewall Report read: each opening is a capability its node declares,
+    Firewall & Proxy Report read: each opening is a capability its node declares,
     each node declaring a firewall's capability has an opening of it, and
     each Location requiring one crosses an opening of it at its own path.
     Firewall::agrees of xmip-core-firewall (ADR-0072, amendment

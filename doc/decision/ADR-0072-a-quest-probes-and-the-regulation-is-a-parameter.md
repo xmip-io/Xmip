@@ -17,7 +17,7 @@
 - Subject: What a Quest is, and how the Regulation Report presents what the Regulation Quest finds: a regulation's evidence and gaps
 - Name: A Quest probes, and the regulation is a parameter
 - Order: 22
-- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict; a Report the runtime reads; one shape for every opened Report; the foreign laws that reach what a provider holds; NIS2; DORA; eIDAS; EHDS; EUCI; Säkerhetsskyddslagen; KSF; Bokföringslagen; each regulation a module of its own; safeguards written once
+- Concepts: Quest; the Regulation Quest; regulation; requirement; evidence; gap; GDPR; erasure, of the identity; every Report in one list; the Dependency Quest; PDL; the CLOUD Act; e-Evidence; the Data Act; the AI Act; exposure, never a verdict; a Report the runtime reads; one shape for every opened Report; the foreign laws that reach what a provider holds; NIS2; DORA; eIDAS; EHDS; EUCI; Säkerhetsskyddslagen; KSF; Bokföringslagen; each regulation a module of its own; safeguards written once; the Firewall & Proxy Report; cause
 
 **A Quest probes an installation handed to it and returns what it found,
 the data a Report presents; it changes nothing it probes. The first is the
@@ -1506,3 +1506,68 @@ and the words *reach or accept*. The assistant's, for the owner to strike:
 its place after Firewall in the list, its detail word, its verdicts' and
 probes' words, that it is not mandatory, and the two Quests kept in
 `xmip-core-report` until their repositories are created.
+
+## Amendment, 2026-12-10: one Report, Firewall & Proxy
+
+**Provenance.** The owner, 2026-12-10: *I think you are mixing things up
+Firewall & Proxy report. Not Firewall and Proxy report independently. A
+user, developer, operator just wants to know what is blocked and why.
+Firewall or Proxy*; and, naming it the same day, *Firewall & Proxy report,
+please keep things short and singular, Items, Objects make multiples*.
+Relayed by the coordinator, whose brief kept the attempts, the counts and
+the far end's certificate, and the three modules as they are.
+
+1. **One Report, Firewall & Proxy, in place of the Firewall Report and the
+   Proxy Report.** The list is eleven again, as the amendment of
+   2026-11-12 made it: Xmip's own list (`operate::reports::own`) sets
+   Firewall & Proxy after the Regulation Report, in the Firewall Report's
+   place, and it is mandatory with the Security Report, as the Firewall
+   Report was. The Proxy Report is gone from every surface, and no surface
+   answers to the name Firewall or Proxy. A name of more than one word is
+   quoted on a command line, as *Throughput and latency* is:
+   `xmip report 'Firewall & Proxy'`, `Get-XmipReport -Name 'Firewall &
+   Proxy'`, and `?report=Firewall%20%26%20Proxy` in the Reports view's
+   address.
+2. **A row per crossing: open or blocked, by what, and why.** Each crossing
+   a node makes or accepts is one row (amendment 2026-12-08, clause 1). Its
+   state says what blocks it, if anything: *blocked by firewall and
+   proxy*, *blocked by firewall*, *blocked by proxy*, *refused*, *open* or
+   *not declared*, rows set out and tallied in that order, and within a
+   state in the order the cluster's file makes them. Its detail, the
+   *cause*, says why: the firewall's word, *open*, *closed* or *not
+   declared*, beside the proxy's, reach or accept (ADR-0079, clause 5); a
+   crossing inside the cluster says so. *Refused* is a crossing neither
+   blocks that was attempted and refused; *not declared*, one no firewall
+   and no proxy setting names. This replaces the seven states of the
+   amendment of 2026-12-08, clause 5. In full, a crossing says what Xmip
+   attempted across it, how often it was refused and when last (clause 4
+   of that amendment), its proxy and who set it.
+3. **Short and singular.** The row word is *crossing*, the detail word
+   *cause*; only the items a Report lists are plural.
+4. **The two judgments composed in one place.** `xmip-core-firewall` reads
+   the firewall and holds each crossing to it (`Firewall::tried`);
+   `xmip-core-proxy` judges each crossing within the proxy settings
+   (`xproxy::judged`); `xmip-core-library-proxy` reaches and accepts
+   through the proxies. The Firewall & Proxy Quest (`firewall.rs` in
+   `xmip-core-report`) sets both judgments beside each crossing in its
+   `found`, the one place they meet.
+5. **Probed through its proxy when opened in full.** The list and the rows
+   probe nothing over the network. One crossing opened in full, where it
+   goes through a proxy, is probed through it, and the far end's
+   certificate is its own or an inspecting proxy's (ADR-0079, clause 5). A
+   probe resolves the proxy's name, which an operating system may take
+   seconds to refuse, so a Report that answers at once asks no name it
+   does not show.
+6. **The Proxy Quest's amendment of 2026-12-09 is replaced** in its clauses
+   1, 3 and 4: there is no twelfth Report, nothing is set beside Firewall,
+   and one module waits for its repository, `xmip-core-report-firewall`,
+   until which `firewall.rs` stays in `xmip-core-report`. Its clause 2
+   stands for the one Report.
+
+Who decided what. The owner's: one Report saying what is blocked and why,
+firewall or proxy; its name, Firewall & Proxy; names short and singular.
+The coordinator's: what each row answers, and the attempts, counts, the
+far end's certificate and the three modules kept. The assistant's
+drafting, for the owner to strike: the six state words and their order,
+the cluster's file's order within a state, the word *cause*, and the probe
+kept to the crossing opened in full.

@@ -242,23 +242,22 @@ among them — or
 a **Probing report**, presenting what a Quest probes first, with how long
 its last probe took. An entry not built yet is listed and says *not yet
 available*. Two are mandatory, because a security review board and an
-auditor need them before they know to ask: the Firewall Report and the
-Security Report, identity and isolation (ADR-0022 clause 5), both in the
-list on every installation. The Firewall Report presents what the Firewall
-Quest finds: each crossing every node makes, open, closed or not declared
-as the firewall its cluster's file names in `[environment] firewall` says,
-and what the nodes attempted across it as they publish it (`[[crossings]]`
-in a publication, counted at the transport and carried in Xmip Storage's
-`crossing` table), each row refused, undeclared, unused, used, closed, not
-declared or not counted (ADR-0028 and ADR-0072, amendments 2026-12-08;
-[built, not in the assembled service](estate-map.md#firewall-quest)); the
-Security Report is not yet available. Beside the Firewall Report, and not
-mandatory, the Proxy Report presents what the Proxy Quest finds: each
-crossing every node makes, reached or accepted within the proxy settings
-its cluster's file names in `[environment] proxy` and each node's
-`[proxy]`, and each one through a proxy probed through it (ADR-0079;
-ADR-0072, amendment 2026-12-09;
-[built, not in the assembled service](estate-map.md#proxy-quest)). Which Reports there
+auditor need them before they know to ask: the Firewall & Proxy Report and
+the Security Report, identity and isolation (ADR-0022 clause 5), both in
+the list on every installation. The Firewall & Proxy Report presents what
+the Firewall & Proxy Quest finds: each crossing every node makes or
+accepts, open or blocked, by the firewall its cluster's file names in
+`[environment] firewall`, by the proxy settings it names in
+`[environment] proxy` and each node's `[proxy]`, or by both, and why; what
+the nodes attempted across it as they publish it (`[[crossings]]` in a
+publication, counted at the transport and carried in Xmip Storage's
+`crossing` table); and, for one crossing opened in full through a proxy,
+the far end's certificate probed through it. Each row is blocked by
+firewall and proxy, blocked by firewall, blocked by proxy, refused, open
+or not declared (ADR-0028 and ADR-0072, amendments 2026-12-08 and
+2026-12-10; ADR-0079;
+[built, not in the assembled service](estate-map.md#firewall-proxy-quest));
+the Security Report is not yet available. Which Reports there
 are, which are available, and how each is derived, is
 `module/core/operation/report/doc/reports.md`. Those whose data no view
 presents — Parties, Expiring certificates and secrets, Throughput and

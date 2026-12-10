@@ -240,7 +240,7 @@ node listens on to the far ends the environment's firewall opens it for,
 by the openings `xmip-service --openings` prints beside each node's slice
 (`deploy/dsc/msdsc/environment/README.md`, step 5; ADR-0028, amendment
 2026-12-08: the firewall's file is the one source for the enforcement on
-processes, the machines' own rules and the Firewall Report). This role
+processes, the machines' own rules and the Firewall & Proxy Report). This role
 does not yet: its firewalld service opens each port to any address, and
 its Windows rules too. Doing it here is `tasks/slice.yml` asking
 `--openings` on the controller with the slice's own `xmip_bound`, and

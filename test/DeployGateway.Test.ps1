@@ -375,8 +375,8 @@ Describe 'The cluster file''s environment' {
         @{ Because = 'no gateway is named and a node is online'; Change = @{ gateway = $null }
             Offline = $false; Nat = $true
         }
-        @{ Because = 'no node is online and no proxy is listed'; Change = @{ gateway = $null }; Offline = $true
-            Nat = $false
+        @{ Because = 'no node is online and no proxy is listed'; Change = @{ gateway = $null }
+            Offline = $true; Nat = $false
         }
     ) {
         [hashtable] $read = Read-Environment -Made (New-Environment -Change $Change -Offline:(
