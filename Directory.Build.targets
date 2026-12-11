@@ -34,4 +34,34 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!--
+    Source a package compiles into a project is the package's, not Xmip's:
+    the Windows App SDK adds its initializers to the Desktop app, and the
+    analyzers would hold them to Xmip's rules. Each such file is named
+    generated code in a global analyzer file written beside the build and
+    handed to the compiler with the project's own, by its full path, as the
+    compiler matches it. CA5392 is named as well: the security rules read
+    generated code too, and a rule named by its identifier outranks the
+    setting for every analyzer (UndockedRegFreeWinRT-AutoInitializer.cs
+    calls into the runtime without DefaultDllImportSearchPaths). Xmip's code
+    keeps every rule.
+  -->
+  <Target Name="XmipPackageSourceIsGenerated" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <XmipPackageRoot>$([MSBuild]::NormalizeDirectory('$(NuGetPackageRoot)'))</XmipPackageRoot>
+      <XmipPackageSourceConfig>$(IntermediateOutputPath)package-source.globalconfig</XmipPackageSourceConfig>
+    </PropertyGroup>
+    <ItemGroup>
+      <XmipPackageSource Include="%(Compile.FullPath)" Condition="'$(NuGetPackageRoot)' != '' And $([System.String]::Copy('%(Compile.FullPath)').StartsWith('$(XmipPackageRoot)'))" />
+    </ItemGroup>
+    <PropertyGroup Condition="'@(XmipPackageSource)' != ''">
+      <XmipPackageSourceText>is_global = true@(XmipPackageSource->'%0A%0A[%(Identity)]%0Agenerated_code = true%0Adotnet_diagnostic.CA5392.severity = none', '')</XmipPackageSourceText>
+    </PropertyGroup>
+    <WriteLinesToFile Condition="'@(XmipPackageSource)' != ''" File="$(XmipPackageSourceConfig)" Lines="$(XmipPackageSourceText.Replace('\', '/'))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup Condition="'@(XmipPackageSource)' != ''">
+      <EditorConfigFiles Include="$(XmipPackageSourceConfig)" />
+      <FileWrites Include="$(XmipPackageSourceConfig)" />
+    </ItemGroup>
+  </Target>
+
 </Project>

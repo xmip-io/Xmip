@@ -81,9 +81,10 @@ libraries pages:
 - Versions are central: a `PackageReference` has no `Version`, and transitive
   versions are pinned. Every project restores with a lock file.
 - A preview feature is named once in the root props, conditioned on the
-  target and never on the machine that builds: runtime async is on for every
-  target whose build and tests have passed with it, `net11.0` today, and off
-  for a target with a platform, the MAUI heads, until one has.
+  target and never on the machine that builds: runtime async and the updated
+  memory-safety rules are on for every target whose build and tests have
+  passed with them, `net11.0` today, and off for a target with a platform,
+  the Desktop app and the MAUI heads, until one has.
 - Garbage-collector settings appear nowhere.
 
 ## 4. Names
@@ -267,6 +268,12 @@ From Securing state data and Generating keys for encryption and decryption:
   CA1815; Xmip.PowerShell's `cmdlet.globalconfig`: CA1819). Only the root's
   is named `.globalconfig`, since the compiler reads a file of that name for
   every project below it. Each line states its reason.
+- Source a package compiles into a project is the package's, not Xmip's:
+  a target in `Directory.Build.targets` writes `package-source.globalconfig`
+  beside the build as the compile starts, which the compiler then takes,
+  naming each such file generated code by its full path, and CA5392 by name,
+  since the security rules read generated code too (the Windows App SDK's
+  initializers in the Desktop app). Xmip's own code keeps every rule.
 - A rule answered at one site names its reason there: `#pragma warning
   disable CAxxxx // why`, restored after the line, or `[SuppressMessage(...,
   Justification = "...")]`.

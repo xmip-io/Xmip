@@ -21,15 +21,17 @@
          through one needs an unsafe block, and runtime async, where an async
          method is the runtime's own, not a compiler-written state machine. -->
     <LangVersion>preview</LangVersion>
-    <Features>$(Features);updated-memory-safety-rules</Features>
-    <!-- Runtime async on every target whose build and tests have proven it:
-         net11.0, which every library, tool and test targets. A target with a
-         platform — the MAUI heads, net11.0-windows, -android and -ios — has
-         not been built with it, so it compiles its own code without it until
-         one has (ADR-0014, amendment 2026-12-09). Conditioned on the target,
-         never on the machine that builds. -->
+    <!-- Both previews on every target whose build and tests have proven
+         them: net11.0, which every library, tool and test targets. A target
+         with a platform — the Desktop app and the MAUI heads, net11.0-windows,
+         -android and -ios — compiles its own code without them: runtime async
+         has not been built there, and the Windows App SDK adds a C# file of
+         its own whose extern method is marked neither safe nor unsafe, which
+         the updated rules refuse (CS9389; ADR-0014, amendments 2026-12-09 and
+         2026-12-11). Conditioned on the target, never on the machine that
+         builds. -->
     <XmipTargetPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</XmipTargetPlatform>
-    <Features Condition="'$(XmipTargetPlatform)' == ''">$(Features);runtime-async=on</Features>
+    <Features Condition="'$(XmipTargetPlatform)' == ''">$(Features);updated-memory-safety-rules;runtime-async=on</Features>
 
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

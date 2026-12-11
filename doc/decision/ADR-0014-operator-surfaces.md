@@ -1756,7 +1756,11 @@ this amendment). For the .NET surfaces that meant:
   compiler's state machines were. The MAUI heads, `net11.0-windows`,
   `-android` and `-ios`, were not built in this round, so they compile their
   own code without it until a build of them is proven (open problem 590);
-  the `net11.0` libraries they load carry it.
+  the `net11.0` libraries they load carry it. The updated memory-safety
+  rules follow the same condition since 2026-12-11: the Windows App SDK
+  adds a C# file of its own to the Desktop app whose `extern` method is
+  marked neither `safe` nor `unsafe`, which the rules refuse (CS9389), and
+  the Reference Environment check found the Desktop app no longer built.
 - **A secret never becomes a .NET string.** `Set-XmipSecret`, the GUI's
   Secrets page and the secure surface's private key hand the runtime UTF-8
   bytes in a pinned buffer that is wiped after the call.
