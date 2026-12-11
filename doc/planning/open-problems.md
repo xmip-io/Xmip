@@ -9968,6 +9968,22 @@ paths than one command line holds.
 
 Size: small, an hour.
 
+## 664. A MySQL-family login under TLS timed out its handshake under load
+
+**At GA:** required. Over a millisecond beyond load is a defect, never a
+longer timeout.
+
+Found 2026-12-10 integrating the redo with main: in the second Xmip.Internal
+run on the Linux test computer, `login::mysql_family::a_full_login_under_tls_sends_the_password_inside_it`
+failed once with *the tls handshake: Resource temporarily unavailable (os
+error 11)*: its 10-second read timeout ran out while the computer was loaded.
+Run alone it passed 30 times in 30, and it passed in the final run.
+
+Needed: where the handshake waits, and why under load it waits seconds, not
+milliseconds; the test kept at its bound.
+
+Size: small, a day.
+
 ---
 
 # Left as written by Format Document
