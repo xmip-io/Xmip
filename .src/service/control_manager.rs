@@ -42,6 +42,10 @@ pub(crate) fn run(program: String, audit: ProgramAudit, arguments: Arguments) ->
     // The receiver is gone only once the node has drained; a stop then asks
     // for nothing.
     let stopping = Box::new(move |by: &'static str| {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "the receiver is gone only once the node has drained, and a stop then asks for nothing"
+        )]
         let _ = stop.send(run::Told::Stop(by));
     });
     match control_manager::run(PROGRAM, stopping, serving) {

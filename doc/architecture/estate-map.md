@@ -736,7 +736,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 516818 lines of production
+Where each repository mounts and what it holds: 516847 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -818,7 +818,7 @@ hold no source to count.
 │   │   │   │   ├── uds                          979
 │   │   │   │   ├── profinet                     976
 │   │   │   │   ├── wireless-hart                961
-│   │   │   │   ├── file                         955
+│   │   │   │   ├── file                         959
 │   │   │   │   ├── redis-streams                950
 │   │   │   │   ├── cotp                         932
 │   │   │   │   ├── dds                          930
@@ -918,7 +918,7 @@ hold no source to count.
 │   │   │   │   ├── mac                           89
 │   │   │   │   ├── contract                      68
 │   │   │   │   └── ssh-key                       66
-│   │   │   ├── secret                          1362
+│   │   │   ├── secret                          1369
 │   │   │   │   ├── dpapi                        254
 │   │   │   │   ├── file                         119
 │   │   │   │   ├── keychain                      96
@@ -1002,7 +1002,7 @@ hold no source to count.
 │   │   │   │       aws-s3  azure-blob  file  google-cloud-storage  sql
 │   │   │   └── migrate                            8
 │   │   ├── library/
-│   │   │   ├── net                            11106
+│   │   │   ├── net                            11120
 │   │   │   ├── codec                           7499
 │   │   │   ├── tls                             5158
 │   │   │   ├── ssh                             3035
@@ -1015,7 +1015,7 @@ hold no source to count.
 │   │   │   ├── asn1                             724
 │   │   │   └── file                             560
 │   │   └── operation/
-│   │       ├── operate                        59893  C# 37952 · Rust 21941
+│   │       ├── operate                        59897  C# 37952 · Rust 21945
 │   │       ├── gui                            16778
 │   │       │   └── vscode                      3746
 │   │       ├── cli                            14931
