@@ -775,15 +775,19 @@ Describe 'Every cargo and dotnet the module runs takes twelve of the machine, se
         }
     }
 
-    It 'gives a dotnet build or test twelve nodes, and leaves other subcommands alone' {
+    It 'gives a dotnet build twelve nodes, a test twelve modules at once, and leaves the rest' {
         InModuleScope Xmip {
             Mock dotnet {
                 $args -join ' '
                 $global:LASTEXITCODE = 0
             }
 
+            (Invoke-XmipTool -Tool dotnet -Argument @('build', 'x.csproj') -Output Keep).Said |
+                Should-Be 'build x.csproj -m:12'
+            # Microsoft.Testing.Platform's dotnet test takes no -m: it hands
+            # it to the test application, which refuses it.
             (Invoke-XmipTool -Tool dotnet -Argument @('test', 'x.csproj') -Output Keep).Said |
-                Should-Be 'test x.csproj -m:12'
+                Should-Be 'test x.csproj --max-parallel-test-modules 12'
             (Invoke-XmipTool -Tool dotnet -Argument @('--version') -Output Keep).Said |
                 Should-Be '--version'
         }

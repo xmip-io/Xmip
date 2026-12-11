@@ -13,7 +13,7 @@ USE `xmip_runtime`;
 CREATE TABLE `schema_version` (
     `version` int NOT NULL,
     `recorded_at` datetime(6) NOT NULL,
-    CONSTRAINT schema_version_key PRIMARY KEY (`version`)
+    CONSTRAINT `schema_version_key` PRIMARY KEY (`version`)
 ) ENGINE=InnoDB;
 
 -- every Stream, once, as written and never changed: its length, its chunks and the SHA-256 digest of its bytes; a chunk and every Message referring to it refer to it by its identifier.
@@ -23,7 +23,7 @@ CREATE TABLE `stream` (
     `chunks` int NOT NULL,
     `digest` longblob NOT NULL,
     `written_at` datetime(6) NOT NULL,
-    CONSTRAINT stream_key PRIMARY KEY (`stream`)
+    CONSTRAINT `stream_key` PRIMARY KEY (`stream`)
 ) ENGINE=InnoDB;
 
 -- every Stream's chunks, by its identifier and their number; a Stream ends where it has no further chunk.
@@ -31,7 +31,7 @@ CREATE TABLE `stream_chunk` (
     `stream` binary(16) NOT NULL,
     `chunk` int NOT NULL,
     `bytes` longblob NOT NULL,
-    CONSTRAINT stream_chunk_key PRIMARY KEY (`stream`, `chunk`)
+    CONSTRAINT `stream_chunk_key` PRIMARY KEY (`stream`, `chunk`)
 ) ENGINE=InnoDB;
 
 -- every Message, as a step wrote it, every single value of it in a column of its own.
@@ -49,7 +49,7 @@ CREATE TABLE `message` (
     `party` varchar(400) NULL,
     `contract` varchar(400) NULL,
     `stream` binary(16) NULL,
-    CONSTRAINT message_key PRIMARY KEY (`message`)
+    CONSTRAINT `message_key` PRIMARY KEY (`message`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `message_created` ON `message` (`created_at`);
@@ -82,7 +82,7 @@ CREATE TABLE `journey` (
     `open` boolean NOT NULL,
     `group_delivery` binary(16) NULL,
     `group_open` boolean NOT NULL,
-    CONSTRAINT journey_key PRIMARY KEY (`journey`)
+    CONSTRAINT `journey_key` PRIMARY KEY (`journey`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `journey_state` ON `journey` (`state`, `updated_at`);
@@ -102,8 +102,8 @@ CREATE TABLE `held` (
     `held_at` datetime(6) NOT NULL,
     `failed` boolean NOT NULL,
     `due_at` datetime(6) NOT NULL,
-    CONSTRAINT held_key PRIMARY KEY (`queue`, `sequence`),
-    CONSTRAINT held_unique UNIQUE (`queue`, `journey`)
+    CONSTRAINT `held_key` PRIMARY KEY (`queue`, `sequence`),
+    CONSTRAINT `held_unique` UNIQUE (`queue`, `journey`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `held_time` ON `held` (`queue`, `held_at`);
@@ -116,7 +116,7 @@ CREATE TABLE `held_places` (
     `first_place` bigint NOT NULL,
     `next_place` bigint NOT NULL,
     `held` bigint NOT NULL,
-    CONSTRAINT held_places_key PRIMARY KEY (`queue`)
+    CONSTRAINT `held_places_key` PRIMARY KEY (`queue`)
 ) ENGINE=InnoDB;
 
 -- each queue's places in the order its Messages are due: the place no Message due since it was held is before, the due time and place no retry is before, and how many keep a retry's due time.
@@ -126,7 +126,7 @@ CREATE TABLE `held_due_places` (
     `first_retry_at` datetime(6) NOT NULL,
     `first_retry_place` bigint NOT NULL,
     `retrying` bigint NOT NULL,
-    CONSTRAINT held_due_places_key PRIMARY KEY (`queue`)
+    CONSTRAINT `held_due_places_key` PRIMARY KEY (`queue`)
 ) ENGINE=InnoDB;
 
 -- the Messages that failed waiting in each Send Port's queue for an operator, in the order they failed, each once, with its place in the queue and why, written with the failure and taken out with the operator's act.
@@ -137,8 +137,8 @@ CREATE TABLE `failed_message` (
     `place` bigint NOT NULL,
     `reason` longtext NOT NULL,
     `failed_at` datetime(6) NOT NULL,
-    CONSTRAINT failed_message_key PRIMARY KEY (`queue`, `sequence`),
-    CONSTRAINT failed_message_unique UNIQUE (`queue`, `journey`)
+    CONSTRAINT `failed_message_key` PRIMARY KEY (`queue`, `sequence`),
+    CONSTRAINT `failed_message_unique` UNIQUE (`queue`, `journey`)
 ) ENGINE=InnoDB;
 
 -- each queue's index of failed Messages: its first place, its next and how many failed Messages wait in the queue.
@@ -147,7 +147,7 @@ CREATE TABLE `failed_message_places` (
     `first_place` bigint NOT NULL,
     `next_place` bigint NOT NULL,
     `failed` bigint NOT NULL,
-    CONSTRAINT failed_message_places_key PRIMARY KEY (`queue`)
+    CONSTRAINT `failed_message_places_key` PRIMARY KEY (`queue`)
 ) ENGINE=InnoDB;
 
 -- each node's Dead Message Queue: every Message nothing matched, at its place, with its receive context, what its gates concluded, its promoted properties and each Subscription's reason for declining, each once.
@@ -160,8 +160,8 @@ CREATE TABLE `dead_message` (
     `node` varchar(400) NOT NULL,
     `receive_location` varchar(400) NOT NULL,
     `queued_at` datetime(6) NOT NULL,
-    CONSTRAINT dead_message_key PRIMARY KEY (`queue`, `sequence`),
-    CONSTRAINT dead_message_unique UNIQUE (`queue`, `message`)
+    CONSTRAINT `dead_message_key` PRIMARY KEY (`queue`, `sequence`),
+    CONSTRAINT `dead_message_unique` UNIQUE (`queue`, `message`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `dead_message_time` ON `dead_message` (`queue`, `queued_at`);
@@ -172,21 +172,21 @@ CREATE TABLE `dead_message_places` (
     `first_place` bigint NOT NULL,
     `next_place` bigint NOT NULL,
     `held` bigint NOT NULL,
-    CONSTRAINT dead_message_places_key PRIMARY KEY (`queue`)
+    CONSTRAINT `dead_message_places_key` PRIMARY KEY (`queue`)
 ) ENGINE=InnoDB;
 
 -- each Message replayed from a Dead Message Queue, so a Replay asked again writes nothing twice.
 CREATE TABLE `dead_message_replayed` (
     `queue` binary(16) NOT NULL,
     `message` binary(16) NOT NULL,
-    CONSTRAINT dead_message_replayed_key PRIMARY KEY (`queue`, `message`)
+    CONSTRAINT `dead_message_replayed_key` PRIMARY KEY (`queue`, `message`)
 ) ENGINE=InnoDB;
 
 -- each Message published, with the digest of its Publication, so a Publication asked again writes nothing and resets no Message moved on since.
 CREATE TABLE `publication` (
     `message` binary(16) NOT NULL,
     `digest` longblob NOT NULL,
-    CONSTRAINT publication_key PRIMARY KEY (`message`)
+    CONSTRAINT `publication_key` PRIMARY KEY (`message`)
 ) ENGINE=InnoDB;
 
 -- the claim on each Message, by its Journey: its holder, its token, when it lapses, and whether it was given back or its step handed on.
@@ -197,7 +197,7 @@ CREATE TABLE `claim` (
     `until_unix_nanos` bigint NOT NULL,
     `released` boolean NOT NULL,
     `handed_on` boolean NOT NULL,
-    CONSTRAINT claim_key PRIMARY KEY (`journey`)
+    CONSTRAINT `claim_key` PRIMARY KEY (`journey`)
 ) ENGINE=InnoDB;
 
 -- every Work Process Instance, by its identifier: its state in the form the Work Process engine writes, sealed, written whole at every turn only over the turn it was read at, with its Work Process, its turns, whether it has ended and when it was last written in columns of their own.
@@ -208,7 +208,7 @@ CREATE TABLE `process_instance` (
     `ended` boolean NOT NULL,
     `body` longblob NOT NULL,
     `updated_at` datetime(6) NOT NULL,
-    CONSTRAINT process_instance_key PRIMARY KEY (`instance`)
+    CONSTRAINT `process_instance_key` PRIMARY KEY (`instance`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `process_instance_work_process` ON `process_instance` (`work_process`, `updated_at`);
@@ -217,7 +217,7 @@ CREATE INDEX `process_instance_work_process` ON `process_instance` (`work_proces
 CREATE TABLE `instance_key` (
     `instance_key` binary(16) NOT NULL,
     `instance` binary(16) NOT NULL,
-    CONSTRAINT instance_key_key PRIMARY KEY (`instance_key`)
+    CONSTRAINT `instance_key_key` PRIMARY KEY (`instance_key`)
 ) ENGINE=InnoDB;
 
 -- each step a Message took, by an identifier named from the Message or the Journey and the step: received at a Receive Location, with its Receive Port, work-processed by a Work Process or sent through a Send Location, the one that sent it after any failover, with its Send Port; the node that took it, written in the step's own write, a step taken again over the one before.
@@ -231,7 +231,7 @@ CREATE TABLE `journey_hop` (
     `port` varchar(400) NULL,
     `body` longblob NOT NULL,
     `at` datetime(6) NOT NULL,
-    CONSTRAINT journey_hop_key PRIMARY KEY (`hop`)
+    CONSTRAINT `journey_hop_key` PRIMARY KEY (`hop`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `journey_hop_message` ON `journey_hop` (`message`, `at`);
@@ -243,7 +243,7 @@ CREATE TABLE `audit` (
     `sequence` bigint AUTO_INCREMENT NOT NULL,
     `id` binary(16) NOT NULL,
     `body` longblob NOT NULL,
-    CONSTRAINT audit_key PRIMARY KEY (`sequence`)
+    CONSTRAINT `audit_key` PRIMARY KEY (`sequence`)
 ) ENGINE=InnoDB;
 
 -- what each node attempted across the firewall, as it counted it: one record to each node, direction, protocol, place and far side, with how many attempts, how many of them were refused, and the first and the last on the node's clock.
@@ -258,7 +258,7 @@ CREATE TABLE `crossing` (
     `refused` bigint NOT NULL,
     `first_at` datetime(6) NOT NULL,
     `last_at` datetime(6) NOT NULL,
-    CONSTRAINT crossing_key PRIMARY KEY (`crossing`)
+    CONSTRAINT `crossing_key` PRIMARY KEY (`crossing`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `crossing_node` ON `crossing` (`node`);

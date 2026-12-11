@@ -13,7 +13,7 @@ USE `xmip_audit`;
 CREATE TABLE `schema_version` (
     `version` int NOT NULL,
     `recorded_at` datetime(6) NOT NULL,
-    CONSTRAINT schema_version_key PRIMARY KEY (`version`)
+    CONSTRAINT `schema_version_key` PRIMARY KEY (`version`)
 ) ENGINE=InnoDB;
 
 -- audit records kept over time, each once, every single value of each in a column of its own, each in its writer's audit chain: its number there, the SHA-256 digest of the record before it and its own.
@@ -45,7 +45,7 @@ CREATE TABLE `audit` (
     `body_length` bigint NOT NULL,
     `body_chunks` int NOT NULL,
     `body_digest` longblob NOT NULL,
-    CONSTRAINT audit_key PRIMARY KEY (`id`)
+    CONSTRAINT `audit_key` PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `audit_occurred` ON `audit` (`occurred_at`);
@@ -65,7 +65,7 @@ CREATE TABLE `audit_chain_head` (
     `writer` varchar(400) NOT NULL,
     `position` bigint NOT NULL,
     `digest` longblob NOT NULL,
-    CONSTRAINT audit_chain_head_key PRIMARY KEY (`writer`)
+    CONSTRAINT `audit_chain_head_key` PRIMARY KEY (`writer`)
 ) ENGINE=InnoDB;
 
 -- the body of each kept audit record, its record and the Message it carries, in chunks by the record's identifier and their number, as a Stream is kept, written with it by the audit keeper.
@@ -73,7 +73,7 @@ CREATE TABLE `audit_body_chunk` (
     `audit` binary(16) NOT NULL,
     `chunk` int NOT NULL,
     `bytes` longblob NOT NULL,
-    CONSTRAINT audit_body_chunk_key PRIMARY KEY (`audit`, `chunk`)
+    CONSTRAINT `audit_body_chunk_key` PRIMARY KEY (`audit`, `chunk`)
 ) ENGINE=InnoDB;
 
 -- each Stream a kept audit record carries, once: its length, its chunks, the SHA-256 digest of its bytes and when the Ledger wrote it, written with the record by the audit keeper.
@@ -84,7 +84,7 @@ CREATE TABLE `audit_stream` (
     `chunks` int NOT NULL,
     `digest` longblob NOT NULL,
     `written_at` datetime(6) NOT NULL,
-    CONSTRAINT audit_stream_key PRIMARY KEY (`audit`, `stream`)
+    CONSTRAINT `audit_stream_key` PRIMARY KEY (`audit`, `stream`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `audit_stream_stream` ON `audit_stream` (`stream`);
@@ -95,7 +95,7 @@ CREATE TABLE `audit_stream_chunk` (
     `stream` binary(16) NOT NULL,
     `chunk` int NOT NULL,
     `bytes` longblob NOT NULL,
-    CONSTRAINT audit_stream_chunk_key PRIMARY KEY (`audit`, `stream`, `chunk`)
+    CONSTRAINT `audit_stream_chunk_key` PRIMARY KEY (`audit`, `stream`, `chunk`)
 ) ENGINE=InnoDB;
 
 -- The schema version it holds now.

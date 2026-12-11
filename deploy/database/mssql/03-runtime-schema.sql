@@ -7,7 +7,7 @@
 --
 -- Run as a sysadmin with sqlcmd.
 
-USE xmip_runtime;
+USE [xmip_runtime];
 GO
 CREATE ROLE xmip_owner;
 GO
@@ -15,297 +15,297 @@ CREATE SCHEMA xmip AUTHORIZATION xmip_owner;
 GO
 
 -- each schema version the database has held, the one it was made at and each an upgrade reached, with when; the version it holds is the highest.
-CREATE TABLE xmip.schema_version (
-    version int NOT NULL,
-    recorded_at datetime2(7) NOT NULL,
-    CONSTRAINT schema_version_key PRIMARY KEY (version)
+CREATE TABLE xmip.[schema_version] (
+    [version] int NOT NULL,
+    [recorded_at] datetime2(7) NOT NULL,
+    CONSTRAINT [schema_version_key] PRIMARY KEY ([version])
 );
 GO
 
 -- every Stream, once, as written and never changed: its length, its chunks and the SHA-256 digest of its bytes; a chunk and every Message referring to it refer to it by its identifier.
-CREATE TABLE xmip.stream (
-    stream binary(16) NOT NULL,
-    length bigint NOT NULL,
-    chunks int NOT NULL,
-    digest varbinary(max) NOT NULL,
-    written_at datetime2(7) NOT NULL,
-    CONSTRAINT stream_key PRIMARY KEY (stream)
+CREATE TABLE xmip.[stream] (
+    [stream] binary(16) NOT NULL,
+    [length] bigint NOT NULL,
+    [chunks] int NOT NULL,
+    [digest] varbinary(max) NOT NULL,
+    [written_at] datetime2(7) NOT NULL,
+    CONSTRAINT [stream_key] PRIMARY KEY ([stream])
 );
 GO
 
 -- every Stream's chunks, by its identifier and their number; a Stream ends where it has no further chunk.
-CREATE TABLE xmip.stream_chunk (
-    stream binary(16) NOT NULL,
-    chunk int NOT NULL,
-    bytes varbinary(max) NOT NULL,
-    CONSTRAINT stream_chunk_key PRIMARY KEY (stream, chunk)
+CREATE TABLE xmip.[stream_chunk] (
+    [stream] binary(16) NOT NULL,
+    [chunk] int NOT NULL,
+    [bytes] varbinary(max) NOT NULL,
+    CONSTRAINT [stream_chunk_key] PRIMARY KEY ([stream], [chunk])
 );
 GO
 
 -- every Message, as a step wrote it, every single value of it in a column of its own.
-CREATE TABLE xmip.message (
-    message binary(16) NOT NULL,
-    body varbinary(max) NOT NULL,
-    created_at datetime2(7) NOT NULL,
-    previous_message binary(16) NULL,
-    generation int NOT NULL,
-    created_by nvarchar(32) NOT NULL,
-    priority nvarchar(32) NOT NULL,
-    execution_profile nvarchar(32) NOT NULL,
-    durability nvarchar(32) NOT NULL,
-    size_bytes bigint NOT NULL,
-    party nvarchar(400) NULL,
-    contract nvarchar(400) NULL,
-    stream binary(16) NULL,
-    CONSTRAINT message_key PRIMARY KEY (message)
+CREATE TABLE xmip.[message] (
+    [message] binary(16) NOT NULL,
+    [body] varbinary(max) NOT NULL,
+    [created_at] datetime2(7) NOT NULL,
+    [previous_message] binary(16) NULL,
+    [generation] int NOT NULL,
+    [created_by] nvarchar(32) NOT NULL,
+    [priority] nvarchar(32) NOT NULL,
+    [execution_profile] nvarchar(32) NOT NULL,
+    [durability] nvarchar(32) NOT NULL,
+    [size_bytes] bigint NOT NULL,
+    [party] nvarchar(400) NULL,
+    [contract] nvarchar(400) NULL,
+    [stream] binary(16) NULL,
+    CONSTRAINT [message_key] PRIMARY KEY ([message])
 );
 GO
 
-CREATE INDEX message_created ON xmip.message (created_at);
+CREATE INDEX [message_created] ON xmip.[message] ([created_at]);
 GO
 
-CREATE INDEX message_party ON xmip.message (party, created_at);
+CREATE INDEX [message_party] ON xmip.[message] ([party], [created_at]);
 GO
 
-CREATE INDEX message_contract ON xmip.message (contract, created_at);
+CREATE INDEX [message_contract] ON xmip.[message] ([contract], [created_at]);
 GO
 
-CREATE INDEX message_previous ON xmip.message (previous_message);
+CREATE INDEX [message_previous] ON xmip.[message] ([previous_message]);
 GO
 
-CREATE INDEX message_stream ON xmip.message (stream);
+CREATE INDEX [message_stream] ON xmip.[message] ([stream]);
 GO
 
 -- every Journey, as a step wrote it, every single value of it in a column of its own.
-CREATE TABLE xmip.journey (
-    journey binary(16) NOT NULL,
-    body varbinary(max) NOT NULL,
-    created_at datetime2(7) NOT NULL,
-    updated_at datetime2(7) NOT NULL,
-    state nvarchar(32) NOT NULL,
-    previous_journey binary(16) NULL,
-    subscription nvarchar(400) NULL,
-    cause_work_process nvarchar(400) NULL,
-    depth int NOT NULL,
-    work_process nvarchar(400) NULL,
-    send_port nvarchar(400) NULL,
-    send_location int NOT NULL,
-    attempts int NOT NULL,
-    message binary(16) NULL,
-    origin binary(16) NULL,
-    open bit NOT NULL,
-    group_delivery binary(16) NULL,
-    group_open bit NOT NULL,
-    CONSTRAINT journey_key PRIMARY KEY (journey)
+CREATE TABLE xmip.[journey] (
+    [journey] binary(16) NOT NULL,
+    [body] varbinary(max) NOT NULL,
+    [created_at] datetime2(7) NOT NULL,
+    [updated_at] datetime2(7) NOT NULL,
+    [state] nvarchar(32) NOT NULL,
+    [previous_journey] binary(16) NULL,
+    [subscription] nvarchar(400) NULL,
+    [cause_work_process] nvarchar(400) NULL,
+    [depth] int NOT NULL,
+    [work_process] nvarchar(400) NULL,
+    [send_port] nvarchar(400) NULL,
+    [send_location] int NOT NULL,
+    [attempts] int NOT NULL,
+    [message] binary(16) NULL,
+    [origin] binary(16) NULL,
+    [open] bit NOT NULL,
+    [group_delivery] binary(16) NULL,
+    [group_open] bit NOT NULL,
+    CONSTRAINT [journey_key] PRIMARY KEY ([journey])
 );
 GO
 
-CREATE INDEX journey_state ON xmip.journey (state, updated_at);
+CREATE INDEX [journey_state] ON xmip.[journey] ([state], [updated_at]);
 GO
 
-CREATE INDEX journey_send_port ON xmip.journey (send_port, state);
+CREATE INDEX [journey_send_port] ON xmip.[journey] ([send_port], [state]);
 GO
 
-CREATE INDEX journey_previous ON xmip.journey (previous_journey);
+CREATE INDEX [journey_previous] ON xmip.[journey] ([previous_journey]);
 GO
 
-CREATE INDEX journey_message ON xmip.journey (message);
+CREATE INDEX [journey_message] ON xmip.[journey] ([message]);
 GO
 
 -- the Messages a paused Subscription holds, at their place in its queue, each once, by its Journey.
-CREATE TABLE xmip.held (
-    queue binary(16) NOT NULL,
-    sequence bigint NOT NULL,
-    journey binary(16) NOT NULL,
-    body varbinary(max) NOT NULL,
-    held_at datetime2(7) NOT NULL,
-    failed bit NOT NULL,
-    due_at datetime2(7) NOT NULL,
-    CONSTRAINT held_key PRIMARY KEY (queue, sequence),
-    CONSTRAINT held_unique UNIQUE (queue, journey)
+CREATE TABLE xmip.[held] (
+    [queue] binary(16) NOT NULL,
+    [sequence] bigint NOT NULL,
+    [journey] binary(16) NOT NULL,
+    [body] varbinary(max) NOT NULL,
+    [held_at] datetime2(7) NOT NULL,
+    [failed] bit NOT NULL,
+    [due_at] datetime2(7) NOT NULL,
+    CONSTRAINT [held_key] PRIMARY KEY ([queue], [sequence]),
+    CONSTRAINT [held_unique] UNIQUE ([queue], [journey])
 );
 GO
 
-CREATE INDEX held_time ON xmip.held (queue, held_at);
+CREATE INDEX [held_time] ON xmip.[held] ([queue], [held_at]);
 GO
 
-CREATE INDEX held_due ON xmip.held (queue, failed, due_at, sequence);
+CREATE INDEX [held_due] ON xmip.[held] ([queue], [failed], [due_at], [sequence]);
 GO
 
 -- each queue's first place, its next and how many it holds.
-CREATE TABLE xmip.held_places (
-    queue binary(16) NOT NULL,
-    first_place bigint NOT NULL,
-    next_place bigint NOT NULL,
-    held bigint NOT NULL,
-    CONSTRAINT held_places_key PRIMARY KEY (queue)
+CREATE TABLE xmip.[held_places] (
+    [queue] binary(16) NOT NULL,
+    [first_place] bigint NOT NULL,
+    [next_place] bigint NOT NULL,
+    [held] bigint NOT NULL,
+    CONSTRAINT [held_places_key] PRIMARY KEY ([queue])
 );
 GO
 
 -- each queue's places in the order its Messages are due: the place no Message due since it was held is before, the due time and place no retry is before, and how many keep a retry's due time.
-CREATE TABLE xmip.held_due_places (
-    queue binary(16) NOT NULL,
-    first_due_place bigint NOT NULL,
-    first_retry_at datetime2(7) NOT NULL,
-    first_retry_place bigint NOT NULL,
-    retrying bigint NOT NULL,
-    CONSTRAINT held_due_places_key PRIMARY KEY (queue)
+CREATE TABLE xmip.[held_due_places] (
+    [queue] binary(16) NOT NULL,
+    [first_due_place] bigint NOT NULL,
+    [first_retry_at] datetime2(7) NOT NULL,
+    [first_retry_place] bigint NOT NULL,
+    [retrying] bigint NOT NULL,
+    CONSTRAINT [held_due_places_key] PRIMARY KEY ([queue])
 );
 GO
 
 -- the Messages that failed waiting in each Send Port's queue for an operator, in the order they failed, each once, with its place in the queue and why, written with the failure and taken out with the operator's act.
-CREATE TABLE xmip.failed_message (
-    queue binary(16) NOT NULL,
-    sequence bigint NOT NULL,
-    journey binary(16) NOT NULL,
-    place bigint NOT NULL,
-    reason nvarchar(max) NOT NULL,
-    failed_at datetime2(7) NOT NULL,
-    CONSTRAINT failed_message_key PRIMARY KEY (queue, sequence),
-    CONSTRAINT failed_message_unique UNIQUE (queue, journey)
+CREATE TABLE xmip.[failed_message] (
+    [queue] binary(16) NOT NULL,
+    [sequence] bigint NOT NULL,
+    [journey] binary(16) NOT NULL,
+    [place] bigint NOT NULL,
+    [reason] nvarchar(max) NOT NULL,
+    [failed_at] datetime2(7) NOT NULL,
+    CONSTRAINT [failed_message_key] PRIMARY KEY ([queue], [sequence]),
+    CONSTRAINT [failed_message_unique] UNIQUE ([queue], [journey])
 );
 GO
 
 -- each queue's index of failed Messages: its first place, its next and how many failed Messages wait in the queue.
-CREATE TABLE xmip.failed_message_places (
-    queue binary(16) NOT NULL,
-    first_place bigint NOT NULL,
-    next_place bigint NOT NULL,
-    failed bigint NOT NULL,
-    CONSTRAINT failed_message_places_key PRIMARY KEY (queue)
+CREATE TABLE xmip.[failed_message_places] (
+    [queue] binary(16) NOT NULL,
+    [first_place] bigint NOT NULL,
+    [next_place] bigint NOT NULL,
+    [failed] bigint NOT NULL,
+    CONSTRAINT [failed_message_places_key] PRIMARY KEY ([queue])
 );
 GO
 
 -- each node's Dead Message Queue: every Message nothing matched, at its place, with its receive context, what its gates concluded, its promoted properties and each Subscription's reason for declining, each once.
-CREATE TABLE xmip.dead_message (
-    queue binary(16) NOT NULL,
-    sequence bigint NOT NULL,
-    message binary(16) NOT NULL,
-    body varbinary(max) NOT NULL,
-    stream binary(16) NOT NULL,
-    node nvarchar(400) NOT NULL,
-    receive_location nvarchar(400) NOT NULL,
-    queued_at datetime2(7) NOT NULL,
-    CONSTRAINT dead_message_key PRIMARY KEY (queue, sequence),
-    CONSTRAINT dead_message_unique UNIQUE (queue, message)
+CREATE TABLE xmip.[dead_message] (
+    [queue] binary(16) NOT NULL,
+    [sequence] bigint NOT NULL,
+    [message] binary(16) NOT NULL,
+    [body] varbinary(max) NOT NULL,
+    [stream] binary(16) NOT NULL,
+    [node] nvarchar(400) NOT NULL,
+    [receive_location] nvarchar(400) NOT NULL,
+    [queued_at] datetime2(7) NOT NULL,
+    CONSTRAINT [dead_message_key] PRIMARY KEY ([queue], [sequence]),
+    CONSTRAINT [dead_message_unique] UNIQUE ([queue], [message])
 );
 GO
 
-CREATE INDEX dead_message_time ON xmip.dead_message (queue, queued_at);
+CREATE INDEX [dead_message_time] ON xmip.[dead_message] ([queue], [queued_at]);
 GO
 
 -- each Dead Message Queue's first place, its next and how many it holds.
-CREATE TABLE xmip.dead_message_places (
-    queue binary(16) NOT NULL,
-    first_place bigint NOT NULL,
-    next_place bigint NOT NULL,
-    held bigint NOT NULL,
-    CONSTRAINT dead_message_places_key PRIMARY KEY (queue)
+CREATE TABLE xmip.[dead_message_places] (
+    [queue] binary(16) NOT NULL,
+    [first_place] bigint NOT NULL,
+    [next_place] bigint NOT NULL,
+    [held] bigint NOT NULL,
+    CONSTRAINT [dead_message_places_key] PRIMARY KEY ([queue])
 );
 GO
 
 -- each Message replayed from a Dead Message Queue, so a Replay asked again writes nothing twice.
-CREATE TABLE xmip.dead_message_replayed (
-    queue binary(16) NOT NULL,
-    message binary(16) NOT NULL,
-    CONSTRAINT dead_message_replayed_key PRIMARY KEY (queue, message)
+CREATE TABLE xmip.[dead_message_replayed] (
+    [queue] binary(16) NOT NULL,
+    [message] binary(16) NOT NULL,
+    CONSTRAINT [dead_message_replayed_key] PRIMARY KEY ([queue], [message])
 );
 GO
 
 -- each Message published, with the digest of its Publication, so a Publication asked again writes nothing and resets no Message moved on since.
-CREATE TABLE xmip.publication (
-    message binary(16) NOT NULL,
-    digest varbinary(max) NOT NULL,
-    CONSTRAINT publication_key PRIMARY KEY (message)
+CREATE TABLE xmip.[publication] (
+    [message] binary(16) NOT NULL,
+    [digest] varbinary(max) NOT NULL,
+    CONSTRAINT [publication_key] PRIMARY KEY ([message])
 );
 GO
 
 -- the claim on each Message, by its Journey: its holder, its token, when it lapses, and whether it was given back or its step handed on.
-CREATE TABLE xmip.claim (
-    journey binary(16) NOT NULL,
-    holder nvarchar(400) NOT NULL,
-    token binary(16) NOT NULL,
-    until_unix_nanos bigint NOT NULL,
-    released bit NOT NULL,
-    handed_on bit NOT NULL,
-    CONSTRAINT claim_key PRIMARY KEY (journey)
+CREATE TABLE xmip.[claim] (
+    [journey] binary(16) NOT NULL,
+    [holder] nvarchar(400) NOT NULL,
+    [token] binary(16) NOT NULL,
+    [until_unix_nanos] bigint NOT NULL,
+    [released] bit NOT NULL,
+    [handed_on] bit NOT NULL,
+    CONSTRAINT [claim_key] PRIMARY KEY ([journey])
 );
 GO
 
 -- every Work Process Instance, by its identifier: its state in the form the Work Process engine writes, sealed, written whole at every turn only over the turn it was read at, with its Work Process, its turns, whether it has ended and when it was last written in columns of their own.
-CREATE TABLE xmip.process_instance (
-    instance binary(16) NOT NULL,
-    work_process nvarchar(400) NOT NULL,
-    turns int NOT NULL,
-    ended bit NOT NULL,
-    body varbinary(max) NOT NULL,
-    updated_at datetime2(7) NOT NULL,
-    CONSTRAINT process_instance_key PRIMARY KEY (instance)
+CREATE TABLE xmip.[process_instance] (
+    [instance] binary(16) NOT NULL,
+    [work_process] nvarchar(400) NOT NULL,
+    [turns] int NOT NULL,
+    [ended] bit NOT NULL,
+    [body] varbinary(max) NOT NULL,
+    [updated_at] datetime2(7) NOT NULL,
+    CONSTRAINT [process_instance_key] PRIMARY KEY ([instance])
 );
 GO
 
-CREATE INDEX process_instance_work_process ON xmip.process_instance (work_process, updated_at);
+CREATE INDEX [process_instance_work_process] ON xmip.[process_instance] ([work_process], [updated_at]);
 GO
 
 -- each key a Work Process Instance is correlated by, named from its Work Process, Correlation and values, and the Instance it belongs to; written only where it belongs to no Instance or to the one writing it.
-CREATE TABLE xmip.instance_key (
-    instance_key binary(16) NOT NULL,
-    instance binary(16) NOT NULL,
-    CONSTRAINT instance_key_key PRIMARY KEY (instance_key)
+CREATE TABLE xmip.[instance_key] (
+    [instance_key] binary(16) NOT NULL,
+    [instance] binary(16) NOT NULL,
+    CONSTRAINT [instance_key_key] PRIMARY KEY ([instance_key])
 );
 GO
 
 -- each step a Message took, by an identifier named from the Message or the Journey and the step: received at a Receive Location, with its Receive Port, work-processed by a Work Process or sent through a Send Location, the one that sent it after any failover, with its Send Port; the node that took it, written in the step's own write, a step taken again over the one before.
-CREATE TABLE xmip.journey_hop (
-    hop binary(16) NOT NULL,
-    message binary(16) NOT NULL,
-    journey binary(16) NULL,
-    step nvarchar(32) NOT NULL,
-    node nvarchar(400) NOT NULL,
-    definition nvarchar(400) NOT NULL,
-    port nvarchar(400) NULL,
-    body varbinary(max) NOT NULL,
-    at datetime2(7) NOT NULL,
-    CONSTRAINT journey_hop_key PRIMARY KEY (hop)
+CREATE TABLE xmip.[journey_hop] (
+    [hop] binary(16) NOT NULL,
+    [message] binary(16) NOT NULL,
+    [journey] binary(16) NULL,
+    [step] nvarchar(32) NOT NULL,
+    [node] nvarchar(400) NOT NULL,
+    [definition] nvarchar(400) NOT NULL,
+    [port] nvarchar(400) NULL,
+    [body] varbinary(max) NOT NULL,
+    [at] datetime2(7) NOT NULL,
+    CONSTRAINT [journey_hop_key] PRIMARY KEY ([hop])
 );
 GO
 
-CREATE INDEX journey_hop_message ON xmip.journey_hop (message, at);
+CREATE INDEX [journey_hop_message] ON xmip.[journey_hop] ([message], [at]);
 GO
 
-CREATE INDEX journey_hop_definition ON xmip.journey_hop (step, definition, at);
+CREATE INDEX [journey_hop_definition] ON xmip.[journey_hop] ([step], [definition], [at]);
 GO
 
 -- audit records as first written, until the audit keeper moves them.
-CREATE TABLE xmip.audit (
-    sequence bigint IDENTITY(1, 1) NOT NULL,
-    id binary(16) NOT NULL,
-    body varbinary(max) NOT NULL,
-    CONSTRAINT audit_key PRIMARY KEY (sequence)
+CREATE TABLE xmip.[audit] (
+    [sequence] bigint IDENTITY(1, 1) NOT NULL,
+    [id] binary(16) NOT NULL,
+    [body] varbinary(max) NOT NULL,
+    CONSTRAINT [audit_key] PRIMARY KEY ([sequence])
 );
 GO
 
 -- what each node attempted across the firewall, as it counted it: one record to each node, direction, protocol, place and far side, with how many attempts, how many of them were refused, and the first and the last on the node's clock.
-CREATE TABLE xmip.crossing (
-    crossing binary(16) NOT NULL,
-    node nvarchar(400) NOT NULL,
-    direction nvarchar(32) NOT NULL,
-    protocol nvarchar(400) NOT NULL,
-    place nvarchar(400) NOT NULL,
-    peer nvarchar(400) NOT NULL,
-    attempts bigint NOT NULL,
-    refused bigint NOT NULL,
-    first_at datetime2(7) NOT NULL,
-    last_at datetime2(7) NOT NULL,
-    CONSTRAINT crossing_key PRIMARY KEY (crossing)
+CREATE TABLE xmip.[crossing] (
+    [crossing] binary(16) NOT NULL,
+    [node] nvarchar(400) NOT NULL,
+    [direction] nvarchar(32) NOT NULL,
+    [protocol] nvarchar(400) NOT NULL,
+    [place] nvarchar(400) NOT NULL,
+    [peer] nvarchar(400) NOT NULL,
+    [attempts] bigint NOT NULL,
+    [refused] bigint NOT NULL,
+    [first_at] datetime2(7) NOT NULL,
+    [last_at] datetime2(7) NOT NULL,
+    CONSTRAINT [crossing_key] PRIMARY KEY ([crossing])
 );
 GO
 
-CREATE INDEX crossing_node ON xmip.crossing (node);
+CREATE INDEX [crossing_node] ON xmip.[crossing] ([node]);
 GO
 
 -- The schema version it holds now.
-INSERT INTO xmip.schema_version (version, recorded_at) VALUES (1, SYSUTCDATETIME());
+INSERT INTO xmip.[schema_version] ([version], [recorded_at]) VALUES (1, SYSUTCDATETIME());
 GO
 
 CREATE USER xmip_storage FOR LOGIN xmip_storage;

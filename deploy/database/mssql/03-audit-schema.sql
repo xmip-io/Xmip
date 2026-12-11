@@ -7,7 +7,7 @@
 --
 -- Run as a sysadmin with sqlcmd.
 
-USE xmip_audit;
+USE [xmip_audit];
 GO
 CREATE ROLE xmip_owner;
 GO
@@ -15,109 +15,109 @@ CREATE SCHEMA xmip AUTHORIZATION xmip_owner;
 GO
 
 -- each schema version the database has held, the one it was made at and each an upgrade reached, with when; the version it holds is the highest.
-CREATE TABLE xmip.schema_version (
-    version int NOT NULL,
-    recorded_at datetime2(7) NOT NULL,
-    CONSTRAINT schema_version_key PRIMARY KEY (version)
+CREATE TABLE xmip.[schema_version] (
+    [version] int NOT NULL,
+    [recorded_at] datetime2(7) NOT NULL,
+    CONSTRAINT [schema_version_key] PRIMARY KEY ([version])
 );
 GO
 
 -- audit records kept over time, each once, every single value of each in a column of its own, each in its writer's audit chain: its number there, the SHA-256 digest of the record before it and its own.
-CREATE TABLE xmip.audit (
-    id binary(16) NOT NULL,
-    occurred_at datetime2(7) NOT NULL,
-    kept_at datetime2(7) NOT NULL,
-    action nvarchar(400) NOT NULL,
-    phase nvarchar(32) NOT NULL,
-    severity nvarchar(32) NOT NULL,
-    failed bit NOT NULL,
-    message_text nvarchar(max) NULL,
-    program nvarchar(400) NOT NULL,
-    host nvarchar(400) NOT NULL,
-    process int NOT NULL,
-    location nvarchar(400) NULL,
-    execution binary(16) NULL,
-    journey binary(16) NULL,
-    message binary(16) NULL,
-    artifact_kind nvarchar(32) NULL,
-    artifact_name nvarchar(400) NULL,
-    artifact_version nvarchar(400) NULL,
-    node nvarchar(400) NULL,
-    cluster nvarchar(400) NULL,
-    writer nvarchar(400) NOT NULL,
-    position bigint NOT NULL,
-    previous_digest varbinary(max) NOT NULL,
-    digest varbinary(max) NOT NULL,
-    body_length bigint NOT NULL,
-    body_chunks int NOT NULL,
-    body_digest varbinary(max) NOT NULL,
-    CONSTRAINT audit_key PRIMARY KEY (id)
+CREATE TABLE xmip.[audit] (
+    [id] binary(16) NOT NULL,
+    [occurred_at] datetime2(7) NOT NULL,
+    [kept_at] datetime2(7) NOT NULL,
+    [action] nvarchar(400) NOT NULL,
+    [phase] nvarchar(32) NOT NULL,
+    [severity] nvarchar(32) NOT NULL,
+    [failed] bit NOT NULL,
+    [message_text] nvarchar(max) NULL,
+    [program] nvarchar(400) NOT NULL,
+    [host] nvarchar(400) NOT NULL,
+    [process] int NOT NULL,
+    [location] nvarchar(400) NULL,
+    [execution] binary(16) NULL,
+    [journey] binary(16) NULL,
+    [message] binary(16) NULL,
+    [artifact_kind] nvarchar(32) NULL,
+    [artifact_name] nvarchar(400) NULL,
+    [artifact_version] nvarchar(400) NULL,
+    [node] nvarchar(400) NULL,
+    [cluster] nvarchar(400) NULL,
+    [writer] nvarchar(400) NOT NULL,
+    [position] bigint NOT NULL,
+    [previous_digest] varbinary(max) NOT NULL,
+    [digest] varbinary(max) NOT NULL,
+    [body_length] bigint NOT NULL,
+    [body_chunks] int NOT NULL,
+    [body_digest] varbinary(max) NOT NULL,
+    CONSTRAINT [audit_key] PRIMARY KEY ([id])
 );
 GO
 
-CREATE INDEX audit_occurred ON xmip.audit (occurred_at);
+CREATE INDEX [audit_occurred] ON xmip.[audit] ([occurred_at]);
 GO
 
-CREATE INDEX audit_journey ON xmip.audit (journey);
+CREATE INDEX [audit_journey] ON xmip.[audit] ([journey]);
 GO
 
-CREATE INDEX audit_message ON xmip.audit (message);
+CREATE INDEX [audit_message] ON xmip.[audit] ([message]);
 GO
 
-CREATE INDEX audit_artifact ON xmip.audit (artifact_name, occurred_at);
+CREATE INDEX [audit_artifact] ON xmip.[audit] ([artifact_name], [occurred_at]);
 GO
 
-CREATE INDEX audit_failed ON xmip.audit (failed, occurred_at) WHERE failed = 1;
+CREATE INDEX [audit_failed] ON xmip.[audit] ([failed], [occurred_at]) WHERE [failed] = 1;
 GO
 
-CREATE INDEX audit_chain ON xmip.audit (writer, position);
+CREATE INDEX [audit_chain] ON xmip.[audit] ([writer], [position]);
 GO
 
 -- where each writer's audit chain stands: the number of its last kept record and that record's SHA-256 digest, written with it by the audit keeper.
-CREATE TABLE xmip.audit_chain_head (
-    writer nvarchar(400) NOT NULL,
-    position bigint NOT NULL,
-    digest varbinary(max) NOT NULL,
-    CONSTRAINT audit_chain_head_key PRIMARY KEY (writer)
+CREATE TABLE xmip.[audit_chain_head] (
+    [writer] nvarchar(400) NOT NULL,
+    [position] bigint NOT NULL,
+    [digest] varbinary(max) NOT NULL,
+    CONSTRAINT [audit_chain_head_key] PRIMARY KEY ([writer])
 );
 GO
 
 -- the body of each kept audit record, its record and the Message it carries, in chunks by the record's identifier and their number, as a Stream is kept, written with it by the audit keeper.
-CREATE TABLE xmip.audit_body_chunk (
-    audit binary(16) NOT NULL,
-    chunk int NOT NULL,
-    bytes varbinary(max) NOT NULL,
-    CONSTRAINT audit_body_chunk_key PRIMARY KEY (audit, chunk)
+CREATE TABLE xmip.[audit_body_chunk] (
+    [audit] binary(16) NOT NULL,
+    [chunk] int NOT NULL,
+    [bytes] varbinary(max) NOT NULL,
+    CONSTRAINT [audit_body_chunk_key] PRIMARY KEY ([audit], [chunk])
 );
 GO
 
 -- each Stream a kept audit record carries, once: its length, its chunks, the SHA-256 digest of its bytes and when the Ledger wrote it, written with the record by the audit keeper.
-CREATE TABLE xmip.audit_stream (
-    audit binary(16) NOT NULL,
-    stream binary(16) NOT NULL,
-    length bigint NOT NULL,
-    chunks int NOT NULL,
-    digest varbinary(max) NOT NULL,
-    written_at datetime2(7) NOT NULL,
-    CONSTRAINT audit_stream_key PRIMARY KEY (audit, stream)
+CREATE TABLE xmip.[audit_stream] (
+    [audit] binary(16) NOT NULL,
+    [stream] binary(16) NOT NULL,
+    [length] bigint NOT NULL,
+    [chunks] int NOT NULL,
+    [digest] varbinary(max) NOT NULL,
+    [written_at] datetime2(7) NOT NULL,
+    CONSTRAINT [audit_stream_key] PRIMARY KEY ([audit], [stream])
 );
 GO
 
-CREATE INDEX audit_stream_stream ON xmip.audit_stream (stream);
+CREATE INDEX [audit_stream_stream] ON xmip.[audit_stream] ([stream]);
 GO
 
 -- the bytes of each Stream a kept audit record carries, in chunks by the record's identifier, the Stream's and their number, kept with it by the audit keeper; a Stream two Sections share once.
-CREATE TABLE xmip.audit_stream_chunk (
-    audit binary(16) NOT NULL,
-    stream binary(16) NOT NULL,
-    chunk int NOT NULL,
-    bytes varbinary(max) NOT NULL,
-    CONSTRAINT audit_stream_chunk_key PRIMARY KEY (audit, stream, chunk)
+CREATE TABLE xmip.[audit_stream_chunk] (
+    [audit] binary(16) NOT NULL,
+    [stream] binary(16) NOT NULL,
+    [chunk] int NOT NULL,
+    [bytes] varbinary(max) NOT NULL,
+    CONSTRAINT [audit_stream_chunk_key] PRIMARY KEY ([audit], [stream], [chunk])
 );
 GO
 
 -- The schema version it holds now.
-INSERT INTO xmip.schema_version (version, recorded_at) VALUES (1, SYSUTCDATETIME());
+INSERT INTO xmip.[schema_version] ([version], [recorded_at]) VALUES (1, SYSUTCDATETIME());
 GO
 
 CREATE USER xmip_storage FOR LOGIN xmip_storage;

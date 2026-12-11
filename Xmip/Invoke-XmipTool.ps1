@@ -107,12 +107,18 @@ function Invoke-XmipTool {
 
     [string[]] $parallel = @('build', 'test', 'publish', 'pack', 'restore')
     [int] $jobs = Get-XmipToolParallel
-    # MSBuild's nodes, for a dotnet that builds and was not told how many.
+    # MSBuild's nodes, for a dotnet that builds and was not told how many; a
+    # test as many test modules at once, for under Microsoft.Testing.Platform
+    # (global.json's test runner) dotnet test hands an option it does not
+    # know, -m among them, to the test application, which refuses it.
+    [bool] $testing = $subcommand -eq 'test'
+    [string] $told = $testing ? '--max-parallel-test-modules*' : '-m:*'
     [bool] $nodes = $Tool -eq 'dotnet' -and $subcommand -in $parallel -and
-    @($Argument -like '-m:*').Count -eq 0
+    @($Argument -like $told).Count -eq 0
     [string[]] $given = @(
         $Argument
-        if ($nodes) { "-m:$jobs" }
+        if ($nodes -and $testing) { '--max-parallel-test-modules', "$jobs" }
+        elseif ($nodes) { "-m:$jobs" }
     )
 
     [hashtable] $before = @{}

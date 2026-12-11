@@ -40,8 +40,6 @@ CREATE TABLE xmip.secret (
     CONSTRAINT secret_unique UNIQUE (name)
 );
 
-CREATE INDEX secret_name ON xmip.secret (name);
-
 -- each operator's act, kept, never deleted: the node it is asked of and its place among that node's acts, what it acts on and the act, who asked it, how the door that admitted it proved them, the role it judged them by, the relay they came through and the door, when it was asked, and what its node decided, its sentence and when; an act is decided once.
 CREATE TABLE xmip.operator_act (
     act uuid NOT NULL,

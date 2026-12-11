@@ -7,9 +7,9 @@
 --
 -- Run as a sysadmin with sqlcmd.
 
-CREATE DATABASE xmip_runtime;
+CREATE DATABASE [xmip_runtime];
 GO
 -- Every commit durable before it returns: Xmip counts a write once
 -- the database has it (runtime-model.md section 3).
-ALTER DATABASE xmip_runtime SET DELAYED_DURABILITY = DISABLED;
+ALTER DATABASE [xmip_runtime] SET DELAYED_DURABILITY = DISABLED;
 GO

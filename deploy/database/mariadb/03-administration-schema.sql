@@ -13,7 +13,7 @@ USE `xmip_administration`;
 CREATE TABLE `schema_version` (
     `version` int NOT NULL,
     `recorded_at` datetime(6) NOT NULL,
-    CONSTRAINT schema_version_key PRIMARY KEY (`version`)
+    CONSTRAINT `schema_version_key` PRIMARY KEY (`version`)
 ) ENGINE=InnoDB;
 
 -- registration, Modules, Handlers, deployment and operator state, and when each was last written.
@@ -22,7 +22,7 @@ CREATE TABLE `administration` (
     `id` binary(16) NOT NULL,
     `body` longblob NOT NULL,
     `updated_at` datetime(6) NOT NULL,
-    CONSTRAINT administration_key PRIMARY KEY (`kind`, `id`)
+    CONSTRAINT `administration_key` PRIMARY KEY (`kind`, `id`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `administration_updated` ON `administration` (`kind`, `updated_at`);
@@ -35,11 +35,9 @@ CREATE TABLE `secret` (
     `sealed` longblob NOT NULL,
     `set_at` datetime(6) NOT NULL,
     `set_by` varchar(400) NOT NULL,
-    CONSTRAINT secret_key PRIMARY KEY (`secret`),
-    CONSTRAINT secret_unique UNIQUE (`name`)
+    CONSTRAINT `secret_key` PRIMARY KEY (`secret`),
+    CONSTRAINT `secret_unique` UNIQUE (`name`)
 ) ENGINE=InnoDB;
-
-CREATE INDEX `secret_name` ON `secret` (`name`);
 
 -- each operator's act, kept, never deleted: the node it is asked of and its place among that node's acts, what it acts on and the act, who asked it, how the door that admitted it proved them, the role it judged them by, the relay they came through and the door, when it was asked, and what its node decided, its sentence and when; an act is decided once.
 CREATE TABLE `operator_act` (
@@ -63,12 +61,10 @@ CREATE TABLE `operator_act` (
     `said` longtext NOT NULL,
     `decided_at` datetime(6) NULL,
     `open` boolean NOT NULL,
-    CONSTRAINT operator_act_key PRIMARY KEY (`act`)
+    CONSTRAINT `operator_act_key` PRIMARY KEY (`act`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `operator_act_node` ON `operator_act` (`node_id`, `place`);
-
-CREATE INDEX `operator_act_open` ON `operator_act` (`node_id`, `place`);
 
 -- each start of each node of the cluster, kept, never deleted: its scope, the roles it declares and its capability's evidence, where its operate and sync listeners answer, its place among the Storage nodes, the signed save it runs, its process, when it started and when it stopped in order, the table's write count at its last write and whether it is its node's latest row.
 CREATE TABLE `membership` (
@@ -86,7 +82,7 @@ CREATE TABLE `membership` (
     `stopped_at` datetime(6) NULL,
     `written` bigint NOT NULL,
     `latest` boolean NOT NULL,
-    CONSTRAINT membership_key PRIMARY KEY (`process`)
+    CONSTRAINT `membership_key` PRIMARY KEY (`process`)
 ) ENGINE=InnoDB;
 
 CREATE INDEX `membership_latest` ON `membership` (`latest`, `node`);
