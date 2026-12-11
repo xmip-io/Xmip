@@ -232,6 +232,7 @@ every module pluggable, and no Message lost or held when a node stops.
 - **571.** An HL7 v2 acknowledgement breaks on a separator in its text
 - **573.** zstd compression panics on a Stream that fails
 - **590.** The MAUI heads have not been built since the .NET redo
+- **664.** A MySQL-family login under TLS timed out its handshake under load
 
 ### D. What a buyer checks
 
