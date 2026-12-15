@@ -207,22 +207,24 @@ function Invoke-XmipAnalyzerProcess {
 
     [string] $manifest = Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1'
     [scriptblock] $run = {
-        param([string] $Analyzer, [string] $Manifest, [string] $Command, [string] $Settings,
-            [string[]] $Path)
+        param([string] $Analyzer, [string] $Manifest, [string] $Command, [string] $Settings)
 
         $ErrorActionPreference = 'Stop'
+        [string[]] $paths = @($input)
         Import-Module -Name $Analyzer
         Import-Module -Name $Manifest
         & (Get-Module -Name Xmip) {
             param([string] $Command, [string] $Settings, [string[]] $Path)
             & $Command -Settings $Settings -Path $Path
-        } $Command $Settings $Path
+        } $Command $Settings $paths
     }
 
-    # The child's exit code is an answer, read below (powershell-style.md 5a).
+    # Paths cross as CLIXML on stdin, beyond Windows' command-line limit.
+    # The child's exit code is an answer (powershell-style.md 5a).
     $PSNativeCommandUseErrorActionPreference = $false
-    [object[]] $given = @($Analyzer, $manifest, $Command, $Settings, $Path)
-    [object[]] $said = @(& pwsh -NoProfile -NonInteractive -Command $run -args $given 2>&1)
+    [object[]] $given = @($Analyzer, $manifest, $Command, $Settings)
+    [object[]] $said = @(
+        $Path | & pwsh -NoProfile -NonInteractive -InputFormat xml -Command $run -args $given 2>&1)
     [object[]] $stopped = @($said | Where-Object { $_ -is [Management.Automation.ErrorRecord] })
 
     foreach ($one in @($said | Where-Object { $_.PSObject.Properties['Rule'] })) {
@@ -238,7 +240,6 @@ function Invoke-XmipAnalyzerProcess {
         }
     }
 }
-
 
 function Find-XmipEditorAnalyzer {
     <#
@@ -277,7 +278,6 @@ function Find-XmipEditorAnalyzer {
         Where-Object -Property Version -EQ -Value $script:XmipEditorAnalyzer |
         Select-Object -First 1 -ExpandProperty Path
 }
-
 
 function Get-XmipFormatDifference {
     <#

@@ -573,6 +573,11 @@ included:
 | An analyzer that fails to run | — | the same part: an error is a failure, never a pass |
 | VS Code formatting otherwise than the settings file | 1 | `test/PowerShellCheck.Test.ps1` |
 
+The analyzer processes receive file paths as CLIXML on standard input, so an
+estate-wide check is independent of Windows' command-line capacity. A detached
+suite uses an encoded loader of fixed size: it reads its script from a
+temporary file and removes that file before running the script.
+
 The finding check runs the settings file's rules less the eleven formatting
 rules, which Format Document's check holds; a formatting rule that both ran
 would report one defect twice. It calls `Invoke-ScriptAnalyzer` once with

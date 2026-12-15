@@ -111,6 +111,13 @@ module it implements — `xmip-core-message-json`, `xmip-core-library-tls`,
 `xmip-core-audit-file`, `xmip-core-persist-rocksdb`. That is what makes the
 name computable from the tree, and the tree computable from the name.
 
+Report-specific collection and probing belong to each Report's technology
+repository beneath `xmip-core-report`; the shared capability supplies its
+contracts and answer shapes. The combined Firewall & Proxy collector lives
+in `xmip-core-report-firewall`, using the existing firewall and proxy
+capabilities. Operator surfaces schedule and present reports, without
+implementing their collection (ADR-0072, amendment 2026-12-15).
+
 Two things are not repositories. **Service and Host are not separate
 platform repositories** — ADR-0018 folded both into `xmip-core-runtime`, which
 already owns `ExecutionTree`, `HostServicePlan` and `HostBitness`; ten

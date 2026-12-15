@@ -80,6 +80,7 @@ xmip-repositories/
 !.vscode/settings.json
 !.vscode/extensions.json
 .idea/
+.claude/
 *.swp
 *.swo
 

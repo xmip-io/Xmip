@@ -285,6 +285,7 @@ members = [
     "module/core/operation/report/executive-order-12333",
     "module/core/operation/report/expiring",
     "module/core/operation/report/exposure",
+    "module/core/operation/report/firewall",
     "module/core/operation/report/fisa",
     "module/core/operation/report/fisa-702",
     "module/core/operation/report/gdpr",
@@ -1367,6 +1368,7 @@ report-euci = { package = "xmip-core-report-euci", path = "module/core/operation
 report-executive-order-12333 = { package = "xmip-core-report-executive-order-12333", path = "module/core/operation/report/executive-order-12333" }
 report-expiring = { package = "xmip-core-report-expiring", path = "module/core/operation/report/expiring" }
 report-exposure = { package = "xmip-core-report-exposure", path = "module/core/operation/report/exposure" }
+report-firewall = { package = "xmip-core-report-firewall", path = "module/core/operation/report/firewall" }
 report-fisa = { package = "xmip-core-report-fisa", path = "module/core/operation/report/fisa" }
 report-fisa-702 = { package = "xmip-core-report-fisa-702", path = "module/core/operation/report/fisa-702" }
 report-gdpr = { package = "xmip-core-report-gdpr", path = "module/core/operation/report/gdpr" }

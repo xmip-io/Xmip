@@ -439,7 +439,7 @@ verified the same hour.
 
 *Option C in part, 2026-11-25:* a real port is driven through a pseudo-terminal, serial's `terminal::Terminal`, and serial, M-Bus, HART and IO-Link Send Locations are proven through a node on Linux; com0com on Windows stays open. On 2026-11-27 wireless M-Bus joined them: its air is a receiver stick on a serial port, framed by SLIP (`Framing::Slip`), and a node's Send Location is proven through the stick its crate stands on the pair (ADR-0015, amendment 2026-11-27; open problem 218).
 
-## 590. The MAUI heads have not been built since the .NET redo
+## 590. The MAUI heads still need platform launch checks and an iOS build
 
 **At GA:** required. Xmip Operations ships on Windows, Android and iOS from
 them.
@@ -456,10 +456,34 @@ the estate root's build settings and central package versions. Its
 `packages.lock.json` is still the one written before the redo, and runtime
 async stays off for the three platform targets, since none has been proven.
 
-Needed: build and run each head where its workload is (the owner's Windows
-computer at Idle for Windows and Android, XMIP-MAC01 for iOS); regenerate
-its lock file with SDK 11.0.101; and turn runtime async on for each target
-whose build and tests pass with it, in the root `Directory.Build.props`.
+Progress, 2026-12-14: Windows and Android build with Runtime Async explicitly
+enabled in the root `Directory.Build.props`, with no warnings or errors.
+MSBuild's evaluated `Features` contains `runtime-async=on` for both targets.
+The shared GUI's 228 tests pass, including stopping a regulation batch after
+its current native probe completes. The earlier account above describes the
+gap found during the redo; it no longer describes these two targets' builds.
+The shared tests also pass on Linux and macOS: 228 GUI tests and 12 desktop
+component tests on each. On the Mac these ran directly, because the module
+runner skips the GUI module when the Android NDK is absent; that skipped
+run is not counted as evidence for the shared tests. The Mac tests ran on
+15.8.3 before the OS upgrade; they have not been repeated on 26.7.3.
+
+The Mac initially checked on 2026-12-14 ran macOS 15.8.3. It has since been
+upgraded to macOS 26.7.3, with MacHyperVSupport 1.0.0 verified after reboot,
+a full pre-upgrade recovery export, SDK 11.0.101 and the `maui-ios` workload
+set 11.0.101.1 installed. Xcode is still absent. The .NET 11 iOS release
+requires Xcode 27.2. The OS upgrade meets its macOS floor, but the VM is
+Intel: Xcode 27 only installs and runs on Apple silicon
+([Xcode 27 release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes)).
+XMIP-MAC01 therefore cannot build this iOS head with the current toolchain.
+A paid Apple Developer membership is not the blocker: Apple permits Xcode
+downloads with a free Apple Account
+([Xcode resources](https://developer.apple.com/xcode/resources/)).
+
+Needed: use an Apple-silicon Mac with Xcode 27.2, build and test the iOS
+head, and enable Runtime Async there when its build and tests pass. Launch
+and exercise each head on its platform; the shared GUI tests do not prove
+the native hosts' start-up.
 
 ## 621. The operator module names powershell.toml where its runtime library is missing
 
@@ -3164,18 +3188,6 @@ log folder; development tooling only.
 Found 2026-11-23 the same day: `Xmip.Internal` and a landing on the same
 computer both write their part logs and the runtime copy under
 `.local-work/landing`, so running both at once overwrites the landing's.
-
-## 128. A topology test of the operator GUI fails under full parallelism
-
-**At GA:** after GA. An operator GUI unit test times out under full parallelism
-in the estate's own run, which users never run.
-
-Found 2026-11-24 building Node capabilities: on Windows
-`TopologySelectionTest.ASelectedLinkIsReadAgainFromEachPublicationAndClearedOnlyWhenItIsGone`
-fails when xUnit runs every test at once, *Expected: "now: 6 handoffs…"
-Actual: "6 handoffs…"*, a bUnit wait timing out before the republished
-file is read. It passes alone and with two threads. Not proven to be load
-alone.
 
 ## 129. The oauth2 and OPA technologies' reach off the machine is wired to nothing
 
@@ -6101,20 +6113,6 @@ and the Systems Tests run once on it. The install is the owner's, with
 elevation.
 
 Size: medium, two to three days once VMware Workstation Pro is installed.
-
-## 327. The Desktop's Monitor scrolls itself sideways while it settles
-
-**At GA:** required. A window narrower than the tabs opens the Monitor
-scrolled by about a tab's width some seconds after it starts, cutting off
-the logo, the filter's label and the health line's left edge.
-
-Found 2026-12-05 taking the overview's screenshot: the Desktop app over the
-Reference Environment's roll, its window 1600 pixels wide at 150 percent,
-drawn after 8 seconds unscrolled and after 20 or 30 seconds scrolled, twice
-by a different amount. Needed: find what scrolls the page (a tab or the
-live view brought into view) and keep the page where the operator left it.
-
-Size: small, an hour or two.
 
 ## 330. No profile says where a Message's processor time goes, and its payload is copied along its path
 
@@ -9221,21 +9219,6 @@ the tool is missing and is skipped where no extension is built.
 
 Size: small, under an hour.
 
-## 483. The tests of what a run says read the computer's own check runs
-
-**At GA:** not needed. Tests of the estate's own test command, which no
-user runs.
-
-Found 2026-12-10 landing the Firewall and Proxy round. The tests under
-`What a run says` (`test/XmipTest.Test.ps1`) list the runs the computer
-holds under `.local-work/check`, beside the snapshot they write, so a check
-run finished on that computer fails nine of them.
-
-Needed: the tests read runs from an area of their own, as they write their
-snapshot to their own drive.
-
-Size: small, an hour.
-
 ## 484. Xmip.Internal's format step and `cargo fmt --check` order one file's imports apart
 
 **At GA:** not needed. The landing's own format check, which no user runs.
@@ -9269,6 +9252,13 @@ Storage node is promoted only once every one listed answers (`persist`'s
 Needed: a node started before Xmip Storage has a primary waits for one
 before it reads what is paused on it, or a Storage node reads it from its
 own copy.
+
+Progress, 2026-12-15: the service failover fixture now launches both Storage
+processes before awaiting either's acceptance, as the runtime's Storage
+fixtures already do. Its failover and whole-file assertions are unchanged.
+This removes a bootstrap ordering deadlock from that test; it does not change
+the production refusal when a peer arrives after the settlement bound. That
+behavior remains open here.
 
 Size: small, a day.
 
@@ -9951,22 +9941,6 @@ followed when the extension moves. Recommendation: (a), the amendment's
 reason: a file is formatted by the editor.
 
 Size: small, an hour, with ADR-0021's two amendments made one.
-
-## 663. Test-XmipPowerShellFile fails on Windows when given many files
-
-**At GA:** not needed. The landing's own check, which no user runs.
-
-Found 2026-12-10 integrating the redo with main: given all 251 PowerShell
-files under `Xmip/` and `deploy/` in one call on Windows, it failed with
-*Program 'pwsh.exe' failed to run*: it passes every path to one `pwsh
--Command` call, and the encoded arguments pass Windows' 32,767-character
-command line. Twenty files a call pass. A landing on a Linux test
-computer, whose limit is far higher, does not meet it.
-
-Needed: the paths handed over by a file or in batches; a test with more
-paths than one command line holds.
-
-Size: small, an hour.
 
 ## 664. A MySQL-family login under TLS timed out its handshake under load
 
@@ -13828,3 +13802,126 @@ took `System.Net.Http.WinHttpHandler` 11.0.0 through
 `Microsoft.PowerShell.SDK` 7.7.0 (`packages.lock.json`), which NuGet's
 audit names in advisory NU1902; the module's `Directory.Build.props` treats
 every warning as an error, so the restore failed.
+
+## 663. Test-XmipPowerShellFile fails on Windows when given many files — **Resolved**
+
+*Resolved 2026-12-11*: `Invoke-XmipAnalyzerProcess` sends paths as CLIXML
+on standard input instead of encoded command arguments. Its regression
+checks a path list longer than 32,767 characters, preserving spaces,
+apostrophes and brackets, and receives one finding per path.
+
+Found 2026-12-10 integrating the redo with main: all 251 PowerShell files
+under `Xmip/` and `deploy/` exceeded Windows' command-line capacity in
+one analyzer call. The whole-estate `Xmip.Internal` launch met the same
+limit on 2026-12-11: its encoded script includes every module's name.
+`Start-XmipDetachedShell` now encodes a fixed loader which reads its
+script from a temporary file and removes it before execution. Tests hold
+a script beyond that limit and cleanup when the process cannot start.
+
+## 483. The tests of what a run says read the computer's own check runs — **Resolved**
+
+*Resolved 2026-12-11*: `test/XmipTest.Test.ps1` gives its fixture layout
+a check directory under `$TestDrive`, keeping every other layout value.
+All eleven snapshot and ended-roll tests pass beside the computer's
+failed Extension check.
+
+Found 2026-12-10 landing the Firewall and Proxy round. The tests under
+`What a run says` listed the runs the computer held under
+`.local-work/check`, beside their own snapshots, so a finished check run
+failed nine of them.
+
+## 665. The Extension check rebuilds the language server an editor holds open — **Resolved**
+
+*Resolved 2026-12-11*: `Build-XmipLanguageServer` builds in the System
+Tests' own target directory and still reads the executable's path from
+cargo's artifact. The editor's server is left running in the estate's
+target directory. `test/ReferenceCheck.Test.ps1` holds the build directory.
+
+Found 2026-12-11 resuming the estate-wide redo. Coverage, Web and Desktop
+passed, but the Extension check failed removing
+`target/debug/xmip-lsp.exe` while VS Code ran that executable. A test
+rebuild must not depend on closing the editor.
+
+## 666. Runtime copy cleanup removes unrelated temporary folders — **Resolved**
+
+*Resolved 2026-12-11*: `NativeRuntime` marks its copied-library folders
+while the copy is held open. The Windows sweep removes marked folders,
+keeps their marker while a library is held, and tolerates another process
+having removed a folder first. Existing unmarked folders are left in place.
+
+Found by the whole-estate Windows verification after the redo: the sweep
+took every nonempty temporary folder beginning `xmip-operate`, including
+the caller's source copy, a bogus-library fixture and a declaration
+fixture. Three Operate tests failed after their files disappeared.
+All 147 Operate .NET tests pass with ownership checked; the source-file
+tests explicitly hold the caller's files to being kept.
+
+## 667. The C++ Event binding's minimum call expands a Windows macro — **Resolved**
+
+*Resolved 2026-12-11*: `include/xmip_event.hpp` calls `(std::min)(...)`,
+so Windows' function-like `min` macro does not expand the standard
+library's name. The Windows C++ Event binding builds and all its checks
+pass.
+
+Found by the whole-estate Windows verification after the redo: MSVC
+reported C2589 at the refusal buffer's length, where `std::min(...)`
+followed the Windows headers.
+
+## 128. A topology test of the operator GUI fails under full parallelism — **Resolved**
+
+*Resolved 2026-12-11*: the topology publication test awaits its keyboard
+interaction and bUnit assertions asynchronously, leaving workers free to
+process the publication and render. Its timeout is unchanged. All 219 GUI
+tests pass together, including both publication changes and selection
+clearing.
+
+Found 2026-11-24 building Node capabilities: on Windows
+`TopologySelectionTest.ASelectedLinkIsReadAgainFromEachPublicationAndClearedOnlyWhenItIsGone`
+failed when xUnit ran every test at once, with the old evidence still
+shown. It passed alone and with two threads.
+
+## 327. The Desktop's Monitor scrolls itself sideways while it settles — **Resolved**
+
+*Resolved 2026-12-14*: the shared Monitor's stage cards and observation
+rows use tracks that can shrink below their contents' intrinsic width.
+Long scopes, evidence and counters wrap inside those tracks, and the
+filter input can shrink. An 820-pixel view previously grew to 923 pixels;
+it now stays within the window. Browser checks at 320, 600, 820 and 1066
+pixels found no horizontal page overflow. Replacing the live snapshot
+with long unbroken evidence kept the page at horizontal position zero.
+
+Found 2026-12-05 taking the overview's screenshot: the Desktop Monitor at
+1600 physical pixels and 150 percent scaling moved sideways while its
+publication settled, cutting off the logo, filter label and health line.
+
+## 668. The Topology shrinks its map to make room for its information — **Resolved**
+
+*Resolved 2026-12-14*: the shared Topology starts with a readable drawing
+in its own scrollable viewport, with Zoom out, Zoom in and an explicit Fit.
+Details open over the drawing without resizing it, automatically when a
+line is selected; the legend expands at the foot. The phone retains its
+text inspector. All 223 GUI tests pass, including the new view controls,
+and browser checks confirm zoom, Fit, details and responsive containment.
+
+The owner reported the operation views' layout on 2026-12-14. At 1066 by
+700 pixels, the old diagram was squeezed beside a permanent inspector
+and above a full legend; its 860-unit height was drawn in 428 pixels,
+making its labels too small to read.
+
+## 669. Operation navigation mixes tasks and personal preferences — **Resolved**
+
+*Resolved 2026-12-14*, after the owner's review: Monitor, DMQ, Topology,
+Instances, Subscriptions, Event subscriptions and Reports are direct links.
+Reports opens all reports, including Audit, without a catalog submenu.
+Administration holds the less frequent tools separately; the cog
+contains only personal settings and navigation preferences. View
+configuration and Edit cluster distinguish the viewer from the Desktop's
+editor. One shared catalog keeps names, targets and order, with the host's
+existing role and platform gates. Saved view orders keep direct links individually.
+Disclosure panels support the keyboard, close on selection or outside
+press, and fit narrow windows. See ADR-0052's dated navigation amendment.
+
+The owner reported the menu structure as illogical after the operation
+views' layout corrections. Administration had been hidden among appearance
+preferences. The first proposed grouping hid frequent views behind menus;
+the owner rejected that and retained Administration as the useful addition.

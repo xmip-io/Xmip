@@ -306,10 +306,9 @@ audit record to find out. Two of the three terminal outcomes would live in the
 enum and the third somewhere else, which is the kind of asymmetry that is
 correct once and misread forever.
 
-Terminal is now `Completed`, `Failed` or `Dismissed`. `src/journey_model.rs`
-carries `is_terminal()` and `is_incomplete()`, the second covering `Failed` and
-`Dismissed` together, because most reporting wants "stopped without finishing"
-and only some of it needs to know which.
+Terminal is now `Completed`, `Failed` or `Dismissed`.
+`JourneyState::is_terminal()` covers those three outcomes
+(`module/foundation/journey/src/lib.rs`).
 
 This resolves conflict 2 in `runtime-model.md` section 23. `Created` remains
 absent for the reason recorded there: a Journey exists only after Validation.

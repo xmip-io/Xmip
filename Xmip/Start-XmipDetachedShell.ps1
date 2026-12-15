@@ -191,8 +191,10 @@ function Start-XmipDetachedShell {
             with no window on Windows, and returns the process at once.
 
         .DESCRIPTION
-            Encoded, so nothing in the script is read by a command line. Its
-            output goes to -Log and its errors beside it, with the extension
+            An encoded loader reads the script from a temporary file, removes
+            that file, then runs it. The command line never grows with the
+            script, even when a run names every module. Its output goes to
+            -Log and its errors beside it, with the extension
             .err. What it starts audits where the tooling does (ADR-0062):
             the audit's directory is set for this session first, and the
             process inherits it, as it does the folder of local endpoints on
@@ -219,7 +221,22 @@ function Start-XmipDetachedShell {
 
     $layout = Get-XmipSystemTestLayout
     [string] $shell = Join-Path -Path $PSHOME -ChildPath "pwsh$($layout.Suffix)"
-    [string] $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Script))
+    Initialize-XmipAudit
+    Initialize-XmipRuntimeDirectory
+
+    [string] $file = (New-TemporaryFile).FullName
+    [string] $loader = @'
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+try {{
+    [string] $text = [IO.File]::ReadAllText({0})
+}}
+finally {{
+    Remove-Item -LiteralPath {0} -Force
+}}
+& ([scriptblock]::Create($text))
+'@ -f (ConvertTo-XmipLiteral -Text $file)
+    [string] $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($loader))
 
     [hashtable] $launch = @{
         FilePath               = $shell
@@ -230,10 +247,14 @@ function Start-XmipDetachedShell {
         PassThru               = $true
     }
 
-    Initialize-XmipAudit
-    Initialize-XmipRuntimeDirectory
-
-    return Start-XmipHiddenProcess -Launch $launch
+    try {
+        [IO.File]::WriteAllText($file, $Script)
+        return Start-XmipHiddenProcess -Launch $launch
+    }
+    catch {
+        Remove-Item -LiteralPath $file -Force -ErrorAction Ignore
+        throw
+    }
 }
 
 

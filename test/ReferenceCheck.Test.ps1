@@ -1835,6 +1835,35 @@ Describe 'The language server is asked as an editor asks' {
         }
     }
 
+    It 'builds the checked server apart from the server an editor may hold open' {
+        InModuleScope Xmip -Parameters @{ Area = [string] $TestDrive } {
+            param([string] $Area)
+            $script:ServerTarget = Join-Path -Path $Area -ChildPath 'target'
+            $script:ServerFile = Join-Path -Path $Area -ChildPath 'xmip-lsp'
+            [IO.File]::WriteAllText($script:ServerFile, '')
+            Mock Get-XmipSystemTestLayout {
+                [pscustomobject]@{ Extension = $Area; Target = $script:ServerTarget }
+            }
+            Mock Invoke-XmipCargoBuild {
+                [hashtable] $artifact = @{
+                    reason     = 'compiler-artifact'
+                    target     = @{ name = 'xmip-lsp' }
+                    executable = $script:ServerFile
+                }
+                [pscustomobject]@{
+                    Passed = $true
+                    Said   = @($artifact | ConvertTo-Json -Depth 3 -Compress)
+                }
+            }
+
+            Build-XmipLanguageServer | Should-Be $script:ServerFile
+            Should-Invoke Invoke-XmipCargoBuild -Times 1 -Exactly -ParameterFilter {
+                $Directory -eq $Area -and $Argument[0] -eq '--target-dir' -and
+                $Argument[1] -eq $script:ServerTarget
+            }
+        }
+    }
+
     It 'says the server loaded the runtime library it was told, and what that runtime said' {
         # ADR-0028, amendment 2026-12-05: the server loads the library
         # --runtime names when a document first needs it, so the check asks

@@ -160,6 +160,10 @@ fn an_edifact_order_routed_by_its_content_keeps_xmip_s_own_share_under_its_bound
 /// Subscription reads `filter`, each arriving whole under its name, Xmip's
 /// own share held within a millisecond of a plain wake's processor time
 /// measured in the same rounds, and the claim under its bound.
+#[expect(
+    clippy::print_stdout,
+    reason = "the timing program reports measured costs"
+)]
 fn carried(name: &str, filter: &str, made: impl Fn(usize) -> Vec<u8>) {
     let directory = file::temporary::Folder::new(&format!("service-{name}"));
     let configuration = file_node(&directory, filter);

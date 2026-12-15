@@ -212,6 +212,31 @@ Describe 'The landing formats and analyzes each changed PowerShell file' {
         }
     }
 
+    It 'checks every path when their names exceed Windows command-line capacity' {
+        [string] $file = Join-Path -Path $script:Folder -ChildPath "Quoted ' name [1].ps1"
+        [IO.File]::WriteAllText($file, "if (`$true)`n{`n    'Xmip'`n}`n")
+        [int] $count = [int] [Math]::Ceiling(40000 / $file.Length)
+        [string[]] $paths = @($file) * $count
+        ($paths -join ' ').Length | Should-BeGreaterThan 32767
+
+        [object[]] $found = @(
+            InModuleScope Xmip -Parameters @{ Settings = $script:Analyzer; Path = $paths } {
+                param([string] $Settings, [string[]] $Path)
+                [hashtable] $asked = @{
+                    Analyzer = 'PSScriptAnalyzer'
+                    Settings = $Settings
+                    Command  = 'Get-XmipFormatDifference'
+                    Path     = $Path
+                }
+                Invoke-XmipAnalyzerProcess @asked
+            }
+        )
+
+        $found.Count | Should-Be $count
+        @($found | Where-Object { $_.File -cne $file }).Count | Should-Be 0
+        @($found | Where-Object { $_.Rule -ne 'Format Document' }).Count | Should-Be 0
+    }
+
     It 'fails where the analyzer errs, never passes' {
         Import-Module -Name PSScriptAnalyzer
         InModuleScope Xmip -Parameters @{ Settings = $script:Analyzer; Path = $script:File.Clean } {

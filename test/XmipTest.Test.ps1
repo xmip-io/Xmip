@@ -73,6 +73,15 @@ BeforeAll {
     } $script:Cluster
 
     $script:Named = @{ Cluster = $script:Cluster; Stage = $script:Stage }
+
+    # Snapshot fixtures have no check runs of their own (problem 483).
+    # Keep the other layout values and read checks from this test's drive.
+    InModuleScope Xmip -Parameters @{ Area = [string] $TestDrive } {
+        param([string] $Area)
+        $script:XmipFixtureLayout = Get-XmipSystemTestLayout
+        $script:XmipFixtureLayout.Check = Join-Path -Path $Area -ChildPath 'check'
+        Mock Get-XmipSystemTestLayout { $script:XmipFixtureLayout }
+    }
 }
 
 Describe 'Start, Get and Stop, and nothing else' {

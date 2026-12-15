@@ -1,6 +1,6 @@
 # The Xmip estate
 
-377 repositories are declared and 333 of them are
+378 repositories are declared and 334 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -36,14 +36,14 @@ the estate tree, and are counted nowhere below.
 | Operation | 14 | 13 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 320 | 278 | 42 |
-| **Total** | 377 | 333 | 44 |
+| Technology | 321 | 279 | 42 |
+| **Total** | 378 | 334 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 333 | 333 | 0 |
+| scaffolded | 334 | 334 | 0 |
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -736,7 +736,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 516851 lines of production
+Where each repository mounts and what it holds: 517499 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1015,15 +1015,23 @@ hold no source to count.
 │   │   │   ├── asn1                             724
 │   │   │   └── file                             560
 │   │   └── operation/
-│   │       ├── operate                        59897  C# 37952 · Rust 21945
-│   │       ├── gui                            16782
+│   │       ├── operate                        59910  C# 37961 · Rust 21949
+│   │       ├── gui                            17387
 │   │       │   └── vscode                      3746
 │   │       ├── cli                            14931
 │   │       ├── observe                        10315
 │   │       │   ├── otlp                         634
 │   │       │   └── prometheus                   351
 │   │       ├── powershell                      4898  C# 4501 · PowerShell 397
-│   │       ├── report                          4626
+│   │       ├── audit                           3823
+│   │       │   ├── file                         941
+│   │       │   ├── windows-event-log            188
+│   │       │   ├── syslog                        72
+│   │       │       declared, not built 7
+│   │       │       elasticsearch  kafka  mssql  opensearch  otlp  postgres
+│   │       │       sqlite
+│   │       ├── report                          3400
+│   │       │   ├── firewall                    1233
 │   │       │   ├── safeguard                    519
 │   │       │   ├── parties                      490
 │   │       │   ├── resilience                   489
@@ -1058,13 +1066,6 @@ hold no source to count.
 │   │       │   ├── cloud-act                     87
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
-│   │       ├── audit                           3823
-│   │       │   ├── file                         941
-│   │       │   ├── windows-event-log            188
-│   │       │   ├── syslog                        72
-│   │       │       declared, not built 7
-│   │       │       elasticsearch  kafka  mssql  opensearch  otlp  postgres
-│   │       │       sqlite
 │   │       ├── archive                         1550
 │   │       │   ├── sql                          309
 │   │       │   ├── parquet                      215
@@ -1107,7 +1108,7 @@ hold no source to count.
 │   │   ├── stream                               442
 │   │   └── party                                196
 │   └── platform/
-│       ├── runtime                            63496
+│       ├── runtime                            63519
 │       ├── persist                            28433
 │       │   ├── rocksdb                          340
 │       │   ├── sqlite                           302
@@ -1341,7 +1342,7 @@ Running and governing Xmip.
 | `xmip-core-operate` | scaffolded | `module/core/operation/operate` | — |
 | `xmip-core-powershell` | scaffolded | `module/core/operation/powershell` | — |
 | `xmip-core-proxy` | scaffolded | `module/core/operation/proxy` | — |
-| `xmip-core-report` | scaffolded | `module/core/operation/report` | 38 |
+| `xmip-core-report` | scaffolded | `module/core/operation/report` | 39 |
 | `xmip-core-test` | reserved | not mounted | 2 |
 
 ### `xmip-core-archive`, 10 technologies
@@ -1372,18 +1373,18 @@ All 2 composed in `module/core/operation/observe`.
 
 - **scaffolded**, 2 — otlp, prometheus
 
-### `xmip-core-report`, 38 technologies
+### `xmip-core-report`, 39 technologies
 
-32 of 38 composed in `module/core/operation/report`; a name marked `*` is one
+33 of 39 composed in `module/core/operation/report`; a name marked `*` is one
 the parent does not compose.
 
 - **reserved**, 6 — csv*, html*, json*, pdf*, prometheus*, sql*
-- **scaffolded**, 32 — accounting-act, ai-act, application-dependency,
+- **scaffolded**, 33 — accounting-act, ai-act, application-dependency,
   assistance-and-access-act, capacity, cloud-act, data-act, dora, e-evidence,
-  ehds, eidas, euci, executive-order-12333, expiring, exposure, fisa,
-  fisa-702, gdpr, information-technology-act, investigatory-powers-act, ksf,
-  national-intelligence-law, national-security-letter, nis2, parties, pdl,
-  protective-security-act, resilience, safeguard, security, throughput,
+  ehds, eidas, euci, executive-order-12333, expiring, exposure, firewall,
+  fisa, fisa-702, gdpr, information-technology-act, investigatory-powers-act,
+  ksf, national-intelligence-law, national-security-letter, nis2, parties,
+  pdl, protective-security-act, resilience, safeguard, security, throughput,
   yarovaya-law
 
 ### `xmip-core-test`, 2 technologies

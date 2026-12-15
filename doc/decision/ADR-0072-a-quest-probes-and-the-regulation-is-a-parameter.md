@@ -1652,3 +1652,92 @@ far end's certificate and the three modules kept. The assistant's
 drafting, for the owner to strike: the six state words and their order,
 the cluster's file's order within a state, the word *cause*, and the probe
 kept to the crossing opened in full.
+
+## Amendment, 2026-12-14: Reports by name and individual regulation selections
+
+Reviewing the Reports view, the owner asked *sort Reports by name*, then
+*Report->Regulations needs sub selections for all the different regulations*.
+
+- The shared listing answer, `xmip-core-report::answer::listed`, orders every
+  Report alphabetically by its name, irrespective of kind or registration
+  order. Module additions follow the same rule. Surfaces display that order;
+  they keep no sorting rule of their own. This replaces the earlier ordering
+  of existing-data Reports before probing Reports.
+- Opening the Regulation Report offers every regulation the runtime lists
+  as an individual selection, with a descriptive tooltip. The selected
+  regulation is marked and kept in the address, including names with spaces.
+  The GUI no longer compresses the choices into a comma-separated field.
+- A host with the cluster configuration opens the selected Report as before.
+  A host that names none still offers the selections and clearly explains
+  where the Report can be opened; selecting a regulation grants no new
+  capability to probe and does not fabricate a result.
+
+The alphabetical order and individual regulation selections are the owner's
+requirements. Keeping sorting in the shared answer and allowing selection
+without an attached configuration are the assistant's implementation choices.
+
+## Amendment, 2026-12-14: select some or all regulations for one run
+
+The owner asked for a checkbox solution to run all regulations or just a
+selection, then directed *We have the CRE, work from that*.
+
+The Regulation Report offers a checkbox beside every runtime-listed choice,
+Select all, Clear and Run selected. Existing single-choice addresses remain
+available. A run opens each selected regulation through the existing Report
+opening contract, with progress and a separate result or refusal for each;
+a refusal does not discard the other results. Results remain evidence and
+gaps, never a compliance verdict. No second regulation list or probing rule
+is introduced. Without a cluster configuration the selection controls remain
+available and Run selected explains why it cannot run. Verification uses the
+CRE cluster configuration and its recorded snapshot where no roll is active.
+
+The selection and CRE are the owner's requirements. Sequential execution and
+collapsible results for each regulation are the assistant's UI choices.
+
+Following the owner's request to use .NET 11's async facilities, the host
+captures each probe's inputs on the renderer and schedules the synchronous,
+thread-safe native opening away from it. The shared component awaits each
+result. Stop requests cancellation after the current probe, preserving
+completed results, and navigation cancels and drains the run. No native
+cancellation or asynchronous ABI is invented; the existing Report contract
+still owns the work.
+
+## Amendment, 2026-12-15: single openings use Runtime Async too
+
+The owner clarified that the new .NET async model must be used, beyond
+enabling its compiler feature. The shared GUI now awaits single Report
+openings through the same native dispatch as regulation batches. Inputs are
+captured on the renderer, whose thread remains available while the native
+call runs. A status announces the pending opening. Moving to another address
+or cluster cancels queued work and discards a previous address's result;
+an active native call finishes before the next opening begins. Page disposal
+drains that call before the host disposes its services. The synchronous C ABI
+and the runtime's Report ownership remain unchanged.
+
+The requirement is the owner's. Scheduling the existing native call away
+from the renderer, sequential draining and stale-result handling are the
+assistant's implementation choices. Tests inspect the actual compiled
+methods' Runtime Async metadata alongside the existing suspension and Stop
+behavior tests; an evaluated MSBuild property alone is not evidence of use.
+
+## Amendment, 2026-12-15: report collection belongs to its report repository
+
+The owner reiterated: *Resource gathering for reports should be in their own
+repos*. Each Report's collection and probing remain in its own technology
+repository; the shared Report capability owns contracts and common answer
+shapes, and the GUI owns scheduling and presentation. Shared facts are read
+through the capability that owns them, without another parser or collector.
+The runtime supplies its Installation adapter and composes runtime-owned
+resources; it does not select or implement a particular Report.
+
+The remaining exception, the combined Firewall & Proxy Report, moves from
+`xmip-core-report/src/firewall` into `xmip-core-report-firewall`, mounted at
+`module/core/operation/report/firewall`. Its findings, attempt correlation,
+crossing names, probing and tests move together. It depends on the Report,
+firewall and proxy capabilities. `xmip-core-operate` composes it; the runtime
+uses it only in its development tests. No separate Proxy Report is restored.
+This completes the extraction deferred in the 2026-12-10 amendment.
+
+The placement is the owner's requirement and the existing architecture.
+Moving the remaining implementation and replacing the shared capability's
+test dependency on it with a generic probe are the assistant's choices.

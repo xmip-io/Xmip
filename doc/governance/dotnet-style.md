@@ -81,10 +81,12 @@ libraries pages:
 - Versions are central: a `PackageReference` has no `Version`, and transitive
   versions are pinned. Every project restores with a lock file.
 - A preview feature is named once in the root props, conditioned on the
-  target and never on the machine that builds: runtime async and the updated
-  memory-safety rules are on for every target whose build and tests have
-  passed with them, `net11.0` today, and off for a target with a platform,
-  the Desktop app and the MAUI heads, until one has.
+  target and never on the machine that builds. Runtime Async is explicitly
+  enabled for `net11.0`, Windows and Android; iOS awaits its build on an
+  Apple-silicon Mac with Xcode 27.2 (open problem 590).
+  The updated memory-safety rules remain limited to `net11.0`, because
+  platform-generated code has not passed those rules (ADR-0014, amendment
+  2026-12-14).
 - Garbage-collector settings appear nowhere.
 
 ## 4. Names

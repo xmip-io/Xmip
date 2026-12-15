@@ -176,8 +176,8 @@ fn told(
 /// each.
 fn held(what: &str, ([told, wrote, beyond], woke): ([Vec<Duration>; 3], Vec<Duration>)) {
     let said = format!("a node told of {what} another node wrote into a queue it waits on");
-    let _ = spread(&format!("{said}, from the write asked"), told);
-    let _ = spread(&format!("{what} written, to its answer"), wrote);
+    let _printed = spread(&format!("{said}, from the write asked"), told);
+    let _printed = spread(&format!("{what} written, to its answer"), wrote);
     let beyond = spread(&format!("{said}, beyond the write's answer"), beyond);
     let usual = spread("a plain wake beside it", woke).fastest_of_five;
     woke_beside_a_plain_wake(
@@ -216,7 +216,7 @@ fn a_journey_another_node_puts_in_a_queue_is_told_within_a_millisecond_of_its_wr
         node.stop();
         server.stop();
     }
-    let _ = std::fs::remove_dir_all(&test);
+    std::fs::remove_dir_all(&test).expect("the stopped nodes' test directory removed");
     held("a Publication", published);
     held("a hand-on", onward);
     held("a hand-on moving its head", headed);

@@ -259,7 +259,6 @@ from BizTalk.
 - **324.** A security role includes every role before it
 - **325.** Nothing stands above a cluster
 - **326.** DSC creates no VMware machines
-- **327.** The Desktop's Monitor scrolls itself sideways while it settles
 - **376.** Conversions write what is not well-formed
 - **404.** The VS Code language server fails on ordinary input
 - **405.** VS Code's executable and library settings are not machine-scoped

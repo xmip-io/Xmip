@@ -11,8 +11,9 @@
     the extension's README builds it, cargo in the extension's own crate,
     by the one build a roll's binaries are built by (Invoke-XmipCargoBuild,
     in the estate's one workspace, every estate crate its working tree), and
-    found where cargo says it wrote it, so CARGO_TARGET_DIR moves it and nothing
-    here guesses. The runtime library is built from this tree as the estate's
+    found where cargo says it wrote it. The check builds in the System Tests'
+    own target directory, so an editor holding the estate's server open does
+    not prevent a rebuild on Windows. The runtime library is built as the estate's
     tooling builds it (Build-XmipRuntimeLibrary -Fresh), where cargo builds,
     the path the extension's xmip.runtime.library setting names. Then the
     server is started as the extension starts it, told that library
@@ -77,9 +78,11 @@ function Build-XmipLanguageServer {
     [OutputType([string])]
     param()
 
+    $layout = Get-XmipSystemTestLayout
     [hashtable] $building = @{
-        Directory = (Get-XmipSystemTestLayout).Extension
-        Argument  = @('--bin', 'xmip-lsp', '--message-format=json-render-diagnostics')
+        Directory = $layout.Extension
+        Argument  = @('--target-dir', $layout.Target, '--bin', 'xmip-lsp',
+            '--message-format=json-render-diagnostics')
     }
     [pscustomobject] $built = Invoke-XmipCargoBuild @building
 

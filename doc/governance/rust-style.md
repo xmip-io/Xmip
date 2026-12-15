@@ -134,7 +134,7 @@ so.
 Section 1 says a file has one subject. This says what to call it.
 
 **The name comes from `terminology.md` or a decision record.** Not invented at
-the keyboard. `Arriving` and `Departing` live in `direction.rs` because ADR-0019
+the keyboard. `Arriving` lives in `direction.rs` because ADR-0019
 is *Identity, Parties and the two directions* and `terminology.md` files them
 under *Identity, Party and direction* — so an operator, a decision record and a
 source file all use one word for one thing.

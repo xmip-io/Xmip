@@ -3921,3 +3921,123 @@ types, and the one implementation. The assistant's, for the owner to
 change: the type read by place in observe, where what a node publishes
 gets its type, and the numbers 10 to 12 for a node, a stage and a
 Work Process.
+
+## Amendment, 2026-12-14: the operation views stay within their window
+
+The owner reported the Monitor spreading beyond the view and the Topology
+showing so much information that its map was too small to read.
+
+- The Monitor's cards and rows shrink within the available width. Long
+  scopes, evidence and figures wrap in their tracks; publishing a longer
+  value never widens the page.
+- The Topology gives its width to the drawing. It starts at readable size
+  in a keyboard-scrollable viewport, with Zoom out, Zoom in and Fit. Fit is
+  explicit; a new publication keeps the current zoom.
+- Details open on request over the drawing, without rescaling it. Selecting
+  a line opens its details, and closing them leaves the diagram unchanged.
+  The phone keeps its text inspector in place of the diagram.
+- The legend stays at the canvas's foot as before, with its entries in an
+  expandable Legend section. Neither details nor the full legend consume
+  drawing space until requested.
+
+The runtime's map, origin, traffic, relationships and drill addresses are
+unchanged. These are shared Blazor presentation controls for Web and Desktop.
+
+Who decided what. The owner's: contain the Monitor and make the Topology
+readable. The assistant's implementation choices: the zoom steps, the
+details overlay and the expandable legend; the owner may change them.
+
+## Amendment, 2026-12-14: navigation groups tasks and separates personal settings
+
+**Superseded in part by the review amendment below:** frequent views are
+direct links, and Reports has no intermediate catalog menu.
+
+The owner reported the menu structure as illogical, then approved this
+replacement: *Approve, sort it. I'll take a look*. This supersedes the
+seven-tab order and the placement of administration inside Settings from
+2026-12-08.
+
+| Menu | Destinations |
+| --- | --- |
+| Overview | Monitor, Topology |
+| Operations | DMQ, Instances, Subscriptions, Event subscriptions |
+| Reports | Report catalog, Audit |
+| Administration | View configuration, Edit cluster, Secrets, My certificate, Certificate authority |
+
+- **Settings is personal.** Theme, Accent Color, Visualize Integration and
+  navigation arrangement remain behind the cog. No administration tools
+  are mixed with them.
+- **Names distinguish reading and editing.** View configuration opens the
+  published tree at `/configuration`; Edit cluster opens the Desktop's
+  editor at `/configure`. Existing addresses and deep links do not change.
+- **The catalog is shared.** One navigation model owns every label, target
+  and position. The host supplies only which native tools are available,
+  under its existing role and platform gates: Edit cluster for a role
+  allowed to configure; My certificate for every native-host role;
+  Certificate authority for a configuring role on a desktop, not a phone.
+  The Web adds none of these native tools. Each destination still enforces
+  its own authorization.
+- **Menus are disclosures.** One task menu or Settings panel opens at a
+  time. Tab reaches its links, Enter activates them, Escape closes and
+  returns focus to the button, and a press outside or on a destination
+  closes the panel. The current destination and its group are marked.
+  On a phone the panel uses the available width and scrolls inside it.
+- **The operator's arrangement stays.** Groups can be dragged or moved by
+  the keyboard through Arrange in Settings. Existing saved destination
+  words map to their groups, each group once, followed by missing groups
+  in the default order. The first group's first destination opens at `/`,
+  Monitor by default. Storage stays in the host's existing preference store.
+
+Who decided what. The owner's: the four groups and their memberships,
+personal settings apart, and the clearer administration names, approved
+before implementation. The assistant's implementation choices: disclosure
+panels, the shared catalog and the saved-order mapping; no new dependencies,
+authorization changes or runtime behavior are introduced.
+
+## Amendment, 2026-12-14: frequent views stay directly on the main bar
+
+On reviewing the preview, the owner rejected hiding frequent views behind
+the four groups: *All the views that is used often should be in the main
+menu structure*. Asked which views, he chose *Use those seven direct links*.
+He added *all reports should be under reports* and *I like the Administration
+additive*.
+
+- The main bar directly opens Monitor, DMQ, Topology, Instances,
+  Subscriptions, Event subscriptions and Reports. The order follows the
+  owner's usage-and-need order recorded on 2026-12-08. Overview and
+  Operations dropdowns are removed.
+- Reports opens the complete report list at `/reports`, including Audit.
+  There is no Report catalog submenu or extra navigation step. Reports
+  remains active while a report, including Audit, is open.
+- Administration remains the additional disclosure menu with View
+  configuration, Edit cluster, Secrets, My certificate and Certificate
+  authority, under their existing role and platform gates. Settings
+  continues to hold personal preferences only.
+- Arrange and drag reorder the direct links and Administration individually.
+  Known words are kept once, unknown words dropped, and missing entries
+  appended in the default order. Report and administration destination
+  words name their containing entry. Routes and preference storage stay
+  unchanged. Whole entries wrap onto rows where space runs out.
+
+The seven direct destinations, all reports under Reports and retention of
+Administration are the owner's corrections. Retaining the previously
+recorded order and shared catalog are the assistant's implementation choices.
+
+The owner also asked for tooltips and alternative text, including in Monitor
+and Topology. Main links explain their destinations; DMQ has its full
+accessible name. Monitor stage controls explain selection and expose their
+pressed state; scope links, figures and observation ages carry the underlying
+scope, count or timestamp. Topology describes its diagram as text, gives
+nodes accessible names, explains zoom controls and traffic selection, and
+adds units and meanings to inspector figures. Existing visible evidence,
+status words and the text inspector remain available without hovering.
+
+## Amendment, 2026-12-14: Topology keeps counts on connections
+
+Viewing the CRE, the owner asked for a clean Topology with less text and
+tooltips, then clarified *Just use number of message*. Each used connection
+therefore labels only its published traffic count. Rates, relationships,
+configured-but-unused explanations and evidence stay in the accessible line
+name, its tooltip and Details. A path with no observed traffic keeps its
+configured styling without an inline sentence. The count remains the
+publisher's measure; the GUI does not relabel Storage writes as Messages.

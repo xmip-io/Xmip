@@ -121,16 +121,28 @@ pub(super) type Running = (Child, Ending, Receiver<String>);
 
 /// A node started from `configuration`, once it says it accepts work.
 pub(super) fn started(configuration: &Path, scope: &str) -> Running {
+    let running = starting(configuration);
+    accepting(&running, scope);
+    running
+}
+
+/// Launch without waiting: all Storage peers must start before either can
+/// settle the initial primary and read its operator state.
+fn starting(configuration: &Path) -> Running {
     let folder = configuration.parent().expect("its folder");
     let mut child = spawned(configuration, folder);
     let ending = Ending(Some(child.id()));
     let said = lines(&mut child);
+    (child, ending, said)
+}
+
+/// The already launched node has accepted its configuration and work.
+fn accepting((_, _, said): &Running, scope: &str) {
     heard(
-        &said,
+        said,
         &format!("{scope} accepts work"),
         Duration::from_secs(20),
     );
-    (child, ending, said)
 }
 
 /// `count` files dropped into `drop` from `first` on, each written beside
@@ -200,9 +212,10 @@ pub(super) fn scope(node: &str) -> String {
 type Storage = (Running, PathBuf, String);
 
 /// The cluster's two Storage nodes started, each serving at its own of
-/// `addresses`: the primary, then its standby.
+/// `addresses`: both launched before either is awaited, so they can settle
+/// their initial primary. The returned order is primary, then standby.
 fn storage_started(directory: &Path, addresses: &[String]) -> (Storage, Storage) {
-    let mut started_ones = declaring("storage")
+    let started_ones = declaring("storage")
         .iter()
         .enumerate()
         .take(2)
@@ -213,10 +226,13 @@ fn storage_started(directory: &Path, addresses: &[String]) -> (Storage, Storage)
                 (addresses, Some(&addresses[place])),
                 "",
             );
-            (started(&path, &scope(node)), path, scope(node))
+            (starting(&path), path, scope(node))
         })
-        .collect::<Vec<Storage>>()
-        .into_iter();
+        .collect::<Vec<Storage>>();
+    for (running, _, scope) in &started_ones {
+        accepting(running, scope);
+    }
+    let mut started_ones = started_ones.into_iter();
     let primary = started_ones.next().expect("the primary");
     (primary, started_ones.next().expect("the standby"))
 }

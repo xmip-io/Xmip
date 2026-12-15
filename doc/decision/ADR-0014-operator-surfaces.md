@@ -1774,3 +1774,30 @@ Provenance: the owner's words of 2026-12-09; the rules and their counts from
 `learn-dotnet-performance.md` of that day, each read from Microsoft's
 documentation and proven on SDK 11.0.101; the coordinator's decisions of
 the same day (latest-all, the platform runner, runtime async by target).
+
+## Amendment, 2026-12-14: explicitly enable Runtime Async in the validated hosts
+
+The owner asked to use .NET 11's new async feature and emphasized that it
+must be enabled. Microsoft documents Runtime Async V2 as an opt-in through
+`<Features>runtime-async=on</Features>` even when the target is .NET 11
+([Runtime async](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/runtime-async)).
+
+The root props keep that explicit opt-in for the shared `net11.0` libraries
+and Web host, and extend it to the Windows and Android heads. This is
+separate from the updated memory-safety rules: those remain conditioned to
+plain `net11.0` because of the platform-generated extern declarations
+recorded above. The iOS head remains gated until its build on an
+Apple-silicon Mac is verified, problem 590: Xcode 27 only installs and runs
+on Apple silicon
+([Apple's release notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes)).
+Evaluated compiler features and builds are checked;
+targeting .NET 11 by itself is never treated as enabling Runtime Async.
+
+The new regulation runner also awaits its native probes away from the UI
+thread and honors a stop between probes, preserving completed results.
+The native opening contract stays synchronous; the .NET host schedules it
+and the shared component awaits it, with progress and an estimated time left.
+
+The owner's requirements are Runtime Async and the new .NET 11 features.
+The feature split and cancellable report scheduling are the assistant's
+implementation choices.

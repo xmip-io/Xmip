@@ -1616,6 +1616,10 @@ dependency = ["xmip-core-library-codec"]
         maturity = "scaffolded"
         dependency = ["xmip-core-report"]
         description = "The four exposure requirements, where what Xmip keeps is kept, who holds the keys, where Messages are sent and nothing sent unasked, probed once for every regulation module that cites them (ADR-0072, amendments 2026-12-08 and 2026-12-09). A xmip-core-report technology."
+        [xmip.core.report.firewall]
+        maturity = "scaffolded"
+        dependency = ["xmip-core-report", "xmip-core-firewall", "xmip-core-proxy", "xmip-core-observe", "xmip-core-library-codec"]
+        description = "The Firewall & Proxy Report: each crossing's firewall and proxy findings, attempts and full probe, using the shared Report and Installation contracts (ADR-0072)."
         [xmip.core.report.fisa]
         maturity = "scaffolded"
         # Its sibling xmip-core-report-exposure, whose probes it cites, each
@@ -2156,6 +2160,7 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-report-eidas",
         "xmip-core-report-euci",
         "xmip-core-report-executive-order-12333",
+        "xmip-core-report-firewall",
         "xmip-core-report-expiring",
         "xmip-core-report-fisa",
         "xmip-core-report-fisa-702",

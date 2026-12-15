@@ -554,10 +554,14 @@ node behind it — validating, editing and slicing configuration, the
 language server's design exports, module probing, the audit file and
 Modules — is called across the C ABI directly.
 
-Both GUIs show seven views on the bar, in the order of usage and need by
-default, and an operator rearranges them; the Audit stands under the
-Reports, and the Configuration and the Secrets are in Settings, under
-Manage (ADR-0052, amendments 2026-11-12 and 2026-12-08):
+Both GUIs put frequent views directly on the main bar: **Monitor**, **DMQ**,
+**Topology**, **Instances**, **Subscriptions**, **Event subscriptions** and
+**Reports**. Reports opens the complete report list alphabetically by name, including Audit, without
+an intermediate menu. **Administration** holds View configuration,
+Secrets and the host's available tools. The Desktop adds Edit cluster,
+My certificate and Certificate authority under their existing role rules.
+The Settings cog contains only personal preferences, including navigation
+arrangement (ADR-0052, amendment 2026-12-14):
 
 | View | What it shows |
 | --- | --- |
@@ -569,8 +573,8 @@ Manage (ADR-0052, amendments 2026-11-12 and 2026-12-08):
 | Event subscriptions | Who hears what Xmip did; an Operator pauses, resumes and removes one ([ADR-0065](doc/decision/ADR-0065-events-are-subscribed-from-any-language.md), amendments 2026-09-29 and 2026-09-30). |
 | Reports | Every Report in one list: a Report presents data that already exists, a Probing report what a Quest probes first, with how long its last probe took; one not built yet is listed as not yet available ([ADR-0072](doc/decision/ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md), amendments 2026-11-10 and 2026-11-12). The Regulation Report probes for any of twenty-three regulations — GDPR, PDL, the CLOUD Act, e-Evidence, the Data Act, the AI Act, the foreign laws that reach what a provider holds, NIS2, DORA, eIDAS, EHDS, EUCI, Säkerhetsskyddslagen, KSF and Bokföringslagen — each a module of its own, evidence and gaps and never a verdict (amendments 2026-12-08 and 2026-12-09). The Security, Resilience and Dependency Reports read a cluster's file whole: each node's identity contexts with ADR-0022's isolation rules evaluated on them, every single point of failure, and how each Application is connected with every gap in it (amendment 2026-12-09). |
 | Audit | What every Xmip program recorded, drilled cluster → node → program → record, sorted and filtered, all in the address ([ADR-0062](doc/decision/ADR-0062-every-xmip-tool-audits.md), amendment 2026-09-29). A Report, under the Reports. |
-| Configuration | The classic tree of the whole cluster, held still. In Settings. |
-| Secrets | What each Location presents to the party it connects to, named and never shown ([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md), amendment 2026-10-30). In Settings. |
+| View configuration | The classic tree of the whole cluster, held still. In Administration; distinct from the Desktop's Edit cluster tool. |
+| Secrets | What each Location presents to the party it connects to, named and never shown ([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md), amendment 2026-10-30). In Administration. |
 
 From any row the drill-down goes through the configuration that declared
 the scope and ends at that configuration

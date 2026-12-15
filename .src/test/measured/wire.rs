@@ -174,5 +174,5 @@ fn a_storage_call_over_the_wire_costs_less_than_a_millisecond_beyond_its_load() 
         node.stop();
         server.stop();
     }
-    let _ = std::fs::remove_dir_all(&test);
+    std::fs::remove_dir_all(&test).expect("the stopped nodes' test directory removed");
 }

@@ -1010,7 +1010,8 @@ function global:Add-Computer {
         $said.Out.Count | Should-Be 1 -Because "standard output was: $($said.Out -join ' | ')"
         ($said.Out[0] | ConvertFrom-Json -AsHashtable)._exist | Should-BeTrue
         [string] $restart = 'The changes will take effect after you restart the computer.'
-        $said.Error | Should-ContainCollection $restart
+        [object[]] $messages = @($said.Error | ConvertFrom-Json -AsHashtable)
+        @($messages | ForEach-Object { $_.warn }) | Should-ContainCollection $restart
     }
 
     It 'answers its JSON alone while a node''s service is waited for' -Skip:(-not $IsWindows) {
@@ -1038,7 +1039,9 @@ function global:Start-Service {
         [hashtable] $said = Invoke-EnvironmentResourceHere @asked
         $said.Out.Count | Should-Be 1 -Because "standard output was: $($said.Out -join ' | ')"
         ($said.Out[0] | ConvertFrom-Json -AsHashtable).services.in01 | Should-Be 'Running'
-        $said.Error | Should-ContainCollection "Waiting for service 'xmip-in01' to start..."
+        [object[]] $messages = @($said.Error | ConvertFrom-Json -AsHashtable)
+        @($messages | ForEach-Object { $_.warn }) |
+            Should-ContainCollection "Waiting for service 'xmip-in01' to start..."
     }
 
     It 'names in node.dsc.yaml no resource one family lacks, so DSC runs it on both' {
