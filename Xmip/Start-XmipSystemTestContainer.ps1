@@ -70,12 +70,14 @@ function Start-XmipSystemTestContainer {
         [string] $Slicer,
 
         [Parameter(Mandatory)]
-        [string] $Listener
+        [string] $Listener,
+
+        [Parameter()]
+        [string] $File = (Get-XmipTestClusterPath)
     )
 
     [string] $tool = Get-XmipContainerTool
     $layout = Get-XmipSystemTestLayout
-    [string] $file = $layout.Configuration
     $content = Read-XmipToml -Path $file
     [string] $image = Get-XmipContainerImage -Content $content -File $file
     [hashtable] $built = Get-XmipContainerBuild -Estate $layout.Root -Content $content
@@ -99,7 +101,7 @@ function Start-XmipSystemTestContainer {
         Operator  = Join-Path -Path $state -ChildPath 'operator'
         Operators = @("CN=$([Environment]::UserName)")
     }
-    $null = Initialize-XmipSystemTestAuthority -Folder $facts.Authority -Confirm:$false
+    $null = Initialize-XmipSystemTestAuthority -Folder $facts.Authority -File $File -Confirm:$false
     [hashtable] $read = @{
         Cluster = $Cluster
         File    = $file

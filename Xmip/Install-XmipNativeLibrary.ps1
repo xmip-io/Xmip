@@ -109,6 +109,8 @@ function Install-XmipNativeLibrary {
         [Parameter()]
         [switch] $Install,
 
+        [switch] $Offline,
+
         [Parameter(Mandatory)]
         [System.Management.Automation.PSCmdlet] $Caller
     )
@@ -155,6 +157,9 @@ function Install-XmipNativeLibrary {
             Folder          = 'module/platform/persist/rocksdb'
             TargetDirectory = $build
             Argument        = @('build')
+        }
+        if ($Offline) {
+            $building.Argument += '--offline'
         }
         Invoke-XmipCrateBuild @building
     }

@@ -13,7 +13,7 @@
 - Subject: When each kind of design becomes something that runs, and the one expression language they share
 - Name: Routes are configured; transforms and processes are compiled
 - Order: 16
-- Concepts: expression; compiled at start; compiled at design time; compiled unit
+- Concepts: expression; compiled at start; compiled at design time; compiled unit; Work Process lifecycle; completion history; completion outlook
 
 **A route is configuration: its filter is text in the cluster's
 `cluster.xmip`, in the Xmip Application's section (ADR-0064, amendment
@@ -25,6 +25,13 @@ Work Process designed in BPMN 2.0 and compiled to a unit (amendment
 Message arrives. Both use one expression language, Xmip's own and
 deliberately small, owned by one crate, the expression capability
 `xmip-core-expression` (amendment 2026-11-28).**
+
+Work Process lifecycle monitoring separates active Instances and historical
+completion counts from routing Journey rates. Completion history survives cleanup
+of detailed Instances; no history period is preselected. Historical-query
+flexibility, missing legacy provenance and validated completion prediction remain
+open in [problem 674](../planning/open-problems.md#674-work-process-monitoring-needs-lifecycle-counts-and-a-completion-outlook)
+(amendment 2026-12-17).
 
 ## Context
 
@@ -1822,3 +1829,102 @@ heading, every step drillable. The assistant's, for the owner to change:
 `Instance` as the segment word beneath a Definition, names percent-encoded
 in the URI and shown as configured, the steps' tooltips' words, the node
 column folded into the URI, and a step's URI as the drill's location.
+
+## Amendment 2026-12-17 — lifecycle history and completion outlook
+
+The owner requires the Work Process Monitor to show active Instances, including
+waits, and completed Instance counts without a rate denominator. Journeys opened
+by Subscriptions and turns executed are neither of those counts. The historical
+period remains an explicit choice; no default period has been settled. Historical
+durations, current activity and expected completion must be considered together.
+The owner explicitly requires completion history to survive cleanup of detailed
+Instance records (2026-12-17).
+
+Implementation drafted to meet that direction:
+
+- The conditional Instance turn also commits compact lifecycle facts and the
+  definition's materialized population. A rejected or repeated turn adds nothing.
+  Failed/suspended Instances remain active; Dismiss is terminal but not Completed.
+- Definition identity is the configured cluster's Work Process queue, independent
+  of the node running it. Replica publications are alternatives; the newest is
+  selected, not summed. Counts are unrelated to the bounded recent Instance list.
+- Compact terminal facts and UTC-day completion statistics are kept independently
+  of detailed Instance bodies. Count, timed sample size, elapsed mean and observed
+  duration range are facts; elapsed duration includes waits and finishing work.
+  Storage stamps completion and the stopped Instance at its final write; a
+  handled Message's earlier timestamp omits work performed later in that turn.
+- Population reads are bounded point reads, once per observation scan, outside
+  the Work pool, within one consistent database view so totals and calendar
+  buckets agree during writes. They do not rescan Instance bodies on refresh.
+- History offers all captured history, today, seven and thirty calendar days with
+  explicit UTC boundaries. These initial browsing choices are drafted, not a
+  ruling limiting the eventual history-query contract. No period is preselected.
+  A period reaching before complete capture shows an explicit `At least` lower
+  bound. An empty retained index cannot prove that older completions never
+  existed. `All captured history` counts exactly the facts retained by this
+  feature; historical means and ranges describe recorded samples.
+- A retained population predating capture is explicitly incomplete. Backfill and
+  verification of old data are still required before it can be called a complete
+  population; a recent window or a zero baseline is not an acceptable substitute.
+  Background backfill uses conditional metadata writes at the exact turn read,
+  preserving business state. A recorded processing hop proves which configured
+  cluster owns an older unqualified Instance; missing evidence leaves coverage
+  incomplete. Recovering retained Instances cannot recover already-deleted history.
+- An expected completion is a prediction, distinct from a deadline or next timer.
+  It requires comparable definition versions, the remaining path and relevant
+  waits and dependencies. Until a validated model supports it, the outlook says
+  that no reliable estimate is available. Mean duration minus age is not a model.
+
+The additive publication/section 29 JSON carries lifecycle facts and shared native
+presentation. Storage operation 54 reads the projection, answered by type 39;
+operation 55 indexes retained lifecycle facts and seals a completed backfill.
+The internal Turn form gains optional lifecycle facts; nodes in a test deployment
+must be rebuilt together. Stored detailed Instance forms are unchanged. Existing
+stores are not erased to manufacture a fresh history. Problem 674 remains open
+for missing legacy provenance, bounded backfill paging, history-query flexibility
+and validated completion prediction.
+
+Provenance of this amendment: active/completed counts without rates, thinking
+across past/present/future and independently retained completion history are the
+owner's direction. Atomic projections, UTC-day buckets, initial period choices,
+explicit coverage and withholding unsupported predictions are the implementation
+draft, for the owner to change.
+
+## Amendment 2026-12-18 — Monitor facts survive an execution-host outage
+
+The owner authorized completing Monitor's lifecycle work. Durable lifecycle reads
+must not depend on the execution host being available. Cluster slicing therefore
+carries only configured Work Process names as `observed_work_processes` to nodes
+with Storage or monitoring roles, before removing unbound Application sections.
+This generated catalogue contains no executable units, identities or credentials.
+
+Those nodes publish `process_populations` separately from `work_process_instances`.
+The former reads the existing Storage projection using the cluster's queue identity;
+the latter remains a recent execution-host window. Storage reads stay outside the
+Work pool and are reused within the observation scan interval. Failed reads are
+unavailable, never a successful zero or an undated last-known count. Replica facts
+are alternatives: the most recently observed population wins, never a sum.
+Current configuration names filter the published catalogue in Operations.
+
+This is an additive publication and ABI JSON change, with no change to stored
+Instance or lifecycle forms. Older captured completion history remains intact.
+Verification must include a fresh observer starting with the Work Process host
+unavailable, two configurations with overlapping names, Storage failover and
+refusal, publication round trips, and the shared native/GUI presentation.
+
+`Flow::expected_completion` provides a read-only optional remaining-path model.
+The first compiled model supports only future terminal timers: every remaining
+flow must be waiting on its own timer, directly followed by a normal End, with
+no scopes, joins, collected batches or further work. The latest timer is the
+conditional expected finish, assuming execution and Storage remain available.
+Paused execution withdraws its estimate. An overdue timer, Message wait, external
+call or unsupported path stays unknown. Recent Instance windows limit coverage;
+the outlook must say that it does not cover unseen active Instances.
+
+The Work Process trait ABI is 1.1, appending the optional completion callback.
+The host checks that version before accessing the appended entry; earlier minor
+tables provide no estimate. Rebuild Work Process
+units and runtime together; no stored Instance form changes. The Instance JSON
+carries an optional `expected_completion_unix_nanos`, and shared native wording
+distinguishes a supported finish from the next timer and an indefinite wait.
+This narrow model does not resolve general historical/cohort forecasting.

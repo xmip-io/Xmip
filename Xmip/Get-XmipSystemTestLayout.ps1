@@ -37,7 +37,7 @@ function Get-XmipSystemTestLayout {
             2026-10-27).
 
             Configuration is the Reference Environment,
-            Xmip-reference-environment.xmip, the one
+            Common Recommended Environment.xmip, the one
             file a run is the same over whether its nodes are simulated or on
             machines of their own (ADR-0028, amendment 2026-10-21): the nodes
             a run spawns where -Nodes names none, and what the environment
@@ -75,7 +75,7 @@ function Get-XmipSystemTestLayout {
         Root          = $root
         SystemTest    = $systemTest
         Configuration = Join-Path -Path $systemTest -ChildPath (
-            'configuration/Xmip-reference-environment.xmip')
+            'configuration/Common Recommended Environment.xmip')
         Target        = $built
         Roll          = Join-Path -Path $target -ChildPath "xmip-system-test-roll$suffix"
         Cluster       = Join-Path -Path $target -ChildPath "xmip-system-test-cluster$suffix"

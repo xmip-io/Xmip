@@ -52,6 +52,9 @@
 - Amended: 2026-12-08 — Xmip.ReferenceEnvironment runs the Reference
   Environment in full, its checks beside its scenarios; Xmip.Core and
   Xmip.Internal run the internal tests; the suites before are refused
+- Amended: 2026-12-16 — a run retains the full source configuration filename
+- Amended: 2026-12-17 — configured traffic runs independently of monitoring,
+  ramping within the measured resource budget with bounded outstanding work
 - Related: ADR-0018 (the Service and the Host Services), ADR-0027 (the operator
   boundary), ADR-0010 (contract and transport boundaries), ADR-0025 (when a
   Module loads), ADR-0052 (the operator surfaces share one model), ADR-0053
@@ -467,7 +470,7 @@ inferred information, which one should see in the operation tools.*
 The amendment of 2026-10-06 is built:
 
 - **The Parties are configuration.** The System Tests'
-  `configuration/Xmip-reference-environment.xmip` declares them as `[[parties]]`, each with `name` and `identities`, in the
+  `configuration/Common Recommended Environment.xmip` declares them as `[[parties]]`, each with `name` and `identities`, in the
   shape `runtime-model.md` gives (ADR-0031, amendment 2026-10-01) —
   `Party-A` to `Party-E` as shipped, renamed there. The parse is placed once,
   in `xmip-core-configure` (`configure::party`; the node document's
@@ -618,7 +621,7 @@ Party by the id it is written with (`Parties::id`), as a node does;
 
 The owner, 2026-10-21: *one TOML file that can be run for tests regardless
 of node faking or actual nodes.* The System Tests' own cluster file,
-`configuration/Xmip-reference-environment.xmip`, is that file. At test level 1, one computer,
+`configuration/Common Recommended Environment.xmip`, is that file. At test level 1, one computer,
 its nodes are processes the System Tests spawn; at test level 2 the same file's
 nodes run as `xmip-service` on machines of their own — the Hyper-V
 example's XMIP-APP01 to XMIP-APP03 (Windows Server 2025), XMIP-IN01 and
@@ -1775,7 +1778,7 @@ is better* and *An obvious node capability is online, internet access*
 the assistant's, the same day, for the owner to strike.
 
 - **The plan says where its payload work runs, never by a node's name.**
-  `configuration/Xmip-reference-environment.xmip` declares two nodes' Node capabilities:
+  `configuration/Common Recommended Environment.xmip` declares two nodes' Node capabilities:
   EX1 `order-approval-module`, Order approval's module installed there, and EX2
   `firewall-party-d`, `firewall-party-e` and `erp-direct`, Party-D's and
   Party-E's firewall openings and a direct link to the ERP. *Order
@@ -2092,7 +2095,7 @@ Environment*.
 
 - **The name.** The Reference Environment is Xmip's one definition of an
   environment: the cluster file the System Tests and the Systems Tests
-  use, `test/core/system-test/configuration/Xmip-reference-environment.xmip`,
+  use, `test/core/system-test/configuration/Common Recommended Environment.xmip`,
   with its nodes, their roles, its Parties and its Xmip Applications, and in its environment
   table the far ends, the machines and the network they run on (ADR-0015,
   amendment 2026-11-25). The Reference Environment deck,
@@ -2185,7 +2188,7 @@ information.* What the short name may be and what its tooltip carries are
 the worker's drafting, for the owner to strike.
 
 - **The file.** The Reference Environment is
-  `test/core/system-test/configuration/Xmip-reference-environment.xmip`,
+  `test/core/system-test/configuration/Common Recommended Environment.xmip`,
   named as its deck is, `asset/brand/presentation/Xmip-reference-environment.pptx`;
   `cluster.xmip` stays what any cluster's file is called where nothing
   names it otherwise. Nothing finds the file by its name: the System Tests
@@ -2523,7 +2526,7 @@ strike.
 
 - **Xmip's own suites are three.**
   - `Xmip.ReferenceEnvironment` is the Reference Environment run in full,
-    from `test/core/system-test/configuration/Xmip-reference-environment.xmip`:
+    from `test/core/system-test/configuration/Common Recommended Environment.xmip`:
     the roll drives its scenarios through every node, Receive Location,
     Send Port and transport the file declares, and the checks over the
     roll prove that it did and that every surface reads it. It rolls as
@@ -2665,7 +2668,7 @@ below; the details marked as the assistant's are for the owner to strike.
    amendment of 2026-11-22 (*the external TX's can shoot at any internal
    RX*); a file naming none is bound by the turn as before.
 2. **The firewall is a file of its own, beside the cluster's.**
-   `test/core/system-test/configuration/reference-environment-firewall.toml`,
+   `test/core/system-test/configuration/Common Recommended Environment.firewall`,
    named by the Reference Environment's `[environment] firewall`. It stands
    in for the network's own, so it is no Xmip configuration and no node is
    given it. Each opening names its Node capability, its direction as the
@@ -2750,3 +2753,128 @@ and pressing one act.
 
 Provenance: the owner's words of 2026-12-08; how the node is found and
 which act is pressed are the assistant's, decided while building.
+
+## Amendment, 2026-12-15: CRE means Common Reference Environment
+
+The owner, 2026-12-15: *Common Reference Environment*.
+
+**CRE** expands to **Common Reference Environment**. The shorter prose name
+*Reference Environment* refers to that same environment. Its configured
+`short_name = "CRE"` and the suite name `Xmip.ReferenceEnvironment` stay as
+written; this clarification changes neither identifiers nor behavior.
+
+## Amendment, 2026-12-15: the CRE design is the source of the topology
+
+The owner: *The links shall be driven by configuration, CRE*; *Do not do a
+switch, change the source!*; then *The source being the CRE, in a PowerPoint
+or Excel file*, and *Look it up*.
+
+The current design source is
+`asset/brand/presentation/Xmip-reference-environment.pptx`, the four-slide
+Common Reference Environment deck. Slide 1 defines the node plan and the
+external wiring; slide 3 names its machines. The older six-slide working
+copy retains EX1 and EX2, but the current deck and the owner's confirmation
+of this date keep WP1 and WP2 (ADR-0056, amendment 2026-12-08).
+
+The cluster file and its firewall express that design for execution. The
+runtime publishes the configured relationships, with measurements and
+communication health on them, and the operator surfaces render that model.
+A view option never substitutes for correcting the source and its executable
+representation together. `test/ReferenceEnvironmentFirewall.Test.ps1` checks
+the external connector pairs in the current CRE deck against the firewall.
+
+## Amendment, 2026-12-16: keep the full configuration filename in a run
+
+The owner found `CRE.xmip` in the operator selector's tooltip and requested
+the full filename, or the one used before. A run's generated cluster
+configuration retains its source filename
+instead of constructing a filename from the cluster's short name. The deployed
+operator configuration points to that real file; the selector does not invent
+a different display filename. Cluster identity and node slice names stay unchanged.
+
+The Operations host associates CRE with the complete configuration source,
+including Applications and external environment declarations, rather than a
+reduced node-role provisioning file. MRE and SRE keep their own source associations.
+An unavailable publisher does not erase the identity its configured source declares.
+
+## Amendment, 2026-12-16: recommended environment source filenames
+
+The owner renames the three cluster source files:
+
+- `Common Recommended Environment.xmip`, declaring short name CRE.
+- `Maximum Recommended Environment.xmip`, declaring short name MRE.
+- `Single computer Recommendation Environment.xmip`, declaring short name SRE.
+
+These names supersede the earlier CRE expansion and SRE filename. Short names
+remain declarations in each file's TOML, never choices coded in a surface.
+The selector tooltip reads `Cluster: <FILENAME>, <FULL PATH>`, using the
+host's associated source file where configured, otherwise the published file.
+A missing filename or path is stated explicitly. Relative host associations
+resolve against the host configuration's base directory.
+
+## Amendment, 2026-12-16: Chaos stress exercises node recovery
+
+The owner requires a Chaos stress level: nodes die and return while traffic
+continues. As refined by the owner on 2026-12-16, Chaos produces occasional isolated
+five-second node outages on top of Brutal's workload. It leaves 20–40 healthy
+seconds after recovery readiness before another random failure. RX and TX roles
+are preferred over WP roles, without interpreting names. A delayed round does
+not inject a catch-up burst.
+Configured operational and monitoring roles are protected in Chaos, including
+nodes sharing those roles with message work: Operations views must remain
+accessible. Widespread bursts and loss of monitoring access belong to explicitly
+selected Panic. Only one node may be unavailable or recovering at a time. Storage
+outages alternate through eligible configured Storage nodes, with at least one
+left available. A sole Storage node is protected.
+Targets come from the configured roster;
+only child processes owned by this test run may be interrupted. Nodes restart
+with the same configuration, identity, endpoints and persistent data. No cluster
+name or node name determines eligibility.
+
+One lifecycle scheduler chooses and records disruptions and recoveries. Startup
+exits while dependencies recover are retried and audited within the original
+one-minute readiness bound; retries never extend that deadline. A refused restart
+or missed recovery is a test failure, never explained away as an injected fault.
+The run restores interrupted nodes before settling delivery and stopping.
+Remote machines require an explicit lifecycle-control mechanism; Chaos refuses
+them until that mechanism exists, rather than silently running without node faults.
+
+At the owner's request on the same day, Brutal, Chaos and Panic increase served
+traffic to 16 actual documents per configured Receive Location per round. Each
+Location cycles its own document set, exercising its configured routing. Counters,
+Journey rates and payload throughput remain node measurements, never multiplied
+for display. Calmer levels and focused fixtures keep one document per round.
+
+### Amendment 2026-12-17 — continuous configured load
+
+The owner asked for maximum sustainable throughput while keeping the computer
+responsive. A served run's configured traffic is driven independently of monitor
+refresh, CPU sampling and topology assembly. The level's burst size remains a
+burst, rather than a limit on documents per published monitoring round.
+
+The producer grows a bounded outstanding window per configured Receive Location,
+and reduces its offer when measured System Tests CPU use exceeds half the capacity
+left by other work. Waiting documents apply backpressure to their own Location;
+other Locations continue. Both actual CPU use and its permitted budget are
+reported. Linux sampling includes the real nodes and external processes as well
+as the roll, and accounts for processes restarting during a sample.
+
+Monitoring reads the latest completed judgments without waiting for producer
+network calls. Existing configured routes, payload validation and fault checks
+remain in use. The producer stops before interrupted nodes are restored and
+outstanding deliveries are settled. Rates remain measured runtime activity.
+
+## Amendment 2026-12-18 — Firewall companions follow the cluster filename
+
+The owner requires each test environment's firewall companion beside its cluster
+file, using the same full filename stem followed by `.firewall`. Thus
+`Common Recommended Environment.xmip` names
+`Common Recommended Environment.firewall`; MRE and SRE follow the same rule.
+The cluster's `[environment] firewall` remains the source of the path read at
+runtime. Short names do not determine filenames.
+
+The run's own cluster copy must also retain the full source configuration:
+Applications, routes, identities, modules and environment settings. Node and
+Storage selection changes only those selections. Relative firewall and proxy
+companions remain resolvable beside the copy. A roster alone cannot stand in for
+the configuration Operations uses to show the selected cluster's definitions.

@@ -202,6 +202,7 @@ function Start-XmipSystemTestRoll {
         $Path = $layout.Area
     }
 
+    [string] $source = Get-XmipTestClusterPath -Bound $Bound
     [hashtable] $choice = Get-XmipSystemTestChoice -Bound $Bound
     $choice.Cluster = $Cluster
     $choice.Stress = $Stress
@@ -212,7 +213,7 @@ function Start-XmipSystemTestRoll {
     [string] $of = ($Test.Count -gt 0) ? " of $($Test -join ', ')" : ''
     [string] $for = ($Rounds -gt 0) ? " for $Rounds rounds" : ' until stopped'
     [string] $with = if (-not $boundNodes) {
-        ", the nodes of $((Get-XmipSystemTestLayout).Configuration)"
+        ", the nodes of $source"
     }
     elseif ($Nodes.Count -eq 0) { ', no nodes' } else { ", nodes $($Nodes -join ', ')" }
     [hashtable] $placed = @{
@@ -254,7 +255,7 @@ function Start-XmipSystemTestRoll {
     # 2026-11-25). XMIP_SYSTEM_TEST_CLUSTER_FILE names it to the roll, and the
     # run record says its nodes. On virtual machines the roll reads every one
     # at the address the deployed environment recorded (amendment 2026-11-25).
-    $declared = Read-XmipSystemTestCluster
+    $declared = Read-XmipSystemTestCluster -Path $source
     [string[]] $typed = $boundNodes ? @($Nodes) : @($declared.Nodes)
     [hashtable] $joined = @{ Nodes = $typed; NodeRole = $NodeRole; Declared = $declared.Role }
     [hashtable] $capable = @{
@@ -264,6 +265,7 @@ function Start-XmipSystemTestRoll {
         Nodes          = $typed
         NodeRole       = Join-XmipNodeRole @joined
         NodeCapability = Join-XmipNodeCapability @capable
+        Reference      = $source
         Storage        = $declared.Storage
         Path           = $Path
     }
@@ -314,6 +316,7 @@ function Start-XmipSystemTestRoll {
         NodeRole    = $NodeRole
         Capability  = $configured.Capability
         Path        = $Path
+        SourceFile  = $source
         ClusterFile = $clusterFile
         Named       = $boundNodes
         Seconds     = $boundDuration ? $Duration.TotalSeconds : 0

@@ -1419,6 +1419,7 @@ Describe 'The desktop app reads its deployed gui.toml, never the source' {
             Set-Content -LiteralPath $file -Value @(
                 '[service]', "short_name = `"$Cluster`"", ''
                 "[nodes.$operator]", 'roles = "operational, monitoring"', ''
+                "[nodes.$operator.provision.operator]", 'authority = "authority"', ''
                 "[nodes.$other]", 'roles = "receiving"'
             )
             [hashtable] $writing = @{
@@ -1832,6 +1833,12 @@ Describe 'The language server is asked as an editor asks' {
             Get-XmipCargoExecutable -Said $said -Name 'xmip-lsp' |
                 Should-Be 'D:/t/debug/xmip-lsp.exe'
             Get-XmipCargoExecutable -Said $said[0..1] -Name 'xmip-lsp' | Should-Be ''
+            [string[]] $reordered = @(
+                '{"target":{"name":"xmip-lsp"},"executable":"D:/t/debug/xmip-lsp.exe",' +
+                '"reason":"compiler-artifact"}'
+            )
+            Get-XmipCargoExecutable -Said $reordered -Name 'xmip-lsp' |
+                Should-Be 'D:/t/debug/xmip-lsp.exe'
         }
     }
 

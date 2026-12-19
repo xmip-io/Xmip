@@ -475,6 +475,22 @@ transport handler the runtime's own permissions.
 
 ## 6. Installation
 
+**Offline first, with optional limited internet access.** The organization owns
+the servers and security rules (ADR-0045, amendment 2026-12-16). One path carries
+Xmip and every prerequisite through screened media into the air-gapped network.
+The optional connected path authorizes a designated node to obtain software from
+allowed sources for itself and other nodes, with vetting and approval before
+activation. Internet capability neither authorizes an update nor triggers one.
+The approved-node acquisition and distribution workflow is not built (problem
+673); it must remain distinct from the existing developer prerequisite tools.
+
+`Install-XmipPrerequisite` reports against installed versions and declared floors
+without online gallery or rustup checks unless `-Online` is passed. With
+`-Install -ArchiveDirectory <folder>` it verifies screened release archives
+against `prerequisite.toml` before unpacking them. Missing local archives are
+refused without fetching. Other prerequisites need prepared local installation;
+this is not yet a complete air-gap package or the cluster's update mechanism.
+
 **Package managers first.** Windows package manager, Linux distribution
 packages, macOS package manager, container image flow. Manual archive
 installation may exist; it is not the preferred path.

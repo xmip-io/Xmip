@@ -33,10 +33,7 @@ function Start-XmipTest {
             Extension (-Test) — run in a pwsh of their own beside it and say
             each part OK, FAILED or SKIPPED in words (amendment 2026-12-08).
 
-            The cluster is the Reference Environment's, named by its file: its
-            [service] short_name, read by the runtime's one rule
-            (Get-XmipClusterName). Nothing typed names it (the owner,
-            2026-11-28: CT should not exist; ADR-0028, amendment 2026-11-28):
+            The selected file's [service] short_name names the cluster (Get-XmipClusterName).
             its scope root is xmip:///<cluster>, it publishes to
             <cluster>-snapshot.xmip beside its history and activity, and its
             nodes' local endpoints are xmip-<cluster>-<node>. A cluster rolls
@@ -99,15 +96,18 @@ function Start-XmipTest {
             own suites as its purpose is REFUSED, saying what would be right.
 
         .PARAMETER Stress
-            How hard: Calm, Realistic, Harsh or Brutal. Omit it and the roll
-            runs at Brutal, the hardest level there is: an omitted selector
-            means the most the rig can give (ADR-0059, amendment 2026-09-19,
-            where the rule and the owner's words live). Naming a level pins
-            it, so -Stress Calm is calm.
+            How hard: Calm, Realistic, Harsh, Brutal, Chaos or Panic. Omit it and
+            the roll runs at Chaos: Brutal traffic with random node crashes and
+            five-second outages, separated by 20–40 healthy seconds after recovery.
+            Monitoring remains accessible and Storage outages alternate.
+            Panic can interrupt monitoring access,
+            allows larger simultaneous outage bursts and requires
+            explicit selection (ADR-0059, 2026-12-16).
+            Naming a level pins it, so -Stress Calm is calm.
 
         .PARAMETER Test
-            Which tests of the suite to run. Omit it, for any suite and any
-            provider, and the whole suite runs (the owner, 2026-09-19).
+            Omit for the whole suite. ConfiguredFlows runs the cluster's own
+            traffic alone, without simulated scenarios or application checks.
             Xmip.ReferenceEnvironment's are the roll's scenarios, RoundTrip,
             LowLatency, HeavyLoad, Retention, Filing, ExclusiveClaim and
             DailyBacklog, and the checks over it, Coverage, Web, Desktop and
@@ -161,13 +161,10 @@ function Start-XmipTest {
             roll. Anything a file cannot be called is REFUSED before a process
             starts.
 
-            Omit it and the run takes every node of the System Tests' own
-            cluster file, test/core/system-test/configuration/Xmip-reference-environment.xmip, one
-            process each, declaring the roles its roles key says. A role the
-            message path needs and no node declares is
-            REFUSED before anything starts, as for named nodes. The run record
-            and the [run] table carry the nodes and the cluster file.
-
+            Omit -Nodes to run every node in the selected file.
+        .PARAMETER ClusterFile
+            Source .xmip file for processes, containers or deployed virtual machines.
+            Defaults to Common Recommended Environment.xmip. -Path selects the output folder.
         .PARAMETER NodeRole
             The roles each node declares, stated per node: -Nodes RX1, WP1
             -NodeRole @{ RX1 = 'receiving'; WP1 = 'work-processing,sending' }, or
@@ -283,12 +280,11 @@ function Start-XmipTest {
             })]
         [string] $Suite = $script:XmipReferenceEnvironmentSuite,
 
-        # The hardest level, because an omitted selector means the most the
-        # rig can give and not a cautious default (the owner, 2026-09-19;
-        # ADR-0059). Naming a level still pins it.
+        # Chaos is the default; Panic requires explicit selection (the owner,
+        # 2026-12-16, ADR-0059). Naming a level still pins it.
         [Parameter()]
-        [ValidateSet('Calm', 'Realistic', 'Harsh', 'Brutal')]
-        [string] $Stress = 'Brutal',
+        [ValidateSet('Calm', 'Realistic', 'Harsh', 'Brutal', 'Chaos', 'Panic')]
+        [string] $Stress = 'Chaos',
 
         [Parameter(Position = 1)]
         [SupportsWildcards()]
@@ -308,6 +304,10 @@ function Start-XmipTest {
         [Parameter()]
         [ValidateRange(0.0000001, 1000.0)]
         [double] $TimeFactor,
+
+        [Parameter()]
+        [ValidateNotNullOrEmpty()]
+        [string] $ClusterFile,
 
         [Parameter()]
         [AllowEmptyCollection()]

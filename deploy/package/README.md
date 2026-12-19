@@ -1,5 +1,13 @@
 # Packages: what puts a node on a machine
 
+Offline first applies to installation as well as running (ADR-0045). The intended
+package and its prerequisites can pass through screened media into an air-gapped
+network. Optional approved-node acquisition from allowed sources is another path,
+under the organization's own security rules, for that node and other nodes.
+Internet capability alone triggers no update. Complete prerequisite bundling and
+the node-driven approved update path remain open in problems 42, 280, 454 and 673;
+the package status below must not be read as proof of that complete workflow.
+
 What an end user installs to get Xmip started (architecture decision
 record ADR-0015, amendment 2026-10-13). Each package carries three
 programs, `xmip-service`, the runtime library and `xmip`, the command line,

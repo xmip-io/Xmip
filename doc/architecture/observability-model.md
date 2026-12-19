@@ -103,6 +103,15 @@ reachable through many Endpoints on many Nodes, so it filters across the tree
 rather than sitting in it, and observation is navigable both ways (ADR-0027
 clause 4).
 
+Topology message links follow explicit destination bindings, including direct
+Receive-to-Send routing. Roles do not establish possible routes. A configured
+link remains visible when idle. Its Journey rate and attributed payload-byte
+rate are measured over the publisher's observation window; an unavailable
+measurement stays unavailable. Storage operations are not Journey counts.
+The shared runtime chooses the displayed time denominator from milliseconds
+through years, including seconds, scaling the value with it. Months and years
+are mean durations, not calendar counts or forecasts (ADR-0052, 2026-12-16).
+
 Health is a **mood**, not a color (ADR-0041): it names what a human gets out of
 a thread, process, node or cluster — the resource under load, not the machine —
 and tells an operator what to do when results are not flowing. A surface paints
@@ -230,6 +239,14 @@ segments a node wrote until 2026-12-09, `…/receive/<Location>`,
 ([built, in the assembled service](estate-map.md#artifact-scope)).
 
 ## 8. Reports
+
+Every Operations view uses the currently selected loaded cluster as its context
+(ADR-0052, amendment 2026-12-16). Configuration comes from its associated file,
+observations from its publication, and Audit from its authenticated Operations
+connection. Missing data is reported; another cluster or the local host is not
+substituted. The node confines Audit queries and record lookups to its declared
+cluster and applies its Operator permission gate. Late answers from a cluster
+left behind are discarded.
 
 `xmip-core-report` answers *what happened over a period* and *what an
 installation shows*: every Report in one list, on every surface, each

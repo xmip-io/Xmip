@@ -220,7 +220,10 @@ Omitted -Nodes means bring it all."* Asked whether an omitted `-Stress` should
 run every level in turn or the hardest one, he chose **the hardest level**.
 
 **Clause 9. An omitted selector on `Start-XmipTest` means the most the rig can
-give, not a cautious default.** `-Stress` omitted is `Brutal`. `-Nodes`
+give, not a cautious default.** `-Stress` omitted is `Chaos` (the owner,
+2026-12-16, adding Chaos and confirming it as the default). The owner's later
+ruling the same day makes Panic an explicit-selection exception: adding a more
+severe mode must not replace Chaos as the default. `-Nodes`
 omitted takes the Reference Environment's nodes as they are (ADR-0056,
 amendments 2026-10-03 and 2026-11-28). Naming either still pins it, so
 `-Stress Calm` is calm.

@@ -34,7 +34,7 @@ function Import-XmipYaml {
     catch [System.IO.FileNotFoundException] {
         throw [System.InvalidOperationException]::new(
             'Reading or writing YAML needs powershell-yaml. ' +
-            'Run Install-XmipPrerequisite -Role operator -Install.')
+            'Supply screened modules, or Install-XmipPrerequisite -Role operator -Install -Online.')
     }
 }
 

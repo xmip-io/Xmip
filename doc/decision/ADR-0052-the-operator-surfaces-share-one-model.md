@@ -58,6 +58,30 @@ and Retry is Resume.*
 
 ## Context
 
+### Amendment, 2026-12-16: the loaded cluster is every view's context
+
+The owner: *The actual viewed cluster of course*, *Goes for all views*, and
+*The whole context is about the loaded cluster, no hard coding or assumptions*.
+
+Every view and action uses the selected loaded cluster's configuration,
+connection and publication. Cluster names, node names, file paths and environment
+sizes come from those sources. A missing source is reported; another cluster or
+the Operations host is never substituted. Switching clusters discards pending
+results from the previous source.
+
+The Audit view reads the selected cluster through its authenticated Operations
+connection. The node reads its configured sink through the audit capability's
+one reader, confines queries and record lookups to its declared cluster, and
+uses the existing Operator permission gate. A snapshot without an audit
+connection reports that fact. Local program auditing remains local; it is not
+presented as the selected cluster's audit. This supersedes the December 9
+local-host-only Audit view behavior.
+
+Configuration reports read the file explicitly associated with the selection.
+Published-data reports read that selection's publication, confined to the
+requested node through the scope rule. A supplied publication never falls back
+to a similarly named node on the Operations computer.
+
 A survey on 2026-09-11 of the four surfaces the owner named as the priority —
 the ABI binding, the `xmip` executable, the MAUI desktop and the VS Code
 extension — found the shape ADR-0014 asks for, with the same code written
@@ -4041,3 +4065,494 @@ configured-but-unused explanations and evidence stay in the accessible line
 name, its tooltip and Details. A path with no observed traffic keeps its
 configured styling without an inline sentence. The count remains the
 publisher's measure; the GUI does not relabel Storage writes as Messages.
+
+## Amendment, 2026-12-15: A followed reading never fetches on the renderer
+
+The owner asked to check the Operations connection to a Brutal CRE on Pluto:
+both local GUIs stalled while the native client could read all eleven nodes.
+Managed stacks showed the Desktop renderer and the Web's Monitor rendering
+inside `xmip_surface_read_v1`. A listener invalidated its held publication
+on each follow notice, making the next rendering question fetch over the
+network while holding its reading gate (open problem 341).
+
+The .NET hosts now use `IOperatorSurface.WatchReadingsAsync` for rendering.
+`HeldSurface` adopts the next native reading off the renderer before
+announcing it to a view. Until adoption completes, rendering questions take
+the previous complete held model without I/O or its adoption gate. Initial
+and lost nodes retain their loading and unreachable states. The native
+follow still decides what the node provides, coalesces revisions and
+reconnects. Raw change notices keep their measured latency and fetch no
+publication speculatively; one-shot commands continue fetching on demand.
+Both GUIs use this existing shared .NET model, with no second cache or
+polling rule in a view. The native locking portion of problem 341 remains
+open; the GUI no longer performs that fetch on its renderer.
+`SurfaceChoice.OpenAll` starts that background follow for a single surface
+as well as for a cluster list; previously its single-surface branch left
+the first render to fetch before any view subscribed.
+
+This changes client-side reading only. Each server retains its declared
+Operations endpoint, firewall boundary, mutual-TLS identity and authorization
+of every action (ADR-0009 and ADR-0063). A monitoring server may gather the
+cluster's view; a client is not thereby given direct access to every node.
+The SSH forward used for this local CRE check is temporary test plumbing,
+not a product connection or a substitute for configured firewall openings.
+
+## Amendment, 2026-12-15: Held certificates groups the types and roles
+
+The owner replaced *My certificate* with *Certificates*, then clarified
+*Held certificates* for Xmip's I/O across several nodes, with the different
+types and roles beneath it. Administration's Secrets submenu opens one Held certificates
+view, with Operator certificates, Node certificates, Receive/server
+certificates and Certificate authorities. The existing native operator-key
+workflow remains under Operator certificates. Node and Receive selections
+filter the existing authority's issued register by its published purpose;
+Certificate authorities shows the complete register and its management acts.
+The existing role and platform gates apply: authority tools remain for a
+configuring role on Desktop. Tooltips explain each selection's role.
+
+The owner clarified that Held certificates is a submenu destination of Secrets:
+there are many kinds of secret, including a password for each user. Administration
+therefore groups All secrets (`/secrets`), Passwords, API keys and tokens
+(`kind=password`), Private keys (`kind=key`), Certificate bundles
+(`kind=certificate`) and Held certificates (`/certificates`) beneath Secrets.
+The category links filter the named-secret listing and select the set form's kind;
+All secrets offers every kind. Password text also holds client secrets, shared
+secrets and connection strings. A key is private-key PEM; a certificate bundle
+holds its private key as well. A category change clears an unsubmitted value.
+Held certificates keeps its type and role choices. Hosts retain their existing
+availability gates.
+Choosing a destination closes the complete menu; Escape closes the innermost open
+submenu and restores focus there before closing Administration. The submenu stays
+inside the panel's available width and scroll area on narrow windows.
+
+The owner also requested Parties under Administration, and recalled the Party to
+Secret relationship. Parties opens the native cluster editor at `kind=party`,
+where its existing Party and identity forms edit named-secret references, under
+the configuration role gate. ADR-0019 remains the model: a Party's identities may
+reference several named secrets, Locations may also name a secret directly, and
+the node keeps the sealed values. Secret type does not establish a Party's
+ownership, and the menu introduces no new identity, storage or authorization rule.
+
+## Amendment, 2026-12-15: operator access is outside the message path
+
+The owner: *Just remove operator from Monitor and Topology*; *The throughput
+is not via operator nodes*. This replaces the earlier inclusion of operation
+nodes and their operates/monitors links in these views (ADR-0056, amendment
+2026-11-13). An operator with the right credentials can adjust a cluster;
+its access is not a throughput relationship.
+
+The shared display model excludes nodes declaring operational or monitoring
+without a message stage or Storage role, their descendants and incident
+links. Roles decide this, never the spelling OP1. Nodes that also execute
+message stages or provide Storage remain runtime infrastructure. Control-plane
+relations are omitted from the diagram and its legend. Monitor health, node
+and record counts, attention and drill-downs exclude the hidden nodes; summaries
+published above them are recomputed from the remaining health records.
+
+This changes presentation in Desktop and Web. It does not change cluster
+membership, monitoring collection, credential checks or who may act. The
+status bar continues to identify the actual publisher and gathering status.
+The model is ClusterDisplay in Xmip.Surface, called by both shared pages.
+
+## Amendment, 2026-12-15: Me holds identity, rights and personal settings
+
+The owner moved identity to the top-right corner: *My options, my possibilities,
+my settings*, *My rights and request for rights*. The person icon and Me disclosure
+replace the settings cog. The panel shows the proven identity, the session's
+reported role and effective operate/configure gates, followed by the existing
+preferences. The status bar keeps cluster, source and run facts. One panel opens
+at a time; Escape closes it and restores focus. Long panels scroll in the viewport.
+
+On 2026-12-16 the owner removed the visible *Me* label from the bar's button.
+The person icon alone opens the panel; its accessible name and identity tooltip remain.
+
+Requests for rights are addressed to the Xmip Administrator Group. The owner then
+identified the prerequisite: Service Users and Groups must be defined, coupled
+with Party, and will come later. No local role choice grants access and no request
+is claimed delivered. Request rights is visibly unavailable until that shared
+identity and group model supports delivery and administrator review. ADR-0009's
+independent-role decision and ADR-0077's proposed domain model remain pending in
+the runtime; this menu reports its current gates and introduces no new role ladder.
+
+The owner also asked why Monitor blinked the generic `node` label, then clarified:
+*It should show the CRE name*. The summary's label is the cluster's configured
+short name, read through ClusterNamed, rather than the grouping scope's word.
+The row keeps its scope key while figures and health update. The intermediate
+node grouping is omitted from breadcrumbs so it does not duplicate the cluster
+name; the existing worst-first drill and direct links to trouble remain.
+
+## Amendment, 2026-12-15: payload bytes complement item throughput
+
+The owner requested readable byte volume and throughput beside the Monitor's
+Stream and Message counts, for Receive and Send. The shared cards keep their
+existing counts and add payload totals plus bytes per second, in decimal B,
+KB, MB, GB, TB, PB and EB (1 KB is 1,000 B). Exact byte totals remain in tooltips.
+FigureFlow and FigureWatch provide the same publication interval and counter-reset
+handling for bytes as for items. Missing byte measurements are explicitly
+unpublished, never zero; a first reading has no rate yet.
+
+The runtime publishes successful receive payload bytes once per Stream, independent
+of routing fan-out, and completed send payload bytes once per Message at its Send
+Port. Length metadata is used without reading or buffering payloads. These are
+logical payload volumes, excluding protocol framing, unsuccessful attempts and
+retries that have not completed. Receive and Send stages own separate byte counts,
+so a round trip is never reported as twice its bytes at either stage. No byte
+volume is invented for Work Process journeys. Older nodes must be updated before
+their byte totals become available.
+
+## Amendment, 2026-12-15: failed communication stays red
+
+The owner requested red Topology links where communication cannot succeed, in
+accordance with the probing Report, renamed Permission, Firewall & Proxy the same
+day (ADR-0072). Topology consumes the node's published endpoint failures and their
+actual evidence. A link whose current mood is Done keeps that mood's red color
+after all protocol styles, including session and publish/consume styles, and it
+shows no motion from throughput observed before the failure. Its tooltip and
+Details retain the cause. Recovery restores its protocol color and live motion.
+A report's historical refusal count alone does not declare a current outage, nor
+does a link with no observations invent a successful or failed communication.
+
+## Amendment, 2026-12-15: external machines and their Parties come from the environment
+
+The owner, looking at CRE's Topology: *It should be driven by the CRE*;
+asked whether each external box should show its configured machine name
+with its associated Parties beneath it: *Yes—machine name with associated
+Parties*.
+
+The environment names its external machines and declares their associated
+Parties in `[environment.far_ends.parties]`. Its firewall openings determine
+which machine each placed Location crosses to or from, in both directions.
+The binding carries `external_peer = { name = "...", parties = ["..."] }`
+into the node's slice. This is observation metadata, never an authentication
+policy or a grant of rights. Unknown associations stay unknown.
+
+The shared topology publisher draws one box per external machine and side,
+linked only over its bound endpoints, with its configured name on the first
+line and its associated Parties on the second. Desktop and Web render those
+published lines, with External beneath them; neither knows a CRE machine or
+Party name. The existing topology label carries the lines, so the publication
+and operator ABI shapes stay unchanged. Named and numbered Party boxes
+remain the fallback for endpoints whose environment names no external machine.
+
+The Common Recommended Environment declares the associations formerly written
+only in its firewall's explanatory comments. The ERP is an Application,
+not an additional declared Party, so it is not invented as a Party here.
+The run's own topology and each running node use the same drawing.
+
+## Amendment, 2026-12-15: configured storage access stays visible
+
+The owner, observing WP1 and WP2: *WP1 is the heavy one, WP2 is the low
+latency and should also commit to storage but not much*; then *The links
+shall be driven by configuration, CRE*.
+
+This supersedes the December 5 presentation rule hiding storage access.
+Every configured node serving a message-path stage has a write link into,
+and a read or work-taking link out of, the active primary Storage node. A node serving all
+three stages is included: keeping
+its Journey in one process does not remove its storage commitment. Roles
+and the storage list determine the links; neither node names nor observed
+traffic create or remove them. A quiet link stays configured with zero traffic.
+
+The runtime's successful writes and work-taking measurements keep their
+actual direction and stay on these links when the cluster carries a
+measurement on a message-path hand-over too. Configured communication
+failures keep their reported health and evidence. No counter is inferred
+from a Work Process name or the expected size of its workload: WP1's heavy
+path and WP2's low latency path display what the runtime actually measured.
+
+Follow-up the same day: the owner requested subtler storage traffic, only
+to DS1 while DS2 is secondary. Client storage lines are thin and muted;
+failed communication retains its reported failure color.
+Only the reported primary receives client links, with the configured first
+Storage node used where no primary has reported yet. Standby nodes keep
+their replication link. This follows the primary's role during failover,
+never a literal node name. Nodes bound only to Work Processes are included
+when storage measurements are attributed; a Receive/Send binding is not required.
+
+On reviewing the running view, the owner requested one subtle connection instead
+of separate solid and dashed lines to the primary. Desktop and Web combine each
+client's storage directions into one straight line, without arrowheads, counts or
+pulses. Its tooltip and Details retain the original directional measurements;
+no read and write counts are added together. The worst reported direction
+determines the connection's health, and selecting it opens that direction.
+Replication remains a separate relationship. This is a shared canvas projection;
+the runtime's semantic links and operator contracts stay directional.
+
+The owner also requested symbols on External → Xmip and Xmip → External links,
+then clarified their meaning: → for a request answered with a result code,
+and ⇄ when a response Message comes back. ADR-0013 still holds: every transport
+answers; a result code does not become a response Message. A separately routed
+business response does not imply a reply on the original exchange. Symbols
+follow the published pattern, never a transport name or the side of the diagram.
+They remain visible without
+traffic, with animation paused and under reduced motion. The legend names the
+patterns and their tooltips explain them; other exchange patterns retain their
+own meaning rather than being presented as request–response.
+
+Verification found a remaining implementation gap: the external topology publisher
+always supplies `SendReceive`. The current CRE process run binds business endpoints
+to file folders. HTTP's transport send judges the status and discards the returned
+body; the raw TCP transport sends its bytes without reading an application reply.
+The transport send contract returns only success or failure. Rendering ⇄ is built
+and tested, but a response Message carried through the runtime, recorded on the
+same Journey and published as that exchange is not demonstrated by this CRE run.
+The source must provide that evidence before the diagram can show it; changing a
+symbol based only on HTTP or TCP would misstate the confirmed meaning. Problem 64
+holds the response path alongside the integration model.
+
+## Amendment, 2026-12-15: Topology uses its available drawing space
+
+The owner reported unused space above and to the right of the diagram, including
+above the nodes inside CRE. The shared canvas frames the visible content with
+padding for the heading and node pulses. It crops the SVG view to those bounds,
+including the outside marker wherever a connection leaves the open scope, rather
+than retaining the empty header of a hidden operation band. Normal zoom scales
+from the available window width; Fit keeps the entire drawing visible with its
+aspect ratio preserved. Native layout coordinates, role ordering and traffic
+measurements stay unchanged. These are shared Web and Desktop drawing rules.
+
+Who decided what. The owner's: use the space above and to the right, and remove
+the empty space above the nodes inside CRE. The frame bounds and responsive SVG
+sizing are the implementation of that request.
+
+The owner then requested that DS1 and DS2 connections recede further into the
+background. Healthy storage access and replication use faint, thin strokes that
+do not grow thicker with zoom. Replication pulses and counts are subdued too.
+Hover or keyboard focus reveals a connection; reported failures retain their
+prominence. The invisible selection target and directional details stay available.
+
+Direction arrowheads end outside node boxes, with a gap for the tip; previously
+the paths ended at node centres and the boxes covered their arrowheads. Pulses,
+counts, selection targets and pattern symbols follow the same shortened curve.
+Request–response and session patterns have arrowheads at both ends, including
+when idle. The arrowheads follow their line's actual stroke color, including a
+failure's mood.
+
+The owner clarified that larger end arrowheads did not address the request: the
+travel symbols must be fixed on the lines. External exchanges carry fixed
+midpoint symbols with → for forward travel and ⇄ for a response Message on the
+original exchange. A session's independent messages use ↔, keeping them distinct
+from a correlated response. Counts sit above the badges; selecting a badge opens
+the connection's details. Symbols remain visible when idle or paused. Internal
+hand-overs retain small end arrows, without repeated exchange badges, and quiet
+configured lines. The normal symbol has no enclosing frame. Storage access
+and replication stay in the background without badges. End arrowheads are small
+and supplementary. The published pattern determines the badge; this presentation
+does not supply the unfinished response-Message source.
+
+The owner also clarified that Messages may route directly from internal RX to
+TX, with no Work Process. Published Send Port subscriptions (including expanded
+Send Port Groups) therefore add conditional RX-to-TX hand-overs through Storage,
+even when the cluster has processing nodes. The link's evidence retains the
+subscription and filter; configuration alone supplies no volume. A route is not
+inferred from a node's name or from the presence of a WP column.
+
+The owner's MRE is a topology rendering trial: 5 RX, 5 WP (WP2/WP5 low latency),
+5 TX, 15 external senders and 20 external receivers. SRE is its small companion:
+one combined message server and separate storage. Both exercise the shared
+renderer, alongside CRE. Dense external rows remain inside the native layout's
+unit square. Dense external sides use multiple columns, and the GUI scales the
+native spacing in both dimensions to preserve readable boxes. Small clusters
+keep storage near their message nodes. These configurations are examples, not
+cluster types: the same rules apply to any cluster name, size or role mixture.
+Published destination bindings replace role-based pairings when supplied, so
+the overview does not invent an all-to-all mesh between stage roles.
+Connections use smooth curves in clear corridors and rounded channel bends
+around other nodes. External grids are crossed below their boxes. Pulses, fixed travel
+symbols and hit targets share the routed path; Storage access stays straight
+and subdued. Normal zoom preserves readable box spacing, with scrolling where
+needed; Fit remains an explicit overview choice.
+
+The owner requested a more organic drawing and clearer direction and
+Request–Response symbols. Node cards and the frame have softer corners. Explicit
+end chevrons and vector midpoint symbols remain legible above quiet link strokes;
+a compact key shows Request and Request–Response. These changes apply to every
+configuration through the shared renderer. The native display names use those
+same terms; the external publisher's unfinished response-Message source remains
+the limitation recorded above.
+
+On 2026-12-16 the owner found the direction arrows too large. End chevrons,
+arrowheads and fixed travel symbols were reduced by about 40 percent, with
+thinner strokes, in the shared Desktop and Web renderer.
+
+The cluster selector's tooltip is `Cluster <configuration filename>`, including
+the `.xmip` extension, as the owner requested on 2026-12-16. The published short
+name remains the button label. The host's associated cluster configuration supplies
+the filename when a live node cannot publish it; design snapshots retain their
+source filename. Missing filename metadata is stated explicitly. The wording is
+shared through the native cluster-naming rule.
+
+Adding direct routing introduces multiple possible destinations, so a node's
+aggregate Storage counts cannot be assigned to each logical route. Measured
+writes and reads animate in their actual directions on the single subdued
+primary-Storage connection. Pulses are small and faint, with no count on the
+canvas. Configured paths without attributed measurements stay still. This keeps
+integration activity visible without duplicating counts across possible routes.
+
+## Amendment, 2026-12-16: shared movement control and measured route activity
+
+The owner requested that the low latency path have the same moving appearance
+as other message paths, and reported that both RX-to-WP-to-TX and direct RX-to-TX
+movement were missing. Published Subscription pickup counts now measure each
+route whose destination is bound to one node. Counts for subscriptions reaching
+the same node pair are summed once; ambiguous destination placements are not
+apportioned or duplicated. The existing native window measures their rates.
+Attributed route counts take precedence over aggregate Storage IO. Message
+publication from a Work Process acknowledges its Subscription pickup bookkeeping
+only after the turn's Storage write succeeds; a failed or unwritten turn counts
+nothing it would have published. Held payloads are moved, never copied for telemetry.
+Message
+hand-overs use the same accent-colored lines and pulses as external exchanges,
+independently of whether one node serves all stages. Storage stays subdued.
+
+The owner then moved Visualize Integration from Me to an On/Off button on the
+main bar and extended its scope to all moving views, including Monitor and
+Topology. This supersedes its December 8 placement in Settings. It remains a
+personal saved choice, available to every role. Off stops visual animation
+throughout the shared frame; traffic pulses stand along their lines, and
+health and counts continue updating. The system's reduced motion preference
+continues to apply. Desktop and Web share the control and the rule.
+
+Later the same day the owner requested an icon toggle instead of its text label.
+The main bar shows pause while On and play while Off, with a pressed state;
+its tooltip and accessible name say `Visualize Integration: On` or `Off`.
+The tooltip also explains the next action. The always-visible Request and
+Request–Response key is removed: the live publisher still supplies no response
+Message pattern. The expandable legend explains only patterns present on the
+current drawing. Direction symbols on actual exchanges follow their published
+pattern, including a response Message where one is supplied.
+
+The owner then placed the visualization toggle at the right edge, immediately
+left of Me, outside the wrapping task links. Zoom, scale and Fit share the
+filter's control bar on views that use them. The Topology view owns its scale
+and passes it to the drawing, retaining it while the filter or publication changes.
+
+The control appears only on views declaring visual movement, currently Monitor
+and Topology. It remains visible when paused, so the operator can resume movement.
+Navigating to other views hides it without changing the saved preference.
+
+## Amendment, 2026-12-16: load and close cluster configurations per session
+
+The owner requires Load cluster configuration… in the Xmip menu and a close ×
+beside every loaded cluster. Loading adds the file's declared cluster to the
+selector. Closing removes only that local view, never deletes the file or stops
+running nodes. The last cluster can be closed; the empty view still offers Load.
+Browser sessions hold independent selections over the host's shared publishers.
+Loading an already associated source selects or reopens its existing publisher;
+a new source is an explicitly unconnected configuration, with no invented health
+or traffic. Configuration parsing and identity remain the runtime's.
+
+## Amendment, 2026-12-16: quiet solid topology connections
+
+With moving flow working, the owner found ordinary dashed connectors unnecessary.
+Configured and idle publish/consume connections use subdued solid lines in Desktop
+and Web. Their origin and activity remain in tooltips and Details; configuration
+still determines the available routes. Failed and retrying communication retain
+their red state indication. This replaces the earlier dashed styling for unused links.
+
+The owner also removed the fixed request arrows as uninformative. Moving flow
+indicates travel direction; fixed exchange badges, end markers and chevrons are
+removed. Communication patterns remain in tooltips, the legend and Details.
+
+## Amendment, 2026-12-16: only configured message routes
+
+The owner requires configured routes only, whether or not traffic has used them.
+Node roles and matching port names do not establish routes. A Subscription's
+explicit destination bindings establish each message hand-over, including Work
+Process outputs and direct RX-to-TX routing. Missing binding metadata does not
+enable a possible-route fallback. Storage access and replication still follow
+their configured infrastructure relationships. This supersedes role-pairing as
+a source of message-route lines.
+
+## Amendment, 2026-12-16: traffic pulses on the node border
+
+The owner replaced expanding traffic rings with a subtle pulse on the node box's
+border only. Its size, position, interior, border width, text and health indicator
+stay fixed. Only border opacity varies gently, at a slower rhythm tied to the
+activity band. Idle boxes stay still. Visualize Integration Off and reduced
+motion keep the border steady. Desktop and Web share the same component and stylesheet.
+
+## Amendment, 2026-12-16: a measured rate chooses its time denominator
+
+The owner requires a logical, calculated time denominator rather than a fixed
+per-second label. The shared runtime scales a measured count rate and its time
+unit together: milliseconds, seconds, minutes, hours, days, months or years.
+Milliseconds are the smallest display unit; nanoseconds remain available for
+internal timing. The shortest unit giving at least one item is preferred, capped
+at years. Zero remains zero per second, and unavailable remains unavailable.
+Months and years are duration conversions using a mean Gregorian year of
+365.2425 days and its twelfth, not calendar counts or forecasts. Selecting a
+display unit does not change the observation window or invent sparse traffic.
+
+Message-route labels use actual Journey counts, including receive fan-out and
+Subscription pickups, rather than relabeling Streams. Their tooltip includes
+payload throughput attributed to that same connection in decimal size units.
+Both rates use the publisher's observation window and reset after counter
+restarts. An absent measurement or a route spanning multiple destination nodes
+without recipient evidence stays unavailable. Storage operations do not acquire
+Journey labels. The typed ABI extension preserves availability across surfaces.
+Storage IO never supplies a message-route count or rate. Machine-readable rates
+remain normalized per second; the presentation scales its displayed value and unit together.
+
+Journey rates include `J` beside the number, for example `34J/s`, `2J/min` or
+`1.2J/ms`, so the displayed count's meaning is visible without opening a tooltip.
+
+External curves use the same clean box-edge attachment as internal connections.
+Their tangent follows the attachment direction chosen before endpoint clipping;
+a narrow gap between boxes must not turn that tangent into a curl around the box.
+
+## Amendment, 2026-12-16: failures keep the configured map visible
+
+The selected cluster's configuration defines the topology, independently of live
+publications. Nodes, roles, routes, Parties and placement are read through the
+runtime's configuration and binding rules. No cluster name, node name, cluster
+size or example design is a case coded into the UI. Configuration changes update
+the existing live map in place; traffic and failures update its observations.
+Unavailable nodes, network links or Storage do not remove configured routes.
+Failed nodes and connections turn red; working paths continue showing measured
+traffic. Missing observations never replay old traffic or invent a zero rate.
+
+Loss of the monitoring connection leaves the configured map visible with an
+explicit connection-loss notice; its live indicators remain unavailable until
+reconnection. Every Operations view uses the selected cluster's configuration
+and live data. Appearance and functionality are generic; infrastructure and
+routing facts are not hard coded. This applies equally to any cluster design.
+The context is each Xmip configuration file, not exclusive ownership of its
+nodes: a node may occur in multiple configurations. Each view retains the
+selected configuration's membership and routes over that shared infrastructure.
+
+Health changes do not change the map's viewport or node positions. Availability
+notices overlay the canvas without consuming layout space, and an open Details
+panel remains open through a monitoring outage. Failed leaf records can mark a
+node's border red without replacing its actual aggregate health state.
+Monitor's node and artifact inventory comes from the same selected configuration;
+missing publications mean unavailable observations, not missing configuration.
+
+Receive and Send display independent Stream and Message rates alongside payload
+throughput. Monitor stage cards, node rows and drill-down quantities show activity
+per time unit, using Topology's shared automatic denominator. Totals remain in
+tooltips rather than the visible activity figures. Rates name the quantity between
+the number and denominator: `70 streams/s`, `93 messages/s`, `2 journeys/ms`.
+Payload rates choose their size
+suffix and time denominator when presented. A refused Stream creates no accepted Message;
+debatching and batching can change the relationship between the quantities.
+Send counts successful transport Stream deliveries separately from Messages
+written Completed, including a delivery repeated after its hand-on failed.
+Missing measurements remain unavailable and are never inferred from another count.
+
+## Amendment, 2026-12-19 — Fixed storage positions and external Stream rates
+
+The owner supersedes the primary-first placement in the November 25 and
+December 5 amendments. Each Storage box keeps its position in the configured
+storage list. Unlisted stores follow in declaration order. During a handoff the
+access line, traffic indicator and Active and Passive ribbons follow the reported
+roles. A failed line stays red while an election leaves a role unconfirmed.
+
+A Party sends and receives Streams. Receive processing turns an accepted Stream
+into one or more Messages. Routing evaluates each Message against Subscriptions
+and determines its Journeys. A single incoming Stream can therefore carry several
+Messages, each with its own routing outcome. External links count the Streams taken by
+their Receive Locations or delivered by their Send Ports, once per transport
+Stream regardless of batching or routing fan-out. The compact unit is `S` with
+the adaptive time denominator. Internal Journey links retain `J`. The tooltip
+spells out the unit and shows payload throughput when available.

@@ -25,8 +25,20 @@ function Get-XmipTestClusterPath {
     #>
     [CmdletBinding()]
     [OutputType([string])]
-    param()
-
+    param(
+        [Parameter()]
+        [System.Collections.IDictionary] $Bound = @{}
+    )
+    if ($Bound.ContainsKey('ClusterFile')) {
+        $file = Get-Item -LiteralPath $Bound['ClusterFile'] -ErrorAction Stop
+        if ($file.PSIsContainer -or $file.Extension -ne '.xmip') {
+            throw [ArgumentException]::new('Select an .xmip cluster file.')
+        }
+        return $file.FullName
+    }
+    if (Get-Variable -Name XmipCheckConfiguration -Scope Script -ErrorAction SilentlyContinue) {
+        return $script:XmipCheckConfiguration
+    }
     return (Get-XmipSystemTestLayout).Configuration
 }
 
@@ -117,7 +129,7 @@ function Get-XmipClusterNodeRole {
 function Read-XmipSystemTestCluster {
     <#
         .SYNOPSIS
-            The nodes the Reference Environment, Xmip-reference-environment.xmip,
+            The nodes the Reference Environment, Common Recommended Environment.xmip,
             declares, the roles each declares and the Storage nodes it lists.
             The cluster's name is the one it declares (Get-XmipClusterName);
             where it runs is the run's or the environment's (ADR-0028,
@@ -125,9 +137,10 @@ function Read-XmipSystemTestCluster {
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    param()
-
-    [string] $path = (Get-XmipSystemTestLayout).Configuration
+    param(
+        [Parameter()]
+        [string] $Path = (Get-XmipTestClusterPath)
+    )
     return Get-XmipClusterNodeRole -Document (Read-XmipConfiguration -Path $path)
 }
 
@@ -198,7 +211,9 @@ function Write-XmipTestCluster {
             the run's nodes, so the roll's drawing says each one's place there
             and stands the configured primary first, never the first by its
             name (ADR-0052, amendment 2026-11-25); none where none is.
-            Replaced on every run, so the file is what was typed this time.
+            Other configuration, including Applications, routes, Parties and
+            environment companions, is preserved. Replaced on every run, so
+            the file is what was typed this time.
 
         .PARAMETER Nodes
             The nodes, as -Nodes gave them; none is a cluster of none.
@@ -238,6 +253,9 @@ function Write-XmipTestCluster {
         [AllowEmptyCollection()]
         [string[]] $Storage = @(),
 
+        [Parameter()]
+        [string] $Reference = (Get-XmipTestClusterPath),
+
         [Parameter(Mandatory)]
         [string] $Path
     )
@@ -263,19 +281,33 @@ function Write-XmipTestCluster {
         $declared[$node] = $own
     }
 
-    # The Reference Environment's [service] names the cluster, so the run's
-    # file is named as it is (ADR-0028, amendment 2026-11-28).
-    [string] $reference = (Get-XmipSystemTestLayout).Configuration
-    [string] $cluster = Get-XmipClusterName -Path $reference
+    # Keep the source configuration's filename; its short name identifies
+    # the cluster in the UI, not the file (ADR-0028, amendment 2026-12-16).
     $reading = Read-XmipConfiguration -Path $reference
     $declaredService = Get-TomlValue -Node $reading -Name 'service' -Default @{}
     $service = [ordered]@{ name = 'xmip' }
 
     foreach ($key in @(Get-TomlKey -Node $declaredService)) {
-        $service[$key] = Get-TomlValue -Node $declaredService -Name $key
+        $service[$key] = $declaredService[$key]
     }
 
+    # Copy values directly so the pipeline cannot unwrap a single Party or module.
     $document = [ordered]@{ service = $service }
+    foreach ($key in @(Get-TomlKey -Node $reading)) {
+        if ($key -notin @('service', 'nodes', 'storage')) {
+            $document[$key] = $reading[$key]
+        }
+    }
+
+    $sourceNodes = Get-TomlValue -Node $reading -Name 'nodes' -Default @{}
+    foreach ($selected in @($declared.Keys)) {
+        $sourceNode = Get-TomlValue -Node $sourceNodes -Name $selected -Default @{}
+        foreach ($key in @(Get-TomlKey -Node $sourceNode)) {
+            if ($key -notin @('roles', 'capabilities')) {
+                $declared[$selected][$key] = $sourceNode[$key]
+            }
+        }
+    }
 
     if ($declared.Count -gt 0) {
         $document.nodes = $declared
@@ -290,14 +322,28 @@ function Write-XmipTestCluster {
         }
     )
 
+    $sourceStorage = Get-TomlValue -Node $reading -Name 'storage' -Default @{}
+    $storageSettings = [ordered]@{}
+    foreach ($key in @(Get-TomlKey -Node $sourceStorage)) {
+        if ($key -ne 'nodes') {
+            $storageSettings[$key] = $sourceStorage[$key]
+        }
+    }
     if ($listed.Count -gt 0) {
-        $document.storage = [ordered]@{ nodes = $listed }
+        $storageSettings.nodes = $listed
+    }
+    if ($storageSettings.Count -gt 0) {
+        $document.storage = $storageSettings
     }
 
-    [string] $file = Join-Path -Path $Path -ChildPath "$cluster.xmip"
+    [string] $file = Join-Path -Path $Path -ChildPath ([IO.Path]::GetFileName($reference))
 
+    if ([IO.Path]::GetFullPath($file) -eq [IO.Path]::GetFullPath($Reference)) {
+        throw [ArgumentException]::new('Choose an output folder separate from the source cluster.')
+    }
     if ($PSCmdlet.ShouldProcess($file, 'Write the run''s cluster file')) {
         $null = New-Item -ItemType Directory -Path $Path -Force
+        Copy-XmipTestClusterCompanions -Document $document -Source $reference -Destination $file
         Write-XmipConfiguration -Path $file -Value $document
     }
 

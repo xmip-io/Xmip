@@ -228,3 +228,29 @@ System Tests' `-OnlineNodes`, `XMIP_SYSTEM_TEST_ONLINE_NODES` and the node
 binary's `--online` went with it: `Start-XmipTest -NodeCapability` writes a
 node's Node capabilities into the run's cluster file. `XMIP_ONLINE` stays,
 the test process's own switch for a test that needs the internet.
+
+## Amendment, 2026-12-16: my servers, my security rules
+
+The owner clarified that many organizations have internet access, but limited.
+Offline first means no internet dependency, not mandatory disconnection. Two
+provisioning paths must fit the same product:
+
+- Download Xmip and all prerequisites where acquisition is permitted. Carry the
+  media through the organization's security screening (the "washing machine"),
+  then install inside the air gap without fetching missing dependencies.
+- Optionally authorize a designated online node to obtain software from allowed
+  sources, for itself and other nodes. Source access, vetting, approval and
+  activation timing belong to the organization. The `online` capability alone
+  starts no download and grants no update permission.
+
+Acquisition, approval and activation are separate auditable steps. An acquired
+artifact is not approved merely because its checksum matches. Internal recipients
+need no route to public sources, and a missing local artifact must not cause an
+internet fallback. The software path stays outside Message processing. Cloud
+placement is optional, under the same rules.
+
+This clarifies the September amendment, not a second updater design. Problems 51,
+42, 280, 454 and 673 retain their ownership. The complete approved-node update
+workflow is not built. The estate's PowerShell prerequisite tooling now makes
+remote checks and acquisition explicit with `-Online` and can verify and unpack
+screened local tool archives; it does not implement node update authorization.

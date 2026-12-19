@@ -33,7 +33,7 @@
 # The switches that act on the roll alone, refused where nothing rolls.
 [string[]] $script:XmipRollOnly = @(
     'Stress', 'Rounds', 'Duration', 'TimeFactor', 'Nodes', 'NodeRole', 'NodeCapability'
-    'LoadBytes', 'Path', 'PassThru', 'Process', 'VirtualMachine', 'Container'
+    'ClusterFile', 'LoadBytes', 'Path', 'PassThru', 'Process', 'VirtualMachine', 'Container'
 )
 
 
@@ -76,6 +76,9 @@ function Split-XmipReferenceTest {
         }
     }
 
+    if ($Test.Count -eq 1 -and $Test[0] -eq 'ConfiguredFlows') {
+        return [pscustomobject]@{ Scenario = [string[]] @(); Check = @(); Rolls = $true }
+    }
     [string[]] $known = @($scenarios) + @($script:XmipReferenceCheck)
     [string[]] $named = @(Expand-XmipTestName -Test $Test -Known $known)
     [string[]] $scenario = @($named | Where-Object { $_ -in $scenarios })
@@ -184,6 +187,7 @@ function Start-XmipChosenRoll {
 
     [datetime] $since = Get-Date
     [hashtable] $check = @{
+        File   = Get-XmipTestClusterPath -Bound $Choice.Bound
         Caller = $Choice.Caller
         Check  = $split.Check
         Since  = $since

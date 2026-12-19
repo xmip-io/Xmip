@@ -61,7 +61,7 @@ function Test-XmipCoveragePart {
     $Run['snapshot'] = [string] $rolled.Roll.Snapshot
     Write-XmipReferenceCheckRecord -Run $Run
 
-    [string] $file = (Get-XmipSystemTestLayout).Configuration
+    [string] $file = Get-XmipTestClusterPath
     $declared = Get-XmipReferenceDeclared -Path $file
     [string[]] $running = @(@($rolled.Roll.Nodes) + @($rolled.Roll.RealNodes))
     [string[]] $idle = @($declared.Node | Where-Object { $_ -notin $running })

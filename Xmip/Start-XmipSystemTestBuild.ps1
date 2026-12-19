@@ -221,6 +221,7 @@ function Complete-XmipSystemTestBuild {
         if ($runsAs -eq 'Container') {
             [hashtable] $making = @{
                 Cluster  = $start.Cluster
+                File     = $start.SourceFile
                 Area     = $start.Path
                 Slicer   = Invoke-XmipSystemTestService -Cluster $start.Cluster
                 Listener = (Get-XmipSystemTestLayout).External

@@ -255,6 +255,30 @@ CREATE TABLE xmip.[instance_key] (
 );
 GO
 
+-- compact lifecycle facts by Instance, committed with its conditional turn; terminal facts survive cleanup of detailed Instance bodies.
+CREATE TABLE xmip.[process_lifecycle] (
+    [id] binary(16) NOT NULL,
+    [body] varbinary(max) NOT NULL,
+    CONSTRAINT [process_lifecycle_key] PRIMARY KEY ([id])
+);
+GO
+
+-- materialized running, waiting, suspended and terminal populations by configured definition, with capture coverage and elapsed completion-duration statistics.
+CREATE TABLE xmip.[process_population] (
+    [id] binary(16) NOT NULL,
+    [body] varbinary(max) NOT NULL,
+    CONSTRAINT [process_population_key] PRIMARY KEY ([id])
+);
+GO
+
+-- durable completion counts and elapsed-duration statistics by configured definition and UTC day, committed with completion and retained independently of Instance bodies.
+CREATE TABLE xmip.[process_completions] (
+    [id] binary(16) NOT NULL,
+    [body] varbinary(max) NOT NULL,
+    CONSTRAINT [process_completions_key] PRIMARY KEY ([id])
+);
+GO
+
 -- each step a Message took, by an identifier named from the Message or the Journey and the step: received at a Receive Location, with its Receive Port, work-processed by a Work Process or sent through a Send Location, the one that sent it after any failover, with its Send Port; the node that took it, written in the step's own write, a step taken again over the one before.
 CREATE TABLE xmip.[journey_hop] (
     [hop] binary(16) NOT NULL,

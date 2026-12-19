@@ -110,7 +110,7 @@ Describe 'README links resolve' {
         # or #fragment; a link with a scheme (https:, mailto:) is not a file.
         [string[]] $links = @(
             [regex]::Matches($script:Readme, '\]\(([^)#:?]+)(?:[?#][^)]*)?\)') |
-                ForEach-Object { $_.Groups[1].Value } |
+                ForEach-Object { [uri]::UnescapeDataString($_.Groups[1].Value) } |
                 Where-Object { -not $_.StartsWith('http') } |
                 Select-Object -Unique
         )

@@ -28,6 +28,10 @@ mark and its badge make now. Change the mark or a badge here, run the
 command, and every surface follows.
 
 The [project presentation](presentation/README.md) also uses this logo.
+
+The Operations executable's Windows MAUI icon preserves the PNG's transparency;
+its icon background is transparent, as requested on 2026-12-16. The splash screen
+keeps its own white background.
 Its shared editorial source names the logo for both formats in the same manifest.
 
 ## Colors

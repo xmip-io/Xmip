@@ -1718,6 +1718,23 @@ release:
 clustering, embedded Storage never promotes a standby when its primary is gone,
 and a restarted primary can lose what it had not handed on.
 
+Owner clarification, 2026-12-16: *I have always put that trust into the
+database technology.* Storage durability and recovery belong to the
+selected database technology's guarantees. Xmip must use those guarantees
+correctly, acknowledge work at the appropriate durability boundary, and
+reconnect and resume its persisted work after recovery. This issue records
+a defect in Xmip's current embedded replication path; it is not evidence
+that the same defect exists in other database backends.
+
+Before extending that path with more Xmip-owned recovery machinery,
+review why Xmip manages replication and standby bootstrap itself, what
+the selected technology already provides, and which responsibilities
+belong in its storage adapter. State each technology's actual guarantees;
+local durability alone does not establish replicated availability. The
+existing witness and copy proposals below remain options to evaluate
+against that boundary, not a requirement to duplicate database recovery
+in Xmip's general message-processing runtime.
+
 Built 2026-10-22, drafted (ADR-0056, amendment 2026-10-22): embedded
 Storage nodes are a primary and its standbys, settled among themselves.
 Three things are left:
@@ -1762,6 +1779,14 @@ copied whole again, and again: under steady load a standby of a large
 database is never ready. Needed: the writes from a whole copy's start
 held for it until it has replayed them, bounded by what the primary may
 hold, or the copy taken from a snapshot the writes are kept beside.
+
+Observed again in the 2026-12-16 review of the running CRE: all eleven
+nodes answered, while DS2 remained a standby in Holding and reported that
+it had fallen further behind than its primary kept. The same publication
+reported connection-limit refusals; their independent contribution has
+not been isolated. Acceptance should cover a whole copy under sustained
+writes and interrupted copies, with accepted Messages accounted for after
+recovery. Reachability alone is not evidence that a standby is ready.
 
 ## 46. A delivery across nodes is 1.2 ms behind one node's in the System Tests
 
@@ -1958,6 +1983,10 @@ updating is an operator's act on every surface — showing what changes (the
 version, the manifest, the dependencies, the offline declaration), taking the
 end user's approval, audited (ADR-0062). Not built: no surface offers the
 act, and no review is shown.
+
+The broader online-node acquisition and internal distribution path is
+problem 673. This entry owns the reviewed module-update action, not the
+transport and staging of software throughout the estate.
 
 ## 52. CMS and JOSE have no engine
 
@@ -2325,7 +2354,7 @@ place, with no alias:
   (`views.rs`, `references.rs`) and the Route view draw integrations, each
   one path, and *Put together* in the designer writes one;
 - **the System Tests**: the RoundTrip Application of
-  `test/core/system-test/configuration/Xmip-reference-environment.xmip` becomes its
+  `test/core/system-test/configuration/Common Recommended Environment.xmip` becomes its
   integrations;
 - **every surface**, in order: the ABI (`xmip_operate.h` section 10's
   views, edits and slices), the CLI, PowerShell and the GUI (the Operation
@@ -2717,27 +2746,6 @@ listing the sweep. Decided 2026-12-06 to keep the one-second sweep there:
 macOS says nothing of a file closed after writing, and a second listing a
 short gap after the change would take a file whose writer paused longer
 than the gap half-written. It stays open for macOS.
-
-## 86. A post among eight senders is answered in 14 ms on Linux, beside a bound of 5 ms
-
-**At GA:** after GA. The bound of 5 ms includes the disk's own sync; whether
-Xmip's share stays under it is a question of what is measured, and nothing is
-lost or misplaced.
-
-Found 2026-11-20 on the Linux build machine in the runtime's `measured`
-program, and measured again on 2026-11-21 in two runs of two:
-`side_by_side::eight_senders_at_once_are_carried_side_by_side`
-(`module/platform/runtime/tests/measured/side_by_side.rs:237`) fails
-`answered.fastest_of_five < 5 ms`: `a Message of eight senders at once, its
-post answered: the fastest of five 13.919526ms; median 14.535945ms, p99
-15.34154ms, worst 22.031374ms over 400` (14.349411ms in the other run). On
-Windows the same test passed the same day with 4.8023ms, a thin margin. A
-post is answered once its Message is durable, so the bound holds the disk's
-sync as well as Xmip's work: that machine's disk took 7.5 ms for each
-synced write of 4 KiB (200 written with `dd oflag=dsync` in 1.504 s). The
-disk's time is never Xmip's and never held to a bound (ADR-0018, amendment
-2026-11-09); whether this bound measures Xmip's share apart from the disk's,
-as the carried file's does, is open.
 
 ## 89. A unit test of the System Tests wait twenty seconds for timeouts
 
@@ -3787,7 +3795,7 @@ Storage nodes.
 Found 2026-11-27 starting one node of every role on a macOS 15 test
 computer. Each served node's file is sliced from the Reference Environment
 compiled into the roll (`reference_environment::CLUSTER`, `include_str!`
-of `configuration/Xmip-reference-environment.xmip`), whose `[storage]
+of `configuration/Common Recommended Environment.xmip`), whose `[storage]
 nodes` names its two Storage nodes; `served::given::cluster_text`
 rewrites an entry to a loopback
 address only where a run's Storage node has that name, and never reads the
@@ -5980,7 +5988,7 @@ The map's XMIP-OPn, like XMIP-DEVn, says Windows, Linux & macOS;
 `Xmip.Operations.csproj` (`module/core/operation/gui/src/Xmip.Operations`)
 builds Windows, Android and, on macOS, iOS, and says *macOS and Linux are not
 targets of this file today* (ADR-0014, amendment 2026-10-13). The Reference
-Environment (`test/core/system-test/configuration/Xmip-reference-environment.xmip`)
+Environment (`test/core/system-test/configuration/Common Recommended Environment.xmip`)
 runs OP1 on Windows 11, DEV01 on Windows 11 and DEV02 on AlmaLinux 10, so
 no operator's machine on Linux or macOS, and no machine on macOS, is tested.
 
@@ -6057,6 +6065,15 @@ and the rights): a
 caller holding a set of roles, each granted for Xmip, a Xmip domain or one
 cluster, each act asking for the role its kind is where it acts, the set
 crossing the C boundary, and every surface showing it.
+
+Follow-up, 2026-12-15: the owner requested Service Users and Groups, coupled
+with Party, to be defined before rights requests are delivered to the Xmip
+Administrator Group. The Me menu shows the current identity and effective
+gates; it does not implement group membership or grant rights. The shared
+model must provide authenticated request delivery, administrator review and
+audit (ADR-0077, follow-up 2026-12-15). Certificate provisioning keeps ACME support;
+Let's Encrypt is one service provider using that protocol, not the protocol
+or the only issuer.
 
 Size: medium to large.
 
@@ -6242,6 +6259,58 @@ Needed: a head's read at the hand-over carried to the Message's pass, its
 read by place answered from what was read of the queue before, the watch
 asked only for what the node did not do itself, and `send_drain`'s bound
 of twice tightened to half again.
+
+Progress 2026-12-16: a send handed over by a sequence no longer reads its
+queue place before claiming it. It admits from the bounded identifiers
+already kept, then reads the current entry, Journey, Message and Stream
+under its claim. The same combined read replaces the separate Journey,
+Message and Stream reads of a Work Process turn; both use the current
+entry's identity, due time and failure status. The sequence's durability
+barrier remains. The read-elimination regression refuses separate
+single-place reads while draining an ordered backlog. Carrying head proofs
+and removing redundant local watches remain open; the whole problem is
+not resolved by removing this one read.
+The local Windows optimized run kept the same four timing failures as its
+baseline. Ordered-send CPU was 3.159 ms before and 3.049 ms after per
+Message, but parallel controls and elapsed figures varied too; this is
+not evidence of an overall speedup. The four-sequence Work Process drain
+remains above its millisecond bound, 2.057 ms a Message at best. The
+Ledger suite passed all 116 tests, including the refused-read regression.
+
+Progress 2026-12-17: Work hand-overs also admit from identifiers before their
+claimed read. Cached head proofs retain pending disk barriers and evict failed
+ones; observed Behind positions can be reused once for watch registration, never
+to authorize progress. Locally owned Work turns and Send heads no longer need
+Storage to echo their own progress. Independent heads are batched by `read_heads`,
+preserving each barrier, and Instance correlation selection plus its record read
+uses one `read_instance_for` request. These are request reductions, not permission
+to weaken sequencing or a claim that the timing problem is resolved.
+
+Further 2026-12-17 work: direct Send head checks retain the observed successor,
+avoiding a second read without treating that hint as authority. Work completion
+metadata is handed back to its dispatcher without workers taking the head-cache
+lock across a network read. Work batches its durable claim, claimed records and
+optional uncorrelated Instance into one `claim_read` packet. All primitive
+permissions are checked before claiming, and dependent read errors and panics
+return the successful claim for existing settlement. Disk-sync, ownership,
+sequencing, version and key checks remain enforced.
+
+Final 2026-12-17 optimized Windows run: 22 of 24 runtime timing gates pass.
+The ordered Send drain is 884 microseconds per next Message and its CPU cost
+is 2.765 ms against 1.997 ms independently, passing the tightened 1.5-times bound.
+Four-sequence Work still takes 1.255 ms per sequence's next, above its unchanged
+millisecond bound. On Pluto/Linux that Work figure is 1.158 ms, and the ordered
+Send CPU ratio is 1.627 times, missing 1.5. Figures are the fastest of five;
+the different platforms and the revised Work observer are not interchangeable
+baselines. This problem remains open.
+
+Lifecycle-history verification later on 2026-12-17 kept the same limits: the
+Work Process turn gate passed (median 456 microseconds over 200 turns), and
+independent backlog sequences passed at 253 microseconds per Message. Four
+ordered sequences still failed at 1.449 ms per next Message. The new durable
+lifecycle projection is included in those measurements; its incremental cost
+has not been isolated from the earlier run. Functional lifecycle tests do not
+resolve this timing failure.
 
 Size: medium, a day or two.
 
@@ -6490,7 +6559,10 @@ Found 2026-12-06 by the estate code review:
 - Operate's publication listener holds its reading lock across the
   network fetch of a node's publication
   (`module/core/operation/operate/src/surface/listener.rs`, lines 168 to
-  180).
+  180). **GUI impact mitigated 2026-12-15:** the .NET hosts adopt complete
+  readings off the renderer through `WatchReadingsAsync`; rendering uses the
+  existing held model while adoption is pending. The native fetch gate and
+  the other locks in this problem remain open.
 - The sync plane removes a member that left while it holds the upstreams'
   lock, and the removal joins the link's thread
   (`module/platform/cluster/src/sync/plane.rs`, lines 190 to 199;
@@ -9848,44 +9920,6 @@ run by `Build-XmipExtension` after the compiler; (b) keep the files as
 they are. Recommendation: (a), once such a bundler is found to keep the
 extension's ES modules as they run now.
 
-## 658. The cluster designer chooses its declaring forms by a view's name
-
-**At GA:** after GA. A user meets the same forms; a kind of entry added to
-the edits is not offered until the webview is changed too.
-
-Found 2026-12-09 by the redo of the extension's TypeScript. The webview
-holds two lists the server owns: the Node view draws *Declare a node* where
-a view's kind is `node` (`extension/webview/designer.ts`), and the Route
-view's *Declare* bar lists Receive Location, Work Process and Send Port with
-the edit each is declared by (`extension/webview/routes.ts`). What may be
-declared, and by which edit, is `xmip-core-configure`'s, whose edits are
-named by their own type.
-
-Options: (a) the server's view and an Application's routes carry what may
-be declared there, each with its title and its edit, read from the edits'
-own type, and the webview draws what it is sent; (b) keep the lists in the
-webview. Recommendation: (a) (*Capability, not name*: nothing at run time
-reads meaning from a name).
-
-## 659. The Work Process designer draws a step by its kind's name
-
-**At GA:** after GA. A user meets the same drawing; a step kind added to
-the design format is drawn as a plain box until the webview is changed too.
-
-Found 2026-12-09 by the redo of the extension's TypeScript. The webview
-decides from a kind's name whether a step is round (an event, a boundary), a
-diamond (a name ending in `Gateway`) or a box, and which glyph a task takes
-(`extension/webview/diagram.ts`), and which properties the panel offers
-(`extension/webview/properties.ts`): a
-service task's call, a receive task's batch, a Correlation on three kinds,
-a duration on the two timers. `xmip-core-process-bpmn` already classifies
-the kinds the same way for the size it draws each at (`diagram::size`).
-
-Options: (a) the diagram the server answers gives each shape its figure,
-its glyph and the properties it takes, from the design format, and the
-webview draws what it is sent; (b) keep it in the webview. Recommendation:
-(a).
-
 ## 660. Some of the extension's requests answer an expected refusal as an error
 
 **At GA:** after GA. A user sees the same words; the extension learns an
@@ -9958,7 +9992,495 @@ milliseconds; the test kept at its bound.
 
 Size: small, a day.
 
+## 670. A returning publisher's history is counted as new Monitor traffic
+
+**At GA:** required. A moving user must be able to distinguish real traffic
+from a node returning to observation during an outage.
+
+Found by the 2026-12-16 review. The gatherer merges only publications that
+answered (`runtime/src/plane/gather/gathered.rs`, `stated`).
+`IOperatorSurface.Stage` sums their cumulative figures before Monitor's
+`FigureWatch` calls `FigureFlow.Between`. A disappearing contributor makes
+the aggregate fall; its return adds its old history to the next delta.
+Checking only for falling counters does not protect the returning edge.
+
+Reproduced through the real shared calculation at one-second intervals:
+A advances 100,110,120 and B advances 1000,1010,1020, but B's middle
+publication is unavailable. Observed totals are 1100,110,1140. The return
+is reported as 1030 Streams/s while the two publishers advance at 20/s.
+The reproduction uses constructed observations, not invented CRE traffic.
+
+Progress 2026-12-19. Monitor now checks contributor scopes per counter before
+calculating a stage rate. A scope joining, leaving or resetting makes the affected
+interval unavailable. The next comparable publication resumes the rate.
+`FigureFlowTest.ReturningHistoryAndMaskedResetsAreNeverNewThroughput` covers the
+reproduction above. A replacement process publishing higher values under the
+same scope without an observed gap still needs a process generation or source
+window. Other consumers of aggregated totals still need that protection.
+
+Options: retain deltas per publisher and process generation, aggregating
+compatible observation windows; or publish those rates at their source
+and consume them everywhere. The latter also serves problem 63, which
+owns the different Monitor and Topology windows. Keeping a missing node's
+old total without marking its observation unavailable is not sufficient.
+
+Lean: preserve publisher identity and generation before aggregation, and
+reuse the source-window work of 63. Verify disappearance, reconnection,
+replacement processes, counter resets and partially observed clusters.
+
+## 671. A retry backlog is displayed as a retry-attempt rate
+
+**At GA:** required. An operator must see how much work is waiting for
+retry independently of how many retry attempts occur per time unit.
+
+Found by the 2026-12-16 review. `running/publication/drawn.rs` publishes
+`PortFigures.waiting` as `Counted::Retrying`. This is a current queue level.
+`Xmip.Surface.FigureFlow.Between` differentiates it as though it were a
+cumulative event counter, and Monitor displays the result as retrying/s.
+Ten still-waiting retries therefore read as zero per second; a drain from
+ten to nine gives an unknown rate instead of saying nine remain.
+
+Progress 2026-12-19. Monitor and the PowerShell prompt show the published
+queue depth directly, including on the first observation. `FigureFlow.Between`
+no longer differentiates that gauge. The tests cover growing, unchanged,
+draining and empty queues. An attempt rate would need its own event counter.
+Queue age and completed retry attempts remain separate from queue depth.
+
+Options: keep pending retry count and oldest age as levels, adding a
+separate cumulative retry-attempt counter where throughput is wanted; or
+replace the published figure with attempts, preserving the queue level
+under a separate, explicitly named measure. Changing its meaning without
+changing its producers and consumers would leave misleading readings.
+
+Lean: distinguish backlog from attempts in the shared observation model.
+Keep Streams, Messages, Journeys and payload throughput as rates. Verify
+unchanged, growing and draining queues, completed attempts and resets.
+
+## 672. Recent Operations changes leave the broader regression checks out of step
+
+**At GA:** required. Changes to operator behaviour need a regression suite
+that verifies the accepted behaviour reliably across the shared surfaces.
+
+Recorded by the 2026-12-16 review of the working tree:
+
+- Two `runtime::plane::gather` tests still expect handoff links inferred
+  from roles. Their fixtures need explicit routes and subscriptions to
+  exercise the configured-route-only rule.
+- The Operations ABI cluster-word test expects the old filename-only
+  tooltip, while the accepted rule now includes the filename and path.
+- `StylesheetTest.NoRuleGivesAMoodAColorToken` fails on `.done` topology
+  selectors assigning red directly in `xmip.css`, bypassing the shared
+  mood/color contract.
+- `AuditContextTest` failed before entering its blocked read in the full
+  GUI run, then passed alone. Investigate test scheduling and setup; this
+  result does not establish a cross-cluster audit-data leak.
+- `EstateMap.Test.ps1` detects stale generated source-line counts and
+  ordering after the code changes. Repository composition counts pass.
+- The 2026-12-16 database cleanup check finds the Rust source-length gate
+  exceeded by `observe/.src/topology/party/tests.rs` (403 lines) and
+  `runtime/tests/ledger/send.rs` (402). These are outside the changed
+  database-access paths; preserve their coverage while bringing them
+  within the existing limit.
+- Both optimized database baseline and cleanup runs fail the monitoring
+  Cluster-answer, gathered-view assembly and browser-proof timing checks,
+  as well as the four-sequence Work Process bound recorded in problem
+  332. These are timing failures, separate from the stale topology
+  assertions above; preserve their limits while profiling the costs.
+
+Lean: align fixtures with the accepted route and tooltip rules, restore
+the runtime-owned color mapping, diagnose the audit test at its existing
+bound, and regenerate the map through `New-XmipEstateMap`. Keep broad
+suite runs alongside focused checks. Do not recover green tests by
+restoring inferred routes, shortening the tooltip or weakening assertions.
+
+Progress 2026-12-17: the two gatherer fixtures now publish explicit Subscription
+destination bindings and assert configured routes independently of traffic. Both
+pass. The two overlength Rust tests retain their assertions within the limit,
+and the regenerated map and Rust style gates pass all 28 checks. Publication
+answers reuse their revision's encoding; topology assembly shares its scope index
+and reuses configuration bindings while reading live health and evidence. On the
+local Windows optimized run, 176 drawn things assembled in 691 microseconds of
+CPU time and the Cluster answer used 727 microseconds; both millisecond checks
+passed. The ABI tooltip, shared color mapping and audit-test scheduling findings
+above remain separate work.
+
+The browser-proof timing failure includes actual P-384 cryptographic work: one
+optimized run measured 3.259 ms for the possession proof, 1.944 ms for the chain
+and gate, and 5.327 ms for the complete node check, each the fastest of five.
+Certificate parsing alone was about 10 microseconds. A native signature probe
+also exceeded a millisecond with both AWS-LC and ring; substituting ring would
+both miss the target and contradict ADR-0033's provider decision. Keep signature
+and certificate verification intact while investigating the native backend and
+platform build. Changing the certificate curve or raising the limit would not
+prove this check fast enough.
+
+Upstream AWS-LC [PR 3772](https://github.com/aws/aws-lc/pull/3772) identifies
+portable C implementations for P-384 on Windows x86-64 and proposes optimized
+assembly through clang-cl. At the 2026-12-17 review it was unmerged; the estate
+already uses the released aws-lc-rs 1.20.0. This is a concrete backend lead,
+not an adopted cryptographic change or evidence that the Windows gate passes.
+
+The final 2026-12-17 Windows run passes the Cluster-answer and gathered-view gates
+at 495 and 767 microseconds CPU respectively; the browser identity check still
+takes 6.745 ms. Pluto/Linux also misses that complete check at 1.791 ms, so the
+Windows backend lead alone does not explain the whole failure. Its disk-backed
+eight-sender post acknowledgement also misses the 5 ms gate at 38.697 ms, with
+roughly 37 ms waiting for sync reported separately. Investigate that target's I/O
+and measurement environment before attributing it to Xmip CPU overhead; preserve
+the database's durable acknowledgement boundary. Neither platform's timing run
+is wholly green. The targeted checks pass 275 persistence, 428 Windows runtime,
+120 Ledger and 131 Observe tests; all 28 Rust style and estate-map checks pass.
+
+Windows follow-up, 2026-12-19. The eight-sender timing test now prints the
+processor and sync measurements before checking the post limit. The sync
+worker reuses its batch vector across durable writes. With CRE stopped, three
+initial runs in the default temporary folder missed the 5 ms post gate
+(6.52–7.41 ms). Three runs in the repository work folder passed (3.84–4.36 ms).
+Alternating the two folders then passed all six runs (3.78–4.58 ms by the
+fastest-of-five rule, medians 4.75–5.90 ms, p99 9.75–18.49 ms). The location
+alone does not explain the variance. Neither a speedup nor resolution of the
+Linux failure follows. Keep the durable acknowledgement and timing gate intact.
+
+During the repeated CRE storage drill, overlapping standby connection refreshes
+could each refill the pool, and idle connections affected the next target.
+Each client now refreshes a store once at a time and sizes its preparation by
+peak concurrent requests. Nine consecutive handovers were confirmed with both
+stores recovered. This does not isolate the cause of the earlier aborted startup
+read or establish a bound on election time.
+
+## 673. Designated online nodes do not yet stage reviewed software for offline nodes
+
+**At GA:** after GA. A user can carry a reviewed, self-contained package
+into an offline estate; automated acquisition and internal distribution
+through designated online nodes can follow that installation path.
+
+ADR-0045's 2026-09-20 amendment already decides the model: an explicitly
+online node fetches software for the estate, and offline nodes take it
+from inside. Being online does not cause a fetch automatically. The owner
+reaffirmed the model on 2026-12-16: fetched software is vetted before
+internal distribution, and cloud hosting is optional placement rather
+than Xmip's origin. The end-to-end staging and distribution mechanism is
+not built. This is separate from the module-update action in problem 51,
+packages in 42, signed releases/SBOM in 280 and first-node installation
+in 454; those remain the owners of their respective work.
+
+Options: a cluster-managed intake and approved artifact store, or an
+explicitly configured internal repository populated through the same
+review process. In either case, acquisition, approval and activation
+must be distinguishable and auditable; an approved artifact's exact
+digest, version, provenance and compatibility must survive distribution.
+
+Lean: build on the existing packaging and trust mechanisms. Verification
+should cover tampering, unapproved artifacts, interrupted distribution,
+rollback, loss of an online node and an offline target with no public
+route. The standard-unit offline dependency gate does not by itself prove
+this provisioning workflow. Building and development may use online
+resources as ADR-0045 allows; runtime independence remains the default.
+
+Owner clarification, 2026-12-16: many organizations have limited internet access.
+The optional intake node may obtain approved software for itself as well as other
+nodes; permitted sources and update timing follow the organization's security
+rules. The alternative is screened transfer media carrying every prerequisite.
+Online capability is neither blanket internet permission nor update approval.
+Verification must include a blocked or redirected source, missing local media
+without an internet fallback, and an intake node updating itself without removing
+the recipients' ability to use already approved artifacts.
+
+Implementation progress, 2026-12-16: the developer prerequisite command no longer
+checks the gallery or rustup online without `-Online`; online acquisition also
+needs that switch. It can verify and unpack screened local release archives with
+`-ArchiveDirectory`, and offline native-library builds pass Cargo `--offline`.
+These are tooling changes, not resolution of this problem: complete prerequisite
+bundling, approval provenance, node authorization, allowed-source enforcement,
+auditable distribution and activation are still required. A digest check proves
+integrity against the supplied manifest, not organizational approval.
+
 ---
+
+## 674. Work Process monitoring needs lifecycle counts and a completion outlook
+
+**At GA:** required. Provide accurate lifecycle counts. The history-period defaults
+and forecasting contract remain a design question, not an implemented promise.
+
+Owner direction, 2026-12-17: the Monitor's Work Process card must not present
+subscription Journeys as Work Process throughput. The relevant overview is the
+number of active Work Process instances, including those waiting, and a count of
+completed Work Process instances without a rate denominator. Completion counts
+need a stated historical period; no default period has been settled. The owner
+then asked to consider history, the current active population and when running
+Work Processes are expected to finish together.
+
+Before this change the card used routing Journey counters. Published Work Process instance
+lists are bounded recent windows, read on startup and updated by the node's own
+turns. Counting those visible rows would not establish full-population totals:
+an older waiting instance may have fallen outside that window. Do not relabel
+Journeys, processing turns or visible-row counts as lifecycle totals.
+
+Requirements to work through:
+
+- Current active population: unfinished instances of the selected configuration,
+  with running, waiting and suspended states distinguishable. A timer or a pause
+  does not finish a Work Process. A definition or deployed replica is not an
+  instance; replicas must not duplicate shared instance counts.
+- Historical completed population: a plain count with a visible, selectable
+  history period. Decide explicitly whether it counts retained instances or
+  historical completion events, and how cleanup affects the answer. Preserve
+  database durability and derive totals from the full relevant population,
+  independently of the bounded list shown on screen.
+- Operator reads must remain off the execution path (ADR-0027). Full-population
+  totals must not require every Monitor refresh to scan all Instance bodies or
+  block the Work pool. Database-backed aggregates and their update, recovery and
+  retention behavior need to be verified across supported storage engines.
+- Historical duration: compare the same definition and version, and distinguish
+  execution from waits. Mean, median and a tail percentile answer different
+  questions; the period and sample count must be visible.
+- Completion outlook: consider the current step and path, known timers,
+  dependencies, current queues and comparable historical instances. A deadline
+  is not an expected completion. An external or human wait may have no reliable
+  estimate. Show uncertainty or unavailability rather than a fabricated finish
+  time; an average duration minus elapsed time is insufficient.
+
+Implementation started 2026-12-17: conditional turns capture compact lifecycle
+facts, materialized populations and independent UTC-day completion statistics.
+The additive publication/Instance JSON carries full-population facts and shared
+native presentation. Desktop and Web replace the Work Process Journey rate with
+active counts and explicit history-period selection, with historical elapsed mean,
+sample count and range. Unsupported predictions say no reliable estimate. Storage
+stamps completion after the finishing turn rather than using its earlier Message
+timestamp. Calendar periods predating capture explicitly show lower-bound counts
+(`At least`); an empty retained index does not prove complete earlier history.
+Historical means describe recorded samples. Population and calendar reads use a
+consistent database view during writes. Storage
+regressions cover populations beyond the recent window, duplicate turns, suspended
+and dismissed states, atomic refusal and detailed-body cleanup. Verification on
+2026-12-17 passed 1,105 affected Rust library tests (two ignored), 120 Ledger
+integration tests, 365 shared .NET Surface tests and 317 GUI tests. All 54 source,
+decision, estate-map and documentation checks passed; Desktop built without warnings.
+The live Web check then found a history-selector binding error, corrected with a
+regression assertion. That assertion passed in both later GUI runs; the latest
+whole-suite run passed 316 of 317 tests, with an existing Topology selection wait
+timing out. The earlier complete pass does not erase that later failure.
+Timing and live-roll verification are recorded separately and are not established
+by those functional checks.
+
+The owner explicitly requires completion history to survive detailed Instance
+cleanup. Background backfill recovers retained Instances through version-checked
+metadata writes, without changing business state. A recorded processing hop must
+prove the configured cluster; an unqualified Work Process name is insufficient.
+Coverage stays incomplete where that evidence is absent. Already-cleaned-up older
+completion history cannot be recovered; that limitation remains explicit even
+after current-population recovery. Backfill currently enumerates the retained
+definition index once; very large populations also need bounded index paging.
+Remaining work includes those provenance gaps, history-query flexibility beyond
+the initial UTC-day choices, and version/path provenance and validation for a useful
+completion predictor. Older stores are not erased or inferred from recent rows.
+The live Chaos check also exposed an availability gap. Implementation on
+2026-12-18 adds independent Storage/monitoring publication of configured Work
+Process populations, scoped to the selected configuration and deduplicated across
+replicas. Failed reads withdraw facts. Verification on 2026-12-18 passed 1,357
+affected Rust library tests (two ignored), 120 Ledger integration tests, 365 shared
+.NET Surface tests (one Windows-only test skipped on Linux), and all 317 GUI tests
+on both Pluto/Linux and Windows. The topology selection regression passed with
+its existing timeout. All 76 source, style, decision, estate-map and documentation
+checks passed. The isolated Pluto ordered-drain gate passed at 550 microseconds
+per sequence's next Message and the independent drain at 113 microseconds per
+Message, with the original one-millisecond limits unchanged. These timing results
+do not establish the Windows timing gate or a production throughput guarantee.
+A first remaining-path completion model covers only terminal timers, with explicit
+availability assumptions and recent-window coverage. Unsupported paths stay
+unknown; this does not establish a general historical/cohort predictor.
+This problem remains open until those gaps are resolved.
+
+Keep identity rooted in the selected configuration and live data, including
+nodes occurring in multiple configurations. Receive and Send keep their actual
+streams, messages and payload rates. The Work Process view's lifecycle counts
+and proposed forecasts are separate from transport throughput.
+
+## 675. Environment decks and executable firewall crossings have drifted apart
+
+**At GA:** required. A cluster designer must see the same allowed crossings in
+the design deck and the executable environment configuration.
+
+Found 2026-12-18 while checking the renamed firewall companions. The firewall
+agreement check passes for CRE, but slide 1 of `Xmip-reference-environment.pptx`
+and slide 7 of `Xmip-overview_en-US.pptx` retain older connectors. The current
+configuration connects EXTTX1 to RX1/RX3 and EXTTX3 to RX1/WP2, and additionally
+allows TX1 to EXTRX3. The decks instead show EXTTX1 to RX1/RX2 and EXTTX3 to
+RX3/WP2, without that TX1 crossing. Both drawing-consistency tests fail.
+
+Options are to update both slides manually or derive their connectors from the
+configured machine pairs while preserving their editable design. Prefer the
+latter so the two decks cannot silently diverge again. Preserve the owner's
+approved placement and routing changes; do not alter firewall permissions to
+make an older drawing pass. Verify the resulting connectors and inspect both
+slides. Renaming the companion files does not resolve this existing mismatch.
+
+## 676. Arrange Topology nodes inside valid areas
+
+**At GA:** after GA. Automatic layout remains available.
+
+Requested 2026-12-19 for later work in Operations Desktop and Web. Allow
+dragging a node to another valid position within its area. Derive the
+permitted area from the selected configuration and the current layout.
+Keep storage, internal nodes and external machines in their respective areas.
+Moving a box must leave its roles, routes and deployment unchanged.
+
+Prefer showing the permitted region while dragging and keeping the last
+valid position on an invalid drop. Reattach lines as the node moves. Verify
+that zoom, resizing, fresh traffic, outages and storage failover preserve the
+arrangement. Two loaded configurations can share node names, so keep each
+arrangement local to its configuration. Whether positions should persist
+across sessions remains open.
+
+---
+
+## 677. Put the Topology cluster filename and path on separate lines
+
+**At GA:** after GA. Requested for later work in Desktop and Web.
+
+For each loaded configuration, show two lines in its selector tooltip.
+The first reads `Cluster: Common Recommended Environment` for a file named
+`Common Recommended Environment.xmip`. Remove only the final extension.
+The second shows the full path including the filename and extension.
+Use the configuration's own file even when two clusters share a short name.
+Keep the existing fallback when the source path is unavailable.
+
+## 678. Default Work Process completion history to Today in Monitor
+
+**At GA:** after GA. Requested for later work in Operations Desktop and Web.
+
+In Monitor's Work Processes card, remove the "Choose history period…"
+placeholder from Completion history. Select "Today" by default and show
+today's completed count immediately, including when it is zero. Move
+"All captured history" to the end of the list. Remove the trailing
+"(UTC)" from every period label. Use the local calendar boundaries in
+problem 679 for every calendar period.
+
+Verify in both clients that selecting another period updates the completed
+count and that live refreshes preserve the selection. The active count
+still includes unfinished instances of any age.
+
+## 679. Use UTC throughout Xmip and local dates and times in all user interfaces
+
+**At GA:** after GA. Requested for later work across Xmip.
+
+Xmip uses UTC for internal processing, storage and timestamps exchanged
+between components. Every user interface uses the user's local date and
+time for display and input. This applies to all graphical interfaces,
+including Desktop, Web and designers, as well as the CLI and PowerShell.
+It covers reports, history, filters, charts, tooltips, schedules and
+diagnostic output wherever users see or enter dates and times.
+
+Use the user's time zone and regional date and time formats. A remote
+server's time zone must not determine what a user sees. Convert local
+calendar boundaries to UTC for queries. Apply the offset for the instant
+in question, including daylight saving changes. Preserve elapsed durations.
+
+Verify the same event across clients in different time zones, including
+events near midnight and local days of 23 or 25 hours. Check that local
+input round-trips to the intended UTC instant and that ambiguous or
+nonexistent local times are handled explicitly.
+
+## 680. Review and update Xmip dependencies and offline build tools
+
+**At GA:** after GA. Schedule routine upgrades separately from runtime fixes.
+
+Check current stable releases against the estate and the tools installed on
+Windows, Pluto Linux, AlmaLinux in WSL and macOS. Review PowerShell, Python,
+TypeScript and dprint first. Check Rust and .NET again at the time of the
+update. Keep prerequisites as minimum versions or newer within supported
+ranges. Raise a minimum only when compatibility or security requires it.
+Refresh the offline archives and checksums and verify an offline build.
+
+Evaluate RocksDB with its Rust binding separately. Verify recovery of existing
+databases, durable writes, replication and failover before adopting a release.
+Compare throughput, tail latency and total close and reopen time on Windows
+and Linux. Keep disk timing separate from Xmip's own performance budget.
+
+## 681. Make throughput figures between Topology nodes easier to read
+
+**At GA:** after GA. Requested for later work in Operations Desktop and Web.
+
+The owner finds throughput figures difficult to read on some links. Check
+contrast, label placement and overlap where routes cross or run close
+together. Each rate and its unit should be legible and clearly associated
+with its link as values change. Verify fit, zoom and resizing with sparse
+and dense configurations, including SRE, CRE and MRE, with traffic and
+storage failover. Preserve the actual rates and configured routes.
+
+## 682. Bring the Topology legend up to date
+
+**At GA:** after GA. Requested for later work in Operations Desktop and Web.
+
+The owner reports that the legend no longer explains the current map.
+Compare each legend entry with the rendered Topology. Remove obsolete
+symbols and explain the current node indicators, storage role ribbons,
+link colours, traffic dots and rate units. Distinguish external streams
+from internal journeys. Verify the explanations during normal traffic,
+idle periods and failover, with visualisation both enabled and disabled.
+
+## 683. Redesign the Topology status bar to fit the available width
+
+**At GA:** after GA. Requested for later work in Operations Desktop and Web.
+
+The owner reports that the status bar runs past the end of the line.
+Rework how the bar allocates space as the view changes width or the live
+status changes. Keep status text and controls accessible without clipping,
+overlap or horizontal overflow. Check narrow windows, display scaling,
+long cluster and node names, and changes between healthy and failed states.
+Verify that updates leave the map position stable.
+
+## 684. Give traffic lines more room in Topology
+
+**At GA:** after GA. Requested for later work in Operations Desktop and Web.
+
+The owner reports that traffic lines have become cramped. Review how links
+share space near nodes and along crowded paths as the view scales. Make
+each configured route easy to trace from end to end. Preserve configured
+links during idle periods and outages. Check that traffic dots, endpoints
+and throughput labels remain distinct at different window sizes and zoom
+levels across SRE, CRE, MRE and other layouts. Verify alongside problem 681.
+
+## 685. Verify stress bars on every Topology node
+
+**At GA:** after GA. Requested for later work in Operations Desktop and Web.
+
+The owner cannot tell whether the node stress bars display correctly.
+Trace the selected cluster's peak resource pressure between publications
+through to the rendered bar on every node, including storage. Compare
+fill with the measured pressure and colour with the round stress indicator.
+Keep node borders independent. Verify zero, rising and falling load, short
+peaks and unavailable measurements. Check at fit and different zoom levels
+and during failover. Record any discrepancy with the measured value and
+what each client displayed.
+
+## 686. Show every Send Port's effective Send Locations in the VS Code environment designer
+
+**At GA:** after GA. Requested for later work on the environment designer.
+
+The owner sees Send Ports without Send Locations. Every runnable Send Port
+needs at least one bound Send Location. Trace what the designer shows against
+DesignedSendPort::leaves_by in module/platform/configure/src/port.rs and the
+actual bindings. An omitted list denotes one location with the port's name.
+Show that location as well as explicitly named locations in failover order.
+Distinguish a missing binding from an implicit name. Avoid writing duplicate
+locations to the source just to make them visible.
+
+Verify with CRE's Sales orders to ERP and Invoices to Party-A, which has
+two explicit locations. Cover an unbound location and a user-defined
+configuration. Check that the design matches what the test runtime binds.
+
+## 687. Review the Clusters list in the VS Code environment designer
+
+**At GA:** after GA. Requested for later work on the environment designer.
+
+The owner sees nine Clusters entries and cannot tell how they relate to
+the open design. Trace the source and purpose of each entry. Check whether
+they represent cluster configurations, sections of the current file or
+other items. Verify against the active document and a workspace with
+multiple configurations. Explain the list if it supports a real design task,
+otherwise propose removing or relabelling it. Do not assume a fixed number
+of clusters or change the configuration files to match the list.
 
 # Left as written by Format Document
 
@@ -10433,6 +10955,64 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 86. A post among eight senders is answered in 14 ms on Linux, beside a bound of 5 ms — **Resolved**
+
+Found 2026-11-20 on the Linux build machine in the runtime's `measured`
+program, and measured again on 2026-11-21 in two runs of two:
+`side_by_side::eight_senders_at_once_are_carried_side_by_side`
+(`module/platform/runtime/tests/measured/side_by_side.rs:237`) fails
+`answered.fastest_of_five < 5 ms`: `a Message of eight senders at once, its
+post answered: the fastest of five 13.919526ms; median 14.535945ms, p99
+15.34154ms, worst 22.031374ms over 400` (14.349411ms in the other run). On
+Windows the same test passed the same day with 4.8023ms, a thin margin. A
+post is answered once its Message is durable, so the bound holds the disk's
+sync as well as Xmip's work: that machine's disk took 7.5 ms for each
+synced write of 4 KiB (200 written with `dd oflag=dsync` in 1.504 s). The
+disk's time is never Xmip's and never held to a bound (ADR-0018, amendment
+2026-11-09); whether this bound measures Xmip's share apart from the disk's,
+as the carried file's does, is open.
+
+Resolved 2026-12-19 by ADR-0018's eight-sender amendment. The in-memory
+post check measured 1.21–1.31 ms across five runs on Pluto, fastest of
+five in each. The separate RocksDB run still reports durable latency.
+In five alternating pairs of 400 posts each, grouping the next burst after
+a slow flush reduced the median of run medians from 18.02 to 11.20 ms.
+The 99th percentile varied from 20.08 to 28.82 ms before and 22.67 to
+33.45 ms after. There is no consistent improvement in the tail.
+
+## 658. The cluster designer chooses its declaring forms by a view's name — **Resolved**
+
+Found 2026-12-09 by the redo of the extension's TypeScript. The webview
+holds two lists the server owns: the Node view draws *Declare a node* where
+a view's kind is `node` (`extension/webview/designer.ts`), and the Route
+view's *Declare* bar lists Receive Location, Work Process and Send Port with
+the edit each is declared by (`extension/webview/routes.ts`). What may be
+declared, and by which edit, is `xmip-core-configure`'s, whose edits are
+named by their own type.
+
+*Resolved 2026-12-18:* The Rust design views supply named declaration templates from the actual
+ClusterEdit and ApplicationEdit variants. The Node view offers a declaration
+through its Nodes capability. Each Application supplies the titles and edit
+templates for its Route view. Both use the same webview form. A new named
+declaration uses that form without adding a TypeScript edit tag or kind test.
+
+## 659. The Work Process designer draws a step by its kind's name — **Resolved**
+
+Found 2026-12-09 by the redo of the extension's TypeScript. The webview
+decides from a kind's name whether a step is round (an event, a boundary), a
+diamond (a name ending in `Gateway`) or a box, and which glyph a task takes
+(`extension/webview/diagram.ts`), and which properties the panel offers
+(`extension/webview/properties.ts`): a
+service task's call, a receive task's batch, a Correlation on three kinds,
+a duration on the two timers. `xmip-core-process-bpmn` already classifies
+the kinds the same way for the size it draws each at (`diagram::size`).
+
+*Resolved 2026-12-18:* The BPMN component owns the palette, figures, default sizes, glyphs,
+attachment choices and editable properties. The language server serializes
+that description with the design. The webview renders those capabilities
+without classifying a step by its name. New kinds using existing controls
+need no matching webview list.
 
 ## 500. A secret printed in a Debug form, or copied out of its keeping — **Resolved**
 
@@ -11659,7 +12239,7 @@ owner, 2026-11-25: *Yes*). Proven by `runtime::signed`'s tests and
 Found 2026-11-24 checking that a fresh `xmip-service` slices the System
 Tests' cluster file: `--slice` with no `--authority` made a self-signed
 authority, its private key among it, in an `authority` folder beside
-`test/core/system-test/configuration/Xmip-reference-environment.xmip`, where the file's
+`test/core/system-test/configuration/Common Recommended Environment.xmip`, where the file's
 `[nodes.OP1.provision.operator] authority = "authority"` points. That
 folder is tracked and nothing ignores it, so the next landing would have
 committed the key; it was moved out by hand before one ran. Needed: a

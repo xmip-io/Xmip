@@ -599,8 +599,16 @@ correlation = "<set>"           at a Receive Location, Receive Port,
   its own sequence, keyed by its name, its place taken in the Publication's
   own write. Whether a Stream heads its sequence is one Ledger read, once per
   Stream on each node that takes a step of it: a place that heads its sequence
-  heads it until it is let go, so a node remembers what it has seen head and
-  never asks again (`sequence::heads`). No Location keeps the promise end to end
+  heads it until it is let go, so a node keeps that proof in a bounded cache
+  (`sequence::heads`), retaining its disk barrier until synced and discarding a
+  failed barrier. An observed Behind position may be reused once to register a
+  wait, never to authorize progress: an old position wakes immediately. Independent
+  heads awaiting hand-over are read in one `read_heads` request with every disk
+  barrier retained. A direct head check also remembers the immediately following
+  Journey as a one-use successor hint, avoiding a second two-entry read; the hint
+  never authorizes sending. Work workers queue completion metadata for the
+  dispatcher to apply before its next read, instead of acquiring its head-cache
+  lock while it is blocked on Storage. No Location keeps the promise end to end
   alone, as its Stream's send may run on another node, so none passes the
   Ledger's sequence by.
 
@@ -1715,6 +1723,20 @@ waits for its due time.
   an act never writes back a state the Message has left. A scan reads a
   Message again under its claim with its place in the queue, and sends it
   only where it is still there and still to be sent.
+  The same check governs a Work Process turn. The entry, Journey, Message
+  and Stream are read together through `XmipStorage::read_claimed`, using
+  the entry's current identity, failure status and due time. A send or Work turn handed
+  over by a sequence needs no separate entry read before its claim: the
+  bounded identifiers kept behind the head suffice for admission. This
+  removes round trips without replacing the claimed read or the wait for
+  a predecessor's hand-on to become durable (2026-12-16).
+  Work requests its durable claim and claimed records in one `claim_read` packet;
+  an uncorrelated process also requests its fallback Instance. These remain
+  separate operations, admitted together before any mutation. A refused claim
+  reads nothing. A dependent read error retains the successful claim for release;
+  a dependent read panic retains it for the existing Failed-Journey handling.
+  Correlated Instance selection and conditional turn writes keep their existing
+  version and key checks. Server-first upgrades are required for this packet.
 - **A send whose thread panics is settled.** It is written Failed with why —
   kept in its queue for an operator, as every Message that failed is — its
   claim ended, counted and audited; it is never left owned, its claim
@@ -3027,7 +3049,8 @@ day it is a compiled piece executed when called upon.*
 - **The Work Process step** (`xmip-core-runtime`'s `work_step`) claims a
   Message from its Work Process's queue, waits while its Stream does not head
   its sequences, finds its Instance through the Instance Key table — or the
-  one it starts — advances it, carries out its acts, and hands it all on in
+  one it starts — in one `read_instance_for` request selecting the first mapped
+  correlation key and reading its record, advances it, carries out its acts, and hands it all on in
   one write (`XmipStorage::turn`): the Message's Journey, the new Messages
   published with their places and Journeys, the Instance, its correlation keys
   set or let go, and, where a timer waits, the Message kept at its place with
@@ -3200,6 +3223,29 @@ hop its Send Port, so a Location stands beneath its Port.
 **Decided, not built:** the `settings` a Work Process gives its unit; unit
 calls through the standard units' registry (a node calls none yet, and a call
 throws `no-unit`); human tasks (open problem 54).
+
+### Lifecycle monitoring
+
+The Work Process Monitor counts active Instances, including waits and suspension,
+and completed Instances over an explicitly chosen historical period, without a
+rate denominator. Durable completion history survives cleanup of detailed
+Instance records. Conditional turns capture compact lifecycle facts and update
+materialized populations atomically; operator reads use those projections rather
+than scanning all Instance bodies or counting a bounded recent window. Replicas
+of one configured definition share a population and are counted once.
+Cluster slicing carries configured Work Process names to Storage/monitoring nodes,
+which publish independent `process_populations`. Execution-host availability is
+not required to read retained history. Failed Storage reads remain unavailable.
+
+Historical elapsed durations include waits. Expected completion is separate from
+a deadline or next timer, and needs comparable versions, the remaining path and
+dependencies. Missing historical coverage or prediction evidence is shown as
+unavailable. The compiled flow can predict a finish when all remaining flows are
+terminal timers, without further work, scopes or external waits. This is conditional
+on available execution and Storage; paused execution withdraws its estimate.
+The initial implementation and its remaining migration and prediction
+work are recorded in [problem 674](../planning/open-problems.md#674-work-process-monitoring-needs-lifecycle-counts-and-a-completion-outlook)
+and ADR-0066's amendments of 2026-12-17 and 2026-12-18.
 
 ### Stages
 

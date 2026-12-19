@@ -5,8 +5,40 @@
 Stated by the owner, 2026-08-30. Everything below this section is evidence;
 this is the claim the evidence serves.
 
-**Xmip is the replacement for BizTalk, MuleSoft and their kind. On-premises
-first, installable at a hosting provider.**
+**Xmip is the replacement for BizTalk, MuleSoft and their kind. Open source,
+on-premises and offline first, installable at a hosting provider. My servers,
+my security rules.**
+
+Clarified by the owner, 2026-12-16: offline first assumes no internet dependency.
+It also supports an organization's limited internet access. Installation should
+work from Xmip and all prerequisites carried through screened transfer media.
+Optionally, an approved online node may obtain software from allowed sources for
+itself and other nodes, with vetting and approval before activation. These are
+two paths under the same local security rules. The complete update path remains
+under construction (problem 673).
+
+The owner, 2026-12-16: **Speed is Queen.** Xmip's performance bar is its own: swift execution,
+low processing overhead and responsive operations, in memory-safe Rust. Competitors
+are references for user workflows, not the speed target. Comparable measurements
+must substantiate a speed advantage; the language alone establishes none.
+The message-processing core is native Rust with selected C/C++ dependencies,
+requiring no JVM, .NET runtime or JavaScript engine. Operator tooling on .NET and
+optional language bindings are separate choices, as ADR-0014 establishes.
+
+The comparison must consider this combination and the effort to use it. BizTalk's
+prepared offline installation still incurs prerequisite preparation and expertise,
+which counts as a disadvantage. A disconnected runtime alone does not establish
+an easy offline installation, local management or reviewed update lifecycle.
+
+Open source is also a separate comparison dimension. Apache Camel is open source
+under [Apache 2.0](https://camel.apache.org/). MuleSoft distinguishes its
+[open-source Community runtime from commercial products](https://developer.mulesoft.com/mulesoft-products-and-licensing/).
+[IBM App Connect supports air-gapped installation through mirrored images](https://www.ibm.com/docs/en/app-connect/13.0.x?topic=iuk-mirroring-app-connect-images-air-gapped-cluster),
+and [MuleSoft offers disconnected runtimes](https://docs.mulesoft.com/hosting-home/).
+Those overlap with parts of Xmip's direction. This evidence does not establish
+that Xmip is the only platform with the entire combination, nor how effortless
+any competing path is in practice. The dated survey below is historical evidence,
+not a current blanket claim that competitors cannot run on premises or offline.
 
 Each word carries weight. *Replacement*, not migration target: the vocabulary
 is deliberately BizTalk's — Receive Locations, Send Ports, promoted properties
@@ -19,8 +51,8 @@ provider*, not built for one and not a hosted service: a hosted node is one
 more place a node runs (`deployment-model.md`, the `hosted` target), never a
 dependency, and nothing in Xmip phones anywhere to work. Section 2 below is
 why this position is open at all:
-Microsoft's path is to the cloud only, and every competitor sentence in
-section 4 leads with a hosted service.
+the dependence on externally managed services and the effort of disconnected
+installation must be assessed for each product and deployment option.
 
 Surveyed 2026-08-27. Every date below is published and checkable; every
 judgment is marked as one. Re-check the dates rather than trusting this

@@ -1354,3 +1354,39 @@ as a Party, end to end.
 
 Provenance: the owner's sentence, 2026-12-05; the features, the reading of
 the frames and forms and the test are the assistant's, 2026-12-05.
+
+## Amendment, 2026-12-15: central Party identities and Secrets, with direction
+
+The owner: *Parties, Secrets has to have options, incoming identity,
+outgoing identity or both*; asked whether these were configuration options,
+browsing filters or both: *Both configuration options and browsing filters*;
+then *We do not want to mess with credentials/identity on each artifact*.
+
+Parties and Secrets are administered centrally. A Party's identity is
+configured for **Incoming identity**, **Outgoing identity** or **Both**,
+written `receive`, `send` or `both`. Both covers receiving and sending,
+never operating Xmip or running a Work Process as another identity. The
+incoming matcher and outgoing proof retain their distinct meanings. An
+outgoing or bidirectional identity names its centrally stored secret;
+an incoming identity may reference central material where its mechanism
+needs it. A reference is never secret material, an authentication proof or
+a grant of rights.
+
+The Party and Secret listings offer the same directions as browsing
+filters, plus all entries so unassociated secrets remain visible. A secret's
+direction comes from the central identity associations referencing it, not
+its name or storage kind. Actual values stay sealed in the Administration
+Database and are never returned by a listing or written in cluster TOML.
+
+Artifacts select or inherit a Party reference. Its applicable central
+identity is resolved by direction and mechanism; credentials are not copied
+into each artifact or re-entered for every Location, Send Port or Work
+Process. Existing explicit references remain readable while central
+administration is completed; they are not the workflow offered by the new
+Party and Secret administration.
+
+Forgiving Floating Predictive Design helps the developer select these
+references beside the artifact being designed (ADR-0064, amendment of this
+date). It does not create a separate credential store or automatically
+grant access. Service Users and Groups remain the Party-related work the
+owner deferred earlier this date.

@@ -286,14 +286,16 @@ function Get-XmipGalleryModule {
     <#
         A PowerShell Gallery module: the newest version installed, empty where
         none is, and the gallery's newest release, the floor while Xmip is
-        designed (CONTRIBUTING). Latest is empty where the gallery does not
-        answer, offline, and the declared minimum is then all there is.
+        designed (CONTRIBUTING). Only -Online asks the gallery. Otherwise Latest
+        stays empty and the installed version is compared with the declared floor.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
-        [string] $Id
+        [string] $Id,
+
+        [switch] $Online
     )
 
     [string] $newest = Get-Module -ListAvailable -Name $Id |
@@ -303,13 +305,16 @@ function Get-XmipGalleryModule {
     # The gallery named: PSResourceGet asks every registered repository in
     # turn otherwise. Silence, offline or a name it lacks, is an answer
     # tested here, not an error caught (powershell-style.md 5a).
-    $released = Find-PSResource -Name $Id -Repository PSGallery -ErrorAction Ignore |
-        Select-Object -First 1
+    $released = $null
+    if ($Online) {
+        $released = Find-PSResource -Name $Id -Repository PSGallery -ErrorAction Ignore |
+            Select-Object -First 1
+    }
 
     if ($null -ne $released) {
         $latest = [string] $released.Version
     }
-    else {
+    elseif ($Online) {
         Write-Host -Object "    the gallery did not answer; $Id is judged by its declared floor"
     }
 

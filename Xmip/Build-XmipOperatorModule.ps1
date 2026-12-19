@@ -85,7 +85,7 @@ function Build-XmipOperatorModule {
     if (-not (Get-Command -Name 'dotnet' -ErrorAction Ignore)) {
         throw [System.InvalidOperationException]::new('Xmip reads capabilities and snapshots ' +
             'through the operator module, which needs dotnet to build: ' +
-            'Install-XmipPrerequisite -Role developer -Install.')
+            'Supply screened prerequisites, or Install-XmipPrerequisite -Install -Online.')
     }
 
     # The runtime library it copies, built first where no landing built one.

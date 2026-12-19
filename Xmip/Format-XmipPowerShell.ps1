@@ -53,7 +53,8 @@ function Format-XmipPowerShell {
 
     if ($null -eq (Get-Module -Name PSScriptAnalyzer -ListAvailable)) {
         return New-XmipPartFailure -Module $Repository -Test $Formatter -Message (
-            "$Formatter is not installed: Install-XmipPrerequisite -Install")
+            "$Formatter is not installed: Install-XmipPrerequisite -Install " +
+            'with screened inputs, or add -Online to permit acquisition')
     }
 
     Import-Module -Name PSScriptAnalyzer

@@ -3,6 +3,11 @@
 Xmip is a Rust, cross-platform Messaging & Integration Platform — the
 replacement for BizTalk, MuleSoft and their kind. On-premises and offline
 first, and installable at a hosting provider.
+Offline first includes installation from screened media and optional limited
+internet access through designated nodes. Software acquisition, vetting and
+activation remain separate authorized acts; connectivity alone authorizes none.
+The estate's prerequisite command likewise needs `-Online` for remote checks
+and acquisition; `-ArchiveDirectory` supplies screened local tool archives.
 `doc/planning/market-position.md` opens with the position;
 `doc/terminology.md` is the vocabulary and its words are chosen, not casual.
 

@@ -52,7 +52,8 @@ function Test-XmipExtensionShell {
 
     if (-not $tsc.Present) {
         [string] $note = "   SKIPPED: $Name/extension not compiled: TypeScript's native " +
-        'compiler is absent. Install-XmipPrerequisite -Install -IncludeOptional'
+        'compiler is absent. Supply screened archives, or ' +
+        'Install-XmipPrerequisite -Install -IncludeOptional -Online'
 
         Write-Host -Object $note -ForegroundColor Yellow
 

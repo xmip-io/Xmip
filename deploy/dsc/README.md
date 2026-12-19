@@ -32,7 +32,7 @@ Where a cluster runs on virtual machines is its cluster file's
 2026-11-25; the owner, 2026-11-25: *I still don't get why there is a need
 for two files?*). The Reference Environment, Xmip's one definition of an
 environment, is the cluster file the System Tests and the Systems Tests
-use, `test/core/system-test/configuration/Xmip-reference-environment.xmip` (ADR-0028,
+use, `test/core/system-test/configuration/Common Recommended Environment.xmip` (ADR-0028,
 amendment 2026-11-26). It holds the owner's node plan of 2026-11-22: every
 node of the file and every far end on a virtual machine of its own, OP1 on
 the operator's machine, and the domain controller, the file storage and the
@@ -173,7 +173,7 @@ settings the file writes for it (ADR-0079, clauses 5 and 7). The file
 stands in for what the infrastructure sets, so it is not Xmip's
 configuration: no node is given it, and the Firewall & Proxy Report reads the same
 file (`xmip-core-proxy`). The Reference Environment's is
-`test/core/system-test/configuration/reference-environment-proxy.toml`;
+`test/core/system-test/configuration/Common Recommended Environment.proxy`;
 its form:
 
 ```toml
@@ -260,7 +260,7 @@ environment's machines.
 ## The command
 
 ```powershell
-Deploy-XmipEnvironment -Path ./test/core/system-test/configuration/Xmip-reference-environment.xmip
+Deploy-XmipEnvironment -Path './test/core/system-test/configuration/Common Recommended Environment.xmip'
 ```
 
 `-Path`, the cluster file, is required, and the environment is named for
@@ -522,7 +522,7 @@ Xmip PowerShell Console; every other step runs in an ordinary one.
 6. The run against the machines:
 
 ```powershell
-Deploy-XmipEnvironment -Path ./test/core/system-test/configuration/Xmip-reference-environment.xmip
+Deploy-XmipEnvironment -Path './test/core/system-test/configuration/Common Recommended Environment.xmip'
 Start-XmipTest -Suite Xmip.ReferenceEnvironment -VirtualMachine
 Get-XmipTestStatus
 Get-XmipTestResult -Test Carried

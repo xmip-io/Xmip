@@ -13,7 +13,7 @@ for familiarity and support for the project.*). It is a template for
 creating Xmip environments, never a lab.
 
 The cluster's file is the Reference Environment,
-`test/core/system-test/configuration/Xmip-reference-environment.xmip`, the one
+`test/core/system-test/configuration/Common Recommended Environment.xmip`, the one
 file a test runs
 whether its nodes are processes on one computer or on virtual machines of
 their own (ADR-0028, amendments 2026-10-21 and 2026-11-25). Which node runs
@@ -195,7 +195,7 @@ bin on `PATH`, and `deploy/dsc/README.md`'s *Before the first run*.
 ## Running it
 
 ```text
-pwsh -Command "Import-Module -Name <clone>/Xmip/Xmip.psd1; Deploy-XmipEnvironment -Path <clone>/test/core/system-test/configuration/Xmip-reference-environment.xmip -Technology ansible"
+pwsh -Command "Import-Module -Name <clone>/Xmip/Xmip.psd1; Deploy-XmipEnvironment -Path '<clone>/test/core/system-test/configuration/Common Recommended Environment.xmip' -Technology ansible"
 ```
 
 `<clone>` is the estate's clone as the controller reads it. On a Linux host

@@ -60,7 +60,7 @@ function Test-XmipExtensionPart {
     [hashtable] $asking = @{
         Path     = $server
         Runtime  = $library
-        Document = $layout.Configuration
+        Document = Get-XmipTestClusterPath
     }
     [string] $answered = Test-XmipLanguageServer @asking
 
@@ -130,10 +130,11 @@ function Get-XmipCargoExecutable {
 
     [string] $found = ''
 
-    foreach ($line in @($Said | Where-Object { $_ -match '^\{"reason":"compiler-artifact"' })) {
+    foreach ($line in @($Said | Where-Object { $_ -match '^\{' })) {
         [hashtable] $artifact = $line | ConvertFrom-Json -AsHashtable
 
-        if ($artifact['target']['name'] -eq $Name -and $artifact['executable']) {
+        if ($artifact['reason'] -eq 'compiler-artifact' -and
+            $artifact['target']['name'] -eq $Name -and $artifact['executable']) {
             $found = [string] $artifact['executable']
         }
     }

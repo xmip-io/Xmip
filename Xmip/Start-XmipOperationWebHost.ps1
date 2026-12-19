@@ -105,7 +105,8 @@ function Start-XmipOperationWebHost {
 
         # One surface per cluster, each of its own kind: every node's local
         # endpoint and every snapshot, the list winning over gui.toml's.
-        Get-XmipOperationWebClusterArgument -Local $Local -Snapshot $Snapshot
+        [string] $session = $Roll ? (Join-Path (Split-Path $layout.Web) 'gui.toml') : ''
+        Get-XmipOperationWebClusterArgument -Local $Local -Snapshot $Snapshot -SessionFile $session
 
         # Over a roll the host says it is a test's in its declaration (ADR-0053),
         # and is told the tester directory and the tester's subject.

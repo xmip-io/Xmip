@@ -321,7 +321,10 @@ function Set-XmipOperationDesktopDocument {
     }
 
     [string[]] $full = @($Snapshot | ForEach-Object { [System.IO.Path]::GetFullPath($_) })
-    [object[]] $clusters = @(Get-XmipOperationCluster -Local $Local -Snapshot $full)
+    [string] $session = $Roll ? $Deployed : ''
+    [object[]] $clusters = @(
+        Get-XmipOperationCluster -Local $Local -Snapshot $full -SessionFile $session
+    )
 
     if ($clusters.Count -gt 0) {
         $document['Xmip']['Clusters'] = $clusters

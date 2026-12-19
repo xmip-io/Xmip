@@ -96,7 +96,8 @@ function Invoke-XmipTool {
     # A tool that is not installed fails the call in words, never as a
     # command PowerShell cannot find.
     if (-not $program) {
-        [string] $missing = "$Tool is not installed: Install-XmipPrerequisite -Install"
+        [string] $missing = "$Tool is not installed: Install-XmipPrerequisite -Install " +
+        'with screened inputs, or add -Online to permit acquisition'
         return [pscustomobject]@{
             Passed  = $false
             Said    = [string[]] @()

@@ -45,6 +45,16 @@ of December. So let's say the 10th of December. So hold me back.*
   way: built, held by a problem, or given one.
 - **Speed's held part.** The AES-GCM nonce drawn without a system call for
   each seal, built and held until after 2026-12-18 (330).
+- **674.** Work Process lifecycle monitoring (the owner, 2026-12-17).
+  Lifecycle capture, independent Storage-backed history publication and the shared
+  history view are verified; terminal timers have a conditional completion model.
+  Complete retained-data provenance and paging, historical query flexibility and
+  broader validated completion prediction.
+  Completion history survives detailed Instance cleanup; no period is preselected.
+  Routing Journeys are separate telemetry and cannot substitute for these counts.
+- **675.** Environment design consistency. Align the Reference Environment and
+  overview deck connectors with the configured firewall crossings, preserving
+  approved placement and routing, and keep both drawing checks passing.
 - **The Forgiving Floating Predictive Design** (ADR-0064, amendments 2026-12-04
   to 2026-12-08). First a module taking part by its library on the path,
   and the language server caching the modules and asking them (217, 48;
@@ -233,6 +243,9 @@ every module pluggable, and no Message lost or held when a node stops.
 - **573.** zstd compression panics on a Stream that fails
 - **590.** The MAUI heads have not been built since the .NET redo
 - **664.** A MySQL-family login under TLS timed out its handshake under load
+- **670.** A returning publisher's history is counted as new Monitor traffic
+- **671.** A retry backlog is displayed as a retry-attempt rate
+- **672.** Operations regression checks are out of step with accepted behaviour
 
 ### D. What a buyer checks
 
@@ -437,10 +450,8 @@ round of 2026-12-09: 462, no Location says that it signs, seals or validates
 what crosses it; 463, a node reads no retention window; 464, no operator is
 asked for a second factor. By the redo of the VS Code extension's
 TypeScript, 2026-12-09: 657, the extension is loaded as many small files,
-not one bundle; 658, the cluster designer chooses its declaring forms by a
-view's name; 659, the Work Process designer draws a step by its kind's
-name; 660, some of the extension's requests answer an expected refusal as
-an error.
+not one bundle; 660, some of the extension's requests answer an expected
+refusal as an error.
 
 ## 5. Vision
 

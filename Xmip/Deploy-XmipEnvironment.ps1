@@ -45,7 +45,7 @@ function Deploy-XmipEnvironment {
 
         .PARAMETER Path
             The cluster file: the System Tests' is
-            test/core/system-test/configuration/Xmip-reference-environment.xmip.
+            test/core/system-test/configuration/Common Recommended Environment.xmip.
             It names the cluster, by its [service] cluster_name or else its
             short_name (Get-XmipClusterName; ADR-0028, amendment 2026-11-28),
             and the environment is named for it: Xmip-<cluster>, its run
@@ -81,7 +81,7 @@ function Deploy-XmipEnvironment {
             certificate's subject, CN=<person>, or an account.
 
         .EXAMPLE
-            $file = './test/core/system-test/configuration/Xmip-reference-environment.xmip'
+            $file = './test/core/system-test/configuration/Common Recommended Environment.xmip'
             Deploy-XmipEnvironment -Path $file
 
             On Windows, in an elevated Xmip PowerShell Console: the System

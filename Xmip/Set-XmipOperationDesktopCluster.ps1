@@ -55,7 +55,7 @@ function Set-XmipOperationDesktopCluster {
 
     $rolled = Read-XmipTestCluster -Path $Cluster
     [string[]] $operating = @(
-        Get-XmipOperatorNode -File (Get-XmipTestClusterPath) |
+        Get-XmipOperatorNode -File $Cluster |
             Where-Object { $_ -cin $rolled.Nodes }
     )
     [string] $slices =

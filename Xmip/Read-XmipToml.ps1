@@ -172,7 +172,7 @@ function Import-XmipToml {
     catch [System.IO.FileNotFoundException] {
         throw [System.InvalidOperationException]::new(
             'Reading or writing TOML needs PSToml. ' +
-            'Run Install-XmipPrerequisite -Role developer -Install.')
+            'Supply screened PSToml, or Install-XmipPrerequisite -Install -Online.')
     }
 }
 

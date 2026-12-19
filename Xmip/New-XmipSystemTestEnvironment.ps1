@@ -226,7 +226,7 @@ function New-XmipSystemTestEnvironment {
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('Calm', 'Realistic', 'Harsh', 'Brutal')]
+        [ValidateSet('Calm', 'Realistic', 'Harsh', 'Brutal', 'Chaos', 'Panic')]
         [string] $Stress,
 
         [Parameter()]

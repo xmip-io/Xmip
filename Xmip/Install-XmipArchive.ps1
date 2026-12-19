@@ -12,6 +12,11 @@
     tool, never put on PATH. An archive whose digest is not the one the
     manifest states is refused and deleted, and nothing is unpacked.
 
+    -ArchiveDirectory supplies screened local archives named <sha256>.zip or
+    <sha256>.tgz. No local failure falls back to the internet. -Online explicitly
+    permits acquisition where no local source was selected. A matching digest is
+    integrity evidence, not proof of organizational vetting or approval.
+
     The first is TypeScript's native compiler, which builds the VS Code
     extension's shell (the owner, 2026-10-22; ADR-0014, amendment
     2026-10-22); the second dprint, which formats the estate's TypeScript,
@@ -128,6 +133,10 @@ function Install-XmipArchive {
         [Parameter()]
         [switch] $Install,
 
+        [switch] $Online,
+
+        [string] $ArchiveDirectory,
+
         [Parameter()]
         [switch] $IncludeOptional,
 
@@ -164,7 +173,7 @@ function Install-XmipArchive {
         }
 
         [string] $taking = $tool.Optional ? ' -IncludeOptional' : ''
-        [string] $line = "Install-XmipPrerequisite -Install$taking fetches $($tool.Url)"
+        [string] $line = "Install-XmipPrerequisite -Install -Online$taking fetches $($tool.Url)"
 
         if (-not $Install) {
             Write-Warning -Message "MISSING: $name"
@@ -173,13 +182,21 @@ function Install-XmipArchive {
             continue
         }
 
-        if (-not $Caller.ShouldProcess($name, "fetch, verify and unpack $($tool.Url)")) {
+        if (-not $Online -and -not $ArchiveDirectory) {
+            [string] $why = 'REFUSED: supply -ArchiveDirectory for screened archives, ' +
+            'or explicitly permit acquisition with -Online.'
+            Write-Warning -Message "$name, $why"
+            New-XmipPrerequisiteResult -Name $name -Status 'unavailable' -Detail $why
+            continue
+        }
+        [string] $from = $ArchiveDirectory ? $ArchiveDirectory : $tool.Url
+        if (-not $Caller.ShouldProcess($name, "verify and unpack from $from")) {
             New-XmipPrerequisiteResult -Name $name -Status 'would-install' -Detail $line
             continue
         }
 
         Write-Host -Object "INSTALL: $name"
-        Expand-XmipArchiveTool -Tool $tool
+        Expand-XmipArchiveTool -Tool $tool -Online:$Online -ArchiveDirectory $ArchiveDirectory
         New-XmipPrerequisiteResult -Name $name -Status 'installed' -Detail $tool.Executable
     }
 }
@@ -198,17 +215,42 @@ function Expand-XmipArchiveTool {
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
-        [pscustomobject] $Tool
+        [pscustomobject] $Tool,
+
+        [switch] $Online,
+
+        [string] $ArchiveDirectory
     )
 
-    $null = New-Item -ItemType Directory -Path $Tool.Directory -Force
     # A zip, as dprint releases each platform's, or a gzipped tar.
     [bool] $zip = $Tool.Url.EndsWith('.zip', [System.StringComparison]::OrdinalIgnoreCase)
     [string] $leaf = $zip ? 'archive.zip' : 'archive.tgz'
+    [string] $source = ''
+    if ($ArchiveDirectory) {
+        if ($Tool.Sha256 -notmatch '^[a-fA-F0-9]{64}$') {
+            throw [System.IO.InvalidDataException]::new('REFUSED: invalid archive SHA-256.')
+        }
+        [string] $suffix = $zip ? '.zip' : '.tgz'
+        $source = Join-Path -Path $ArchiveDirectory -ChildPath (
+            "$($Tool.Sha256.ToLowerInvariant())$suffix")
+        if (-not [System.IO.File]::Exists($source)) {
+            throw [System.IO.FileNotFoundException]::new(
+                "REFUSED: screened archive missing: $source. No internet fallback.", $source)
+        }
+    }
+    elseif (-not $Online) {
+        throw [System.InvalidOperationException]::new('REFUSED: acquisition requires -Online.')
+    }
+    $null = New-Item -ItemType Directory -Path $Tool.Directory -Force
     [string] $archive = Join-Path -Path $Tool.Directory -ChildPath $leaf
 
     try {
-        Invoke-WebRequest -Uri $Tool.Url -OutFile $archive
+        if ($source) {
+            Copy-Item -LiteralPath $source -Destination $archive
+        }
+        else {
+            Invoke-WebRequest -Uri $Tool.Url -OutFile $archive
+        }
         [string] $digest = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
 
         if ($digest -ne $Tool.Sha256) {

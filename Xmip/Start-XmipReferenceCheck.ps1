@@ -92,6 +92,9 @@ function Start-XmipReferenceCheck {
         [Parameter(Mandatory)]
         [System.Management.Automation.PSCmdlet] $Caller,
 
+        [Parameter()]
+        [string] $File = (Get-XmipTestClusterPath),
+
         [Parameter(Mandatory)]
         [string[]] $Check,
 
@@ -108,7 +111,7 @@ function Start-XmipReferenceCheck {
     )
 
     $layout = Get-XmipSystemTestLayout
-    [string] $cluster = Get-XmipClusterName -Path $layout.Configuration
+    [string] $cluster = Get-XmipClusterName -Path $File
     [string] $what = "the checks $($Check -join ', ') over $cluster"
 
     if (-not $Caller.ShouldProcess($what, 'Start')) {
@@ -127,6 +130,7 @@ function Start-XmipReferenceCheck {
     [string] $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
     [hashtable] $run = @{
         Record  = Join-Path -Path $area -ChildPath "check-$stamp.toml"
+        File    = $File
         Cluster = $cluster
         Check   = $Check
         Since   = $Since
@@ -189,6 +193,9 @@ function New-XmipReferenceCheckCommand {
         [Parameter(Mandatory)]
         [string] $Record,
 
+        [Parameter()]
+        [string] $File = (Get-XmipTestClusterPath),
+
         [Parameter(Mandatory)]
         [string] $Cluster,
 
@@ -228,6 +235,7 @@ function New-XmipReferenceCheckCommand {
         "    Log = $(ConvertTo-XmipLiteral -Text $Log) }"
         '& (Get-Module -Name Xmip | Select-Object -First 1) {'
         '    param([hashtable] $Run)'
+        "    `$script:XmipCheckConfiguration = $(ConvertTo-XmipLiteral -Text $File)"
         '    Test-XmipReferenceCheck @Run'
         '} $run *>&1 | ForEach-Object { "$_" }'
     ) -join [Environment]::NewLine

@@ -3851,3 +3851,20 @@ work-processing and sending: one process, a whole Journey with no hop, the
 low-latency choice. Nothing else in clause 10a changes: still no
 `low_latency` flag, the roles are the choice, and the trade stays the
 operator's.
+
+## Amendment, 2026-12-19: eight senders and the cost of the disk
+
+The owner confirmed that disk time is outside Xmip's performance budget.
+For the eight senders of 2026-11-15, apply the five millisecond post
+limit to the same HTTP workload with the encrypted runtime Ledger in
+memory. Keep the fastest of five rule. Run it again against RocksDB and
+report the full time until acknowledgement. Both runs check delivery,
+send scheduling and Xmip's own processor time. A shared flush can overlap
+other work, so subtracting its amortised cost from a post would give a
+misleading result.
+
+After a successful sync covering at least four writes and taking at least
+five milliseconds, the next group can gather for a quarter of that time,
+up to two milliseconds from the last answer. Idle time consumes the window.
+This lets concurrent posts share a slow flush. Each durable answer still
+requires a successful sync begun after its write. See problem 86.

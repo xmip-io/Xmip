@@ -525,7 +525,7 @@ Describe 'The deploy''s site links what the Reference Environment''s Parties are
     It 'links every mechanism a Party of the Reference Environment is identified under' {
         [string] $site = InModuleScope Xmip { $script:XmipDeploySite }
         [string] $environment = Join-Path -Path $script:Root -ChildPath (
-            'test/core/system-test/configuration/Xmip-reference-environment.xmip')
+            'test/core/system-test/configuration/Common Recommended Environment.xmip')
         [string] $text = Get-Content -LiteralPath $environment -Raw
         [string[]] $mechanism = @(
             [regex]::Matches($text, '\{\s*mechanism\s*=\s*"(?<name>[^"]+)"\s*,\s*purpose') |

@@ -27,6 +27,22 @@ or edge device to an on-premises cluster or nodes at a hosting provider of
 your choice. It is offline first: a node reaches the internet only where its
 configuration declares that it may.
 
+**My servers, my security rules.** Offline first assumes no internet; it does
+not forbid limited access. The installation design has two paths: carry Xmip
+and all prerequisites through screened transfer media into an air-gapped network,
+or permit a designated node to obtain software from approved sources for itself
+and other nodes. Acquisition, vetting and activation are separate, authorized
+steps. Internet access alone triggers no update. The complete node-driven update
+workflow is [not built yet](doc/planning/open-problems.md#673-designated-online-nodes-do-not-yet-stage-reviewed-software-for-offline-nodes).
+
+**Speed is Queen.** Xmip's performance target is its own: a fast, memory-safe runtime with low
+processing overhead and responsive operations. Rust serves that requirement;
+performance claims need measured workloads, not a comparison platform's ceiling.
+The message-processing runtime is native Rust, with selected native C/C++
+dependencies. It requires no JVM, .NET runtime or JavaScript engine. .NET serves
+the operator tooling; optional extension bindings do not make those runtimes a
+requirement for Xmip's core.
+
 ## Why Xmip
 
 | Need | Xmip's answer |
@@ -160,6 +176,14 @@ Journey recorded, to a Work Process, a Send Port or a Send Port Group. The terms
   every surface lists each Work Process's Instances; the Journey of a
   Message that failed at one takes Resume and Dismiss (ADR-0066, amendment
   2026-11-25; ADR-0052, amendment 2026-12-09).
+  The Monitor separates lifecycle counts from routing Journey rates: active
+  Instances include waits and suspension, and completed counts use an explicitly
+  chosen history period. Compact completion history survives detailed Instance
+  cleanup and is published independently by configured Storage/monitoring nodes.
+  Historical elapsed durations include waits. A terminal-timer remaining path
+  supports a conditional expected finish; other completion predictions stay
+  unavailable (ADR-0066, amendments 2026-12-17 and 2026-12-18;
+  [open problem 674](doc/planning/open-problems.md#674-work-process-monitoring-needs-lifecycle-counts-and-a-completion-outlook)).
   *Audited: the start, each step's outcome, and the answer.*
 - **Assignment.** Setting values in a Message's context, from a literal or
   from another value, in order. It belongs to a Work Process alone and
@@ -335,7 +359,7 @@ round, with injected faults, at four stress levels, with a cluster's nodes as
 processes contending over real files and handing work receive to process to
 send, publishing the snapshots the monitors read: they test the internals,
 and the Systems Tests how nodes interact, both one suite,
-`Xmip.ReferenceEnvironment`, the Reference Environment run in full. A
+`Xmip.ReferenceEnvironment`, the Common Recommended Environment (CRE) run in full. A
 switch runs it from the same cluster file on the virtual machines an
 environment template set up first, or in Linux containers the run makes.
 `Xmip.Core`, the Pester suite, holds a test for every defect that has
@@ -557,24 +581,32 @@ Modules — is called across the C ABI directly.
 Both GUIs put frequent views directly on the main bar: **Monitor**, **DMQ**,
 **Topology**, **Instances**, **Subscriptions**, **Event subscriptions** and
 **Reports**. Reports opens the complete report list alphabetically by name, including Audit, without
-an intermediate menu. **Administration** holds View configuration,
+an intermediate menu. **Administration** holds View configuration, Parties,
 Secrets and the host's available tools. The Desktop adds Edit cluster,
 My certificate and Certificate authority under their existing role rules.
-The Settings cog contains only personal preferences, including navigation
-arrangement (ADR-0052, amendment 2026-12-14):
+The top-right Me menu contains identity, rights and personal preferences,
+including navigation arrangement (ADR-0052, amendment 2026-12-14):
 
 | View | What it shows |
 | --- | --- |
-| Monitor | The board that follows receive, process and send as the cluster moves. |
+| Monitor | Cluster health and measured Stream, Message, Journey and payload rates. |
 | Dead Message Queue | The accepted Messages no Subscription matched, each with every Subscription's decline; an Operator replays one ([ADR-0052](doc/decision/ADR-0052-the-operator-surfaces-share-one-model.md), amendment 2026-10-01). |
-| Topology | The cluster's own communication, the Parties that send into it on the left and those it delivers to on the right. |
+| Topology | The cluster's own communication with fixed travel symbols on message paths, external machines and their Parties on each side, and subtle client storage links to the active primary with standby replication. |
 | Instances | What each Work Process holds, as BizTalk's console shows its orchestrations' instances; the Journey of a Message that failed at one takes Resume and Dismiss ([ADR-0066](doc/decision/ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md), amendment 2026-11-25). |
 | Subscriptions | Every Subscription the nodes route by, active or paused, what it picked up and what it holds; an Operator pauses and resumes one, and nobody removes one: that is the TOML configuration's ([ADR-0013](doc/decision/ADR-0013-journey-model.md), amendment 2026-09-30). |
 | Event subscriptions | Who hears what Xmip did; an Operator pauses, resumes and removes one ([ADR-0065](doc/decision/ADR-0065-events-are-subscribed-from-any-language.md), amendments 2026-09-29 and 2026-09-30). |
 | Reports | Every Report in one list: a Report presents data that already exists, a Probing report what a Quest probes first, with how long its last probe took; one not built yet is listed as not yet available ([ADR-0072](doc/decision/ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md), amendments 2026-11-10 and 2026-11-12). The Regulation Report probes for any of twenty-three regulations — GDPR, PDL, the CLOUD Act, e-Evidence, the Data Act, the AI Act, the foreign laws that reach what a provider holds, NIS2, DORA, eIDAS, EHDS, EUCI, Säkerhetsskyddslagen, KSF and Bokföringslagen — each a module of its own, evidence and gaps and never a verdict (amendments 2026-12-08 and 2026-12-09). The Security, Resilience and Dependency Reports read a cluster's file whole: each node's identity contexts with ADR-0022's isolation rules evaluated on them, every single point of failure, and how each Application is connected with every gap in it (amendment 2026-12-09). |
 | Audit | What every Xmip program recorded, drilled cluster → node → program → record, sorted and filtered, all in the address ([ADR-0062](doc/decision/ADR-0062-every-xmip-tool-audits.md), amendment 2026-09-29). A Report, under the Reports. |
 | View configuration | The classic tree of the whole cluster, held still. In Administration; distinct from the Desktop's Edit cluster tool. |
-| Secrets | What each Location presents to the party it connects to, named and never shown ([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md), amendment 2026-10-30). In Administration. |
+| Secrets | Centrally stored credentials referenced by Party identities, named and never shown ([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md), amendment 2026-10-30). In Administration. |
+
+Party identities and Secrets are administered centrally with Incoming
+identity, Outgoing identity and Both configuration choices and browsing
+filters. Artifacts refer to or inherit a Party; identity resolution uses its
+direction and mechanism. Forgiving Floating Predictive Design in VS Code
+helps select these references where the developer works, without copying
+credentials into each artifact (ADR-0019 and ADR-0064, amendments 2026-12-15).
+The floating design remains scheduled as those records say.
 
 From any row the drill-down goes through the configuration that declared
 the scope and ends at that configuration
@@ -689,7 +721,15 @@ Build-XmipService -Site factory-gateway -CargoArgument '--release'
 ```
 
 `Install-XmipPrerequisite -Role operator` reports what a machine lacks;
-`-Install` installs it. The command never elevates: where a package requires
+`-Install` installs from prepared local inputs; `-Online` explicitly permits
+gallery checks and online acquisition through the developer tools. Reporting
+does not check the gallery or rustup online without that switch. Screened
+release archives are supplied with `-ArchiveDirectory <folder>`, named by their
+SHA-256 followed by `.zip` or `.tgz`, checked against `prerequisite.toml` before
+unpacking. A local archive missing or mismatched never falls back to the internet.
+Other prerequisite packages and PowerShell modules must already be staged or
+installed by the organization's offline procedure. This tooling is not the
+cluster's future update service. The command never elevates: where a package requires
 administrative rights it prints the command and stops. On Windows it also
 registers the `Xmip` event source the audit fallback writes under, when run
 elevated with `-Install`. A prerequisite below
@@ -926,15 +966,21 @@ Every tier is a process of its own: the test spawns the cluster, the cluster
 spawns its nodes, and each declares itself, so `Get-XmipProcess` shows all
 three and what each says it is, `Xmip System Tests cluster <cluster>` with
 the short name the cluster's file declares. Omit `-Stress` and it is
-`Brutal`, the most the rig can give; omit `-Nodes` and `-NodeRole` and the
+`Chaos`, with occasional isolated five-second node outages and 20–40 healthy
+seconds after recovery. Monitoring stays accessible and Storage outages alternate.
+`-Stress Panic`
+explicitly selects widespread outages, including lost monitoring access;
+Brutal, Chaos and Panic generate 16 real documents per configured Receive
+Location per served round, with actual throughput measured by the nodes;
+omit `-Nodes` and `-NodeRole` and the
 nodes are the Reference Environment's,
-`test/core/system-test/configuration/Xmip-reference-environment.xmip`, each
+`test/core/system-test/configuration/Common Recommended Environment.xmip`, each
 declaring the roles that file gives it, so the message path runs between the
 node processes. Its far ends reach only the nodes the firewall beside it
-opens, `reference-environment-firewall.toml`: each far end one or two nodes
+opens, `Common Recommended Environment.firewall`: each far end one or two nodes
 and never every one, enforced by the far ends as processes, by the machines'
 own firewall rules on virtual machines, every refused pair tried in a run's
-first round, and every crossing shown by the Firewall & Proxy Report (ADR-0028 and
+first round, and every crossing shown by the Permission, Firewall & Proxy Report (ADR-0028 and
 ADR-0072, amendments 2026-12-08). Every surface shows the cluster by the short name that file
 declares, `[service] short_name`, with a tooltip (`doc/governance/ui-style.md`,
 section 1; ADR-0028, amendment 2026-11-28).
@@ -951,7 +997,7 @@ elevated Xmip PowerShell Console on Windows (`deploy/dsc/README.md`); the
 run never makes or starts one:
 
 ```powershell
-Deploy-XmipEnvironment -Path ./test/core/system-test/configuration/Xmip-reference-environment.xmip
+Deploy-XmipEnvironment -Path './test/core/system-test/configuration/Common Recommended Environment.xmip'
 Start-XmipTest -Suite Xmip.ReferenceEnvironment -VirtualMachine
 ```
 
@@ -1259,6 +1305,15 @@ the rolls as running, OK or FAILED with its counts, `Get-XmipTestResult -Suite
 Xmip.Core` returns what failed, path and message, and `Stop-XmipTest -Suite
 Xmip.Core` ends it (ADR-0059, amendment 2026-09-25). Nothing starts itself:
 Start starts, Status observes, Stop stops.
+
+Topology rendering also has two configuration-only trial profiles beside CRE:
+[MRE](test/core/system-test/configuration/Maximum%20Recommended%20Environment.xmip),
+with 15 message nodes and 35 external machines, and
+[SRE](test/core/system-test/configuration/Single%20computer%20Recommendation%20Environment.xmip),
+with one combined message server and separate storage. Both include direct
+routing without a Work Process. The
+[preview example](test/core/system-test/README.md#the-scenarios) validates
+their bindings and produces snapshot publications without starting nodes.
 
 `Xmip.ReferenceEnvironment` rolls the Reference Environment from this tree
 and then checks over the roll, in a `pwsh` of its own the same way, the

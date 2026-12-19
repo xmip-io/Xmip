@@ -29,10 +29,15 @@ function Get-XmipOperationWebClusterArgument {
 
         [Parameter()]
         [AllowEmptyCollection()]
-        [string[]] $Snapshot = @()
+        [string[]] $Snapshot = @(),
+
+        [Parameter()]
+        [string] $SessionFile = ''
     )
 
-    [object[]] $clusters = @(Get-XmipOperationCluster -Local $Local -Snapshot $Snapshot)
+    [object[]] $clusters = @(
+        Get-XmipOperationCluster -Local $Local -Snapshot $Snapshot -SessionFile $SessionFile
+    )
 
     for ([int] $at = 0; $at -lt $clusters.Count; $at++) {
         foreach ($key in @($clusters[$at].Keys)) {
@@ -71,15 +76,41 @@ function Get-XmipOperationCluster {
 
         [Parameter()]
         [AllowEmptyCollection()]
-        [string[]] $Snapshot = @()
+        [string[]] $Snapshot = @(),
+
+        [Parameter()]
+        [string] $SessionFile = ''
     )
 
     foreach ($endpoint in $Local) {
         [ordered]@{ Surface = 'local'; Local = $endpoint }
     }
 
+    # A test launch can replace a snapshot without closing the other loaded
+    # files. Preserve only explicit local snapshot associations in this session.
+    $known = [ordered]@{}
+    if ($Snapshot.Count -gt 0 -and $SessionFile -and
+        (Test-Path -LiteralPath $SessionFile -PathType Leaf)) {
+        $document = Read-XmipToml -Path $SessionFile
+        $settings = Get-TomlValue -Node $document -Name 'Xmip'
+        foreach ($entry in @(Get-TomlValue -Node $settings -Name 'Clusters' -Default @())) {
+            $file = Get-TomlValue -Node $entry -Name 'ClusterConfiguration' -Default ''
+            $held = Get-TomlValue -Node $entry -Name 'Snapshot' -Default ''
+            if ($file -and $held -and (Get-TomlValue -Node $entry -Name 'Surface') -eq 'snapshot') {
+                $known[$held] = $file
+            }
+        }
+    }
     foreach ($path in $Snapshot) {
-        [ordered]@{ Surface = 'snapshot'; Snapshot = $path }
+        $surface = [ordered]@{ Surface = 'snapshot'; Snapshot = $path }
+        if ($known.Contains($path)) {
+            $surface.ClusterConfiguration = $known[$path]
+            $known.Remove($path)
+        }
+        $surface
+    }
+    foreach ($path in $known.Keys) {
+        [ordered]@{ Surface = 'snapshot'; Snapshot = $path; ClusterConfiguration = $known[$path] }
     }
 }
 

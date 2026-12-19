@@ -736,7 +736,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 517499 lines of production
+Where each repository mounts and what it holds: 528934 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -885,7 +885,7 @@ hold no source to count.
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── process                         2965
+│   │   │   ├── process                         3127
 │   │   │   │   └── bpmn                        2800
 │   │   │   ├── prepare                         2537
 │   │   │   │   ├── rpgp                         264
@@ -1015,32 +1015,32 @@ hold no source to count.
 │   │   │   ├── asn1                             724
 │   │   │   └── file                             560
 │   │   └── operation/
-│   │       ├── operate                        59910  C# 37961 · Rust 21949
-│   │       ├── gui                            17387
+│   │       ├── operate                        61969  C# 39123 · Rust 22846
+│   │       ├── gui                            20819
 │   │       │   └── vscode                      3746
 │   │       ├── cli                            14931
-│   │       ├── observe                        10315
+│   │       ├── observe                        11185
 │   │       │   ├── otlp                         634
 │   │       │   └── prometheus                   351
 │   │       ├── powershell                      4898  C# 4501 · PowerShell 397
-│   │       ├── audit                           3823
-│   │       │   ├── file                         941
+│   │       ├── audit                           4067
+│   │       │   ├── file                         998
 │   │       │   ├── windows-event-log            188
 │   │       │   ├── syslog                        72
 │   │       │       declared, not built 7
 │   │       │       elasticsearch  kafka  mssql  opensearch  otlp  postgres
 │   │       │       sqlite
 │   │       ├── report                          3400
-│   │       │   ├── firewall                    1233
-│   │       │   ├── safeguard                    519
+│   │       │   ├── firewall                    1235
+│   │       │   ├── safeguard                    546
 │   │       │   ├── parties                      490
 │   │       │   ├── resilience                   489
 │   │       │   ├── expiring                     461
+│   │       │   ├── throughput                   428
 │   │       │   ├── ai-act                       406
 │   │       │   ├── exposure                     352
 │   │       │   ├── capacity                     348
 │   │       │   ├── gdpr                         341
-│   │       │   ├── throughput                   328
 │   │       │   ├── pdl                          305
 │   │       │   ├── application-dependency       292
 │   │       │   ├── security                     289
@@ -1083,8 +1083,8 @@ hold no source to count.
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                10242  C# 5535 · Rust 4312 · PowerShell 395
-│   │   ├── core                                5476
+│   │   ├── abi                                10342  C# 5583 · Rust 4364 · PowerShell 395
+│   │   ├── core                                5495
 │   │   ├── message                             2138
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
@@ -1106,19 +1106,19 @@ hold no source to count.
 │   │   ├── context                             1141
 │   │   ├── journey                              748
 │   │   ├── stream                               442
-│   │   └── party                                196
+│   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            63519
-│       ├── persist                            28433
+│       ├── runtime                            65485
+│       ├── persist                            29664
 │       │   ├── rocksdb                          340
 │       │   ├── sqlite                           302
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           8247
+│       ├── configure                           8405
 │       └── cluster                             5642
 └── test/
     └── core/
-        ├── system-test                        22475
+        ├── system-test                        23482
         └── module                                83
 ```
 

@@ -43,14 +43,24 @@ Set-Location -Path Xmip
 Import-Module -Name ./Xmip/Xmip.psd1
 Install-XmipModule
 Install-XmipPrerequisite -Role developer
-Install-XmipPrerequisite -Role developer -Install
+Install-XmipPrerequisite -Role developer -Install -Online
 ```
 
 `Install-XmipModule` links the module into your module path, so later
 sessions need only `Import-Module -Name Xmip`. `Install-XmipPrerequisite`
-says what is missing; with `-Install` it installs it and compiles RocksDB,
+says what is missing without online gallery or rustup checks. `-Online` permits
+those checks and acquisition through the developer tools; with `-Install` it
+installs what is needed and compiles RocksDB,
 the runtime's store, twenty minutes or more the first time. It never
 elevates: it says `NEEDS ELEVATION` or `MANUAL` and prints what to run.
+
+For offline development, prepare the required system packages, PowerShell modules
+and Cargo dependencies before transferring them through security screening.
+`-Install -ArchiveDirectory <folder>` reads screened tool archives named
+`<sha256>.zip` or `<sha256>.tgz` and verifies the digest in `prerequisite.toml`.
+It never downloads a replacement for a missing or mismatched local archive.
+This source-build guide is not the complete end-user offline installer, which
+remains under construction.
 
 ## Build the Xmip Service
 

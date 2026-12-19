@@ -57,6 +57,9 @@ function Initialize-XmipSystemTestAuthority {
         [string] $Folder = (Get-XmipSystemTestLayout).Authority,
 
         [Parameter()]
+        [string] $File = (Get-XmipTestClusterPath),
+
+        [Parameter()]
         [string] $HostName = '127.0.0.1'
     )
 
@@ -87,8 +90,8 @@ function Initialize-XmipSystemTestAuthority {
     # The cluster the run names, and the node the System Tests' file declares
     # [provision.operator] for (Write-XmipOperatorSlice).
     [hashtable] $slicing = @{
-        File      = (Get-XmipSystemTestLayout).Configuration
-        Cluster   = (Read-XmipTestCluster -Path (Get-XmipTestClusterPath)).Name
+        File      = $File
+        Cluster   = (Read-XmipTestCluster -Path $File).Name
         Authority = $full
     }
     [string] $configuration = Write-XmipOperatorSlice @slicing

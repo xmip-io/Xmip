@@ -14,8 +14,8 @@
     operating system and per manager, and this picks the one actually present.
 
     Reporting is the default. -Install acts, the same rule as Sync-XmipEstate:
-    it installs what is missing and what is below its floor, and a gallery
-    module older than the gallery's newest release. An optional
+    it installs what is missing and what is below its floor. With -Online it also
+    checks the gallery's newest release and permits online acquisition. An optional
     toolchain is taken only with -IncludeOptional; without it, one absent is
     SKIPPED OPTIONAL and one below its floor OUTDATED OPTIONAL, and neither
     fails the run.
@@ -32,7 +32,16 @@
     Install-XmipPrerequisite -Role developer
 
 .EXAMPLE
-    Install-XmipPrerequisite -Role developer -Install -WhatIf
+    Install-XmipPrerequisite -Role developer -Install -Online -WhatIf
+
+.PARAMETER Online
+    Permit online checks and acquisition through the configured developer tools.
+    Without this switch no gallery or rustup update check is made and no package
+    manager is asked to fetch software. This is tooling permission, not a node capability.
+
+.PARAMETER ArchiveDirectory
+    Screened local release archives, named by their SHA-256 followed by .zip or .tgz.
+    A missing or mismatched archive is refused without an internet fallback.
 #>
 function Install-XmipPrerequisite {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
@@ -44,6 +53,10 @@ function Install-XmipPrerequisite {
         # Report what is missing, or actually install it.
         [switch] $Install,
 
+        [switch] $Online,
+
+        [string] $ArchiveDirectory,
+
         [string] $ManifestPath = (Get-XmipEstateLayout).Prerequisite,
 
         [switch] $IncludeOptional,
@@ -52,36 +65,10 @@ function Install-XmipPrerequisite {
     )
 
 
-    # --- bootstrap ---------------------------------------------------------
-    #
-    # The list is TOML and reading TOML needs PSToml, so PSToml is the one
-    # prerequisite this knows about without reading the file. The module loads
-    # without it — Get-XmipManifest imports it when called, not at import time —
-    # so there is no circularity here.
-
-    if (-not (Get-Module -ListAvailable -Name PSToml)) {
-        if (-not $Install) {
-            Write-Warning -Message ('MISSING: PSToml, which is needed to read ' +
-                "$script:XmipPrerequisiteName. Re-run with -Install.")
-            return
-        }
-        if ($PSCmdlet.ShouldProcess('PSToml', 'Install from the PowerShell Gallery')) {
-            Write-Host -Object 'INSTALL: PSToml (required to read the manifest)'
-            [hashtable] $toml = @{
-                Name            = 'PSToml'
-                Repository      = 'PSGallery'
-                Scope           = 'CurrentUser'
-                TrustRepository = $true
-                AcceptLicense   = $true
-            }
-            Install-PSResource @toml
-        }
-        else {
-            Write-Warning -Message 'PSToml is missing. Nothing further can be read without it.'
-            return
-        }
+    [hashtable] $reader = @{ Install = $Install; Online = $Online; Caller = $PSCmdlet }
+    if (-not (Initialize-XmipPrerequisiteReader @reader)) {
+        return
     }
-    Import-XmipToml
 
     if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
         throw [System.IO.FileNotFoundException]::new(
@@ -188,7 +175,7 @@ function Install-XmipPrerequisite {
         if ([string](Get-TomlValue -Node $item -Name 'source' -Default '') -eq 'psgallery') {
             $id = [string](Get-TomlValue -Node $item -Name 'id' -Default $name)
             # The gallery's newest is the floor while Xmip is designed.
-            $module = Get-XmipGalleryModule -Id $id
+            $module = Get-XmipGalleryModule -Id $id -Online:$Online
             [string] $newest = $module.Newest
             if ($module.Latest) { $minimum = $module.Latest }
             # A version that does not read as one is not good enough, rather
@@ -204,7 +191,7 @@ function Install-XmipPrerequisite {
             }
             elseif ($outdated -and -not $Install) {
                 Write-Host -Object (
-                    "    Install-XmipPrerequisite -Install installs $id from the gallery")
+                    "    Install-XmipPrerequisite -Install -Online obtains $id from the gallery")
             }
             elseif (-not $Install) {
                 [string] $why = 'MISSING: {0}' -f $name
@@ -216,6 +203,12 @@ function Install-XmipPrerequisite {
                 Write-Warning -Message "$why; Xmip requires $minimum or later. ADR-0021."
                 [string] $status = $newest ? 'outdated' : 'missing'
                 Add-XmipPrerequisiteResult -Name $name -Status $status -Detail 'psgallery'
+            }
+            elseif (-not $Online) {
+                [string] $why = 'REFUSED: online acquisition requires -Online; ' +
+                'supply a screened module on PSModulePath for offline use.'
+                Write-Warning -Message "$name, $why"
+                Add-XmipPrerequisiteResult -Name $name -Status 'unavailable' -Detail $why
             }
             elseif ($PSCmdlet.ShouldProcess($id, 'Install from the PowerShell Gallery')) {
                 Write-Host -Object "INSTALL: $name"
@@ -313,6 +306,13 @@ function Install-XmipPrerequisite {
             Write-Host -Object "    $line"
             continue
         }
+        if (-not $Online) {
+            [string] $why = 'REFUSED: package-manager acquisition requires -Online. ' +
+            'Install the screened prerequisites through the local system package manager.'
+            Write-Warning -Message "$name, $why"
+            Add-XmipPrerequisiteResult -Name $name -Status 'unavailable' -Detail $why
+            continue
+        }
         if ($PSCmdlet.ShouldProcess($name, $line)) {
             Write-Host -Object "INSTALL: $name"
             # The exit code is the install's verdict: one that failed is a
@@ -352,12 +352,16 @@ function Install-XmipPrerequisite {
         Install      = $Install
         Caller       = $PSCmdlet
     }
+    [hashtable] $archives = $source.Clone()
+    $archives.Online = $Online
+    $archives.ArchiveDirectory = $ArchiveDirectory
+    $archives.IncludeOptional = $IncludeOptional
 
     [object[]] $stepped = @(
-        Install-XmipRustToolchain @rust
+        Install-XmipRustToolchain @rust -Online:$Online
         Install-XmipEventSource @source
-        Install-XmipNativeLibrary @source
-        Install-XmipArchive @source -IncludeOptional:$IncludeOptional
+        Install-XmipNativeLibrary @source -Offline:(-not $Online)
+        Install-XmipArchive @archives
     )
     $results.AddRange($stepped)
 

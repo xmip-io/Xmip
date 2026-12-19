@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-09-18
+- Amended: 2026-12-16 (Monitor system-tray indicator)
 - Related: ADR-0011 (names), ADR-0014 (the operator surfaces; clause 8, the
   executable), ADR-0052 (clause 5, the executable), ADR-0028 (the
   System Tests spawn nodes as System Processes),
@@ -642,3 +643,25 @@ he ruled the link.
 
 The ruling is the owner's, 2026-12-08; what follows from it is the
 assistant's drafting.
+
+## Amendment, 2026-12-16: Monitor status in the system tray
+
+The owner asked for red, orange, yellow or green Monitor status, then rejected
+the taskbar badge and requested a system-tray solution. Windows Operations
+Desktop owns a notification-area icon whose full colored light remains legible
+at tray size. Taskbar and executable purpose icons remain static.
+
+The light follows the selected cluster on every page and while its window is
+hidden, independently of Visualize Integration. It reads Monitor's unfiltered
+health tree, excludes operation-only nodes and uses the runtime's worst-first
+order. Runtime color names render in four lights: green and blue as green,
+yellow and slate as yellow, burnt and orange as orange, red as red. Missing
+health is yellow. Its tooltip names the cluster and condition.
+
+Closing the window hides it while monitoring continues. The tray menu can show
+or hide Operations, or exit it. Exit removes the tray entry and disposes its
+icons and menu. Windows Desktop's managed NotifyIcon supplies this lifecycle;
+the application remains a MAUI/WinUI host and introduces no custom native ABI.
+
+The tray request is the owner's; lifecycle details and palette reduction are
+the assistant's implementation.

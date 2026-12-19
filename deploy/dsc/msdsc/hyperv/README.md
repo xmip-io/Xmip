@@ -217,7 +217,7 @@ and waits until each is installed; `-WhatIf` says what differs and changes
 nothing, on a fresh host too:
 
 ```powershell
-[string] $cluster = './test/core/system-test/configuration/Xmip-reference-environment.xmip'
+[string] $cluster = './test/core/system-test/configuration/Common Recommended Environment.xmip'
 Deploy-XmipEnvironment -Path $cluster -WhatIf
 Deploy-XmipEnvironment -Path $cluster
 ```

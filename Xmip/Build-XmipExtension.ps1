@@ -178,11 +178,11 @@ function Invoke-XmipExtensionCompile {
     )
 
     $tsc = Get-XmipArchiveTool -Root $Root -Name 'typescript'
-
     if (-not $tsc.Present) {
         throw [System.IO.FileNotFoundException]::new(
             "REFUSED: TypeScript's native compiler $($tsc.Version) is not at " +
-            "$($tsc.Executable): Install-XmipPrerequisite -Install -IncludeOptional",
+            "$($tsc.Executable): use screened archives, or " +
+            'Install-XmipPrerequisite -Install -IncludeOptional -Online',
             $tsc.Executable)
     }
 

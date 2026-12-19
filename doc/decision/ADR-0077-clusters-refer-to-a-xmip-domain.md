@@ -368,3 +368,20 @@ Test and Demo mode alone its `*` stands for the current user. What that
 file is, and whether it is part of the Xmip domain's own file of clause
 10, is ADR-0009's, amendment 2026-12-08, and this record does not repeat
 it.
+
+## Follow-up, 2026-12-15: Service Users, Groups and requests for rights
+
+The owner requested a Me menu showing identity, rights, personal settings and
+requests for rights addressed to the Xmip Administrator Group. Service Users and
+Groups are to be defined together with Party; that work will follow. The model
+must relate a service user and group membership to Party and its identities,
+without assuming a Party is a person, a credential or a single secret. Rights
+requests need delivery to the appropriate Administrator Group, review and audit;
+requesting must never itself grant rights. No directory integration or request
+inbox is implemented by the Me menu.
+
+Certificate provisioning remains ADR-0033/ADR-0034's: ACME is supported, including
+Let's Encrypt as an optional public-edge issuer and the cluster's own authority
+for internal certificates. Service User, Group and Party identity work must retain
+those provisioning paths and named-secret references, rather than tying a role
+grant to one certificate issuer.

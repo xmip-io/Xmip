@@ -2688,3 +2688,22 @@ amendment of 2026-09-09) survived and the older one did not."""
 #   module/core/operation/observe/.src/action/tests.rs
 #     -> module/core/operation/action/src/tests.rs, and the published
 #     objects' test to .src/actionable.rs
+
+# Code moved on 2026-12-16, the selected cluster is every view's context
+# (ADR-0052, amendment 2026-12-16):
+#   module/core/operation/operate/src/audit_read.rs
+#     -> module/core/operation/audit/src/audit_read.rs, the typed audit page
+#   module/core/operation/operate/src/ffi/audit.rs, page JSON serialization
+#     -> module/core/operation/audit/src/audit_read/answer.rs, shared by local
+#        audit reads and the authenticated selected-cluster connection
+
+# Code moved on 2026-12-16, keeping roll startup preparation in its library
+# while Chaos lifecycle control is added (ADR-0028):
+#   test/core/system-test/src/bin/roll.rs, this_cluster
+#     -> test/core/system-test/src/roll/prepared.rs
+
+# Code moved on 2026-12-16, typed per-link throughput (ADR-0052):
+#   module/core/operation/observe/.src/topology.rs, TopologyLink
+#     -> module/core/operation/observe/.src/topology/link.rs
+#   module/core/operation/observe/.src/topology/window.rs, Shape and Figure
+#     -> module/core/operation/observe/.src/topology/window/shape.rs

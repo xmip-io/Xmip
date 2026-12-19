@@ -1741,3 +1741,14 @@ This completes the extraction deferred in the 2026-12-10 amendment.
 The placement is the owner's requirement and the existing architecture.
 Moving the remaining implementation and replacing the shared capability's
 test dependency on it with a generic probe are the assistant's choices.
+
+## Amendment, 2026-12-15: Permission, Firewall & Proxy
+
+The owner renamed the probing Report: *Permission, Firewall & Proxy*. This is its
+single catalog name in the GUI, CLI, PowerShell and MCP, replacing the name of the
+2026-12-10 amendment. It remains one parameterless probing Report, with its existing
+crossing rows, causes and detailed probe evidence. The name makes permission
+refusals part of the diagnostic intent alongside firewall and proxy blocks; it
+does not turn an undeclared opening, a historic refusal or an unrun probe into a
+proven current denial. Additional Service User and Group authorization work follows
+the Party model the owner identified on the same day.

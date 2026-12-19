@@ -2584,3 +2584,23 @@ amendment's bullet *Names are not changed by this*.
 Provenance: the rulings are the owner's, quoted. That PXn follows EXn, and
 the guard's reach, are the worker's reading of *So TX, WP and RX then*, for
 the owner to strike.
+
+## Amendment, 2026-12-15: operation nodes stay outside Monitor and Topology
+
+The owner removed operator nodes from these views because throughput does
+not pass through them. ADR-0052's amendment of this date defines the shared
+display projection and supersedes this record's 2026-11-13 drawing of
+operation-only nodes and their control-plane relationships. Membership,
+gathering and credential-based operator access are unchanged.
+
+## Amendment, 2026-12-16: membership and topology survive Storage failover
+
+A membership view older than the running node's numbered start is stale, not a
+successor. The runtime reasserts its current membership through Storage's existing
+ordered registration rule after failover exposes an older table. A genuinely
+newer start remains authoritative; an older process never replaces it.
+
+Topology projects configured Storage access and replication onto the reported
+live primary. Configuration order expresses preference, not the current elected
+role. A healthy standby remains healthy while copying; its replication activity
+must not be presented as client traffic to the primary.

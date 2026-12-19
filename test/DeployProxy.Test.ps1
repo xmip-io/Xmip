@@ -52,7 +52,7 @@ BeforeAll {
         'NodeService.ps1', 'NodeProxy.ps1', 'NodeProxySetting.ps1') {
         . (Join-Path -Path $script:Template -ChildPath $part)
     }
-    [string] $script:Standin = 'reference-environment-proxy.toml'
+    [string] $script:Standin = 'Common Recommended Environment.proxy'
     [string] $script:Configuration = & (Get-Module -Name Xmip) {
         (Get-XmipSystemTestLayout).Configuration
     }

@@ -5606,6 +5606,7 @@ dependencies = [
 name = "xmip-core-audit"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "xmip-core",
  "xmip-core-configure",
  "xmip-core-library-codec",

@@ -397,7 +397,13 @@ Describe 'The estate is more than its modules' {
                 Where-Object { $_ -match ' dirty$' } |
                 ForEach-Object { ($_ -split ' ', 2)[0] -replace '\.ignore$' }
         )
+        # Git's exit 1 means no key matched, the expected answer here, not a
+        # failed native command. Keep every other nonzero result a failure.
+        $PSNativeCommandUseErrorActionPreference = $false
         [string[]] $branch = @(git config --file $file --get-regexp '^submodule\..*\.branch$')
+        if ($LASTEXITCODE -notin 0, 1) {
+            throw "git config could not inspect submodule branches (exit $LASTEXITCODE)."
+        }
 
         $mount.Count | Should-BeGreaterThan 60
         $branch | Should-BeCollection -Count 0 -Because 'a parent pins a commit'

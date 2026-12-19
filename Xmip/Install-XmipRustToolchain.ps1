@@ -51,6 +51,8 @@ function Install-XmipRustToolchain {
         [Parameter()]
         [switch] $Install,
 
+        [switch] $Online,
+
         [Parameter(Mandatory)]
         [System.Management.Automation.PSCmdlet] $Caller
     )
@@ -71,7 +73,7 @@ function Install-XmipRustToolchain {
     # so an old one is outdated exactly as a version below a floor is.
     [string] $channel = [string](Get-TomlValue -Node $Rust -Name 'channel' -Default '')
 
-    if ($channel) {
+    if ($channel -and $Online) {
         $state = Get-XmipRustChannel -Channel $channel
 
         if ($state.Unverifiable) {
@@ -101,9 +103,22 @@ function Install-XmipRustToolchain {
         }
     }
 
+    [string[]] $installed = @()
+    if ($Install -and -not $Online) {
+        $installed = @(rustup component list --installed 2>$null)
+    }
     foreach ($component in @(Get-TomlValue -Node $Rust -Name 'component' -Default @())) {
-        if (-not $Install) {
+        if ($installed -contains $component -or $installed -like "$component-*") {
+            Write-Host -Object "PRESENT: rust component $component"
+            continue
+        }
+        if (-not $Install -or -not $Online) {
             Write-Host -Object "COMPONENT: $component (rustup component add $component)"
+            if ($Install -and -not $Online) {
+                [string] $why = 'REFUSED: rustup acquisition requires -Online. ' +
+                'Provide the screened toolchain and components before building offline.'
+                New-XmipPrerequisiteResult -Name $component -Status 'unavailable' -Detail $why
+            }
             continue
         }
 

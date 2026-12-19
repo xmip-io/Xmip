@@ -32,6 +32,16 @@ built).**
 
 ## Context
 
+### Amendment, 2026-12-16: source files may be edited with another editor
+
+The owner requires cluster configuration editing outside Operations. VS Code
+remains the graphical designer; source files open through the person's `.xmip`
+application association or the Open with… chooser. Operations opens configurations
+read-only and reloads them after external saves, including atomic replacement.
+This changes no deployment or runtime-configuration permissions.
+Within VS Code, `.xmip` files open in the cluster designer by default;
+Reopen Editor With… → Text Editor remains available for direct TOML editing.
+
 The owner, 2026-09-26: *So let's turn the focus to Developers. In VS Code a
 developer needs graphical help to define routes, maps and processes. Like
 BizTalk.* The VS Code extension validated a node's TOML and nothing else.
@@ -223,7 +233,7 @@ its name and refuses any other key; `binding_problems` refuses one the
 configuration does not hold and reports its design's problems, the slice
 gives a node only the sections its bindings name, and the runtime reads
 each bound section as the node starts. The System Tests' RoundTrip
-Application is a section of its cluster's `configuration/Xmip-reference-environment.xmip`, and
+Application is a section of its cluster's `configuration/Common Recommended Environment.xmip`, and
 each node's configuration is sliced from it. The designer's views are
 `views.rs` in xmip-core-operate's `design` (the amendment of 2026-11-16) —
 one view per kind in the order above, each entry
@@ -1254,3 +1264,71 @@ Decided, not built; built after the demo of 2026-12-18. Provenance: the
 name and the meaning of Forgiving are the owner's, 2026-12-08; the
 unresolved marked and held from slicing, and the reading of Predictive,
 are the assistant's, for the owner to overrule.
+
+## Amendment, 2026-12-15: identity guidance reuses central Parties and Secrets
+
+The owner: *And here is where the FPD (Floating Predictive Design) comes in
+for a show. When designing a cluster VS Code, it helps*; then confirmed
+FFPD, Forgiving Floating Predictive Design.
+
+When a developer designs an artifact in VS Code, Forgiving Floating
+Predictive Design offers the applicable central Party and identity
+references for its direction and mechanism. Incoming, outgoing and both
+are the Party and Secret administration choices (ADR-0019, amendment of
+this date). The artifact refers to those definitions; the developer does
+not configure another credential on every artifact. The suggestions and
+validation use the runtime's one configuration model and never carry a
+secret value into the document, canvas, completion or hover.
+
+A missing Party, identity, secret reference or mechanism is marked where
+the developer works, retaining the forgiving design behavior and the
+existing rule that an unresolved design is not sliced and delivered.
+This adds the identity use case to the existing Forgiving Floating
+Predictive Design decision; it does not claim that its floating canvas is
+already built or move its scheduled implementation.
+
+## Amendment, 2026-12-16: configuration files from the Xmip menu
+
+The owner places Open and Open with on the Xmip icon at the top left.
+That compact file menu offers two direct commands, Open and Open with…,
+carrying the selected cluster to its source configuration. Open uses the
+application associated with `.xmip`; Open with… lets the person choose any
+appropriate application. There is no editor submenu or prescribed editor.
+The logo button retains its compact footprint in the main navigation.
+The file view separately offers a native picker or browser upload to inspect
+another configuration. Web downloads a copy for the person's local file handler
+or Open with chooser. Operations inspects configurations read-only;
+external editors own changes, and saved source files reload automatically.
+
+## Design discussion, 2026-12-18: a shared session behind the designer
+
+The owner: *The interaction with MCP and language server has to interact in
+the designer to complete a good VS Code designer experience*; then *A layer
+before the designer perhaps*.
+
+Proposed, not decided or built: a shared design session behind the canvas,
+language server and MCP. Each works against the same document revision,
+including unsaved text, and receives diagnostics and proposed edits for that
+revision. A delayed answer must not overwrite newer work. The editor applies
+accepted changes through its normal edit and undo mechanism.
+
+The session would coordinate the existing native design services: configuration
+reading, references, validation, process compilation and module inquiries stay
+where they are owned. It introduces no second semantic model, parser or
+validator. Selection and other editor context accompany an inquiry without
+becoming configuration or changing the meaning of the file.
+
+Incomplete designs remain editable and savable. Missing bindings, machines and
+identities are reported as unresolved; delivery retains its existing checks.
+MCP suggestions follow the same revision and edit path as canvas gestures.
+The session must work locally and offline, with no required remote service.
+
+Placement within the existing native services, session lifetime and the exact
+protocol remain to be designed. This discussion changes no ABI, dependency or
+accepted allocation of responsibility. The proposed session is not an extra
+screen before the canvas and does not settle the canvas's form.
+
+Provenance: the interaction requirement and suggestion of a preceding layer
+are the owner's. The shared-session responsibilities, revision checks and edit
+path are the assistant's proposal for review; they are not an accepted
+architecture amendment.

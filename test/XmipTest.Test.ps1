@@ -84,6 +84,51 @@ BeforeAll {
     }
 }
 
+Describe 'Selected system test environment' {
+    It 'uses the selected file across placements and preserves the roster in the run copy' {
+        InModuleScope Xmip -Parameters @{ Area = [string] $TestDrive } {
+            param([string] $Area)
+            $default = (Get-XmipSystemTestLayout).Configuration
+            Get-XmipTestClusterPath | Should-Be $default
+            $files = @(Get-ChildItem -LiteralPath (Split-Path $default) -Filter '*.xmip')
+            $files.Count | Should-BeGreaterThan 0
+            Mock Get-XmipContainerTool { 'podman' }
+            Mock Get-XmipDeployHypervisor { 'hyperv' }
+            Mock Read-XmipDeployedEnvironment { @{ Sha256 = $script:SelectedHash } }
+            foreach ($file in $files) {
+                $path = $file.FullName
+                $cluster = Read-XmipTestCluster -Path $path
+                $hash = Get-FileHash -LiteralPath $path -Algorithm SHA256
+                $script:SelectedHash = $hash.Hash.ToLowerInvariant()
+                foreach ($mode in 'Process', 'Container', 'VirtualMachine') {
+                    $bound = @{ ClusterFile = $path; $mode = $true }
+                    Get-XmipTestClusterPath -Bound $bound | Should-Be $path
+                    $null = Resolve-XmipRunPlacement -Bound $bound -Cluster $cluster.Name
+                }
+                $inputFile = Read-XmipSystemTestCluster -Path $path
+                $written = @{
+                    Path = $Area
+                    Reference = $path
+                    Nodes = $inputFile.Nodes
+                    NodeRole = $inputFile.Role
+                    NodeCapability = $inputFile.Capability
+                    Storage = $inputFile.Storage
+                }
+                $copy = Read-XmipTestCluster -Path (Write-XmipTestCluster @written -Confirm:$false)
+                $copy.Name | Should-Be $cluster.Name
+                $original = Read-XmipConfiguration -Path $path
+                $saved = Read-XmipConfiguration -Path $copy.Path
+                foreach ($list in 'parties', 'modules', 'xmip_applications') {
+                    ($saved[$list] -is [array]) | Should-BeTrue
+                    $saved[$list].Count | Should-Be $original[$list].Count
+                }
+                @(Get-XmipOperatorNode -File $copy.Path).Count | Should-Be 1
+                @($copy.Nodes | Sort-Object) | Should-BeCollection @($cluster.Nodes | Sort-Object)
+            }
+        }
+    }
+}
+
 Describe 'Start, Get and Stop, and nothing else' {
     It 'has exactly those verbs for the nodes and the web host' {
         foreach ($noun in 'XmipTestNode', 'XmipOperationWeb') {
@@ -688,7 +733,8 @@ Describe 'The environment a roll is started with' {
             [string] $file = Write-XmipTestCluster @typed
             $read = Read-XmipTestCluster -Path $file
 
-            $file | Should-Be (Join-Path -Path $area -ChildPath "$($Cluster.Name).xmip")
+            $file | Should-Be (Join-Path -Path $area -ChildPath (
+                    [IO.Path]::GetFileName($Cluster.Path)))
             $read.Name | Should-Be $Cluster.Name
             [string[]] $ordinal = @($r, $p)
             [Array]::Sort($ordinal, [StringComparer]::Ordinal)
@@ -1039,7 +1085,7 @@ Describe 'The environment a roll is started with' {
                 'REFUSED. RoundTrip across nodes*declares work-processing.*')
     }
 
-    It 'rolls at the hardest level when -Stress is omitted, and a named level pins it' {
+    It 'defaults to Chaos while Panic and other named levels require selection' {
         # The owner, 2026-09-19: "Omitted -Stress, Omitted -Nodes means bring
         # it all", and asked which, he chose the hardest level over every
         # level in turn (ADR-0059, amendment). An omitted selector is the most
@@ -1048,14 +1094,15 @@ Describe 'The environment a roll is started with' {
         $stress = $ast.Body.ParamBlock.Parameters |
             Where-Object { $_.Name.VariablePath.UserPath -eq 'Stress' }
 
-        $stress.DefaultValue.Value | Should-Be 'Brutal'
+        $stress.DefaultValue.Value | Should-Be 'Chaos'
 
         $offered = $stress.Attributes |
             Where-Object { $_.TypeName.Name -eq 'ValidateSet' } |
             Select-Object -First 1
 
+        [string[]] $levels = 'Calm', 'Realistic', 'Harsh', 'Brutal', 'Chaos', 'Panic'
         @($offered.PositionalArguments | ForEach-Object { $_.Value }) |
-            Should-BeCollection @('Calm', 'Realistic', 'Harsh', 'Brutal') -Because (
+            Should-BeCollection $levels -Because (
                 'a level still pins')
     }
 
@@ -1995,6 +2042,7 @@ Describe 'What a web host reads' {
             Mock -CommandName Test-XmipOperationWebAnswering -MockWith { $false }
             Mock -CommandName Get-XmipTestStatus -MockWith { $rolling }
             Mock -CommandName Build-XmipRuntimeLibrary -MockWith { '' }
+            Mock -CommandName Build-XmipOperationWeb -MockWith { }
 
             Start-XmipOperationWeb -WarningVariable said -WarningAction SilentlyContinue
             "$said" | Should-BeLikeString "*will not show the roll $Name*Get-XmipTestStatus |*"

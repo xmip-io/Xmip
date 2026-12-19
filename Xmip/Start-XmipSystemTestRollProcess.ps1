@@ -64,7 +64,7 @@ function Start-XmipSystemTestRollProcess {
     # amendment 2026-10-27).
     if (-not [string]::IsNullOrWhiteSpace([string] $Start['Service'])) {
         [string] $authority = Join-Path -Path $path -ChildPath 'authority'
-        $null = Initialize-XmipSystemTestAuthority -Folder $authority -Confirm:$false
+        $null = Initialize-XmipSystemTestAuthority -Folder $authority -File $clusterFile -Confirm:$false
     }
 
     [hashtable] $launch = New-XmipSystemTestRollLaunch -Start $Start

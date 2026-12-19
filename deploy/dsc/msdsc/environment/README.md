@@ -18,7 +18,7 @@ It is a template for creating Xmip environments, never a lab.
 ## The one file, and the environment
 
 The cluster's file is the Reference Environment,
-`test/core/system-test/configuration/Xmip-reference-environment.xmip`: the one
+`test/core/system-test/configuration/Common Recommended Environment.xmip`: the one
 file a test runs
 whether its nodes are processes on one computer or on virtual machines of
 their own (the owner, 2026-10-21: *one TOML file that can be run for tests

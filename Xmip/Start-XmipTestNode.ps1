@@ -67,7 +67,7 @@ function Start-XmipTestNode {
         [string[]] $Nodes,
 
         [Parameter()]
-        [ValidateSet('Calm', 'Realistic', 'Harsh', 'Brutal')]
+        [ValidateSet('Calm', 'Realistic', 'Harsh', 'Brutal', 'Chaos')]
         [string] $Stress = 'Calm',
 
         [Parameter()]

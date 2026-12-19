@@ -7,7 +7,7 @@ using namespace System.Collections.Generic
     amendment 2026-12-08; the owner, 2026-12-08: "Keep it in a TOML file").
     Placement reads the Node capabilities in the cluster's file and never the
     firewall's file, which the far ends, the machines' firewall rules and the
-    Firewall & Proxy Report read: each opening is a capability its node declares,
+    Permission, Firewall & Proxy Report read: each opening is a capability its node declares,
     each node declaring a firewall's capability has an opening of it, and
     each Location requiring one crosses an opening of it at its own path.
     Firewall::agrees of xmip-core-firewall (ADR-0072, amendment
@@ -27,9 +27,9 @@ BeforeAll {
     [string] $script:Folder =
     Join-Path -Path $script:Root -ChildPath 'test/core/system-test/configuration'
     [string] $script:Cluster =
-    Join-Path -Path $script:Folder -ChildPath 'Xmip-reference-environment.xmip'
+    Join-Path -Path $script:Folder -ChildPath 'Common Recommended Environment.xmip'
     [string] $script:Firewall =
-    Join-Path -Path $script:Folder -ChildPath 'reference-environment-firewall.toml'
+    Join-Path -Path $script:Folder -ChildPath 'Common Recommended Environment.firewall'
 
     function Get-FirewallDisagreement {
         <#
@@ -264,23 +264,17 @@ BeforeAll {
 }
 
 Describe 'The Reference Environment and its firewall' {
-    It 'names its firewall''s file, beside it' {
-        $file = InModuleScope Xmip -Parameters @{ Path = $script:Cluster } {
-            param([string] $Path)
-            Read-XmipToml -Path $Path
+    It 'names each environment''s firewall after its cluster file, beside it' {
+        foreach ($configuration in Get-ChildItem -LiteralPath $script:Folder -Filter '*.xmip') {
+            [string] $named = InModuleScope Xmip -Parameters @{ Path = $configuration.FullName } {
+                param([string] $Path)
+                $file = Read-XmipConfiguration -Path $Path
+                $environment = Get-TomlValue -Node $file -Name 'environment' -Default @{}
+                Get-TomlValue -Node $environment -Name 'firewall' -Default ''
+            }
+            $named | Should-Be "$($configuration.BaseName).firewall"
+            Test-Path -LiteralPath (Join-Path $script:Folder $named) | Should-BeTrue
         }
-        $environment = InModuleScope Xmip -Parameters @{ File = $file } {
-            param($File)
-            Get-TomlValue -Node $File -Name 'environment' -Default @{}
-        }
-        [string] $named = InModuleScope Xmip -Parameters @{ Environment = $environment } {
-            param($Environment)
-            Get-TomlValue -Node $Environment -Name 'firewall' -Default ''
-        }
-        [string] $beside = Join-Path -Path $script:Folder -ChildPath $named
-
-        $named | Should-Be 'reference-environment-firewall.toml'
-        Test-Path -LiteralPath $beside | Should-BeTrue
     }
 
     It 'agrees: each opening a capability, each capability an opening, each Location crossing' {

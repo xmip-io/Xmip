@@ -120,7 +120,7 @@ function Resolve-XmipContainerRun {
 
     $null = Get-XmipContainerTool
     $layout = Get-XmipSystemTestLayout
-    [string] $file = $layout.Configuration
+    [string] $file = Get-XmipTestClusterPath -Bound $Bound
     [string[]] $chose = @(
         'Nodes', 'NodeRole', 'NodeCapability' | Where-Object { $Bound.ContainsKey($_) }
     )
@@ -173,7 +173,7 @@ function Resolve-XmipVirtualMachineRun {
     )
 
     $null = Get-XmipDeployHypervisor
-    [string] $file = (Get-XmipSystemTestLayout).Configuration
+    [string] $file = Get-XmipTestClusterPath -Bound $Bound
     [string[]] $chose = @(
         'Nodes', 'NodeRole', 'NodeCapability' | Where-Object { $Bound.ContainsKey($_) }
     )
@@ -267,7 +267,8 @@ function Resolve-XmipSystemTestChoice {
     # The Reference Environment names the cluster; nothing typed names it,
     # and a test spawns nodes, never a cluster (the owner, 2026-09-14 and
     # 2026-11-28: CT should not exist; ADR-0028, amendment 2026-11-28).
-    $Choice.Cluster = Get-XmipClusterName -Path (Get-XmipSystemTestLayout).Configuration
+    $source = Get-XmipTestClusterPath -Bound $Choice.Bound
+    $Choice.Cluster = Get-XmipClusterName -Path $source
 
     # What the run runs as, by the switch given; on virtual machines the
     # environment Deploy-XmipEnvironment recorded, or REFUSED (ADR-0028,
@@ -281,7 +282,7 @@ function Resolve-XmipSystemTestChoice {
         [hashtable] $joined = @{
             Nodes    = $Choice.Nodes
             NodeRole = $Choice.NodeRole
-            Declared = (Read-XmipSystemTestCluster).Role
+            Declared = (Read-XmipSystemTestCluster -Path $source).Role
         }
         $Choice.NodeRole = Join-XmipNodeRole @joined
     }

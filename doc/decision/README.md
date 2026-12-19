@@ -229,6 +229,13 @@ Message arrives. Both use one expression language, Xmip's own and
 deliberately small, owned by one crate, the expression capability
 `xmip-core-expression` (amendment 2026-11-28).**
 
+Work Process lifecycle monitoring separates active Instances and historical
+completion counts from routing Journey rates. Completion history survives cleanup
+of detailed Instances; no history period is preselected. Historical-query
+flexibility, missing legacy provenance and validated completion prediction remain
+open in [problem 674](../planning/open-problems.md#674-work-process-monitoring-needs-lifecycle-counts-and-a-completion-outlook)
+(amendment 2026-12-17).
+
 → [Routes are configured; transforms and processes are compiled, in full](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md)
 
 ### How many network addresses a node needs, and which
@@ -1222,6 +1229,8 @@ You have a word. This gives you the decision that governs it.
 | compiled at design time | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
 | compiled at start | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
 | compiled unit | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
+| completion history | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
+| completion outlook | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
 | configuration change | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
 | configuration format | [A message technology is the shape of content](ADR-0047-a-message-technology-is-the-shape-of-content.md) |
 | Configuration, TOML | [Configuration is TOML; JSON is transport](ADR-0031-configuration-is-toml-json-is-transport.md) |
@@ -1492,6 +1501,7 @@ You have a word. This gives you the decision that governs it.
 | Well-formedness | [A contract holds well-formedness always and conformance when named](ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md) |
 | whether capacity helps | [Capacity is explained and requested, never taken](ADR-0076-capacity-is-explained-and-requested-never-taken.md) |
 | wildcard on a filter | [A test suite carries its provider](ADR-0059-a-test-suite-carries-its-provider.md) |
+| Work Process lifecycle | [Routes are configured; transforms and processes are compiled](ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md) |
 | Xmip Application | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
 | Xmip domain | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
 | Xmip subdomain | [Clusters refer to a Xmip domain](ADR-0077-clusters-refer-to-a-xmip-domain.md) |
