@@ -85,6 +85,22 @@ Each of these child crates declares
 `inParentRepository = true`. Module selection, dependencies and tests use
 the individual package names. Git operations use the parent once.
 
+Promote, Assign and Demote declare `hostedBy = "xmip-core-context-operation"`.
+This Capability repository has the role `crate-group` and an explicit
+mount. Each peer lives under its own name (`promote`, `assign`, `demote`).
+The repository has no root package. Verify all three before publishing
+the single Git revision. Foundation owns the context model.
+
+For an existing checkout, save any local work first. Before pulling the
+new composition, run the first command below from the estate root. Then
+pull and initialise the new mount. A fresh recursive clone needs no migration.
+
+~~~sh
+git submodule deinit -- module/core/capability/assign module/core/capability/demote module/core/capability/promote
+git pull --ff-only
+git submodule update --init --recursive
+~~~
+
 Path keeps the engine and six base languages in `xmip-core-path`.
 Dot, Index, JSON Pointer, JSONPath, Regex and XPath share the parent's
 revision. FHIRPath, EDI and HL7 v2 remain independent repositories with

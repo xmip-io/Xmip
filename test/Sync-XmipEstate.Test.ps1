@@ -919,6 +919,25 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
 }
 
 Describe 'Shared repository ownership' {
+    It 'keeps the context model separate and adds no runtime package for its operations' {
+        $group = 'xmip-core-context-operation'
+        $script:Manifest.modules.name | Should-NotContainCollection $group
+        $script:Manifest.repositories.name | Should-ContainCollection 'xmip-core-context'
+        $peers = @($script:Manifest.modules | Where-Object repositoryOwner -EQ $group)
+        @($peers.name | Sort-Object) | Should-BeCollection @('xmip-core-assign', 'xmip-core-demote', 'xmip-core-promote')
+        $mounted = InModuleScope Xmip -Parameters @{ Root = $script:Root } {
+            param($Root)
+            Get-XmipHostedCrate -RepositoryRoot $Root | Where-Object Peer
+        }
+        foreach ($peer in $peers) {
+            $peer.repositoryRole | Should-Be 'common-capability'
+            $script:Manifest.repositories.name | Should-NotContainCollection $peer.name
+            $crate = $mounted | Where-Object Name -EQ $peer.name
+            $crate.Owner | Should-Be 'module/core/capability/context-operation'
+            $crate.Path | Should-Be "$($crate.Owner)/$($peer.name.Substring('xmip-core-'.Length))"
+        }
+    }
+
     It 'keeps the packages under <ParentName> visible to deployment' -ForEach @(
         @{ ParentName = 'xmip-core-resilience'; PackageCount = 6 }
         @{ ParentName = 'xmip-core-route'; PackageCount = 7 }

@@ -8,7 +8,6 @@
 # [workspace.dependencies] at the end of this file, by path, its working
 # tree (ADR-0005, amendment 2026-11-28).
 members = [
-    "module/core/capability/assign",
     "module/core/capability/authenticate",
     "module/core/capability/authenticate/api-key",
     "module/core/capability/authenticate/aws-sigv4",
@@ -48,6 +47,9 @@ members = [
     "module/core/capability/authorize/role",
     "module/core/capability/authorize/scope",
     "module/core/capability/authorize/transport",
+    "module/core/capability/context-operation/assign",
+    "module/core/capability/context-operation/demote",
+    "module/core/capability/context-operation/promote",
     "module/core/capability/contract",
     "module/core/capability/contract/asyncapi",
     "module/core/capability/contract/avro",
@@ -69,7 +71,6 @@ members = [
     "module/core/capability/contract/wsdl",
     "module/core/capability/contract/xml-schema",
     "module/core/capability/contract/yaml",
-    "module/core/capability/demote",
     "module/core/capability/expression",
     "module/core/capability/identify",
     "module/core/capability/identify/api-key",
@@ -111,7 +112,6 @@ members = [
     "module/core/capability/prepare/rpgp",
     "module/core/capability/process",
     "module/core/capability/process/bpmn",
-    "module/core/capability/promote",
     "module/core/capability/provision",
     "module/core/capability/provision/acme",
     "module/core/capability/provision/internal-ca",
@@ -1231,7 +1231,7 @@ archive_sql = { package = "xmip-core-archive-sql", path = "module/core/operation
 archive_sqlite = { package = "xmip-core-archive-sqlite", path = "module/core/operation/archive/sqlite" }
 as4 = { package = "xmip-core-transport-as4", path = "module/core/capability/transport/as4" }
 asn1 = { package = "xmip-core-library-asn1", path = "module/core/library/asn1" }
-assign = { package = "xmip-core-assign", path = "module/core/capability/assign" }
+assign = { package = "xmip-core-assign", path = "module/core/capability/context-operation/assign" }
 asyncapi = { package = "xmip-core-contract-asyncapi", path = "module/core/capability/contract/asyncapi" }
 audit = { package = "xmip-core-audit", path = "module/core/operation/audit" }
 audit-file = { package = "xmip-core-audit-file", path = "module/core/operation/audit/file" }
@@ -1281,7 +1281,7 @@ contract_xml_schema = { package = "xmip-core-contract-xml-schema", path = "modul
 cotp = { package = "xmip-core-transport-cotp", path = "module/core/capability/transport/cotp" }
 csv = { package = "xmip-core-contract-csv", path = "module/core/capability/contract/csv" }
 declaration = { package = "xmip-core-declaration", path = "module/core/operation/declaration" }
-demote = { package = "xmip-core-demote", path = "module/core/capability/demote" }
+demote = { package = "xmip-core-demote", path = "module/core/capability/context-operation/demote" }
 dns = { package = "xmip-core-transport-dns", path = "module/core/capability/transport/dns" }
 dot = { package = "xmip-core-path-dot", path = "module/core/capability/path/dot" }
 edi = { package = "xmip-core-path-edi", path = "module/core/capability/path/edi" }
@@ -1343,7 +1343,7 @@ prepare = { package = "xmip-core-prepare", path = "module/core/capability/prepar
 process = { package = "xmip-core-process", path = "module/core/capability/process" }
 process-bpmn = { package = "xmip-core-process-bpmn", path = "module/core/capability/process/bpmn" }
 process_bpmn = { package = "xmip-core-process-bpmn", path = "module/core/capability/process/bpmn" }
-promote = { package = "xmip-core-promote", path = "module/core/capability/promote" }
+promote = { package = "xmip-core-promote", path = "module/core/capability/context-operation/promote" }
 protobuf = { package = "xmip-core-contract-protobuf", path = "module/core/capability/contract/protobuf" }
 provision = { package = "xmip-core-provision", path = "module/core/capability/provision" }
 provision-internal-ca = { package = "xmip-core-provision-internal-ca", path = "module/core/capability/provision/internal-ca" }

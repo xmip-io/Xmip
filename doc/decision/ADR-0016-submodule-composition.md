@@ -948,3 +948,14 @@ bodies and retain separate repositories and independent pins. Only the
 six selected histories join the parent. The workspace builds and tests
 the engine and all nine language crates at their existing paths.
 This change preserves the PathLanguage contract and deployment choices.
+
+## Amendment 2026-12-20 — Context operations
+
+The owner approved one Capability repository for Promote, Assign and
+Demote. These peers share release history while keeping independent
+package names, dependencies and tests. The estate mounts one Git revision
+and builds each peer directly. A skipped peer blocks publication.
+
+Context stays in Foundation. Work Process and Transform consume capabilities
+and keep separate repositories. Direct Receive to Send routing continues
+to work without requiring a Work Process.

@@ -10607,6 +10607,9 @@ passed offline on Windows and Linux. Route now owns its seven source crates
 under the same rule (ADR-0046, 2026-12-20). Path shares six base language
 crates with its engine. FHIRPath, EDI and HL7 v2 retain independent
 repositories (ADR-0016, 2026-12-20).
+Promote, Assign and Demote share the Context Operations repository as
+three independent packages (ADR-0016). Work Process and Transform remain
+separate consumers.
 
 Identify other groups that change and ship together. Check which need
 separate ownership, release cycles or access controls before proposing

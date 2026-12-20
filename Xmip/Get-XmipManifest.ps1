@@ -59,10 +59,21 @@ function Expand-XmipManifestFromTree {
         $member[$key] = Get-TomlValue -Node $Source -Name $key
     }
 
-    $member['modules'] = $repositories.ToArray()
+    $member['modules'] = @($repositories | Where-Object repositoryRole -NE 'crate-group')
+    foreach ($group in ($repositories | Where-Object repositoryRole -EQ 'crate-group')) {
+        if (-not $group.mount -or $group.name -ne $group.repositoryOwner -or
+            $group.name -notin $member['modules'].repositoryOwner) {
+            throw "Missing mount or members for crate group $($group.name)"
+        }
+    }
     $member['repositories'] = @($repositories | Where-Object { $_.repositoryOwner -eq $_.name })
     $owners = $member['repositories'].name
     foreach ($module in $repositories) {
+        if ($module.repositoryOwner -ne $module.name -and
+            -not $module.name.StartsWith("$($module.repositoryOwner)-") -and
+            $module.repositoryOwner -in $member['modules'].name) {
+            throw "Expected a crate group for $($module.name)"
+        }
         if ($module.repositoryOwner -notin $owners) {
             throw "Missing repository for $($module.name)"
         }

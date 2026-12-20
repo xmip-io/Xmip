@@ -233,6 +233,7 @@ function Publish-XmipChange {
 
     [string[]] $consumers = @()
     [object[]] $hosted = @()
+    [string[]] $groups = @()
     [string[]] $ordered = @()
 
     if ($landing.Count -eq 0) {
@@ -255,7 +256,9 @@ function Publish-XmipChange {
         $hosted = @(Get-XmipHostedCrate -RepositoryRoot $RepositoryRoot |
                 Where-Object { $_.Owner -in $landing })
         $coded += @($hosted | Where-Object { $_.Owner -in $coded } | ForEach-Object Path)
-        $build = @($landing) + @($hosted | ForEach-Object Path)
+        # A group owns Git history only. Its peers are the build targets.
+        $groups = @($hosted | Where-Object Peer | ForEach-Object Owner | Sort-Object -Unique)
+        $build = @($landing | Where-Object { $_ -notin $groups }) + @($hosted | ForEach-Object Path)
         $consumers = @(
             Get-XmipModuleConsumer -RepositoryRoot $RepositoryRoot -Module $coded |
                 Where-Object { $build -notcontains $_ }
@@ -316,6 +319,7 @@ function Publish-XmipChange {
             throw "Cannot land $($crate.Owner) without verifying $($crate.Path)"
         }
     }
+    $verified += $groups
     Assert-XmipLandingVerified -RepositoryRoot $RepositoryRoot -Plan $plan -Verified $verified
 
     # The whole tree verified: push what is committed and not on origin, then

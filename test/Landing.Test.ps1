@@ -663,7 +663,7 @@ Describe 'Hosted crates share one publication' {
     BeforeEach {
         Mock -ModuleName Xmip Get-XmipHostedCrate {
             foreach ($leaf in 'guard', 'second') {
-                [pscustomobject]@{ Owner = 'module/a'; Path = "module/a/$leaf" }
+                [pscustomobject]@{ Owner = 'module/a'; Path = "module/a/$leaf"; Peer = $false }
             }
         }
         $folder = New-XmipLandingEstate -Name ([guid]::NewGuid().ToString('N').Substring(0, 6))
@@ -686,6 +686,22 @@ Describe 'Hosted crates share one publication' {
             Should-Be 'changed'
         Invoke-XmipFixtureGit -At "$folder/remote/root.git" -Arguments @('diff', '--name-only', 'main~1', 'main') |
             Should-BeCollection @('module/a')
+    }
+
+    It 'checks peers and publishes once without building an empty group' {
+        Mock -ModuleName Xmip Get-XmipHostedCrate {
+            foreach ($leaf in 'guard', 'second') {
+                [pscustomobject]@{ Owner = 'module/a'; Path = "module/a/$leaf"; Peer = $true }
+            }
+        }
+        Mock -ModuleName Xmip Test-XmipChangeTree {
+            if ($Ordered.Count -ne 2 -or 'module/a/guard' -notin $Ordered -or 'module/a/second' -notin $Ordered) {
+                throw 'Expected both peers only'
+            }
+            [pscustomobject]@{ Verified = @($Ordered); Skipped = @(); Failed = ''; Failure = @() }
+        }
+        $result = Publish-XmipChange -RepositoryRoot $estate -Message 'Peers' 6>$null
+        $result.Landed | Should-BeCollection @('module/a')
     }
 
     It 'refuses a skipped guard before either origin moves' {

@@ -1,6 +1,6 @@
 # The Xmip estate
 
-359 repositories are declared and 315 of them are
+357 repositories are declared and 313 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -32,23 +32,29 @@ the estate tree, and are counted nowhere below.
 | --- | ---: | ---: | ---: |
 | Foundation | 9 | 9 | 0 |
 | Library | 1 | 0 | 1 |
-| Capability | 25 | 25 | 0 |
+| Capability | 23 | 23 | 0 |
 | Operation | 14 | 13 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
 | Technology | 302 | 260 | 42 |
-| **Total** | 359 | 315 | 44 |
+| **Total** | 357 | 313 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 315 | 315 | 0 |
+| scaffolded | 313 | 313 | 0 |
 
 ## Modules sharing a repository
 
-378 modules are declared across 359 repositories.
+378 modules are declared across 357 repositories.
 Each module below has its own Cargo package and shares its repository history.
+
+### xmip-core-context-operation
+
+- xmip-core-assign
+- xmip-core-demote
+- xmip-core-promote
 
 ### xmip-core-path
 
@@ -1000,17 +1006,15 @@ hold no source to count.
 │   │   │   │   ├── acl                          148
 │   │   │   │   └── party                        129
 │   │   │   ├── unit                             501
+│   │   │   ├── context-operation                391
 │   │   │   ├── schedule                         264
-│   │   │   ├── demote                           183
 │   │   │   ├── receive                          179
-│   │   │   ├── promote                          169
 │   │   │   ├── logic                            165
 │   │   │   │   ├── matter                      1239
 │   │   │   │   ├── soap                         274
 │   │   │   │   ├── http-api                     266
 │   │   │   │   └── grpc                         179
 │   │   │   ├── send                             108
-│   │   │   ├── assign                            39
 │   │   │   ├── retain                            27
 │   │   │   │       declared, not built 5
 │   │   │   │       aws-s3  azure-blob  file  google-cloud-storage  sql
@@ -1188,11 +1192,10 @@ Things Xmip does.
 
 | Repository | Maturity | Mount | Technologies |
 | --- | --- | --- | ---: |
-| `xmip-core-assign` | scaffolded | `module/core/capability/assign` | — |
 | `xmip-core-authenticate` | scaffolded | `module/core/capability/authenticate` | 23 |
 | `xmip-core-authorize` | scaffolded | `module/core/capability/authorize` | 14 |
+| `xmip-core-context-operation` | scaffolded | `module/core/capability/context-operation` | — |
 | `xmip-core-contract` | scaffolded | `module/core/capability/contract` | 20 |
-| `xmip-core-demote` | scaffolded | `module/core/capability/demote` | — |
 | `xmip-core-expression` | scaffolded | `module/core/capability/expression` | — |
 | `xmip-core-identify` | scaffolded | `module/core/capability/identify` | 19 |
 | `xmip-core-logic` | scaffolded | `module/core/capability/logic` | 4 |
@@ -1200,7 +1203,6 @@ Things Xmip does.
 | `xmip-core-path` | scaffolded | `module/core/capability/path` | 3 |
 | `xmip-core-prepare` | scaffolded | `module/core/capability/prepare` | 10 |
 | `xmip-core-process` | scaffolded | `module/core/capability/process` | 1 |
-| `xmip-core-promote` | scaffolded | `module/core/capability/promote` | — |
 | `xmip-core-provision` | scaffolded | `module/core/capability/provision` | 4 |
 | `xmip-core-receive` | scaffolded | `module/core/capability/receive` | — |
 | `xmip-core-resilience` | scaffolded | `module/core/capability/resilience` | — |

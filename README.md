@@ -1413,7 +1413,7 @@ per technology (`module/core/capability/authenticate`), adding a transport
 documents and the Xmip Application (`module/platform/configure`), Work
 Process instances and a first Work Process
 (`module/core/capability/process`), the content selector
-(`module/core/capability/promote`), the audit record (`module/core/operation/audit`),
+(`module/core/capability/context-operation/promote`), the audit record (`module/core/operation/audit`),
 the reports (`module/core/operation/report`) and record identifiers
 (`module/platform/persist`). The rest of `doc/planning/` is working notes
 and not authoritative.

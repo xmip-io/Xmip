@@ -10,9 +10,9 @@
 	path = module/core/operation/archive
 	url = https://github.com/xmip-io/xmip-core-archive.git
 	ignore = dirty
-[submodule "modules/capabilities/assign"]
-	path = module/core/capability/assign
-	url = https://github.com/xmip-io/xmip-core-assign.git
+[submodule "modules/capabilities/context-operation"]
+	path = module/core/capability/context-operation
+	url = https://github.com/xmip-io/xmip-core-context-operation.git
 	ignore = dirty
 [submodule "modules/operations/audit"]
 	path = module/core/operation/audit
@@ -45,10 +45,6 @@
 [submodule "module/core/capability/contract"]
 	path = module/core/capability/contract
 	url = https://github.com/xmip-io/xmip-core-contract.git
-	ignore = dirty
-[submodule "modules/capabilities/demote"]
-	path = module/core/capability/demote
-	url = https://github.com/xmip-io/xmip-core-demote.git
 	ignore = dirty
 [submodule "modules/foundation/event"]
 	path = module/foundation/event
@@ -105,10 +101,6 @@
 [submodule "modules/capabilities/process"]
 	path = module/core/capability/process
 	url = https://github.com/xmip-io/xmip-core-process.git
-	ignore = dirty
-[submodule "modules/capabilities/promote"]
-	path = module/core/capability/promote
-	url = https://github.com/xmip-io/xmip-core-promote.git
 	ignore = dirty
 [submodule "modules/capabilities/receive"]
 	path = module/core/capability/receive

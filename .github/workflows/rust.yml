@@ -83,6 +83,9 @@ jobs:
       - name: Check
         run: cargo check -p xmip --all-targets --all-features --locked
 
+      - name: Test context operations
+        run: cargo test --locked -p xmip-core-assign -p xmip-core-promote -p xmip-core-demote
+
       - name: Test Path and all nine path languages
         run: cargo test --locked -p 'xmip-core-path*'
 

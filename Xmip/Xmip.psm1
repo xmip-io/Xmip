@@ -48,6 +48,7 @@ $PSNativeCommandUseErrorActionPreference = $true
     'primaryLanguage'
     'standard'
     'inParentRepository'
+    'hostedBy'
 )
 
 [string[]] $script:XmipMaturity = @(

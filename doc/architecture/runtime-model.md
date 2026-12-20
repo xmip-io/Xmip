@@ -1543,7 +1543,7 @@ its own path language, the Content Selector, the `dot` path technology:
 every selector declares how far into the Stream it must reach, so a
 promotion extracts what it needs as far and as fast as needed, then stops.
 The language, its four segment kinds and three evaluation modes are
-`module/core/capability/promote/doc/content-selector.md`. No node runs a
+`module/core/capability/context-operation/promote/doc/content-selector.md`. No node runs a
 Promote or Demote step on a Port or Location yet
 ([decided, not built](estate-map.md#artifact-steps)).
 

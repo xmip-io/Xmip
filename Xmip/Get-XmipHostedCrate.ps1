@@ -11,11 +11,13 @@ function Get-XmipHostedCrate {
     if (-not (Test-Path -LiteralPath $path)) { return }
     $manifest = Get-XmipManifest -Path $path
     $mounted = Get-XmipMountedPath -Root $RepositoryRoot -Recurse
+    $groups = @($manifest.repositories | Where-Object repositoryRole -EQ 'crate-group' | ForEach-Object name)
     foreach ($entry in $manifest.modules) {
         $owner = $entry.repositoryOwner
         if ($entry.name -eq $owner -or -not $mounted[$owner]) { continue }
         $folder = $mounted[$owner]
-        $leaf = $entry.name.Substring($owner.Length + 1)
+        $peer = $owner -in $groups
+        $leaf = $peer ? ($entry.name -replace '^xmip-[^-]+-', '') : $entry.name.Substring($owner.Length + 1)
         $relative = "$folder/$leaf"
         $cargo = Join-Path $RepositoryRoot "$relative/Cargo.toml"
         if ($mounted[$entry.name] -or (Test-Path -LiteralPath (Join-Path $RepositoryRoot "$relative/.git"))) {
@@ -25,7 +27,7 @@ function Get-XmipHostedCrate {
             (Read-XmipModuleManifest -RepositoryRoot $RepositoryRoot -Module $relative).Package -ne $entry.name) {
             throw "Missing or mismatched hosted crate at $relative"
         }
-        [pscustomobject]@{ Owner = $folder; Path = $relative; Name = $entry.name }
+        [pscustomobject]@{ Owner = $folder; Path = $relative; Name = $entry.name; Peer = $peer }
     }
 }
 
@@ -52,6 +54,14 @@ function Get-XmipRepositoryOwner {
         throw "Invalid inParentRepository on $Name"
     }
 
+    $group = Get-TomlValue -Node $Node -Name 'hostedBy' -Default ''
+    if ($group -ne '') {
+        if ($shared -or $Path.Count -ne 2 -or $group -isnot [string] -or
+            $group -notlike "xmip-$($Path[0])-*" -or $group -eq $Name) {
+            throw "Invalid hostedBy on $Name"
+        }
+        return $group
+    }
     if ($shared) {
         return 'xmip-' + ($Path[0..($Path.Count - 2)] -join '-')
     }

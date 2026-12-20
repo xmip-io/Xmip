@@ -1150,7 +1150,16 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-path-fhirpath",
     ]
 
+    [xmip.core.context-operation]
+    description = "Promote, Assign and Demote as independent context operation crates."
+    architecturalDomain = "Capability"
+    repositoryRole = "crate-group"
+    mount = "module/core/capability/context-operation"
+    maturity = "scaffolded"
+    dependency = []
+
     [xmip.core.assign]
+    hostedBy = "xmip-core-context-operation"
     description = "Common Path-based assignment functionality."
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
@@ -1158,6 +1167,7 @@ dependency = ["xmip-core-library-codec"]
     dependency = ["xmip-core-context", "xmip-core"]
 
     [xmip.core.promote]
+    hostedBy = "xmip-core-context-operation"
     description = "Promotion: a value out of a Message into its context, the standard Promote unit's, compiled once through the path engine."
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
@@ -1165,6 +1175,7 @@ dependency = ["xmip-core-library-codec"]
     dependency = ["xmip-core-node", "xmip-core", "xmip-core-context", "xmip-core-path", "xmip-core-contract"]
 
     [xmip.core.demote]
+    hostedBy = "xmip-core-context-operation"
     description = "Common Path-based demotion into Message or artifact configuration."
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
