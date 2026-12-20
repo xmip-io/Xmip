@@ -147,7 +147,8 @@ function New-XmipMapText {
         if ($shared.Count) {
             '## Modules sharing a repository'
             ''
-            "$($Manifest.modules.Count) modules are declared across $($Repository.Count) repositories."
+            $count = $Manifest.modules.Count
+            "$count modules are declared across $($Repository.Count) repositories."
             'Each module below has its own Cargo package and shares its repository history.'
             ''
             foreach ($group in ($shared | Group-Object repositoryOwner | Sort-Object Name)) {

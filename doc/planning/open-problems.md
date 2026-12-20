@@ -10556,6 +10556,38 @@ separate ownership, release cycles or access controls before proposing
 merges. Plan how to preserve Git history, update module references and
 verify that a fresh checkout can build and run the same tests offline.
 
+## 689. Run MRE with two Active and two Passive storage nodes
+
+**At GA:** after GA. Requested for later testing of concurrent active storage and standby capacity.
+
+The Maximum Recommended Environment should have four Data Storage nodes,
+two Active and two Passive at the same time. Leave the failover relationships
+open. Verify the roles against live storage state in Operations Desktop and
+Web. Each active node should have its own traffic line, including when idle.
+
+## 690. Assign execution priority and fail work over by role
+
+**At GA:** after GA. Operators need to choose which eligible node normally runs work and which can take over during an outage.
+
+Subscriptions that form a route must specify required capabilities and
+must not name individual nodes. Resolve those requirements within the
+selected cluster at execution time. A node must have the right role and
+all required capabilities before its priority is considered.
+
+Let the cluster configuration assign execution priority to each node.
+Among available nodes eligible for the work, prefer the highest priority.
+A lower priority node with a matching role can take over when the preferred
+node becomes unavailable. Priority must never grant a role, permission or
+access to a resource the node lacks.
+
+Verify that adding a capable node needs no subscription change and that
+a higher-priority node missing a capability cannot take the work.
+Keep the configured route intact. Verify takeover during a failure and
+after a network partition, including work already claimed. Use the existing
+claim and fencing rules to prevent two owners from committing the same work.
+Define how equal priorities are handled and whether recovery automatically
+returns work to the preferred node. Test both waiting and in-flight work.
+
 # Left as written by Format Document
 
 Recorded 2026-12-09 when every language of the estate was formatted as

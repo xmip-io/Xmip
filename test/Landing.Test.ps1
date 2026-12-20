@@ -684,7 +684,8 @@ Describe 'Hosted crates share one publication' {
         $result.Landed | Should-BeCollection @('module/a')
         Invoke-XmipFixtureGit -At "$folder/remote/a.git" -Arguments @('show', 'main:guard/lib.rs') |
             Should-Be 'changed'
-        Invoke-XmipFixtureGit -At "$folder/remote/root.git" -Arguments @('diff', '--name-only', 'main~1', 'main') |
+        $diff = @('diff', '--name-only', 'main~1', 'main')
+        Invoke-XmipFixtureGit -At "$folder/remote/root.git" -Arguments $diff |
             Should-BeCollection @('module/a')
     }
 
@@ -695,7 +696,8 @@ Describe 'Hosted crates share one publication' {
             }
         }
         Mock -ModuleName Xmip Test-XmipChangeTree {
-            if ($Ordered.Count -ne 2 -or 'module/a/guard' -notin $Ordered -or 'module/a/second' -notin $Ordered) {
+            if ($Ordered.Count -ne 2 -or 'module/a/guard' -notin $Ordered -or
+                'module/a/second' -notin $Ordered) {
                 throw 'Expected both peers only'
             }
             [pscustomobject]@{ Verified = @($Ordered); Skipped = @(); Failed = ''; Failure = @() }

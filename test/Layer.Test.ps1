@@ -48,7 +48,9 @@ using namespace System.Collections.Generic
 BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
-    [pscustomobject[]] $script:Repository = @(Get-XmipEstateRepository -Root $script:Root -IncludeHosted)
+    [pscustomobject[]] $script:Repository = @(
+        Get-XmipEstateRepository -Root $script:Root -IncludeHosted
+    )
     [hashtable] $script:Named = @{}
 
     # Never $repository: names are case-insensitive, and at this scope it

@@ -924,7 +924,9 @@ Describe 'Shared repository ownership' {
         $script:Manifest.modules.name | Should-NotContainCollection $group
         $script:Manifest.repositories.name | Should-ContainCollection 'xmip-core-context'
         $peers = @($script:Manifest.modules | Where-Object repositoryOwner -EQ $group)
-        @($peers.name | Sort-Object) | Should-BeCollection @('xmip-core-assign', 'xmip-core-demote', 'xmip-core-promote')
+        @($peers.name | Sort-Object) | Should-BeCollection @(
+            'xmip-core-assign', 'xmip-core-demote', 'xmip-core-promote'
+        )
         $mounted = InModuleScope Xmip -Parameters @{ Root = $script:Root } {
             param($Root)
             Get-XmipHostedCrate -RepositoryRoot $Root | Where-Object Peer

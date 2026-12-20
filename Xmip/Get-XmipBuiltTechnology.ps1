@@ -46,7 +46,8 @@ function Get-XmipBuiltTechnology {
 
     [hashtable] $byName = @{}
     # A technology stays selectable when its parent owns its Git history.
-    $modules = Get-XmipPropertyValue -Object $Manifest -Name 'modules' -Default $Manifest.repositories
+    $fallback = $Manifest.repositories
+    $modules = Get-XmipPropertyValue -Object $Manifest -Name 'modules' -Default $fallback
 
     foreach ($repository in @($modules)) {
         $byName[[string] $repository.name] = $repository

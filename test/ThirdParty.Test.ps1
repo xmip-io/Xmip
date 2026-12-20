@@ -72,7 +72,7 @@ BeforeAll {
 
             [string[]] $manifests = @(
                 Join-Path -Path $Root -ChildPath 'Cargo.toml'
-                Get-XmipEstateRepository -Root $Root |
+                Get-XmipEstateRepository -Root $Root -IncludeHosted |
                     Where-Object -Property Mounted |
                     ForEach-Object { Join-Path -Path $Root -ChildPath $_.Mount, 'Cargo.toml' }
             )
