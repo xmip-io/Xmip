@@ -90,7 +90,7 @@ and reads each into the promoted set, and nothing else. A property that names
 a technology no loaded source provides is an error: a filter that cannot be
 read is a configuration mistake, not a decline.
 
-### 3. Seven technologies, each its own repository
+### 3. Seven technologies in one repository (amended 2026-12-20)
 
 `content`, `context`, `contract`, `header`, `metadata`, `party` and `regex`,
 mounted directly under `xmip-core-route` (ADR-0016 as amended; the amendment of
@@ -441,3 +441,12 @@ subscription*).
 
 Provenance: the owner's, 2026-11-28, as ADR-0066 records; the drafting is
 the assistant's.
+
+## Amendment, 2026-12-20 — Route owns its seven source crates
+
+The owner selected all seven routing sources in the repository review.
+This supersedes the separate repository requirement in section 3.
+Content, context, contract, header, metadata, party and regex now share
+one Git revision with Route. Each keeps its Cargo package, source directory
+and tests. The filter language, subscription matching and dispatch rules
+are unchanged. ADR-0016 describes how the workspace verifies these crates.

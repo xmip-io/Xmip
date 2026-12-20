@@ -918,22 +918,24 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
     }
 }
 
-Describe 'Guard ownership' {
-    It 'keeps all six Resilience packages visible to deployment under one Git owner' {
-        $guardRepository = 'xmip-core-resilience'
-        $guards = @($script:Manifest.modules | Where-Object {
-                $_.repositoryOwner -eq $guardRepository -and $_.name -ne $guardRepository
+Describe 'Shared repository ownership' {
+    It 'keeps the packages under <ParentName> visible to deployment' -ForEach @(
+        @{ ParentName = 'xmip-core-resilience'; PackageCount = 6 }
+        @{ ParentName = 'xmip-core-route'; PackageCount = 7 }
+    ) {
+        $children = @($script:Manifest.modules | Where-Object {
+                $_.repositoryOwner -eq $ParentName -and $_.name -ne $ParentName
             })
-        $guards.Count | Should-Be 6
+        $children.Count | Should-Be $PackageCount
         $built = InModuleScope Xmip -Parameters @{ Manifest = $script:Manifest } {
             param($Manifest)
             Get-XmipBuiltTechnology -Manifest $Manifest
         }
-        foreach ($guard in $guards) {
-            $script:Manifest.repositories.name | Should-NotContainCollection $guard.name
-            $built.Name | Should-ContainCollection $guard.name
+        foreach ($child in $children) {
+            $script:Manifest.repositories.name | Should-NotContainCollection $child.name
+            $built.Name | Should-ContainCollection $child.name
         }
-        $script:Manifest.repositories.name | Should-ContainCollection $guardRepository
+        $script:Manifest.repositories.name | Should-ContainCollection $ParentName
         $script:Manifest.repositories.name | Should-ContainCollection 'xmip-core-transport-http'
     }
 }

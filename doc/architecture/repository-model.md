@@ -79,21 +79,28 @@ proceeds until it decides (ADR-0048) — so the message-path test makes it a
 Capability; nothing starts, supervises or stops it, so the lifecycle test
 keeps it out of Platform.
 
-Resilience owns six guard crates beside its host crate (ADR-0048 and
-ADR-0016, amendments of 2026-12-20). Each guard declares
+Resilience owns six guard crates and Route owns seven routing source
+crates (ADR-0048, ADR-0046 and ADR-0016, amendments of 2026-12-20).
+Each of these child crates declares
 `inParentRepository = true`. Module selection, dependencies and tests use
 the individual package names. Git operations use the parent once.
 
-### Updating an existing Resilience checkout
+### Updating an existing Resilience or Route checkout
 
 A fresh recursive checkout needs no special handling. Before updating an
-older checkout, save any local work in the six guard repositories and
-keep a backup of ignored files you need. From the old Resilience directory,
-run `git submodule deinit -- bulkhead circuit-breaker fallback rate-limit retry timeout`.
-If Git refuses, resolve the local changes before continuing. From the
-Xmip root, update main and run `git submodule update --init --recursive`.
-To revisit an older revision, use a separate recursive checkout of that
-revision. The old pins still refer to the six original repositories.
+older checkout, save any local work in the child repositories and back up
+ignored files you need. For each capability that still has the old nested
+submodules, run the matching command from its directory.
+
+- In Resilience, run
+  `git submodule deinit -- bulkhead circuit-breaker fallback rate-limit retry timeout`.
+- In Route, run
+  `git submodule deinit -- content context contract header metadata party regex`.
+
+If Git refuses, resolve local changes before continuing. From the Xmip root,
+update main and run `git submodule update --init --recursive`. To revisit an
+older revision, use a separate recursive checkout. Historical pins still
+refer to the original child repositories.
 
 `xmip-core-cluster` is Platform, by the lifecycle test: it runs the sync
 plane — the listener,

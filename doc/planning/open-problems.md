@@ -10603,7 +10603,9 @@ of clusters or change the configuration files to match the list.
 
 Resilience now owns six guard crates and its host crate (ADR-0048,
 2026-12-20). The original histories remain reachable. All 37 package tests
-passed offline on Windows and Linux.
+passed offline on Windows and Linux. Route now owns its seven source crates
+under the same rule (ADR-0046, 2026-12-20).
+
 Identify other groups that change and ship together. Check which need
 separate ownership, release cycles or access controls before proposing
 merges. Plan how to preserve Git history, update module references and

@@ -1368,24 +1368,31 @@ dependency = ["xmip-core-library-codec"]
     maturity = "scaffolded"
     dependency = ["xmip-core-context", "xmip-core-message", "xmip-core-expression", "xmip-core-path", "xmip-core"]
         [xmip.core.route.content]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core-message", "xmip-core-path", "xmip-core-path-edi"]
         [xmip.core.route.context]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core-message", "xmip-core-path"]
         [xmip.core.route.contract]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core-message", "xmip-core", "xmip-core-path"]
         [xmip.core.route.header]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core-message", "xmip-core-context", "xmip-core-path"]
         [xmip.core.route.metadata]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core-message", "xmip-core-path"]
         [xmip.core.route.party]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core-message", "xmip-core-context", "xmip-core-path"]
         [xmip.core.route.regex]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core-message", "xmip-core-path", "xmip-core-path-regex"]
 

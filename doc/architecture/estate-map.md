@@ -1,6 +1,6 @@
 # The Xmip estate
 
-372 repositories are declared and 328 of them are
+365 repositories are declared and 321 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -36,18 +36,18 @@ the estate tree, and are counted nowhere below.
 | Operation | 14 | 13 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 315 | 273 | 42 |
-| **Total** | 372 | 328 | 44 |
+| Technology | 308 | 266 | 42 |
+| **Total** | 365 | 321 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 328 | 328 | 0 |
+| scaffolded | 321 | 321 | 0 |
 
 ## Modules sharing a repository
 
-378 modules are declared across 372 repositories.
+378 modules are declared across 365 repositories.
 Each module below has its own Cargo package and shares its repository history.
 
 ### xmip-core-resilience
@@ -58,6 +58,16 @@ Each module below has its own Cargo package and shares its repository history.
 - xmip-core-resilience-rate-limit
 - xmip-core-resilience-retry
 - xmip-core-resilience-timeout
+
+### xmip-core-route
+
+- xmip-core-route-content
+- xmip-core-route-context
+- xmip-core-route-contract
+- xmip-core-route-header
+- xmip-core-route-metadata
+- xmip-core-route-party
+- xmip-core-route-regex
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -932,6 +942,7 @@ hold no source to count.
 │   │   │   │   ├── mac                           89
 │   │   │   │   ├── contract                      68
 │   │   │   │   └── ssh-key                       66
+│   │   │   ├── route                           1503
 │   │   │   ├── secret                          1369
 │   │   │   │   ├── dpapi                        254
 │   │   │   │   ├── file                         119
@@ -959,14 +970,6 @@ hold no source to count.
 │   │   │   │   ├── asyncapi                     282
 │   │   │   │   ├── csv                          263
 │   │   │   │   └── regex                        235
-│   │   │   ├── route                            880
-│   │   │   │   ├── content                      130
-│   │   │   │   ├── metadata                     129
-│   │   │   │   ├── contract                      99
-│   │   │   │   ├── regex                         95
-│   │   │   │   ├── party                         64
-│   │   │   │   ├── header                        63
-│   │   │   │   └── context                       43
 │   │   │   ├── resilience                       767
 │   │   │   ├── path                             729
 │   │   │   │   ├── jsonpath                     698
@@ -1199,7 +1202,7 @@ Things Xmip does.
 | `xmip-core-receive` | scaffolded | `module/core/capability/receive` | — |
 | `xmip-core-resilience` | scaffolded | `module/core/capability/resilience` | — |
 | `xmip-core-retain` | scaffolded | `module/core/capability/retain` | 5 |
-| `xmip-core-route` | scaffolded | `module/core/capability/route` | 7 |
+| `xmip-core-route` | scaffolded | `module/core/capability/route` | — |
 | `xmip-core-schedule` | scaffolded | `module/core/capability/schedule` | — |
 | `xmip-core-sdk` | scaffolded | `sdk` | — |
 | `xmip-core-secret` | scaffolded | `module/core/capability/secret` | 8 |
@@ -1282,13 +1285,6 @@ Declared, and none composed: `module/core/capability/retain` has no
 `.gitmodules`.
 
 - **reserved**, 5 — aws-s3, azure-blob, file, google-cloud-storage, sql
-
-### `xmip-core-route`, 7 technologies
-
-All 7 composed in `module/core/capability/route`.
-
-- **scaffolded**, 7 — content, context, contract, header, metadata, party,
-  regex
 
 ### `xmip-core-secret`, 8 technologies
 

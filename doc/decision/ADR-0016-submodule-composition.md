@@ -930,3 +930,11 @@ layer checks inspect each one. Publication verifies the owner's packages
 together and pins only the owner. The six former histories are parents of
 the consolidation commit. The previous repositories remain necessary for
 old workspace revisions. Transport ownership remains under ADR-0010.
+
+## Amendment, 2026-12-20 — Route uses the shared repository rule
+
+The owner selected the seven sources under Route (ADR-0046). Each declares
+`inParentRepository = true`. The workspace tests all eight Route packages
+and pins only `xmip-core-route`. Its consolidation commit retains the
+previous Route revision and all seven source revisions as parents.
+The old repositories remain available for earlier workspace revisions.
