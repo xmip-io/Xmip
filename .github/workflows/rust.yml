@@ -83,6 +83,9 @@ jobs:
       - name: Check
         run: cargo check -p xmip --all-targets --all-features --locked
 
+      - name: Test Path and all nine path languages
+        run: cargo test --locked -p 'xmip-core-path*'
+
       - name: Test Route and each routing source
         run: cargo test --locked -p 'xmip-core-route*'
 

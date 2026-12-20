@@ -990,6 +990,7 @@ dependency = ["xmip-core-library-codec"]
     maturity = "scaffolded"
     dependency = ["xmip-core", "xmip-core-contract", "xmip-core-stream"]
         [xmip.core.path.dot]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-contract"]
         specification = "Xmip content selector: name, ordinal, key and any segments, runtime-model.md section 9"
@@ -1008,20 +1009,25 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core", "xmip-core-contract", "xmip-core-contract-hl7-v2"]
         specification = "HL7 Version 2 encoding rules (ER7) field positions, PID-5-2"
         [xmip.core.path.index]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-contract", "xmip-core-stream"]
         [xmip.core.path.json-pointer]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-contract"]
         [xmip.core.path.jsonpath]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-contract", "xmip-core-library-codec"]
         specification = "IETF RFC 9535"
         [xmip.core.path.regex]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-contract"]
         specification = "A regular expression over text: the first match or a named group reads, a match writes"
         [xmip.core.path.xpath]
+        inParentRepository = true
         maturity = "scaffolded"
         description = "XPath path technology: XPath 1.0 read and written over an XML Stream, its prefixes bound by the Path's namespaces, and the evaluation Schematron's rules run through; the document read by the estate's one XML reader and evaluated by sxd-xpath over sxd-document's model filled from it, the one crate that names either. A xmip-core-path technology."
         dependency = ["xmip-core", "xmip-core-contract", "xmip-core-stream", "xmip-core-library-codec"]

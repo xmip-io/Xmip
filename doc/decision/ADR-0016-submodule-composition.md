@@ -938,3 +938,13 @@ The owner selected the seven sources under Route (ADR-0046). Each declares
 and pins only `xmip-core-route`. Its consolidation commit retains the
 previous Route revision and all seven source revisions as parents.
 The old repositories remain available for earlier workspace revisions.
+
+## Amendment, 2026-12-20 — Path combines shared and independent ownership
+
+The owner selected Dot, Index, JSON Pointer, JSONPath, Regex and XPath
+to share the Path repository. They declare `inParentRepository = true`.
+FHIRPath, EDI and HL7 v2 follow specifications maintained by industry
+bodies and retain separate repositories and independent pins. Only the
+six selected histories join the parent. The workspace builds and tests
+the engine and all nine language crates at their existing paths.
+This change preserves the PathLanguage contract and deployment choices.

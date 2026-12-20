@@ -1,6 +1,6 @@
 # The Xmip estate
 
-365 repositories are declared and 321 of them are
+359 repositories are declared and 315 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -36,19 +36,28 @@ the estate tree, and are counted nowhere below.
 | Operation | 14 | 13 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 308 | 266 | 42 |
-| **Total** | 365 | 321 | 44 |
+| Technology | 302 | 260 | 42 |
+| **Total** | 359 | 315 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 321 | 321 | 0 |
+| scaffolded | 315 | 315 | 0 |
 
 ## Modules sharing a repository
 
-378 modules are declared across 365 repositories.
+378 modules are declared across 359 repositories.
 Each module below has its own Cargo package and shares its repository history.
+
+### xmip-core-path
+
+- xmip-core-path-dot
+- xmip-core-path-index
+- xmip-core-path-json-pointer
+- xmip-core-path-jsonpath
+- xmip-core-path-regex
+- xmip-core-path-xpath
 
 ### xmip-core-resilience
 
@@ -911,6 +920,10 @@ hold no source to count.
 │   │   │   │       platform
 │   │   │   ├── process                         3127
 │   │   │   │   └── bpmn                        2903
+│   │   │   ├── path                            2564
+│   │   │   │   ├── fhirpath                     678
+│   │   │   │   ├── edi                          354
+│   │   │   │   └── hl7-v2                       319
 │   │   │   ├── prepare                         2537
 │   │   │   │   ├── rpgp                         264
 │   │   │   │       declared, not built 9
@@ -971,16 +984,6 @@ hold no source to count.
 │   │   │   │   ├── csv                          263
 │   │   │   │   └── regex                        235
 │   │   │   ├── resilience                       767
-│   │   │   ├── path                             729
-│   │   │   │   ├── jsonpath                     698
-│   │   │   │   ├── fhirpath                     678
-│   │   │   │   ├── xpath                        385
-│   │   │   │   ├── edi                          354
-│   │   │   │   ├── hl7-v2                       319
-│   │   │   │   ├── dot                          314
-│   │   │   │   ├── index                        185
-│   │   │   │   ├── regex                        177
-│   │   │   │   └── json-pointer                  76
 │   │   │   ├── authorize                        651
 │   │   │   │   ├── location                     425
 │   │   │   │   ├── abac                         366
@@ -1194,7 +1197,7 @@ Things Xmip does.
 | `xmip-core-identify` | scaffolded | `module/core/capability/identify` | 19 |
 | `xmip-core-logic` | scaffolded | `module/core/capability/logic` | 4 |
 | `xmip-core-migrate` | scaffolded | `module/core/capability/migrate` | — |
-| `xmip-core-path` | scaffolded | `module/core/capability/path` | 9 |
+| `xmip-core-path` | scaffolded | `module/core/capability/path` | 3 |
 | `xmip-core-prepare` | scaffolded | `module/core/capability/prepare` | 10 |
 | `xmip-core-process` | scaffolded | `module/core/capability/process` | 1 |
 | `xmip-core-promote` | scaffolded | `module/core/capability/promote` | — |
@@ -1249,12 +1252,11 @@ All 4 composed in `module/core/capability/logic`.
 
 - **scaffolded**, 4 — grpc, http-api, matter, soap
 
-### `xmip-core-path`, 9 technologies
+### `xmip-core-path`, 3 technologies
 
-All 9 composed in `module/core/capability/path`.
+All 3 composed in `module/core/capability/path`.
 
-- **scaffolded**, 9 — dot, edi, fhirpath, hl7-v2, index, json-pointer,
-  jsonpath, regex, xpath
+- **scaffolded**, 3 — edi, fhirpath, hl7-v2
 
 ### `xmip-core-prepare`, 10 technologies
 

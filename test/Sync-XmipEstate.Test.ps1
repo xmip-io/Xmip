@@ -922,6 +922,7 @@ Describe 'Shared repository ownership' {
     It 'keeps the packages under <ParentName> visible to deployment' -ForEach @(
         @{ ParentName = 'xmip-core-resilience'; PackageCount = 6 }
         @{ ParentName = 'xmip-core-route'; PackageCount = 7 }
+        @{ ParentName = 'xmip-core-path'; PackageCount = 6 }
     ) {
         $children = @($script:Manifest.modules | Where-Object {
                 $_.repositoryOwner -eq $ParentName -and $_.name -ne $ParentName
@@ -937,5 +938,28 @@ Describe 'Shared repository ownership' {
         }
         $script:Manifest.repositories.name | Should-ContainCollection $ParentName
         $script:Manifest.repositories.name | Should-ContainCollection 'xmip-core-transport-http'
+    }
+}
+
+Describe 'Path language ownership' {
+    It 'keeps the industry languages mounted separately from the six base languages' {
+        $languages = @($script:Manifest.modules | Where-Object name -Like 'xmip-core-path-*')
+        $languages.Count | Should-Be 9
+        $mounted = InModuleScope Xmip -Parameters @{ Root = $script:Root } {
+            param($Root)
+            Get-XmipMountedPath -Root $Root -Recurse
+        }
+        foreach ($language in $languages) {
+            $name = $language.name
+            $leaf = $name.Substring('xmip-core-path-'.Length)
+            if ($leaf -in 'edi', 'fhirpath', 'hl7-v2') {
+                $language.repositoryOwner | Should-Be $name
+                $mounted[$name] | Should-Be "module/core/capability/path/$leaf"
+            }
+            else {
+                $language.repositoryOwner | Should-Be 'xmip-core-path'
+                $mounted.ContainsKey($name) | Should-BeFalse
+            }
+        }
     }
 }

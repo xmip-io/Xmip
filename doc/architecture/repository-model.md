@@ -85,7 +85,13 @@ Each of these child crates declares
 `inParentRepository = true`. Module selection, dependencies and tests use
 the individual package names. Git operations use the parent once.
 
-### Updating an existing Resilience or Route checkout
+Path keeps the engine and six base languages in `xmip-core-path`.
+Dot, Index, JSON Pointer, JSONPath, Regex and XPath share the parent's
+revision. FHIRPath, EDI and HL7 v2 remain independent repositories with
+their own pins. Industry bodies maintain their specifications, so each
+implementation can follow its own release schedule (ADR-0016).
+
+### Updating an existing Resilience, Route or Path checkout
 
 A fresh recursive checkout needs no special handling. Before updating an
 older checkout, save any local work in the child repositories and back up
@@ -96,6 +102,9 @@ submodules, run the matching command from its directory.
   `git submodule deinit -- bulkhead circuit-breaker fallback rate-limit retry timeout`.
 - In Route, run
   `git submodule deinit -- content context contract header metadata party regex`.
+- In Path, run
+  `git submodule deinit -- dot index json-pointer jsonpath regex xpath`.
+  Leave FHIRPath, EDI and HL7 v2 initialized.
 
 If Git refuses, resolve local changes before continuing. From the Xmip root,
 update main and run `git submodule update --init --recursive`. To revisit an

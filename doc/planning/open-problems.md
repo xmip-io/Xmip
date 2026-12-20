@@ -10604,7 +10604,9 @@ of clusters or change the configuration files to match the list.
 Resilience now owns six guard crates and its host crate (ADR-0048,
 2026-12-20). The original histories remain reachable. All 37 package tests
 passed offline on Windows and Linux. Route now owns its seven source crates
-under the same rule (ADR-0046, 2026-12-20).
+under the same rule (ADR-0046, 2026-12-20). Path shares six base language
+crates with its engine. FHIRPath, EDI and HL7 v2 retain independent
+repositories (ADR-0016, 2026-12-20).
 
 Identify other groups that change and ship together. Check which need
 separate ownership, release cycles or access controls before proposing
