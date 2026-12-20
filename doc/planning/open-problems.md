@@ -2782,6 +2782,17 @@ address*, os error 10048). It now runs for the runner, `#[ignore]` as the
 brutal sizes are, and `Start-XmipTest -Stress Harsh` drives the same sizes;
 what it waits on and why it exhausts ports are still open.
 
+2026-12-20, Anyverse. Harsh alone passed in 26.29 s. Across that run
+and the preceding 26 runtime measurements Windows logged no new port
+allocation failure. During the runtime suite, sampled dynamic TCP port
+numbers peaked at 1,409 across the machine, including up to 1,313 local
+ports in TIME_WAIT. In isolation the two raw TCP carry tests raised
+local TIME_WAIT from 295 to 1,081. The 400 measured Messages each cross
+two TCP legs plus warm-up. A close ends each Stream (ADR-0018,
+2026-10-21). These observations show connection turnover, not a leak or
+the cause of earlier TCP or UDP failures. Compare concurrent workloads
+and capture port owners at failure before changing the protocol.
+
 Found 2026-12-06 by the estate code review, another that waits:
 `external::running::tests::a_far_end_slow_to_start_is_taken_once_it_says_it_is_ready`
 sleeps 5.1 seconds, the bound a sender is given to answer and 100 ms
@@ -5942,19 +5953,6 @@ framing chosen for a body, `framing_for`, serves the loopback alone. Needed:
 a body holding the delimiter refused in words, or framed as the line's
 protocol escapes it, with a test.
 
-## 315. A DNS Send Location over TCP connects for every update
-
-**At GA:** after GA. Neither platform sends DNS updates; a user moving to
-Xmip pays one TCP handshake per Message where a kept connection would carry
-them all.
-
-Found 2026-12-05 revising the dns README: a send over TCP connects, writes
-one update, reads its answer and drops the connection
-(`dns/src/lib.rs`, `DnsTransport::update`), where the capability's guide
-keeps a protocol's sessions in a `transport::Pool`, opened once. Needed: the
-TCP connection kept in the pool and reused, with a test that two updates
-share it.
-
 ## 316. The System Tests carry no TOML, TOON or YAML content
 
 **At GA:** after GA. A BizTalk or MuleSoft integration moved to Xmip carries
@@ -8007,10 +8005,12 @@ restarted now and then never meets it.
 
 Found 2026-12-06 by the estate code review:
 
-- The gathering of a cluster's state keeps a connection to every member's
-  operate address it ever reached and never lets one go
-  (`module/platform/runtime/src/running/gathering.rs`, lines 97 to 122),
-  so a cluster whose members move keeps the old ones.
+- **Repaired 2026-12-20.** Cluster monitoring held every operate address
+  it had followed. The gatherer now follows the exact membership it
+  compared. Successive gatherers share the same live surface by address
+  within one node and identity. The address index holds weak references,
+  so it cannot keep a removed member connected. A test moves through
+  100 addresses and checks release, reuse, a failed open and rejoining.
 - Each validation of a module's settings leaks the shapes it builds
   (`module/platform/configure/src/modules.rs`, lines 193 to 202 and 225,
   `Box::leak`), before it knows the list is good, so every
@@ -8021,8 +8021,8 @@ Found 2026-12-06 by the estate code review:
   (`module/platform/cluster/src/delivery/forward.rs`, lines 64 to 82);
   only tests call it today.
 
-Needed: the kept connections pruned as the members change; the shapes held
-for the validation's own life, or made once; the forwarder's pending
+Needed: the shapes held for the validation's own life, or made once,
+and the forwarder's pending
 bounded, the oldest given up and counted as a subscription's refused are.
 
 Size: small, a day.
@@ -14642,3 +14642,16 @@ the additional outbound connection for ERP. The editable connectors retain
 their links to the machines. All five tests in
 `ReferenceEnvironmentFirewall.Test.ps1` passed on Linux. No firewall rule,
 machine name or Subscription changed.
+
+## 315. A DNS Send Location over TCP connects for every update — **Resolved**
+
+Found 2026-12-05. A DNS Send Location opened a new connection for each
+update even though its two-byte length already separates messages.
+
+Resolved 2026-12-20. The sender uses `Pool::exchange_once` per server
+and timeout. It discards a failed connection without repeating a write
+whose reply may have been lost. The next update can open a fresh one.
+On Windows and Pluto a loopback receiver saw 100 distinct source ports
+for 100 sequential updates before this change and one afterward. A second
+test drops the reply to an update on a reused connection and verifies
+that only the next update reaches the new connection.
