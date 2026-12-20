@@ -126,6 +126,8 @@ Describe 'Get-XmipSourceFile counts what a file holds' {
         # xmip-service's run.rs had reached 407 lines unmeasured.
         New-FixtureFile -Path '.src/service/run.rs' -Text $long
 
+        New-FixtureFile -Path 'module/one/bin/custom/obj/Build.cs' -Text @('class Built {}')
+        New-FixtureFile -Path 'module/one/bin/custom/bin/Copy.cs' -Text @('class Copy {}')
         New-FixtureFile -Path 'module/two/Two.csproj' -Text @('<Project />')
         New-FixtureFile -Path 'module/two/Two.cs' -Text @('class Two {}')
         New-FixtureFile -Path 'module/two/bin/Debug/Built.cs' -Text @('class Built {}')
@@ -216,6 +218,11 @@ Describe 'Get-XmipSourceFile counts what a file holds' {
         $built | Should-BeCollection -Count 0
         ($script:Found | Where-Object -Property Path -EQ -Value 'module/two/Two.cs').Code |
             Should-Be 1
+    }
+
+    It 'excludes copied files from a named .NET artifacts directory outside a project' {
+        @($script:Found | Where-Object Path -Like 'module/one/bin/custom/*') |
+            Should-BeCollection -Count 0
     }
 
     It 'names a file with forward slashes, relative to the root' {

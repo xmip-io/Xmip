@@ -359,7 +359,7 @@ round, with injected faults, at four stress levels, with a cluster's nodes as
 processes contending over real files and handing work receive to process to
 send, publishing the snapshots the monitors read: they test the internals,
 and the Systems Tests how nodes interact, both one suite,
-`Xmip.ReferenceEnvironment`, the Common Recommended Environment (CRE) run in full. A
+`Xmip.ReferenceEnvironment`, the Common Recommended Environment run in full. A
 switch runs it from the same cluster file on the virtual machines an
 environment template set up first, or in Linux containers the run makes.
 `Xmip.Core`, the Pester suite, holds a test for every defect that has
@@ -1306,7 +1306,7 @@ Xmip.Core` returns what failed, path and message, and `Stop-XmipTest -Suite
 Xmip.Core` ends it (ADR-0059, amendment 2026-09-25). Nothing starts itself:
 Start starts, Status observes, Stop stops.
 
-Topology rendering also has two configuration-only trial profiles beside CRE:
+Topology rendering also has two configuration-only trial profiles beside the Reference Environment:
 [MRE](test/core/system-test/configuration/Maximum%20Recommended%20Environment.xmip),
 with 15 message nodes and 35 external machines, and
 [SRE](test/core/system-test/configuration/Single%20computer%20Recommendation%20Environment.xmip),

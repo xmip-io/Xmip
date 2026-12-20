@@ -280,6 +280,10 @@ function New-XmipSystemTestEnvironment {
     # one; it is the file's, never typed and never invented here.
     if (-not [string]::IsNullOrWhiteSpace($Cluster)) {
         $environment.XMIP_SYSTEM_TEST_CLUSTER = $Cluster
+        # The drill is opt-in and belongs only to the selected cluster.
+        if ($env:XMIP_SYSTEM_TEST_STORAGE_FAILOVER -ceq $Cluster) {
+            $environment.XMIP_SYSTEM_TEST_STORAGE_FAILOVER = $Cluster
+        }
     }
 
     # The nodes are cluster.xmip, each one process declaring the roles its

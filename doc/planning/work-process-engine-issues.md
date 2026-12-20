@@ -4,7 +4,7 @@ The parser and exclusive gateway findings were reproduced in isolated tests.
 The persistence and parallel join cases are proposed regression tests. Each heading
 can be used as an independent issue title in the linked repository.
 
-## Process start emits TokenArrived even when the Instance save fails
+## Work Process start emits TokenArrived even when the Instance save fails
 
 bpm-engine-runtime 0.2.0 and upstream start handler
 

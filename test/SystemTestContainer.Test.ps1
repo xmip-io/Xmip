@@ -23,8 +23,11 @@ AfterAll {
 }
 
 Describe 'The container tool and what a container is made from' {
-    It 'is wslc on Windows and podman on Linux, refused in words where absent' -Skip:(
-        -not ($IsWindows -or $IsLinux)) {
+    It 'is wslc on Windows and podman on Linux, refused in words where absent' {
+        if ( -not ($IsWindows -or $IsLinux)) {
+            Set-ItResult -Skipped -Because 'Requires Windows or Linux container tools'
+            return
+        }
         InModuleScope Xmip {
             [string] $tool = ($IsWindows) ? 'wslc' : 'podman'
             Mock -CommandName Get-Command -MockWith { } -ParameterFilter {
@@ -295,6 +298,7 @@ Describe 'The containers a run makes and takes away' {
             [hashtable] $start = @{
                 Cluster = $Cluster
                 RunsAs  = 'Container'
+                SourceFile = (Get-XmipSystemTestLayout).Configuration
                 Path    = $Area
                 Choice  = @{}
             }

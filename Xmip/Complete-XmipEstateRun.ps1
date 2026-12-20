@@ -86,6 +86,7 @@ function Complete-XmipEstateRun {
         Skipped = [int] ${Result}?.SkippedCount
         Seconds = [double] ${Result}?.Duration?.TotalSeconds
         Fault   = $Fault
+        SkipReasons = @(Get-XmipEstateSkipReason -Result $Result)
         Failure = @(Get-XmipEstateFailure -Result $Result)
     }
     [hashtable] $run = @{ Record = $Record; Suite = $Suite; Path = $Path; Test = $Test; Log = $Log }
@@ -105,6 +106,9 @@ function Write-XmipRunVerdict {
 
         .PARAMETER Kind
             pester or internal, as Get-XmipTestStatus lists the run.
+
+        .PARAMETER SkipReasons
+            The skipped tests and the reasons supplied by the runner.
 
         .PARAMETER Failure
             Each failure as a table: file, path and message.
@@ -154,7 +158,11 @@ function Write-XmipRunVerdict {
 
         [Parameter()]
         [AllowEmptyCollection()]
-        [object[]] $Failure = @()
+        [object[]] $Failure = @(),
+
+        [Parameter()]
+        [AllowEmptyCollection()]
+        [string[]] $SkipReasons = @()
     )
 
     $written = [ordered]@{
@@ -170,12 +178,50 @@ function Write-XmipRunVerdict {
         passed     = $Passed
         failed     = $Failed
         skipped    = $Skipped
+        skip_reasons = @($SkipReasons)
         duration_s = [math]::Round($Seconds, 1)
         fault      = $Fault
         failures   = @($Failure)
     }
 
+    foreach ($reason in $SkipReasons) {
+        Write-Host -Object "SKIPPED $reason" -ForegroundColor Yellow
+    }
+
     Write-XmipToml -Path $Record -Value $written
+}
+
+
+function Get-XmipEstateSkipReason {
+    <#
+        .SYNOPSIS
+            Names each skipped Pester test and the reason given by Set-ItResult.
+
+        .PARAMETER Result
+            The completed run, or null when Pester threw.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter()]
+        [AllowNull()]
+        [object] $Result
+    )
+
+    if ($null -eq $Result -or $Result.SkippedCount -eq 0) {
+        return
+    }
+
+    foreach ($one in $Result.Skipped) {
+        [object] $first = @($one.ErrorRecord) | Select-Object -First 1
+        [string] $reason = ${first}?.Exception?.Message
+        $reason = $reason -replace '^is skipped,?\s*(because\s*)?(SKIPPED:\s*)?', ''
+        if ([string]::IsNullOrWhiteSpace($reason)) {
+            $reason = 'Test supplied no reason. Use Set-ItResult -Skipped -Because.'
+        }
+        [string] $file = [System.IO.Path]::GetFileName($one.ScriptBlock.File)
+        "$file $($one.ExpandedPath) — $reason"
+    }
 }
 
 

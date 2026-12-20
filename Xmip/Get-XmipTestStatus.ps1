@@ -49,6 +49,12 @@ function Get-XmipTestStatus {
             Nothing here starts, stops or writes anything. Nothing running
             and nothing recorded means no output.
 
+        .EXAMPLE
+            Get-XmipTestStatus | Where-Object Skipped -GT 0 |
+                Select-Object -ExpandProperty SkipReasons
+
+            Lists each skipped test and its reason from the saved runs.
+
         .PARAMETER Path
             Where the rolls' run records are. Defaults to the repository's
             .local-work/system-test folder, where Start-XmipTest writes. The

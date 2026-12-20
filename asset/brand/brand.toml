@@ -104,7 +104,7 @@ names = "_content/Xmip.Gui/xmip-x.png"
 name = "The GUI's header"
 from = "xmip-logo.png"
 copy = "module/core/operation/gui/src/Xmip.Gui/wwwroot/xmip-logo.png"
-in = "module/core/operation/gui/src/Xmip.Gui/Components/TopNav.razor"
+in = "module/core/operation/gui/src/Xmip.Gui/Components/NavigationDropdown.razor"
 names = "_content/Xmip.Gui/xmip-logo.png"
 
 [[surface]]

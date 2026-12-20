@@ -18,7 +18,8 @@ function Copy-XmipTestClusterCompanions {
             The run's cluster file.
     #>
     [CmdletBinding()]
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions',
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions',
         '', Justification = 'Its sole caller asks ShouldProcess for the complete cluster copy.')]
     param(
         [Parameter(Mandatory)] [System.Collections.IDictionary] $Document,

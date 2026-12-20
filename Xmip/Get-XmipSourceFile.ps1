@@ -147,11 +147,10 @@ function Find-XmipFile {
             named in $script:XmipSourceSkip is pruned before it is entered,
             and so is one holding cargo's CACHEDIR.TAG, whatever its name,
             and a bin beside a .NET project, which is that project's build
-            output; a Rust crate's src/bin is walked. A walk for .NET projects
+            output. A named build under bin with sibling bin and obj directories
+            also produces output. Rust src/bin is walked. A walk for .NET projects
             does not enter a `dotnet new` template's content, a folder holding
-            .template.config. A built tree is walked
-            as fast as a clean one; a link is not followed, as Get-ChildItem
-            -Recurse does not. Depth first, each directory's files before its
+            .template.config. Skip links. Depth first, each directory's files before its
             subdirectories, both in name order.
 
         .PARAMETER Path
@@ -197,9 +196,7 @@ function Find-XmipFileBelow {
 
     $Directory.GetFiles($Filter) | Sort-Object -Property Name
 
-    # A directory's projects are listed only where it has a child called bin,
-    # so a directory without one is read once. One loop over the children, not
-    # five pipelines: the walk enters every directory of the estate.
+    # Look up projects only for bin. This loop visits every directory in the estate.
     [System.IO.DirectoryInfo[]] $kept = @(
         foreach ($child in $Directory.GetDirectories()) {
             [string] $full = $child.FullName
@@ -208,7 +205,9 @@ function Find-XmipFileBelow {
             [System.IO.Directory]::Exists($config)
             [bool] $pruned = $child.Name -in $script:XmipSourceSkip -or
             ($child.Name -eq $script:XmipDotnetOutput -and
-            $Directory.GetFiles($script:XmipDotnetProject).Count -gt 0) -or
+            ($Directory.GetFiles($script:XmipDotnetProject).Count -gt 0 -or
+            ($Directory.Parent?.Name -eq $script:XmipDotnetOutput -and
+            [System.IO.Directory]::Exists([System.IO.Path]::Join($Directory.FullName, 'obj'))))) -or
             $template -or
             $child.Attributes.HasFlag([System.IO.FileAttributes]::ReparsePoint) -or
             [System.IO.File]::Exists([System.IO.Path]::Join($full, $script:XmipCacheTag))
@@ -239,9 +238,8 @@ function Get-XmipSourceFile {
             the same on every platform and can be compared against a mount.
 
             Build output is excluded, so a clean tree and a built one count
-            the same: a folder cargo built into, obj, and the bin beside a
-            .NET project. A Rust
-            crate's src/bin holds programs written by hand, and is counted.
+            the same. Exclude Cargo output, obj and .NET build bins.
+            Rust src/bin contains handwritten programs and is counted.
 
             With -Repository, every file of the repositories named instead,
             in every language the estate writes, each with its Repository

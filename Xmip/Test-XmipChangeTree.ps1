@@ -86,6 +86,7 @@ function Test-XmipChangeTree {
         [switch] $Alone
     )
 
+    [List[string]] $reasons = [List[string]]::new()
     [List[string]] $skipped = [List[string]]::new()
     [List[string]] $verified = [List[string]]::new()
     [List[string]] $checked = [List[string]]::new()
@@ -137,6 +138,7 @@ function Test-XmipChangeTree {
                 }
                 else {
                     $skipped.Add($module)
+                    $reasons.Add($why)
                 }
 
                 continue
@@ -345,7 +347,8 @@ function Test-XmipChangeTree {
             # Publish-XmipChange, the command that stops, reports Stopped as
             # its error; written here until 2026-12-09, it left $? true.
             return [pscustomobject]@{
-                Verified = @(); Skipped = $skipped.ToArray(); Failed = $failed; Failure = $failure
+                Verified = @(); Skipped = $skipped.ToArray();
+                SkipReasons = $reasons.ToArray(); Failed = $failed; Failure = $failure
                 Stopped = $stopped
             }
         }
@@ -357,6 +360,7 @@ function Test-XmipChangeTree {
     }
 
     [pscustomobject]@{
-        Verified = $verified.ToArray(); Skipped = $skipped.ToArray(); Failed = ''; Failure = @()
+        Verified = $verified.ToArray(); Skipped = $skipped.ToArray();
+        SkipReasons = $reasons.ToArray(); Failed = ''; Failure = @()
     }
 }

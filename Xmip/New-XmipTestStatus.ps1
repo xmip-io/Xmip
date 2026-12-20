@@ -17,8 +17,8 @@
 # Every property of a row beside Suite, Kind, State and Id.
 [string[]] $script:XmipTestStatusProperty = @(
     'RunsAs', 'Cluster', 'StartTime', 'Stress', 'Tests', 'Rounds', 'Nodes', 'NodeCapability',
-    'RealNodes', 'Worst', 'Tally', 'Passed', 'Failed', 'Skipped', 'Fault', 'Snapshot',
-    'Path', 'Record', 'Log', 'ComputerName'
+    'RealNodes', 'Worst', 'Tally', 'Passed', 'Failed', 'Skipped', 'SkipReasons', 'Fault',
+    'Snapshot', 'Path', 'Record', 'Log', 'ComputerName'
 )
 
 
@@ -49,7 +49,7 @@ function New-XmipTestStatus {
             Stress, Tests, Rounds,
             Nodes, NodeCapability (each node's Node capabilities,
             <node>=online+erp-direct), RealNodes, Worst, Tally, Passed, Failed,
-            Skipped, Fault, Snapshot, Path, Record, Log and ComputerName, the
+            Skipped, SkipReasons, Fault, Snapshot, Path, Record, Log and ComputerName, the
             test computer it runs on, null for this one. A name not given is
             null.
     #>

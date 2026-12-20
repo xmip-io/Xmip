@@ -11,8 +11,14 @@ Describe 'A test run preserves the configuration its Operations clients read' {
             $source = (Get-XmipSystemTestLayout).Configuration
             $original = Read-XmipConfiguration -Path $source
             $roster = Read-XmipTestCluster -Path $source
-            $path = Write-XmipTestCluster -Nodes $roster.Nodes -NodeRole $roster.Role `
-                -NodeCapability $roster.Capability -Storage $roster.Storage -Path $Area
+            $selection = @{
+                Nodes = $roster.Nodes
+                NodeRole = $roster.Role
+                NodeCapability = $roster.Capability
+                Storage = $roster.Storage
+                Path = $Area
+            }
+            $path = Write-XmipTestCluster @selection
             $written = Read-XmipConfiguration -Path $path
 
             foreach ($key in @(Get-TomlKey -Node $original)) {

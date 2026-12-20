@@ -1380,8 +1380,8 @@ Database and are never returned by a listing or written in cluster TOML.
 
 Artifacts select or inherit a Party reference. Its applicable central
 identity is resolved by direction and mechanism; credentials are not copied
-into each artifact or re-entered for every Location, Send Port or Work
-Process. Existing explicit references remain readable while central
+into each artifact or re-entered for every Location, Send Port or
+Work Process. Existing explicit references remain readable while central
 administration is completed; they are not the workflow offered by the new
 Party and Secret administration.
 

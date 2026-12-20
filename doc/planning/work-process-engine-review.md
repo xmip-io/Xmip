@@ -161,7 +161,7 @@ descriptions found no clear duplicate. No BPMN specification defect was identifi
 Two upstream draft pull requests now carry fixes and regression tests.
 [Parser diagnostics](https://github.com/Colin4k1024/bpm-engine/pull/101)
 identify unsupported message tasks where they occur. This does not implement
-those tasks. [Process persistence](https://github.com/Colin4k1024/bpm-engine/pull/102)
+those tasks. [Work Process persistence](https://github.com/Colin4k1024/bpm-engine/pull/102)
 adds fallible dispatch and stops progress on a failed start or completion.
 The fork passed 122 BPMN and 25 runtime tests with existing Cargo manifest
 warnings displayed. The upstream workspace as a whole was not tested.

@@ -300,6 +300,11 @@ function Complete-XmipInternalRun {
         Passed  = ($null -ne $Verdict) ? @($Verdict.Verified).Count : 0
         Failed  = @($failure | ForEach-Object { $_.file } | Sort-Object -Unique).Count
         Skipped = ($null -ne $Verdict) ? @($Verdict.Skipped).Count : 0
+        SkipReasons = @(
+            if ($null -ne $Verdict -and $Verdict.PSObject.Properties['SkipReasons']) {
+                $Verdict.SkipReasons
+            }
+        )
         Seconds = ((Get-Date) - $Started).TotalSeconds
         Fault   = $Fault
         Failure = $failure

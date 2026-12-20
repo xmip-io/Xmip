@@ -93,6 +93,8 @@ Describe 'Selected system test environment' {
             $files = @(Get-ChildItem -LiteralPath (Split-Path $default) -Filter '*.xmip')
             $files.Count | Should-BeGreaterThan 0
             Mock Get-XmipContainerTool { 'podman' }
+            Mock Get-XmipContainerBuild { @{} }
+            Mock Get-XmipContainerImage { 'test-image' }
             Mock Get-XmipDeployHypervisor { 'hyperv' }
             Mock Read-XmipDeployedEnvironment { @{ Sha256 = $script:SelectedHash } }
             foreach ($file in $files) {
@@ -635,6 +637,7 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             }
             [hashtable] $handing = @{
                 Cluster = $Cluster.Name; RunsAs = 'Container'; Path = $Area
+                SourceFile = $script:Started.SourceFile
                 Choice = @{ Stress = 'Calm'; Area = $Area }
             }
             [string] $handed = Join-Path -Path $Area -ChildPath 'build-container.clixml'
@@ -642,7 +645,7 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             Mock Invoke-XmipSystemTestBuild { 'roll' }
             Mock Invoke-XmipSystemTestService { 'this host''s xmip-service' }
             Mock Start-XmipSystemTestContainer {
-                $script:Making = @{ Cluster = $Cluster; Slicer = $Slicer }
+                $script:Making = @{ Cluster = $Cluster; Slicer = $Slicer; File = $File }
                 $script:Made
             }
             Mock Start-XmipSystemTestRollProcess { $script:Rolled = $Start; 7 }
@@ -651,6 +654,7 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             Complete-XmipSystemTestBuild -Record $record -Handed $handed
 
             $script:Making.Cluster | Should-Be $Cluster.Name
+            $script:Making.File | Should-Be (Get-XmipSystemTestLayout).Configuration
             $script:Making.Slicer | Should-Be 'this host''s xmip-service'
             $script:Rolled.Keys | Should-NotContainCollection 'Service'
             [hashtable] $choice = $script:Rolled.Choice
@@ -845,11 +849,13 @@ Describe 'The environment a roll is started with' {
             [string[]] $taken = @((Get-Command -Name $name).Parameters.Keys)
             $taken | Should-NotContainCollection 'Cluster' -Because $name
         }
+        # PowerShell accepts -Cluster as a prefix of -ClusterFile. A bare
+        # name is consequently a missing file, never a cluster selector.
         [hashtable] $named = @{
             Suite = 'Xmip.ReferenceEnvironment'; Cluster = $script:Cluster.Name
         }
         { Start-XmipTest @named -ErrorAction Stop } |
-            Should-Throw -FullyQualifiedErrorId 'NamedParameterNotFound*'
+            Should-Throw -FullyQualifiedErrorId 'PathNotFound*'
 
         InModuleScope Xmip -Parameters $script:Named {
             param($Cluster, $Stage)

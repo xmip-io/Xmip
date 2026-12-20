@@ -736,7 +736,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 528934 lines of production
+Where each repository mounts and what it holds: 530730 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -886,7 +886,7 @@ hold no source to count.
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
 │   │   │   ├── process                         3127
-│   │   │   │   └── bpmn                        2800
+│   │   │   │   └── bpmn                        2903
 │   │   │   ├── prepare                         2537
 │   │   │   │   ├── rpgp                         264
 │   │   │   │       declared, not built 9
@@ -1002,7 +1002,7 @@ hold no source to count.
 │   │   │   │       aws-s3  azure-blob  file  google-cloud-storage  sql
 │   │   │   └── migrate                            8
 │   │   ├── library/
-│   │   │   ├── net                            11120
+│   │   │   ├── net                            11143
 │   │   │   ├── codec                           7499
 │   │   │   ├── tls                             5158
 │   │   │   ├── ssh                             3035
@@ -1015,14 +1015,14 @@ hold no source to count.
 │   │   │   ├── asn1                             724
 │   │   │   └── file                             560
 │   │   └── operation/
-│   │       ├── operate                        61969  C# 39123 · Rust 22846
-│   │       ├── gui                            20819
+│   │       ├── operate                        62223  C# 39274 · Rust 22949
+│   │       ├── gui                            21187
 │   │       │   └── vscode                      3746
 │   │       ├── cli                            14931
-│   │       ├── observe                        11185
+│   │       ├── observe                        11224
 │   │       │   ├── otlp                         634
 │   │       │   └── prometheus                   351
-│   │       ├── powershell                      4898  C# 4501 · PowerShell 397
+│   │       ├── powershell                      4882  C# 4485 · PowerShell 397
 │   │       ├── audit                           4067
 │   │       │   ├── file                         998
 │   │       │   ├── windows-event-log            188
@@ -1083,7 +1083,7 @@ hold no source to count.
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                10342  C# 5583 · Rust 4364 · PowerShell 395
+│   │   ├── abi                                10351  C# 5588 · Rust 4368 · PowerShell 395
 │   │   ├── core                                5495
 │   │   ├── message                             2138
 │   │   │   ├── avro                             305
@@ -1108,17 +1108,17 @@ hold no source to count.
 │   │   ├── stream                               442
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            65485
-│       ├── persist                            29664
-│       │   ├── rocksdb                          340
+│       ├── runtime                            65794
+│       ├── persist                            29660
+│       │   ├── rocksdb                          382
 │       │   ├── sqlite                           302
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           8405
+│       ├── configure                           8421
 │       └── cluster                             5642
 └── test/
     └── core/
-        ├── system-test                        23482
+        ├── system-test                        24135
         └── module                                83
 ```
 

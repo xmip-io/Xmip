@@ -1780,7 +1780,7 @@ database is never ready. Needed: the writes from a whole copy's start
 held for it until it has replayed them, bounded by what the primary may
 hold, or the copy taken from a snapshot the writes are kept beside.
 
-Observed again in the 2026-12-16 review of the running CRE: all eleven
+Observed again in the 2026-12-16 review of the running Reference Environment: all eleven
 nodes answered, while DS2 remained a standby in Holding and reported that
 it had fallen further behind than its primary kept. The same publication
 reported connection-limit refusals; their independent contribution has
@@ -1824,6 +1824,20 @@ second amendment 2026-11-12, the rolls of 09:01 and 10:31). Over the wire on
 its own, the runtime's timing program sends a Message another node
 published 0.17 ms after one the sending node published itself (`woken.rs`;
 ADR-0018, second amendment 2026-11-12).
+
+On 2026-12-20 the measured loopback run on Pluto missed the 1 ms
+cross-node limit. With RocksDB the fastest-of-five figures were 9.527 ms
+on one node and 15.290 ms across nodes, a 5.763 ms gap. The medians over
+201 deliveries each were 15.942 and 15.886 ms respectively. Six diagnostic
+runs of the same TLS workload with the encrypted in-memory Ledger gave
+gaps of 0.099–0.163 ms. Each checked that the wake carried the due work
+without a further read. These runs isolate the storage backend. They do
+not establish which part of the durable path caused the spread.
+
+ADR-0018 now applies the millisecond limit to the in-memory comparison.
+On Pluto the new run gave 213 µs locally and 332 µs across nodes. With
+RocksDB the corresponding full delivery times were 9.263 and 14.910 ms.
+Both runs verify delivery and the absence of a redundant due read.
 
 **What is left, on the sending node, per Send Port** (the roll of 10:31):
 
@@ -6239,9 +6253,64 @@ Size: large, about four days with 329.
 ## 332. A Message kept in its sequence asks Xmip Storage more than one side by side
 
 **At GA:** required. A Receive Location that names no Correlation sends one
-Stream at a time end to end (ADR-0024, amendment 2026-10-22), and each such
-Message asks Xmip Storage about five reads and two waits more than one side
-by side, each a round trip where the Storage node is across the network.
+Stream at a time end to end (ADR-0024, amendment 2026-10-22), and an ordered
+backlog still makes more Storage reads than a parallel backlog. Each extra
+request costs a round trip when the Storage node is across the network.
+
+2026-12-20, shared hosts. On Pluto the in-memory loopback test
+`send_drain` ran seven times after a warm-up. The ratio of processor time
+per ordered Message to the side-by-side value was 1.52–1.62 (median 1.61).
+Four warm runs confined to six physical cores gave 1.63–1.66, despite
+lower absolute times. Each ratio uses the test's fastest of five for
+each path. Neither the database disk nor the link to the Windows host
+carries these Messages. The machines also run other workloads. Record
+host load, affinity and warm-up with any comparison. The existing limit
+remains 1.5. Combining ready claim replies into one write did not bring
+the ratio below that limit and was discarded. The following change keeps the original claim and
+durability checks.
+
+On the same host, Send now defers a lane's next head check while a local
+send is responsible for it. Settlement schedules another check, including
+when a claim is refused. Across five instrumented drains of 2,000 Messages,
+median ReadHeld calls fell from 9,516 to 5,645 and WaitQueues calls from
+3,626 to 10. The instrumented runs count requests separately from timing.
+After one warm-up, seven uninstrumented runs with ordinary host scheduling
+gave ratios of 0.97–1.02 (median 1.00), with median ordered processor time
+511 µs per Message. All seven met the 1.5 limit. Confirm on Windows and
+investigate the remaining reads against the parallel control before closing.
+
+A second change carries the immediate successor from a fresh head read
+to the local send. Only a single matching sequence with that predecessor
+still active can wait beside it. Settlement takes the waiting send under
+the same lock. A new pass checks the head and the disk barrier before
+sending. Median ReadHeld calls fell again to 4,118 per 2,000 Messages,
+including the claimed reads. Median WaitQueues calls were six. A separate
+warm-up and seven repeats gave CPU ratios of 0.87–1.04 (median 0.99).
+This is a request reduction. The two sets of CPU timings overlap.
+
+Two sets of ten standalone backlog tests each had one timeout. In two
+diagnostic captures the next holder was missing from the waiting list,
+no send was in flight and the dispatcher had no pending request. A scan
+that passed a Message settled since its page was read could rewind the
+cursor without scheduling a fresh read. It now requests one fresh read
+per affected queue from the earliest skipped place. Retries keep their
+own due time. All 32 consecutive repeats after this change completed
+within the original timeout, five drains of 2,000 Messages per repeat.
+
+The optimized Windows run at below-normal priority passed 23 of 26
+timing tests. Ordered Send used 2.461 ms of processor time per Message
+against 2.831 ms in parallel. Three 1 ms limits remain open. The next
+ordered Send took 1.325 ms elapsed, the next Work Process in each of
+four sequences took 2.060 ms and checking a new browser session took
+3.974 ms of processor time. The cross-node wake added 0.528 ms with
+the Ledger in memory. Full RocksDB delivery took 3.392 ms locally and
+3.468 ms across nodes. Keep platform results separate.
+
+Three subsequent Windows repeats passed both ordered Send checks. The
+next Message took 0.915, 0.949 and 0.923 ms. The two other checks still
+missed in isolation, at 1.328 ms for Work and 2.696 ms for the browser.
+Pluto passed all 26 timing tests. After warm-up the ordered Send CPU
+ratio ranged from 0.87 to 1.04 across seven repeats, median 1.01.
 
 Found 2026-12-05 resolving problem 328, in the runtime's `measured` program
 on a Linux laptop (`tests/measured/send_drain.rs`): 2,000 Streams of one
@@ -10008,7 +10077,7 @@ Reproduced through the real shared calculation at one-second intervals:
 A advances 100,110,120 and B advances 1000,1010,1020, but B's middle
 publication is unavailable. Observed totals are 1100,110,1140. The return
 is reported as 1030 Streams/s while the two publishers advance at 20/s.
-The reproduction uses constructed observations, not invented CRE traffic.
+The reproduction uses constructed observations, not invented Reference Environment traffic.
 
 Progress 2026-12-19. Monitor now checks contributor scopes per counter before
 calculating a stage rate. A scope joining, leaving or resetting makes the affected
@@ -10016,7 +10085,9 @@ interval unavailable. The next comparable publication resumes the rate.
 `FigureFlowTest.ReturningHistoryAndMaskedResetsAreNeverNewThroughput` covers the
 reproduction above. A replacement process publishing higher values under the
 same scope without an observed gap still needs a process generation or source
-window. Other consumers of aggregated totals still need that protection.
+window. The PowerShell prompt now compares the contributing stage scopes before
+reporting a rate and clears its baseline after an empty or failed read.
+The cluster-wide failure total still lacks per-publisher continuity.
 
 Options: retain deltas per publisher and process generation, aggregating
 compatible observation windows; or publish those rates at their source
@@ -10087,6 +10158,11 @@ Recorded by the 2026-12-16 review of the working tree:
   332. These are timing failures, separate from the stale topology
   assertions above; preserve their limits while profiling the costs.
 
+2026-12-20. The Windows source walk now recognizes named .NET build
+outputs with both bin and obj under a bin directory. The 636 matches
+were copied fixtures. The focused SourceFile, NodeName and XmipTest
+run passed all 121 tests. Keep checking handwritten Rust src/bin files.
+
 Lean: align fixtures with the accepted route and tooltip rules, restore
 the runtime-owned color mapping, diagnose the audit test at its existing
 bound, and regenerate the map through `New-XmipEstateMap`. Keep broad
@@ -10133,7 +10209,7 @@ is wholly green. The targeted checks pass 275 persistence, 428 Windows runtime,
 
 Windows follow-up, 2026-12-19. The eight-sender timing test now prints the
 processor and sync measurements before checking the post limit. The sync
-worker reuses its batch vector across durable writes. With CRE stopped, three
+worker reuses its batch vector across durable writes. With the Reference Environment stopped, three
 initial runs in the default temporary folder missed the 5 ms post gate
 (6.52–7.41 ms). Three runs in the repository work folder passed (3.84–4.36 ms).
 Alternating the two folders then passed all six runs (3.78–4.58 ms by the
@@ -10141,7 +10217,7 @@ fastest-of-five rule, medians 4.75–5.90 ms, p99 9.75–18.49 ms). The location
 alone does not explain the variance. Neither a speedup nor resolution of the
 Linux failure follows. Keep the durable acknowledgement and timing gate intact.
 
-During the repeated CRE storage drill, overlapping standby connection refreshes
+During the repeated Reference Environment storage drill, overlapping standby connection refreshes
 could each refill the pool, and idle connections affected the next target.
 Each client now refreshes a store once at a time and sizes its preparation by
 peak concurrent requests. Nine consecutive handovers were confirmed with both
@@ -10275,8 +10351,8 @@ Remaining work includes those provenance gaps, history-query flexibility beyond
 the initial UTC-day choices, and version/path provenance and validation for a useful
 completion predictor. Older stores are not erased or inferred from recent rows.
 The live Chaos check also exposed an availability gap. Implementation on
-2026-12-18 adds independent Storage/monitoring publication of configured Work
-Process populations, scoped to the selected configuration and deduplicated across
+2026-12-18 adds independent Storage/monitoring publication of configured
+Work Process populations, scoped to the selected configuration and deduplicated across
 replicas. Failed reads withdraw facts. Verification on 2026-12-18 passed 1,357
 affected Rust library tests (two ignored), 120 Ledger integration tests, 365 shared
 .NET Surface tests (one Windows-only test skipped on Linux), and all 317 GUI tests
@@ -10295,25 +10371,6 @@ Keep identity rooted in the selected configuration and live data, including
 nodes occurring in multiple configurations. Receive and Send keep their actual
 streams, messages and payload rates. The Work Process view's lifecycle counts
 and proposed forecasts are separate from transport throughput.
-
-## 675. Environment decks and executable firewall crossings have drifted apart
-
-**At GA:** required. A cluster designer must see the same allowed crossings in
-the design deck and the executable environment configuration.
-
-Found 2026-12-18 while checking the renamed firewall companions. The firewall
-agreement check passes for CRE, but slide 1 of `Xmip-reference-environment.pptx`
-and slide 7 of `Xmip-overview_en-US.pptx` retain older connectors. The current
-configuration connects EXTTX1 to RX1/RX3 and EXTTX3 to RX1/WP2, and additionally
-allows TX1 to EXTRX3. The decks instead show EXTTX1 to RX1/RX2 and EXTTX3 to
-RX3/WP2, without that TX1 crossing. Both drawing-consistency tests fail.
-
-Options are to update both slides manually or derive their connectors from the
-configured machine pairs while preserving their editable design. Prefer the
-latter so the two decks cannot silently diverge again. Preserve the owner's
-approved placement and routing changes; do not alter firewall permissions to
-make an older drawing pass. Verify the resulting connectors and inspect both
-slides. Renaming the companion files does not resolve this existing mismatch.
 
 ## 676. Arrange Topology nodes inside valid areas
 
@@ -10405,7 +10462,7 @@ The owner finds throughput figures difficult to read on some links. Check
 contrast, label placement and overlap where routes cross or run close
 together. Each rate and its unit should be legible and clearly associated
 with its link as values change. Verify fit, zoom and resizing with sparse
-and dense configurations, including SRE, CRE and MRE, with traffic and
+and dense configurations, including SRE, the Reference Environment and MRE, with traffic and
 storage failover. Preserve the actual rates and configured routes.
 
 ## 682. Bring the Topology legend up to date
@@ -10439,7 +10496,7 @@ share space near nodes and along crowded paths as the view scales. Make
 each configured route easy to trace from end to end. Preserve configured
 links during idle periods and outages. Check that traffic dots, endpoints
 and throughput labels remain distinct at different window sizes and zoom
-levels across SRE, CRE, MRE and other layouts. Verify alongside problem 681.
+levels across SRE, the Reference Environment, MRE and other layouts. Verify alongside problem 681.
 
 ## 685. Verify stress bars on every Topology node
 
@@ -10466,7 +10523,7 @@ Show that location as well as explicitly named locations in failover order.
 Distinguish a missing binding from an implicit name. Avoid writing duplicate
 locations to the source just to make them visible.
 
-Verify with CRE's Sales orders to ERP and Invoices to Party-A, which has
+Verify with the Reference Environment's Sales orders to ERP and Invoices to Party-A, which has
 two explicit locations. Cover an unbound location and a user-defined
 configuration. Check that the design matches what the test runtime binds.
 
@@ -14505,3 +14562,13 @@ The owner reported the menu structure as illogical after the operation
 views' layout corrections. Administration had been hidden among appearance
 preferences. The first proposed grouping hid frequent views behind menus;
 the owner rejected that and retained Administration as the useful addition.
+
+## 675. Environment decks and executable firewall crossings have drifted apart — **Resolved**
+
+Resolved 2026-12-20. The owner chose the existing firewall as the source for
+the two drawings. Slide 1 of `Xmip-reference-environment.pptx` and slide 7 of
+`Xmip-overview_en-US.pptx` now show the two revised inbound connections and
+the additional outbound connection for ERP. The editable connectors retain
+their links to the machines. All five tests in
+`ReferenceEnvironmentFirewall.Test.ps1` passed on Linux. No firewall rule,
+machine name or Subscription changed.

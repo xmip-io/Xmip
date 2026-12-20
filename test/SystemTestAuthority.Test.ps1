@@ -301,7 +301,11 @@ Describe 'The Desktop operations app over a roll' {
 }
 
 Describe 'The Desktop operations app is the Windows build alone, for now' {
-    It 'is refused off Windows before anything is built' -Skip:$IsWindows {
+    It 'is refused off Windows before anything is built' {
+        if ($IsWindows) {
+            Set-ItResult -Skipped -Because 'Checks launch rejection outside Windows'
+            return
+        }
         InModuleScope Xmip {
             Mock -CommandName Invoke-XmipTool -MockWith {
                 throw [System.InvalidOperationException]::new('built')
@@ -313,8 +317,11 @@ Describe 'The Desktop operations app is the Windows build alone, for now' {
         }
     }
 
-    It 'writes the deployed document beside the program it built and starts it' -Skip:(
-        -not $IsWindows) {
+    It 'writes the deployed document beside the program it built and starts it' {
+        if ( -not $IsWindows) {
+            Set-ItResult -Skipped -Because 'Requires Windows to start Operations'
+            return
+        }
         InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
             param($Area)
 

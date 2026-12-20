@@ -141,7 +141,7 @@ BeforeAll {
         "\b(?:cluster_name|node_name)\s*[=:]\s*\\?$quote(?<n>$literal)|" +
         "\[nodes\.(?<n>$literal)\]"
         'a parameter naming nodes' =
-        "(?:$flag|-Name|--name)\s+$quote?(?<n>$known)\b|" +
+        "(?:$flag|-Name|--name)\s+${quote}?(?<n>$known)\b|" +
         "(?:$flag)\s+$quote(?<n>$literal)$quote|" +
         "$quote--(?:cluster|nodes?|online)$quote\s*,\s*$quote(?<n>$literal)$quote"
         'a quoted name'            = "(?<!\w)$quote(?<n>$known)$quote"

@@ -689,7 +689,11 @@ Describe 'The packages under deploy/package' {
             Should-MatchString 'WRITTEN, NOT (BUILT|RUN)'
     }
 
-    It 'refuses a .deb or .rpm off Linux, naming what its build needs' -Skip:$IsLinux {
+    It 'refuses a .deb or .rpm off Linux, naming what its build needs' {
+        if ($IsLinux) {
+            Set-ItResult -Skipped -Because 'Checks package rejection outside Linux'
+            return
+        }
         foreach ($kind in 'deb', 'rpm') {
             {
                 InModuleScope Xmip -Parameters @{ Kind = $kind } {
@@ -701,8 +705,11 @@ Describe 'The packages under deploy/package' {
         }
     }
 
-    It 'builds a .deb or .rpm on Linux where nfpm is, and refuses it where not' -Skip:(
-        -not $IsLinux) {
+    It 'builds a .deb or .rpm on Linux where nfpm is, and refuses it where not' {
+        if ( -not $IsLinux) {
+            Set-ItResult -Skipped -Because 'Requires Linux packaging support'
+            return
+        }
         InModuleScope Xmip {
             Mock Get-Command { [pscustomobject] @{ Name = 'nfpm' } } -ParameterFilter {
                 $Name -eq 'nfpm' }

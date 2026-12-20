@@ -505,7 +505,11 @@ Describe 'The Xmip resources'' own steps' {
         (Get-NodeFileState -Instance $file)._exist | Should-BeFalse
     }
 
-    It 'places a file not private 0644, whatever the mode of its staged source' -Skip:$IsWindows {
+    It 'places a file not private 0644, whatever the mode of its staged source' {
+        if ($IsWindows) {
+            Set-ItResult -Skipped -Because 'Requires Unix file permissions'
+            return
+        }
         # The staging folder is the login's alone, its files 0600: a copy
         # keeping that mode left the authority's certificate unread by the node.
         [string] $source = Join-Path -Path $TestDrive -ChildPath 'authority.pem'
@@ -985,7 +989,11 @@ Describe 'The Xmip resources'' own steps' {
     # PowerShell Remoting writes a warning of the machine to this console,
     # standard output, past every redirection here, and DSC, reading the
     # resource's JSON there, found none (2026-11-23, a member's domain join).
-    It 'answers its JSON alone while a member warns of its domain join' -Skip:(-not $IsWindows) {
+    It 'answers its JSON alone while a member warns of its domain join' {
+        if (-not $IsWindows) {
+            Set-ItResult -Skipped -Because 'Checks Windows domain join warnings'
+            return
+        }
         [string] $machine = @'
 param($Folder)
 # Nothing restarts: shutdown.exe is a stub, and no program is found by name.
@@ -1014,7 +1022,11 @@ function global:Add-Computer {
         @($messages | ForEach-Object { $_.warn }) | Should-ContainCollection $restart
     }
 
-    It 'answers its JSON alone while a node''s service is waited for' -Skip:(-not $IsWindows) {
+    It 'answers its JSON alone while a node''s service is waited for' {
+        if (-not $IsWindows) {
+            Set-ItResult -Skipped -Because 'Checks Windows service startup'
+            return
+        }
         [string] $machine = @'
 param($Folder)
 function global:Get-Service {
@@ -1060,7 +1072,11 @@ function global:Start-Service {
         @($state.ports).Count | Should-Be 0
     }
 
-    It 'finds an .rpm installed only where it is the one shipped, by its header' -Skip:$IsWindows {
+    It 'finds an .rpm installed only where it is the one shipped, by its header' {
+        if ($IsWindows) {
+            Set-ItResult -Skipped -Because 'Requires Unix RPM detection'
+            return
+        }
         function Test-NodeRegistered { param($Node) $true }
         $script:Header = @{ Shipped = 'aa'; Installed = 'bb' }
         function rpm {
@@ -1073,7 +1089,11 @@ function global:Start-Service {
         Test-NodePackage -Instance $package | Should-BeTrue
     }
 
-    It 'installs an .rpm with dnf, and over another build with rpm''s upgrade' -Skip:$IsWindows {
+    It 'installs an .rpm with dnf, and over another build with rpm''s upgrade' {
+        if ($IsWindows) {
+            Set-ItResult -Skipped -Because 'Requires Unix RPM installation'
+            return
+        }
         $script:Ran = [Collections.Generic.List[string]]::new()
         $script:Installed = ''
         function rpm {

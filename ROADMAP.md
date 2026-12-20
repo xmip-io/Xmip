@@ -52,9 +52,6 @@ of December. So let's say the 10th of December. So hold me back.*
   broader validated completion prediction.
   Completion history survives detailed Instance cleanup; no period is preselected.
   Routing Journeys are separate telemetry and cannot substitute for these counts.
-- **675.** Environment design consistency. Align the Reference Environment and
-  overview deck connectors with the configured firewall crossings, preserving
-  approved placement and routing, and keep both drawing checks passing.
 - **The Forgiving Floating Predictive Design** (ADR-0064, amendments 2026-12-04
   to 2026-12-08). First a module taking part by its library on the path,
   and the language server caching the modules and asking them (217, 48;

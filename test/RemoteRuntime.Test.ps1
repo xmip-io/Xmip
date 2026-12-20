@@ -152,7 +152,11 @@ Describe 'Each remote build is one cargo command' {
 }
 
 Describe 'iOS is built on macOS, and refused in words elsewhere' {
-    It 'refuses the iOS build, its plan and -WhatIf off macOS' -Skip:$IsMacOS {
+    It 'refuses the iOS build, its plan and -WhatIf off macOS' {
+        if ($IsMacOS) {
+            Set-ItResult -Skipped -Because 'Checks iOS build rejection outside macOS'
+            return
+        }
         [string] $refused = 'REFUSED: the runtime builds for iOS only on macOS*'
 
         { Get-XmipTestBuild -Platform iOS } | Should-Throw -ExceptionMessage $refused

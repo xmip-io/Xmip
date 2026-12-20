@@ -50,7 +50,9 @@ function Get-XmipTestChoice {
                 ForEach-Object { $_.Name -replace '\.Test\.ps1$', '' }
         }
         'internal' { Get-XmipInternalTest -RepositoryRoot $root }
-        'roll' { @($script:XmipScenarioOfTest.Keys) + @($script:XmipReferenceCheck) + 'ConfiguredFlows' }
+        'roll' {
+            @($script:XmipScenarioOfTest.Keys) + @($script:XmipReferenceCheck) + 'ConfiguredFlows'
+        }
         default { @() }
     }
 

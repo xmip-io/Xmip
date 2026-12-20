@@ -3868,3 +3868,12 @@ five milliseconds, the next group can gather for a quarter of that time,
 up to two milliseconds from the last answer. Idle time consumes the window.
 This lets concurrent posts share a slow flush. Each durable answer still
 requires a successful sync begun after its write. See problem 86.
+
+## Amendment, 2026-12-20: cross-node wake-up timing
+
+Apply the same disk exclusion to cross-node delivery. Measure the extra
+time from another node publishing over loopback TLS against the 1 ms
+limit with the encrypted Ledger in memory. Keep the fastest of five for
+each path. Repeat both deliveries through RocksDB and report their full
+times separately. Both backends must deliver every Message and return
+the due work with the wake. Production durability rules are unchanged.

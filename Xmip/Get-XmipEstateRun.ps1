@@ -109,6 +109,7 @@ function ConvertTo-XmipEstateRun {
             Passed    = $passed
             Failed    = $failed
             Skipped   = $skipped
+            SkipReasons = @(Get-TomlValue -Node $Record -Name 'skip_reasons' -Default @())
             Fault     = $run.Fault
             Path      = $Area
             Record    = $File

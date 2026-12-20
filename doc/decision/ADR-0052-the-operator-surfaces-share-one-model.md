@@ -4343,7 +4343,7 @@ does not supply the unfinished response-Message source.
 The owner also clarified that Messages may route directly from internal RX to
 TX, with no Work Process. Published Send Port subscriptions (including expanded
 Send Port Groups) therefore add conditional RX-to-TX hand-overs through Storage,
-even when the cluster has processing nodes. The link's evidence retains the
+even when the cluster has work-processing nodes. The link's evidence retains the
 subscription and filter; configuration alone supplies no volume. A route is not
 inferred from a node's name or from the presence of a WP column.
 
@@ -4458,8 +4458,8 @@ removed. Communication patterns remain in tooltips, the legend and Details.
 
 The owner requires configured routes only, whether or not traffic has used them.
 Node roles and matching port names do not establish routes. A Subscription's
-explicit destination bindings establish each message hand-over, including Work
-Process outputs and direct RX-to-TX routing. Missing binding metadata does not
+explicit destination bindings establish each message hand-over, including
+Work Process outputs and direct RX-to-TX routing. Missing binding metadata does not
 enable a possible-route fallback. Storage access and replication still follow
 their configured infrastructure relationships. This supersedes role-pairing as
 a source of message-route lines.

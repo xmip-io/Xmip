@@ -2773,7 +2773,7 @@ The current design source is
 `asset/brand/presentation/Xmip-reference-environment.pptx`, the four-slide
 Common Reference Environment deck. Slide 1 defines the node plan and the
 external wiring; slide 3 names its machines. The older six-slide working
-copy retains EX1 and EX2, but the current deck and the owner's confirmation
+copy retains the former node designations, but the current deck and the owner's confirmation
 of this date keep WP1 and WP2 (ADR-0056, amendment 2026-12-08).
 
 The cluster file and its firewall express that design for execution. The

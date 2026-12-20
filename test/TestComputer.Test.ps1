@@ -417,8 +417,15 @@ Describe 'The estate travels as a difference' {
             'rsync, tar, git. A test computer is Linux or macOS, with pwsh, rsync, tar and git.*')
     }
 
-    It 'refuses a git below the floor in words, and takes one at it' -Skip:($IsWindows -or
-        $null -eq (Get-Command -Name rsync -CommandType Application -ErrorAction Ignore)) {
+    It 'refuses a git below the floor in words, and takes one at it' {
+        if ($IsWindows) {
+            Set-ItResult -Skipped -Because 'Requires a Unix Git executable stub'
+            return
+        }
+        if ($null -eq (Get-Command -Name rsync -CommandType Application -ErrorAction Ignore)) {
+            Set-ItResult -Skipped -Because 'Requires rsync on PATH'
+            return
+        }
         # 2026-11-27: macOS's own git, Apple's 2.39.5, is below the estate's
         # floor and lacks what Get-XmipStatus asks of git (open problem 220).
         # A git of the test's own, first on the path, says what it is.
@@ -711,8 +718,11 @@ Describe 'What crosses to the computer and back' {
         }
     }
 
-    It 'starts in a build slot, saying so, and holds it and the copy until the run ends' -Skip:(
-        $null -eq (Get-Command -Name rsync -CommandType Application -ErrorAction Ignore)) {
+    It 'starts in a build slot, saying so, and holds it and the copy until the run ends' {
+        if ( $null -eq (Get-Command -Name rsync -CommandType Application -ErrorAction Ignore)) {
+            Set-ItResult -Skipped -Because 'Requires rsync on PATH'
+            return
+        }
         # The run's processes held util-linux's flock until 2026-11-27, and
         # .NET's lock is no handle a child inherits: a holder holds it until a
         # pipe every process of the run inherits has no writer left. pwsh
@@ -785,8 +795,11 @@ Describe 'What crosses to the computer and back' {
         Test-Path -LiteralPath $record | Should-BeFalse
     }
 
-    It 'waits for a build slot where each is taken, saying who holds it, then starts' -Skip:(
-        $null -eq (Get-Command -Name rsync -CommandType Application -ErrorAction Ignore)) {
+    It 'waits for a build slot where each is taken, saying who holds it, then starts' {
+        if ( $null -eq (Get-Command -Name rsync -CommandType Application -ErrorAction Ignore)) {
+            Set-ItResult -Skipped -Because 'Requires rsync on PATH'
+            return
+        }
         # A wait says so before it starts anything, and a line its console is
         # gone for cannot be written: the wait ends there. Who holds a slot is
         # its record, checked against the processes running, where a walk of
@@ -1018,6 +1031,46 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
             $failed[0].Message | Should-BeLikeString 'module/one did not verify*'
             { Get-XmipEstateResult -Path $Area -ErrorAction Stop } |
                 Should-Throw -ExceptionMessage '*No run of Xmip.Core is recorded*'
+        }
+    }
+
+    It 'keeps each skipped test and its reason in the saved status' {
+        [string] $area = Join-Path -Path $TestDrive -ChildPath 'skipped-tests'
+        $null = New-Item -ItemType Directory -Path $area
+        InModuleScope Xmip -Parameters @{ Area = $area } {
+            param($Area)
+
+            [hashtable] $run = @{
+                Record = Join-Path -Path $Area -ChildPath 'estate-20261124-120000-000.toml'
+                Suite  = 'Xmip.Core'
+                Path   = $Area
+                Log    = Join-Path -Path $Area -ChildPath 'estate-20261124-120000-000.log'
+            }
+            $case = [pscustomobject]@{
+                ScriptBlock  = { }
+                ExpandedPath = 'Deployment.uses an account'
+                ErrorRecord  = @([pscustomobject]@{
+                        Exception = [Exception]::new('is skipped, because requires Windows')
+                    })
+            }
+            $result = [pscustomobject]@{
+                Result = 'Passed'
+                Duration = [timespan]::Zero
+                PassedCount = 1
+                FailedCount = 0
+                SkippedCount = 1
+                Skipped = @($case)
+                Failed = @()
+                FailedBlocks = @()
+                FailedContainers = @()
+            }
+            Complete-XmipEstateRun @run -Result $result 6>$null
+            $status = Get-XmipEstateRun -Path $Area
+            $status.Skipped | Should-Be 1
+            $status.Passed | Should-Be 1
+            $status.SkipReasons.Count | Should-Be 1
+            $status.SkipReasons[0] |
+                Should-BeLikeString '*Deployment.uses an account*requires Windows'
         }
     }
 

@@ -29,7 +29,8 @@
 [System.Collections.Specialized.OrderedDictionary] $script:XmipSuiteSwitch = [ordered]@{
     roll     = @(
         'Stress', 'Test', 'Rounds', 'Duration', 'TimeFactor', 'Nodes', 'NodeRole', 'NodeCapability'
-        'ClusterFile', 'LoadBytes', 'Path', 'PassThru', 'Tester', 'Process', 'VirtualMachine', 'Container'
+        'ClusterFile', 'LoadBytes', 'Path', 'PassThru', 'Tester'
+        'Process', 'VirtualMachine', 'Container'
     )
     pester   = @('Test', 'Path', 'ComputerName')
     internal = @('Test', 'ComputerName')

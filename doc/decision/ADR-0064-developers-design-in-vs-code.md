@@ -1267,9 +1267,8 @@ are the assistant's, for the owner to overrule.
 
 ## Amendment, 2026-12-15: identity guidance reuses central Parties and Secrets
 
-The owner: *And here is where the FPD (Floating Predictive Design) comes in
-for a show. When designing a cluster VS Code, it helps*; then confirmed
-FFPD, Forgiving Floating Predictive Design.
+The owner confirmed that Forgiving Floating Predictive Design (FFPD)
+should help developers design clusters in VS Code.
 
 When a developer designs an artifact in VS Code, Forgiving Floating
 Predictive Design offers the applicable central Party and identity

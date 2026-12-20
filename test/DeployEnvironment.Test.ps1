@@ -192,8 +192,11 @@ Describe 'The cluster file''s environment' {
             Should-Throw -ExceptionMessage $refused
     }
 
-    It 'refuses Ansible on Windows, naming the WSL command with the host''s kind' -Skip:(
-        -not $IsWindows) {
+    It 'refuses Ansible on Windows, naming the WSL command with the host''s kind' {
+        if ( -not $IsWindows) {
+            Set-ItResult -Skipped -Because 'Checks Windows guidance for Ansible'
+            return
+        }
         $made = New-Environment -Technology 'ansible'
         [hashtable] $asked = @{ Path = $made.File
             Technology = 'ansible'; WindowsHost = 'host'; WhatIf = $true
@@ -203,7 +206,11 @@ Describe 'The cluster file''s environment' {
                 '*wsl.exe -- pwsh*-Technology ansible -Hypervisor hyperv -WindowsHost host*')
     }
 
-    It 'refuses an unelevated run on Windows, naming the elevated console' -Skip:(-not $IsWindows) {
+    It 'refuses an unelevated run on Windows, naming the elevated console' {
+        if (-not $IsWindows) {
+            Set-ItResult -Skipped -Because 'Checks Windows elevation requirements'
+            return
+        }
         $made = New-Environment -Linux
         InModuleScope Xmip -Parameters @{ File = $made.File } {
             param($File)
@@ -708,8 +715,11 @@ Describe 'The private state' {
             Should-Be (Get-Content -LiteralPath "$($state.Key).pub") -Because 'a key is kept'
     }
 
-    It 'makes the Windows machines'' Administrator secret once, encrypted for this account' -Skip:(
-        -not $IsWindows) {
+    It 'makes the Windows machines'' Administrator secret once, encrypted for this account' {
+        if ( -not $IsWindows) {
+            Set-ItResult -Skipped -Because 'Requires Windows account encryption'
+            return
+        }
         $made = New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'secret')
         [string] $folder = Join-Path -Path $made.Folder -ChildPath 'state'
         $null = Initialize-State -Environment $made -Folder $folder
