@@ -299,6 +299,10 @@ function Stop-XmipTest {
                 continue
             }
 
+            if ($roll.Kind -eq 'roll' -and $roll.Snapshot) {
+                Complete-XmipTestSnapshot -Path $roll.Snapshot -Since $roll.StartTime
+            }
+
             if (-not [string]::IsNullOrWhiteSpace($roll.Record)) {
                 Remove-Item -LiteralPath $roll.Record -Force -ErrorAction Ignore
             }

@@ -193,3 +193,64 @@ function Test-XmipSnapshotPublished {
     # PowerShell hands a nullable date in as the date itself.
     return [System.IO.File]::GetLastWriteTimeUtc($Path) -ge ([datetime] $Since).ToUniversalTime()
 }
+
+function Complete-XmipTestSnapshot {
+    <#
+        .SYNOPSIS
+            Mark the last publication of a stopped roll without losing its observations.
+        .DESCRIPTION
+            A terminated roll cannot publish its own end. Only mark a snapshot from
+            this run. Preserve the original TOML and replace the file atomically.
+        .PARAMETER Path
+            The snapshot named by the roll record.
+        .PARAMETER Since
+            The start of this roll.
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Path,
+
+        [Parameter(Mandatory)]
+        [datetime] $Since
+    )
+
+    if (-not (Test-XmipSnapshotPublished -Path $Path -Since $Since)) { return }
+    if (-not $PSCmdlet.ShouldProcess($Path, 'Mark the test ended')) { return }
+
+    $temporary = "$Path.$([guid]::NewGuid()).tmp"
+    try {
+        $saved = [IO.File]::GetLastWriteTimeUtc($Path)
+        Import-XmipOperatorModule
+        $surface = [Xmip.Surface.SnapshotOperator]::new($Path)
+        try {
+            $scope = "$($surface.Root())/test/ended"
+            if (-not $surface.Run().Cluster -or $surface.Index().Own($scope)) { return }
+        }
+        finally {
+            $surface.Dispose()
+        }
+        $text = [IO.File]::ReadAllText($Path)
+        $stamp = ($saved.Ticks - [datetime]::UnixEpoch.Ticks) * 100L
+        $name = $scope.Replace('\', '\\').Replace('"', '\"')
+        $end = @"
+
+[[records]]
+scope = "$name"
+state = "paused"
+severity = 0
+evidence = "Test ended"
+observed_unix_nanos = $stamp
+"@
+        [IO.File]::WriteAllText($temporary, "$text`n$end`n")
+        if ([IO.File]::GetLastWriteTimeUtc($Path) -eq $saved) {
+            [IO.File]::Move($temporary, $Path, $true)
+        }
+    }
+    catch {
+        Write-Warning "Could not mark the test ended in $Path. $_"
+    }
+    finally {
+        [IO.File]::Delete($temporary)
+    }
+}

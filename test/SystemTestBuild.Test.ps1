@@ -15,6 +15,10 @@ BeforeAll {
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
 
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    # Keep these automated runs independent of the caller's working directory.
+    Mock -ModuleName Xmip Select-XmipEnvironmentFile -ParameterFilter {
+        $Option -eq '-ClusterFile' -and (-not $Path -or $Path -eq '.')
+    } -MockWith { & (Get-Module Xmip) { (Get-XmipSystemTestLayout).Configuration } }
 
     $script:Cluster = Get-XmipTestCluster
     [string] $first = $script:Cluster.Nodes[0]

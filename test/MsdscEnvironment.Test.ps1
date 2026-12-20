@@ -34,7 +34,7 @@
     - The Xmip resources' own steps that touch nothing but a folder:
       a file in place, the ports a configuration listens on, the staging
       folder, and node.xmip made the node's alone to write on a file of the
-      test's own (Windows; on Linux that needs root and is SKIPPED).
+      test's own (Windows ACLs or Linux owner, group and mode).
 
     The machines themselves are proved by running Deploy-XmipEnvironment:
     deploy/dsc/README.md.
@@ -173,7 +173,6 @@ function global:New-PSSession {
             $script:Parsed[$name] =
             Read-XmipTestYaml -Path (Join-Path -Path $script:Template -ChildPath $name)
         }
-        $script:Evaluated = Invoke-EchoEnvironment
     }
 
     $script:Declared = InModuleScope Xmip { Read-XmipSystemTestCluster }
@@ -280,6 +279,12 @@ Describe 'The documents' {
 }
 
 Describe 'The System Tests'' cluster file' {
+    BeforeAll {
+        if ($script:HasDsc) {
+            $script:Evaluated = Invoke-EchoEnvironment
+        }
+    }
+
     BeforeEach {
         if (-not $script:HasDsc) {
             Set-ItResult -Skipped -Because $script:NoDsc
@@ -825,9 +830,31 @@ Describe 'The Xmip resources'' own steps' {
     }
 
     It 'makes node.xmip the node''s alone to write, and finds it so' {
+        if ($IsLinux) {
+            $check = Join-Path $PSScriptRoot 'Test-LinuxNodeAccess.ps1'
+            if ((id -u) -eq '0') {
+                & $check
+                return
+            }
+
+            # Only the test process sees our group as root. No host elevation.
+            if (-not (Get-Command unshare -ErrorAction Ignore)) {
+                Set-ItResult -Skipped -Because 'SKIPPED: needs unshare or Linux root'
+                return
+            }
+            $mapping = @("--map-user=$(id -u)", '--map-group=0')
+            $PSNativeCommandUseErrorActionPreference = $false
+            $probe = & unshare @mapping true 2>&1
+            if ($LASTEXITCODE -ne 0) {
+                Set-ItResult -Skipped -Because "SKIPPED: Linux user namespace unavailable: $probe"
+                return
+            }
+            $result = & unshare @mapping (Join-Path $PSHOME 'pwsh') -NoProfile -File $check 2>&1
+            $LASTEXITCODE | Should-Be 0 -Because ($result -join ' ')
+            return
+        }
         if (-not $IsWindows) {
-            Set-ItResult -Skipped -Because ('SKIPPED: on Linux the slice is chowned to the ' +
-                'node''s account, which needs root')
+            Set-ItResult -Skipped -Because 'SKIPPED: node access requires Linux or Windows'
             return
         }
 

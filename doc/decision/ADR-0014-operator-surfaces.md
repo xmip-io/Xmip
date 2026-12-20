@@ -198,7 +198,15 @@ building.
 7. The runtime is Rust. abi is Rust, as the binding crate over the C header that ADR-0012 made normative. cli is Rust: one cross-platform executable that bash and PowerShell both drive, which is why there is no bash module and no bash repository. powershell is PowerShell Core, cross-platform, and Windows PowerShell is not supported. The GUI is .NET 11 Blazor.
 8. There is one command-line executable. It is written in Rust, produced by xmip-core-cli, and it is called xmip.
 9. No operator surface goes through another surface: the PowerShell module and the GUIs call the C ABI and a node's operate listener, the command line the runtime's traits (amendments 2026-08-26, 2026-10-12 and 2026-10-13).
-10. The executable emits text for a person and, with `--json`, JSON for a program (ADR-0052 clause 5). A follow mode emits JSON Lines, one object per line, so it streams down a pipe, over SSH and through a remoting session without becoming a different mechanism.
+10. The executable emits text for a person and, with `--toml`, one TOML document for a program (ADR-0052 clause 5). A follow mode emits JSON Lines, one object per line, so it streams down a pipe, over SSH and through a remoting session without becoming a different mechanism.
+
+    **Amendment 2026-12-20 (owner).** Configuration is TOML, including
+    environment files with the `.xmip` extension. This replaces the earlier
+    `--json` option for single CLI answers. Service protocols including MCP
+    and the language server retain their JSON transport. Selection reads
+    the cluster declared in each file. A folder with one environment selects
+    it automatically. Otherwise a person can select or load a file, and
+    unattended commands require an explicit file.
 11. A GUI operates a node over gRPC at the node's operate listener — at its local endpoint on the node's own machine, inside Xmip's mutual TLS from another — and calls the C ABI only for what has no node behind it (amendment 2026-10-13).
 12. The GUI is one component library with two hosts: Blazor Hybrid for the desktop application and server-side Blazor for the web solution. Both live in xmip-core-gui. The desktop host is .NET MAUI, so every operator surface runs on Windows, macOS and Linux; WPF and WinForms are excluded because they are Windows only. WebAssembly is excluded because a browser sandbox cannot satisfy clause 6. gui is a surface module alongside abi, cli and powershell.
 13. What every surface shares is implemented once, in Rust: `operate::surface` in `xmip-core-operate`, which the command line calls Rust to Rust and the .NET surfaces through `xmip_operate.h` (amendment 2026-11-17).

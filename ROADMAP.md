@@ -241,6 +241,8 @@ every module pluggable, and no Message lost or held when a node stops.
 - **590.** The MAUI heads have not been built since the .NET redo
 - **664.** A MySQL-family login under TLS timed out its handshake under load
 - **672.** Operations regression checks are out of step with accepted behaviour
+- **692.** Investigate Web Monitor response time during Chaos
+- **693.** Rehearse installation, configuration and deployment at an air-gapped site
 
 ### D. What a buyer checks
 

@@ -40,7 +40,16 @@ The `[environment]` table of the Reference Environment, which
 table*), describes 24 machines, the 21 of the owner's node plan of
 2026-11-22 and the three proxies of ADR-0079: the machines of their own,
 the far ends, the proxies and every node of the file, OP1 on
-the plan's operator machine (ADR-0028, amendment 2026-11-25). Windows Server is Server Core, Linux is installed minimal but
+the plan's operator machine (ADR-0028, amendment 2026-11-25).
+
+For new Windows Server installations, the reference environment's `os = "WindowsServer2025"`
+selects Windows Server 2025 Standard Core. To install Datacenter Core on
+one machine, set `os = "WindowsServer2025Datacenter"` in its
+`[environment.machines.<name>]` table. Both use Server Core from the
+same installation media. The image's `edition` must match the name in
+`sources\install.wim`. Changing this setting does not convert an installed OS.
+
+Linux is installed minimal but
 on the one developer machine with a desktop. Memory is what a machine
 starts with and, dynamic, the least and the most Hyper-V gives it, the most
 the plan's figure; the file says each figure where it differs from

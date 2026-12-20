@@ -42,3 +42,40 @@ Describe 'A test run preserves the configuration its Operations clients read' {
         }
     }
 }
+
+
+Describe 'Selecting environments in a folder' {
+    It 'loads one, asks among several, and never infers an identity from a filename' {
+        InModuleScope Xmip -Parameters @{ Area = $TestDrive } {
+            param([string] $Area)
+            $folder = Join-Path $Area 'choose'
+            $null = New-Item -ItemType Directory -Path $folder
+            $first = Join-Path $folder 'One [alternate].xmip'
+            $second = Join-Path $folder 'Two files.xmip'
+            $pick = @{ Option = '-ClusterFile' }
+            Mock Test-XmipEnvironmentPrompt { $false }
+            Push-Location -LiteralPath $folder
+            try {
+                Set-Content -LiteralPath 'snapshot.xmip' -Value 'source = "snapshot"'
+                { Select-XmipEnvironmentFile @pick } | Should-Throw -ExceptionMessage (
+                    '*Found 0 environments*')
+                $source = (Get-XmipSystemTestLayout).Configuration
+                Copy-Item -LiteralPath $source -Destination $first
+                Select-XmipEnvironmentFile @pick | Should-Be $first
+                Copy-Item -LiteralPath $source -Destination $second
+                { Select-XmipEnvironmentFile @pick } | Should-Throw -ExceptionMessage (
+                    '*Found 2 environments*')
+                Select-XmipEnvironmentFile @pick -Path $second | Should-Be $second
+                Mock Test-XmipEnvironmentPrompt { $true }
+                Mock Read-Host { '2' }
+                Select-XmipEnvironmentFile @pick -Path $folder 6>$null | Should-Be $second
+                Mock Read-Host { '' }
+                { Select-XmipEnvironmentFile @pick 6>$null } |
+                    Should-Throw -ExceptionMessage '*No environment selected*'
+            }
+            finally {
+                Pop-Location
+            }
+        }
+    }
+}

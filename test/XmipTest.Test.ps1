@@ -35,6 +35,10 @@ BeforeAll {
     }
 
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
+    # Keep these automated runs independent of the caller's working directory.
+    Mock -ModuleName Xmip Select-XmipEnvironmentFile -ParameterFilter {
+        $Option -eq '-ClusterFile' -and (-not $Path -or $Path -eq '.')
+    } -MockWith { & (Get-Module Xmip) { (Get-XmipSystemTestLayout).Configuration } }
 
     # Every cluster and node name below is the test cluster's (ADR-0056,
     # amendment 2026-10-03): its own name, and for each stage of the message
@@ -2453,6 +2457,33 @@ Describe 'What a history file holds' {
 
             $read.Count | Should-Be 0
             "$said" | Should-BeLikeString '*holds no points*'
+        }
+    }
+}
+
+Describe 'The final snapshot after Stop-XmipTest' {
+    It 'marks only this run once and keeps the last fault for reports' {
+        $file = Join-Path -Path $TestDrive -ChildPath 'stopped.xmip'
+        $text = @"
+source = "test"
+node = "$($script:Cluster.Scope)"
+[[records]]
+scope = "$($script:Cluster.Scope)/link"
+state = "done"
+[run]
+cluster = "$($script:Cluster.Name)"
+"@
+        [IO.File]::WriteAllText($file, $text)
+        InModuleScope Xmip -Parameters @{ File = $file; Original = $text } {
+            param($File, $Original)
+            $saved = [IO.File]::GetLastWriteTimeUtc($File)
+            Complete-XmipTestSnapshot -Path $File -Since $saved.AddSeconds(1) -Confirm:$false
+            [IO.File]::ReadAllText($File) | Should-Be $Original
+            Complete-XmipTestSnapshot -Path $File -Since $saved -Confirm:$false
+            Complete-XmipTestSnapshot -Path $File -Since $saved -Confirm:$false
+            $written = [IO.File]::ReadAllText($File)
+            $written.StartsWith($Original, [StringComparison]::Ordinal) | Should-BeTrue
+            [regex]::Matches($written, '/test/ended').Count | Should-Be 1
         }
     }
 }

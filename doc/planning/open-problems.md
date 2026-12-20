@@ -10588,6 +10588,50 @@ claim and fencing rules to prevent two owners from committing the same work.
 Define how equal priorities are handled and whether recovery automatically
 returns work to the preferred node. Test both waiting and in-flight work.
 
+## 691. Deploy all nodes without a GUI by default
+
+**At GA:** after GA. Requested for later work on node deployment.
+
+Every node role must install, start and run without a graphical desktop
+or an interactive sign-in. Apply the same default to processes, containers,
+virtual machines and physical servers, including Windows. Where the
+deployment provisions the OS, use a headless installation by default.
+Leave existing host desktops intact.
+
+Installing or launching a GUI on a node requires an explicit opt-in for
+that node. Choosing Windows or using Operations Desktop on an operator's
+computer does not opt any node in. Test unattended startup, restart and
+remote management without a desktop, plus explicit GUI selection where
+supported.
+
+## 692. Investigate Web Monitor response time during Chaos
+
+**At GA:** required. Operators need to see the cluster during a failure.
+
+On 2026-12-20 a local Windows request to /monitor timed out after 15 seconds
+during a three-minute Chaos run. A subsequent request returned HTTP 200
+in 1.3 seconds. Desktop remained responsive when sampled. Windows Core tests
+were also running and the load controller reported no spare CPU capacity.
+The observation does not isolate a cause.
+
+Repeat with the same client and measure responses before, during and after
+a node outage, with and without competing work. Check whether waiting for
+one node delays rendering data already available from the others.
+
+## 693. Rehearse installation, configuration and deployment at an air-gapped site
+
+**At GA:** required. Verify the offline path on clean machines with no
+internet access, package cache or preinstalled Xmip tools.
+
+Prepare Xmip, prerequisites, installation media and verification material
+outside the site. Screen and transfer the bundle under the site's rules.
+Inside the site, verify it, install the tools, configure the cluster and
+deploy headless nodes. Check remote Operations, CLI and PowerShell from
+an authorized workstation and send a document through a configured route.
+Record missing prerequisites and any attempted external access. Repeat
+with a missing package and verify the operator can correct it offline.
+The optional connected update path in problem 673 is independent.
+
 # Left as written by Format Document
 
 Recorded 2026-12-09 when every language of the estate was formatted as

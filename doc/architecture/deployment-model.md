@@ -302,6 +302,18 @@ The rules:
 
 ### The operate listener
 
+The **Xmip Operations Port** is the TCP port in `[operate] listen`.
+The supplied environments use TCP 7401 across operating systems. Keep it separate
+from application traffic and Storage. Allow the configured port between
+cluster nodes and from authorized Operations hosts to each managed node.
+Network reachability alone grants no role.
+
+Prefer remote administration through SSH, PowerShell or the Operations GUI.
+Run Operations Desktop or the Web host off the managed nodes. The browser
+connects to the Web host, which contacts the nodes. An administrator can
+also use the CLI or PowerShell remotely, or run them locally through SSH.
+SSH uses its own listener. None of these paths requires a node desktop.
+
 **Every surface operates a node over its operate listener** (ADR-0067;
 ADR-0014, amendment 2026-10-13): its health, figures and scopes, its
 Journeys, Dead Messages and Subscriptions, the acts on them and the follow

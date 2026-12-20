@@ -174,6 +174,11 @@ function Start-XmipChosenRoll {
     )
 
     $split = Split-XmipReferenceTest -Test $Choice.Test
+    $foreign = Get-XmipSuiteSwitchRefusal -Kind roll -Bound $Choice.Bound -Chosen $Choice.Suite
+    if ($foreign) {
+        Write-Error -Message $foreign
+        return
+    }
     [string] $refused = Get-XmipReferenceTestRefusal -Split $split -Bound $Choice.Bound
 
     if ($refused -eq '' -and $split.Check.Count -gt 0) {
@@ -185,6 +190,21 @@ function Start-XmipChosenRoll {
         return
     }
 
+    # Resolve once so the roll, placement and every check use the same file.
+    $bound = $Choice.Bound
+    if ($bound.ContainsKey('ClusterFile')) {
+        $source = Get-Item -LiteralPath $bound['ClusterFile'] -ErrorAction Stop
+        if ($source.PSIsContainer) {
+            $bound['ClusterFile'] = Select-XmipEnvironmentFile -Path $source.FullName -Option (
+                '-ClusterFile')
+        }
+        else {
+            $bound['ClusterFile'] = $source.FullName
+        }
+    }
+    elseif (-not (Get-Variable XmipCheckConfiguration -Scope Script -ErrorAction Ignore)) {
+        $bound['ClusterFile'] = Select-XmipEnvironmentFile -Option '-ClusterFile'
+    }
     [datetime] $since = Get-Date
     [hashtable] $check = @{
         File   = Get-XmipTestClusterPath -Bound $Choice.Bound

@@ -124,10 +124,6 @@ BeforeAll {
         return $result
     }
 
-    if ($script:HasDsc) {
-        $script:Evaluated = Invoke-EchoEnvironment
-    }
-
     # A Hyper-V host held in memory for the resources' get, test and set:
     # every Hyper-V and network command they call is a stub over it, and
     # each one that changes it is recorded in $script:Called, in order.
@@ -547,6 +543,12 @@ Describe 'The documents and the resources' {
 }
 
 Describe 'The System Tests'' cluster file' {
+    BeforeAll {
+        if ($script:HasDsc) {
+            $script:Evaluated = Invoke-EchoEnvironment
+        }
+    }
+
     It 'applies the network, then each machine, with every parameter declared' {
         $script:Steps[0].Name | Should-Be 'network'
         [string[]] $machines = @($script:Read.Machines | ForEach-Object { $_['name'] })
@@ -687,6 +689,30 @@ Describe 'The System Tests'' cluster file' {
 }
 
 Describe 'The install answers' {
+    It 'selects Standard Core unless a machine asks for Datacenter Core' {
+        $folder = Join-Path -Path $TestDrive -ChildPath 'server-editions'
+        $made = New-XmipTestEnvironment -Folder $folder
+        $machines = $made.Content['environment']['machines']
+        $servers = @($machines.Keys | Where-Object { $machines[$_]['os'] -eq 'WindowsServer2025' })
+        $machines[$servers[1]]['os'] = 'WindowsServer2025Datacenter'
+        $steps = Get-XmipTestDeployStep -Environment $made -Run ([string] $TestDrive)
+        $password = ConvertTo-SecureString -String 'Pa55word' -AsPlainText -Force
+        $expected = @{}
+        $expected[$servers[0]] = 'SERVERSTANDARDCORE'
+        $expected[$servers[1]] = 'SERVERDATACENTERCORE'
+        foreach ($node in $expected.Keys) {
+            $vm = @($steps | Where-Object {
+                    $_.Document -like '*machine.dsc.yaml' -and $_.Name -like "*-$node"
+                })
+            $vm.Count | Should-Be 1
+            $machine = [pscustomobject] $vm[0].Value
+            $mac = Get-MachineMacAddress -Address $machine.address -Prefix $script:HyperVMacPrefix
+            $argsForSetup = @{ Machine = $machine; MacAddress = $mac }
+            $answer = Get-MachineWindowsAnswer @argsForSetup -AdministratorPassword $password
+            $answer | Should-MatchString "<Value>Windows Server 2025 $($expected[$node])</Value>"
+        }
+    }
+
     It 'gives each Windows machine an answer that names and addresses it, its password hidden' {
         [securestring] $password = ConvertTo-SecureString -String 'Pa55word' -AsPlainText -Force
         foreach ($machine in @($script:Machine | Where-Object { $_.image.family -eq 'Windows' })) {

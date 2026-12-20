@@ -66,12 +66,18 @@ function Get-XmipClusterName {
 
         .PARAMETER Path
             The cluster's file.
+
+        .PARAMETER RequireCluster
+            Exclude named node documents when discovering environments.
     #>
     [CmdletBinding()]
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
-        [string] $Path
+        [string] $Path,
+
+        [Parameter()]
+        [switch] $RequireCluster
     )
 
     [string] $text = Get-Content -LiteralPath $Path -Raw -Encoding utf8 -ErrorAction Stop
@@ -81,6 +87,10 @@ function Get-XmipClusterName {
 
     if (-not [Xmip.Surface.ConfigurationViews]::TryRead($text, [ref] $views, [ref] $refusal)) {
         throw [System.IO.InvalidDataException]::new("REFUSED. ${Path}: $refusal")
+    }
+
+    if ($RequireCluster -and -not $views.IsCluster) {
+        throw [System.IO.InvalidDataException]::new("REFUSED. $Path is not a cluster file.")
     }
 
     if ([string]::IsNullOrWhiteSpace($views.Cluster)) {

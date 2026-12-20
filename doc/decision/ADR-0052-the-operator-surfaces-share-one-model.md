@@ -188,8 +188,9 @@ state.
 
 `xmip` is the Rust executable of xmip-core-cli: it calls xmip-core-operate
 Rust to Rust, loads no native library and crosses no C ABI (ADR-0014,
-amendment 2026-11-17). It emits text for a person and, with `--json`, JSON
-for a program; `--follow` emits JSON Lines as clause 10 says. It has tests,
+amendment 2026-11-17). It emits text for a person and, with `--toml`, TOML
+for a program. The 2026-12-20 amendment to ADR-0014 clause 10 supersedes
+earlier single-answer flags below. `--follow` streams JSON Lines. It has tests,
 in `xmip-core-cli`'s `tests/`.
 
 ### 6. Every surface is tested and verified in its own language

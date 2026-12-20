@@ -163,8 +163,8 @@ function Start-XmipTest {
 
             Omit -Nodes to run every node in the selected file.
         .PARAMETER ClusterFile
-            Source .xmip file for processes, containers or deployed virtual machines.
-            Defaults to Common Recommended Environment.xmip. -Path selects the output folder.
+            Source .xmip file or folder. Defaults to the current folder.
+            Use an explicit file for unattended runs. -Path selects the output folder.
         .PARAMETER NodeRole
             The roles each node declares, stated per node: -Nodes RX1, WP1
             -NodeRole @{ RX1 = 'receiving'; WP1 = 'work-processing,sending' }, or

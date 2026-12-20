@@ -263,7 +263,13 @@ environment's machines.
 Deploy-XmipEnvironment -Path './test/core/system-test/configuration/Common Recommended Environment.xmip'
 ```
 
-`-Path`, the cluster file, is required, and the environment is named for
+Supply a file or a folder with `-Path`. Omit it to search the current folder.
+One environment loads automatically. With several, choose a number or enter
+a file path. With none, enter a file path. Enter alone cancels. For unattended
+deployment, give the exact file to avoid ambiguity. Preview with
+`Deploy-XmipEnvironment -Path . -WhatIf`.
+
+The environment is named for
 the cluster that file declares: its `[service] cluster_name`, or, where it
 declares none, its `[service] short_name`. On Windows the command
 runs in an elevated Xmip PowerShell Console, and an unelevated run is
@@ -493,6 +499,15 @@ its machine each node presents the certificate its environment gave it,
 `tls/node.pem`, on its operate listener and to the Storage nodes, which
 serve on port 7443 — the port a Storage node's `xmip-service --listening`
 says, so the environment opens it.
+
+Prefer remote administration through SSH, PowerShell or the Operations GUI.
+For headless management, allow the **Xmip Operations Port** between nodes
+and from the Operations hosts. Use the TCP port in the cluster's
+`[operate] listen` on Windows and Linux alike (7401 in the supplied
+environments). Keep it separate from application and Storage listeners.
+Run the GUI remotely. SSH and PowerShell remoting use their own endpoints.
+See [the operate listener](../../doc/architecture/deployment-model.md#the-operate-listener)
+for local CLI access, caller authentication and remote connections.
 
 With Microsoft DSC, in order. **E** marks a step that needs an elevated
 Xmip PowerShell Console; every other step runs in an ordinary one.

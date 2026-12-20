@@ -44,8 +44,8 @@ function Deploy-XmipEnvironment {
             machines.
 
         .PARAMETER Path
-            The cluster file: the System Tests' is
-            test/core/system-test/configuration/Common Recommended Environment.xmip.
+            An environment file or folder. When omitted, look in the current folder.
+            Load a single environment or ask which one to deploy.
             It names the cluster, by its [service] cluster_name or else its
             short_name (Get-XmipClusterName; ADR-0028, amendment 2026-11-28),
             and the environment is named for it: Xmip-<cluster>, its run
@@ -81,22 +81,22 @@ function Deploy-XmipEnvironment {
             certificate's subject, CN=<person>, or an account.
 
         .EXAMPLE
-            $file = './test/core/system-test/configuration/Common Recommended Environment.xmip'
-            Deploy-XmipEnvironment -Path $file
+            Deploy-XmipEnvironment -Path ./test/core/system-test/configuration
 
             On Windows, in an elevated Xmip PowerShell Console: the System
             Tests' virtual machines and nodes on Hyper-V.
 
         .EXAMPLE
-            Deploy-XmipEnvironment -Path $file -WhatIf
+            Deploy-XmipEnvironment -WhatIf
 
-            Tests every step and changes nothing.
+            Select from the current folder and preview the deployment.
     #>
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory, Position = 0)]
-        [string] $Path,
+        [Parameter(Position = 0)]
+        [ValidateNotNullOrWhiteSpace()]
+        [string] $Path = '.',
 
         [Parameter()]
         [ValidateSet('msdsc', 'ansible')]
@@ -123,7 +123,7 @@ function Deploy-XmipEnvironment {
     )
 
     [string] $kind = Get-XmipDeployHypervisor -Hypervisor $Hypervisor -Technology $Technology
-    [string] $file = (Resolve-Path -LiteralPath $Path).Path
+    [string] $file = Select-XmipEnvironmentFile -Path $Path -Option '-Path'
     if ($Technology -eq 'ansible' -and $IsWindows) {
         throw [System.PlatformNotSupportedException]::new(
             (Get-XmipDeployWslRefusal -Path $file -Bound $PSBoundParameters))
