@@ -79,6 +79,22 @@ proceeds until it decides (ADR-0048) — so the message-path test makes it a
 Capability; nothing starts, supervises or stops it, so the lifecycle test
 keeps it out of Platform.
 
+Resilience owns six guard crates beside its host crate (ADR-0048 and
+ADR-0016, amendments of 2026-12-20). Each guard declares
+`inParentRepository = true`. Module selection, dependencies and tests use
+the individual package names. Git operations use the parent once.
+
+### Updating an existing Resilience checkout
+
+A fresh recursive checkout needs no special handling. Before updating an
+older checkout, save any local work in the six guard repositories and
+keep a backup of ignored files you need. From the old Resilience directory,
+run `git submodule deinit -- bulkhead circuit-breaker fallback rate-limit retry timeout`.
+If Git refuses, resolve the local changes before continuing. From the
+Xmip root, update main and run `git submodule update --init --recursive`.
+To revisit an older revision, use a separate recursive checkout of that
+revision. The old pins still refer to the six original repositories.
+
 `xmip-core-cluster` is Platform, by the lifecycle test: it runs the sync
 plane — the listener,
 the link to each member, the following of who they are — which is started,

@@ -234,7 +234,9 @@ function Get-XmipModuleConsumer {
     )
 
     [hashtable] $read = @{}
-    foreach ($name in @(Get-XmipDeclaredModule -RepositoryRoot $RepositoryRoot)) {
+    $paths = @(Get-XmipDeclaredModule -RepositoryRoot $RepositoryRoot)
+    $paths += @(Get-XmipHostedCrate -RepositoryRoot $RepositoryRoot | ForEach-Object Path)
+    foreach ($name in $paths) {
         $read[$name] = Read-XmipModuleManifest -RepositoryRoot $RepositoryRoot -Module $name
     }
 

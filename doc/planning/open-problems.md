@@ -10599,11 +10599,11 @@ of clusters or change the configuration files to match the list.
 
 ## 688. Consolidate related repositories across the Xmip estate
 
-**At GA:** after GA. Review repository boundaries, starting with Resilience.
+**At GA:** after GA. Review the remaining repository boundaries.
 
-Evaluate moving `bulkhead`, `circuit-breaker`, `fallback`, `rate-limit`,
-`retry` and `timeout` into their parent repository, `xmip-core-resilience`.
-Keep the individual Rust crates and their tests independently usable.
+Resilience now owns six guard crates and its host crate (ADR-0048,
+2026-12-20). The original histories remain reachable. All 37 package tests
+passed offline on Windows and Linux.
 Identify other groups that change and ship together. Check which need
 separate ownership, release cycles or access controls before proposing
 merges. Plan how to preserve Git history, update module references and

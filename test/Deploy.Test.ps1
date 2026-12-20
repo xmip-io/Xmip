@@ -70,6 +70,7 @@ BeforeAll {
         }
 
         $read.Declared = @(Get-XmipDeclaredModule -RepositoryRoot $Root)
+        $read.Declared += @(Get-XmipHostedCrate -RepositoryRoot $Root | ForEach-Object Path)
         # Each [workspace.dependencies] key to its package, which a crate's
         # source names another crate by.
         $read.Workspace = Get-XmipWorkspaceDependency -RepositoryRoot $Root

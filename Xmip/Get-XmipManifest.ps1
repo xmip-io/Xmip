@@ -59,7 +59,14 @@ function Expand-XmipManifestFromTree {
         $member[$key] = Get-TomlValue -Node $Source -Name $key
     }
 
-    $member['repositories'] = $repositories.ToArray()
+    $member['modules'] = $repositories.ToArray()
+    $member['repositories'] = @($repositories | Where-Object { $_.repositoryOwner -eq $_.name })
+    $owners = $member['repositories'].name
+    foreach ($module in $repositories) {
+        if ($module.repositoryOwner -notin $owners) {
+            throw "Missing repository for $($module.name)"
+        }
+    }
 
     return [pscustomobject] $member
 }
@@ -246,7 +253,8 @@ function Test-XmipManifest {
 
     [string] $owner = [string](Get-XmipPropertyValue -Object $Manifest -Name 'owner')
     [object[]] $repositories = @(
-        Get-XmipPropertyValue -Object $Manifest -Name 'repositories' -Default @()
+        $fallback = Get-XmipPropertyValue -Object $Manifest -Name 'repositories' -Default @()
+        Get-XmipPropertyValue -Object $Manifest -Name 'modules' -Default $fallback
     )
 
     if ([string]::IsNullOrWhiteSpace($owner)) {

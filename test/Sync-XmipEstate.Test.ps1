@@ -690,14 +690,14 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
             param($Root)
             Get-XmipWorkspacePlan -RepositoryRoot $Root
         }
-        [string] $script:Manifest = Join-Path -Path $script:Root -ChildPath 'Cargo.toml'
-        [string] $text = Get-Content -LiteralPath $script:Manifest -Raw
+        [string] $script:CargoManifest = Join-Path -Path $script:Root -ChildPath 'Cargo.toml'
+        [string] $text = Get-Content -LiteralPath $script:CargoManifest -Raw
         [string] $members = [regex]::Match($text, '(?ms)^members = \[\s*$(.*?)^\]').Groups[1].Value
         $script:Members = @([regex]::Matches($members, '"([^"]+)"') | ForEach-Object {
                 $_.Groups[1].Value
             })
         $script:Entry = @(
-            InModuleScope Xmip -Parameters @{ Manifest = $script:Manifest } {
+            InModuleScope Xmip -Parameters @{ Manifest = $script:CargoManifest } {
                 param($Manifest)
                 Read-XmipCargoDependency -Path $Manifest |
                     Where-Object { $_.Table -eq 'workspace.dependencies' }
@@ -728,7 +728,7 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
 
         $named | Should-BeCollection -Count 0 -Because (
             "an estate crate is taken from the root's [workspace.dependencies]; $script:Run")
-        Get-Content -LiteralPath $script:Manifest -Raw |
+        Get-Content -LiteralPath $script:CargoManifest -Raw |
             Should-NotMatchString ('(?m)^\[patch\."' + $script:OwnerUrl)
         @($script:Plan.Edge).Count | Should-Be 0 -Because $script:Run
     }
@@ -915,5 +915,25 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
             { Get-XmipWorkspacePlan -RepositoryRoot $Root } |
                 Should-Throw -ExceptionMessage '*key shape names xmip-core-a in*xmip-core-b in*'
         }
+    }
+}
+
+Describe 'Guard ownership' {
+    It 'keeps all six Resilience packages visible to deployment under one Git owner' {
+        $guardRepository = 'xmip-core-resilience'
+        $guards = @($script:Manifest.modules | Where-Object {
+                $_.repositoryOwner -eq $guardRepository -and $_.name -ne $guardRepository
+            })
+        $guards.Count | Should-Be 6
+        $built = InModuleScope Xmip -Parameters @{ Manifest = $script:Manifest } {
+            param($Manifest)
+            Get-XmipBuiltTechnology -Manifest $Manifest
+        }
+        foreach ($guard in $guards) {
+            $script:Manifest.repositories.name | Should-NotContainCollection $guard.name
+            $built.Name | Should-ContainCollection $guard.name
+        }
+        $script:Manifest.repositories.name | Should-ContainCollection $guardRepository
+        $script:Manifest.repositories.name | Should-ContainCollection 'xmip-core-transport-http'
     }
 }

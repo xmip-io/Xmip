@@ -25,7 +25,7 @@ BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     [object[]] $script:Mounted = @(
-        Get-XmipEstateRepository -Root $script:Root | Where-Object -Property Mounted)
+        Get-XmipEstateRepository -Root $script:Root -IncludeHosted | Where-Object -Property Mounted)
 }
 
 Describe 'The manifest says what each build uses' {

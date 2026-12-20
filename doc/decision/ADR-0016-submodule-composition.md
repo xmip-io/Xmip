@@ -919,3 +919,14 @@ audit builds the operator module and the runtime's library where a clone
 has none, so dotnet was left off the path and the audit warned and went
 on, as it does wherever it cannot be reached. The same seventeen checks
 held.
+
+## Amendment, 2026-12-20 — Crates owned by their parent
+
+For Resilience (ADR-0048), the owner approved one repository with seven
+crates. A technology marked `inParentRepository = true` in architecture.toml
+uses its parent's Git checkout. Other technologies retain the existing
+composition rule. The workspace names each crate, and the dependency and
+layer checks inspect each one. Publication verifies the owner's packages
+together and pins only the owner. The six former histories are parents of
+the consolidation commit. The previous repositories remain necessary for
+old workspace revisions. Transport ownership remains under ADR-0010.

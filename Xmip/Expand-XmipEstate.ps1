@@ -372,8 +372,10 @@ function Expand-XmipEstate {
             Default      = $Default
             Crate        = $Crate
         }
-
-        $Into.Add((New-XmipRepositoryEntry @entry))
+        $module = New-XmipRepositoryEntry @entry
+        $owner = Get-XmipRepositoryOwner -Node $Node -Path $Path -Name $facts.Name
+        Add-Member -InputObject $module -NotePropertyName repositoryOwner -NotePropertyValue $owner
+        $Into.Add($module)
     }
 
     Assert-XmipNoMetadataCollision -Node $Node -Path $Path

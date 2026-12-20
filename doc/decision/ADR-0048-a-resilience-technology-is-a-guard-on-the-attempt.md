@@ -60,7 +60,7 @@ wait any guard asked for. After an attempt every guard is asked, and the first
 that does not say proceed decides. What comes back is the operation's own
 answer, the word *fallback*, the guard's refusal, or the last failure.
 
-### 3. Six technologies, each its own repository
+### 3. Six technologies in one repository (amended 2026-12-20)
 
 Mounted directly under `xmip-core-resilience`. `retry` counts attempts and
 delays; `timeout` refuses an outcome that took too long; `circuit-breaker`
@@ -227,3 +227,13 @@ retryable failure after one try), `tests/running` (the node refused) and
 `tests/measured/due.rs` (a retry woken for within a millisecond of its due
 time). The send artifacts' pipeline (the amendment of 2026-10-06) is
 unchanged: decided, not built.
+
+## Amendment, 2026-12-20 — Resilience owns the six guard crates
+
+The owner approved taking the consolidation to main after the Windows and
+Linux trials. This supersedes section 3's separate repository requirement.
+Bulkhead, circuit breaker, fallback, rate limit, retry and timeout retain
+their package names, source paths, constructors and tests. The capability
+and guards share a Git revision. A contract change and its implementations
+can now land together. The Guard interface and runtime loading policy stay
+unchanged. ADR-0016 records how the workspace verifies these packages.

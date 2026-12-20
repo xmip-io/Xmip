@@ -1,6 +1,6 @@
 # The Xmip estate
 
-378 repositories are declared and 334 of them are
+372 repositories are declared and 328 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -36,14 +36,28 @@ the estate tree, and are counted nowhere below.
 | Operation | 14 | 13 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 321 | 279 | 42 |
-| **Total** | 378 | 334 | 44 |
+| Technology | 315 | 273 | 42 |
+| **Total** | 372 | 328 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 334 | 334 | 0 |
+| scaffolded | 328 | 328 | 0 |
+
+## Modules sharing a repository
+
+378 modules are declared across 372 repositories.
+Each module below has its own Cargo package and shares its repository history.
+
+### xmip-core-resilience
+
+- xmip-core-resilience-bulkhead
+- xmip-core-resilience-circuit-breaker
+- xmip-core-resilience-fallback
+- xmip-core-resilience-rate-limit
+- xmip-core-resilience-retry
+- xmip-core-resilience-timeout
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -953,6 +967,7 @@ hold no source to count.
 │   │   │   │   ├── party                         64
 │   │   │   │   ├── header                        63
 │   │   │   │   └── context                       43
+│   │   │   ├── resilience                       767
 │   │   │   ├── path                             729
 │   │   │   │   ├── jsonpath                     698
 │   │   │   │   ├── fhirpath                     678
@@ -983,13 +998,6 @@ hold no source to count.
 │   │   │   ├── demote                           183
 │   │   │   ├── receive                          179
 │   │   │   ├── promote                          169
-│   │   │   ├── resilience                       166
-│   │   │   │   ├── circuit-breaker              159
-│   │   │   │   ├── rate-limit                   130
-│   │   │   │   ├── bulkhead                      90
-│   │   │   │   ├── retry                         82
-│   │   │   │   ├── timeout                       74
-│   │   │   │   └── fallback                      66
 │   │   │   ├── logic                            165
 │   │   │   │   ├── matter                      1239
 │   │   │   │   ├── soap                         274
@@ -1189,7 +1197,7 @@ Things Xmip does.
 | `xmip-core-promote` | scaffolded | `module/core/capability/promote` | — |
 | `xmip-core-provision` | scaffolded | `module/core/capability/provision` | 4 |
 | `xmip-core-receive` | scaffolded | `module/core/capability/receive` | — |
-| `xmip-core-resilience` | scaffolded | `module/core/capability/resilience` | 6 |
+| `xmip-core-resilience` | scaffolded | `module/core/capability/resilience` | — |
 | `xmip-core-retain` | scaffolded | `module/core/capability/retain` | 5 |
 | `xmip-core-route` | scaffolded | `module/core/capability/route` | 7 |
 | `xmip-core-schedule` | scaffolded | `module/core/capability/schedule` | — |
@@ -1267,13 +1275,6 @@ one the parent does not compose.
 
 - **reserved**, 1 — platform*
 - **scaffolded**, 3 — acme, internal-ca, self-signed
-
-### `xmip-core-resilience`, 6 technologies
-
-All 6 composed in `module/core/capability/resilience`.
-
-- **scaffolded**, 6 — bulkhead, circuit-breaker, fallback, rate-limit, retry,
-  timeout
 
 ### `xmip-core-retain`, 5 technologies
 

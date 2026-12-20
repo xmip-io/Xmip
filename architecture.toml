@@ -1843,18 +1843,24 @@ dependency = ["xmip-core-library-codec"]
     maturity = "scaffolded"
     dependency = ["xmip-core"]
         [xmip.core.resilience.bulkhead]
+        inParentRepository = true
         maturity = "scaffolded"
         [xmip.core.resilience.circuit-breaker]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core"]
         [xmip.core.resilience.fallback]
+        inParentRepository = true
         maturity = "scaffolded"
         [xmip.core.resilience.rate-limit]
+        inParentRepository = true
         maturity = "scaffolded"
         dependency = ["xmip-core"]
         [xmip.core.resilience.retry]
+        inParentRepository = true
         maturity = "scaffolded"
         [xmip.core.resilience.timeout]
+        inParentRepository = true
         maturity = "scaffolded"
 
     # Scheduling's one home in the estate (ADR-0058, amendment 2026-09-22:

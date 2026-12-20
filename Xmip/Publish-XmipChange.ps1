@@ -232,6 +232,7 @@ function Publish-XmipChange {
     }
 
     [string[]] $consumers = @()
+    [object[]] $hosted = @()
     [string[]] $ordered = @()
 
     if ($landing.Count -eq 0) {
@@ -250,18 +251,23 @@ function Publish-XmipChange {
                 Test-XmipCodeChange -RepositoryRoot $RepositoryRoot -Module $_
             }
         )
+        # Test all crates in a changed repository. Only Git owners may land.
+        $hosted = @(Get-XmipHostedCrate -RepositoryRoot $RepositoryRoot |
+                Where-Object { $_.Owner -in $landing })
+        $coded += @($hosted | Where-Object { $_.Owner -in $coded } | ForEach-Object Path)
+        $build = @($landing) + @($hosted | ForEach-Object Path)
         $consumers = @(
             Get-XmipModuleConsumer -RepositoryRoot $RepositoryRoot -Module $coded |
-                Where-Object { $landing -notcontains $_ }
+                Where-Object { $build -notcontains $_ }
         )
         $ordered = @(
             Get-XmipModuleOrder -RepositoryRoot $RepositoryRoot -Module (
-                @($landing) + $consumers)
+                $build + $consumers)
         )
 
         Write-Host -ForegroundColor Cyan -Object (
             "Landing $($landing.Count) module(s), dependencies first:")
-        $ordered | Where-Object { $consumers -notcontains $_ } | ForEach-Object {
+        $ordered | Where-Object { $_ -in $landing } | ForEach-Object {
             Write-Host -Object "  $_"
         }
         [string] $against = "Checking $($consumers.Count) unchanged consumer(s) against them."
@@ -305,6 +311,11 @@ function Publish-XmipChange {
     # made while the tree verified, or a pin origin would lack, is refused
     # here, and the refusal fails the run (Assert-XmipLandingVerified). Until
     # 2026-12-06 a new module's refusal returned as a success.
+    foreach ($crate in @($hosted)) {
+        if ($crate.Path -notin $verified -or $crate.Path -in $skipped) {
+            throw "Cannot land $($crate.Owner) without verifying $($crate.Path)"
+        }
+    }
     Assert-XmipLandingVerified -RepositoryRoot $RepositoryRoot -Plan $plan -Verified $verified
 
     # The whole tree verified: push what is committed and not on origin, then

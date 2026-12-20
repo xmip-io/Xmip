@@ -45,13 +45,15 @@ function Get-XmipBuiltTechnology {
     )
 
     [hashtable] $byName = @{}
+    # A technology stays selectable when its parent owns its Git history.
+    $modules = Get-XmipPropertyValue -Object $Manifest -Name 'modules' -Default $Manifest.repositories
 
-    foreach ($repository in @($Manifest.repositories)) {
+    foreach ($repository in @($modules)) {
         $byName[[string] $repository.name] = $repository
     }
 
     [object[]] $built = @(
-        foreach ($repository in @($Manifest.repositories)) {
+        foreach ($repository in @($modules)) {
             if (Test-XmipBuiltTechnology -Repository $repository -ByName $byName) {
                 [string] $name = $repository.name
                 [string] $parent = @($repository.dependencies)[0]

@@ -48,7 +48,8 @@ function Get-XmipEstateRepository {
     [OutputType('Xmip.EstateRepository')]
     param(
         [Parameter()]
-        [string] $Root
+        [string] $Root,
+        [switch] $IncludeHosted
     )
 
     if ([string]::IsNullOrWhiteSpace($Root)) {
@@ -67,7 +68,14 @@ function Get-XmipEstateRepository {
         $owner[$full.TrimEnd([char] 92, [char] 47)] = $name
     }
 
-    foreach ($entry in ($manifest.repositories | Sort-Object -Property name)) {
+    $entries = $manifest.repositories
+    if ($IncludeHosted) {
+        $entries = $manifest.modules
+        foreach ($crate in @(Get-XmipHostedCrate -RepositoryRoot $Root)) {
+            $composed[$crate.Name] = $crate.Path
+        }
+    }
+    foreach ($entry in ($entries | Sort-Object -Property name)) {
         [string] $parent = $entry.architecturalDomain -eq 'Technology' ?
         [string] $entry.dependencies[0] : ''
         [string] $leaf = $parent -ne '' ?

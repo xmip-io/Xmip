@@ -83,6 +83,9 @@ jobs:
       - name: Check
         run: cargo check -p xmip --all-targets --all-features --locked
 
+      - name: Test Resilience and each guard
+        run: cargo test --locked -p 'xmip-core-resilience*'
+
       - name: Test
         run: cargo test -p xmip --all-features --locked
 

@@ -143,6 +143,22 @@ function New-XmipMapText {
         ''
         New-XmipMapCount -Repository $Repository
         ''
+        $shared = @($Manifest.modules | Where-Object { $_.repositoryOwner -ne $_.name })
+        if ($shared.Count) {
+            '## Modules sharing a repository'
+            ''
+            "$($Manifest.modules.Count) modules are declared across $($Repository.Count) repositories."
+            'Each module below has its own Cargo package and shares its repository history.'
+            ''
+            foreach ($group in ($shared | Group-Object repositoryOwner | Sort-Object Name)) {
+                '### ' + $group.Name
+                ''
+                foreach ($entry in ($group.Group | Sort-Object name)) {
+                    '- ' + $entry.name
+                }
+                ''
+            }
+        }
         New-XmipMapComposition
         '---'
         ''

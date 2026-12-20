@@ -659,3 +659,49 @@ Describe 'A repository behind origin is refused before anything is verified' {
         Should-NotInvoke -ModuleName Xmip Test-XmipChangeTree
     }
 }
+Describe 'Hosted crates share one publication' {
+    BeforeEach {
+        Mock -ModuleName Xmip Get-XmipHostedCrate {
+            foreach ($leaf in 'guard', 'second') {
+                [pscustomobject]@{ Owner = 'module/a'; Path = "module/a/$leaf" }
+            }
+        }
+        $folder = New-XmipLandingEstate -Name ([guid]::NewGuid().ToString('N').Substring(0, 6))
+        $estate = Join-Path $folder 'estate'
+        $null = New-Item -ItemType Directory -Path "$estate/module/a/guard"
+        Set-Content -LiteralPath "$estate/module/a/guard/lib.rs" -Value 'changed'
+    }
+
+    It 'checks sibling crates and lands a guard under its parent once' {
+        Mock -ModuleName Xmip Test-XmipChangeTree {
+            if ($Ordered.Count -ne 3 -or 'module/a/guard' -notin $Ordered -or
+                'module/a/second' -notin $Ordered -or 'module/a' -notin $Ordered) {
+                throw 'Incomplete verification'
+            }
+            [pscustomobject]@{ Verified = @($Ordered); Skipped = @(); Failed = ''; Failure = @() }
+        }
+        $result = Publish-XmipChange -RepositoryRoot $estate -Message 'Guard' 6>$null
+        $result.Landed | Should-BeCollection @('module/a')
+        Invoke-XmipFixtureGit -At "$folder/remote/a.git" -Arguments @('show', 'main:guard/lib.rs') |
+            Should-Be 'changed'
+        Invoke-XmipFixtureGit -At "$folder/remote/root.git" -Arguments @('diff', '--name-only', 'main~1', 'main') |
+            Should-BeCollection @('module/a')
+    }
+
+    It 'refuses a skipped guard before either origin moves' {
+        $before = Get-XmipFixtureOrigin -Folder $folder -Repository 'a'
+        $root = Get-XmipFixtureOrigin -Folder $folder -Repository 'root'
+        Mock -ModuleName Xmip Test-XmipChangeTree {
+            [pscustomobject]@{
+                Verified = @('module/a', 'module/a/second')
+                Skipped  = @('module/a/guard')
+                Failed   = ''
+                Failure  = @()
+            }
+        }
+        { Publish-XmipChange -RepositoryRoot $estate -Message 'Guard' 6>$null } |
+            Should-Throw -ExceptionMessage '*without verifying module/a/guard*'
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'a' | Should-Be $before
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'root' | Should-Be $root
+    }
+}
