@@ -2873,6 +2873,58 @@ an entry its turn releases unread, and Order approval drained none in 28
 minutes, where the earlier build drained some four a minute. A queue
 written by the new build alone is still to be measured there.
 
+2026-12-20, interleaved Work Process queues. When a page includes the
+first missing place of several sequences, the dispatcher now refills
+each eligible sequence from that page. It leaves earlier gaps and pages
+with Messages shared between sequences to the existing per-sequence
+path. The bounded backlog, admission, claim and head checks still apply.
+
+Across five instrumented drains of 2,000 Messages on Pluto the median
+number of ReadDue requests fell from 139 to 63. All five retained 2,000
+claims and 2,000 turn writes. In separate optimized runs, after warm-up,
+the median of three fastest-of-five figures per sequence went from
+514 to 506 µs. This small elapsed difference is within normal variation.
+A trial sending a turn and a request for the next head together showed
+no consistent latency gain and was removed.
+
+On the shared Windows host, the final optimized run took 1.248 ms per
+sequence's next Message. At below-normal priority, three warm repeats
+took 1.224, 1.218 and 1.259 ms against 1.234, 1.403 and 1.542 ms before
+the change. At normal priority three further runs took 1.321–2.084 ms.
+The 1 ms goal remains open. Profile the time spent waiting for the
+dispatcher, claim and turn replies on Windows before changing the wire
+protocol. The final timing suites passed 26 of 26 on Pluto and 23 of 26
+on Windows. Ordered Send and browser authentication also missed on Windows.
+
+Four further runs per host used Rust 1.100.1, the measured profile and
+one test thread. Each cell below is the median of the four reported
+fastest-of-five values, in milliseconds. The two drains measure elapsed
+time per next Message in a sequence over 2,000 Messages using in-memory
+Storage on loopback. Browser verification measures the node's CPU time.
+
+| Host | Four Work Process sequences | Ordered Send | Browser verification |
+| --- | ---: | ---: | ---: |
+| Pluto, Linux, i7-12700H | 0.496 | 0.280 | 0.614 |
+| Windows, i9-9880H, below normal priority | 1.457 | 1.020 | 3.102 |
+| AlmaLinux under WSL 2, same i9 | 2.194 | 1.597 | 1.491 |
+
+Pluto met all three limits every time. Windows met the Send limit once.
+All other attempts on Windows and WSL missed these three limits. The
+separate cross-node wake check passed on every host in every run.
+
+A control outside Xmip timed 10,000 round trips seven times. Median
+time per 128-byte TCP echo with TCP_NODELAY was 5.8 µs on Pluto, 94.9 µs
+on Windows and 136.7 µs on WSL. A rendezvous over two synchronous Rust
+channels took 3.7, 3.8 and 105.9 µs respectively. No traffic traversed
+Wi-Fi. These are shared hosts and WSL adds virtualization. The controls
+cannot isolate an operating system effect or assign a particular share
+of the drain time to TCP.
+
+Trace serial Storage round trips on Windows before changing batching.
+Investigate browser possession verification separately. Its median
+fastest-of-five was 1.964 ms on Windows and 0.328 ms under WSL on the
+same machine. Keep certificate validation and the 1 ms checks intact.
+
 ## 100. On Windows a standby Storage node's stop waits for its read's 50 ms watch
 
 **At GA:** after GA. On Windows a standby's stop takes up to 50 ms longer than
@@ -6296,6 +6348,12 @@ cursor without scheduling a fresh read. It now requests one fresh read
 per affected queue from the earliest skipped place. Retries keep their
 own due time. All 32 consecutive repeats after this change completed
 within the original timeout, five drains of 2,000 Messages per repeat.
+
+The fresh read was also requested for already completed sends. In three
+of 30 in-memory cross-node wake tests this caused a redundant due read.
+The latest settlement now records whether it requested another read.
+A stale page skips every settled entry and schedules a read only when
+requested. All 30 wake repeats and 24 ordered backlog repeats passed.
 
 The optimized Windows run at below-normal priority passed 23 of 26
 timing tests. Ordered Send used 2.461 ms of processor time per Message
@@ -10538,6 +10596,18 @@ other items. Verify against the active document and a workspace with
 multiple configurations. Explain the list if it supports a real design task,
 otherwise propose removing or relabelling it. Do not assume a fixed number
 of clusters or change the configuration files to match the list.
+
+## 688. Consolidate related repositories across the Xmip estate
+
+**At GA:** after GA. Review repository boundaries, starting with Resilience.
+
+Evaluate moving `bulkhead`, `circuit-breaker`, `fallback`, `rate-limit`,
+`retry` and `timeout` into their parent repository, `xmip-core-resilience`.
+Keep the individual Rust crates and their tests independently usable.
+Identify other groups that change and ship together. Check which need
+separate ownership, release cycles or access controls before proposing
+merges. Plan how to preserve Git history, update module references and
+verify that a fresh checkout can build and run the same tests offline.
 
 # Left as written by Format Document
 
