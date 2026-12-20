@@ -240,8 +240,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **573.** zstd compression panics on a Stream that fails
 - **590.** The MAUI heads have not been built since the .NET redo
 - **664.** A MySQL-family login under TLS timed out its handshake under load
-- **670.** A returning publisher's history is counted as new Monitor traffic
-- **671.** A retry backlog is displayed as a retry-attempt rate
 - **672.** Operations regression checks are out of step with accepted behaviour
 
 ### D. What a buyer checks

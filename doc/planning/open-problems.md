@@ -10119,72 +10119,6 @@ milliseconds; the test kept at its bound.
 
 Size: small, a day.
 
-## 670. A returning publisher's history is counted as new Monitor traffic
-
-**At GA:** required. A moving user must be able to distinguish real traffic
-from a node returning to observation during an outage.
-
-Found by the 2026-12-16 review. The gatherer merges only publications that
-answered (`runtime/src/plane/gather/gathered.rs`, `stated`).
-`IOperatorSurface.Stage` sums their cumulative figures before Monitor's
-`FigureWatch` calls `FigureFlow.Between`. A disappearing contributor makes
-the aggregate fall; its return adds its old history to the next delta.
-Checking only for falling counters does not protect the returning edge.
-
-Reproduced through the real shared calculation at one-second intervals:
-A advances 100,110,120 and B advances 1000,1010,1020, but B's middle
-publication is unavailable. Observed totals are 1100,110,1140. The return
-is reported as 1030 Streams/s while the two publishers advance at 20/s.
-The reproduction uses constructed observations, not invented Reference Environment traffic.
-
-Progress 2026-12-19. Monitor now checks contributor scopes per counter before
-calculating a stage rate. A scope joining, leaving or resetting makes the affected
-interval unavailable. The next comparable publication resumes the rate.
-`FigureFlowTest.ReturningHistoryAndMaskedResetsAreNeverNewThroughput` covers the
-reproduction above. A replacement process publishing higher values under the
-same scope without an observed gap still needs a process generation or source
-window. The PowerShell prompt now compares the contributing stage scopes before
-reporting a rate and clears its baseline after an empty or failed read.
-The cluster-wide failure total still lacks per-publisher continuity.
-
-Options: retain deltas per publisher and process generation, aggregating
-compatible observation windows; or publish those rates at their source
-and consume them everywhere. The latter also serves problem 63, which
-owns the different Monitor and Topology windows. Keeping a missing node's
-old total without marking its observation unavailable is not sufficient.
-
-Lean: preserve publisher identity and generation before aggregation, and
-reuse the source-window work of 63. Verify disappearance, reconnection,
-replacement processes, counter resets and partially observed clusters.
-
-## 671. A retry backlog is displayed as a retry-attempt rate
-
-**At GA:** required. An operator must see how much work is waiting for
-retry independently of how many retry attempts occur per time unit.
-
-Found by the 2026-12-16 review. `running/publication/drawn.rs` publishes
-`PortFigures.waiting` as `Counted::Retrying`. This is a current queue level.
-`Xmip.Surface.FigureFlow.Between` differentiates it as though it were a
-cumulative event counter, and Monitor displays the result as retrying/s.
-Ten still-waiting retries therefore read as zero per second; a drain from
-ten to nine gives an unknown rate instead of saying nine remain.
-
-Progress 2026-12-19. Monitor and the PowerShell prompt show the published
-queue depth directly, including on the first observation. `FigureFlow.Between`
-no longer differentiates that gauge. The tests cover growing, unchanged,
-draining and empty queues. An attempt rate would need its own event counter.
-Queue age and completed retry attempts remain separate from queue depth.
-
-Options: keep pending retry count and oldest age as levels, adding a
-separate cumulative retry-attempt counter where throughput is wanted; or
-replace the published figure with attempts, preserving the queue level
-under a separate, explicitly named measure. Changing its meaning without
-changing its producers and consumers would leave misleading readings.
-
-Lean: distinguish backlog from attempts in the shared observation model.
-Keep Streams, Messages, Journeys and payload throughput as rates. Verify
-unchanged, growing and draining queues, completed attempts and resets.
-
 ## 672. Recent Operations changes leave the broader regression checks out of step
 
 **At GA:** required. Changes to operator behaviour need a regression suite
@@ -10568,6 +10502,12 @@ Keep node borders independent. Verify zero, rising and falling load, short
 peaks and unavailable measurements. Check at fit and different zoom levels
 and during failover. Record any discrepancy with the measured value and
 what each client displayed.
+
+Separate build finding, 2026-12-20. Pluto's dependency-inclusive Clippy
+check stops at `module/core/library/net/src/accepting/counts.rs` in
+`peak_share`. Both conversions from `usize` to `f64` trigger precision
+warnings. Verify the supported limits when addressing the warnings.
+This finding alone does not establish a visible error in the bar.
 
 ## 686. Show every Send Port's effective Send Locations in the VS Code environment designer
 
@@ -14662,3 +14602,54 @@ On Windows and Pluto a loopback receiver saw 100 distinct source ports
 for 100 sequential updates before this change and one afterward. A second
 test drops the reply to an update on a reused connection and verifies
 that only the next update reaches the new connection.
+
+## 670. A returning publisher's history is counted as new Monitor traffic — **Resolved**
+
+Found by the 2026-12-16 review. The gatherer merges only publications that
+answered (`runtime/src/plane/gather/gathered.rs`, `stated`).
+`IOperatorSurface.Stage` sums their cumulative figures before Monitor's
+`FigureWatch` calls `FigureFlow.Between`. A disappearing contributor makes
+the aggregate fall; its return adds its old history to the next delta.
+Checking only for falling counters does not protect the returning edge.
+
+Reproduced through the real shared calculation at one-second intervals:
+A advances 100,110,120 and B advances 1000,1010,1020, but B's middle
+publication is unavailable. Observed totals are 1100,110,1140. The return
+is reported as 1030 Streams/s while the two publishers advance at 20/s.
+The reproduction uses constructed observations, not invented Reference Environment traffic.
+
+Progress 2026-12-19. Monitor now checks contributor scopes per counter before
+calculating a stage rate. A scope joining, leaving or resetting makes the affected
+interval unavailable. The next comparable publication resumes the rate.
+`FigureFlowTest.ReturningHistoryAndMaskedResetsAreNeverNewThroughput` covers the
+reproduction above.
+
+Resolved 2026-12-20. Each runtime publishes its counter start time.
+Monitor and PowerShell check the contributing node lifetimes, including
+for cluster failures. A replacement with higher totals invalidates one
+interval, leaving unaffected measurements available. The Surface and GUI
+tests cover a missed publication, a return and a restart without a gap.
+The guarantee requires updated publishers. Source timing across Monitor
+and Topology remains under problem 63.
+
+## 671. A retry backlog is displayed as a retry-attempt rate — **Resolved**
+
+Found by the 2026-12-16 review. `running/publication/drawn.rs` publishes
+`PortFigures.waiting` as `Counted::Retrying`. This is a current queue level.
+`Xmip.Surface.FigureFlow.Between` differentiates it as though it were a
+cumulative event counter, and Monitor displays the result as retrying/s.
+Ten still-waiting retries therefore read as zero per second; a drain from
+ten to nine gives an unknown rate instead of saying nine remain.
+
+Progress 2026-12-19. Monitor and the PowerShell prompt show the published
+queue depth directly, including on the first observation. `FigureFlow.Between`
+no longer differentiates that gauge. The tests cover growing, unchanged,
+draining and empty queues.
+
+Resolved 2026-12-20. Send Ports count actual retry passes and successes
+separately. Monitor and the prompt show their rates alongside pending
+work and the oldest observed backoff. Age remains unavailable where
+the local timers cannot account for the queue. See the observability
+model, section 6. Ledger tests cover retry disabled, a waiting Message,
+successful redelivery and a restart with tries retained in Storage.
+The Monitor test checks the displayed values and a sender restart.

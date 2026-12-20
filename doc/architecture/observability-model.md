@@ -103,6 +103,26 @@ reachable through many Endpoints on many Nodes, so it filters across the tree
 rather than sitting in it, and observation is navigable both ways (ADR-0027
 clause 4).
 
+Monitor and the PowerShell prompt compare consecutive publications by node.
+The optional `publisher_started_ns` value identifies a lifetime of the node's
+counters. A change of publisher, an observed gap or a falling counter makes
+the affected rate unavailable until two comparable readings exist. A cluster
+failure rate compares the contributing nodes before summing. A visible gap also interrupts
+rates from legacy publishers.
+Without a start time, a restart between observations with higher counters
+is indistinguishable from ongoing traffic.
+
+A Send Port publishes `retrying` as its current queue depth. A repeated
+delivery pass with a Location outcome increments `retry_attempts` once.
+Acceptance by the destination also increments `retry_successes`. A first
+pass, an untried claim and immediate failover within a pass do not add
+retries. Monitor displays both event rates with the measured time unit.
+`retry_oldest_ms` measures the longest current backoff from its start,
+not the age of the Message. The runtime keeps only local active timers.
+If the timers do not account for the queue depth, for example after a
+restart, the age is unavailable. Neither a storage scan nor a change to
+the stored Journey is required.
+
 Topology message links follow explicit destination bindings, including direct
 Receive-to-Send routing. Roles do not establish possible routes. A configured
 link remains visible when idle. Its Journey rate and attributed payload-byte
