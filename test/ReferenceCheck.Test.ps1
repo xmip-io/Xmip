@@ -1333,7 +1333,7 @@ Describe 'Stop-XmipCheckLaunched ends what a run launched, and only that' {
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 2000000001
-                Property = @{ Cluster = $Cluster; Stress = 'Realistic' }
+                Property = @{ Cluster = $Cluster; Stress = 'Normal' }
             }
             $script:Ended = New-XmipTestStatus @row
             Mock Get-XmipTestStatus { $script:Ended }

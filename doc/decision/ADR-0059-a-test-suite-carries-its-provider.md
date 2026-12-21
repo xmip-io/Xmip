@@ -187,7 +187,7 @@ wrote may never stop Xmip's own tests.
 **Clause 18. A switch that belongs to one suite alone is not a fault when a
 pattern chose the group.** `-Stress` on `-Suite Estate` is still REFUSED: an
 operator who named one suite and gave it another's switch meant something
-else. `-Suite * -Stress Calm` is not that mistake — it is a calm roll with the
+else. `-Suite * -Stress Normal` is not that mistake — it is a calm roll with the
 estate's files beside it — so the System Tests' own parameters are dropped for
 the Pester suite rather than refused. A provider's command keeps everything it
 was given, since only the provider knows what its command takes.
@@ -226,16 +226,11 @@ ruling the same day makes Panic an explicit-selection exception: adding a more
 severe mode must not replace Chaos as the default. `-Nodes`
 omitted takes the Reference Environment's nodes as they are (ADR-0056,
 amendments 2026-10-03 and 2026-11-28). Naming either still pins it, so
-`-Stress Calm` is calm.
+`-Stress Normal` is calm.
 
-**Clause 10. Maximum, not each in turn — and that is where this differs from
-`-Test`.** Clause 6 says naming no test runs *every* test, because the tests
-are a set and running all of them is one run of the suite. The levels are not
-a set to be covered; they are an ordering of the same run, and a roll at all
-four in turn would be four rolls, each weaker than the last, saying nothing
-the hardest one does not say. So an omitted `-Test` means *every*, an omitted
-`-Stress` means *hardest*, and both are one rule: the most the rig can give of
-the thing that switch selects.
+**Clause 10. One stress level per roll.** Omitting `-Test` selects every
+scenario the placement supports. Omitting `-Stress` selects Chaos for the
+whole roll. Panic always requires explicit selection.
 
 **Clause 11. A run's nodes are the cluster file's.** An omitted `-Nodes`
 takes the Reference Environment's nodes, each doing what its roles declare;
@@ -461,9 +456,9 @@ to say so.**
   may. Nothing in the estate ships a declaration today, so the mechanism is
   proven by a fixture and by the refusals, not by a second provider.
 - **What the amendment changed, and what it left.** `Start-XmipTest` with
-  nothing else rolls at `brutal` over the Reference Environment's nodes
+  nothing else rolls at `Chaos` over the Reference Environment's nodes
   (clauses 9 and 11). `Start-XmipTestNode -Stress` keeps
-  `Calm`: its `-Nodes` is mandatory, so nothing there is omitted and there is
+  `Normal`: its `-Nodes` is mandatory, so nothing there is omitted and there is
   no selector to read as *bring it all* — the owner's words were about the two
   switches of `Start-XmipTest`. If he wants one default for both, this is the
   clause to strike.
@@ -736,3 +731,14 @@ Xmip.ReferenceEnvironment*. `Stop-XmipTest` and `Get-XmipTestResult` read
 `-Suite` as `Start-XmipTest` does and refuse in its words. This overtakes
 the amendment of 2026-11-23 and the names the clauses above give as
 Xmip's; those clauses stand for the rule they state.
+
+## Amendment 2026-12-21 — four stress levels
+
+The owner chose four levels. Normal varies clean traffic. Brutal raises
+load within the available capacity and exercises bad input and rejected
+sends. Chaos remains the default and adds isolated outages, network
+interruptions and storage handovers. Panic requires explicit selection and
+adds overlapping failures and full blackouts. A healthy dedicated pair
+switches at minute intervals in Chaos and Panic. Panic schedules its
+first blackout after 150 seconds and repeats every two minutes, halfway
+between switches. A pending storage election takes precedence.

@@ -22,7 +22,7 @@ function Start-XmipTestNode {
 
         .PARAMETER Stress
             The level each node runs at; it sets the claim's injected breach
-            rate, none at Calm.
+            rate, none at Normal.
 
         .PARAMETER NodeCapability
             The Node capabilities each node declares, stated per node, as
@@ -57,7 +57,7 @@ function Start-XmipTestNode {
             started here declares no stage, whatever it is called.
 
         .EXAMPLE
-            Start-XmipTestNode -Nodes TX1, TX2 -Stress Harsh -Rounds 100 -PassThru
+            Start-XmipTestNode -Nodes TX1, TX2 -Stress Brutal -Rounds 100 -PassThru
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType('Xmip.TestNode')]
@@ -67,8 +67,8 @@ function Start-XmipTestNode {
         [string[]] $Nodes,
 
         [Parameter()]
-        [ValidateSet('Calm', 'Realistic', 'Harsh', 'Brutal', 'Chaos')]
-        [string] $Stress = 'Calm',
+        [ValidateSet('Normal', 'Brutal', 'Chaos', 'Panic')]
+        [string] $Stress = 'Normal',
 
         [Parameter()]
         [AllowNull()]

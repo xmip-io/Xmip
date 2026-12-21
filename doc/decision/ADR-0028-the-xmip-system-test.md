@@ -1,6 +1,10 @@
 # ADR-0028: The Xmip System Tests and Systems Tests
 
 - Status: Accepted
+- Amended: 2026-12-21 — HeavyPayload and the current stress levels.
+  Earlier examples retain their historical settings. See
+  [ADR-0059](ADR-0059-a-test-suite-carries-its-provider.md#amendment-2026-12-21--four-stress-levels)
+  for the current defaults.
 - Date: 2026-09-05
 - Amended: 2026-09-09, decision 3a — a seventh scenario, filing, drives every
   archive technology the way pingpong drives every transport
@@ -176,7 +180,7 @@ implementing `Loopback`, no change to the scenario. Clause 5 governs them all.
 ### 3a. More than one scenario, and two time limits
 
 2026-09-19, the owner: the old scenario wording is replaced by the test names
-everywhere (round-trip, low-latency, heavy-load, retention, filing,
+everywhere (round-trip, low-latency, heavy-payload, retention, filing,
 exclusive-claim, daily-backlog).
 
 RoundTrip is the first test, not the only one; each asks a different
@@ -2878,3 +2882,12 @@ Applications, routes, identities, modules and environment settings. Node and
 Storage selection changes only those selections. Relative firewall and proxy
 companions remain resolvable beside the copy. A roster alone cannot stand in for
 the configuration Operations uses to show the selected cluster's definitions.
+
+## Amendment 2026-12-21 — HeavyPayload
+
+The public test name is `HeavyPayload`. The scenario and scope segment are
+`heavy-payload`. The runner publishes the public name in the run record.
+All Operations clients read the selected cluster's publication. Historical
+records retain their original names. The payload size is independent of
+the stress level. The transport integrity check runs with simulated nodes.
+A run with only served nodes exercises configured routes instead.

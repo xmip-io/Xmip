@@ -1726,6 +1726,18 @@ reconnect and resume its persisted work after recovery. This issue records
 a defect in Xmip's current embedded replication path; it is not evidence
 that the same defect exists in other database backends.
 
+Reproduced on Windows and Linux in the Runtime Ledger test
+`blackout::an_acknowledged_direct_stream_survives_a_blackout_while_its_standby_is_offline`.
+With the standby stopped, a direct Subscription put the Message in the
+Send Port queue and Receive acknowledged the Stream. The test recorded
+the Journey ID before killing the primary. After both embedded stores
+reopened their original disks and agreed on a position, the Send Port
+queue was empty. No Send Location had attempted delivery. Recovery must
+preserve that acknowledged Journey or prevent acknowledgement while the
+required durability cannot be met. The companion tests with both stores
+caught up recovered a waiting Work Process, a direct delivery and the
+unfinished member of a Send Port Group.
+
 Before extending that path with more Xmip-owned recovery machinery,
 review why Xmip manages replication and standby bootstrap itself, what
 the selected technology already provides, and which responsibilities
@@ -4729,7 +4741,7 @@ Replay. The C ABI's route graph says `large` for each node
 (`xmip_cluster_views_v1`), the design keys offer and explain the switch to
 the language server and the designer, and health evidence says a Location
 "takes large Messages", shown by the command line as it is. The timing
-program holds LowLatency within budget beside a HeavyLoad of 16 MiB loads.
+program holds LowLatency within budget beside a HeavyPayload of 16 MiB loads.
 Departed from the decision, for the owner: a switched Location is not
 refused at start for routing that reads content — every switched Location
 of a node whose routing reads content anywhere, the Reference Environment's

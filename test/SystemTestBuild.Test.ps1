@@ -169,7 +169,7 @@ Describe 'A build says how it stands' {
             [hashtable] $start = @{
                 Suite      = 'Xmip.ReferenceEnvironment'
                 Cluster    = $Cluster
-                Stress     = 'Calm'
+                Stress     = 'Normal'
                 Test       = @()
                 Rounds     = 1
                 Nodes      = @($Node)

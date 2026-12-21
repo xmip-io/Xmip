@@ -1,12 +1,12 @@
 # The System Tests' tests by the names a person asks for them, and the scope
 # segment the roll drives and publishes each under
 # (test/core/system-test/src/bin/roll.rs). The owner's shape, 2026-09-12:
-# Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test HeavyLoad. 2026-09-19, the owner: the
+# Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test HeavyPayload. 2026-09-19, the owner: the
 # old scenario wording is replaced by the test names everywhere.
 [System.Collections.Specialized.OrderedDictionary] $script:XmipScenarioOfTest = [ordered]@{
     RoundTrip      = 'round-trip'
     LowLatency     = 'low-latency'
-    HeavyLoad      = 'heavy-load'
+    HeavyPayload   = 'heavy-payload'
     Retention      = 'retention'
     Filing         = 'filing'
     ExclusiveClaim = 'exclusive-claim'
@@ -226,7 +226,7 @@ function New-XmipSystemTestEnvironment {
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('Calm', 'Realistic', 'Harsh', 'Brutal', 'Chaos', 'Panic')]
+        [ValidateSet('Normal', 'Brutal', 'Chaos', 'Panic')]
         [string] $Stress,
 
         [Parameter()]

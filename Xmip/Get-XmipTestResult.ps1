@@ -50,7 +50,7 @@ function Get-XmipTestResult {
 
         .PARAMETER Test
             Only these tests, by the names Start-XmipTest takes: RoundTrip,
-            LowLatency, HeavyLoad, Retention, Filing, ExclusiveClaim,
+            LowLatency, HeavyPayload, Retention, Filing, ExclusiveClaim,
             DailyBacklog and the checks Coverage, Web, Desktop and Extension;
             or node, for the cluster's rollup of its nodes. For Xmip.Core,
             the Pester files by name: Toml, XmipTest. Wildcards allowed, as

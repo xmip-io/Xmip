@@ -164,7 +164,7 @@ function Start-XmipOperationWeb {
             Get-XmipTestStatus | Start-XmipOperationWeb -Desktop
 
         .EXAMPLE
-            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Stress Harsh -PassThru |
+            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Stress Brutal -PassThru |
                 Start-XmipOperationWeb
 
         .EXAMPLE

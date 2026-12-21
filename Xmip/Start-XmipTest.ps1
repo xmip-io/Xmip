@@ -78,7 +78,7 @@ function Start-XmipTest {
             type; which are about to run and which did not start is said in words,
             and one failing to start never stops the rest. A switch of one suite
             alone is not a fault when a pattern chose the group: -Suite * -Stress
-            Harsh rolls at harsh and runs the estate's Pester files beside it.
+            Brutal rolls at Brutal and runs the estate's Pester files beside it.
 
             A third party adds a suite of its own, signed, by dropping a
             declaration in test/suite, never by an edit to Xmip; Example
@@ -96,20 +96,18 @@ function Start-XmipTest {
             own suites as its purpose is REFUSED, saying what would be right.
 
         .PARAMETER Stress
-            How hard: Calm, Realistic, Harsh, Brutal, Chaos or Panic. Omit it and
-            the roll runs at Chaos: Brutal traffic with random node crashes and
-            five-second outages, separated by 20–40 healthy seconds after recovery.
-            Monitoring remains accessible and Storage outages alternate.
-            Panic can interrupt monitoring access,
-            allows larger simultaneous outage bursts and requires
-            explicit selection (ADR-0059, 2026-12-16).
-            Naming a level pins it, so -Stress Calm is calm.
+            Normal varies clean traffic through peaks and quiet periods.
+            Brutal raises load within available capacity and exercises bad
+            input and rejected sends. Chaos (default) adds network faults,
+            isolated outages and minute-spaced storage handovers on a healthy
+            dedicated pair. Panic adds overlapping failures and a blackout
+            after 150 seconds, then every two minutes. Select Panic explicitly.
 
         .PARAMETER Test
             Omit for the whole suite. ConfiguredFlows runs the cluster's own
             traffic alone, without simulated scenarios or application checks.
             Xmip.ReferenceEnvironment's are the roll's scenarios, RoundTrip,
-            LowLatency, HeavyLoad, Retention, Filing, ExclusiveClaim and
+            LowLatency, HeavyPayload, Retention, Filing, ExclusiveClaim and
             DailyBacklog, and the checks over it, Coverage, Web, Desktop and
             Extension: Web and Desktop bring Coverage, a check that reads the
             roll rolls every scenario where none is named, and Extension alone
@@ -200,8 +198,10 @@ function Start-XmipTest {
             away by Stop-XmipTest; REFUSED before anything is built, naming what it lacks. -C.
 
         .PARAMETER LoadBytes
-            The HeavyLoad test's payload: a number or a size like 512mb or 2gb.
-            Omit for a megabyte.
+            The HeavyPayload test's payload: a number or a size like 512mb or 2gb.
+            The default is 1,048,576 bytes at every stress level. Use
+            -LoadBytes 1000000000 for exactly 1 GB. This scenario needs
+            simulated nodes and holds both copies in memory.
 
         .PARAMETER Path
             Xmip.ReferenceEnvironment: where the roll writes — snapshot, history, activity,
@@ -227,7 +227,7 @@ function Start-XmipTest {
             Start-XmipTest -Suite Xmip.ReferenceEnvironment
 
         .EXAMPLE
-            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test HeavyLoad -Stress Harsh -Process
+            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test HeavyPayload -Stress Brutal -Process
 
         .EXAMPLE
             Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Filing -Nodes RX1, TX1 -PassThru |
@@ -267,7 +267,7 @@ function Start-XmipTest {
         Justification = 'Its helpers ask through -Caller, this cmdlet, so -WhatIf speaks once.')]
     [OutputType('Xmip.TestStatus')]
     param(
-        # The sentence is "start the System Tests' HeavyLoad": suite first, then
+        # The sentence is "start the System Tests' HeavyPayload": suite first, then
         # the tests, and nothing else by position (the owner, 2026-09-12).
         # Neither the set nor the shape is declared here: the completer offers
         # the suites there are and the body refuses the rest, in the estate's
@@ -283,7 +283,7 @@ function Start-XmipTest {
         # Chaos is the default; Panic requires explicit selection (the owner,
         # 2026-12-16, ADR-0059). Naming a level still pins it.
         [Parameter()]
-        [ValidateSet('Calm', 'Realistic', 'Harsh', 'Brutal', 'Chaos', 'Panic')]
+        [ValidateSet('Normal', 'Brutal', 'Chaos', 'Panic')]
         [string] $Stress = 'Chaos',
 
         [Parameter(Position = 1)]

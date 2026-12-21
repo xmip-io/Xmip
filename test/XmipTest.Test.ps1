@@ -162,7 +162,7 @@ Describe 'Start, Get and Stop, and nothing else' {
         Get-Command -Module Xmip -Name 'Invoke-XmipTest*' | Should-BeNull
     }
 
-    It 'reads "Start-XmipTest Xmip.ReferenceEnvironment HeavyLoad" as suite, then test' {
+    It 'reads "Start-XmipTest Xmip.ReferenceEnvironment HeavyPayload" as suite, then test' {
         # 2026-09-12: typed positionally, the second word landed on -Stress.
         $parameters = (Get-Command -Name Start-XmipTest).Parameters
         [hashtable] $position = @{}
@@ -341,7 +341,7 @@ Describe 'Start, Get and Stop, and nothing else' {
     }
 
     It 'refuses the roll''s switches on the Pester suite' {
-        { Start-XmipTest -Suite Xmip.Core -Stress Harsh -ErrorAction Stop } |
+        { Start-XmipTest -Suite Xmip.Core -Stress Brutal -ErrorAction Stop } |
             Should-Throw -ExceptionMessage (
                 '*-Stress belong to Xmip.ReferenceEnvironment, not Xmip.Core*')
     }
@@ -577,7 +577,7 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
                 Should-Be "$($node[0])=192.0.2.1,$($node[1])=192.0.2.2,far=192.0.2.3"
             $environment.XMIP_SYSTEM_TEST_CERTIFICATE |
                 Should-Be ([System.IO.Path]::GetFullPath($script:Deployed.Operator))
-            (New-XmipSystemTestEnvironment -Stress Calm -Area 'a').Keys |
+            (New-XmipSystemTestEnvironment -Stress Normal -Area 'a').Keys |
                 Should-NotContainCollection 'XMIP_SYSTEM_TEST_MACHINES' -Because 'local processes'
             [hashtable] $began = @{ Start = $script:Started; Id = 1; Started = Get-Date }
             (New-XmipSystemTestBuildRecord @began).runs_as | Should-Be 'VirtualMachine'
@@ -642,7 +642,7 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             [hashtable] $handing = @{
                 Cluster = $Cluster.Name; RunsAs = 'Container'; Path = $Area
                 SourceFile = $script:Started.SourceFile
-                Choice = @{ Stress = 'Calm'; Area = $Area }
+                Choice = @{ Stress = 'Normal'; Area = $Area }
             }
             [string] $handed = Join-Path -Path $Area -ChildPath 'build-container.clixml'
             Export-Clixml -LiteralPath $handed -InputObject $handing -Depth 5
@@ -676,10 +676,10 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
 Describe 'The environment a roll is started with' {
     It 'sets only what was chosen, with the names the roll reads' {
         InModuleScope Xmip {
-            $least = @{ Stress = 'Harsh'; Area = 'a' }
+            $least = @{ Stress = 'Brutal'; Area = 'a' }
             $environment = New-XmipSystemTestEnvironment @least
 
-            $environment.XMIP_SYSTEM_TEST_STRESS | Should-Be 'harsh'
+            $environment.XMIP_SYSTEM_TEST_STRESS | Should-Be 'brutal'
             $environment.XMIP_SYSTEM_TEST_AREA | Should-Be 'a'
             $environment.Keys | Should-NotContainCollection 'XMIP_ONLINE'
             $environment.Keys | Should-NotContainCollection 'XMIP_SYSTEM_TEST_CLUSTER_FILE'
@@ -695,7 +695,7 @@ Describe 'The environment a roll is started with' {
 
             $chosen = @{
                 Stress      = 'Brutal'
-                Test        = @('roundtrip', 'HeavyLoad')
+                Test        = @('roundtrip', 'HeavyPayload')
                 ClusterFile = $Cluster.Path
                 Cluster     = $Cluster.Name
                 Duration    = [timespan]::FromMinutes(15)
@@ -706,7 +706,7 @@ Describe 'The environment a roll is started with' {
             }
             $environment = New-XmipSystemTestEnvironment @chosen
 
-            $environment.XMIP_SYSTEM_TEST_SCENARIOS | Should-Be 'round-trip,heavy-load'
+            $environment.XMIP_SYSTEM_TEST_SCENARIOS | Should-Be 'round-trip,heavy-payload'
             $environment.XMIP_SYSTEM_TEST_CLUSTER_FILE | Should-Be $Cluster.Path
             $environment.Keys | Should-NotContainCollection 'XMIP_TEST_CLUSTER' -Because (
                 'no test fixture reads a variable (ADR-0028, amendment 2026-11-28)')
@@ -819,7 +819,7 @@ Describe 'The environment a roll is started with' {
     }
 
     It 'names a test for every scenario the roll drives, and nothing the roll does not' {
-        # The owner's names — HeavyLoad, LowLatency — over the roll's scenario
+        # The owner's names — HeavyPayload, LowLatency — over the roll's scenario
         # names. SCENARIOS in scenario.rs is the roll's list and the node's; the
         # map must cover it exactly, or a test is unreachable or names nothing.
         [string] $source =
@@ -835,8 +835,8 @@ Describe 'The environment a roll is started with' {
             [string[]] $mapped = @($script:XmipScenarioOfTest.Values | Sort-Object)
 
             $mapped | Should-BeCollection @($Scenarios | Sort-Object)
-            ConvertTo-XmipSystemTestScenario -Test 'HeavyLoad', 'LowLatency' |
-                Should-BeCollection @('heavy-load', 'low-latency')
+            ConvertTo-XmipSystemTestScenario -Test 'HeavyPayload', 'LowLatency' |
+                Should-BeCollection @('heavy-payload', 'low-latency')
             ConvertTo-XmipTestName -Scenario 'low-latency' | Should-Be 'LowLatency'
             ConvertTo-XmipTestName -Scenario 'node' | Should-Be 'node'
             { ConvertTo-XmipSystemTestScenario -Test 'Typo' } |
@@ -995,7 +995,7 @@ Describe 'The environment a roll is started with' {
             [string] $r = $Stage.receive
             Get-XmipNodeRoleWarning -Nodes $r -NodeRole @{ $r = 'receiving' } |
                 Should-Be ''
-            Get-XmipNodeRoleWarning -Nodes $three[0, 1] -Test 'HeavyLoad' | Should-Be ''
+            Get-XmipNodeRoleWarning -Nodes $three[0, 1] -Test 'HeavyPayload' | Should-Be ''
             Get-XmipNodeRoleWarning | Should-Be ''
         }
 
@@ -1068,7 +1068,7 @@ Describe 'The environment a roll is started with' {
 
             # Not RoundTrip, nothing declared, or no nodes: nothing to refuse.
             # A node with no role stated declares nothing, so it is the third case.
-            Get-XmipNodeRoleRefusal -Nodes $r -Test 'HeavyLoad' | Should-Be ''
+            Get-XmipNodeRoleRefusal -Nodes $r -Test 'HeavyPayload' | Should-Be ''
             Get-XmipNodeRoleRefusal -Nodes $r | Should-Be ''
             Get-XmipNodeRoleRefusal -Nodes $Cluster.Nodes | Should-Be ''
             Get-XmipNodeRoleRefusal -Nodes @() | Should-Be ''
@@ -1110,7 +1110,7 @@ Describe 'The environment a roll is started with' {
             Where-Object { $_.TypeName.Name -eq 'ValidateSet' } |
             Select-Object -First 1
 
-        [string[]] $levels = 'Calm', 'Realistic', 'Harsh', 'Brutal', 'Chaos', 'Panic'
+        [string[]] $levels = 'Normal', 'Brutal', 'Chaos', 'Panic'
         @($offered.PositionalArguments | ForEach-Object { $_.Value }) |
             Should-BeCollection $levels -Because (
                 'a level still pins')
@@ -1361,7 +1361,7 @@ Describe 'A suite carries its provider' {
 
     It 'starts a provider''s suite through the command it declared, and refuses one it has not' {
         InModuleScope Xmip {
-            [string] $c = 'Calm'
+            [string] $c = 'Normal'
             [hashtable] $made = @{
                 Provider = 'Example'
                 Name     = 'Xmip.Research'
@@ -1411,16 +1411,16 @@ Describe 'A suite carries its provider' {
             Test-XmipWholeSuite | Should-BeTrue
             Test-XmipWholeSuite -Test @() | Should-BeTrue
             Test-XmipWholeSuite -Test @('') | Should-BeTrue
-            Test-XmipWholeSuite -Test 'HeavyLoad' | Should-BeFalse
+            Test-XmipWholeSuite -Test 'HeavyPayload' | Should-BeFalse
 
             # System Tests: no scenarios named is every scenario, which the
             # roll reads from the variable being unset.
-            $whole = @{ Stress = 'Calm'; Area = 'a' }
+            $whole = @{ Stress = 'Normal'; Area = 'a' }
             $environment = New-XmipSystemTestEnvironment @whole
 
             $environment.ContainsKey('XMIP_SYSTEM_TEST_SCENARIOS') | Should-BeFalse
-            (New-XmipSystemTestEnvironment @whole -Test HeavyLoad).XMIP_SYSTEM_TEST_SCENARIOS |
-                Should-Be 'heavy-load'
+            (New-XmipSystemTestEnvironment @whole -Test HeavyPayload).XMIP_SYSTEM_TEST_SCENARIOS |
+                Should-Be 'heavy-payload'
 
             # Estate: no file named is every *.Test.ps1 under test/, and
             # the same predicate is what decides it there.
@@ -1438,7 +1438,7 @@ Describe 'A suite carries its provider' {
             Expand-XmipTestName -Test 'Round*' -Known $seven | Should-BeCollection @('RoundTrip')
             @(Expand-XmipTestName -Test '*' -Known $seven).Count | Should-Be $seven.Count
             Expand-XmipTestName -Test 'Heavy*', 'Heavy*' -Known $seven |
-                Should-BeCollection @('HeavyLoad') -Because 'a test named twice runs once'
+                Should-BeCollection @('HeavyPayload') -Because 'a test named twice runs once'
 
             # The dot is a dot. Under a regular expression Rust.Style would
             # take RustXStyle with it; under a wildcard it takes only itself.
@@ -1453,7 +1453,7 @@ Describe 'A suite carries its provider' {
 
             # -Test * is the whole suite, exactly as omitting it is: neither
             # sets XMIP_SYSTEM_TEST_SCENARIOS, which is how the roll is told.
-            $whole = @{ Stress = 'Calm'; Area = 'a' }
+            $whole = @{ Stress = 'Normal'; Area = 'a' }
             $star = New-XmipSystemTestEnvironment @whole -Test '*'
             $none = New-XmipSystemTestEnvironment @whole
 
@@ -1524,7 +1524,7 @@ Describe 'What a node was started with' {
                     purpose      = 'test'
                     node         = $p
                     shared       = 'D:\a b\shared'
-                    stress       = 'harsh'
+                    stress       = 'brutal'
                     rounds       = '0'
                     snapshot     = "D:\a b\$p.xmip"
                     interval_ms  = '500'
@@ -1537,7 +1537,7 @@ Describe 'What a node was started with' {
 
             $node.Name | Should-Be $p
             $node.Shared | Should-Be 'D:\a b\shared'
-            $node.Stress | Should-Be 'harsh'
+            $node.Stress | Should-Be 'brutal'
             $node.Rounds | Should-Be 0
             $node.Snapshot | Should-Be "D:\a b\$p.xmip"
             $node.Interval | Should-Be ([timespan]::FromMilliseconds(500))

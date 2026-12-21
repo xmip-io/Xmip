@@ -355,7 +355,7 @@ Describe 'The containers a run makes and takes away' {
                     Cluster = $script:Expected.Cluster
                     Path    = $script:Expected.Path
                     Record  = ''
-                    Stress  = 'Calm'
+                    Stress  = 'Normal'
                 }
             }
             [object[]] $script:Listed = @(

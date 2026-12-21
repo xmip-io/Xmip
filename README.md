@@ -937,16 +937,30 @@ never became a Message and remains the sender's responsibility.
 
 ### Rehearsal
 
-The System Tests run Xmip's own tests continuously, at a chosen stress level,
-over as many node processes as you name.
+Choose the scenario with `-Test` and the load and failures with `-Stress`.
+The selected environment supplies the node names and routes.
+
+| Level | What the run exercises |
+| --- | --- |
+| Normal | Clean traffic with peaks and quiet periods |
+| Brutal | Adaptive high throughput, bad input and rejected sends |
+| Chaos (default) | Brutal traffic plus network faults, isolated outages and Storage handovers |
+| Panic (explicit) | Chaos traffic plus overlapping failures and full process blackouts |
+
+**HeavyPayload** checks that the bytes sent through a transport arrive intact.
+In a run with simulated nodes, all four levels use 1,048,576 bytes as the main
+payload unless you set `-LoadBytes`. For exactly 1 GB use `-LoadBytes 1000000000`.
+Allow memory for both copies. This test does not verify Ledger replay.
+See the [System Tests guide](test/core/system-test/README.md) for placement
+and recovery checks.
 
 ```powershell
-Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test HeavyLoad, LowLatency `
-    -Stress Harsh -Nodes RX1, RX2, WP1, TX1 -NodeCapability @{ RX1 = 'online' } `
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test HeavyPayload, LowLatency `
+    -Stress Brutal -Nodes RX1, RX2, WP1, TX1 -NodeCapability @{ RX1 = 'online' } `
     -NodeRole @{ RX1 = 'receiving'; RX2 = 'receiving'; WP1 = 'work-processing'; TX1 = 'sending' }
 Get-XmipTestStatus
-Get-XmipTestResult -Test HeavyLoad -Worst
-Stop-XmipTest -Test HeavyLoad, LowLatency
+Get-XmipTestResult -Test HeavyPayload -Worst
+Stop-XmipTest -Test HeavyPayload, LowLatency
 ```
 
 `Start-XmipTest` returns at once: the build runs detached before the roll,
@@ -979,17 +993,11 @@ cluster file cannot be rolled beside it yet (open problem 249).
 Every tier is a process of its own: the test spawns the cluster, the cluster
 spawns its nodes, and each declares itself, so `Get-XmipProcess` shows all
 three and what each says it is, `Xmip System Tests cluster <cluster>` with
-the short name the cluster's file declares. Omit `-Stress` and it is
-`Chaos`, with occasional isolated five-second node outages and 20–40 healthy
-seconds after recovery. Monitoring stays accessible and Storage outages alternate.
-`-Stress Panic`
-explicitly selects widespread outages, including lost monitoring access;
-Brutal, Chaos and Panic generate 16 real documents per configured Receive
-Location per served round, with actual throughput measured by the nodes;
-omit `-Nodes` and `-NodeRole` and the
-nodes are the Reference Environment's,
-`test/core/system-test/configuration/Common Recommended Environment.xmip`, each
-declaring the roles that file gives it, so the message path runs between the
+the short name the cluster's file declares. If you
+omit `-Nodes` and `-NodeRole`, the nodes come from the selected environment.
+For the Common Recommended Environment, the file is
+`test/core/system-test/configuration/Common Recommended Environment.xmip`. Each node declares the roles that file gives it,
+so the message path runs between the
 node processes. Its far ends reach only the nodes the firewall beside it
 opens, `Common Recommended Environment.firewall`: each far end one or two nodes
 and never every one, enforced by the far ends as processes, by the machines'
@@ -1121,7 +1129,7 @@ Start-XmipTest                                        # Xmip.ReferenceEnvironmen
 Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test RoundTrip  # omit -Nodes: dealt
 Start-XmipTest -Suite Xmip.ReferenceEnvironment -VirtualMachine  # on the deployed environment
 Start-XmipTest -Suite Xmip.ReferenceEnvironment -Container  # a Linux container per node
-Start-XmipTest -Suite Xmip.ReferenceEnvironment -Stress Realistic -Tester alice@example.org
+Start-XmipTest -Suite Xmip.ReferenceEnvironment -Stress Normal -Tester alice@example.org
 Start-XmipTest -Suite *                               # the Reference Environment and Xmip.Core
 ```
 
