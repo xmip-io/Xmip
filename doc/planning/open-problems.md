@@ -1920,8 +1920,11 @@ its Journeys after preparing their records. Pickup totals grow with the
 number of subscriptions. Loaded units still exchange child arrival and
 publish lists. The loop guard now
 counts the Debatch call once for its ordered output. Persisted Receive uses
-a separate paged path. The primary
-retains a complete replica write even though it encodes one page at a time.
+a separate paged path. The primary still retains a complete replica write
+for replay. Sending a large single change borrows its key and value.
+The standby needs space for the final value and a page during assembly.
+A split key or multiple changes can still need the encoded record and
+its decoded fields at once.
 Send replays the ordered Section bytes on failover. Formats requiring
 a new envelope or record separators still need explicit serialization.
 Other record grammars need their own splitters. Literal delimiters do not

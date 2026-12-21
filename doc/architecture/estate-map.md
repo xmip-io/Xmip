@@ -778,7 +778,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 537890 lines of production
+Where each repository mounts and what it holds: 538195 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1023,7 +1023,7 @@ hold no source to count.
 │   │   │   │       aws-s3  azure-blob  file  google-cloud-storage  sql
 │   │   │   └── migrate                            8
 │   │   ├── library/
-│   │   │   ├── net                            11143
+│   │   │   ├── net                            11162
 │   │   │   ├── codec                           7499
 │   │   │   ├── tls                             5158
 │   │   │   ├── ssh                             3035
@@ -1130,7 +1130,7 @@ hold no source to count.
 │   │   └── party                                197
 │   └── platform/
 │       ├── runtime                            69224
-│       ├── persist                            32101
+│       ├── persist                            32387
 │       │   ├── rocksdb                          382
 │       │   ├── sqlite                           302
 │       │       declared, not built 1

@@ -3253,8 +3253,14 @@ day it is a compiled piece executed when called upon.*
   A Batch writer encodes each Section from the original slice. Its audit
   lists each distinct Stream once in first-use order.
 
-  The primary encodes each replication page directly from the retained
-  changes and reuses the encoding buffer within a shipping turn.
+  The primary groups small replication frames in a buffer of up to
+  1,048,576 bytes. When a single change fills that window, it sends the
+  key and value directly from the retained write. It counts frames and
+  bytes after the turn flushes successfully. The standby checks each
+  page's length and offset. When the first page describes a single value
+  that occupies the rest of the record, subsequent pages go into that
+  value's buffer. Split headers and multi-change pages use the ordinary
+  decoder. The frame format and replay position are unchanged.
   A standby applying a paged write stays in copying state until the last
   page and the replication position are committed. If interrupted it needs
   a fresh copy before promotion. Upgrade Storage nodes and clients together
