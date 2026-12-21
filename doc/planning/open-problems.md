@@ -1921,7 +1921,10 @@ number of subscriptions. Loaded units still exchange child arrival and
 publish lists. The loop guard now
 counts the Debatch call once for its ordered output. Persisted Receive uses
 a separate paged path. The primary still retains a complete replica write
-for replay. Sending a large single change borrows its key and value.
+for replay. Standby senders share the original sealed buffers and read
+one change at a time. One oversized write can still exceed the replay
+budget. The public row-based history reader materializes individual rows
+on request. Sending a large single change borrows its key and value.
 The standby needs space for the final value and a page during assembly.
 A split key or multiple changes can still need the encoded record and
 its decoded fields at once.

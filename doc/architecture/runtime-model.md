@@ -3253,6 +3253,19 @@ day it is a compiled piece executed when called upon.*
   A Batch writer encodes each Section from the original slice. Its audit
   lists each distinct Stream once in first-use order.
 
+  Payload encryption inside Xmip is a configured Preparation Step.
+  Process Preparation requires an explicit `encrypt` or `decrypt` direction.
+  Batch preserves Section bytes. A delimiter-based Debatch needs visible
+  record boundaries, so decrypt a protected envelope before splitting it.
+  These choices are independent of node TLS and embedded Storage protection.
+
+  After the database accepts a sealed write, replay retains the same key
+  and value buffers and the offsets of the changes. Standbys share those
+  buffers and read one change at a time in database order. A deferred
+  write becomes available only after sync. A write larger than the transfer
+  budget travels alone. An active reader keeps its buffers until it finishes,
+  even when newer writes have displaced them from the replay window.
+
   The primary groups small replication frames in a buffer of up to
   1,048,576 bytes. When a single change fills that window, it sends the
   key and value directly from the retained write. It counts frames and
