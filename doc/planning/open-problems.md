@@ -1904,9 +1904,11 @@ The runtime checks estimated metadata against a shared budget, which bounds
 admission but does not measure allocator or database overhead. A retry of the sameA retry of the same
 publication preserves identifiers. A fresh delivery after restart needs
 a stable source identity to do the same. Metadata including route matches
-still scales with record count. A child must fit a Storage frame, as must
-the final publication metadata together. Page oversized batches without
-making a partial batch visible. Other record grammars need their own
+still scales with record count. Storage can transfer one atomic publication
+across multiple 64 MiB frames. The logical transfer is limited to 256 MiB.
+Larger decisions need durable paging of the writer's changes and a visibility
+barrier across all queue readers. A replicated write includes database
+overhead and can reach the limit before the request does. Other record grammars need their own
 splitters. Literal delimiters do not handle quoting, XML or EDI envelopes.
 
 ## 48. The surfaces' library carries no technology's declaration

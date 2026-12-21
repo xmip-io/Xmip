@@ -3144,7 +3144,22 @@ day it is a compiled piece executed when called upon.*
   children in passes of at most 64, at most once a second during writes.
   Primary maintenance also drives passes when idle. Standalone embedded stores
   resume on the next writer operation. A late publication missing any child
-  fails. See problem 47 for frame sizes and limits on recovery.
+  fails. See problem 47 for remaining recovery and memory limits.
+
+  Storage keeps ordinary requests in their original frame. For larger staged
+  publications it sends ordered groups of children and Stream IDs. Each group
+  names the parent, total child count and starting position. Only a complete
+  request reaches the writer. Closing a connection mid-request discards the
+  incomplete transfer. The private children remain eligible for retry or expiry.
+  A lost reply can be retried with the same identifiers and order.
+
+  A network frame still holds at most 64 MiB. A logical transfer can now carry
+  up to 256 MiB including page headers for staged groups. Oversized individual
+  records, turns, answers and replica writes use numbered byte ranges and are
+  decoded only when complete. The cap applies separately to the replica write,
+  which can be larger than its request. The runtime budget may refuse a batch
+  sooner. Upgrade Storage nodes and their clients before sending large batches.
+  Earlier readers reject the reserved continuation tags.
 - **Try and catch.** An error boundary event catches an error of its code
   thrown inside its task or subprocess — by a failed unit call, or an error
   end event — and leads on; one no scope catches fails the Instance. A timer

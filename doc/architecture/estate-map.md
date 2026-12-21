@@ -642,10 +642,11 @@ Locations and Work Processes.** An Application's Receive Location and Receive
 Port can run the standard encoding, compression, normalization, Promote,
 Convert and Demote units on bounded content. Assignment runs in Work
 Processes. Batch and Debatch choose memory or Ledger support from node tuning
-and size. Debatch publishes atomically and reclaims abandoned stages.
-Oversized publication frames, Send attachments, custom receive units and full
-Journey history for intermediate generations remain open. Records: ADR-0031
-(amendment 2026-10-05), runtime-model.md section 20.
+and size. Debatch publishes atomically and reclaims abandoned stages. Storage
+pages oversized publications. Decisions beyond the transfer budget, Send
+attachments, custom receive units and full Journey history for intermediate
+generations remain open. Records: ADR-0031 (amendment 2026-10-05),
+runtime-model.md section 20.
 
 #### `audit-through-storage`
 
@@ -776,7 +777,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 535172 lines of production
+Where each repository mounts and what it holds: 535519 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1128,7 +1129,7 @@ hold no source to count.
 │   │   └── party                                197
 │   └── platform/
 │       ├── runtime                            68109
-│       ├── persist                            30693
+│       ├── persist                            31040
 │       │   ├── rocksdb                          382
 │       │   ├── sqlite                           302
 │       │       declared, not built 1
