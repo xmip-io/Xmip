@@ -3170,6 +3170,14 @@ day it is a compiled piece executed when called upon.*
   the turn's keys and number. It reuses the buffer for the next checkpoint.
   Storage checks the saved turn without copying the Instance body. Each
   checkpoint still records all waiting member IDs.
+
+  While a compiled Batch is the only waiting step, Runtime leaves the
+  previous IDs encoded in the checkpoint. It checks the count and byte
+  range before taking the turn. An arrival appends its ID after the saved
+  range. Combine reads the saved IDs in order, then the current arrival.
+  A partial read can be retried from the same checkpoint. Parallel flows,
+  competing timers and loaded units receive the full Instance. Storage
+  still reads and writes the complete checkpoint on each turn.
   The automatic choice uses bytes, so a single long record can warrant Storage.
 
   A Work Process uses the staged Stream descriptors for both cleanup and

@@ -1909,7 +1909,10 @@ a stable source identity to do the same. Persisted Receive debatching now prepar
 children separately and releases sealed groups in pages. Queue readers
 can see a prefix during release. Work Process Batch membership, Section
 metadata and legacy transfers can still grow with record count. A waiting
-Instance still rewrites its member IDs on each checkpoint. A Work Process
+Instance still transfers the complete checkpoint on each turn. The sole
+compiled Batch can now keep previous IDs encoded until Combine. Total
+checkpoint traffic still grows quadratically across a long series of
+single arrivals. A Work Process
 Debatch still holds staged descriptors, Messages and the publication plan
 for one atomic turn. Compiled Debatch no longer builds child arrival and
 publish lists. Loaded units still exchange those lists. The loop guard now
