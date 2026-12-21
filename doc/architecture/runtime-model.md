@@ -3159,6 +3159,8 @@ day it is a compiled piece executed when called upon.*
   mode. Batch preserves the original section order and reuses Stream references.
   Neither switch disables durable input, Work Process checkpoints or final
   delivery. A Batch waiting across turns still needs its durable member IDs.
+  When the sole token waits for a Batch, the compiled Work Process appends
+  an accepted member in place. A rejected key leaves the Instance untouched.
   The automatic choice uses bytes, so a single long record can warrant Storage.
 
   Debatch charges estimated metadata and inline payloads against a shared
@@ -3167,6 +3169,15 @@ day it is a compiled piece executed when called upon.*
   During longer validation and routing the worker renews it at progress checks
   after a minute. After five minutes without activity, Storage reclaims expired
   children in passes of at most 64, at most once a second during writes.
+  An unfinished multi-chunk Receive preparation uses one slot in the same
+  directory. Each append records the next index, total length and last
+  progress atomically with the chunk. The last chunk, completed Stream
+  record and slot removal commit together. Single-chunk results bypass
+  staging. After five minutes without progress the sweep removes unfinished
+  chunks from the end, sharing the 64-item budget with private children.
+  Once removal starts a late append cannot recreate a missing prefix.
+  Upgrade Storage and its clients together before using tracked output.
+
   Primary maintenance also drives passes when idle. Standalone embedded stores
   resume on the next writer operation. A late publication missing any child
   fails. See problem 47 for remaining recovery and memory limits.

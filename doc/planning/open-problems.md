@@ -1915,9 +1915,12 @@ a new envelope or record separators still need explicit serialization.
 Other record grammars need their own splitters. Literal delimiters do not
 handle quoting, XML or EDI envelopes.
 
-**Streaming gaps.** A failed preparation can leave chunks without a final
-Stream record. They need a recovery path separate from private Debatch
-children. Receive preparation still has an output ceiling. Convert and
+**Preparation recovery.** New multi-chunk Receive preparation outputs are
+tracked until completion. Storage reclaims interrupted output in bounded
+passes after inactivity. This does not discover older untracked chunks
+or cover ordinary raw input writes.
+
+**Streaming gaps.** Receive preparation still has an output ceiling. Convert and
 some content paths still materialize bounded data. The Send path streams
 the Section bytes but does not execute the full outbound preparation
 chain described in ADR-0031. Verify on-demand text conversion, binary
