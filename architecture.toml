@@ -307,7 +307,7 @@ record = ["ADR-0015 (amendments 2026-10-01 and 2026-10-20)", "ADR-0070 (amendmen
 [implementation.artifact-steps]
 name = "Prepare, Contract, Promote, Transform, Demote and Assignment on Ports, Locations and Work Processes"
 state = "decided"
-note = "An Application's Receive Location and Receive Port can run the standard encoding, compression, normalization, Promote, Convert and Demote units on bounded content. Assignment runs in Work Processes. Debatch stages delimited children in the Ledger before atomic publication. Interrupted staging, Send attachments, custom receive units and full Journey history for intermediate generations remain open."
+note = "An Application's Receive Location and Receive Port can run the standard encoding, compression, normalization, Promote, Convert and Demote units on bounded content. Assignment runs in Work Processes. Batch and Debatch choose memory or Ledger support from node tuning and size. Debatch publishes atomically and reclaims abandoned stages. Oversized publication frames, Send attachments, custom receive units and full Journey history for intermediate generations remain open."
 record = ["ADR-0031 (amendment 2026-10-05)", "runtime-model.md section 20"]
 
 [implementation.configuration-saving]

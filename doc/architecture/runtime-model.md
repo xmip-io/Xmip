@@ -3110,7 +3110,7 @@ day it is a compiled piece executed when called upon.*
   separator. Empty input, empty records and exceeded limits fail the batch.
   Use this only when the delimiter cannot occur inside a record. In a Work
   Process the same three settings belong to `xmip:debatch`.
-  Each complete child is a temporary Ledger Stream owned by the parent.
+  In persistent mode each child is a temporary Ledger Stream owned by the parent.
   Reading the input in chunks preserves the final count and source order
   without holding all payloads in memory. Whole-input preparation still
   needs the bounded lane. Each child is bounded even on the large lane.
@@ -3120,8 +3120,31 @@ day it is a compiled piece executed when called upon.*
   stage. The node waits for durability before acknowledging or sending.
   Retry uses the same identifiers. Rejection discards private children.
   A Work Process releases markers with its turn. A late discard cannot
-  remove a published child. See problem 47 for interrupted cleanup and
-  limits on metadata and individual Storage frames.
+  remove a published child.
+
+  Node TOML accepts independent optional booleans under `[tuning]`.
+
+  | Setting | `true` | `false` | Omitted |
+  | --- | --- | --- | --- |
+  | `debatch_persist` | Stage private Streams in the Ledger | Keep children in memory until the final write | Use memory if the input fits one node chunk, the Location ceiling and half the available batch allowance |
+  | `batch_persist` | Use Ledger references for stored members | Cache member Messages during assembly | Stop caching new members when cumulative payload exceeds one chunk or the available allowance |
+
+  For example, five short delimited records can travel with the final publication
+  in one Storage request. A failed validation writes no private child in memory
+  mode. Batch preserves the original section order and reuses Stream references.
+  Neither switch disables durable input, Work Process checkpoints or final
+  delivery. A Batch waiting across turns still needs its durable member IDs.
+  The automatic choice uses bytes, so a single long record can warrant Storage.
+
+  Debatch charges estimated metadata and inline payloads against a shared
+  allowance sized to the larger receive budget. An overrun fails the whole
+  operation without sending any child. Private writes refresh a parent lease.
+  During longer validation and routing the worker renews it at progress checks
+  after a minute. After five minutes without activity, Storage reclaims expired
+  children in passes of at most 64, at most once a second during writes.
+  Primary maintenance also drives passes when idle. Standalone embedded stores
+  resume on the next writer operation. A late publication missing any child
+  fails. See problem 47 for frame sizes and limits on recovery.
 - **Try and catch.** An error boundary event catches an error of its code
   thrown inside its task or subprocess — by a failed unit call, or an error
   end event — and leads on; one no scope catches fails the Instance. A timer

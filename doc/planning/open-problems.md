@@ -1883,7 +1883,7 @@ together (drafted `debatch.message`, `debatch.position`, `debatch.count`).
 
 **Built.** The standard Debatch unit recognizes a configured literal
 delimiter. Receive and compiled Work Processes use the same incremental
-splitter and stage each complete record under its parent in the Ledger.
+splitter and can stage each complete record under its parent in the Ledger.
 On receive, the Location and Port checks run per record. Framing and
 validation failures are collected by position. Private Streams are discarded
 on rejection. A successful publication or Work Process turn releases the
@@ -1892,9 +1892,16 @@ children intact. The configured record count and record size are required.
 The whole input can exceed the normal ceiling on the large lane when no
 whole-input preparation step is required.
 
-**Open.** An abrupt process exit before cleanup can strand private Streams.
-Make incomplete batches discoverable, fence the prior writer and resume
-or reclaim only after checking the durable outcome. A retry of the same
+**Built.** Small Debatch inputs can commit children inline. Private Streams
+staged by current writers have a durable directory and an inactivity lease.
+A replacement writer can reclaim them without the old worker. Batch can
+avoid retaining a second list of member Messages. See the runtime model
+for `batch_persist` and `debatch_persist` in node tuning.
+
+**Open.** Old unindexed private Streams cannot be enumerated. A stalled
+worker that makes no progress for five minutes can lose its private children.
+The runtime checks estimated metadata against a shared budget, which bounds
+admission but does not measure allocator or database overhead. A retry of the sameA retry of the same
 publication preserves identifiers. A fresh delivery after restart needs
 a stable source identity to do the same. Metadata including route matches
 still scales with record count. A child must fit a Storage frame, as must

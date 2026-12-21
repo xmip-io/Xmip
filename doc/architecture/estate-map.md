@@ -641,10 +641,11 @@ or archive step and reads no `[retention]` table. Records: ADR-0040.
 Locations and Work Processes.** An Application's Receive Location and Receive
 Port can run the standard encoding, compression, normalization, Promote,
 Convert and Demote units on bounded content. Assignment runs in Work
-Processes. Debatch stages delimited children in the Ledger before atomic
-publication. Interrupted staging, Send attachments, custom receive units and
-full Journey history for intermediate generations remain open. Records:
-ADR-0031 (amendment 2026-10-05), runtime-model.md section 20.
+Processes. Batch and Debatch choose memory or Ledger support from node tuning
+and size. Debatch publishes atomically and reclaims abandoned stages.
+Oversized publication frames, Send attachments, custom receive units and full
+Journey history for intermediate generations remain open. Records: ADR-0031
+(amendment 2026-10-05), runtime-model.md section 20.
 
 #### `audit-through-storage`
 
@@ -775,7 +776,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 534392 lines of production
+Where each repository mounts and what it holds: 535172 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1126,8 +1127,8 @@ hold no source to count.
 │   │   ├── stream                               442
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            67884
-│       ├── persist                            30138
+│       ├── runtime                            68109
+│       ├── persist                            30693
 │       │   ├── rocksdb                          382
 │       │   ├── sqlite                           302
 │       │       declared, not built 1
