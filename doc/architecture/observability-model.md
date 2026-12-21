@@ -68,13 +68,20 @@ Replay uses the rules loaded at replay time. The Ledger keeps those fields
 in the same write as the decision. Versioned Message Flow records also
 appear under Routing.
 
-After a Work Process turn commits, the node queues a `subscription.routed`
-Audit record per matched rule with the instance and picked-up and held
-counts. These summaries can be lost if the node exits before Audit writes
-them. Their memory cost follows the number of matched rules. Older records
-without a version remain unchanged. No version is inferred for them.
+For a Work Process turn with program Audit enabled, the node prepares one
+`subscription.routed` summary per matched rule. Each carries the instance
+and picked-up and held counts. Memory used for summaries follows the number
+of matched rules. Storage commits those records to the Ledger's pending
+Audit queue in the same transaction as the Instance, Journeys and claim.
+A stale or failed turn leaves no summary. After a crash the Storage Audit
+keeper can move the records to the Audit database once by Audit ID.
 
-### Audit coverage
+Only after commit does the node hand the same IDs and timestamps to its
+program sink. This copy can be interrupted. The current program Audit
+view reads the program sink and does not backfill from Storage. Older
+records without a version remain unchanged. No version is inferred for them.
+
+### Audit coverage### Audit coverage
 
 Every architectural action is auditable: Receive, Prepare, Contract resolution,
 validation, Path execution, Promotion, Demotion, Routing, Assignment,

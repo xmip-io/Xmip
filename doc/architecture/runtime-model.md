@@ -2496,6 +2496,14 @@ length, chunks and digest in the row, read back a chunk at a time and held to
 them (ADR-0070, amendment 2026-10-10: *The audit body has to be like the
 stream, in chunks*).
 
+A Work Process turn carries its routing summaries into this same pending
+Audit queue. Storage decides the turn and reserves the audit sequence
+numbers in one writer stage, also when the turn carries inline children.
+Requests with summaries use Storage operations 68 and 69. Requests without
+summaries retain the layouts of 31 and 62. Upgrade Storage before the
+workers. An older Storage node refuses an unknown operation, so a worker
+cannot silently drop summaries to get a turn accepted.
+
 **The audit log is a chain, one per writer** (ADR-0070 clause 5, amended
 2026-10-10): every record carries its number in its writer's chain — the
 node's, or the program's where no node writes it — and the SHA-256 digest of
@@ -3047,6 +3055,14 @@ node restart, a node failure, a failover or a recovery.
 That is the whole reason a waiting Process is not a long-running thread. A
 Process waiting three days for a response occupies no thread and survives
 every restart in between.
+
+The last committed turn is the recovery point. Once an interrupted claim
+expires, another eligible worker can take the queued Message and continue
+with the same Instance, Correlation, values and original deadline. A timer
+that expired during downtime is due on recovery. A failed Instance stays
+failed until explicitly resumed. Committed publications and their Audit
+summaries survive the worker. A call to an external system made before
+commit can repeat on retry, so that system needs to handle duplicates.
 
 **The cluster persistence is the Ledger** (section 3), behind Xmip Storage
 (the owner, 2026-10-01, validated part by part with the assistant). A pool
