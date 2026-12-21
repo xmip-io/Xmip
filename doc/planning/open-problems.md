@@ -1951,10 +1951,48 @@ They exclude the input and do not measure a whole Work Process.
 | 2,048 | 134.2 | 6.3 | 270.7 |
 | 8,192 | 536.9 | 7.0 | 1,078.6 |
 
-RocksDB remains the limiting case. Investigate private staged segments
-with one atomic visibility decision. Check recovery, replay, readers and
-abandoned segment cleanup before changing the storage format. Splitting
-the current batch into independent writes could expose partial results.
+**Native RocksDB investigation, 2026-12-21.** Pluto reproduced the peak
+with RocksDB 11.8.1 alone, reusing one synthetic value. The native batch
+held 537,411,596 bytes before submission. Process RSS rose by 537.6 MB
+during assembly and peak RSS rose another 540.9 MB during the write.
+The [memtable insertion code](https://github.com/facebook/rocksdb/blob/v11.8.1/db/memtable.cc#L1060-L1090)
+allocates and copies entries while the batch still exists. Process
+measurements include allocator and engine overhead. Preallocating the
+batch, reducing the write buffer, deferring sync and a disposable control
+without the WAL each left the extra peak above 1,076 MB.
+
+A second native test compared plain WriteBatch with TransactionDB
+[WriteUnprepared](https://github.com/meta/rocksdb/wiki/WriteUnprepared-Transactions).
+Three alternating runs per method used fresh databases, 8,192 distinct
+32-byte keys, 65,565-byte values, compression off, a 67,108,864-byte
+write buffer and one explicit WAL sync after commit. The unprepared
+transaction flushed at 1,048,576 bytes. Timing covered insertion through
+sync, excluding database open and readback. Every value matched before
+and after reopening. These are native engine results only.
+
+| Method | Median extra peak RSS | Median elapsed | Range |
+| --- | ---: | ---: | ---: |
+| WriteBatch | 1,079.6 MB | 1,042 ms | 1,034–1,081 ms |
+| WriteUnprepared | 209.9 MB | 835 ms | 835–841 ms |
+
+TransactionDB started about 67 MB higher. A smaller 4,194,304-byte
+write buffer kept the extra peak near 64 MB for 16,384 records, but
+writes stalled. For 2,048 records its median was 2,049 ms versus 217 ms
+at the larger buffer. Separate checks saw no uncommitted keys through
+the database reader, after rollback or after process exit before commit
+with the WAL synced. No machine power loss or Xmip failover was simulated.
+
+Next, test the native policy behind the existing engine interface in an
+isolated build. The [native API](https://github.com/facebook/rocksdb/blob/v11.8.1/include/rocksdb/c.h)
+has both settings. The current Rust binding lacks the corresponding
+write policy and batch flush threshold setters. A local patch against
+[rust-rocksdb 7c67cfa](https://github.com/rust-rocksdb/rust-rocksdb/blob/7c67cfa1e6b27775c466217ad4b80f036b340cb3/src/transactions/options.rs)
+exposes both settings. All 25 TransactionDB tests passed on Pluto,
+including visibility, rollback, commit and reopen. The patch has not
+been submitted or adopted. Evaluate small-write overhead, repeated keys, index deletes,
+existing database compatibility, startup recovery, snapshot readers,
+replication and promotion before adopting it. Keep private Ledger staging
+as an alternative. Independent visible writes would break atomicity.
 
 Oversized replay uses an encrypted temporary file. File creation and
 writing add latency under the writer lock. Disk use depends on the size
@@ -8761,6 +8799,14 @@ Size: small, half a day.
 of tens of milliseconds, and their claim test can fail on a busy machine
 for want of two seconds; a moving user never runs them, but a defect they
 should catch gets through.
+
+Development follow-up, 2026-12-21. Compare Audit outcomes and resource
+measurements across revisions and installations. See the
+[observability model](../architecture/observability-model.md#comparing-development-builds-and-installations-proposed)
+for selectable stdout, file and database outputs. The paged writer now charges record preparation
+and sealing to `Spent` while excluding the engine page writes.
+Earlier paged-write baselines understated CPU cost. Re-run them before
+comparing with small writes or attributing a regression to a new engine.
 
 Found 2026-12-06 by the estate code review, in
 `test/core/system-test/src`:

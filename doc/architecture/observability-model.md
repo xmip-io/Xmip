@@ -27,6 +27,28 @@ the word went.
 
 ## 2. Audit is cross-cutting, not a stage
 
+### Audit categories
+
+Routing covers Message Subscription definitions and decisions. A
+subscription defines a condition and destination. Routing evaluates
+the definitions for a Message and can select several destinations.
+Event Subscription covers notification filters, delivery and lifecycle.
+
+Other subjects are Message Flow, Work Processes, Storage, Availability,
+Security and Administration. Performance can accompany any subject.
+Readers use `xmip.category` or the known action family, and include
+Performance for `xmip.performance.*` measurements. Unknown actions
+remain available without a category filter. Filtering precedes paging
+and leaves the original record and chain unchanged.
+
+Event Subscription delivery and closure records report
+`xmip.performance.filter_checks_total`, including misses. Compare
+successive readings for the same subscription within one node run.
+Adding readings double counts earlier checks. This measures evaluations,
+not elapsed time or CPU cost.
+
+### Audit coverage
+
 Every architectural action is auditable: Receive, Prepare, Contract resolution,
 validation, Path execution, Promotion, Demotion, Routing, Assignment,
 Transformation, Process, Send, authentication, authorization, resilience,
@@ -90,6 +112,25 @@ That design is [decided, not built](estate-map.md#bounded-audit-channel): a prog
 records synchronously into its `audit.toml` today
 ([built, in the assembled service](estate-map.md#program-audit)), and writing audit
 through Xmip Storage is [decided, not built](estate-map.md#audit-through-storage).
+
+### Comparing development builds and installations (proposed)
+
+Use the existing `AuditSink` interface for selectable destinations such
+as standard output (`stdout`), a file or a database. Keep the choice in
+TOML. A command streaming Audit to stdout should reserve it for records,
+send diagnostics to stderr and report a broken pipe. A successful pipe
+write alone cannot establish durable retention. Preserve required audit
+records and the fallback in ADR-0062. Test slow and disconnected consumers.
+
+Correlate Audit outcomes with separate resource samples by run and
+execution. Retain the revision and module pins, workload and input sizes,
+configuration fingerprint, engine and version, hardware, OS, concurrency,
+warm-up and background load. Record the Audit destination and its cost.
+Compare repeated runs against a known revision on the same host first.
+Report sample count, spread and changes in throughput, latency, failures,
+processor time, disk waits and peak resident memory. Separate installations
+and configurations in the results. Keep comparisons local and usable
+offline. Exclude payloads, secrets and identifying fields from summaries.
 
 ## 6. Observation
 

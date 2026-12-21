@@ -778,7 +778,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 539182 lines of production
+Where each repository mounts and what it holds: 539474 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1036,15 +1036,15 @@ hold no source to count.
 │   │   │   ├── asn1                             724
 │   │   │   └── file                             603
 │   │   └── operation/
-│   │       ├── operate                        62500  C# 39531 · Rust 22969
-│   │       ├── gui                            21284
+│   │       ├── operate                        62522  C# 39553 · Rust 22969
+│   │       ├── gui                            21311
 │   │       │   └── vscode                      3746
-│   │       ├── cli                            15211
+│   │       ├── cli                            15233
 │   │       ├── observe                        11272
 │   │       │   ├── otlp                         634
 │   │       │   └── prometheus                   351
-│   │       ├── powershell                      4898  C# 4501 · PowerShell 397
-│   │       ├── audit                           4067
+│   │       ├── powershell                      4907  C# 4510 · PowerShell 397
+│   │       ├── audit                           4201
 │   │       │   ├── file                         998
 │   │       │   ├── windows-event-log            188
 │   │       │   ├── syslog                        72
@@ -1105,7 +1105,7 @@ hold no source to count.
 │   │       └── diagnose                           9
 │   ├── foundation/
 │   │   ├── abi                                10371  C# 5600 · Rust 4376 · PowerShell 395
-│   │   ├── core                                5495
+│   │   ├── core                                5524
 │   │   ├── message                             2196
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
@@ -1130,13 +1130,13 @@ hold no source to count.
 │   │   └── party                                197
 │   └── platform/
 │       ├── runtime                            69276
-│       ├── persist                            33087
+│       ├── persist                            33092
 │       │   ├── rocksdb                          448
 │       │   ├── sqlite                           380
 │       │       declared, not built 1
 │       │       postgresql
 │       ├── configure                           8661
-│       └── cluster                             5642
+│       └── cluster                             5686
 └── test/
     └── core/
         ├── system-test                        24160
