@@ -3157,6 +3157,12 @@ day it is a compiled piece executed when called upon.*
   For example, five short delimited records can travel with the final publication
   in one Storage request. A failed validation writes no private child in memory
   mode. Batch preserves the original section order and reuses Stream references.
+  On read, the Ledger validates a Message's Section references and Context
+  before looking up any Stream. It keeps the first descriptor and a cursor
+  into the remaining bytes. For a Batch it revisits the remaining metadata
+  one Section at a time, stopping at the first missing Stream. This neither
+  reads the Stream payloads nor changes the stored Message format.
+
   Combine releases cached Ledger members before constructing the output
   Message. Inputs created in the current turn remain available to later acts.
   Neither switch disables durable input, Work Process checkpoints or final

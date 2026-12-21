@@ -1908,7 +1908,9 @@ publication preserves identifiers. A fresh delivery after restart needs
 a stable source identity to do the same. Persisted Receive debatching now prepares
 children separately and releases sealed groups in pages. Queue readers
 can see a prefix during release. Work Process Batch membership, Section
-metadata and legacy transfers can still grow with record count. A waiting
+metadata and legacy transfers can still grow with record count. The Message
+reader validates Section descriptors in place and resolves them in order.
+The encoded record and final Section list still occupy memory together. A waiting
 Instance still transfers the complete checkpoint on each turn. The sole
 compiled Batch can now keep previous IDs encoded until Combine. Total
 checkpoint traffic still grows quadratically across a long series of
