@@ -1321,6 +1321,18 @@ at a time, and a Work Process's step names its way (ADR-0066, amendment
 2026-10-22). A Preparation Step works on bytes and makes no Message; turning
 one Message's content into a new Message's is Transformation's.
 
+**Read only what the current operation needs.** Pass-through delivery,
+context-only routing and Assignment, Batch membership, timers and waits
+do not by themselves require payload decoding. A Work Process opens the
+content when the current step needs it. Examples include a Transform,
+an Assignment that reads a payload value, a Contract check, a content
+predicate, promotion, demotion or message-level identification. Framing
+a Debatch can require scanning bytes without deserializing each record.
+For a record-oriented step, consume one record at a time and release its
+working data before taking the next. Keep only the cross-record state
+the operation needs. Encoding a Ledger record writes identifiers and
+metadata and does not convert the referenced payload.
+
 **Text is translated at the boundary, by itself** (ADR-0038, amendment
 2026-11-05: Xmip works on text and stores it in UTF-8). A text Stream that
 arrives in another encoding is translated to UTF-8 as the last of Receive
@@ -2842,7 +2854,10 @@ of 2026-10-05); a unit lists the stages it serves, and is attached only at
 one of them. Configure validates the calls and their attachments. On bounded
 Application receives, the node keeps the original Stream and counts its
 payload once. It then runs the Location's Preparation Steps and the Port's
-in order. Supported standard units are Compression, CharacterEncoding,
+in order. Each configured preparation reads from the preceding Stream
+and writes chunks to the Ledger. Only successful completion writes the
+final chunk with the Stream record. The output ceiling still applies.
+Supported standard units are Compression, CharacterEncoding,
 TransferEncoding and TextNormalization. After Message identity checks,
 each level runs its optional Contract, Promote, Convert and Demote in that
 order. A promoted property cannot overwrite the reserved `xmip.` namespace.
@@ -3124,10 +3139,11 @@ day it is a compiled piece executed when called upon.*
   without holding all payloads in memory. Whole-input preparation still
   needs the bounded lane. Each child is bounded even on the large lane.
   Validation and routing drop whole-record caches between children.
-  Storage's `publish_records` verifies ownership and commits the ordered
+  Persisted Receive uses the prepare and seal path below. The separate
+  `publish_records` operation verifies ownership and commits its ordered
   Publications, queue entries, claims, audit and marker removal in one writer
-  stage. The node waits for durability before acknowledging or sending.
-  Retry uses the same identifiers. Rejection discards private children.
+  stage. It cannot consume Streams reserved by prepare. The node waits for
+  durability before acknowledging. Retry uses the same identifiers.
   A Work Process releases markers with its turn. A late discard cannot
   remove a published child.
 
@@ -3136,7 +3152,7 @@ day it is a compiled piece executed when called upon.*
   | Setting | `true` | `false` | Omitted |
   | --- | --- | --- | --- |
   | `debatch_persist` | Stage private Streams in the Ledger | Keep children in memory until the final write | Use memory if the input fits one node chunk, the Location ceiling and half the available batch allowance |
-  | `batch_persist` | Use Ledger references for stored members | Cache member Messages during assembly | Stop caching new members when cumulative payload exceeds one chunk or the available allowance |
+  | `batch_persist` | Use Ledger references for stored members | Cache member Messages during assembly | Stop caching new members when payload and estimated Message and Section metadata exceed one chunk or the available allowance |
 
   For example, five short delimited records can travel with the final publication
   in one Storage request. A failed validation writes no private child in memory
@@ -3171,8 +3187,11 @@ day it is a compiled piece executed when called upon.*
   in the Ledger. It seals the ordered group only after every child passes.
   The writer then releases children in pages, committing queue entries and
   the release cursor together. Readers may see a prefix after sealing.
-  Maintenance resumes an interrupted release. Unsealed preparations expire
-  after inactivity.
+  A worker advances the queue in order through its own parent. A retry
+  after completion leaves later groups alone. Maintenance resumes an
+  interrupted release. Unsealed preparations expire after inactivity.
+  A Batch writer encodes each Section from the original slice. Its audit
+  lists each distinct Stream once in first-use order.
 
   A standby applying a paged write stays in copying state until the last
   page and the replication position are committed. If interrupted it needs

@@ -642,11 +642,12 @@ Locations and Work Processes.** An Application's Receive Location and Receive
 Port can run the standard encoding, compression, normalization, Promote,
 Convert and Demote units on bounded content. Assignment runs in Work
 Processes. Batch and Debatch choose memory or Ledger support from node tuning
-and size. Debatch publishes atomically and reclaims abandoned stages. Storage
-pages oversized publications. Decisions beyond the transfer budget, Send
-attachments, custom receive units and full Journey history for intermediate
-generations remain open. Records: ADR-0031 (amendment 2026-10-05),
-runtime-model.md section 20.
+and size. Persisted Receive debatching seals validated groups and releases
+them in pages. Storage reclaims abandoned stages and pages replica writes.
+Send Locations replay all ordered Batch Sections on failover. Work Process
+metadata growth, outgoing envelopes, custom receive units and full Journey
+history for intermediate generations remain open. Records: ADR-0031 (amendment
+2026-10-05), runtime-model.md section 20.
 
 #### `audit-through-storage`
 
@@ -777,7 +778,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 536454 lines of production
+Where each repository mounts and what it holds: 536778 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1105,7 +1106,7 @@ hold no source to count.
 │   ├── foundation/
 │   │   ├── abi                                10371  C# 5600 · Rust 4376 · PowerShell 395
 │   │   ├── core                                5495
-│   │   ├── message                             2138
+│   │   ├── message                             2148
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
 │   │   │   ├── xml                              178
@@ -1128,8 +1129,8 @@ hold no source to count.
 │   │   ├── stream                               442
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            68512
-│       ├── persist                            31572
+│       ├── runtime                            68702
+│       ├── persist                            31696
 │       │   ├── rocksdb                          382
 │       │   ├── sqlite                           302
 │       │       declared, not built 1

@@ -1895,7 +1895,9 @@ whole-input preparation step is required.
 **Built.** Small Debatch inputs can commit children inline. Private Streams
 staged by current writers have a durable directory and an inactivity lease.
 A replacement writer can reclaim them without the old worker. Batch can
-avoid retaining a second list of member Messages. See the runtime model
+avoid retaining a second list of member Messages. Encoding borrows the
+ordered Sections. A Receive worker releases through its sealed parent
+and leaves later groups to their workers. See the runtime model
 for `batch_persist` and `debatch_persist` in node tuning.
 
 **Open.** Old unindexed private Streams cannot be enumerated. A stalled
@@ -1909,8 +1911,18 @@ can see a prefix during release. Work Process Batch membership, Section
 metadata and legacy transfers can still grow with record count. The
 primary can retain a complete replica write even when it ships in pages.
 Send replays the ordered Section bytes on failover. Formats requiring
-a new envelope or record separators still need explicit serialization. Other record grammars need their own
-splitters. Literal delimiters do not handle quoting, XML or EDI envelopes.
+a new envelope or record separators still need explicit serialization.
+Other record grammars need their own splitters. Literal delimiters do not
+handle quoting, XML or EDI envelopes.
+
+**Streaming gaps.** A failed preparation can leave chunks without a final
+Stream record. They need a recovery path separate from private Debatch
+children. Receive preparation still has an output ceiling. Convert and
+some content paths still materialize bounded data. The Send path streams
+the Section bytes but does not execute the full outbound preparation
+chain described in ADR-0031. Verify on-demand text conversion, binary
+pass-through, ordering and replay per Location before relying on that
+chain.
 
 ## 48. The surfaces' library carries no technology's declaration
 
