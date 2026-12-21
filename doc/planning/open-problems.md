@@ -1901,14 +1901,15 @@ for `batch_persist` and `debatch_persist` in node tuning.
 **Open.** Old unindexed private Streams cannot be enumerated. A stalled
 worker that makes no progress for five minutes can lose its private children.
 The runtime checks estimated metadata against a shared budget, which bounds
-admission but does not measure allocator or database overhead. A retry of the sameA retry of the same
+admission but does not measure allocator or database overhead. A retry of the same
 publication preserves identifiers. A fresh delivery after restart needs
-a stable source identity to do the same. Metadata including route matches
-still scales with record count. Storage can transfer one atomic publication
-across multiple 64 MiB frames. The logical transfer is limited to 256 MiB.
-Larger decisions need durable paging of the writer's changes and a visibility
-barrier across all queue readers. A replicated write includes database
-overhead and can reach the limit before the request does. Other record grammars need their own
+a stable source identity to do the same. Persisted Receive debatching now prepares
+children separately and releases sealed groups in pages. Queue readers
+can see a prefix during release. Work Process Batch membership, Section
+metadata and legacy transfers can still grow with record count. The
+primary can retain a complete replica write even when it ships in pages.
+Send replays the ordered Section bytes on failover. Formats requiring
+a new envelope or record separators still need explicit serialization. Other record grammars need their own
 splitters. Literal delimiters do not handle quoting, XML or EDI envelopes.
 
 ## 48. The surfaces' library carries no technology's declaration

@@ -1602,6 +1602,15 @@ Location validates the outgoing Contract while the Message is still
 structured, serializes and demotes in chunks, presents the identity found
 first along the chain above, and delivers on a kept connection.
 
+For a Batch the Send Location reads the ordered Sections from the Ledger
+as one body. The byte count includes every Section. The byte-preserving
+path adds no separators or envelope. Record boundaries must already be
+encoded in the payload if the receiver needs them. Each attempt opens a
+fresh reader at the first Section, even after a partial write. Streaming
+transports read one Section at a time. Transports that gather must fit
+the entire body within their send budget. The Journey key stays the same
+across attempts so a receiver can deduplicate an uncertain delivery.
+
 Retries are on the active Send Location; failover follows the Send Port's
 policy. When every Send Location has failed the Message is `Failed` there,
 in its Journey, and stays in its Send Port's queue — it does not go to the
@@ -3153,13 +3162,22 @@ day it is a compiled piece executed when called upon.*
   incomplete transfer. The private children remain eligible for retry or expiry.
   A lost reply can be retried with the same identifiers and order.
 
-  A network frame still holds at most 64 MiB. A logical transfer can now carry
-  up to 256 MiB including page headers for staged groups. Oversized individual
-  records, turns, answers and replica writes use numbered byte ranges and are
-  decoded only when complete. The cap applies separately to the replica write,
-  which can be larger than its request. The runtime budget may refuse a batch
-  sooner. Upgrade Storage nodes and their clients before sending large batches.
-  Earlier readers reject the reserved continuation tags.
+  A network frame holds at most 67,108,864 bytes (about 67.1 MB). This bounds
+  one read. There is no longer a four-frame ceiling on the transfer. Legacy
+  byte ranges still use a 32-bit length and their reader assembles a complete
+  value in memory.
+
+  On persisted Receive debatching the worker prepares one child at a time
+  in the Ledger. It seals the ordered group only after every child passes.
+  The writer then releases children in pages, committing queue entries and
+  the release cursor together. Readers may see a prefix after sealing.
+  Maintenance resumes an interrupted release. Unsealed preparations expire
+  after inactivity.
+
+  A standby applying a paged write stays in copying state until the last
+  page and the replication position are committed. If interrupted it needs
+  a fresh copy before promotion. Upgrade Storage nodes and clients together
+  before using these operations.
 - **Try and catch.** An error boundary event catches an error of its code
   thrown inside its task or subprocess — by a failed unit call, or an error
   end event — and leads on; one no scope catches fails the Instance. A timer
