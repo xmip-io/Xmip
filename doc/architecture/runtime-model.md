@@ -3259,6 +3259,11 @@ day it is a compiled piece executed when called upon.*
   record boundaries, so decrypt a protected envelope before splitting it.
   These choices are independent of node TLS and embedded Storage protection.
 
+  The Ledger writer seals records in order. It releases each input key
+  and value after sealing unless the writer cache needs that record.
+  One cache setting applies throughout the write. Only a successful
+  database write installs the selected records in the cache.
+
   After the database accepts a sealed write, replay retains the same key
   and value buffers and the offsets of the changes. Standbys share those
   buffers and read one change at a time in database order. A deferred
@@ -3270,10 +3275,11 @@ day it is a compiled piece executed when called upon.*
   1,048,576 bytes. When a single change fills that window, it sends the
   key and value directly from the retained write. It counts frames and
   bytes after the turn flushes successfully. The standby checks each
-  page's length and offset. When the first page describes a single value
-  that occupies the rest of the record, subsequent pages go into that
-  value's buffer. Split headers and multi-change pages use the ordinary
-  decoder. The frame format and replay position are unchanged.
+  page's length and offset. For replica writes at least as large as the
+  window, it reads each key and value into its own buffer, even if a
+  length or field crosses pages. It checks the complete record before
+  applying any of its changes. The frame format and replay position
+  are unchanged.
   A standby applying a paged write stays in copying state until the last
   page and the replication position are committed. If interrupted it needs
   a fresh copy before promotion. Upgrade Storage nodes and clients together

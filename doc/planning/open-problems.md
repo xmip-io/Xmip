@@ -1920,14 +1920,16 @@ its Journeys after preparing their records. Pickup totals grow with the
 number of subscriptions. Loaded units still exchange child arrival and
 publish lists. The loop guard now
 counts the Debatch call once for its ordered output. Persisted Receive uses
-a separate paged path. The primary still retains a complete replica write
+a separate paged path. The writer releases non-cacheable records as it
+seals them. The primary still retains a complete encrypted replica write
 for replay. Standby senders share the original sealed buffers and read
 one change at a time. One oversized write can still exceed the replay
 budget. The public row-based history reader materializes individual rows
 on request. Sending a large single change borrows its key and value.
-The standby needs space for the final value and a page during assembly.
-A split key or multiple changes can still need the encoded record and
-its decoded fields at once.
+For large replica writes the standby decodes each key and value directly
+from validated pages. It still needs space for the decoded changes in
+one logical record and a receive frame. Small writes and full database
+snapshot entries still use the ordinary decoder.
 Send replays the ordered Section bytes on failover. Formats requiring
 a new envelope or record separators still need explicit serialization.
 Other record grammars need their own splitters. Literal delimiters do not
