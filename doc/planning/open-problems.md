@@ -1912,8 +1912,9 @@ metadata and legacy transfers can still grow with record count. A waiting
 Instance still transfers the complete checkpoint on each turn. The sole
 compiled Batch can now keep previous IDs encoded until Combine. Total
 checkpoint traffic still grows quadratically across a long series of
-single arrivals. A Work Process
-Debatch still holds staged descriptors, Messages and the publication plan
+single arrivals. The writer now borrows the earlier checkpoint during
+its version check and uses those fields to update the index. A Work
+Process Debatch still holds staged descriptors, Messages and the publication plan
 for one atomic turn. Compiled Debatch no longer builds child arrival and
 publish lists. Loaded units still exchange those lists. The loop guard now
 counts the Debatch call once for its ordered output. Persisted Receive uses

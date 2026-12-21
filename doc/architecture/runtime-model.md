@@ -3178,6 +3178,13 @@ day it is a compiled piece executed when called upon.*
   A partial read can be retried from the same checkpoint. Parallel flows,
   competing timers and loaded units receive the full Instance. Storage
   still reads and writes the complete checkpoint on each turn.
+
+  Runtime transfers ownership of a turn and its inline children through
+  the Storage client and server to the writer. Retry uses the same request.
+  The writer inspects the prior checkpoint in place and reuses the version
+  check's metadata to update the search index. After Storage confirms the
+  commit, the live Instance window uses the state from the turn. Rejected
+  writes leave that window unchanged.
   The automatic choice uses bytes, so a single long record can warrant Storage.
 
   A Work Process uses the staged Stream descriptors for both cleanup and
