@@ -4561,6 +4561,7 @@ spells out the unit and shows payload throughput when available.
 ## Amendment, 2026-12-21 — Keep the two live views together
 
 The owner selected this default order for Desktop and Web on December 21.
-Monitor, Topology, Instances, DMQ, Subscriptions, Event subscriptions and
+Topology, Monitor, Instances, DMQ, Subscriptions, Event subscriptions and
 Reports open directly. Administration follows. This supersedes the earlier
-default order. Operators keep their saved arrangements.
+default order. The first entry opens at startup, so Topology opens by default.
+Operators keep their saved arrangements.
