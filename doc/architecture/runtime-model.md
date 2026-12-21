@@ -2504,6 +2504,14 @@ summaries retain the layouts of 31 and 62. Upgrade Storage before the
 workers. An older Storage node refuses an unknown operation, so a worker
 cannot silently drop summaries to get a turn accepted.
 
+The same transaction writes the pending program output for each scoped
+summary. Storage operation 70 reads one summary and can acknowledge the
+previous one by ID. Only the matching head advances. A retry of an old
+acknowledgement leaves the following record intact. The node reopens the
+queue even when it has no new turns. Upgrade Storage before enabling this
+recovery on workers. See the [observability model](observability-model.md)
+for delivery guarantees.
+
 **The audit log is a chain, one per writer** (ADR-0070 clause 5, amended
 2026-10-10): every record carries its number in its writer's chain — the
 node's, or the program's where no node writes it — and the SHA-256 digest of
@@ -3063,6 +3071,19 @@ that expired during downtime is due on recovery. A failed Instance stays
 failed until explicitly resumed. Committed publications and their Audit
 summaries survive the worker. A call to an external system made before
 commit can repeat on retry, so that system needs to handle duplicates.
+
+The Journey links the Message to its route. Its Message references lead to
+the Sections and their Streams. A Work Process publication records both
+the Message and the Journey of the publishing turn in Instance history.
+The outbound Journey names that previous Journey and the Subscription
+that matched. Its delivery hop records the Send Port and Send Location.
+
+Completing a Work Process does not finish an outbound Journey. A published
+Message remains in its Send Port queue across a crash. A capable sender
+resumes the original Journey through a configured Send Location. Recovery
+does not run the completed Work Process again to reconstruct that Message.
+If a destination received the Message before its acknowledgement was lost,
+a retry can reach it again.
 
 **The cluster persistence is the Ledger** (section 3), behind Xmip Storage
 (the owner, 2026-10-01, validated part by part with the assistant). A pool

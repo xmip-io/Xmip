@@ -76,12 +76,23 @@ Audit queue in the same transaction as the Instance, Journeys and claim.
 A stale or failed turn leaves no summary. After a crash the Storage Audit
 keeper can move the records to the Audit database once by Audit ID.
 
-Only after commit does the node hand the same IDs and timestamps to its
-program sink. This copy can be interrupted. The current program Audit
-view reads the program sink and does not backfill from Storage. Older
-records without a version remain unchanged. No version is inferred for them.
+Storage also queues delivery to the originating node's program sink in
+that transaction. The queue belongs to the full node location, including
+the cluster. Each node drains its own queue when it starts and after a
+turn publishes summaries. A failed delivery stays pending and is retried
+even when the Work Process is idle. Moving a record to the Audit database
+does not remove the pending delivery.
 
-### Audit coverage### Audit coverage
+The sink receives the original ID, time, origin and properties. After a
+restart or an uncertain write, a readable sink such as the Audit file is
+checked by ID before appending. A write-only sink can see that ID again
+if the write succeeded and its acknowledgement was lost. Consumers that
+require a single effect must deduplicate by Audit ID. A fallback log entry
+during a configured sink outage does not acknowledge the pending delivery.
+Only turns committed with the delivery queue in place can be recovered
+this way. Older records without a version remain unchanged.
+
+### Audit coverage
 
 Every architectural action is auditable: Receive, Prepare, Contract resolution,
 validation, Path execution, Promotion, Demotion, Routing, Assignment,
