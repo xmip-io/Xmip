@@ -3161,12 +3161,21 @@ day it is a compiled piece executed when called upon.*
   delivery. A Batch waiting across turns still needs its durable member IDs.
   When the sole token waits for a Batch, the compiled Work Process appends
   an accepted member in place. A rejected key leaves the Instance untouched.
+  On combination the sole token hands its list to the Combine act. Parallel
+  tokens retain their own view until the result arrives.
   Runtime keeps the original checkpoint bytes until the turn succeeds or
   fails. On failure it restores the prior state from those bytes, preserving
   the turn's keys and number. It reuses the buffer for the next checkpoint.
   Storage checks the saved turn without copying the Instance body. Each
   checkpoint still records all waiting member IDs.
   The automatic choice uses bytes, so a single long record can warrant Storage.
+
+  A Work Process checks for framing failures before passing children to
+  the turn one at a time. Each Message's table entry records whether it is
+  already due for writing. The first write sets its position in the output.
+  The turn keeps only the newest 64 output history entries and counts older
+  ones. If the turn fails, it discards all output history and retains the
+  input and failure. History retention never limits delivery.
 
   Debatch charges estimated metadata and inline payloads against a shared
   allowance sized to the larger receive budget. An overrun fails the whole

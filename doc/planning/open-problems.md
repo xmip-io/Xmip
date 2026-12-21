@@ -1909,7 +1909,10 @@ a stable source identity to do the same. Persisted Receive debatching now prepar
 children separately and releases sealed groups in pages. Queue readers
 can see a prefix during release. Work Process Batch membership, Section
 metadata and legacy transfers can still grow with record count. A waiting
-Instance still rewrites its member IDs on each checkpoint. The primary
+Instance still rewrites its member IDs on each checkpoint. A Work Process
+Debatch still holds the record descriptors, arrivals and publication plan
+for one atomic turn. Each child publication counts against the 10,000-act
+loop guard. Persisted Receive uses a separate paged path. The primary
 retains a complete replica write even though it encodes one page at a time.
 Send replays the ordered Section bytes on failover. Formats requiring
 a new envelope or record separators still need explicit serialization.
