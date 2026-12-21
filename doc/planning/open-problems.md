@@ -1865,11 +1865,11 @@ Both runs verify delivery and the absence of a redundant due read.
 - **The wake 0.02 to 0.05 ms and a send thread 0.03 to 0.05 ms**, under
   the rule; its sequences, 0.18 to 0.28 ms, are the same on one node.
 
-## 47. Debatching on receive is decided, not built
+## 47. Debatching recovery after interrupted staging
 
-**At GA:** required. A BizTalk user whose XML or flat file disassembler splits
-an interchange, or a Mule user's For Each, finds no debatching a running node
-does, on receive or in a Work Process.
+**At GA:** required. A failed or interrupted batch must leave no orphaned
+child Streams. A retry must distinguish a committed batch from one whose
+worker stopped before publication.
 
 Decided 2026-10-22 and 2026-10-27 (ADR-0031, amendments of both dates;
 ADR-0066, amendment 2026-10-27): debatching runs on receive and in a Xmip
@@ -1881,32 +1881,26 @@ complete and routed only once every record is split and validated, each
 then a Journey of its own carrying three values that keep the records
 together (drafted `debatch.message`, `debatch.position`, `debatch.count`).
 
-**Built**: a Batch (`xmip:batch`) runs from the Ledger in a node's
-Work Process (`xmip-core-runtime`'s `work_step`), needing no unit; a Debatch
-(`xmip:debatch`) runs from the Ledger only in tests
-(`tests/ledger/work_debatch.rs`, on the fixture's `LinesUnits`), since a
-node hands its Work Processes no unit (`work_step/opened.rs`, `NoUnits`)
-and a Debatch there throws `no-unit` (corrected 2026-12-03, found by the
-register's audit: this said both ran); the splitting placed once,
-`xmip-core-runtime`'s `split`; a refused record throwing `record-refused`
-with its position; the `debatch` capability, `[[debatches]]`, the
-`debatch` attachment on a Receive Location or Port and their refusals
-(`configure::step`).
+**Built.** The standard Debatch unit recognizes a configured literal
+delimiter. Receive and compiled Work Processes use the same incremental
+splitter and stage each complete record under its parent in the Ledger.
+On receive, the Location and Port checks run per record. Framing and
+validation failures are collected by position. Private Streams are discarded
+on rejection. A successful publication or Work Process turn releases the
+private markers in its own transaction. A late discard leaves committed
+children intact. The configured record count and record size are required.
+The whole input can exceed the normal ceiling on the large lane when no
+whole-input preparation step is required.
 
-**Storage** can publish an ordered, nonempty batch in one writer operation
-(`XmipStorage::publish_batch`). A retry needs the same parent and ordered
-child identifiers. Each child retains the ordinary Publication identity
-checks. The request must fit one Storage frame. The splitter reuses its
-record buffer and collects individual success outcomes only on failure.
-
-**Open** on receive. Bounded single Messages now run both receive Contracts.
-After Message creation, `arrival` still needs to call `split::Splitting`,
-validate every identifiable record even after a refusal, preserve identities
-across restart and submit all child Publications together. Reclaim staged
-Streams on failure. Bound memory for large batches, including metadata and
-diagnostics. A splitting unit must be declared and
-loaded. The owner has left the first batch format open. Until then a node
-refuses to start a Location or Port attaching a Debatch.
+**Open.** An abrupt process exit before cleanup can strand private Streams.
+Make incomplete batches discoverable, fence the prior writer and resume
+or reclaim only after checking the durable outcome. A retry of the same
+publication preserves identifiers. A fresh delivery after restart needs
+a stable source identity to do the same. Metadata including route matches
+still scales with record count. A child must fit a Storage frame, as must
+the final publication metadata together. Page oversized batches without
+making a partial batch visible. Other record grammars need their own
+splitters. Literal delimiters do not handle quoting, XML or EDI envelopes.
 
 ## 48. The surfaces' library carries no technology's declaration
 

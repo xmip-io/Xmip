@@ -632,11 +632,12 @@ the designer's Debatch view (`configure::step`, `configure::kinds`), the
 one splitting implementation (`xmip-core-runtime`'s `split`: records
 written as they complete, made Messages with the three values once all
 are split, every failure gathered in `xcore::Outcomes`) and the
-Work Process's Debatch through it in tests. Storage now accepts several
-Publications in one atomic operation (`XmipStorage::publish_batch`).
-Receive still needs a splitting unit, per-record Contract checks, the call
-to that operation and cleanup of staged Streams (open problem 47). A node
-refuses to start a Location or Port attaching a Debatch until then.
+Work Process's Debatch through it in tests. The standard Debatch now runs
+on receive and in compiled Work Processes. Completed child Streams are
+staged in the Ledger under the parent. Receipt runs the configured Contracts
+on the children and publishes their records and routes in one operation.
+Ordinary refusal discards private Streams. Recovery from interrupted staging
+and larger batches remain in open problem 47.
 
 ## Amendment, 2026-11-04: a Xmip file ends in `.xmip`; it is TOML inside
 

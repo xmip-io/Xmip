@@ -329,7 +329,7 @@ a setting.
 | Convert | transform | receive, process, send | `from`, `to` xml, json, csv; `arrays`; `root`; `separator`; `header`; `columns` | `xmip-core-transform` |
 | Stylesheet | transform | receive, process, send | `engine`; `stylesheet`; `version` | `xmip-core-transform` |
 | Script | transform | receive, process, send | `runtime` powershell; `script` | `xmip-core-transform` |
-| Debatch | debatch | receive, process | none yet (open problem 47) | declared, not built; `xmip-core-process` |
+| Debatch | debatch | receive, process | literal delimiter | `xmip-core-process` declaration, runtime splitter (open problem 47) |
 
 - **One unit per function, handed its stage.** The owner: *It is just an
   enum away what it does in what situation.* Compression decompresses at

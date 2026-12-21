@@ -2841,7 +2841,7 @@ Subscription filters and sequence keys read the final content and context.
 
 Use `depth = "context"` for materialized content. Startup checks the input
 and output of Convert against known XML, JSON and CSV representations.
-The node refuses unavailable units and Debatch before listening. The
+The node refuses unavailable units and ambiguous Debatch attachments before listening. The
 receive test in `module/platform/runtime/tests/running/receive_steps.rs`
 uses a signed design, TCP, Base64, XML, XPath, JSON and JSON Pointer.
 
@@ -3094,14 +3094,34 @@ day it is a compiled piece executed when called upon.*
   Debatch throws `record-refused` once, its reason a summary and each
   failed record's position; nothing is published (ADR-0031 and ADR-0013,
   amendments 2026-10-27; open problems 47 and 55).
-  Storage's `publish_batch` accepts a parent Message identifier and an ordered
-  list of child Publications. One writer stage covers all child records, queue
-  entries, claims, audit entries and the parent's ordered list of identifiers.
-  A late conflict discards the stage. A retry supplies the same identifiers
-  and Publication identities and returns only claims still held. The caller
-  waits for durability before acknowledging or sending. This operation fits
-  one request frame. A production receive splitter and cleanup of privately
-  staged Streams remain open under problem 47.
+  On receive, attach `debatch = "Orders"` to one Receive Location or its
+  shared Receive Port. This example separates records using a literal pipe.
+  The two limits are explicit choices for this example.
+
+  ```toml
+  [[xmip_applications.debatches]]
+  name = "Orders"
+  module = "xmip"
+  unit = "Debatch"
+  settings = { delimiter = "|", max_records = 500, max_record_bytes = 65536 }
+  ```
+
+  A separator can cross chunks. The last record can end at EOF or with a
+  separator. Empty input, empty records and exceeded limits fail the batch.
+  Use this only when the delimiter cannot occur inside a record. In a Work
+  Process the same three settings belong to `xmip:debatch`.
+  Each complete child is a temporary Ledger Stream owned by the parent.
+  Reading the input in chunks preserves the final count and source order
+  without holding all payloads in memory. Whole-input preparation still
+  needs the bounded lane. Each child is bounded even on the large lane.
+  Validation and routing drop whole-record caches between children.
+  Storage's `publish_records` verifies ownership and commits the ordered
+  Publications, queue entries, claims, audit and marker removal in one writer
+  stage. The node waits for durability before acknowledging or sending.
+  Retry uses the same identifiers. Rejection discards private children.
+  A Work Process releases markers with its turn. A late discard cannot
+  remove a published child. See problem 47 for interrupted cleanup and
+  limits on metadata and individual Storage frames.
 - **Try and catch.** An error boundary event catches an error of its code
   thrown inside its task or subprocess — by a failed unit call, or an error
   end event — and leads on; one no scope catches fails the Instance. A timer
