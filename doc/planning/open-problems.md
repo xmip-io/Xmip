@@ -1893,11 +1893,18 @@ with its position; the `debatch` capability, `[[debatches]]`, the
 `debatch` attachment on a Receive Location or Port and their refusals
 (`configure::step`).
 
+**Storage** can publish an ordered, nonempty batch in one writer operation
+(`XmipStorage::publish_batch`). A retry needs the same parent and ordered
+child identifiers. Each child retains the ordinary Publication identity
+checks. The request must fit one Storage frame. The splitter reuses its
+record buffer and collects individual success outcomes only on failure.
+
 **Open** on receive. Bounded single Messages now run both receive Contracts.
-After Message creation, `arrival` still needs to call `split::Splitting`
-and validate every record before routing any. A Publication currently holds
-one Message. Storage needs one atomic write for the batch and cleanup of
-records staged before any failure. A splitting unit must be declared and
+After Message creation, `arrival` still needs to call `split::Splitting`,
+validate every identifiable record even after a refusal, preserve identities
+across restart and submit all child Publications together. Reclaim staged
+Streams on failure. Bound memory for large batches, including metadata and
+diagnostics. A splitting unit must be declared and
 loaded. The owner has left the first batch format open. Until then a node
 refuses to start a Location or Port attaching a Debatch.
 

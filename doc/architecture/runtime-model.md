@@ -3094,6 +3094,14 @@ day it is a compiled piece executed when called upon.*
   Debatch throws `record-refused` once, its reason a summary and each
   failed record's position; nothing is published (ADR-0031 and ADR-0013,
   amendments 2026-10-27; open problems 47 and 55).
+  Storage's `publish_batch` accepts a parent Message identifier and an ordered
+  list of child Publications. One writer stage covers all child records, queue
+  entries, claims, audit entries and the parent's ordered list of identifiers.
+  A late conflict discards the stage. A retry supplies the same identifiers
+  and Publication identities and returns only claims still held. The caller
+  waits for durability before acknowledging or sending. This operation fits
+  one request frame. A production receive splitter and cleanup of privately
+  staged Streams remain open under problem 47.
 - **Try and catch.** An error boundary event catches an error of its code
   thrown inside its task or subprocess — by a failed unit call, or an error
   end event — and leads on; one no scope catches fails the Instance. A timer
