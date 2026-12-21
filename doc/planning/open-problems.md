@@ -1930,11 +1930,37 @@ number of subscriptions. Loaded units still exchange child arrival and
 publish lists. The loop guard now
 counts the Debatch call once for its ordered output. Persisted Receive uses
 a separate paged path. The writer releases non-cacheable records as it
-seals them. A complete sealed write still exists during commit.
-Each change needs two offsets in those buffers. Replay streams oversized
-writes to encrypted temporary files. File creation and writing add latency
-under the writer lock. Disk use depends on the size of writes and how
-long readers hold them. Failed scratch writes fall back to memory.
+seals them. The writer now drops decision lookups before encryption
+and enforces the cache allowance as rows arrive. Large encrypted writes
+use a reusable page inside one SQLite transaction or one native RocksDB
+WriteBatch. The staged rows, index entries and native RocksDB batch still
+scale with the atomic decision. A single record can exceed a page target.
+Engines implementing only the slice API collect pages for compatibility.
+Replicated writes within the replay allowance keep a packed copy.
+
+A Linux probe on Pluto (2026-12-21) wrote one atomic group of 65,536-byte
+records through Copied with a 1,048,576-byte replay allowance. It sampled
+process peak resident memory immediately before and after the write,
+with all input already resident. Every record was read back and checked.
+These are individual measurements, including native engine allocations.
+They exclude the input and do not measure a whole Work Process.
+
+| Records | Input (MB) | SQLite extra peak (MB) | RocksDB extra peak (MB) |
+| ---: | ---: | ---: | ---: |
+| 256 | 16.8 | 6.3 | 35.3 |
+| 2,048 | 134.2 | 6.3 | 270.7 |
+| 8,192 | 536.9 | 7.0 | 1,078.6 |
+
+RocksDB remains the limiting case. Investigate private staged segments
+with one atomic visibility decision. Check recovery, replay, readers and
+abandoned segment cleanup before changing the storage format. Splitting
+the current batch into independent writes could expose partial results.
+
+Oversized replay uses an encrypted temporary file. File creation and
+writing add latency under the writer lock. Disk use depends on the size
+of writes and how long readers hold them. A failed file write during a
+paged transaction aborts it. Raw changes already accepted by the engine
+fall back to memory if their replay file cannot be written.
 The public row-based history reader materializes individual rows on
 request. Sending a large single change from memory borrows its key and value.
 For large replica writes and snapshot frames the standby decodes each

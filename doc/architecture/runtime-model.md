@@ -3281,10 +3281,24 @@ day it is a compiled piece executed when called upon.*
   record boundaries, so decrypt a protected envelope before splitting it.
   These choices are independent of node TLS and embedded Storage protection.
 
-  The Ledger writer seals records in order. It releases each input key
-  and value after sealing unless the writer cache needs that record.
-  One cache setting applies throughout the write. Only a successful
-  database write installs the selected records in the cache.
+  The Ledger writer finishes the publication decision and index changes
+  before sealing. It releases the decision's lookup tables, then consumes
+  records and index entries in order. The private writer cache uses the
+  same configured byte allowance throughout the write. It evicts entries
+  as rows arrive. A failed write clears it before the next decision.
+
+  A small write uses one exactly sized allocation for keys and another
+  for sealed values. For larger writes the engine consumes a reusable
+  page. Without replication the target is 1,048,576 bytes. With replication
+  the replay allowance determines when to stream to a file. Page delivery
+  then uses the smaller of that allowance and 1,048,576 bytes. Each record
+  stays whole, so the final record can take a page over its target.
+
+  All pages belong to one atomic publication. SQLite consumes them in
+  one transaction. RocksDB adds them to one native WriteBatch and submits
+  it once. A failed producer aborts the transaction before commit. The
+  writer responds after the database accepts the write. The existing
+  group sync determines when the write is durable and available to replicas.
 
   Xmip secures traffic between Xmip nodes. External databases manage
   encryption at rest. Connections to them use the encryption supported
@@ -3305,8 +3319,12 @@ day it is a compiled piece executed when called upon.*
   and the window release it, including on process exit. The file is
   unlinked before use on Unix and deleted on close on Windows.
 
-  A failed scratch write is reported and the committed change stays
-  available in memory. An unreadable block stops transmission and
+  During a paged Ledger write, each encrypted page feeds the database
+  and the replay file. The file finishes before the transaction commits.
+  Failure at either destination aborts the write without advancing the
+  replay number. For raw engine changes already committed before replay
+  starts, a scratch error is reported and replay retains them in memory.
+  An unreadable block stops transmission and
   requires a whole copy if a standby still needs that change. Scratch
   files are transient and play no part in durable recovery.
 
