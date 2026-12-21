@@ -1926,10 +1926,12 @@ for replay. Standby senders share the original sealed buffers and read
 one change at a time. One oversized write can still exceed the replay
 budget. The public row-based history reader materializes individual rows
 on request. Sending a large single change borrows its key and value.
-For large replica writes the standby decodes each key and value directly
-from validated pages. It still needs space for the decoded changes in
-one logical record and a receive frame. Small writes and full database
-snapshot entries still use the ordinary decoder.
+For large replica writes and snapshot frames the standby decodes each
+key and value directly from validated pages. It still needs space for the
+decoded changes in one logical record and a receive frame. Full copies
+stop each database scan at the entry or byte target, whichever comes
+first. An individual value can still exceed that target. Small frames
+still use the ordinary decoder.
 Send replays the ordered Section bytes on failover. Formats requiring
 a new envelope or record separators still need explicit serialization.
 Other record grammars need their own splitters. Literal delimiters do not

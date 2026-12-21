@@ -3280,6 +3280,15 @@ day it is a compiled piece executed when called upon.*
   length or field crosses pages. It checks the complete record before
   applying any of its changes. The frame format and replay position
   are unchanged.
+  During a full copy the standby clears old records in key order. RocksDB
+  and SQLite read only the keys for this step. On the primary, each scan
+  ends at 256 entries or as soon as the accumulated key and value sizes
+  reach 4,194,304 bytes. The last entry can cross that target. Entries of
+  at least 1,048,576 bytes travel separately, directly from the scan.
+  The standby reads large snapshot frames one field at a time. An engine
+  without these scan optimizations can return one entry per call.
+  These transfer sizes leave the configured Batch and Debatch choices intact.
+
   A standby applying a paged write stays in copying state until the last
   page and the replication position are committed. If interrupted it needs
   a fresh copy before promotion. Upgrade Storage nodes and clients together
