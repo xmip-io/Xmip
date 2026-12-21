@@ -129,8 +129,9 @@ Neither is an incumbent.
 
 Healthcare interoperability was $4.8B in 2025 and is projected past $7.5B by
 2028. A node carries HL7 v2 over MLLP, and Xmip has HL7 v2 and FHIR
-Contracts and paths; holding a Stream to a Contract at a Location is
-[decided, not built](../architecture/estate-map.md#arrival-validation).
+Contracts and paths. A service built with `receive-contracts` can validate
+bounded Messages at receive. [Remaining work](../architecture/estate-map.md#arrival-validation)
+includes streaming validation.
 
 ## 6. AS4 stopped being optional
 

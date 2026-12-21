@@ -5456,6 +5456,7 @@ dependencies = [
  "xmip-core-transport-wireless-hart",
  "xmip-core-transport-wireless-m-bus",
  "xmip-core-transport-zigbee",
+ "xmip-core-unit",
 ]
 
 [[package]]
@@ -8022,6 +8023,9 @@ dependencies = [
  "xmip-core-cluster",
  "xmip-core-configure",
  "xmip-core-context",
+ "xmip-core-contract",
+ "xmip-core-contract-regex",
+ "xmip-core-demote",
  "xmip-core-event",
  "xmip-core-expression",
  "xmip-core-firewall",
@@ -8041,8 +8045,10 @@ dependencies = [
  "xmip-core-persist",
  "xmip-core-persist-rocksdb",
  "xmip-core-persist-sqlite",
+ "xmip-core-prepare",
  "xmip-core-process",
  "xmip-core-process-bpmn",
+ "xmip-core-promote",
  "xmip-core-provision",
  "xmip-core-proxy",
  "xmip-core-receive",
@@ -8064,10 +8070,12 @@ dependencies = [
  "xmip-core-secret-file",
  "xmip-core-send",
  "xmip-core-stream",
+ "xmip-core-transform",
  "xmip-core-transport",
  "xmip-core-transport-http",
  "xmip-core-transport-serial",
  "xmip-core-transport-tcp",
+ "xmip-core-unit",
 ]
 
 [[package]]

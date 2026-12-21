@@ -569,6 +569,7 @@ authenticate = ["dep:authenticate"]
 authorize = ["dep:authorize"]
 cluster = ["dep:xcluster"]
 contract = ["dep:contract"]
+receive-contracts = ["dep:standard_units"]
 demote = ["dep:demote"]
 event = ["dep:event"]
 identify = ["dep:identify"]
@@ -926,6 +927,7 @@ authorize-location = { workspace = true, optional = true }
 configure = { workspace = true }
 context = { workspace = true }
 contract = { workspace = true, optional = true }
+standard_units = { workspace = true, optional = true }
 # xmip-service's console stop on every platform: Ctrl+C and Ctrl+Break in a
 # Windows console, SIGINT, SIGTERM and SIGHUP on Linux and macOS, which is how
 # systemd and launchd stop a service. Its unsafe is its own; this crate has none.
@@ -1395,6 +1397,7 @@ route-party = { package = "xmip-core-route-party", path = "module/core/capabilit
 route_content = { package = "xmip-core-route-content", path = "module/core/capability/route/content" }
 rpgp = { package = "xmip-core-prepare-rpgp", path = "module/core/capability/prepare/rpgp" }
 runtime = { package = "xmip-core-runtime", path = "module/platform/runtime" }
+standard_units = { package = "xmip-core-unit", path = "module/core/capability/unit" }
 schedule = { package = "xmip-core-schedule", path = "module/core/capability/schedule" }
 schematron = { package = "xmip-core-contract-schematron", path = "module/core/capability/contract/schematron" }
 sdk = { package = "xmip-core-sdk", path = "sdk" }

@@ -1083,9 +1083,11 @@ transport identification, authentication, authorization
 
 Each step at each level is optional and configured on its artifact
 (section 20, *Prepare, Contract, Promote, Transform and Demote at both
-levels*). Holding a Stream to a Contract at a Location or Port is
-[decided, not built](estate-map.md#arrival-validation): a node refuses to start a
-Location that names a Contract until it is.
+levels*). A node built with `receive-contracts` opens the standard Contract
+validators selected by its started Receive Locations and their Ports at startup.
+After both identity gates, the Location validates first. The Port validates
+the result of the Location's steps. Failure at either level stops publication and names the
+failing artifact in the refusal. No Journey has started at that point.
 
 **A step that must hold the Message whole holds it only up to the
 Location's ceiling** (built 2026-12-02; section 3, *Nothing above the
@@ -1535,17 +1537,17 @@ Promotion and demotion use Path, in any path language: the standard Promote
 and Demote units each take a `language`, a path language or `context` for a
 value the context already holds, an `expression` and its `namespaces`
 (ADR-0066, amendments 2026-10-22 and 2026-11-28). **Promote** extracts
-selected properties into the Message Context; **demote** is its send-side
-counterpart, writing configured properties into the outgoing Stream.
+selected properties into the Message Context. **Demote** writes configured
+context properties into content on receive or send.
 
 For a Stream read only as far as its selectors reach (section 7), Xmip has
 its own path language, the Content Selector, the `dot` path technology:
 every selector declares how far into the Stream it must reach, so a
 promotion extracts what it needs as far and as fast as needed, then stops.
 The language, its four segment kinds and three evaluation modes are
-`module/core/capability/context-operation/promote/doc/content-selector.md`. No node runs a
-Promote or Demote step on a Port or Location yet
-([decided, not built](estate-map.md#artifact-steps)).
+`module/core/capability/context-operation/promote/doc/content-selector.md`.
+An Application may attach Promote and Demote at either receive level.
+The [remaining steps](estate-map.md#artifact-steps) include send attachments.
 
 ## 10. Send model
 
@@ -2768,7 +2770,7 @@ Components are Xmip's Preparation Steps and whose Maps are its
 Transformations: *one wants to be able to perform all these steps on the
 Port & Location.* Each of the Receive Port, Receive Location, Send Port and
 Send Location may configure Prepare, a Contract and Transform, the receive
-pair Promote and the send pair Demote, every one optional, so a designer
+pair Promote and all four Demote, every one optional, so a designer
 places each where it belongs for the case at hand. Receive runs the
 Location, then the Port; send the Port, then the Location; Preparation
 Steps work on the Stream at both levels (section 8).
@@ -2777,8 +2779,15 @@ Steps work on the Stream at both levels (section 8).
 serve only to deserialize and promote. Where a receive artifact names one,
 it validates unless it says `validate = false`; where a send artifact names
 one, it validates only where it says `validate = true`. The designer writes
-the same defaults. [Decided, not built](estate-map.md#arrival-validation): a node
-refuses a Location naming a Contract, and reads none of these keys yet.
+the same defaults. The Application resolves the Receive Location's external
+Contract before its Receive Port's shared Contract. Each keeps its own settings
+and validation choice. A Location transformation can turn the Party's format
+into the Port's format. Only after both levels succeed may the Port publish.
+Without a conversion both receive Contracts must accept the same representation.
+A node refuses an unknown validator, conflicting
+Location declarations in the design and binding, `validate = false` where
+decoding alone is required, and whole-content validators in the large lane.
+See [remaining Contract work](estate-map.md#arrival-validation).
 
 ```toml
 [[transformations]]                             # a call to a compiled unit
@@ -2821,15 +2830,20 @@ Each Prepare, Promote, Demote and Transform is a call to a compiled unit
 its Module's manifest declares, attached by the call's name (ADR-0066,
 amendment 2026-10-22: the keys decided by the owner, replacing the drafts
 of 2026-10-05); a unit lists the stages it serves, and is attached only at
-one of them. Configure validates the calls and their attachments; running a
-unit is decided, not built, and a node refuses to start a Port or Location
-that attaches one. `contract`, `contract_settings` and `validate` are still
-the assistant's drafting. Startup will check the chain — what a Location
-hands its Port, a Transformation's output, what a Send Port hands its Send
-Location — against the next Contract named, and refuse a mismatch; and
-refuse a Transformation, validation or promotion that needs materialized
-content on a Receive Location at `transfer` or `light` depth. Recorded in
-ADR-0031, amendments 2026-10-05 and 2026-10-22. Not built.
+one of them. Configure validates the calls and their attachments. On bounded
+Application receives, the node keeps the original Stream and counts its
+payload once. It then runs the Location's Preparation Steps and the Port's
+in order. Supported standard units are Compression, CharacterEncoding,
+TransferEncoding and TextNormalization. After Message identity checks,
+each level runs its optional Contract, Promote, Convert and Demote in that
+order. A promoted property cannot overwrite the reserved `xmip.` namespace.
+Subscription filters and sequence keys read the final content and context.
+
+Use `depth = "context"` for materialized content. Startup checks the input
+and output of Convert against known XML, JSON and CSV representations.
+The node refuses unavailable units and Debatch before listening. The
+receive test in `module/platform/runtime/tests/running/receive_steps.rs`
+uses a signed design, TCP, Base64, XML, XPath, JSON and JSON Pointer.
 
 ### Validation gates
 

@@ -136,6 +136,17 @@ Records: ADR-0019 (amendments 2026-10-19 and 2026-10-20), ADR-0024 (amendment
 2026-10-20), ADR-0033 (amendments 2026-10-19 and 2026-10-20), ADR-0050
 (amendment 2026-10-20), runtime-model.md section 5.
 
+#### `arrival-validation`
+
+**Validating bounded Messages at a Receive Location and its Port.** With
+`receive-contracts`, `xmip-service` links the standard validators and path
+units. Startup opens each configured Contract once per active Location. After
+identity checks, the Location validates the external format. The Port
+validates the result of the Location's steps. Failure stops publication.
+Decoding without validation, large-message Contracts and Send Location
+Contracts still block startup. Records: ADR-0042, ADR-0031 (amendment
+2026-10-05).
+
 #### `artifact-scope`
 
 **A reading names its artifact by kind and name.** Every scope a node
@@ -624,26 +635,14 @@ or archive step and reads no `[retention]` table. Records: ADR-0040.
 
 ### Decided, not built
 
-#### `arrival-validation`
-
-**Holding a Stream to a named Contract.** A node refuses to start a Receive or
-Send Location that names a Contract, in words: arrival holds no Stream to one
-yet (`xmip-core-runtime`'s `startup.rs`). The contract technologies validate,
-and the System Tests hold their generated content to them in their own
-harness, not at a node's Location. Records: ADR-0042, ADR-0031 (amendment
-2026-10-05).
-
 #### `artifact-steps`
 
 **Prepare, Contract, Promote, Transform, Demote and Assignment on Ports,
-Locations and Work Processes.** The keys are decided. A Port or Location names
-its Preparation Steps, Promotion, Demotion and Transformation by entry, each
-held to the unit its module declares, and a node attaching any refuses to
-start (`configure::step::unrun`): running one there is not built. An
-Assignment runs in a Work Process (`assign::apply`, the runtime's
-`work_step/acts.rs`), making a new Message generation; the generations for
-Ports and Locations are ready in `xmip-core-message` and the runtime's
-`generation.rs`, with no caller outside tests. Records: ADR-0031 (amendment
+Locations and Work Processes.** An Application's Receive Location and Receive
+Port can run the standard encoding, compression, normalization, Promote,
+Convert and Demote units on bounded content. Assignment runs in Work
+Processes. Send attachments, custom receive units, Debatch and full Journey
+history for intermediate generations remain open. Records: ADR-0031 (amendment
 2026-10-05), runtime-model.md section 20.
 
 #### `audit-through-storage`
@@ -775,7 +774,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 531786 lines of production
+Where each repository mounts and what it holds: 533114 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -961,7 +960,7 @@ hold no source to count.
 │   │   │   │   ├── mac                           89
 │   │   │   │   ├── contract                      68
 │   │   │   │   └── ssh-key                       66
-│   │   │   ├── route                           1503
+│   │   │   ├── route                           1508
 │   │   │   ├── secret                          1369
 │   │   │   │   ├── dpapi                        254
 │   │   │   │   ├── file                         119
@@ -1126,13 +1125,13 @@ hold no source to count.
 │   │   ├── stream                               442
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            66027
+│       ├── runtime                            67110
 │       ├── persist                            29660
 │       │   ├── rocksdb                          382
 │       │   ├── sqlite                           302
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           8421
+│       ├── configure                           8661
 │       └── cluster                             5642
 └── test/
     └── core/

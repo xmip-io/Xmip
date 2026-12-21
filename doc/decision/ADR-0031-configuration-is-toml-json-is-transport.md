@@ -341,7 +341,7 @@ names are the assistant's drafting.
 
 - **Each of the four artifacts — Receive Port, Receive Location, Send Port,
   Send Location — may configure Prepare, a Contract, and Transform; the
-  receive pair Promote, the send pair Demote.** Every one is optional. The
+  receive pair Promote, all four Demote** (amended 2026-12-20). Each is optional. The
   Location speaks the format of the world outside — the Party's, the
   endpoint's — and the Port speaks the one format of its purpose: two
   Receive Locations of different formats meet in one format at their
@@ -355,8 +355,8 @@ names are the assistant's drafting.
   send after the Location serializes and demotes and before the Location's.
   ```text
   Receive  Location prepare -> Port prepare -> Message creation, default promotion
-           -> Location: Contract, validate, promote, transform
-           -> Port:     Contract, validate, promote, transform -> Publication
+           -> Location: Contract, validate, promote, transform, optional demote
+           -> Port:     Contract, validate, promote, transform, optional demote -> Publication
   Send     Port:     Contract, validate, transform, demote
            -> Location: transform, Contract, validate, serialize, demote
            -> Port prepare -> Location prepare
@@ -374,7 +374,7 @@ names are the assistant's drafting.
   2026-10-22), each an entry of `[[preparation_steps]]`, `[[promotions]]`,
   `[[demotions]]` or `[[transformations]]` with `name`, `module`, `unit`
   and `settings`, and an artifact attaches entries by name: `prepare =
-  [...]` in order, `transform`, `promote` on receive, `demote` on send. The
+  [...]` in order, `transform`, `promote` on receive, `demote` on either side. The
   Port promotes and demotes in its format, the Location in its own.
 - **Startup checks the chain**: what a Location hands its Receive Port, a
   Transform's output and what a Send Port hands its Send Location must be

@@ -237,8 +237,8 @@ is a call to it with arguments.
   `stages = ["receive", "process", "send"]` or fewer, in the message path's
   own stage words, read by `xmip-core-node`'s `Stage` and never listed again;
   called, it is handed the stage it is called at, so one unit may compress
-  on send and decompress on receive. Promote serves receive alone and Demote
-  send alone, by definition; a Debatch, a `debatch` unit of its own
+  on send and decompress on receive. Promote serves receive alone. Demote may
+  serve receive and send (owner, 2026-12-20). A Debatch, a `debatch` unit of its own
   capability, serves receive and process alone (amendment 2026-10-27). A
   prepare unit at each stage is a Receive
   Preparation, a Process Preparation or a Send Preparation; *A transformation is not a prepare, just so
@@ -262,8 +262,8 @@ is a call to it with arguments.
   `settings` the same way, a `work-process` unit serving `process`.
 - **Attachment**, on the four artifacts, by the entry's name, as ADR-0031's
   amendment of 2026-10-05 places them: `prepare = [...]` in order,
-  `transform`, `promote` on a Receive Port or Location alone, `demote` on a
-  Send Port or Location alone. Receive runs the Location's, then the
+  `transform`, `promote` on a Receive Port or Location alone, `demote` on
+  either side when the unit declares that stage. Receive runs the Location's, then the
   Port's; send the Port's, then the Location's. An artifact attaches entries
   of its own document's lists: a node's Locations and bound Locations the
   node's, an Application's Ports and Locations the Application's.
@@ -273,8 +273,7 @@ is a call to it with arguments.
   capability, a stage word that is none, a unit listing a stage twice or
   none, a Promote or Demote unit listing another stage, a call's settings
   its unit's declaration refuses, an attachment naming no entry, a unit
-  attached at a stage it does not serve, and a Promotion on send or a
-  Demotion on receive.
+  attached at a stage it does not serve, and a Promotion on send.
 - **Assignment is not configured.** The owner: *Assignments are not
   configured, they are done by primarily Work Processes.* No key names one;
   a Work Process's compiled code assigns through the assign capability.
@@ -326,7 +325,7 @@ a setting.
 | Signature | prepare | receive, process, send | `format`; `engine`; `key`; `signers`; `direction` | `xmip-core-prepare` |
 | Validate | validate | receive, process, send | `format`, a contract technology's name; `contract` | `xmip-core-contract` and its technologies |
 | Promote | promote | receive | `property`; `language`, a path language or `context`; `expression`; `namespaces` | `xmip-core-promote`, `xmip-core-path` |
-| Demote | demote | send | `property`; `language`; `expression`; `namespaces` | `xmip-core-demote`, `xmip-core-path` |
+| Demote | demote | receive, send | `property`; `language`; `expression`; `namespaces` | `xmip-core-demote`, `xmip-core-path` |
 | Convert | transform | receive, process, send | `from`, `to` xml, json, csv; `arrays`; `root`; `separator`; `header`; `columns` | `xmip-core-transform` |
 | Stylesheet | transform | receive, process, send | `engine`; `stylesheet`; `version` | `xmip-core-transform` |
 | Script | transform | receive, process, send | `runtime` powershell; `script` | `xmip-core-transform` |

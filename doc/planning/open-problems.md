@@ -1893,15 +1893,13 @@ with its position; the `debatch` capability, `[[debatches]]`, the
 `debatch` attachment on a Receive Location or Port and their refusals
 (`configure::step`).
 
-**Open**, the receive's half: `arrival` calling `split::Splitting` after
-Message creation, which needs three things not built — the Contract run on
-receive, so each record is validated before any is routed; one write
-routing several Messages, a Publication of many where Xmip Storage's
-Publication holds one Message today; and removing the records written when
-one fails, a Xmip Storage operation it does not have. And a splitting unit
-loaded through the C ABI, which waits for compiled units to run (a node
-gives a Work Process no unit yet, so a Debatch throws `no-unit`). Until
-then a node refuses to start a Location or Port attaching a Debatch.
+**Open** on receive. Bounded single Messages now run both receive Contracts.
+After Message creation, `arrival` still needs to call `split::Splitting`
+and validate every record before routing any. A Publication currently holds
+one Message. Storage needs one atomic write for the batch and cleanup of
+records staged before any failure. A splitting unit must be declared and
+loaded. The owner has left the first batch format open. Until then a node
+refuses to start a Location or Port attaching a Debatch.
 
 ## 48. The surfaces' library carries no technology's declaration
 
@@ -10587,6 +10585,22 @@ after a network partition, including work already claimed. Use the existing
 claim and fencing rules to prevent two owners from committing the same work.
 Define how equal priorities are handled and whether recovery automatically
 returns work to the preferred node. Test both waiting and in-flight work.
+
+The local implementation adds `requires` to a Subscription and optional
+`execution_priority` to a node. Each Send Port or Work Process queue needs
+the union of its own requirements and those of all Subscriptions reaching it,
+including through Send Port Groups. A claimant can receive any item in that queue.
+The highest available eligible priority takes new work. Equal priorities share
+claims. An omitted priority ranks as zero in a ranked pool. An unranked pool
+keeps its existing placement. Receive Locations keep their listener placement.
+
+Competing executors publish membership at the slower scan interval, at least
+one second apart. A standby can compete after three missed intervals or an
+observed stop. Recovery affects new claims only. Storage still fences each
+Journey. A runtime test cuts the preferred membership worker's TLS connection
+to Storage, keeps the standby connected and verifies takeover and recovery
+on restart. Verify uninterrupted delivery across a full process failure and
+a partition with in-flight traffic before closing this item.
 
 ## 691. Deploy all nodes without a GUI by default
 

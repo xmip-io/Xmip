@@ -63,6 +63,12 @@ use runtime::linked::{Linked, LinkedEngine, LinkedKeyStore, LinkedTransport, Loc
 pub(crate) fn linked(audit: &ProgramAudit) -> Linked {
     authenticate::authenticating(Linked {
         transports: transports(),
+        #[cfg(feature = "receive-contracts")]
+        contracts: standard_units::validate::FACTORIES,
+        #[cfg(feature = "receive-contracts")]
+        promotion: Some(&standard_units::paths::PROMOTE_UNIT),
+        #[cfg(feature = "receive-contracts")]
+        demotion: Some(&standard_units::paths::DEMOTE_UNIT),
         sources: sources(),
         engine: engine(),
         administration: administration(),

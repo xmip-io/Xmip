@@ -149,9 +149,9 @@ note = "`xmip-service` links 86 of the 88 declared transports, each a `transport
 record = ["ADR-0015 (amendments 2026-11-24, 2026-11-25, 2026-11-27 and 2026-12-02)", "ADR-0019 (amendment 2026-10-29)", "ADR-0024 (amendment 2026-12-02)", "ADR-0051 (amendment 2026-11-27)", "ADR-0064 (amendment 2026-10-28)"]
 
 [implementation.arrival-validation]
-name = "Holding a Stream to a named Contract"
-state = "decided"
-note = "A node refuses to start a Receive or Send Location that names a Contract, in words: arrival holds no Stream to one yet (`xmip-core-runtime`'s `startup.rs`). The contract technologies validate, and the System Tests hold their generated content to them in their own harness, not at a node's Location."
+name = "Validating bounded Messages at a Receive Location and its Port"
+state = "assembled"
+note = "With `receive-contracts`, `xmip-service` links the standard validators and path units. Startup opens each configured Contract once per active Location. After identity checks, the Location validates the external format. The Port validates the result of the Location's steps. Failure stops publication. Decoding without validation, large-message Contracts and Send Location Contracts still block startup."
 record = ["ADR-0042", "ADR-0031 (amendment 2026-10-05)"]
 
 [implementation.security-profile]
@@ -307,7 +307,7 @@ record = ["ADR-0015 (amendments 2026-10-01 and 2026-10-20)", "ADR-0070 (amendmen
 [implementation.artifact-steps]
 name = "Prepare, Contract, Promote, Transform, Demote and Assignment on Ports, Locations and Work Processes"
 state = "decided"
-note = "The keys are decided. A Port or Location names its Preparation Steps, Promotion, Demotion and Transformation by entry, each held to the unit its module declares, and a node attaching any refuses to start (`configure::step::unrun`): running one there is not built. An Assignment runs in a Work Process (`assign::apply`, the runtime's `work_step/acts.rs`), making a new Message generation; the generations for Ports and Locations are ready in `xmip-core-message` and the runtime's `generation.rs`, with no caller outside tests."
+note = "An Application's Receive Location and Receive Port can run the standard encoding, compression, normalization, Promote, Convert and Demote units on bounded content. Assignment runs in Work Processes. Send attachments, custom receive units, Debatch and full Journey history for intermediate generations remain open."
 record = ["ADR-0031 (amendment 2026-10-05)", "runtime-model.md section 20"]
 
 [implementation.configuration-saving]
