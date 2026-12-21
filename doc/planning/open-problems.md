@@ -1914,9 +1914,11 @@ compiled Batch can now keep previous IDs encoded until Combine. Total
 checkpoint traffic still grows quadratically across a long series of
 single arrivals. The writer now borrows the earlier checkpoint during
 its version check and uses those fields to update the index. A Work
-Process Debatch still holds staged descriptors, Messages and the publication plan
-for one atomic turn. Compiled Debatch no longer builds child arrival and
-publish lists. Loaded units still exchange those lists. The loop guard now
+Process Debatch still holds staged descriptors, encoded records and queue
+entries for one atomic turn. Compiled Debatch releases each live child and
+its Journeys after preparing their records. Pickup totals grow with the
+number of subscriptions. Loaded units still exchange child arrival and
+publish lists. The loop guard now
 counts the Debatch call once for its ordered output. Persisted Receive uses
 a separate paged path. The primary
 retains a complete replica write even though it encodes one page at a time.

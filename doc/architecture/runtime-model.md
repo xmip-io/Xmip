@@ -3152,11 +3152,13 @@ day it is a compiled piece executed when called upon.*
   | Setting | `true` | `false` | Omitted |
   | --- | --- | --- | --- |
   | `debatch_persist` | Stage private Streams in the Ledger | Keep children in memory until the final write | Use memory if the input fits one node chunk, the Location ceiling and half the available batch allowance |
-  | `batch_persist` | Use Ledger references for stored members | Cache member Messages during assembly | Stop caching new members when payload and estimated Message and Section metadata exceed one chunk or the available allowance |
+  | `batch_persist` | Use Ledger references for stored members | Cache member Messages during assembly | Release the cache and use Ledger reads once payload and estimated Message and Section metadata exceed one chunk or the available allowance |
 
   For example, five short delimited records can travel with the final publication
   in one Storage request. A failed validation writes no private child in memory
   mode. Batch preserves the original section order and reuses Stream references.
+  Combine releases cached Ledger members before constructing the output
+  Message. Inputs created in the current turn remain available to later acts.
   Neither switch disables durable input, Work Process checkpoints or final
   delivery. A Batch waiting across turns still needs its durable member IDs.
   When the sole token waits for a Batch, the compiled Work Process appends
@@ -3192,13 +3194,17 @@ day it is a compiled piece executed when called upon.*
   errors without staging further payloads. Receive still checks every contract.
   Only a successful split passes children to the turn.
 
-  A compiled Debatch publishes the ordered output directly from the turn's
-  Message IDs after the flow accepts completion. It needs no separate list
-  of arrivals or publish acts. Loaded units keep the existing event and act
+  After successful framing, a compiled Debatch prepares each child in
+  order. It promotes and routes one Message, writes its Message and Journey
+  records into the pending turn and releases the live child before the next.
+  It retains no child lookup table, arrival list or list of publish acts.
+  The flow must accept completion before the plan joins the turn. Storage
+  must confirm the turn before the node applies the per-subscription counts
+  and payload sizes. Loaded units keep the existing event and act
   forms. Only the leading sequence of publish acts matching the successful
   Debatch results in order belongs to that call. The call itself, extra acts
   and ordinary publications count toward the 10,000-act loop guard.
-  Each Message's table entry records whether it is
+  Each ordinary Message's table entry records whether it is
   already due for writing. The first write sets its position in the output.
   The turn keeps only the newest 64 output history entries and counts older
   ones. If the turn fails, it discards all output history and retains the

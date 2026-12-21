@@ -35,6 +35,11 @@ and other nodes. Acquisition, vetting and activation are separate, authorized
 steps. Internet access alone triggers no update. The complete node-driven update
 workflow is [not built yet](doc/planning/open-problems.md#673-designated-online-nodes-do-not-yet-stage-reviewed-software-for-offline-nodes).
 
+**Predictability is King.** Operators should be able to tell what Xmip will do
+when a route fails, a node restarts or a batch outgrows memory. For example,
+switching from memory to the Ledger should preserve record order and the
+rules for accepting or rejecting a batch.
+
 **Speed is Queen.** Xmip's performance target is its own: a fast, memory-safe runtime with low
 processing overhead and responsive operations. Rust serves that requirement;
 performance claims need measured workloads, not a comparison platform's ceiling.
@@ -42,6 +47,15 @@ The message-processing runtime is native Rust, with selected native C/C++
 dependencies. It requires no JVM, .NET runtime or JavaScript engine. .NET serves
 the operator tooling; optional extension bindings do not make those runtimes a
 requirement for Xmip's core.
+
+**Readability is Checker.** A developer should be able to follow one Message
+through the code, see when it becomes durable and find what happens on failure.
+Keep related decisions together and give each step a name that explains its job.
+
+**Aces is when it works.** Test the result an operator can see. If the last
+child of a Work Process Debatch has no route, none of its siblings should
+reach Send. After the operator dismisses the failed Journey, the next valid
+batch should arrive in order.
 
 ## Why Xmip
 
