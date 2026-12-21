@@ -155,6 +155,8 @@ Describe 'Rust style, sections 5e and 5f: the wall clock and a test''s folder ea
             'module/foundation/core/src/clock.rs'
             # The guard: its folder is made there, and its test asserts where.
             'module/core/library/file/src/temporary.rs'
+            # Private production replay files with operating-system cleanup.
+            'module/core/library/file/src/scratch.rs'
             # A named endpoint's path on Unix, and the test that asserts it.
             'module/core/library/net/src/pipe.rs'
             # The runtime's default folder for declarations, <temp>/xmip/process,

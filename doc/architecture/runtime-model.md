@@ -3172,9 +3172,15 @@ day it is a compiled piece executed when called upon.*
   before constructing the output Message. Inputs created in the current
   turn remain available to later acts.
 
+  Combine transfers its assembled Section vector to the Batch and shares
+  the first member's immutable Context. The Ledger reader also keeps the
+  decoded Batch vector in place. Assignment shares the same Section list.
+
   For an in-memory Work Process Debatch, the final write takes each child's
   bytes in order and releases the staging reference as it goes. The write
   still contains all inline children so the turn commits together.
+  The Storage writer releases each input chunk and Message after encoding
+  its row. A failed decision discards the staged rows together.
   Neither switch disables durable input, Work Process checkpoints or final
   delivery. A Batch waiting across turns still needs its durable member IDs.
   When the sole token waits for a Batch, the compiled Work Process appends
@@ -3280,12 +3286,29 @@ day it is a compiled piece executed when called upon.*
   One cache setting applies throughout the write. Only a successful
   database write installs the selected records in the cache.
 
-  After the database accepts a sealed write, replay retains the same key
-  and value buffers and the offsets of the changes. Standbys share those
-  buffers and read one change at a time in database order. A deferred
-  write becomes available only after sync. A write larger than the transfer
-  budget travels alone. An active reader keeps its buffers until it finishes,
-  even when newer writes have displaced them from the replay window.
+  Xmip secures traffic between Xmip nodes. External databases manage
+  encryption at rest. Connections to them use the encryption supported
+  by the database and its driver, according to site policy. Xmip keeps
+  record protection for its own embedded RocksDB and SQLite stores.
+
+  Within the replay budget, standbys share the sealed write in memory.
+  Two end offsets per change locate its key and sealed value. A deletion
+  leaves the value offset unchanged. A deferred write becomes available
+  only after sync. A write larger than the transfer budget travels alone.
+
+  When a single write exceeds the replay memory budget the primary
+  streams its exact replication frames to a private temporary file.
+  Each file has a fresh in-memory key. Each block authenticates its
+  position and contains at most 1,048,576 bytes before encryption.
+  Standbys read independently in order. Eviction releases the window's
+  handle. The operating system removes the file when the last reader
+  and the window release it, including on process exit. The file is
+  unlinked before use on Unix and deleted on close on Windows.
+
+  A failed scratch write is reported and the committed change stays
+  available in memory. An unreadable block stops transmission and
+  requires a whole copy if a standby still needs that change. Scratch
+  files are transient and play no part in durable recovery.
 
   The primary groups small replication frames in a buffer of up to
   1,048,576 bytes. When a single change fills that window, it sends the

@@ -429,7 +429,11 @@ amendment 2026-11-20).
 `clippy.toml` names `std::env::temp_dir` under `disallowed-methods`, as it
 names the wall clock (section 5e), and `test/Rust.Style.Test.ps1` holds the
 files that may lower it with `#[expect(clippy::disallowed_methods, reason =
-"...")]`, these, each with its reason: the guard itself; a named endpoint's path on
+"...")]`, with the reasons below.
+The guard creates test folders. The production scratch helper
+(`module/core/library/file/src/scratch.rs`) creates private replay files
+that the operating system removes even if the process exits without
+unwinding. Other uses include a named endpoint's path on
 Unix (`net/src/pipe.rs`); the runtime's default folder for declarations,
 `<temp>/xmip/process` (`runtime/src/declared.rs`); the language server's
 copies of the runtime it loads (`gui/vscode/.src/runtime.rs`); the runtime

@@ -1910,7 +1910,9 @@ children separately and releases sealed groups in pages. Queue readers
 can see a prefix during release. Work Process Batch membership, Section
 metadata and legacy transfers can still grow with record count. The Message
 reader validates Section descriptors in place and resolves them in order.
-The encoded record and final Section list still occupy memory together. A waiting
+The encoded record and final Section list still occupy memory together.
+Combine and the Ledger reader now share their completed Batch vectors
+without copying the Section array into another allocation. A waiting
 Instance still transfers the complete checkpoint on each turn. The sole
 compiled Batch can now keep previous IDs encoded until Combine. Total
 checkpoint traffic still grows quadratically across a long series of
@@ -1920,17 +1922,21 @@ Process Debatch still holds staged descriptors, encoded records and queue
 entries for one atomic turn. Inline children now go directly into the final
 write one at a time. Automatic Batch caches reserve their estimated cost
 against the shared Debatch allowance. Explicit in-memory Batch caching and
-the assembled output Section list remain outside that reservation. Compiled Debatch releases each live child and
+the assembled output Section list remain outside that reservation.
+Storage consumes input chunks and Message records one by one while the
+atomic write still holds all staged rows. Compiled Debatch releases each live child and
 its Journeys after preparing their records. Pickup totals grow with the
 number of subscriptions. Loaded units still exchange child arrival and
 publish lists. The loop guard now
 counts the Debatch call once for its ordered output. Persisted Receive uses
 a separate paged path. The writer releases non-cacheable records as it
-seals them. The primary still retains a complete encrypted replica write
-for replay. Standby senders share the original sealed buffers and read
-one change at a time. One oversized write can still exceed the replay
-budget. The public row-based history reader materializes individual rows
-on request. Sending a large single change borrows its key and value.
+seals them. A complete sealed write still exists during commit.
+Each change needs two offsets in those buffers. Replay streams oversized
+writes to encrypted temporary files. File creation and writing add latency
+under the writer lock. Disk use depends on the size of writes and how
+long readers hold them. Failed scratch writes fall back to memory.
+The public row-based history reader materializes individual rows on
+request. Sending a large single change from memory borrows its key and value.
 For large replica writes and snapshot frames the standby decodes each
 key and value directly from validated pages. It still needs space for the
 decoded changes in one logical record and a receive frame. Full copies

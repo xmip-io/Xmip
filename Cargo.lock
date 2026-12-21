@@ -7365,6 +7365,7 @@ dependencies = [
  "xmip-core-cluster",
  "xmip-core-configure",
  "xmip-core-library-codec",
+ "xmip-core-library-file",
  "xmip-core-library-net",
  "xmip-core-library-sql",
  "xmip-core-library-tls",
