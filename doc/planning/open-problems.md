@@ -1917,7 +1917,10 @@ checkpoint traffic still grows quadratically across a long series of
 single arrivals. The writer now borrows the earlier checkpoint during
 its version check and uses those fields to update the index. A Work
 Process Debatch still holds staged descriptors, encoded records and queue
-entries for one atomic turn. Compiled Debatch releases each live child and
+entries for one atomic turn. Inline children now go directly into the final
+write one at a time. Automatic Batch caches reserve their estimated cost
+against the shared Debatch allowance. Explicit in-memory Batch caching and
+the assembled output Section list remain outside that reservation. Compiled Debatch releases each live child and
 its Journeys after preparing their records. Pickup totals grow with the
 number of subscriptions. Loaded units still exchange child arrival and
 publish lists. The loop guard now

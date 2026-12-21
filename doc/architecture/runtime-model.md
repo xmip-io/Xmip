@@ -3163,8 +3163,18 @@ day it is a compiled piece executed when called upon.*
   one Section at a time, stopping at the first missing Stream. This neither
   reads the Stream payloads nor changes the stored Message format.
 
-  Combine releases cached Ledger members before constructing the output
-  Message. Inputs created in the current turn remain available to later acts.
+  Automatic Combine reserves space in the same node allowance as Debatch
+  for each distinct cached Ledger member. A cache hit needs no new reservation.
+  If a member would exceed the chunk or available allowance, Combine releases
+  the cached prefix and reads remaining members from the Ledger without waiting.
+  A failed read releases the reservation as the act exits. Explicit settings
+  keep the behavior in the table. Combine releases cached Ledger members
+  before constructing the output Message. Inputs created in the current
+  turn remain available to later acts.
+
+  For an in-memory Work Process Debatch, the final write takes each child's
+  bytes in order and releases the staging reference as it goes. The write
+  still contains all inline children so the turn commits together.
   Neither switch disables durable input, Work Process checkpoints or final
   delivery. A Batch waiting across turns still needs its durable member IDs.
   When the sole token waits for a Batch, the compiled Work Process appends
