@@ -47,6 +47,33 @@ successive readings for the same subscription within one node run.
 Adding readings double counts earlier checks. This measures evaluations,
 not elapsed time or CPU cost.
 
+### Message Subscription versions
+
+At load, each routing node computes a SHA-256 version for each Message
+Subscription. It includes the application, ID, destination kind and name,
+filter text, required contract, transformation, required capabilities,
+large Message support and ordered Send Ports. The filter text is significant.
+Capability order, file location, node placement and pause state are excluded.
+The version identifies the referenced names, not the contents of other
+artifacts. Restoring a definition restores its version. Queue identity and
+operator state continue to use the Subscription ID.
+
+The node records `subscription.loaded` for each rule when Audit is available.
+Use `subscription_set_version` to find the ordered set of rules in effect,
+including when a Message went to the DMQ. Load, pause and resume records
+carry `subscription` and `subscription_version`. Publication and successful
+DMQ replay store `subscription_versions` alongside `subscriptions` in
+Journey order, repeating each rule for every destination it reached.
+Replay uses the rules loaded at replay time. The Ledger keeps those fields
+in the same write as the decision. Versioned Message Flow records also
+appear under Routing.
+
+After a Work Process turn commits, the node queues a `subscription.routed`
+Audit record per matched rule with the instance and picked-up and held
+counts. These summaries can be lost if the node exits before Audit writes
+them. Their memory cost follows the number of matched rules. Older records
+without a version remain unchanged. No version is inferred for them.
+
 ### Audit coverage
 
 Every architectural action is auditable: Receive, Prepare, Contract resolution,
