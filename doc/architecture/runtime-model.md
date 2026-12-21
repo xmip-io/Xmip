@@ -3161,6 +3161,11 @@ day it is a compiled piece executed when called upon.*
   delivery. A Batch waiting across turns still needs its durable member IDs.
   When the sole token waits for a Batch, the compiled Work Process appends
   an accepted member in place. A rejected key leaves the Instance untouched.
+  Runtime keeps the original checkpoint bytes until the turn succeeds or
+  fails. On failure it restores the prior state from those bytes, preserving
+  the turn's keys and number. It reuses the buffer for the next checkpoint.
+  Storage checks the saved turn without copying the Instance body. Each
+  checkpoint still records all waiting member IDs.
   The automatic choice uses bytes, so a single long record can warrant Storage.
 
   Debatch charges estimated metadata and inline payloads against a shared
@@ -3194,7 +3199,9 @@ day it is a compiled piece executed when called upon.*
   byte ranges still use a 32-bit length and their reader assembles a complete
   value in memory.
 
-  On persisted Receive debatching the worker prepares one child at a time
+  Persisted Receive first scans delimiter boundaries across chunks and
+  Sections to obtain `debatch.count`. This pass collects no record bodies.
+  The second pass uses the same scanner and prepares one child at a time
   in the Ledger. It seals the ordered group only after every child passes.
   The writer then releases children in pages, committing queue entries and
   the release cursor together. Readers may see a prefix after sealing.
@@ -3204,6 +3211,8 @@ day it is a compiled piece executed when called upon.*
   A Batch writer encodes each Section from the original slice. Its audit
   lists each distinct Stream once in first-use order.
 
+  The primary encodes each replication page directly from the retained
+  changes and reuses the encoding buffer within a shipping turn.
   A standby applying a paged write stays in copying state until the last
   page and the replication position are committed. If interrupted it needs
   a fresh copy before promotion. Upgrade Storage nodes and clients together

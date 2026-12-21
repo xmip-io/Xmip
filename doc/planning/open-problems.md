@@ -1908,8 +1908,9 @@ publication preserves identifiers. A fresh delivery after restart needs
 a stable source identity to do the same. Persisted Receive debatching now prepares
 children separately and releases sealed groups in pages. Queue readers
 can see a prefix during release. Work Process Batch membership, Section
-metadata and legacy transfers can still grow with record count. The
-primary can retain a complete replica write even when it ships in pages.
+metadata and legacy transfers can still grow with record count. A waiting
+Instance still rewrites its member IDs on each checkpoint. The primary
+retains a complete replica write even though it encodes one page at a time.
 Send replays the ordered Section bytes on failover. Formats requiring
 a new envelope or record separators still need explicit serialization.
 Other record grammars need their own splitters. Literal delimiters do not
