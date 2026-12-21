@@ -2604,3 +2604,24 @@ Topology projects configured Storage access and replication onto the reported
 live primary. Configuration order expresses preference, not the current elected
 role. A healthy standby remains healthy while copying; its replication activity
 must not be presented as client traffic to the primary.
+
+## Amendment 2026-12-21 — Recover the writer after a blackout
+
+The owner requires acknowledged Journeys to survive a restart of all
+Storage processes with their original disks. A ready writer returning
+after a crash has no saved follower positions. Counting it as empty
+could promote a lagging copy and erase the last acknowledged work.
+
+Keep the existing requirement for every listed node to answer a crash
+election. Exclude unfinished copies. Rank by epoch first. Within the
+latest ready epoch, prefer a returning writer, then the most advanced
+positioned copy, then configuration order. A fresh disk has epoch zero.
+A follower with no history records copying before adopting its primary's
+epoch. A clean handover still persists positions and advances the epoch.
+A damaged epoch, malformed position or conflicting histories in a ready
+store must halt startup.
+
+The writer opens its durable Ledger and rebuilds followers under a fresh
+history. No extra write is required on the normal delivery path. This
+does not provide a witness or protect against permanent loss of the
+only disk containing an acknowledged write.

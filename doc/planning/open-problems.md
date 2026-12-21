@@ -1716,7 +1716,7 @@ release:
 
 **At GA:** required. Where BizTalk's MessageBox fails over with SQL Server's
 clustering, embedded Storage never promotes a standby when its primary is gone,
-and a restarted primary can lose what it had not handed on.
+and a destroyed primary disk can lose writes no standby received.
 
 Owner clarification, 2026-12-16: *I have always put that trust into the
 database technology.* Storage durability and recovery belong to the
@@ -1726,17 +1726,14 @@ reconnect and resume its persisted work after recovery. This issue records
 a defect in Xmip's current embedded replication path; it is not evidence
 that the same defect exists in other database backends.
 
-Reproduced on Windows and Linux in the Runtime Ledger test
-`blackout::an_acknowledged_direct_stream_survives_a_blackout_while_its_standby_is_offline`.
-With the standby stopped, a direct Subscription put the Message in the
-Send Port queue and Receive acknowledged the Stream. The test recorded
-the Journey ID before killing the primary. After both embedded stores
-reopened their original disks and agreed on a position, the Send Port
-queue was empty. No Send Location had attempted delivery. Recovery must
-preserve that acknowledged Journey or prevent acknowledgement while the
-required durability cannot be met. The companion tests with both stores
-caught up recovered a waiting Work Process, a direct delivery and the
-unfinished member of a Send Port Group.
+**Blackout regression fixed, 2026-12-21.** The election previously counted
+a returning writer as empty because promotion had cleared its follower
+positions. A lagging standby could then replace a locally durable Journey.
+In the latest ready epoch the returning writer now takes precedence. The
+Runtime Ledger tests in `tests/ledger/blackout.rs` kill both processes
+with a standby offline, recover from both disk orders and verify the
+original Journey through delivery. The witness, full copy and permanent
+disk loss questions below remain open.
 
 Before extending that path with more Xmip-owned recovery machinery,
 review why Xmip manages replication and standby bootstrap itself, what
@@ -1769,14 +1766,13 @@ Three things are left:
   primary did, or falls further behind than `[tuning] storage_kept`, is
   wiped and copied whole, every record read once over the wire; a primary
   restarting starts a history of its own, so every standby is copied whole
-  then too. And a primary that comes back holds no position — it gave its
-  up when promoted — so it counts as holding nothing: a standby that copied
-  anything is promoted over it, and what it had not handed on is lost.
+  then too. Recovering the writer's Ledger preserves its durable data,
+  but still starts a fresh replication history.
   Proposed: the primary's numbering kept in each database, so a restarted
   primary goes on and a standby takes on from where it is.
-- **The loss window of a kill.** The owner accepted it on 2026-10-01; it is
-  unmeasured. Proposed: a kill test that says how many writes a killed
-  primary had not handed on, under load.
+- **Permanent disk loss.** Measure how many locally durable writes have
+  yet to reach a standby under load. A restart with intact disks recovers
+  them. Losing the only disk holding them remains a different failure.
 
 Found 2026-12-06 by the estate code review: a whole copy can never finish
 under load. The copy notes the next write's number as it begins and
