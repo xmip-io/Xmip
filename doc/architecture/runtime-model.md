@@ -3161,8 +3161,10 @@ day it is a compiled piece executed when called upon.*
   delivery. A Batch waiting across turns still needs its durable member IDs.
   When the sole token waits for a Batch, the compiled Work Process appends
   an accepted member in place. A rejected key leaves the Instance untouched.
-  On combination the sole token hands its list to the Combine act. Parallel
-  tokens retain their own view until the result arrives.
+  On combination the sole token hands its list to the Combine act. A
+  nonempty Batch with only its own timer can do this on timeout as well.
+  Empty timeouts and competing timers retain the previous state for rollback.
+  Parallel tokens retain their own view until the result arrives.
   Runtime keeps the original checkpoint bytes until the turn succeeds or
   fails. On failure it restores the prior state from those bytes, preserving
   the turn's keys and number. It reuses the buffer for the next checkpoint.
@@ -3170,8 +3172,18 @@ day it is a compiled piece executed when called upon.*
   checkpoint still records all waiting member IDs.
   The automatic choice uses bytes, so a single long record can warrant Storage.
 
-  A Work Process checks for framing failures before passing children to
-  the turn one at a time. Each Message's table entry records whether it is
+  A Work Process uses the staged Stream descriptors for both cleanup and
+  validation. After a framing error it continues counting records and collecting
+  errors without staging further payloads. Receive still checks every contract.
+  Only a successful split passes children to the turn.
+
+  A compiled Debatch publishes the ordered output directly from the turn's
+  Message IDs after the flow accepts completion. It needs no separate list
+  of arrivals or publish acts. Loaded units keep the existing event and act
+  forms. Only the leading sequence of publish acts matching the successful
+  Debatch results in order belongs to that call. The call itself, extra acts
+  and ordinary publications count toward the 10,000-act loop guard.
+  Each Message's table entry records whether it is
   already due for writing. The first write sets its position in the output.
   The turn keeps only the newest 64 output history entries and counts older
   ones. If the turn fails, it discards all output history and retains the
