@@ -1751,9 +1751,12 @@ Three things are left:
 - **Repeated delivery across failover.** Sustained tests on 2026-12-22
   reconciled 516 acknowledged Journeys over two trials per writer placement.
   One destination saw a repeated Stream with the same Journey ID and
-  payload. Make retries visible and check receiver deduplication before
-  claiming exactly-once effects. A lost acknowledgement can also leave a
-  sender unsure whether to retry. Check the original ID before resubmission.
+  payload. A live sender now retries completion alone after confirmed
+  delivery and a failed hand-on (runtime model section 15). The regression
+  test forces two failed writes. Sustained tests reject repeated receipts.
+  Still open are sender loss, takeover by another sender and lost transport
+  acknowledgements. Verify receiver deduplication with the Journey ID and
+  the business effect in one transaction before claiming exactly-once effects.
 - **Witnessed failover under infrastructure faults.** The embedded
   two-copy mode uses an independent Xmip node (ADR-0056, amendment
   2026-12-22). The Linux primary shutdown and reboot test passed on

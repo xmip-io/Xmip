@@ -34,6 +34,13 @@
 <tr><td>Windows</td><td>1</td><td>12.35 s</td><td>16.88 s</td><td>129 / 129</td><td>1</td></tr>
 <tr><td>Linux</td><td>2</td><td>11.93 s</td><td>16.37 s</td><td>129 / 129</td><td>0</td></tr>
 <tr><td>Windows</td><td>2</td><td>12.32 s</td><td>14.76 s</td><td>129 / 129</td><td>0</td></tr></table>
+<p><b>After the Send recovery fix</b> • The Windows sender stayed live during four further Storage process failures. All 516 acknowledged Journeys reached the test receiver once. Repeating a confirmed Stream now fails the test.</p>
+<table><tr><th>Writer stopped</th><th>Trial</th><th>Takeover</th><th>Longest acknowledgement gap</th><th>Unique deliveries</th><th>Repeated deliveries</th></tr>
+<tr><td>Linux</td><td>1</td><td>10.25 s</td><td>14.66 s</td><td>129 / 129</td><td>0</td></tr>
+<tr><td>Windows</td><td>1</td><td>12.34 s</td><td>14.76 s</td><td>129 / 129</td><td>0</td></tr>
+<tr><td>Linux</td><td>2</td><td>10.13 s</td><td>14.41 s</td><td>129 / 129</td><td>0</td></tr>
+<tr><td>Windows</td><td>2</td><td>12.42 s</td><td>14.87 s</td><td>129 / 129</td><td>0</td></tr></table>
+<p>If the sender dies before recording completion, the receiver still needs to deduplicate by Journey ID.</p>
 <p>These trials used embedded replication, a witness and a test receiver. The sender kept retrying through the outage. A grant allowed promotion before both copies could accept new writes. Database-managed failover and an actual external business transaction remain untested.</p>
 <p><b>Acceptance test for every platform</b> • Kill the writer, isolate a replica, restart all hosts, then reconcile every acknowledged ID with destination receipts. Report blocked writes, time to safe service, lost IDs and duplicates separately. An elected primary alone does not establish write availability.</p>
 <article><b>What would establish a lead?</b> Run the same 2 KB input on matched hardware, first as a direct route and then through a correlated Work Process. Count confirmed deliveries, duplicates and unresolved IDs. Measure p50/p99 latency, CPU and peak memory. Repeat with local persistence and with two durable copies, including primary loss. The published figures above cannot establish a winner.</article>

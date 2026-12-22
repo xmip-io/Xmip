@@ -2447,6 +2447,18 @@ way is the same delivery. A retry waiting for its backoff holds no thread, no cl
 place; its due time is in the Ledger, at its place in its queue (section
 10).
 
+If a Send Location confirms delivery but Storage does not confirm the
+hand-on, the live sender remembers the outcome and attempts without keeping
+the Stream. On reclaim it checks the Journey, Message, queue and last
+execution, waits for durability and uses the new claim to write completion.
+A matching receipt avoids another transport call. A refusal or an unknown
+transport result supplies no receipt. An operator Resume changes the execution.
+
+This evidence belongs to the running sender. If it dies before the Ledger
+records completion, or another sender takes over, the destination can see the
+same Journey ID again. A destination that needs exactly one business effect
+must record the ID atomically with that effect.
+
 At-most-once — losing a Message to avoid duplicating it — is never a default. An
 integration platform that quietly drops work is worse than one that occasionally
 repeats it, because a duplicate is visible and a loss is not.
