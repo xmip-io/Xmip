@@ -752,12 +752,11 @@ take them on, keeping the primary's data keys under its own key-encryption
 key (ADR-0063, amendment 2026-10-22), and is never promoted while a whole
 copy into it is under way or was cut short (ADR-0056, amendment
 2026-11-04); each promotion raises the epoch, and
-a primary of an earlier one is not asked. The promote is the standbys' own,
-not a command, and there is no witness, so it happens only where every one
-listed answers and none is a primary: a primary that vanishes — killed,
-its machine lost, cut off — is waited for, never replaced, and automatic
-failover returns with a witness (the owner, 2026-11-08; ADR-0056,
-amendment 2026-11-08; open problem 45). A primary stopped in order hands
+a primary of an earlier one is not asked. The default crash election requires every
+listed node to answer. A pair with `[storage.witness]` instead requires
+a current grant from a third, independent Xmip endpoint. It waits for
+both disks before acknowledging a write (ADR-0056, amendment 2026-12-22).
+A primary stopped in order hands
 over: every write handed on, its stop drained, it names a standby holding
 every one its successor, which keeps the next epoch and is promoted at
 once, the former primary not asked once it acknowledged that epoch, which
@@ -770,6 +769,42 @@ owner, 2026-11-23 and 2026-11-24; ADR-0056, amendments 2026-11-23 and
 and those listed asked again for one none presented at most once at a
 time and once a `[tuning] storage_silence` (the owner, 2026-12-02; ADR-0056,
 amendment 2026-12-02). A stays the choice for a database server.
+
+**Repeating the mixed Windows and Linux test.** Use the same checkout on
+both hosts, including the same test protocol. On Linux, run the following
+from the repository with the normal Xmip build environment.
+
+```sh
+cargo test --locked -p xmip-core-runtime --features node --test ledger --no-run
+```
+
+Use the absolute path of the Ledger test executable printed by Cargo.
+Choose an SSH destination already trusted by the Windows host. It must
+allow loopback port forwarding in both directions. In a fresh PowerShell
+session in the Windows checkout, substitute that destination and path.
+
+```powershell
+$env:XMIP_TEST_LINUX = 'builder@example.org'
+$env:XMIP_TEST_LEDGER = '/absolute/path/to/ledger-executable'
+cargo test --locked -p xmip-core-runtime --features node --test ledger -- `
+    blackout::witnessed::the_witness --nocapture --test-threads=1
+```
+
+Optionally set `XMIP_TEST_IDENTITY` to an SSH key path. An unset
+`XMIP_TEST_LINUX` selects the local process test only. In the mixed run,
+the first data disk starts as writer. Run one puts that disk on Windows
+and run two puts it on Linux. Each process uses its own platform key
+store. The test stops the writer after acknowledging a direct Journey,
+waits for the other peer to become primary, checks that a lone disk
+refuses a write, restores the writer as standby and verifies delivery.
+The reported takeover interval ends at observed primary status. Write
+availability requires the peer to rejoin.
+
+The witness is an independent authenticated Storage listener with its own
+database in the Windows test supervisor. Tunnels carry the mutual TLS
+connections. This test kills processes. A whole-host outage needs a
+third physical host for the witness. The separate witness-loss test runs
+with the local Ledger suite and restores the same witness database.
 
 **Rejected: option B**, an embedded engine on a shared disk. RocksDB is not
 supported on network file systems.

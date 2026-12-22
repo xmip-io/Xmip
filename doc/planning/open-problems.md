@@ -1748,20 +1748,12 @@ Built 2026-10-22, drafted (ADR-0056, amendment 2026-10-22): embedded
 Storage nodes are a primary and its standbys, settled among themselves.
 Three things are left:
 
-- **No witness, so no automatic failover.** The owner's design of
-  2026-10-01 had *a witness holding the claim on which node is primary*,
-  and IT's infrastructure calling a promote. Without one, two sides of a
-  network partition could each promote a primary, so on 2026-11-08 the
-  owner accepted turning automatic standby promotion off until there is a
-  witness (ADR-0056, amendment 2026-11-08). One is promoted only where
-  every Storage node listed answers and none is a primary; a primary that
-  is gone — stopped, killed or cut off — is waited for, and the nodes that
-  cannot reach it store nothing until it is back. Open: the witness or a
-  quorum that lets a standby replace a gone primary without a second one
-  serving beside it. Proposed: a witness of the cluster's own — any node,
-  asked like a Storage node — whose word a standby needs before it is
-  promoted; or the promote kept a command, with an Operator's act on every
-  surface.
+- **Witnessed failover under infrastructure faults.** The optional
+  two-copy mode uses an independent Xmip node (ADR-0056, amendment
+  2026-12-22). Test independent physical power loss and asymmetric
+  partitions, clock jumps and a long outage under sustained load.
+  A two-host test shares the witness host with one peer and cannot
+  demonstrate failure of that entire host with the witness available.
 - **A standby behind is copied whole.** A standby that restarts after its
   primary did, or falls further behind than `[tuning] storage_kept`, is
   wiped and copied whole, every record read once over the wire; a primary

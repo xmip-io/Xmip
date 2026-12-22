@@ -2625,3 +2625,23 @@ The writer opens its durable Ledger and rebuilds followers under a fresh
 history. No extra write is required on the normal delivery path. This
 does not provide a witness or protect against permanent loss of the
 only disk containing an acknowledged write.
+
+## Amendment 2026-12-22 — Witnessed Storage pairs
+
+The owner selected two durable data copies and a separate Xmip witness.
+For a pair explicitly configured with an independent witness, replace
+the all-peers crash vote with an exclusive renewable claim on that
+authenticated endpoint. The pair reserves one key in the witness's own
+claim database. A new random token identifies each acquisition. The
+witness serializes claims using its own clock. Each writer starts a
+shorter local validity interval before its request and fences itself
+if it loses authority. This assumes bounded clock drift, a stable
+witness clock and one persistent authority per set.
+
+A ready replica with an established history can take ownership after
+expiry. A new disk or incomplete bootstrap cannot elect itself alone.
+Confirm a write only once local persistence and the authenticated peer's
+sync cover its position in that epoch. A sole survivor can serve reads.
+Writes require both disks again. A timeout is an uncertain outcome.
+Reconcile the original Journey ID. Never count the witness as a copy.
+The previous rules remain for configurations without a witness.
