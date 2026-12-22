@@ -1750,10 +1750,13 @@ Three things are left:
 
 - **Witnessed failover under infrastructure faults.** The optional
   two-copy mode uses an independent Xmip node (ADR-0056, amendment
-  2026-12-22). Test independent physical power loss and asymmetric
-  partitions, clock jumps and a long outage under sustained load.
-  A two-host test shares the witness host with one peer and cannot
-  demonstrate failure of that entire host with the witness available.
+  2026-12-22). The Linux primary shutdown and reboot test passed on
+  2026-12-22. Windows took over, refused a lone write and resumed
+  writes after rejoin. The pending Journey reached the test receiver
+  once. The AlmaLinux witness shared the Windows host. Repeat with
+  three independent hosts and abrupt power loss on either Storage
+  host. Test asymmetric partitions, clock jumps and a long outage
+  under sustained load.
 - **A standby behind is copied whole.** A standby that restarts after its
   primary did, or falls further behind than `[tuning] storage_kept`, is
   wiped and copied whole, every record read once over the wire; a primary

@@ -806,6 +806,46 @@ connections. This test kills processes. A whole-host outage needs a
 third physical host for the witness. The separate witness-loss test runs
 with the local Ledger suite and restores the same witness database.
 
+**Optional physical writer loss.** Build the same test executable on an
+independent Linux witness machine. Keep the Windows controller and its
+standby online. Use the SSH settings above and set these additional
+variables in the controller session before the same test command.
+
+```powershell
+$env:XMIP_TEST_WITNESS_HOST = 'builder@third-host.example.org'
+$env:XMIP_TEST_WITNESS_LEDGER = '/absolute/path/to/ledger-executable'
+$env:XMIP_TEST_HOST_LOSS = 'rehearsal'
+```
+
+Rehearsal kills only the Linux writer process. This can share a host with
+the separate witness process and never constitutes a power-loss result.
+The writer keeps disposable test disks beside its test executable. Use a
+writable, persistent build location and keep the same executable through
+the restart. The returning supervisor removes only this run's marked test
+directory. An aborted run may leave it for inspection.
+
+With only two physical hosts, run the witness in an independent WSL2
+distribution on the Windows standby host. Set `XMIP_TEST_WITNESS_WSL`
+to its distribution name and `XMIP_TEST_WITNESS_LEDGER` to a Linux path
+inside that distribution. This selects WSL in place of the SSH witness.
+The test needs WSL localhost forwarding. The witness stores its database
+in its own Linux test folder. Rehearse before cutting power. This layout
+can verify losing the Linux writer only. A loss of the Windows machine
+would also remove the witness.
+
+For physical mode, use a dedicated Linux writer cleared for an abrupt
+power cut. An independent third host for the witness is preferable. Ensure an operator
+can power it back on and SSH will return without interactive login. Set
+`XMIP_TEST_HOST_LOSS` to `physical` and run the test with output visible.
+Wait for READY before cutting writer power. Wait for RESTORE before
+powering it on. The test never controls power. It verifies a changed
+Linux boot identity, reopens the original disk, checks that the returning
+node follows, then verifies a new write and the original Journey.
+It rejects a shared Linux boot identity for the writer and witness.
+Verify physical separation and the actual power interruption independently.
+Each manual phase allows fifteen minutes. Close the test shell afterwards
+to discard the test environment variables.
+
 **Rejected: option B**, an embedded engine on a shared disk. RocksDB is not
 supported on network file systems.
 
