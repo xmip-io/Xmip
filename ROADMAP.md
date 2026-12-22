@@ -243,6 +243,7 @@ every module pluggable, and no Message lost or held when a node stops.
 - **672.** Operations regression checks are out of step with accepted behaviour
 - **692.** Investigate Web Monitor response time during Chaos
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
+- **694.** Receivers can see a Stream again during recovery under load
 
 ### D. What a buyer checks
 

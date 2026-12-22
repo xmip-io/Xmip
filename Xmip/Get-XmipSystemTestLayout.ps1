@@ -142,10 +142,9 @@ function Invoke-XmipSystemTestBuild {
             '--bin', 'xmip-system-test-roll', '--bin', 'xmip-system-test-external'
         }
 
-        # The Work Process unit the cluster's file names, built beside them: the
-        # run copies it from there beside each node the placement runs it on
-        # (configuration/order-approval.bpmn; ADR-0066 clause 4).
-        '--example', 'order_approval'
+        # Build the approval and business units. The run copies only the
+        # libraries the selected configuration places on each node.
+        '--examples'
     )
 
     # Cargo's first error is kept, so a failed build says why in its own

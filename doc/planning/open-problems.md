@@ -10903,6 +10903,25 @@ Record missing prerequisites and any attempted external access. Repeat
 with a missing package and verify the operator can correct it offline.
 The optional connected update path in problem 673 is independent.
 
+## 694. Receivers can see a Stream again during recovery under load
+
+**At GA:** required. A trading partner can act twice on one dispatch
+advice even when Operations shows no unfinished Journeys.
+
+The [business recovery test](../../test/core/system-test/processes/README.md)
+on Pluto recorded 3,945 receipts for 3,943 expected in CRE. Dispatch
+advices to Party-A had at least 90 completed Send Journeys for 89 expected.
+MRE recorded 4,208 receipts for 4,201 expected, including a repeated
+`order-13-52.edi`, although every Send Port's completed count matched.
+These runs included several interruptions. They do not isolate which
+event caused a repeat.
+
+Trace the input identity, Message, Journey, delivery key and receiver
+receipt across each interruption separately. Distinguish repeated admission
+or routing from a retry of the same Journey and from test receiver errors.
+Check the destination's delivery guarantees before drawing conclusions
+about retries. Keep every repeat visible in the test result.
+
 # Left as written by Format Document
 
 Recorded 2026-12-09 when every language of the estate was formatted as
