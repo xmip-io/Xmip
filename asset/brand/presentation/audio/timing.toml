@@ -5,710 +5,710 @@ file = "scene-01.wav"
 
 [[scene.caption]]
 text = "Welcome to Xmip, the Cross OS Messaging and Integration Platform."
-start = 0.05
-duration = 4.5
+start = 0
+duration = 4.85
 
 [[scene.caption]]
-text = "Xmip connects your business systems and records what happens to every message it accepts."
-start = 4.55
-duration = 5.3
+text = "Xmip connects business systems and records what happens to each Message it accepts."
+start = 5.03
+duration = 5.375
 
 [[scene.caption]]
-text = "It is open source and runs on your own infrastructure, with or without internet access."
-start = 9.85
-duration = 5.3875
+text = "It is open source and runs on your infrastructure, even without internet access."
+start = 10.585
+duration = 5.55
 
 [[scene.caption]]
-text = "We will follow an order through Xmip, then look at configuration, operations, and development."
-start = 15.2375
-duration = 5.85
+text = "Let’s follow a customer order through a warehouse and see what happens when one item goes missing."
+start = 16.315
+duration = 6.025
 
 [[scene]]
 file = "scene-02.wav"
 
 [[scene.caption]]
-text = "Different roles need different answers."
-start = 0.1
-duration = 2.8
+text = "A customer ordered three items."
+start = 0
+duration = 2.4
 
 [[scene.caption]]
-text = "For the CEO, it is business continuity when an exchange fails."
-start = 2.85
-duration = 4.561999999999999
+text = "Two arrived."
+start = 2.58
+duration = 1.4
 
 [[scene.caption]]
-text = "For the CIO, it is control over the platform and where it runs."
-start = 7.412
-duration = 4.438
+text = "Where is the third?"
+start = 4.16
+duration = 1.575
 
 [[scene.caption]]
-text = "Developers need a practical way to build integrations."
-start = 11.85
-duration = 3.75
+text = "The operator needs to find the last successful step."
+start = 5.915
+duration = 3.45
 
 [[scene.caption]]
-text = "Operators need to see what happened and recover when something goes wrong."
-start = 15.6
-duration = 4.450000000000001
+text = "The developer needs to know which rule sent the order there."
+start = 9.545
+duration = 3.625
 
 [[scene.caption]]
-text = "Xmip brings those views together."
-start = 20.05
-duration = 2.7749999999999986
+text = "The CIO decides which systems can exchange the data, and where that data stays."
+start = 13.35
+duration = 5.9
+
+[[scene.caption]]
+text = "For the CEO, the question is simple."
+start = 19.43
+duration = 2.675
+
+[[scene.caption]]
+text = "Can we keep the business moving when a delivery fails?"
+start = 22.285
+duration = 3.55
 
 [[scene]]
 file = "scene-03.wav"
 
 [[scene.caption]]
-text = "Here is an example: one order, followed through to completion."
-start = 0.05
-duration = 4.125
+text = "In this example, order 4711 arrives at a Receive Location."
+start = 0
+duration = 5.525
 
 [[scene.caption]]
-text = "These business steps and the thirty-day deadline are choices for this scenario."
-start = 4.175
-duration = 4.4125
+text = "A Subscription checks the message and starts a Work Process Instance for this order."
+start = 5.705
+duration = 5.1
 
 [[scene.caption]]
-text = "The order arrives at a Receive Location, the endpoint where Xmip receives incoming data."
-start = 8.5875
-duration = 5.4375
+text = "The customer pays or agrees to pay."
+start = 10.985
+duration = 2.825
 
 [[scene.caption]]
-text = "A Subscription checks the message against a filter and selects its destination."
-start = 14.025
-duration = 4.875
+text = "The factory can make the goods, or the warehouse can supply them from stock."
+start = 13.99
+duration = 4.6
 
 [[scene.caption]]
-text = "In this example, it starts a Work Process Instance: one execution of the business flow, dedicated to this order."
-start = 18.9
-duration = 7.7125
+text = "Each shipment and each reply carries the same order number."
+start = 18.77
+duration = 4.1
 
 [[scene.caption]]
-text = "The Instance tracks the lines ordered, delivered, and accepted."
-start = 26.6125
-duration = 3.8625
+text = "Xmip uses that number to match the update to the right Instance."
+start = 23.05
+duration = 4.225
 
 [[scene.caption]]
-text = "Every update carries the order number."
-start = 30.475
-duration = 2.575
+text = "We call that correlation."
+start = 27.455
+duration = 2.075
 
 [[scene.caption]]
-text = "Correlation uses that shared identifier to bring each update back to the same Instance."
-start = 33.05
-duration = 5.475
+text = "The carrier has delivered two items, and the customer has accepted both."
+start = 29.71
+duration = 4.8
 
 [[scene.caption]]
-text = "Once payment is received, or a promise to pay is accepted, fulfillment can begin."
-start = 38.525
-duration = 5.3375
+text = "The Instance remembers those counts while it waits for the third."
+start = 34.69
+duration = 3.95
 
 [[scene.caption]]
-text = "A factory produces the goods, or a warehouse supplies them from stock."
-start = 43.8625
-duration = 4.7625
+text = "If the customer refuses an item or sends it back, the supplier can deliver it again or issue a credit."
+start = 38.82
+duration = 6.925
 
 [[scene.caption]]
-text = "Production updates and shipment notices come back to the same order."
-start = 48.625
-duration = 4.1625
+text = "Once the customer accepts every line, the process confirms completion to the ERP, the enterprise resource planning system."
+start = 45.925
+duration = 8.275
 
 [[scene.caption]]
-text = "Goods can ship in parts."
-start = 52.7875
-duration = 1.8125
+text = "For this order, the business chose a thirty-day deadline."
+start = 54.38
+duration = 3.775
 
 [[scene.caption]]
-text = "The transporter confirms delivery, and the customer accepts, refuses, or returns each part."
-start = 54.6
-duration = 6.3
-
-[[scene.caption]]
-text = "The Instance updates its counts."
-start = 60.9
-duration = 2.3875
-
-[[scene.caption]]
-text = "A refused or returned part must be delivered again or credited."
-start = 63.2875
-duration = 3.9875
-
-[[scene.caption]]
-text = "It waits until every line is accepted, then confirms completion to the ERP, the enterprise resource planning system that manages the order."
-start = 67.275
-duration = 8.85
-
-[[scene.caption]]
-text = "If thirty days pass first, the order is marked overdue and the Instance fails."
-start = 76.125
-duration = 4.9625
-
-[[scene.caption]]
-text = "Operators can inspect its state and values, resolve a failure, and retry or dismiss it."
-start = 81.0875
-duration = 5.9
+text = "If time runs out first, the process marks the order overdue and the operator can investigate."
+start = 58.335
+duration = 6.175
 
 [[scene]]
 file = "scene-04.wav"
 
 [[scene.caption]]
-text = "Acceptance marks the handover of responsibility."
-start = 0.1
-duration = 3.737
+text = "Suppose the power goes out while the warehouse prepares the last item."
+start = 0
+duration = 4.475
 
 [[scene.caption]]
-text = "Before acceptance, the incoming stream, the raw data being transferred, remains the sender's responsibility."
-start = 3.787
-duration = 6.7
+text = "Before Xmip accepts a Stream, the sender is responsible for it."
+start = 4.655
+duration = 4.325
 
 [[scene.caption]]
-text = "If Xmip refuses it, the response explains where and why."
-start = 10.487
-duration = 4.050000000000001
+text = "If Xmip refuses it, the sender gets a reason."
+start = 9.16
+duration = 3.2
 
 [[scene.caption]]
-text = "Once accepted, the message is written to storage before processing begins."
-start = 14.537
-duration = 4.874999999999998
+text = "At acceptance, Xmip stores the Message."
+start = 12.54
+duration = 2.7
 
 [[scene.caption]]
-text = "Each delivery to a destination is tracked as a Journey."
-start = 19.412
-duration = 3.875
+text = "Each delivery has its own record, called a Journey."
+start = 15.42
+duration = 3.375
 
 [[scene.caption]]
-text = "Its outcome is Completed, Failed, or Dismissed by an operator."
-start = 23.287
-duration = 4.449999999999999
+text = "In a recovery test, the worker and both Storage processes stop."
+start = 18.975
+duration = 4.375
 
 [[scene.caption]]
-text = "Failed deliveries can be retried."
-start = 27.737
-duration = 2.8500000000000014
+text = "After restart, the waiting Instance has the same identity, history and correlation values."
+start = 23.53
+duration = 6.275
 
 [[scene.caption]]
-text = "If no Subscription matches, the message waits in the Dead Message Queue."
-start = 30.587
-duration = 4.538
+text = "The test sends the remaining updates and that same Instance finishes."
+start = 29.985
+duration = 4.275
 
 [[scene.caption]]
-text = "Correct the routing, then replay it."
-start = 35.125
-duration = 2.7749999999999986
+text = "A separate test splits a batch into three records and checks that pending deliveries keep their order through the outage."
+start = 34.44
+duration = 7.25
 
 [[scene.caption]]
-text = "The audit records every step."
-start = 37.9
-duration = 2.6000000000000014
+text = "If a delivery fails, the operator can retry it or dismiss it."
+start = 41.87
+duration = 4.375
+
+[[scene.caption]]
+text = "If no Subscription matches, the Message waits in the Dead Message Queue for replay."
+start = 46.425
+duration = 5.475
 
 [[scene]]
 file = "scene-05.wav"
 
 [[scene.caption]]
-text = "Xmip configuration is written in TOML, a plain-text format designed to be easy to read."
-start = 0.1
-duration = 5.862
+text = "To see why an order went to a particular destination, start with the cluster file."
+start = 0
+duration = 5.625
 
 [[scene.caption]]
-text = "One cluster file describes the nodes, routes, and requirements for each piece of work."
-start = 5.912
-duration = 5.388000000000001
+text = "It uses TOML, a plain text format that teams can review alongside their code."
+start = 5.805
+duration = 5.625
 
 [[scene.caption]]
-text = "Teams can version it, compare changes, and review it alongside their code."
-start = 11.3
-duration = 4.661999999999999
+text = "Here, the Order approval process marks an order as approved."
+start = 11.61
+duration = 4.225
 
 [[scene.caption]]
-text = "Configuration is validated on save, and each node receives the part it needs."
-start = 15.962
-duration = 5.263000000000002
+text = "A Subscription checks that value and sends matching orders to the ERP."
+start = 16.015
+duration = 5.05
+
+[[scene.caption]]
+text = "Now imagine someone changes the filter tomorrow."
+start = 21.245
+duration = 3.4
+
+[[scene.caption]]
+text = "Xmip gives each version of the rule its own identifier."
+start = 24.825
+duration = 3.875
+
+[[scene.caption]]
+text = "The Audit records which version the node loaded, so you can trace the decision back to the rule in use at the time."
+start = 28.88
+duration = 7.1
 
 [[scene]]
 file = "scene-06.wav"
 
 [[scene.caption]]
-text = "In Visual Studio Code, usually called VS Code, you can design an integration visually or edit its TOML directly."
-start = 0.05
-duration = 7.625
+text = "Open the same file in Visual Studio Code, or VS Code."
+start = 0
+duration = 4.275
 
 [[scene.caption]]
-text = "Both views work with the same cluster file, so they stay in step."
-start = 7.675
-duration = 4.0375
+text = "The designer shows how the order moves from a Receive Location through approval to a Send Port."
+start = 4.455
+duration = 6.225
 
 [[scene.caption]]
-text = "The Xmip language server provides completion, validation, and renaming across references."
-start = 11.7125
-duration = 5.9875
+text = "You can edit the route visually or change the text."
+start = 10.86
+duration = 3.375
 
 [[scene.caption]]
-text = "It uses the Language Server Protocol, or LSP: the standard that connects editors to language tools."
-start = 17.7
-duration = 6.9125
+text = "The language server checks references, suggests completions and helps you rename an item across the file."
+start = 14.415
+duration = 6.975
 
 [[scene.caption]]
-text = "Other editors with an LSP client can use those same services."
-start = 24.6125
-duration = 4.2
+text = "Other editors can use those services through the Language Server Protocol."
+start = 21.57
+duration = 4.8
+
+[[scene.caption]]
+text = "The proposed cluster canvas takes this further."
+start = 26.55
+duration = 3.05
+
+[[scene.caption]]
+text = "Starting with the order route, you could open a particular connection and see the settings its module offers, right where you need them."
+start = 29.78
+duration = 7.9
+
+[[scene.caption]]
+text = "A related proposal lets an assistant work with the same unsaved edits you see in the designer."
+start = 37.86
+duration = 6.625
 
 [[scene]]
 file = "scene-07.wav"
 
 [[scene.caption]]
-text = "Here is the path every message takes."
-start = 0.1
-duration = 2.9125
+text = "Now follow the order across the machines in the Reference Environment."
+start = 0
+duration = 4.525
 
 [[scene.caption]]
-text = "A Party, an external system Xmip knows by its identity, sends to a receiving node."
-start = 2.9625
-duration = 5.625
+text = "The arrows show which connections the firewall allows."
+start = 4.705
+duration = 3.475
 
 [[scene.caption]]
-text = "A work-processing node does the work in between, such as a Work Process, and a sending node delivers to the Party that receives."
-start = 8.5875
-duration = 7.35
+text = "A receiving node takes the order from a customer."
+start = 8.36
+duration = 3.25
 
 [[scene.caption]]
-text = "A node declaring all three roles does them in one process, for low latency."
-start = 15.9375
-duration = 4.9375
-
-[[scene.caption]]
-text = "A node is a running Xmip program; the Reference Environment runs three receiving and three sending nodes."
-start = 20.875
-duration = 6.1625
-
-[[scene.caption]]
-text = "Beneath the path, Xmip Storage keeps every hand-over between nodes, so the work belongs to the cluster, not to a node."
-start = 27.0375
-duration = 7.0375
-
-[[scene.caption]]
-text = "If a node fails, another takes its work over when its claim expires."
-start = 34.075
-duration = 4.6
-
-[[scene.caption]]
-text = "The primary Storage node has a standby that follows every write."
-start = 38.675
-duration = 4.3125
-
-[[scene.caption]]
-text = "Stopped in order, the primary hands over and waits for as long as it hears the standby working."
-start = 42.9875
+text = "A work processing node handles approval, and a sending node delivers the result."
+start = 11.79
 duration = 5.475
 
 [[scene.caption]]
-text = "If it vanishes, takeover waits the safety interval, so there are never two primaries."
-start = 48.4625
-duration = 5.4
+text = "One node can also perform all three roles."
+start = 17.445
+duration = 3.15
+
+[[scene.caption]]
+text = "The letters on the map are reminders."
+start = 20.775
+duration = 2.4
+
+[[scene.caption]]
+text = "The cluster file decides what runs where."
+start = 23.355
+duration = 2.8
+
+[[scene.caption]]
+text = "Below the message path, the primary Storage node records each handover and the standby follows its writes."
+start = 26.335
+duration = 6.925
+
+[[scene.caption]]
+text = "During an orderly shutdown the primary coordinates the handover."
+start = 33.44
+duration = 4.35
+
+[[scene.caption]]
+text = "If it disappears suddenly, the standby waits through a safety interval before taking over."
+start = 37.97
+duration = 5.85
+
+[[scene.caption]]
+text = "That distinction matters when the warehouse is still sending updates."
+start = 44
+duration = 4.075
 
 [[scene]]
 file = "scene-08.wav"
 
 [[scene.caption]]
-text = "Xmip places work by configuration, never by a node's name."
-start = 0.05
-duration = 4.4
+text = "Look at the approval step."
+start = 0
+duration = 1.95
 
 [[scene.caption]]
-text = "Each node declares its roles: receiving, work processing, sending, or all three."
-start = 4.45
-duration = 5.5375
+text = "It needs a node with the work processing role and the order approval module."
+start = 2.13
+duration = 4.925
 
 [[scene.caption]]
-text = "It also declares Node capabilities, which describe what its environment provides, such as access through a firewall or an installed module."
-start = 9.9875
-duration = 8.5
+text = "In this cluster, that is the node called WP1."
+start = 7.235
+duration = 3.9
 
 [[scene.caption]]
-text = "Each piece of work says what it requires, and Xmip matches the two."
-start = 18.4875
-duration = 4.175
+text = "A different node, WP2, has all three roles and direct access to the ERP."
+start = 11.315
+duration = 6.15
 
 [[scene.caption]]
-text = "Work that requires nothing goes to any node with the right role."
-start = 22.6625
-duration = 3.725
+text = "Two Send Ports require that direct connection, one for remittance advice and one for inventory reports."
+start = 17.645
+duration = 7.4
 
 [[scene.caption]]
-text = "Work that requires something goes only to a node that declares it: here, the two Send Ports to the ERP run on the node that serves all three, the one node that declares direct access to the ERP."
-start = 26.3875
-duration = 11.3375
+text = "Other ports can use any sending node that meets their requirements."
+start = 25.225
+duration = 4.375
 
 [[scene.caption]]
-text = "You can run all roles on one node, or distribute them as security boundaries and load require."
-start = 37.725
-duration = 5.8
+text = "This lets you place work on the right side of a firewall and add capacity without changing the business process."
+start = 29.78
+duration = 7.025
 
 [[scene]]
 file = "scene-09.wav"
 
 [[scene.caption]]
-text = "The same cluster file runs everywhere."
-start = 0.05
-duration = 2.5125
+text = "To try the order flow, run each node as a local process on one computer."
+start = 0
+duration = 5.2
 
 [[scene.caption]]
-text = "Local processes are the easiest: each node a program of its own on one computer."
-start = 2.5625
-duration = 5.6375
+text = "The same cluster configuration also runs in containers."
+start = 5.38
+duration = 4.35
 
 [[scene.caption]]
-text = "Beyond that, a container, a virtual machine on Hyper-V or VMware, or a physical machine is the same to Xmip."
-start = 8.2
-duration = 7.2125
+text = "Xmip runs on Windows, macOS and Linux."
+start = 9.91
+duration = 3.475
 
 [[scene.caption]]
-text = "Xmip works on all of them, on Windows, macOS, and Linux."
-start = 15.4125
-duration = 3.95
+text = "If you want separate virtual machines, the deployment templates support Hyper-V on Windows and KVM through libvirt on Linux."
+start = 13.565
+duration = 8.6
 
 [[scene.caption]]
-text = "Desired State Configuration, DSC, creates the environments from templates."
-start = 19.3625
-duration = 5.525
+text = "You can use Microsoft Desired State Configuration, known as DSC, or Ansible."
+start = 22.345
+duration = 6.125
 
 [[scene.caption]]
-text = "Placement belongs to the environment; the cluster configuration stays the same."
-start = 24.8875
-duration = 5.225
+text = "What if the warehouse already owns its servers?"
+start = 28.65
+duration = 2.95
 
 [[scene.caption]]
-text = "Xmip's own System Tests run the same cluster file as local processes and in containers."
-start = 30.1125
-duration = 5.6375
+text = "The deployment design also calls for adding a node directly to an existing physical machine or a virtual machine, including one hosted on VMware."
+start = 31.78
+duration = 10.575
 
 [[scene.caption]]
-text = "Each environment has its own security and operational trade-offs."
-start = 35.75
-duration = 4.25
-
-[[scene.caption]]
-text = "Xmip advises; you choose."
-start = 40.0
-duration = 2.1
+text = "The order rules stay in the cluster file."
+start = 42.535
+duration = 2.675
 
 [[scene]]
 file = "scene-10.wav"
 
 [[scene.caption]]
-text = "Xmip is designed to run offline."
-start = 0.1
-duration = 2.875
+text = "The warehouse can keep its order processing network offline."
+start = 0
+duration = 3.775
 
 [[scene.caption]]
-text = "Build the packages where internet access is available, then bring them into your environment."
-start = 2.925
-duration = 5.5249999999999995
+text = "An administrator brings in the packages and prerequisites on screened media."
+start = 3.955
+duration = 5.15
 
 [[scene.caption]]
-text = "Installation, operation, and runtime execution need no internet connection."
-start = 8.45
-duration = 5.275
+text = "The installation tools can read local archives."
+start = 9.285
+duration = 3.45
 
 [[scene.caption]]
-text = "The runtime does not download modules or contact a license server."
-start = 13.725
-duration = 4.450000000000001
+text = "Online checks require an explicit choice, and a running node needs the online capability for internet access."
+start = 12.915
+duration = 7.825
 
 [[scene.caption]]
-text = "A node that needs external access must declare the online capability."
-start = 18.175
-duration = 4.661999999999999
+text = "For sites that allow a limited connection, the design gives a designated node a second job."
+start = 20.92
+duration = 6.35
 
 [[scene.caption]]
-text = "Without it, the node stays offline."
-start = 22.837
-duration = 2.8629999999999995
+text = "It could collect updates for review while the warehouse nodes stay offline."
+start = 27.45
+duration = 4.75
+
+[[scene.caption]]
+text = "Your team would still decide which packages to approve and when to activate them."
+start = 32.38
+duration = 5.4
 
 [[scene]]
 file = "scene-11.wav"
 
 [[scene.caption]]
-text = "Operators can use the Xmip command line, PowerShell, the web, the desktop app on Windows, or the phone app."
-start = 0.05
-duration = 6.8125
+text = "Back at the warehouse, the operator opens Topology on the Windows desktop or the web and follows the route."
+start = 0
+duration = 6.975
 
 [[scene.caption]]
-text = "All of them read the same operator model."
-start = 6.8625
-duration = 2.625
+text = "The Monitor counts the waiting order as active."
+start = 7.155
+duration = 3.175
 
 [[scene.caption]]
-text = "The web and the desktop app show the same ten views, Instances among them, where an operator pauses, retries, dismisses, and replays."
-start = 9.4875
-duration = 8.7625
+text = "Choose a history period to see how many Instances finished and how long they took, including time spent waiting."
+start = 10.51
+duration = 7.275
 
 [[scene.caption]]
-text = "AI assistants can connect through MCP, the Model Context Protocol."
-start = 18.25
-duration = 4.75
+text = "Completion history survives cleanup of the detailed records."
+start = 17.965
+duration = 4.35
 
 [[scene.caption]]
-text = "It provides a standard way for an assistant to use external tools."
-start = 23.0
-duration = 4.275
+text = "Can we predict when this order will finish?"
+start = 22.495
+duration = 2.775
 
 [[scene.caption]]
-text = "In Xmip, that access goes through the command line."
-start = 27.275
-duration = 3.375
+text = "If only a final timer remains, Xmip can give a conditional estimate."
+start = 25.45
+duration = 4.875
 
 [[scene.caption]]
-text = "Health is expressed in words: Fine, Paused, Working, Stressed, Exhausted, or Done."
-start = 30.65
-duration = 5.6875
+text = "Here we still need the customer to reply."
+start = 30.505
+duration = 2.825
 
 [[scene.caption]]
-text = "If a group is Holding, it identifies the item that needs attention and shows the evidence behind that status."
-start = 36.3375
-duration = 6.5125
+text = "The thirty-day deadline tells us when the order becomes overdue."
+start = 33.51
+duration = 4.25
+
+[[scene.caption]]
+text = "It cannot tell us when the customer might answer."
+start = 37.94
+duration = 3.075
+
+[[scene.caption]]
+text = "The team plans to use comparable orders and remaining steps to improve estimates where the evidence supports one."
+start = 41.195
+duration = 7.375
+
+[[scene.caption]]
+text = "Operators can also use PowerShell and the command line, or check health from a phone."
+start = 48.75
+duration = 5.475
+
+[[scene.caption]]
+text = "An assistant can use the command line through the Model Context Protocol, or MCP."
+start = 54.405
+duration = 5.875
 
 [[scene]]
 file = "scene-12.wav"
 
 [[scene.caption]]
-text = "Reports present the information Xmip already holds."
-start = 0.1
-duration = 3.775
+text = "Suppose the warehouse sent a shipment notice, but the order still shows two items."
+start = 0
+duration = 5.325
 
 [[scene.caption]]
-text = "The Audit Report shows what every Xmip program recorded, and the Dead Message Queue (DMQ) Report shows the messages no Subscription matched."
-start = 3.825
-duration = 7.337000000000001
+text = "The Audit shows what the node recorded."
+start = 5.505
+duration = 2.65
 
 [[scene.caption]]
-text = "Quests inspect an installation and produce reports from their findings."
-start = 11.162
-duration = 4.4879999999999995
+text = "The Dead Message Queue, or DMQ, shows Messages that matched no Subscription."
+start = 8.335
+duration = 5.525
 
 [[scene.caption]]
-text = "The Regulation Quest takes the regulation as a parameter."
-start = 15.65
-duration = 4.162000000000001
+text = "If the notice is there, correct the rule and replay the Message."
+start = 14.04
+duration = 3.95
 
 [[scene.caption]]
-text = "Given GDPR, the General Data Protection Regulation, it shows the evidence, the gaps, and the actions needed for each requirement."
-start = 19.812
-duration = 8.212999999999997
+text = "If the notice never arrived, the Permission, Firewall and Proxy Report helps you check the connection."
+start = 18.17
+duration = 6.4
 
 [[scene.caption]]
-text = "It does not certify compliance."
-start = 28.025
-duration = 2.7870000000000026
+text = "Some reports use a Quest to gather evidence."
+start = 24.75
+duration = 3.075
 
 [[scene.caption]]
-text = "That assessment remains with your organization."
-start = 30.812
-duration = 3.3749999999999964
+text = "For example, choose the General Data Protection Regulation, or GDPR, and the Regulation Quest shows evidence and gaps for each requirement."
+start = 28.005
+duration = 9.975
 
 [[scene.caption]]
-text = "Every Report is in one list, on every operator surface."
-start = 34.187
-duration = 4.100000000000001
+text = "Your organization decides what that means for compliance."
+start = 38.16
+duration = 3.9
+
+[[scene.caption]]
+text = "Once the final notice arrives and the customer accepts the third item, the order can close."
+start = 42.24
+duration = 6
 
 [[scene]]
 file = "scene-13.wav"
 
 [[scene.caption]]
-text = "Xmip extensions use a C ABI."
-start = 0.1
-duration = 3.2119999999999997
+text = "What happens when the warehouse changes its software?"
+start = 0
+duration = 3.225
 
 [[scene.caption]]
-text = "ABI stands for application binary interface: the agreement that lets compiled code call into a module."
-start = 3.262
-duration = 6.638
+text = "A developer can add a Transformation to translate the new shipment format."
+start = 3.405
+duration = 4.875
 
 [[scene.caption]]
-text = "Using the C interface allows modules written in different languages to work with the same node."
-start = 9.9
-duration = 5.574999999999999
+text = "Xmip loads that code as a library through a C application binary interface, or ABI."
+start = 8.46
+duration = 6.775
 
 [[scene.caption]]
-text = "Work Processes, Transformations, Prepare steps, and other units are loaded as libraries."
-start = 15.475
-duration = 5.886999999999999
+text = "The module can use Rust, C#, C++, or another language that exports the required functions."
+start = 15.415
+duration = 7.475
 
 [[scene.caption]]
-text = "You can write them in Rust, C#, C++, or another language that exports the required C functions."
-start = 21.362
-duration = 6.850000000000001
+text = "The designer can generate Rust for a Work Process."
+start = 23.07
+duration = 3.5
 
 [[scene.caption]]
-text = "The Xmip Designer generates Rust from a visual design."
-start = 28.212
-duration = 3.9130000000000003
+text = "A tracking application can subscribe to Events through bindings for C, C++, Java, Python and C#."
+start = 26.75
+duration = 8.3
 
 [[scene.caption]]
-text = "Events are notifications about what happened in Xmip."
-start = 32.125
-duration = 3.661999999999999
+text = "Remote clients use an HTTP/2 API with mutual TLS."
+start = 35.23
+duration = 5.45
 
 [[scene.caption]]
-text = "They use the same interface, with bindings for C, C++, Java, Python, and C#."
-start = 35.787
-duration = 6.338000000000001
-
-[[scene.caption]]
-text = "Remote clients connect through the HTTP/2 API."
-start = 42.125
-duration = 4.1370000000000005
-
-[[scene.caption]]
-text = "An API is the programming interface a client uses to call the platform."
-start = 46.262
-duration = 4.8629999999999995
-
-[[scene.caption]]
-text = "The connection uses mutual TLS: both sides prove their identity, and the traffic is encrypted."
-start = 51.125
-duration = 6.399999999999999
-
-[[scene.caption]]
-text = "Every sign-in mechanism, mutual TLS among them, is a module of its own, which checks an identity coming in and presents one going out."
-start = 57.525
-duration = 8.286999999999999
+text = "Each side proves its identity and the connection is encrypted."
+start = 40.86
+duration = 4.325
 
 [[scene]]
 file = "scene-14.wav"
 
 [[scene.caption]]
-text = "Xmip is open source, with its core written in Rust."
-start = 0.05
-duration = 3.45
+text = "The warehouse can choose a license for its own module when it builds against the published boundary."
+start = 0
+duration = 5.85
 
 [[scene.caption]]
-text = "The platform uses the GNU Affero General Public License, version three or later."
-start = 3.5
-duration = 5.275
+text = "The headers, bindings and packages at that boundary use the Apache License, version two point zero."
+start = 6.03
+duration = 7.025
 
 [[scene.caption]]
-text = "That is AGPL, version three or later."
-start = 8.775
-duration = 3.1125
+text = "Xmip itself uses the GNU Affero General Public License, version three or later."
+start = 13.235
+duration = 6.25
 
 [[scene.caption]]
-text = "AGPL is a copyleft license."
-start = 11.8875
-duration = 2.6625
+text = "Its source sharing terms also cover modified versions offered over a network."
+start = 19.665
+duration = 5.4
 
 [[scene.caption]]
-text = "Modifications to Xmip remain subject to its source-sharing requirements, including its provisions for modified software used over a network."
-start = 14.55
-duration = 8.5625
+text = "Linking the rest of Xmip brings those terms into scope."
+start = 25.245
+duration = 3.725
 
 [[scene.caption]]
-text = "The module boundary has a different license: Apache License, version two point zero."
-start = 23.1125
-duration = 5.7125
+text = "The project records the reasons for these decisions alongside the code."
+start = 29.15
+duration = 4.825
 
 [[scene.caption]]
-text = "This covers the headers, bindings, and packages used to build a separate module."
-start = 28.825
-duration = 4.9625
-
-[[scene.caption]]
-text = "Your module can use its own license when it stays within that boundary."
-start = 33.7875
-duration = 4.1875
-
-[[scene.caption]]
-text = "Linking the rest of Xmip brings the AGPL terms into scope."
-start = 37.975
-duration = 3.9875
-
-[[scene.caption]]
-text = "The distinction is documented in the project's license decisions."
-start = 41.9625
-duration = 4.2625
-
-[[scene.caption]]
-text = "Architectural decisions also record the reasoning behind the platform, and tests check those rules as it changes."
-start = 46.225
-duration = 6.95
+text = "Its tests check the module interface and exercise the order approval route."
+start = 34.155
+duration = 5.125
 
 [[scene]]
 file = "scene-15.wav"
 
 [[scene.caption]]
-text = "Xmip measures the work it adds around a message, separately from the cost of carrying the data."
-start = 0.1
-duration = 5.7250000000000005
+text = "To measure the cost of moving a Message, the team ran a file through one node twenty times on a quiet machine."
+start = 0
+duration = 7.3
 
 [[scene.caption]]
-text = "That work stays under a millisecond."
-start = 5.775
-duration = 2.9369999999999994
+text = "The median time for Xmip’s own work was four hundred and thirty microseconds."
+start = 7.48
+duration = 5.175
 
 [[scene.caption]]
-text = "In the recorded test, a stream was carried into and out of one node."
-start = 8.712
-duration = 4.550000000000001
+text = "The file and directory took about two point four milliseconds to synchronize on that machine."
+start = 12.835
+duration = 6
 
 [[scene.caption]]
-text = "Xmip's own work took a median of four hundred and thirty microseconds across twenty runs."
-start = 13.262
-duration = 5.562999999999999
+text = "The test reports that time separately."
+start = 19.015
+duration = 2.525
 
 [[scene.caption]]
-text = "The storage device's sync time was measured separately."
-start = 18.825
-duration = 3.75
+text = "An order that crosses a network or waits for a customer has a different end to end time."
+start = 21.72
+duration = 5.975
 
 [[scene.caption]]
-text = "As of December fifth, the assembled service includes eighty-six transports."
-start = 22.575
-duration = 5.125
+text = "The service links eighty-six transports."
+start = 27.875
+duration = 2.725
 
 [[scene.caption]]
-text = "Each has been verified carrying data through a node to its destination."
-start = 27.7
-duration = 4.474999999999998
+text = "Your site chooses which ones to include, and some need Linux."
+start = 30.78
+duration = 4.025
 
 [[scene.caption]]
-text = "Some transports depend on Linux interfaces, so the available set depends on the operating system."
-start = 32.175
-duration = 6.412000000000006
+text = "For your warehouse, the useful test is to measure the route your orders actually take."
+start = 34.985
+duration = 5.25
 
 [[scene]]
 file = "scene-16.wav"
 
 [[scene.caption]]
-text = "Xmip brings messaging, configuration, and operations together."
-start = 0.05
-duration = 4.275
+text = "The customer has all three items."
+start = 0
+duration = 2.575
 
 [[scene.caption]]
-text = "Accepted messages are accounted for."
-start = 4.325
-duration = 2.7375
+text = "The operator can trace the shipment notice, the developer can identify the rule that handled it, and the business has a record of the outcome."
+start = 2.755
+duration = 8.625
 
 [[scene.caption]]
-text = "Configuration is readable."
-start = 7.0625
-duration = 2.1625
+text = "You can try the basic message path on your own computer."
+start = 11.56
+duration = 3.625
 
 [[scene.caption]]
-text = "Work runs where the required capabilities are available."
-start = 9.225
-duration = 3.475
-
-[[scene.caption]]
-text = "Operators see the same evidence across their tools."
-start = 12.7
-duration = 3.3
-
-[[scene.caption]]
-text = "The getting-started guide takes you from nothing to a Xmip node on your own computer that carries a file from one folder to another, while you watch it in the web view."
-start = 16.0
-duration = 9.05
+text = "The getting started guide walks you through building a node, moving a file between two folders and watching it arrive in the web view."
+start = 15.365
+duration = 8.075
 
 [[scene.caption]]
 text = "Thank you for watching."
-start = 25.05
-duration = 1.525
+start = 23.62
+duration = 1.9

@@ -1,13 +1,14 @@
 # Xmip presentation material
 
-The English, self-guided Xmip overview for CEOs, CIOs, developers and operators,
-and the Reference Environment deck beside it. This directory is the working
-home for the overview's both formats. Revise them together.
+The PowerPoint and narrated video follow order 4711 through a warehouse.
+Two items arrive and a third is missing. The same example connects routing,
+recovery, deployment and the operator's investigation. Each scene introduces
+related design proposals where they affect the order.
 
 ## View
 
 - [PowerPoint: 16 slides](Xmip-overview_en-US.pptx)
-- [Animated video: about 11 minutes](Xmip-overview_en-US.mp4)
+- [Animated video: 11 min 47 sec](Xmip-overview_en-US.mp4)
 - [Video captions](Xmip-overview_en-US.srt)
 - [The Reference Environment, PowerPoint: 4 slides](Xmip-reference-environment.pptx):
   the nodes Xmip's tests and demos run, the functions beside the message
@@ -84,7 +85,7 @@ has, Audit, Dead Message Queue (DMQ) and Regulation with GDPR, each with
 what it shows, and no longer the ones not built; *Measured* counts the 86 transports in the
 service, not 86 of 88; the closing drops its general-availability sentence
 and its *not GA yet*. Scenes 12, 15 and 16 were voiced again with the same
-service, voices and rates. `tools/prepare.ps1` refuses, in every mode, a
+service, voices and rates. `tools/prepare.ps1` at that time refused a
 section whose shown or spoken text says what Xmip will do rather than what it
 does.
 
@@ -163,12 +164,15 @@ at CRF 20.
 Later on 2026-12-08 the Report of the Dead Message Queue took the name the
 bar's DMQ is read by (the owner, 2026-12-08: *Maybe under Reports it should
 state Dead Message Queue (DMQ)*; ADR-0072, amendment 2026-12-08), and the
-passages above use it. Scene 12's narration, its captions and the Reports
-slide's alternative text say *the Dead Message Queue (DMQ) Report*, and the
-narration says DMQ as D-M-Q (`pronunciation.toml`). Scene 12's track is to
-be voiced again and the Reports slide drawn again with it: until then the
-video and the deck's slide say *Dead Messages*, and the caption timing is
-the old track's.
+passages above use it. The updated overview uses that name in the slide, narration and captions.
+
+The order now illustrates how a waiting Instance survives a restart and how
+the Audit identifies a Subscription version. It also shows how an operator
+uses Topology, completion history and the Permission, Firewall & Proxy Report.
+The file benchmark describes the specific run recorded in ADR-0018.
+The shared design session, deployment to existing servers, staging updates
+and broader completion estimates appear in the scenes where they matter.
+Each scene's notes cite its code, decision or planning record.
 
 ### Logo credits
 
@@ -181,22 +185,15 @@ Each logo is unmodified, its owner's, and implies no endorsement of Xmip.
   represent the .NET languages.
 - **C++**: the Standard C++ Foundation's logo, used as its terms of use
   allow.
-- **TOML**: the TOML logo, Copyright (c) Tom Preston-Werner, MIT License.
-- **Tux**: by Larry Ewing (<lewing@isc.tamu.edu>) with The GIMP, vector by
-  Garrett LeSage and IFo Hancroft. Linux® is the registered trademark of
-  Linus Torvalds in the U.S. and other countries.
-
-The figures of scenes 5, 9 and 13 carry their logos' credits in small print,
-so the video shows them too; the slide notes repeat them.
+The language logos appear in scene 13, with credits in the figure and notes.
 
 ## Edit
 
 `story.toml` is the shared editorial source, in TOML. Each section is one
 scene: its one message (`headline`, the slide's title), its body (`screen`),
-its figure (`layout`, `["scene", "<figure>"]`) and the figure's alt text
+its figure or editable example (`layout`, `["scene", "<figure>"]`) and the figure's alt text
 (`alt`), its narration, its host selection and its project source references.
-The PowerPoint is editable; carry textual corrections back into the story so
-the video does not drift from it.
+Keep the PowerPoint, the editorial source and the video in sync when editing.
 
 `assets/` holds four approved transparent character images: female and male
 hosts, each welcoming and flexing. `audio/` holds their current voice tracks
@@ -223,9 +220,10 @@ The logo stays in [the brand directory](../README.md).
   and cross-operating-system working. Do not turn these into exclusivity claims.
 - Keep architecture, working capabilities and validation milestones accurate,
   while concentrating on what Xmip offers its audience.
-- Be certain: say what Xmip does today. Nothing that has to be built or has to
-  be designed, nothing not yet available, no plan and no general-availability
-  date; what Xmip lacks is left out. `tools/prepare.ps1` refuses such words.
+- Follow the same example through working features and proposed ideas.
+  Introduce each idea where it helps the reader understand the next step.
+  Use conditional language for proposals and cite the decision or planning
+  record alongside the source for current behavior. Avoid release promises.
 - Show a logo only where its owner's terms allow it in a product's material,
   unmodified and credited as those terms ask, on the slide and in
   [the logo credits](#logo-credits); otherwise write the name.
@@ -271,19 +269,12 @@ recipes ran on VS Code's own Node.js (`ELECTRON_RUN_AS_NODE`), with
 playwright-core installed into the working area driving the installed
 Microsoft Edge, never a downloaded browser.
 
-Since 2026-12-05 the recipes are PowerShell 7 alone, with no JavaScript (the
-owner, 2026-12-05: *PowerShell then, we do not use JavaScript.*). The
-narration is requested from Microsoft Edge's online Read Aloud service, the
-protocol the edge-tts package speaks, over .NET's own WebSocket client, a
-scene at a time with its sentence boundaries. A figure is drawn from its SVG
-to a PNG by the installed Microsoft Edge's own command line, headless. The
-deck is brought to the story through PowerPoint's COM automation. The video is
-drawn by ffmpeg filter graphs over the deck's exported slides: the hosts
-overlaid where the slide places them, swaying and turning to their flex pose,
-each scene fading in and out, the captions drawn from the sentence timing and
-the progress bar beneath them; each scene is drawn losslessly and the whole
-encoded once, H.264 High at CRF 30 in BT.709, with AAC at 128 kb/s, 48 kHz
-stereo.
+For the current overview, PowerPoint exports each slide with the hosts and
+footer hidden. The video places the original hosts over those exports and
+uses the caption band for the timed text and progress bar. Each scene runs
+at 24 frames per second with half a second before narration and two seconds
+of total padding, rounded up to a frame. The final MP4 uses H.264 High with
+AAC stereo at 48 kHz and 128 kb/s.
 
 The preparation helper is PowerShell 7, reading the TOML through the estate
 module's one reader. From the root:
@@ -306,14 +297,10 @@ cited, the common convention otherwise and marked so. It is applied to the
 narration before synthesis only, the longest term first and only as a whole
 word; the slides and the captions keep the written form. A narration that uses
 a term the lexicon lacks gets the term added before it is narrated.
-The current tracks use Microsoft's en-US-EmmaMultilingualNeural (female) and
-en-US-GuyNeural (male). Both use their natural pitch and default speaking rate.
-Emma's existing recordings are retained. The voice identities, rates and pitch adjustments
-are in `story.toml`. The owner authorized sending the complete narration to
-Microsoft on 2026-11-28. Speech is generated a scene at a time, preserving sentence
-context and natural pauses. Microsoft's sentence boundaries are checked against
-the original script and used for captions, keeping written technical names.
-The lexicon's optional `microsoft_spoken` overrides a term's general spoken form.
+The current tracks use the local Kokoro-82M v1.0 model with af_heart and
+am_fenrir at their natural speed and pitch. The voice identities are in
+`story.toml`. Each sentence's start and duration come from the synthesized
+samples at 24 kHz. Captions keep the written terms from the story.
 Both voices use two-pass
 loudness normalization targeting -18 LUFS, a -2 dBTP ceiling and an 11 LU
 loudness range. Retain the correct noun/verb stress in context, particularly
