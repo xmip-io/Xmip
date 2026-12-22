@@ -7568,8 +7568,10 @@ dependencies = [
 name = "xmip-core-report-application-dependency"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "xmip-core",
  "xmip-core-configure",
+ "xmip-core-observe",
  "xmip-core-report",
 ]
 

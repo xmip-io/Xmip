@@ -903,6 +903,21 @@ to between 5 and 21, not only what it costs. Fewer send threads cost
 processor time rather than spare it, a smaller chunk costs processor time
 a byte, and a shorter idle ends threads but keeps their memory.
 
+Storage sends writes as they arrive. For idle links the node starts with a
+silence budget of one fifth of `storage_timeout`. Each successful remote
+standing request measures connection setup, TLS and the reply. The first
+sample seeds that peer's estimate. Subsequent samples contribute one
+quarter each. The node adds four times the slowest estimate to the initial
+budget, capped at `storage_timeout`. The automatic heartbeat interval is
+one tenth of that budget, shortened if necessary to fit ten beats within
+an explicit silence interval. A fixed heartbeat allows at least ten beats
+before automatic silence.
+
+Set `storage_beat` or `storage_silence` independently in cluster or node
+`[tuning]` to override the calculation. An explicit node value wins for
+that key. When setting both, allow room for the beat and network delays.
+An open follow connection keeps the read bound it used at setup.
+
 An idle node costs some 3.5 ms of processor time a second, its threads put
 on a processor some 28 times a second. The keys that pace it do little:
 `receive_sweep` and `send_scan` at 10 seconds take 1 and 3 of those times

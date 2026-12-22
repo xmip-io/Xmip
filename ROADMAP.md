@@ -133,7 +133,7 @@ every module pluggable, and no Message lost or held when a node stops.
 - **45.** Embedded Storage nodes have no witness
 - **47.** Debatching on receive is decided, not built
 - **60.** What a transport does with what it refuses, and where it resumes
-- **64.** Routes in Xmip Applications, not integrations
+- **64.** Group work under Integrations and verify dependencies through report probes
 - **68.** A receive riding on HTTP terminates no TLS
 - **93.** A backlog behind a sequence drains one Message a pass
 - **101.** The send step reads its queue whole
@@ -256,7 +256,7 @@ from BizTalk.
 - **42.** The setup packages are not built or signed
 - **52.** CMS has no engine (JOSE after GA)
 - **53.** No node links an XSLT engine
-- **238.** BizTalk migration has its home and no code
+- **238.** Migration from other integration platforms, starting with BizTalk
 - **242.** The Operation Desktop's pages: confirmations
 - **243.** The web views: an empty cluster, confirmations
 - **270.** No manual for the people who run Xmip

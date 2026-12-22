@@ -1830,6 +1830,15 @@ A `subscription.routed` record alone cannot prove delivery. The Ledger
 blackout tests now also check all three pending persisted Debatch Journey
 IDs, their order and payloads after restart.
 
+The Ledger reconciliation test also restarts a standby during repeated
+two-destination delivery. It checks that copying advances while traffic
+continues, waits for equal durable positions, then requests an orderly
+handover. It checks every acknowledged Journey on the former standby,
+checks that this peer became primary, and checks the IDs again after a
+blackout. The unmatched Message must remain in DMQ throughout. This
+covers a controlled handover and subsequent crash. A missing writer
+without a witness still blocks promotion by design (ADR-0056).
+
 Treat permanent loss of the writer separately. Local sync can leave an
 acknowledged write on just one disk. A witness can arbitrate ownership
 but cannot reconstruct missing bytes. Test this boundary on disposable
@@ -2551,6 +2560,60 @@ the Locations they hold; and how a response is drawn on a path that never
 runs backwards — a Work Process's answer carried back by the Receive
 Location that took the request, or a far end's response Message on the
 same Journey (`runtime-model.md` section 11).
+
+Design direction, 2026-12-22. Group work under **Integrations** throughout
+Xmip. Use the same integration identity in the designer, deployment plans,
+debugger and Operations. A developer should be able to start at a Journey
+and find the integration version, route and configuration that ran it.
+
+Use the Dependency Report's existing configuration walk
+(`configure::dependency`) to list required artifacts and capabilities.
+Reuse report probing, including the Permission, Firewall & Proxy checks,
+to test access from each eligible node in the selected environment.
+Show the last observation, its time and any failure reason alongside each
+requirement. Keep untested, unreachable and missing distinguishable. An
+offline design still shows all dependencies. Probe results can change
+without changing the design or inventing a route.
+
+For each dependent integration and assembly (a module or other deployable
+artifact), list the consuming integration and the nodes where it is
+required alongside the nodes where it is actually installed. Show required
+and observed versions, the reason for placement, and whether a node is
+eligible for takeover. Include installed copies outside the required set.
+Allow the reverse lookup from a node to everything it needs or hosts.
+Calculate placement from the selected configuration's bindings, execution
+priorities and capabilities. Keep node names out of Subscriptions. A node
+that cannot be probed has unknown current inventory. Label any last known
+version with the observation time.
+
+The selected **Cluster** is the root. **All Integrations**, **All Dependencies**,
+**All Resources** and **All Nodes** are its first branches. Keep unused resources
+visible and show which integrations use a resource in its badge tooltip.
+The Dependency Report describes navigation and the evidence available today.
+Each integration
+may contain sub-integrations, which may themselves contain sub-integrations.
+Show them beneath their parent at every level. Keep the configured hierarchy
+separate from dependency references. A shared integration can be referenced
+from several branches without being copied or moved into them.
+At each level, group **Dependencies** by resource type, including modules
+and other integrations.
+Expand each dependency to compare the Required and Installed versions
+side by side for each node. Build the rows from the union of both sets. Bring
+differences up to the parent branch so a collapsed tree reveals problems.
+Keep a link to the probe evidence and a filter for differences. Link back
+to shared dependencies and cycles instead of expanding them indefinitely.
+
+For example, Orders and Returns can use the same contract. Show both
+consumers before changing it, resolve compatible versions already present,
+and show exactly what Orders needs to deploy or roll back independently.
+Report missing dependencies, cycles and incompatible versions before
+activation. Distinguish required artifacts and execution capabilities
+from conditional routes selected by Subscriptions. A possible delivery
+does not by itself require deploying both integrations together.
+
+Test a shared contract upgrade with one integration still on the previous
+version, including in-flight Journeys and a waiting Work Process. Verify
+that a rollback leaves the other integration running.
 
 ## 65. Nothing shows how things are connected, integration by integration — **built per Application**
 
@@ -4349,6 +4412,23 @@ migration's domain.
 Narrowed 2026-12-03: ADR-0076, proposed, makes the capacity advice
 diagnosis's first code and moves observe's advice with it (problem 275);
 the owner's word on that record answers the first question.
+
+Migration scope expanded 2026-12-22. Make migration from other integration
+platforms as complete and verifiable as possible. Start with BizTalk and
+design the import process so other platforms can follow. Proposed checks
+for each importer include the following.
+
+- Inventory artifacts and dependencies offline. Link each source item to
+  its Xmip equivalent or explain what requires a decision or manual work.
+  Never silently discard an unsupported behaviour.
+- Generate reviewable configuration and business Work Processes. Keep
+  transport details on Ports and Locations and resolve credentials through
+  Party and Secret references without copying secret material.
+- Compare representative inputs on both platforms. Check transformations,
+  routing to every destination, ordering, correlation, retries, recovery
+  and unmatched Messages. Report differences before cutover.
+- Make repeated imports safe for local edits. Rehearse cutover and rollback
+  with in-flight work accounted for and no duplicate business effects.
 
 ## 241. The VS Code extension falls short of the UI rules
 

@@ -841,6 +841,26 @@ administration and RocksDB for runtime*).
   it, and a millisecond more, never beyond;
 - the Dead Message Queue and its replay (section 9).
 
+**Automatic recovery is an acceptance criterion.** Once Storage can safely
+serve the Ledger and an eligible node starts, its dispatchers must discover
+pending work without an operator, a new arrival or a manual processing step.
+A live claim protects its owner until expiry. A waiting Work Process keeps
+its instance, correlations and deadline. It continues when its input or
+deadline is due. An interrupted turn resumes from committed state.
+
+Verify each pending Journey by its original ID and destination. Leave
+completed destinations alone. A failed routed Journey remains failed for
+Resume and counts as outstanding until delivered. Only unmatched Messages
+go to DMQ. Where the external acknowledgement is uncertain, retries carry
+the same Journey ID for deduplication (section 15).
+
+The runtime Ledger tests in `work_recovery.rs` start the replacement
+dispatcher both before and after the old claim expires. The early restart
+uses the real lease. In `blackout.rs`, the remaining Batch input and a
+direct Send are already persisted when both Storage processes stop. The
+restarted dispatchers must complete both without receiving another Stream.
+These tests assume recoverable disks and a safe Storage election (ADR-0056).
+
 Written so far, for Xmip Storage alone (the estate root's `cargo test --test
 storage`, and `xmip-core-persist`'s own): a Storage node process killed hard
 loses no write it acknowledged, and a hand-on killed at any moment is all
@@ -2252,6 +2272,19 @@ the cause answers *why*.
 **A failed Message does not go to the Dead Message Queue.** If a Message
 matched three Subscriptions and failed on one way, the Message *was*
 routed. Only a Message matching zero Subscriptions is undeliverable.
+
+Delivery verification follows each destination independently. The Ledger
+blackout test records Journey IDs before Storage stops, checks that failed
+members remain available for Resume, and requires every member to be
+Completed after recovery. It also checks the Message IDs of unmatched
+inputs against the Dead Message Queue.
+
+The file-based System Test matches a stamped document at each expected
+Send Port, including each member of a Send Port Group. The bytes must
+match. For each deliberately unmatched file it requires a distinct DMQ
+Message ID with the original Receive Location and filename in the published
+receive evidence. Missing evidence fails verification even if all nodes
+recovered. A timeout alone cannot establish permanent loss.
 
 ## 13. Journey control
 
