@@ -1796,6 +1796,36 @@ not been isolated. Acceptance should cover a whole copy under sustained
 writes and interrupted copies, with accepted Messages accounted for after
 recovery. Reachability alone is not evidence that a standby is ready.
 
+**CRE Panic on Pluto, 2026-12-21.** Two 345-second runs with eleven
+local service processes exposed two separate failure points.
+
+- With the default 67,108,864 bytes per database (seed 11638513802432232395),
+  DS1 resumed as primary after the first planned stop. DS2 reported that
+  it fell further behind than the primary kept. The handover was never
+  verified, so the drill deferred the blackout.
+- A temporary copy with `storage_kept = 268435456` (seed 7892276674402158998)
+  verified both handovers in 14.4 and 18.8 seconds. After the blackout
+  at 150 seconds, ten nodes passed readiness. DS2 announced that it
+  accepted work but missed the one-minute readiness bound while copying.
+  The same retention error recurred. The different seeds and load mean
+  these runs cannot establish that the larger window caused the earlier
+  handovers to succeed. Neither run justifies raising the default.
+
+Measure the oldest retained position, the copy's starting position and
+the replay lag per database. Test a bounded catch-up mechanism under
+sustained writes. Require a ready standby before declaring recovery.
+Count acknowledged Journey IDs through final delivery or explicit failure.
+A `subscription.routed` record alone cannot prove delivery. The Ledger
+blackout tests now also check all three pending persisted Debatch Journey
+IDs, their order and payloads after restart.
+
+Treat permanent loss of the writer separately. Local sync can leave an
+acknowledged write on just one disk. A witness can arbitrate ownership
+but cannot reconstruct missing bytes. Test this boundary on disposable
+embedded stores before promising zero loss. For an external database,
+verify its commit and failover guarantees in its adapter. The deployment
+scripts alone do not demonstrate those guarantees.
+
 ## 46. A delivery across nodes is 1.2 ms behind one node's in the System Tests
 
 **At GA:** after GA. A delivery across nodes 1.2 ms behind one node's loses
