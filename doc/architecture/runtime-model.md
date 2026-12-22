@@ -2459,6 +2459,13 @@ records completion, or another sender takes over, the destination can see the
 same Journey ID again. A destination that needs exactly one business effect
 must record the ID atomically with that effect.
 
+For the SQLite queue transport the effect is insertion of one Stream. The
+destination commits its row and the Journey key together in the same file.
+A retry succeeds only if the existing row matches the target and bytes,
+including after the row has been claimed. No second row is created. This
+covers another sending node using the same queue. Independent destinations
+require shared receipt evidence to give that guarantee across Locations.
+
 At-most-once — losing a Message to avoid duplicating it — is never a default. An
 integration platform that quietly drops work is worse than one that occasionally
 repeats it, because a duplicate is visible and a loss is not.

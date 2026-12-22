@@ -8077,6 +8077,7 @@ dependencies = [
  "xmip-core-transport",
  "xmip-core-transport-http",
  "xmip-core-transport-serial",
+ "xmip-core-transport-sqlite",
  "xmip-core-transport-tcp",
  "xmip-core-unit",
 ]

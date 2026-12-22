@@ -1754,9 +1754,11 @@ Three things are left:
   payload. A live sender now retries completion alone after confirmed
   delivery and a failed hand-on (runtime model section 15). The regression
   test forces two failed writes. Sustained tests reject repeated receipts.
-  Still open are sender loss, takeover by another sender and lost transport
-  acknowledgements. Verify receiver deduplication with the Journey ID and
-  the business effect in one transaction before claiming exactly-once effects.
+  The SQLite transport now commits the Journey receipt and queue row
+  together. A process kill after destination commit and before the hand-on
+  proved recovery by another sender with a single row. Other destinations
+  still need their own atomic receipt and effect, including on loss of the
+  acknowledgement. Independent Send Locations need shared evidence.
 - **Witnessed failover under infrastructure faults.** The embedded
   two-copy mode uses an independent Xmip node (ADR-0056, amendment
   2026-12-22). The Linux primary shutdown and reboot test passed on
@@ -2564,6 +2566,12 @@ the Locations they hold; and how a response is drawn on a path that never
 runs backwards — a Work Process's answer carried back by the Receive
 Location that took the request, or a far end's response Message on the
 same Journey (`runtime-model.md` section 11).
+
+Offline design promotion is available through
+[the configuration package tool](../../module/platform/configure/doc/integration-promotion.md).
+Bindings stay local to each environment. Both source and destination Locations
+reuse Parties. The package records module requirements. Signed executable
+distribution, installation probes, coordinated activation and rollback remain open.
 
 Design direction, 2026-12-22. Group work under **Integrations** throughout
 Xmip. Use the same integration identity in the designer, deployment plans,
