@@ -239,9 +239,10 @@ a receive cycle's chunks, Publication and Journeys (the owner, 2026-10-03;
 `runtime-model.md` section 3); more than one Storage node is the safety. Whether
 a Storage node also carries the database is IT's question (section 7). A
 one-node deployment is its own Storage node. **Only a node with the Storage
-role stores** (the owner, 2026-10-20): every other node calls a Storage node
+role stores application data** (the owner, 2026-10-20): every other node calls a Storage node
 through `[storage] nodes`, a one-machine node and a development node carry
-the role, and a node declaring neither the role nor `[storage] nodes` is
+the role. A witness alone keeps grants locally without serving application
+data. Any other node declaring neither the role nor `[storage] nodes` is
 refused as it starts, in words naming both (ADR-0056, amendment
 2026-10-20). A node declares its roles in `cluster.xmip`,
 `[nodes.<name>] roles`, which the slice gives its own configuration.
@@ -753,7 +754,7 @@ key (ADR-0063, amendment 2026-10-22), and is never promoted while a whole
 copy into it is under way or was cut short (ADR-0056, amendment
 2026-11-04); each promotion raises the epoch, and
 a primary of an earlier one is not asked. The default crash election requires every
-listed node to answer. A pair with `[storage.witness]` instead requires
+listed node to answer. An embedded pair with `[storage.witness]` requires
 a current grant from a third, independent Xmip endpoint. It waits for
 both disks before acknowledging a write (ADR-0056, amendment 2026-12-22).
 A primary stopped in order hands
@@ -828,7 +829,14 @@ With only two physical hosts, run the witness in an independent WSL2
 distribution on the Windows standby host. Set `XMIP_TEST_WITNESS_WSL`
 to its distribution name and `XMIP_TEST_WITNESS_LEDGER` to a Linux path
 inside that distribution. This selects WSL in place of the SSH witness.
-The test needs WSL localhost forwarding. The witness stores its database
+To test sustained input during process loss use the same Windows and
+Linux test setup with `blackout::witnessed::sustained_traffic_survives_writer_loss`.
+It runs both writer placements, checks application receipts by Journey ID
+and bytes, and counts repeated sends separately. Missing or unexpected
+Journeys fail verification. A repeated key means that the receiver needs
+idempotent handling even if every acknowledged Journey completed.
+
+The physical test with WSL needs WSL localhost forwarding. The witness stores its database
 in its own Linux test folder. Rehearse before cutting power. This layout
 can verify losing the Linux writer only. A loss of the Windows machine
 would also remove the witness.
@@ -1228,9 +1236,10 @@ implement.* The split agreed, as re-decided later that day:
 
 Replication between Storage nodes, a promote command and epoch fencing are
 not Xmip's under option A; they are option C's, recorded in section 7, and
-built for embedded Storage nodes on 2026-10-22 — the promote the standbys'
-own, with no witness yet, and so never while the primary is gone
-(2026-11-08), but at once from a primary stopped in order (2026-11-23).
+implemented for embedded Storage nodes. The database administrator
+chooses the policy. Without a witness, use planned handover. With a
+witness, the standby can take ownership after the prior grant expires.
+The witness has no payloads. Both data copies must persist new writes.
 
 Xmip cannot own every bad decision in configuration or custom code, but it
 mitigates avoidable loss:

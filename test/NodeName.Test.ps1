@@ -116,7 +116,7 @@ BeforeAll {
     # them (ADR-0056, amendment 2026-10-01): a name beside either stands where
     # a node's name stands.
     [string] $role = 'operational|monitoring|receiving|work-processing|sending|' +
-    'development|storage|receive|process|send'
+    'development|storage|witness|receive|process|send'
     [string] $flag = '-Cluster|-Nodes|-Node|--cluster|--nodes|--node|--capabilities'
 
     # Where a name stands, each place named for the failure message. Every

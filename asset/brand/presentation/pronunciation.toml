@@ -350,3 +350,23 @@ written = "Apache-2.0"
 spoken = "Apache License version two point zero"
 basis = "convention"
 source = "https://www.apache.org/licenses/LICENSE-2.0"
+
+[[term]]
+written = "WP1"
+spoken = "double you pee one"
+basis = "convention"
+
+[[term]]
+written = "WP2"
+spoken = "double you pee two"
+basis = "convention"
+
+[[term]]
+written = "4711"
+spoken = "forty seven eleven"
+basis = "convention"
+
+[[term]]
+written = "Ansible"
+spoken = "Ansible"
+basis = "convention"

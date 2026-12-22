@@ -2645,3 +2645,22 @@ sync cover its position in that epoch. A sole survivor can serve reads.
 Writes require both disks again. A timeout is an uncertain outcome.
 Reconcile the original Journey ID. Never count the witness as a copy.
 The previous rules remain for configurations without a witness.
+
+### 2026-12-22 — Ownership follows the configured storage technology
+
+The owner distinguishes Xmip nodes from database replicas. A node declares
+roles and capabilities. The number of nodes with a role does not specify a
+database quorum. An availability group or failover cluster belongs to its
+database platform. The adapter must use the configured endpoint and driver,
+reconnect after promotion and reconcile uncertain outcomes by identity.
+Xmip must not elect the database primary or enforce a replica count there.
+
+The database administrator chooses the policy. A single embedded store
+owns its data locally. A pair can operate without a witness using planned
+handover. Automatic takeover after an unexpected loss requires an
+independent witness and acknowledgement from both durable copies. A witness is a role, independent of node names. It keeps grants
+separate from application records and cannot be a replica of the set it
+arbitrates. CRE and MRE use a separate witness node. SRE uses local ownership.
+A witness that also performs message work must reach the application Ledger
+as a client. Its local grant store must remain usable during a data outage.
+Larger sets are not an implied extension of this two-copy protocol.

@@ -79,7 +79,7 @@ site is a small TOML file under `deploy/site/`, and it names three things:
   `server` or `hosted`;
 - the node **roles** it serves: `receiving`, `work-processing` and
   `sending`, one stage each and all three in one process where a site names
-  the three, `operational`, `monitoring`, `development` or `storage`;
+  the three, `operational`, `monitoring`, `development`, `storage` or `witness`;
 - the **technologies** chosen, by repository name, such as
   `xmip-core-transport-file`.
 

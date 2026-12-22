@@ -937,7 +937,7 @@ Describe 'The environment a roll is started with' {
                 Should-Be 'receiving,work-processing,sending'
             Get-XmipNodeRoleWord | Should-BeCollection @(
                 'operational', 'monitoring', 'receiving', 'work-processing', 'sending',
-                'development', 'storage')
+                'development', 'storage', 'witness')
 
             foreach ($said in 'Sending + RECEIVING', 'receiving,relay+hold', 'receive') {
                 [string] $refusal = ''

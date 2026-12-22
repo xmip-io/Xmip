@@ -1748,7 +1748,13 @@ Built 2026-10-22, drafted (ADR-0056, amendment 2026-10-22): embedded
 Storage nodes are a primary and its standbys, settled among themselves.
 Three things are left:
 
-- **Witnessed failover under infrastructure faults.** The optional
+- **Repeated delivery across failover.** Sustained tests on 2026-12-22
+  reconciled 516 acknowledged Journeys over two trials per writer placement.
+  One destination saw a repeated Stream with the same Journey ID and
+  payload. Make retries visible and check receiver deduplication before
+  claiming exactly-once effects. A lost acknowledgement can also leave a
+  sender unsure whether to retry. Check the original ID before resubmission.
+- **Witnessed failover under infrastructure faults.** The embedded
   two-copy mode uses an independent Xmip node (ADR-0056, amendment
   2026-12-22). The Linux primary shutdown and reboot test passed on
   2026-12-22. Windows took over, refused a lone write and resumed

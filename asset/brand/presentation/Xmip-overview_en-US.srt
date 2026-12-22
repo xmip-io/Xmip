@@ -1,531 +1,561 @@
 1
-00:00:00,550 --> 00:00:05,050
+00:00:00,500 --> 00:00:05,350
 Welcome to Xmip, the Cross OS Messaging and Integration Platform.
 
 2
-00:00:05,050 --> 00:00:10,350
-Xmip connects your business systems and records what happens to every message it accepts.
+00:00:05,530 --> 00:00:10,905
+Xmip connects business systems and records what happens to each Message it accepts.
 
 3
-00:00:10,350 --> 00:00:15,737
-It is open source and runs on your own infrastructure, with or without internet access.
+00:00:11,085 --> 00:00:16,635
+It is open source and runs on your infrastructure, even without internet access.
 
 4
-00:00:15,737 --> 00:00:21,587
-We will follow an order through Xmip, then look at configuration, operations, and development.
+00:00:16,815 --> 00:00:22,840
+Let’s follow a customer order through a warehouse
+and see what happens when one item goes missing.
 
 5
-00:00:23,766 --> 00:00:26,516
-Different roles need different answers.
+00:00:25,042 --> 00:00:27,442
+A customer ordered three items.
 
 6
-00:00:26,516 --> 00:00:31,078
-For the CEO, it is business continuity when an exchange fails.
+00:00:27,622 --> 00:00:29,022
+Two arrived.
 
 7
-00:00:31,078 --> 00:00:35,516
-For the CIO, it is control over the platform and where it runs.
+00:00:29,202 --> 00:00:30,777
+Where is the third?
 
 8
-00:00:35,516 --> 00:00:39,266
-Developers need a practical way to build integrations.
+00:00:30,957 --> 00:00:34,407
+The operator needs to find the last successful step.
 
 9
-00:00:39,266 --> 00:00:43,716
-Operators need to see what happened and recover when something goes wrong.
+00:00:34,587 --> 00:00:38,212
+The developer needs to know which rule sent the order there.
 
 10
-00:00:43,716 --> 00:00:46,491
-Xmip brings those views together.
+00:00:38,392 --> 00:00:44,292
+The CIO decides which systems can exchange the data, and where that data stays.
 
 11
-00:00:48,633 --> 00:00:52,758
-Here is an example: one order, followed through to completion.
+00:00:44,472 --> 00:00:47,147
+For the CEO, the question is simple.
 
 12
-00:00:52,758 --> 00:00:57,170
-These business steps and the thirty-day deadline are choices for this scenario.
+00:00:47,327 --> 00:00:50,877
+Can we keep the business moving when a delivery fails?
 
 13
-00:00:57,170 --> 00:01:02,608
-The order arrives at a Receive Location, the endpoint where Xmip receives incoming data.
+00:00:53,083 --> 00:00:58,608
+In this example, order 4711 arrives at a Receive Location.
 
 14
-00:01:02,608 --> 00:01:07,483
-A Subscription checks the message against a filter and selects its destination.
+00:00:58,788 --> 00:01:03,888
+A Subscription checks the message and starts a Work Process Instance for this order.
 
 15
-00:01:07,483 --> 00:01:15,195
-In this example, it starts a Work Process Instance: one execution of the business flow, dedicated to this order.
+00:01:04,068 --> 00:01:06,893
+The customer pays or agrees to pay.
 
 16
-00:01:15,195 --> 00:01:19,058
-The Instance tracks the lines ordered, delivered, and accepted.
+00:01:07,073 --> 00:01:11,673
+The factory can make the goods, or the warehouse can supply them from stock.
 
 17
-00:01:19,058 --> 00:01:21,633
-Every update carries the order number.
+00:01:11,853 --> 00:01:15,953
+Each shipment and each reply carries the same order number.
 
 18
-00:01:21,633 --> 00:01:27,108
-Correlation uses that shared identifier to bring each update back to the same Instance.
+00:01:16,133 --> 00:01:20,358
+Xmip uses that number to match the update to the right Instance.
 
 19
-00:01:27,108 --> 00:01:32,445
-Once payment is received, or a promise to pay is accepted, fulfillment can begin.
+00:01:20,538 --> 00:01:22,613
+We call that correlation.
 
 20
-00:01:32,445 --> 00:01:37,208
-A factory produces the goods, or a warehouse supplies them from stock.
+00:01:22,793 --> 00:01:27,593
+The carrier has delivered two items, and the customer has accepted both.
 
 21
-00:01:37,208 --> 00:01:41,370
-Production updates and shipment notices come back to the same order.
+00:01:27,773 --> 00:01:31,723
+The Instance remembers those counts while it waits for the third.
 
 22
-00:01:41,370 --> 00:01:43,183
-Goods can ship in parts.
+00:01:31,903 --> 00:01:38,828
+If the customer refuses an item or sends it back,
+the supplier can deliver it again or issue a credit.
 
 23
-00:01:43,183 --> 00:01:49,483
-The transporter confirms delivery, and the customer accepts, refuses, or returns each part.
+00:01:39,008 --> 00:01:47,283
+Once the customer accepts every line, the process confirms
+completion to the ERP, the enterprise resource planning system.
 
 24
-00:01:49,483 --> 00:01:51,870
-The Instance updates its counts.
+00:01:47,463 --> 00:01:51,238
+For this order, the business chose a thirty-day deadline.
 
 25
-00:01:51,870 --> 00:01:55,858
-A refused or returned part must be delivered again or credited.
+00:01:51,418 --> 00:01:57,593
+If time runs out first, the process marks the
+order overdue and the operator can investigate.
 
 26
-00:01:55,858 --> 00:02:04,708
-It waits until every line is accepted, then confirms completion to the ERP, the enterprise resource planning system that manages the order.
+00:01:59,792 --> 00:02:04,267
+Suppose the power goes out while the warehouse prepares the last item.
 
 27
-00:02:04,708 --> 00:02:09,670
-If thirty days pass first, the order is marked overdue and the Instance fails.
+00:02:04,447 --> 00:02:08,772
+Before Xmip accepts a Stream, the sender is responsible for it.
 
 28
-00:02:09,670 --> 00:02:15,570
-Operators can inspect its state and values, resolve a failure, and retry or dismiss it.
+00:02:08,952 --> 00:02:12,152
+If Xmip refuses it, the sender gets a reason.
 
 29
-00:02:17,766 --> 00:02:21,453
-Acceptance marks the handover of responsibility.
+00:02:12,332 --> 00:02:15,032
+At acceptance, Xmip stores the Message.
 
 30
-00:02:21,453 --> 00:02:28,153
-Before acceptance, the incoming stream, the raw data being transferred, remains the sender's responsibility.
+00:02:15,212 --> 00:02:18,587
+Each delivery has its own record, called a Journey.
 
 31
-00:02:28,153 --> 00:02:32,203
-If Xmip refuses it, the response explains where and why.
+00:02:18,767 --> 00:02:23,142
+In a recovery test, the worker and both Storage processes stop.
 
 32
-00:02:32,203 --> 00:02:37,078
-Once accepted, the message is written to storage before processing begins.
+00:02:23,322 --> 00:02:29,597
+After restart, the waiting Instance has the same identity, history and correlation values.
 
 33
-00:02:37,078 --> 00:02:40,953
-Each delivery to a destination is tracked as a Journey.
+00:02:29,777 --> 00:02:34,052
+The test sends the remaining updates and that same Instance finishes.
 
 34
-00:02:40,953 --> 00:02:45,403
-Its outcome is Completed, Failed, or Dismissed by an operator.
+00:02:34,232 --> 00:02:41,482
+A separate test splits a batch into three records and checks
+that pending deliveries keep their order through the outage.
 
 35
-00:02:45,403 --> 00:02:48,253
-Failed deliveries can be retried.
+00:02:41,662 --> 00:02:46,037
+If a delivery fails, the operator can retry it or dismiss it.
 
 36
-00:02:48,253 --> 00:02:52,791
-If no Subscription matches, the message waits in the Dead Message Queue.
+00:02:46,217 --> 00:02:51,692
+If no Subscription matches, the Message waits in the Dead Message Queue for replay.
 
 37
-00:02:52,791 --> 00:02:55,566
-Correct the routing, then replay it.
+00:02:53,875 --> 00:02:59,500
+To see why an order went to a particular destination, start with the cluster file.
 
 38
-00:02:55,566 --> 00:02:58,166
-The audit records every step.
+00:02:59,680 --> 00:03:05,305
+It uses TOML, a plain text format that teams can review alongside their code.
 
 39
-00:03:00,350 --> 00:03:06,162
-Xmip configuration is written in TOML, a plain-text format designed to be easy to read.
+00:03:05,485 --> 00:03:09,710
+Here, the Order approval process marks an order as approved.
 
 40
-00:03:06,162 --> 00:03:11,550
-One cluster file describes the nodes, routes, and requirements for each piece of work.
+00:03:09,890 --> 00:03:14,940
+A Subscription checks that value and sends matching orders to the ERP.
 
 41
-00:03:11,550 --> 00:03:16,212
-Teams can version it, compare changes, and review it alongside their code.
+00:03:15,120 --> 00:03:18,520
+Now imagine someone changes the filter tomorrow.
 
 42
-00:03:16,212 --> 00:03:21,475
-Configuration is validated on save, and each node receives the part it needs.
+00:03:18,700 --> 00:03:22,575
+Xmip gives each version of the rule its own identifier.
 
 43
-00:03:23,591 --> 00:03:31,216
-In Visual Studio Code, usually called VS Code, you can design an integration visually or edit its TOML directly.
+00:03:22,755 --> 00:03:29,855
+The Audit records which version the node loaded, so you
+can trace the decision back to the rule in use at the time.
 
 44
-00:03:31,216 --> 00:03:35,254
-Both views work with the same cluster file, so they stay in step.
+00:03:32,042 --> 00:03:36,317
+Open the same file in Visual Studio Code, or VS Code.
 
 45
-00:03:35,254 --> 00:03:41,241
-The Xmip language server provides completion, validation, and renaming across references.
+00:03:36,497 --> 00:03:42,722
+The designer shows how the order moves from a
+Receive Location through approval to a Send Port.
 
 46
-00:03:41,241 --> 00:03:48,154
-It uses the Language Server Protocol, or LSP: the standard that connects editors to language tools.
+00:03:42,902 --> 00:03:46,277
+You can edit the route visually or change the text.
 
 47
-00:03:48,154 --> 00:03:52,354
-Other editors with an LSP client can use those same services.
+00:03:46,457 --> 00:03:53,432
+The language server checks references, suggests
+completions and helps you rename an item across the file.
 
 48
-00:03:54,600 --> 00:03:57,462
-Here is the path every message takes.
+00:03:53,612 --> 00:03:58,412
+Other editors can use those services through the Language Server Protocol.
 
 49
-00:03:57,462 --> 00:04:03,087
-A Party, an external system Xmip knows by its identity, sends to a receiving node.
+00:03:58,592 --> 00:04:01,642
+The proposed cluster canvas takes this further.
 
 50
-00:04:03,087 --> 00:04:10,437
-A work-processing node does the work in between, such as a Work Process, and a sending node delivers to the Party that receives.
+00:04:01,822 --> 00:04:09,722
+Starting with the order route, you could open a particular connection
+and see the settings its module offers, right where you need them.
 
 51
-00:04:10,437 --> 00:04:15,375
-A node declaring all three roles does them in one process, for low latency.
+00:04:09,902 --> 00:04:16,527
+A related proposal lets an assistant work with
+the same unsaved edits you see in the designer.
 
 52
-00:04:15,375 --> 00:04:21,537
-A node is a running Xmip program; the Reference Environment runs three receiving and three sending nodes.
+00:04:18,708 --> 00:04:22,558
+The warehouse sends an update for order 4711.
 
 53
-00:04:21,537 --> 00:04:28,575
-Beneath the path, Xmip Storage keeps every hand-over between nodes, so the work belongs to the cluster, not to a node.
+00:04:22,738 --> 00:04:25,213
+A Receive node accepts the Stream.
 
 54
-00:04:28,575 --> 00:04:33,175
-If a node fails, another takes its work over when its claim expires.
+00:04:25,393 --> 00:04:30,093
+A Work Process checks the order, and a Send node delivers the result.
 
 55
-00:04:33,175 --> 00:04:37,487
-The primary Storage node has a standby that follows every write.
+00:04:30,273 --> 00:04:33,123
+One computer can handle all these tasks.
 
 56
-00:04:37,487 --> 00:04:42,962
-Stopped in order, the primary hands over and waits for as long as it hears the standby working.
+00:04:33,303 --> 00:04:38,353
+The Common and Maximum Recommended Environments also use a witness.
 
 57
-00:04:42,962 --> 00:04:48,362
-If it vanishes, takeover waits the safety interval, so there are never two primaries.
+00:04:38,533 --> 00:04:43,633
+Both Storage nodes save each change before the warehouse gets an acknowledgement.
 
 58
-00:04:50,550 --> 00:04:54,950
-Xmip places work by configuration, never by a node's name.
+00:04:43,813 --> 00:04:50,263
+If the primary disappears, the witness lets the
+standby take over once the previous grant expires.
 
 59
-00:04:54,950 --> 00:05:00,487
-Each node declares its roles: receiving, work processing, sending, or all three.
+00:04:50,443 --> 00:04:52,993
+The witness keeps track of who can write.
 
 60
-00:05:00,487 --> 00:05:08,987
-It also declares Node capabilities, which describe what its environment provides, such as access through a firewall or an installed module.
+00:04:53,173 --> 00:04:55,448
+It holds no copy of the order.
 
 61
-00:05:08,987 --> 00:05:13,162
-Each piece of work says what it requires, and Xmip matches the two.
+00:04:55,628 --> 00:05:02,028
+The warehouse must wait for both Storage nodes to
+reconnect before it can get another acknowledgement.
 
 62
-00:05:13,162 --> 00:05:16,887
-Work that requires nothing goes to any node with the right role.
+00:05:02,208 --> 00:05:06,008
+The single computer environment runs without a witness.
 
 63
-00:05:16,887 --> 00:05:28,225
-Work that requires something goes only to a node that declares it: here, the two Send Ports to the ERP run on the node that serves all three, the one node that declares direct access to the ERP.
+00:05:08,208 --> 00:05:10,158
+Look at the approval step.
 
 64
-00:05:28,225 --> 00:05:34,025
-You can run all roles on one node, or distribute them as security boundaries and load require.
+00:05:10,338 --> 00:05:15,263
+It needs a node with the work processing role and the order approval module.
 
 65
-00:05:36,091 --> 00:05:38,604
-The same cluster file runs everywhere.
+00:05:15,443 --> 00:05:19,343
+In this cluster, that is the node called WP1.
 
 66
-00:05:38,604 --> 00:05:44,241
-Local processes are the easiest: each node a program of its own on one computer.
+00:05:19,523 --> 00:05:25,673
+A different node, WP2, has all three roles and direct access to the ERP.
 
 67
-00:05:44,241 --> 00:05:51,454
-Beyond that, a container, a virtual machine on Hyper-V or VMware, or a physical machine is the same to Xmip.
+00:05:25,853 --> 00:05:33,253
+Two Send Ports require that direct connection, one
+for remittance advice and one for inventory reports.
 
 68
-00:05:51,454 --> 00:05:55,404
-Xmip works on all of them, on Windows, macOS, and Linux.
+00:05:33,433 --> 00:05:37,808
+Other ports can use any sending node that meets their requirements.
 
 69
-00:05:55,404 --> 00:06:00,929
-Desired State Configuration, DSC, creates the environments from templates.
+00:05:37,988 --> 00:05:45,013
+This lets you place work on the right side of a firewall
+and add capacity without changing the business process.
 
 70
-00:06:00,929 --> 00:06:06,154
-Placement belongs to the environment; the cluster configuration stays the same.
+00:05:47,208 --> 00:05:52,408
+To try the order flow, run each node as a local process on one computer.
 
 71
-00:06:06,154 --> 00:06:11,791
-Xmip's own System Tests run the same cluster file as local processes and in containers.
+00:05:52,588 --> 00:05:56,938
+The same cluster configuration also runs in containers.
 
 72
-00:06:11,791 --> 00:06:16,041
-Each environment has its own security and operational trade-offs.
+00:05:57,118 --> 00:06:00,593
+Xmip runs on Windows, macOS and Linux.
 
 73
-00:06:16,041 --> 00:06:18,141
-Xmip advises; you choose.
+00:06:00,773 --> 00:06:09,373
+If you want separate virtual machines, the deployment templates
+support Hyper-V on Windows and KVM through libvirt on Linux.
 
 74
-00:06:20,349 --> 00:06:23,174
-Xmip is designed to run offline.
+00:06:09,553 --> 00:06:15,678
+You can use Microsoft Desired State Configuration, known as DSC, or Ansible.
 
 75
-00:06:23,174 --> 00:06:28,699
-Build the packages where internet access is available, then bring them into your environment.
+00:06:15,858 --> 00:06:18,808
+What if the warehouse already owns its servers?
 
 76
-00:06:28,699 --> 00:06:33,974
-Installation, operation, and runtime execution need no internet connection.
+00:06:18,988 --> 00:06:29,563
+The deployment design also calls for adding a node directly to an existing
+physical machine or a virtual machine, including one hosted on VMware.
 
 77
-00:06:33,974 --> 00:06:38,424
-The runtime does not download modules or contact a license server.
+00:06:29,743 --> 00:06:32,418
+The order rules stay in the cluster file.
 
 78
-00:06:38,424 --> 00:06:43,086
-A node that needs external access must declare the online capability.
+00:06:34,625 --> 00:06:38,400
+The warehouse can keep its order processing network offline.
 
 79
-00:06:43,086 --> 00:06:45,949
-Without it, the node stays offline.
+00:06:38,580 --> 00:06:43,730
+An administrator brings in the packages and prerequisites on screened media.
 
 80
-00:06:48,091 --> 00:06:54,904
-Operators can use the Xmip command line, PowerShell, the web, the desktop app on Windows, or the phone app.
+00:06:43,910 --> 00:06:47,360
+The installation tools can read local archives.
 
 81
-00:06:54,904 --> 00:06:57,529
-All of them read the same operator model.
+00:06:47,540 --> 00:06:55,365
+Online checks require an explicit choice, and a running
+node needs the online capability for internet access.
 
 82
-00:06:57,529 --> 00:07:06,291
-The web and the desktop app show the same ten views, Instances among them, where an operator pauses, retries, dismisses, and replays.
+00:06:55,545 --> 00:07:01,895
+For sites that allow a limited connection, the design gives a designated node a second job.
 
 83
-00:07:06,291 --> 00:07:11,041
-AI assistants can connect through MCP, the Model Context Protocol.
+00:07:02,075 --> 00:07:06,825
+It could collect updates for review while the warehouse nodes stay offline.
 
 84
-00:07:11,041 --> 00:07:15,316
-It provides a standard way for an assistant to use external tools.
+00:07:07,005 --> 00:07:12,405
+Your team would still decide which packages to approve and when to activate them.
 
 85
-00:07:15,316 --> 00:07:18,691
-In Xmip, that access goes through the command line.
+00:07:14,625 --> 00:07:21,600
+Back at the warehouse, the operator opens Topology on
+the Windows desktop or the web and follows the route.
 
 86
-00:07:18,691 --> 00:07:24,379
-Health is expressed in words: Fine, Paused, Working, Stressed, Exhausted, or Done.
+00:07:21,780 --> 00:07:24,955
+The Monitor counts the waiting order as active.
 
 87
-00:07:24,379 --> 00:07:30,891
-If a group is Holding, it identifies the item that needs attention and shows the evidence behind that status.
+00:07:25,135 --> 00:07:32,410
+Choose a history period to see how many Instances finished
+and how long they took, including time spent waiting.
 
 88
-00:07:33,058 --> 00:07:36,783
-Reports present the information Xmip already holds.
+00:07:32,590 --> 00:07:36,940
+Completion history survives cleanup of the detailed records.
 
 89
-00:07:36,783 --> 00:07:44,120
-The Audit Report shows what every Xmip program recorded, and the Dead Message Queue (DMQ) Report shows the messages no Subscription matched.
+00:07:37,120 --> 00:07:39,895
+Can we predict when this order will finish?
 
 90
-00:07:44,120 --> 00:07:48,608
-Quests inspect an installation and produce reports from their findings.
+00:07:40,075 --> 00:07:44,950
+If only a final timer remains, Xmip can give a conditional estimate.
 
 91
-00:07:48,608 --> 00:07:52,770
-The Regulation Quest takes the regulation as a parameter.
+00:07:45,130 --> 00:07:47,955
+Here we still need the customer to reply.
 
 92
-00:07:52,770 --> 00:08:00,983
-Given GDPR, the General Data Protection Regulation, it shows the evidence, the gaps, and the actions needed for each requirement.
+00:07:48,135 --> 00:07:52,385
+The thirty-day deadline tells us when the order becomes overdue.
 
 93
-00:08:00,983 --> 00:08:03,770
-It does not certify compliance.
+00:07:52,565 --> 00:07:55,640
+It cannot tell us when the customer might answer.
 
 94
-00:08:03,770 --> 00:08:07,145
-That assessment remains with your organization.
+00:07:55,820 --> 00:08:03,195
+The team plans to use comparable orders and remaining
+steps to improve estimates where the evidence supports one.
 
 95
-00:08:07,145 --> 00:08:11,245
-Every Report is in one list, on every operator surface.
+00:08:03,375 --> 00:08:08,850
+Operators can also use PowerShell and the command line, or check health from a phone.
 
 96
-00:08:13,433 --> 00:08:16,595
-Xmip extensions use a C ABI.
+00:08:09,030 --> 00:08:14,905
+An assistant can use the command line through the Model Context Protocol, or MCP.
 
 97
-00:08:16,595 --> 00:08:23,233
-ABI stands for application binary interface: the agreement that lets compiled code call into a module.
+00:08:17,125 --> 00:08:22,450
+Suppose the warehouse sent a shipment notice, but the order still shows two items.
 
 98
-00:08:23,233 --> 00:08:28,808
-Using the C interface allows modules written in different languages to work with the same node.
+00:08:22,630 --> 00:08:25,280
+The Audit shows what the node recorded.
 
 99
-00:08:28,808 --> 00:08:34,695
-Work Processes, Transformations, Prepare steps, and other units are loaded as libraries.
+00:08:25,460 --> 00:08:30,985
+The Dead Message Queue, or DMQ, shows Messages that matched no Subscription.
 
 100
-00:08:34,695 --> 00:08:41,545
-You can write them in Rust, C#, C++, or another language that exports the required C functions.
+00:08:31,165 --> 00:08:35,115
+If the notice is there, correct the rule and replay the Message.
 
 101
-00:08:41,545 --> 00:08:45,458
-The Xmip Designer generates Rust from a visual design.
+00:08:35,295 --> 00:08:41,695
+If the notice never arrived, the Permission, Firewall
+and Proxy Report helps you check the connection.
 
 102
-00:08:45,458 --> 00:08:49,120
-Events are notifications about what happened in Xmip.
+00:08:41,875 --> 00:08:44,950
+Some reports use a Quest to gather evidence.
 
 103
-00:08:49,120 --> 00:08:55,458
-They use the same interface, with bindings for C, C++, Java, Python, and C#.
+00:08:45,130 --> 00:08:55,105
+For example, choose the General Data Protection Regulation, or GDPR,
+and the Regulation Quest shows evidence and gaps for each requirement.
 
 104
-00:08:55,458 --> 00:08:59,595
-Remote clients connect through the HTTP/2 API.
+00:08:55,285 --> 00:08:59,185
+Your organization decides what that means for compliance.
 
 105
-00:08:59,595 --> 00:09:04,458
-An API is the programming interface a client uses to call the platform.
+00:08:59,365 --> 00:09:05,365
+Once the final notice arrives and the customer accepts the third item, the order can close.
 
 106
-00:09:04,458 --> 00:09:10,858
-The connection uses mutual TLS: both sides prove their identity, and the traffic is encrypted.
+00:09:07,583 --> 00:09:10,808
+What happens when the warehouse changes its software?
 
 107
-00:09:10,858 --> 00:09:19,145
-Every sign-in mechanism, mutual TLS among them, is a module of its own, which checks an identity coming in and presents one going out.
+00:09:10,988 --> 00:09:15,863
+A developer can add a Transformation to translate the new shipment format.
 
 108
-00:09:21,300 --> 00:09:24,750
-Xmip is open source, with its core written in Rust.
+00:09:16,043 --> 00:09:22,818
+Xmip loads that code as a library through a C application binary interface, or ABI.
 
 109
-00:09:24,750 --> 00:09:30,025
-The platform uses the GNU Affero General Public License, version three or later.
+00:09:22,998 --> 00:09:30,473
+The module can use Rust, C#, C++, or another
+language that exports the required functions.
 
 110
-00:09:30,025 --> 00:09:33,137
-That is AGPL, version three or later.
+00:09:30,653 --> 00:09:34,153
+The designer can generate Rust for a Work Process.
 
 111
-00:09:33,137 --> 00:09:35,800
-AGPL is a copyleft license.
+00:09:34,333 --> 00:09:42,633
+A tracking application can subscribe to Events
+through bindings for C, C++, Java, Python and C#.
 
 112
-00:09:35,800 --> 00:09:44,362
-Modifications to Xmip remain subject to its source-sharing requirements, including its provisions for modified software used over a network.
+00:09:42,813 --> 00:09:48,263
+Remote clients use an HTTP/2 API with mutual TLS.
 
 113
-00:09:44,362 --> 00:09:50,075
-The module boundary has a different license: Apache License, version two point zero.
+00:09:48,443 --> 00:09:52,768
+Each side proves its identity and the connection is encrypted.
 
 114
-00:09:50,075 --> 00:09:55,037
-This covers the headers, bindings, and packages used to build a separate module.
+00:09:54,958 --> 00:10:00,808
+The warehouse can choose a license for its own
+module when it builds against the published boundary.
 
 115
-00:09:55,037 --> 00:09:59,225
-Your module can use its own license when it stays within that boundary.
+00:10:00,988 --> 00:10:08,013
+The headers, bindings and packages at that boundary
+use the Apache License, version two point zero.
 
 116
-00:09:59,225 --> 00:10:03,212
-Linking the rest of Xmip brings the AGPL terms into scope.
+00:10:08,193 --> 00:10:14,443
+Xmip itself uses the GNU Affero General Public License, version three or later.
 
 117
-00:10:03,212 --> 00:10:07,475
-The distinction is documented in the project's license decisions.
+00:10:14,623 --> 00:10:20,023
+Its source sharing terms also cover modified versions offered over a network.
 
 118
-00:10:07,475 --> 00:10:14,425
-Architectural decisions also record the reasoning behind the platform, and tests check those rules as it changes.
+00:10:20,203 --> 00:10:23,928
+Linking the rest of Xmip brings those terms into scope.
 
 119
-00:10:16,600 --> 00:10:22,275
-Xmip measures the work it adds around a message, separately from the cost of carrying the data.
+00:10:24,108 --> 00:10:28,933
+The project records the reasons for these decisions alongside the code.
 
 120
-00:10:22,275 --> 00:10:25,212
-That work stays under a millisecond.
+00:10:29,113 --> 00:10:34,238
+Its tests check the module interface and exercise the order approval route.
 
 121
-00:10:25,212 --> 00:10:29,761
-In the recorded test, a stream was carried into and out of one node.
+00:10:36,458 --> 00:10:43,758
+To measure the cost of moving a Message, the team ran
+a file through one node twenty times on a quiet machine.
 
 122
-00:10:29,761 --> 00:10:35,325
-Xmip's own work took a median of four hundred and thirty microseconds across twenty runs.
+00:10:43,938 --> 00:10:49,113
+The median time for Xmip’s own work was four hundred and thirty microseconds.
 
 123
-00:10:35,325 --> 00:10:39,075
-The storage device's sync time was measured separately.
+00:10:49,293 --> 00:10:55,293
+The file and directory took about two point four
+milliseconds to synchronize on that machine.
 
 124
-00:10:39,075 --> 00:10:44,200
-As of December fifth, the assembled service includes eighty-six transports.
+00:10:55,473 --> 00:10:57,998
+The test reports that time separately.
 
 125
-00:10:44,200 --> 00:10:48,675
-Each has been verified carrying data through a node to its destination.
+00:10:58,178 --> 00:11:04,153
+An order that crosses a network or waits for a customer has a different end to end time.
 
 126
-00:10:48,675 --> 00:10:55,087
-Some transports depend on Linux interfaces, so the available set depends on the operating system.
+00:11:04,333 --> 00:11:07,058
+The service links eighty-six transports.
 
 127
-00:10:57,216 --> 00:11:01,491
-Xmip brings messaging, configuration, and operations together.
+00:11:07,238 --> 00:11:11,263
+Your site chooses which ones to include, and some need Linux.
 
 128
-00:11:01,491 --> 00:11:04,229
-Accepted messages are accounted for.
+00:11:11,443 --> 00:11:16,693
+For your warehouse, the useful test is to measure the route your orders actually take.
 
 129
-00:11:04,229 --> 00:11:06,391
-Configuration is readable.
+00:11:18,875 --> 00:11:21,450
+The customer has all three items.
 
 130
-00:11:06,391 --> 00:11:09,866
-Work runs where the required capabilities are available.
+00:11:21,630 --> 00:11:30,255
+The operator can trace the shipment notice, the developer can identify
+the rule that handled it, and the business has a record of the outcome.
 
 131
-00:11:09,866 --> 00:11:13,166
-Operators see the same evidence across their tools.
+00:11:30,435 --> 00:11:34,060
+You can try the basic message path on your own computer.
 
 132
-00:11:13,166 --> 00:11:22,216
-The getting-started guide takes you from nothing to an Xmip node on your own computer that carries a file from one folder to another, while you watch it in the web view.
+00:11:34,240 --> 00:11:42,315
+The getting started guide walks you through building a node, moving
+a file between two folders and watching it arrive in the web view.
 
 133
-00:11:22,216 --> 00:11:23,741
+00:11:42,495 --> 00:11:44,395
 Thank you for watching.

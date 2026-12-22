@@ -57,6 +57,15 @@ child of a Work Process Debatch has no route, none of its siblings should
 reach Send. After the operator dismisses the failed Journey, the next valid
 batch should arrive in order.
 
+## Storage ownership
+
+One embedded store owns its Ledger locally. For automatic takeover
+after a crash, the administrator can configure an independent `witness`
+for two embedded replicas. Both persist each acknowledged write. Check
+the Resilience report in Operations, `xmip report Resilience` or
+`Get-XmipReport -Name Resilience`. A database provider manages its own
+replicas and failover. Server database backends remain under development.
+
 ## Why Xmip
 
 | Need | Xmip's answer |

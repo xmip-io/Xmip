@@ -84,7 +84,7 @@ function Start-XmipSystemTestContainer {
     Remove-XmipSystemTestContainer -Cluster $Cluster -Area $Area
 
     # Every node and far end the file names, none of the machines of their
-    # own: Xmip Storage first, which every other node reaches, then the
+    # own: Witness first if configured, then Storage, then the
     # file's order, as an environment installs them. No proxy either: each
     # container runs one of Xmip's programs from the one image, where a proxy
     # is the infrastructure's own software, Squid, Dante or HAProxy, on a
@@ -92,8 +92,7 @@ function Start-XmipSystemTestContainer {
     # processes and on an environment's machines, not in containers.
     [hashtable[]] $listed = @(Resolve-XmipDeployMachine -Cluster $content)
     [hashtable[]] $farEnds = @($listed | Where-Object { $_.kind -eq 'far end' })
-    [hashtable[]] $nodes = @(@($listed | Where-Object { $_.kind -eq 'node' -and $_.storage }) +
-        @($listed | Where-Object { $_.kind -eq 'node' -and -not $_.storage }))
+    [hashtable[]] $nodes = @(Get-XmipDeployNodeOrder -Machine $listed)
     [string] $state = Join-Path -Path $Area -ChildPath "container/$Cluster"
     [hashtable] $facts = @{
         Authority = Join-Path -Path $Area -ChildPath 'authority'
@@ -204,7 +203,7 @@ function Start-XmipSystemTestContainer {
         $deployed[$table][$one.name] = Get-XmipContainerAddress -Tool $tool -Container (
             $one.container) -Network $common.Network
     }
-    # Each node waited for until it says it is ready, Xmip Storage first, as
+    # Each node waited for until it says it is ready, in dependency order, as
     # a deployment waits for each (ADR-0056, amendment 2026-11-23).
     foreach ($one in @($made | Where-Object { $_.kind -eq 'node' })) {
         $null = Invoke-XmipContainerTool -Tool $tool -Argument @('exec', $one.container,

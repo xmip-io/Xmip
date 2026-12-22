@@ -1,6 +1,6 @@
 # Shared editorial source for both formats; TOML inside. Each section is one
 # scene, drawn once: the deck's slide is the scene, its title the one message,
-# its body editable text, its figure a picture from figure/<name>.svg; the
+# its body editable text, its figure an illustration or editable text; the
 # video shows the deck's export of that slide with its hosts and captions.
 version = 2
 language = "en"
@@ -12,9 +12,9 @@ frame_height = 720
 frames_per_second = 24
 voice_delay_seconds = 0.5
 scene_padding_seconds = 2
-narration_engine = "Microsoft neural speech"
-female_voice = "en-US-EmmaMultilingualNeural"
-male_voice = "en-US-GuyNeural"
+narration_engine = "Kokoro-82M v1.0"
+female_voice = "af_heart"
+male_voice = "am_fenrir"
 female_rate_percent = 0
 male_rate_percent = 0
 pitch_adjustment_hz = 0
@@ -27,7 +27,7 @@ headline = "Cross OS Messaging & Integration Platform"
 screen = "Accountable messaging and integration, under your control.\nOpen source. Xmip is said “Smip”."
 voice = "female"
 power = "both"
-narration = "Welcome to Xmip, the Cross OS Messaging and Integration Platform. Xmip connects your business systems and records what happens to every message it accepts. It is open source and runs on your own infrastructure, with or without internet access. We will follow an order through Xmip, then look at configuration, operations, and development."
+narration = "Welcome to Xmip, the Cross OS Messaging and Integration Platform. Xmip connects business systems and records what happens to each Message it accepts. It is open source and runs on your infrastructure, even without internet access. Let’s follow a customer order through a warehouse and see what happens when one item goes missing."
 sources = ["README.md", "CONTRIBUTING.md"]
 note = ""
 layout = ["cover"]
@@ -35,11 +35,11 @@ alt = "The Xmip logo, and the two hosts, female on the left and male on the righ
 
 [[section]]
 title = "Who it is for"
-headline = "Four people, four answers"
-screen = "Each asks a different question. Xmip answers all four."
+headline = "Who needs to know where the order is?"
+screen = "A customer calls about a missing delivery. Who can find the order, and who can get it moving again?"
 voice = "male"
 power = false
-narration = "Different roles need different answers. For the CEO, it is business continuity when an exchange fails. For the CIO, it is control over the platform and where it runs. Developers need a practical way to build integrations. Operators need to see what happened and recover when something goes wrong. Xmip brings those views together."
+narration = "A customer ordered three items. Two arrived. Where is the third? The operator needs to find the last successful step. The developer needs to know which rule sent the order there. The CIO decides which systems can exchange the data, and where that data stays. For the CEO, the question is simple. Can we keep the business moving when a delivery fails?"
 sources = ["README.md"]
 note = ""
 layout = ["scene", "four"]
@@ -47,49 +47,49 @@ alt = "Four cards, each with a lime icon: a rising chart for the CEO, a shield f
 
 [[section]]
 title = "One order through Xmip"
-headline = "Example: one order to completion"
-screen = "Payment agreed. Factory production or warehouse stock. One Instance follows every part until the order is complete."
+headline = "Order 4711 is waiting for one more item"
+screen = "Two of three items have arrived. The order number ties each new update to the same Work Process Instance."
 voice = "female"
 power = false
-narration = "Here is an example: one order, followed through to completion. These business steps and the thirty-day deadline are choices for this scenario. The order arrives at a Receive Location, the endpoint where Xmip receives incoming data. A Subscription checks the message against a filter and selects its destination. In this example, it starts a Work Process Instance: one execution of the business flow, dedicated to this order. The Instance tracks the lines ordered, delivered, and accepted. Every update carries the order number. Correlation uses that shared identifier to bring each update back to the same Instance. Once payment is received, or a promise to pay is accepted, fulfillment can begin. A factory produces the goods, or a warehouse supplies them from stock. Production updates and shipment notices come back to the same order. Goods can ship in parts. The transporter confirms delivery, and the customer accepts, refuses, or returns each part. The Instance updates its counts. A refused or returned part must be delivered again or credited. It waits until every line is accepted, then confirms completion to the ERP, the enterprise resource planning system that manages the order. If thirty days pass first, the order is marked overdue and the Instance fails. Operators can inspect its state and values, resolve a failure, and retry or dismiss it."
+narration = "In this example, order 4711 arrives at a Receive Location. A Subscription checks the message and starts a Work Process Instance for this order. The customer pays or agrees to pay. The factory can make the goods, or the warehouse can supply them from stock. Each shipment and each reply carries the same order number. Xmip uses that number to match the update to the right Instance. We call that correlation. The carrier has delivered two items, and the customer has accepted both. The Instance remembers those counts while it waits for the third. If the customer refuses an item or sends it back, the supplier can deliver it again or issue a credit. Once the customer accepts every line, the process confirms completion to the ERP, the enterprise resource planning system. For this order, the business chose a thirty-day deadline. If time runs out first, the process marks the order overdue and the operator can investigate."
 sources = ["doc/terminology.md", "doc/architecture/runtime-model.md", "doc/decision/ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md", "module/core/capability/process/doc/process-instances.md"]
 note = "Illustrative business flow, not a fixed Xmip process. The tests demonstrate order-in-parts tracking; this example adds payment and factory or warehouse fulfillment."
 layout = ["scene", "order"]
 alt = "Example order 4711. The client orders three lines; payment is received or a promise to pay accepted. Fulfillment branches: the factory produces goods, or the warehouse supplies stock. Parts ship, the transporter confirms delivery and the client accepts, refuses or returns them. Every update carries the order number to one Work Process Instance. Its values track Ordered 3, Delivered 2 and Accepted 2. Until all lines are accepted it waits again. All accepted leads to confirmation to ERP; thirty days leads to overdue failure. Operators inspect the Instance and its values. The business steps and deadline are illustrative choices."
 
 [[section]]
-title = "Acceptance and recovery"
-headline = "Accepted once, never lost"
-screen = "Before acceptance the sender owns it. After, Xmip keeps it and records every step."
+title = "Acceptance and restart recovery"
+headline = "What survives a restart?"
+screen = "Xmip stores the order when it accepts it. After a restart, the same Instance can keep waiting for the third item."
 voice = "male"
 power = false
-narration = "Acceptance marks the handover of responsibility. Before acceptance, the incoming stream, the raw data being transferred, remains the sender's responsibility. If Xmip refuses it, the response explains where and why. Once accepted, the message is written to storage before processing begins. Each delivery to a destination is tracked as a Journey. Its outcome is Completed, Failed, or Dismissed by an operator. Failed deliveries can be retried. If no Subscription matches, the message waits in the Dead Message Queue. Correct the routing, then replay it. The audit records every step."
-sources = ["README.md", "doc/terminology.md", "doc/decision/ADR-0013-journey-model.md"]
+narration = "Suppose the power goes out while the warehouse prepares the last item. Before Xmip accepts a Stream, the sender is responsible for it. If Xmip refuses it, the sender gets a reason. At acceptance, Xmip stores the Message. Each delivery has its own record, called a Journey. In a recovery test, the worker and both Storage processes stop. After restart, the waiting Instance has the same identity, history and correlation values. The test sends the remaining updates and that same Instance finishes. A separate test splits a batch into three records and checks that pending deliveries keep their order through the outage. If a delivery fails, the operator can retry it or dismiss it. If no Subscription matches, the Message waits in the Dead Message Queue for replay."
+sources = ["README.md", "doc/terminology.md", "doc/decision/ADR-0013-journey-model.md", "module/platform/runtime/tests/ledger/blackout.rs"]
 note = ""
 layout = ["scene", "accept"]
 alt = "A dashed lime line marks acceptance. On the sender's side, a Stream arrives and is audited before anything else; a refused one says where and why and stays the sender's. On Xmip's side, a Message is written to storage before anything acts on it; every Journey ends Completed, Failed or Dismissed; a Message nothing wanted goes to the Dead Message Queue, to be replayed once its Subscription is fixed. An audit lane runs under every step."
 
 [[section]]
 title = "Configuration you can read"
-headline = "Configuration you can read and review"
-screen = "One TOML file, plain readable text, describes the cluster: its nodes, its routes, and what each piece of work requires."
+headline = "Which rule routed the order?"
+screen = "The Audit records the version of the Subscription. You can trace a routing decision even after the rule changes."
 voice = "male"
 power = true
-narration = "Xmip configuration is written in TOML, a plain-text format designed to be easy to read. One cluster file describes the nodes, routes, and requirements for each piece of work. Teams can version it, compare changes, and review it alongside their code. Configuration is validated on save, and each node receives the part it needs."
-sources = ["CONTRIBUTING.md", "doc/terminology.md", "test/core/system-test/configuration/Common Recommended Environment.xmip"]
-note = "TOML logo © Tom Preston-Werner, MIT License"
+narration = "To see why an order went to a particular destination, start with the cluster file. It uses TOML, a plain text format that teams can review alongside their code. Here, the Order approval process marks an order as approved. A Subscription checks that value and sends matching orders to the ERP. Now imagine someone changes the filter tomorrow. Xmip gives each version of the rule its own identifier. The Audit records which version the node loaded, so you can trace the decision back to the rule in use at the time."
+sources = ["CONTRIBUTING.md", "doc/terminology.md", "test/core/system-test/configuration/Common Recommended Environment.xmip", "module/platform/runtime/src/pickup/versions.rs"]
+note = ""
 layout = ["scene", "toml"]
-alt = "An excerpt of the Reference Environment, Common Recommended Environment.xmip: the node WP1 declares the role work-processing and the Node capability order-approval-module; the Work Process Order approval requires order-approval-module; the Subscription Approved sales orders has the Send Port Sales orders to ERP as its destination, and its filter ends Approval = 'approved'. Below: WP1 is only this node's name in the file; Xmip reads its roles and capabilities, never its name. The TOML logo stands in the file's title bar."
+alt = "Common Recommended Environment.xmip.  [nodes.WP1]. roles = \"work-processing\"\ncapabilities = [\"order-approval-module\"] Work Process. Order approval requires order-approval-module. Subscription. Approved sales orders selects orders with\nApproval = 'approved' and sends them to the ERP."
 accessibility_notes = "The male host gently flexes their arms to emphasize configuration you can read in TOML."
 
 [[section]]
 title = "Designing in VS Code"
-headline = "Draw it in VS Code, keep it as text"
-screen = "The designer and the file are one. Xmip's rules live in its language server, which any LSP editor can use."
+headline = "Editing the order route in VS Code"
+screen = "The diagram and the TOML share one file. A proposed canvas would let you explore the whole cluster from this route."
 voice = "female"
 power = true
-narration = "In Visual Studio Code, usually called VS Code, you can design an integration visually or edit its TOML directly. Both views work with the same cluster file, so they stay in step. The Xmip language server provides completion, validation, and renaming across references. It uses the Language Server Protocol, or LSP: the standard that connects editors to language tools. Other editors with an LSP client can use those same services."
-sources = ["doc/decision/ADR-0064-developers-design-in-vs-code.md"]
+narration = "Open the same file in Visual Studio Code, or VS Code. The designer shows how the order moves from a Receive Location through approval to a Send Port. You can edit the route visually or change the text. The language server checks references, suggests completions and helps you rename an item across the file. Other editors can use those services through the Language Server Protocol. The proposed cluster canvas takes this further. Starting with the order route, you could open a particular connection and see the settings its module offers, right where you need them. A related proposal lets an assistant work with the same unsaved edits you see in the designer."
+sources = ["doc/decision/ADR-0064-developers-design-in-vs-code.md", "ROADMAP.md"]
 note = ""
 layout = ["scene", "designer"]
 alt = "A screenshot of the VS Code designer drawing the route Order to cash from the System Tests' cluster file: four Receive Locations on the left, the Subscriptions with their filters in the middle, the Work Process Order approval, and the Send Ports on the right, joined by the lines the designer draws. The list of what the file holds runs down the left edge."
@@ -97,23 +97,23 @@ accessibility_notes = "The female host gently flexes their arms to emphasize des
 
 [[section]]
 title = "The Reference Environment node map"
-headline = "Every node is optional: Xmip runs on one node with all roles"
-screen = "No node count is needed. WP1 works between RX and TX; WPn does all three at low latency; split as security, firewall and load need."
+headline = "How the Storage pair protects an order"
+screen = "Both Storage nodes save each change. The witness decides which node can write."
 voice = "male"
 power = false
-narration = "Here is the path every message takes. A Party, an external system Xmip knows by its identity, sends to a receiving node. A work-processing node does the work in between, such as a Work Process, and a sending node delivers to the Party that receives. A node declaring all three roles does them in one process, for low latency. A node is a running Xmip program; the Reference Environment runs three receiving and three sending nodes. Beneath the path, Xmip Storage keeps every hand-over between nodes, so the work belongs to the cluster, not to a node. If a node fails, another takes its work over when its claim expires. The primary Storage node has a standby that follows every write. Stopped in order, the primary hands over and waits for as long as it hears the standby working. If it vanishes, takeover waits the safety interval, so there are never two primaries."
-sources = ["doc/terminology.md", "doc/architecture/runtime-model.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md", "test/core/system-test/configuration/Common Recommended Environment.xmip", "asset/brand/presentation/Xmip-reference-environment.pptx"]
+narration = "The warehouse sends an update for order 4711. A Receive node accepts the Stream. A Work Process checks the order, and a Send node delivers the result. One computer can handle all these tasks. The Common and Maximum Recommended Environments also use a witness. Both Storage nodes save each change before the warehouse gets an acknowledgement. If the primary disappears, the witness lets the standby take over once the previous grant expires. The witness keeps track of who can write. It holds no copy of the order. The warehouse must wait for both Storage nodes to reconnect before it can get another acknowledgement. The single computer environment runs without a witness."
+sources = ["doc/terminology.md", "doc/architecture/runtime-model.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md", "test/core/system-test/configuration/Common Recommended Environment.xmip", "asset/brand/presentation/Xmip-reference-environment.pptx", "module/platform/runtime/tests/ledger/blackout.rs"]
 note = "The complete editable map from slide 1 of Xmip-reference-environment.pptx. The host is off-screen so the map fills the area above the captions. Node suffix n indicates expansion; the diagram is not a mandatory node count."
 layout = ["reference-map", "Xmip-reference-environment.pptx", "1"]
-alt = "The complete Reference Environment node map. Every node is optional; Xmip can run on one node with all roles. Developer and operator machines and remote operators surround cluster CRE. Each sending Party's far end, EXTTX1, EXTTX2 and EXTTXn, reaches only the one or two of RX1, RX2, RXn and WPn the firewall opens for it; WP1 works between RX and TX, with More WP as load needs; TX1, TX2, TXn and WPn each reach only the one or two receiving Parties' far ends, EXTRX1, EXTRX2 and EXTRXn, the firewall opens for them. WPn declares all three roles and receives, works and sends at low latency. DS1 is primary Storage; DS2 follows as standby. Optional internet connections, package storage XMIP-FS01 and domain controller and DNS XMIP-DC01 are included. Solid lines mark dependencies; dashed lines mark options. Node letters are reminders; configuration determines roles."
+alt = "The complete Reference Environment node map. A single Storage node uses local ownership. Developer and operator machines and remote operators surround cluster CRE. Each sending Party's far end, EXTTX1, EXTTX2 and EXTTXn, reaches only the one or two of RX1, RX2, RXn and WPn the firewall opens for it; WP1 works between RX and TX, with More WP as load needs; TX1, TX2, TXn and WPn each reach only the one or two receiving Parties' far ends, EXTRX1, EXTRX2 and EXTRXn, the firewall opens for them. WPn declares all three roles and receives, works and sends at low latency. DS1 and DS2 hold the data. WIT1 grants one of them permission to write. Optional internet connections, package storage XMIP-FS01 and domain controller and DNS XMIP-DC01 are included. Solid lines mark dependencies; dashed lines mark options. Node letters are reminders; configuration determines roles."
 
 [[section]]
 title = "Roles and Node capabilities"
-headline = "Configuration places work, never a name"
-screen = "Nodes declare what they have. Work says what it requires. Xmip matches the two."
+headline = "Which node can approve the order?"
+screen = "WP1 has the approval module. WP2 can reach the ERP directly. Each task declares what it needs."
 voice = "female"
 power = false
-narration = "Xmip places work by configuration, never by a node's name. Each node declares its roles: receiving, work processing, sending, or all three. It also declares Node capabilities, which describe what its environment provides, such as access through a firewall or an installed module. Each piece of work says what it requires, and Xmip matches the two. Work that requires nothing goes to any node with the right role. Work that requires something goes only to a node that declares it: here, the two Send Ports to the ERP run on the node that serves all three, the one node that declares direct access to the ERP. You can run all roles on one node, or distribute them as security boundaries and load require."
+narration = "Look at the approval step. It needs a node with the work processing role and the order approval module. In this cluster, that is the node called WP1. A different node, WP2, has all three roles and direct access to the ERP. Two Send Ports require that direct connection, one for remittance advice and one for inventory reports. Other ports can use any sending node that meets their requirements. This lets you place work on the right side of a firewall and add capacity without changing the business process."
 sources = ["doc/terminology.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md", "test/core/system-test/configuration/Common Recommended Environment.xmip"]
 note = ""
 layout = ["scene", "place"]
@@ -121,61 +121,61 @@ alt = "Left, five pieces of work: Receive Locations that require nothing; a Work
 
 [[section]]
 title = "One plan, any environment"
-headline = "One plan, any environment, any major OS"
-screen = "Local processes are the easiest. A container, a Hyper-V or VMware machine, or a physical one is the same to Xmip. DSC creates the environments."
+headline = "Where can the order process run?"
+screen = "Run the same order flow on Windows, macOS or Linux. The cluster file keeps the routing rules in one place."
 voice = "female"
 power = "both-power"
-narration = "The same cluster file runs everywhere. Local processes are the easiest: each node a program of its own on one computer. Beyond that, a container, a virtual machine on Hyper-V or VMware, or a physical machine is the same to Xmip. Xmip works on all of them, on Windows, macOS, and Linux. Desired State Configuration, DSC, creates the environments from templates. Placement belongs to the environment; the cluster configuration stays the same. Xmip's own System Tests run the same cluster file as local processes and in containers. Each environment has its own security and operational trade-offs. Xmip advises; you choose."
-sources = ["doc/decision/ADR-0015-packaging.md", "doc/decision/ADR-0028-the-xmip-system-test.md", "deploy/dsc/README.md", "doc/terminology.md"]
-note = "Tux by Larry Ewing, Garrett LeSage and IFo Hancroft; Linux® is the registered trademark of Linus Torvalds"
+narration = "To try the order flow, run each node as a local process on one computer. The same cluster configuration also runs in containers. Xmip runs on Windows, macOS and Linux. If you want separate virtual machines, the deployment templates support Hyper-V on Windows and KVM through libvirt on Linux. You can use Microsoft Desired State Configuration, known as DSC, or Ansible. What if the warehouse already owns its servers? The deployment design also calls for adding a node directly to an existing physical machine or a virtual machine, including one hosted on VMware. The order rules stay in the cluster file."
+sources = ["doc/decision/ADR-0015-packaging.md", "doc/decision/ADR-0028-the-xmip-system-test.md", "deploy/dsc/README.md", "doc/terminology.md", "deploy/dsc/msdsc/hyperv/hyperv.resource.ps1", "deploy/dsc/msdsc/libvirt/libvirt.resource.ps1", "doc/planning/open-problems.md"]
+note = ""
 layout = ["scene", "ways"]
-alt = "Left, local processes, the easiest: every node a process on one computer. Right, the environments DSC creates, all the same to Xmip: containers on containerd, Podman or Kubernetes, virtual machines on Hyper-V, VMware or KVM, and physical machines, a machine per node or one for all. Beneath both, Windows, macOS and Linux, with Tux, the Linux penguin: Xmip works on all. One cluster file runs them all; the System Tests run it as local processes and in containers."
-accessibility_notes = "The female host on the left and the male host on the right gently flex their arms to emphasize working across operating systems."
+alt = "Local processes. Run the nodes together on one computer. Containers. Run the same cluster file in containers. Virtual machines. DSC or Ansible can create Hyper-V and KVM guests. Existing machines. The plan includes physical servers and VMware guests already in place."
+accessibility_notes = "Both hosts flex their arms beside the deployment choices, with the female host on the left."
 
 [[section]]
 title = "Offline by design"
-headline = "No internet needed to install or run"
-screen = "Packages are built where the internet is. Install, operate and run with none."
+headline = "How does an offline warehouse get updates?"
+screen = "Bring approved packages in on screened media. A proposed alternative lets a designated node stage software for review."
 voice = "male"
 power = false
-narration = "Xmip is designed to run offline. Build the packages where internet access is available, then bring them into your environment. Installation, operation, and runtime execution need no internet connection. The runtime does not download modules or contact a license server. A node that needs external access must declare the online capability. Without it, the node stays offline."
-sources = ["doc/decision/ADR-0045-offline-is-the-default.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md"]
+narration = "The warehouse can keep its order processing network offline. An administrator brings in the packages and prerequisites on screened media. The installation tools can read local archives. Online checks require an explicit choice, and a running node needs the online capability for internet access. For sites that allow a limited connection, the design gives a designated node a second job. It could collect updates for review while the warehouse nodes stay offline. Your team would still decide which packages to approve and when to activate them."
+sources = ["doc/decision/ADR-0045-offline-is-the-default.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md", "Xmip/Install-XmipPrerequisite.ps1", "doc/planning/open-problems.md"]
 note = ""
 layout = ["scene", "offline"]
-alt = "Three steps, each with a lime icon: a globe, a package, a globe struck through. One, prepare: where the internet is reachable, build the package. Two, bring it in: the package carries everything an installation needs. Three, install and run: no internet, nothing fetched. Below, the line capabilities equals online: only a node that declares the Node capability online may reach out; a node without it is offline."
+alt = "Prepare the installation. Collect the packages and prerequisites on a connected machine. Bring them into the warehouse. Screen the media and install from local archives. Control internet access. Only designated nodes can go online. The proposed staging step keeps approval with your team."
 
 [[section]]
-title = "Operating Xmip"
-headline = "Every surface gives the same answer"
-screen = "The command line, PowerShell, the web, the Windows desktop app and the phone app read one operator model; MCP clients use the command line."
+title = "Following the order in Operations"
+headline = "When will the last item arrive?"
+screen = "A final timer can give an estimate. For order 4711, the deadline tells us when to intervene. The customer decides when to reply."
 voice = "female"
 power = true
-narration = "Operators can use the Xmip command line, PowerShell, the web, the desktop app on Windows, or the phone app. All of them read the same operator model. The web and the desktop app show the same ten views, Instances among them, where an operator pauses, retries, dismisses, and replays. AI assistants can connect through MCP, the Model Context Protocol. It provides a standard way for an assistant to use external tools. In Xmip, that access goes through the command line. Health is expressed in words: Fine, Paused, Working, Stressed, Exhausted, or Done. If a group is Holding, it identifies the item that needs attention and shows the evidence behind that status."
-sources = ["doc/decision/ADR-0014-operator-surfaces.md", "doc/decision/ADR-0052-the-operator-surfaces-share-one-model.md", "doc/decision/ADR-0041-health-is-a-mood-and-does-not-propagate.md", "doc/decision/ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md"]
+narration = "Back at the warehouse, the operator opens Topology on the Windows desktop or the web and follows the route. The Monitor counts the waiting order as active. Choose a history period to see how many Instances finished and how long they took, including time spent waiting. Completion history survives cleanup of the detailed records. Can we predict when this order will finish? If only a final timer remains, Xmip can give a conditional estimate. Here we still need the customer to reply. The thirty-day deadline tells us when the order becomes overdue. It cannot tell us when the customer might answer. The team plans to use comparable orders and remaining steps to improve estimates where the evidence supports one. Operators can also use PowerShell and the command line, or check health from a phone. An assistant can use the command line through the Model Context Protocol, or MCP."
+sources = ["doc/decision/ADR-0014-operator-surfaces.md", "doc/decision/ADR-0052-the-operator-surfaces-share-one-model.md", "doc/decision/ADR-0041-health-is-a-mood-and-does-not-propagate.md", "doc/decision/ADR-0071-xmip-is-reached-over-mcp-through-the-command-line.md", "module/core/operation/operate/src/surface/process_monitor/outlook.rs", "module/core/operation/gui/src/Xmip.Gui/Components/ProcessLifecycleView.razor", "ROADMAP.md"]
 note = ""
 layout = ["scene", "operate"]
-alt = "A screenshot of the desktop app, Xmip Operations, on Windows, following the Reference Environment's cluster CRE as it runs: the Monitor view open, its tabs leading on to Dead Message Queue, Instances, Subscriptions and Topology; the cluster Fine, eleven nodes and 271 things observed; and the Receive, Work Process and Send stages, each with its count of streams, journeys and messages."
-accessibility_notes = "The female host gently flexes their arms to emphasize operations from any surface, the phone among them."
+alt = "Topology. Follow the route from the customer to the warehouse. Instances. Order 4711 is waiting. The customer has accepted two of three items. Monitor. Choose a period to see completed orders and elapsed times. The team plans to extend estimates beyond final timers."
+accessibility_notes = "The female host flexes her arms beside the operator’s view of the order."
 
 [[section]]
 title = "Reports and Quests"
-headline = "Reports present, Quests probe"
-screen = "Reports present what Xmip holds. A Quest finds evidence and gaps; it never says compliant."
+headline = "Why did the delivery stop?"
+screen = "Check the Audit for the last step. If no rule matched, correct the routing and replay the Message from the queue."
 voice = "male"
 power = false
-narration = "Reports present the information Xmip already holds. The Audit Report shows what every Xmip program recorded, and the Dead Message Queue (DMQ) Report shows the messages no Subscription matched. Quests inspect an installation and produce reports from their findings. The Regulation Quest takes the regulation as a parameter. Given GDPR, the General Data Protection Regulation, it shows the evidence, the gaps, and the actions needed for each requirement. It does not certify compliance. That assessment remains with your organization. Every Report is in one list, on every operator surface."
+narration = "Suppose the warehouse sent a shipment notice, but the order still shows two items. The Audit shows what the node recorded. The Dead Message Queue, or DMQ, shows Messages that matched no Subscription. If the notice is there, correct the rule and replay the Message. If the notice never arrived, the Permission, Firewall and Proxy Report helps you check the connection. Some reports use a Quest to gather evidence. For example, choose the General Data Protection Regulation, or GDPR, and the Regulation Quest shows evidence and gaps for each requirement. Your organization decides what that means for compliance. Once the final notice arrives and the customer accepts the third item, the order can close."
 sources = ["module/core/operation/report/doc/reports.md", "doc/decision/ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md", "doc/terminology.md"]
 note = ""
 layout = ["scene", "reports"]
-alt = "The Reports list, each with its kind and what it shows. Audit, a Report: what every Xmip program recorded, by severity. Dead Message Queue (DMQ), a Report: the Messages no Subscription matched. Regulation with GDPR, a probing report: the evidence or the gap for each requirement. A document icon marks a Report; a magnifier marks a probing report, one a Quest probes first. Below: one list, on every surface."
+alt = "Audit. Which version of the rule did the node load? Dead Message Queue (DMQ). Did any Subscription match the notice? Permission, Firewall & Proxy. Could the warehouse reach the receiving node? Regulation Quest. What evidence supports each GDPR requirement?"
 
 [[section]]
 title = "Extending Xmip"
-headline = "Extend it in the language you know"
-screen = "Your Work Processes, Transformations and other units cross one C ABI. The Xmip Designer generates Rust."
+headline = "Connecting a new warehouse system"
+screen = "A shared C interface lets the warehouse add its own module. The designer can generate Rust for a Work Process."
 voice = "male"
 power = false
-narration = "Xmip extensions use a C ABI. ABI stands for application binary interface: the agreement that lets compiled code call into a module. Using the C interface allows modules written in different languages to work with the same node. Work Processes, Transformations, Prepare steps, and other units are loaded as libraries. You can write them in Rust, C#, C++, or another language that exports the required C functions. The Xmip Designer generates Rust from a visual design. Events are notifications about what happened in Xmip. They use the same interface, with bindings for C, C++, Java, Python, and C#. Remote clients connect through the HTTP/2 API. An API is the programming interface a client uses to call the platform. The connection uses mutual TLS: both sides prove their identity, and the traffic is encrypted. Every sign-in mechanism, mutual TLS among them, is a module of its own, which checks an identity coming in and presents one going out."
+narration = "What happens when the warehouse changes its software? A developer can add a Transformation to translate the new shipment format. Xmip loads that code as a library through a C application binary interface, or ABI. The module can use Rust, C#, C++, or another language that exports the required functions. The designer can generate Rust for a Work Process. A tracking application can subscribe to Events through bindings for C, C++, Java, Python and C#. Remote clients use an HTTP/2 API with mutual TLS. Each side proves its identity and the connection is encrypted."
 sources = ["module/foundation/abi/README.md", "doc/decision/ADR-0075-packages-for-developers.md", "doc/decision/ADR-0061-a-provider-builds-against-the-sdk.md", "doc/decision/ADR-0065-events-are-subscribed-from-any-language.md"]
 note = "Rust logo © Rust Foundation, CC BY 4.0; each logo is its owner's and implies no endorsement"
 layout = ["scene", "extend"]
@@ -183,36 +183,36 @@ alt = "Your units, in four kinds of language, each reaching a node through one C
 
 [[section]]
 title = "Open source"
-headline = "Open source, with its reasons on record"
-screen = "Xmip's core is written in Rust. It is AGPL-3.0-or-later; the module boundary is Apache-2.0."
+headline = "Which license covers the warehouse module?"
+screen = "Xmip’s Rust core uses AGPL-3.0-or-later. The warehouse can choose a license for its own separate module."
 voice = "female"
 power = true
-narration = "Xmip is open source, with its core written in Rust. The platform uses the GNU Affero General Public License, version three or later. That is AGPL, version three or later. AGPL is a copyleft license. Modifications to Xmip remain subject to its source-sharing requirements, including its provisions for modified software used over a network. The module boundary has a different license: Apache License, version two point zero. This covers the headers, bindings, and packages used to build a separate module. Your module can use its own license when it stays within that boundary. Linking the rest of Xmip brings the AGPL terms into scope. The distinction is documented in the project's license decisions. Architectural decisions also record the reasoning behind the platform, and tests check those rules as it changes."
-sources = ["CONTRIBUTING.md", "README.md", "doc/decision/ADR-0023-licensing-model.md", "doc/decision/ADR-0061-a-provider-builds-against-the-sdk.md", "doc/decision/ADR-0028-the-xmip-system-test.md"]
+narration = "The warehouse can choose a license for its own module when it builds against the published boundary. The headers, bindings and packages at that boundary use the Apache License, version two point zero. Xmip itself uses the GNU Affero General Public License, version three or later. Its source sharing terms also cover modified versions offered over a network. Linking the rest of Xmip brings those terms into scope. The project records the reasons for these decisions alongside the code. Its tests check the module interface and exercise the order approval route."
+sources = ["CONTRIBUTING.md", "README.md", "doc/decision/ADR-0023-licensing-model.md", "doc/decision/ADR-0061-a-provider-builds-against-the-sdk.md", "doc/decision/ADR-0028-the-xmip-system-test.md", "GOVERNANCE.md"]
 note = "Xmip AGPL-3.0-or-later; the module boundary Apache-2.0 (decided 2026-11-24)"
 layout = ["scene", "open"]
-alt = "Four cards. AGPL: Xmip itself, version 3 or later; it cannot be relicensed or withdrawn. Apache-2.0: the module boundary, the headers, bindings and packages a module builds against, so your module stays yours. 76: decision records, each with its reasons. Tests three ways: internal tests; the System Tests, of Xmip's internals; and the Systems Tests, of how nodes interact."
+alt = "Xmip core. The AGPL covers the platform and changes to it. Module boundary. Apache 2.0 covers the headers, bindings and packages for separate modules. Design decisions. The project records why it chose this boundary. Tests check that modules can use it."
 accessibility_notes = "The female host gently flexes their arms to emphasize open-source freedom."
 
 [[section]]
-title = "Measured"
-headline = "Measured, not promised"
-screen = "More than a millisecond beyond the load is a defect to find, not a timeout to raise."
+title = "File transfer measurements"
+headline = "How much time does Xmip add?"
+screen = "The team measured Xmip and disk writes separately. A customer’s wait for a delivery also includes time outside the node."
 voice = "male"
 power = false
-narration = "Xmip measures the work it adds around a message, separately from the cost of carrying the data. That work stays under a millisecond. In the recorded test, a stream was carried into and out of one node. Xmip's own work took a median of four hundred and thirty microseconds across twenty runs. The storage device's sync time was measured separately. As of December fifth, the assembled service includes eighty-six transports. Each has been verified carrying data through a node to its destination. Some transports depend on Linux interfaces, so the available set depends on the operating system."
-sources = ["CONTRIBUTING.md", "doc/decision/ADR-0018-service-and-host.md", "doc/decision/ADR-0015-packaging.md", "README.md"]
-note = "Timings on a quiet machine, 2026-11-09; transports as of 2026-12-05"
+narration = "To measure the cost of moving a Message, the team ran a file through one node twenty times on a quiet machine. The median time for Xmip’s own work was four hundred and thirty microseconds. The file and directory took about two point four milliseconds to synchronize on that machine. The test reports that time separately. An order that crosses a network or waits for a customer has a different end to end time. The service links eighty-six transports. Your site chooses which ones to include, and some need Linux. For your warehouse, the useful test is to measure the route your orders actually take."
+sources = ["CONTRIBUTING.md", "doc/decision/ADR-0018-service-and-host.md", "doc/decision/ADR-0015-packaging.md", "README.md", "doc/architecture/estate-map.md"]
+note = "File benchmark on a quiet machine, 2026-11-09. Transport count from the linked features in the estate map."
 layout = ["scene", "measured"]
-alt = "Three figures. 430 microseconds: Xmip's own work around a stream, measured with a file input and file output on one node, the median of twenty runs on a quiet machine, 2026-11-09. 2.4 milliseconds: the storage device's own sync time for that same file, counted apart. 86: transports in the assembled service as of 2026-12-05, each verified carrying data through a node to its destination; some require Linux. Recorded in the decision records and the README."
+alt = "430 µs median. Xmip’s share of 20 file transfers on one quiet machine, November 9, 2026. 2.4 ms for storage. The file and directory syncs on that machine took about 2.4 ms together. 86 linked transports. The service includes 86 of 88 declared transports. The set available depends on the operating system."
 
 [[section]]
 title = "Xmip in one view"
-headline = "Xmip: integration you can account for"
-screen = "CEO: every outcome on record\nCIO: your machines, offline first\nDeveloper: TOML, VS Code, many languages\nOperator: health in words, retry, replay"
+headline = "Follow a file through your own Xmip node"
+screen = "CEO: the order has a recorded outcome\nCIO: the warehouse controls access\nDeveloper: the rule has a version\nOperator: the missing notice can be replayed"
 voice = "female"
 power = "both"
-narration = "Xmip brings messaging, configuration, and operations together. Accepted messages are accounted for. Configuration is readable. Work runs where the required capabilities are available. Operators see the same evidence across their tools. The getting-started guide takes you from nothing to a Xmip node on your own computer that carries a file from one folder to another, while you watch it in the web view. Thank you for watching."
+narration = "The customer has all three items. The operator can trace the shipment notice, the developer can identify the rule that handled it, and the business has a record of the outcome. You can try the basic message path on your own computer. The getting started guide walks you through building a node, moving a file between two folders and watching it arrive in the web view. Thank you for watching."
 sources = ["README.md", "doc/getting-started.md"]
 note = "Start with the getting-started guide."
 layout = ["closing"]

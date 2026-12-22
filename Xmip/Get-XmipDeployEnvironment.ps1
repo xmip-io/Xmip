@@ -159,10 +159,9 @@ function Get-XmipDeployEnvironment {
             $value['pool'] = $environmentName
             $value
         })
-    # Xmip Storage first, which every other node reaches, then the file's
+    # Witness first if configured, then Storage, then the file's
     # order: what the node steps install in.
-    [hashtable[]] $nodes = @(@($listed | Where-Object { $_.kind -eq 'node' -and $_.storage }) +
-        @($listed | Where-Object { $_.kind -eq 'node' -and -not $_.storage }) | ForEach-Object {
+    [hashtable[]] $nodes = @(Get-XmipDeployNodeOrder -Machine $listed | ForEach-Object {
             @{ node = $_.name; machine = @{ name = $_.machine; address = $_.address
                     family = $_.family
                 }

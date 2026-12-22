@@ -236,3 +236,23 @@ function Join-XmipDeployWord {
     ($Word[0..($Word.Count - 2)] -join ', ') + ' and ' + $Word[-1]
     return $said.Substring(0, 1).ToUpperInvariant() + $said.Substring(1)
 }
+
+function Get-XmipDeployNodeOrder {
+    <#
+        .SYNOPSIS
+            Start grant listeners before embedded replicas, then application nodes.
+            Preserve the configuration order within each group.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable[]])]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable[]] $Machine
+    )
+
+    $Machine | Where-Object { $_.kind -eq 'node' } | Sort-Object -Stable -Property {
+        if ('witness' -in $_.roles) { 0 }
+        elseif ($_.storage) { 1 }
+        else { 2 }
+    }
+}
