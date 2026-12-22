@@ -1774,19 +1774,10 @@ Three things are left:
   yet to reach a standby under load. A restart with intact disks recovers
   them. Losing the only disk holding them remains a different failure.
 
-Found 2026-12-06 by the estate code review: a whole copy can never finish
-under load. The copy notes the next write's number as it begins and
-replays from it once the pages are sent
-(`module/platform/persist/.src/storage/standby/ship.rs`, lines 172 to
-235), while the primary keeps only `[tuning] storage_kept` of writes,
-dropping the oldest as it goes
-(`module/platform/persist/.src/storage/standby/copies.rs`, lines 57 to
-61). Where more than that is written while the pages go over, the writes
-from the noted number are gone when the copy ends, so the standby is
-copied whole again, and again: under steady load a standby of a large
-database is never ready. Needed: the writes from a whole copy's start
-held for it until it has replayed them, bounded by what the primary may
-hold, or the copy taken from a snapshot the writes are kept beside.
+Found 2026-12-06. A whole copy could repeatedly lose its starting
+position under load. More than `[tuning] storage_kept` bytes of writes
+arrived while the primary scanned the database. Eviction forced the
+standby to start the copy again before it could replay those writes.
 
 Observed again in the 2026-12-16 review of the running Reference Environment: all eleven
 nodes answered, while DS2 remained a standby in Holding and reported that
@@ -1811,9 +1802,29 @@ local service processes exposed two separate failure points.
   these runs cannot establish that the larger window caused the earlier
   handovers to succeed. Neither run justifies raising the default.
 
-Measure the oldest retained position, the copy's starting position and
-the replay lag per database. Test a bounded catch-up mechanism under
-sustained writes. Require a ready standby before declaring recovery.
+**Catch-up change, 2026-12-22.** The primary now registers the starting
+position under the database write lock before reading any page. Writes
+evicted while that connection still needs them survive in encrypted
+temporary segments. The standby replays the original frames in order.
+A segment waits until every write in it is synced. Catch-up or disconnect
+releases the local files. Scratch space still depends on the backlog.
+Monitor disk usage and replay rate when new writes outpace the standby.
+A permanent throughput deficit cannot be resolved by retention alone.
+
+The loopback regression forces 96 writes between pages, twelve times
+the test window. The old implementation copied the database twice and
+replayed zero writes. It must now replay the intervening writes and end
+with matching contents. The normal replay budget remains unchanged.
+
+**Verification on Pluto, 2026-12-22.** CRE Panic with eleven service
+processes and the unchanged default replay budget (seed 4427512187158166363)
+verified five alternating handovers. The successor was first observed
+0.88 to 1.50 seconds after injection. Audit recorded recovery of both
+blackouts in 10.53 and 15.96 seconds. No replay-window refusal appeared in
+the roll log. These are service readiness results. The delivery checker
+also flagged documents still waiting after its 60-second threshold.
+That needs separate reconciliation before drawing conclusions about loss.
+
 Count acknowledged Journey IDs through final delivery or explicit failure.
 A `subscription.routed` record alone cannot prove delivery. The Ledger
 blackout tests now also check all three pending persisted Debatch Journey
@@ -4793,21 +4804,6 @@ designers is decided and not built (ADR-0064, amendment 2026-12-04); no
 surface but VS Code
 draws an Application's routes; and the live topology says it in the
 evidence's words alone, with no mark of its own a view can draw.
-
-## 257. A standby is said ready only at the frame after its last write
-
-**At GA:** after GA. A standby just caught up from a whole copy says catching
-up until its primary's next beat; nothing is lost, and the beat sets it right.
-
-Found 2026-12-02 bounding Xmip Storage's follows (problem 160): a standby
-syncs what it took, and is said ready where that caught it up, only as a
-later frame arrives at least `SYNC`, 10 ms, after its last sync
-(`persist/.src/storage/standby/follow.rs`, `take`). A primary that wrote
-once and then fell quiet leaves its standby *catching up, 0 writes to go*
-until its next beat, ten seconds where `costs.rs` sets the beat so, and
-`costs::a_standby_following_an_idle_primary_on_is_handed_a_frame_at_once`
-failed once under load on a Linux test computer for it. Needed: what a standby took synced
-once no frame has come for `SYNC`, not on the next frame's arrival.
 
 ## 258. An SMB Send Location refuses Windows' forbidden characters only at the server
 
@@ -11288,6 +11284,20 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 257. A standby is said ready only at the frame after its last write — **Resolved**
+
+Found 2026-12-02. A standby that had replayed its last missing write
+could wait for another frame to trigger a sync. With an idle primary,
+it could report zero writes to go until the next heartbeat.
+
+Resolved 2026-12-22. Finishing replay syncs before reporting ready.
+A primary now also sends the existing beat frame at the end of each
+nonempty shipping turn. A full batch triggers a local sync even if an
+older primary keeps streaming. No fixed 10 ms sync interval remains.
+The stepped-clock tests in `standby/tests/synced.rs` check completion
+without elapsed time. The loopback test in `standby/tests/costs.rs`
+checks that one small write becomes durable before a long idle beat.
 
 ## 86. A post among eight senders is answered in 14 ms on Linux, beside a bound of 5 ms — **Resolved**
 

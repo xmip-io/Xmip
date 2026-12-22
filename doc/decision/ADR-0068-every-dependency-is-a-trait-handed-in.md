@@ -371,3 +371,20 @@ module.
 
 Provenance: the owner's sentences, 2026-12-04; the traits' shape, the
 stand-in and the refusal's words are the assistant's, 2026-12-04.
+
+## Amendment 2026-12-22 — Events and timing defaults
+
+Use a synchronous or asynchronous event when the component knows
+that work is complete. A timer is a last resort. Calculate its default
+at runtime from the relevant measurements or operating conditions.
+Allow an explicit configuration value to override the calculation.
+An overridable fixed duration alone does not meet this rule.
+
+For embedded Storage, the end of a replication batch is such an event.
+The primary sends the existing beat frame after shipping a nonempty
+turn. The standby syncs on that frame, on a full batch, when replay
+catches up and before handover. This supersedes its earlier elapsed
+sync interval. Peer liveness is a separate concern. Existing idle and
+silence settings still need calculated defaults.
+
+Provenance is the owner's timing rule of 2026-12-22.
