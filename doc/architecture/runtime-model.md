@@ -2505,6 +2505,15 @@ including after the row has been claimed. No second row is created. This
 covers another sending node using the same queue. Independent destinations
 require shared receipt evidence to give that guarantee across Locations.
 
+The Ledger tests under `send_committed::lost_reply` exercise a supplier
+that processes the order before the first reply goes missing. A retry or
+a second SQLite Send Location using the same queue finds the receipt.
+The HTTP cases use a real loopback connection. A timeout triggers the
+configured retry. A clean close before a response leaves the Journey
+Failed for Resume. Both repeat the POST with the same `Idempotency-Key`
+and payload. The test supplier honours that key using a durable queue.
+An HTTP server that ignores the key can process the order twice.
+
 At-most-once — losing a Message to avoid duplicating it — is never a default. An
 integration platform that quietly drops work is worse than one that occasionally
 repeats it, because a duplicate is visible and a loss is not.

@@ -1760,6 +1760,16 @@ Three things are left:
   proved recovery by another sender with a single row. Other destinations
   still need their own atomic receipt and effect, including on loss of the
   acknowledgement. Independent Send Locations need shared evidence.
+  On 2026-12-24 the Windows and Linux Ledger tests in
+  `send_committed::lost_reply` verified one supplier order after a SQLite
+  retry, failover between Locations sharing receipts, an HTTP timeout
+  and an HTTP disconnect followed by Resume. Both HTTP cases sent two
+  POSTs with the same Journey key and payload.
+  **Delivery status can mislead operators.** When the supplier committed
+  the order and closed the socket before replying, the Journey recorded
+  “not sent” on both systems. The sender only knows that confirmation
+  is missing. Report delivery as unconfirmed and preserve Resume. Review
+  retry policy for this case before changing automatic replay behaviour.
 - **Witnessed failover under infrastructure faults.** The embedded
   two-copy mode uses an independent Xmip node (ADR-0056, amendment
   2026-12-22). The Linux primary shutdown and reboot test passed on
