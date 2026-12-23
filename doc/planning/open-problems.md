@@ -1775,26 +1775,19 @@ Three things are left:
   [network fault drill](../architecture/deployment-model.md) for reproduction.
   Still open are abrupt power loss on either Storage host with three
   independent hosts and a long outage under sustained load.
-- **Witness restart can admit two primaries after a clock step.** On
-  2026-12-23 the [clock drill](../architecture/deployment-model.md)
-  passed with a continuously running witness on Windows and Linux.
-  Embedded Storage anchors wall time once at open and advances it by
-  elapsed time. Reopening the same witness database with a wall clock
-  one minute ahead made a live reservation appear expired. With
-  replication cut and the incumbent isolated from the witness, both
-  placements in the mixed Windows/Linux test reported two primaries.
-  Local runs on each OS reproduced the overlap as well. A backward
-  step of one minute at reopen delayed the next grant to about 63
-  seconds from the fault, compared with about 3 seconds in the mixed
-  stable-clock control.
-  In the forward case a second observation confirmed the incumbent
-  still held authority after promotion. Both were waiting for standby
-  confirmation and neither acknowledged the competing write probes.
-  This violates exclusivity outside ADR-0056's stable-clock assumption.
-  Reproduce with `XMIP_TEST_REOPEN_WITNESS=1` and `forward_witness_step`.
-  Before allowing a competing grant on reopen, establish that any
-  outstanding writer has exhausted its local authority even if wall
-  time changed. Retest both directions and repeated restarts.
+- **Witness clock steps at restart fixed, 2026-12-23.** The
+  [clock drill](../architecture/deployment-model.md) reproduced two
+  simultaneous primaries when the witness reopened a minute ahead.
+  Both isolated stores refused writes. Reopening a minute behind
+  delayed ownership to 63 seconds. Each grant and renewal now keeps
+  its remaining duration and opening identifier in the encrypted claim.
+  A new opening waits out that duration on its elapsed clock, refuses
+  stale renewals and preserves the fence. Each restart begins that
+  wait again. The mixed Windows/Linux drill with each starting writer
+  measured 3.16–3.23 seconds to ownership across both steps and the
+  stable control. No overlap was observed. Older held witness grants
+  without a duration require coordinated migration as described in the
+  deployment model.
 - **A standby behind is copied whole.** A standby that restarts after its
   primary did, or falls further behind than `[tuning] storage_kept`, is
   wiped and copied whole, every record read once over the wire; a primary

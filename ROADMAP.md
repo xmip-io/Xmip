@@ -148,7 +148,7 @@ every module pluggable, and no Message lost or held when a node stops.
 - **31.** No Xmip path places a node's slice on a remote node
 - **33.** Two authentication mechanisms, no secrets kept: HTTP receives,
   client certificates on sends, SMB signing, a database server
-- **45.** Embedded Storage nodes have no witness
+- **45.** Embedded Storage failover and standby recovery
 - **47.** Debatching on receive is decided, not built
 - **60.** What a transport does with what it refuses, and where it resumes
 - **64.** Group work under Integrations and verify dependencies through report probes

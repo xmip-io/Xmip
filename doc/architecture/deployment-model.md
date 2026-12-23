@@ -859,10 +859,30 @@ to the witness and requires the other store to take over. When the
 workers share one relay, either may win after fencing. A primary
 waiting for its standby still counts for exclusivity. The separate
 write probes require both isolated disks to refuse acknowledgement.
-The reopen drill deliberately violates the stable-clock assumption
-of ADR-0056. A forward jump currently fails the exclusivity check.
-A backward jump can add the full offset to the wait for ownership.
-See [open problem 45](../planning/open-problems.md#45-embedded-storage-failover-and-standby-recovery).
+
+**Witness restart.** Each embedded witness grant and renewal records the
+current opening identifier and remaining term with its token and fence.
+The term follows the configured or calculated renewal interval. A shorter
+renewal preserves any longer outstanding deadline. Ordinary Journey
+claims retain their previous format.
+
+When the witness reopens, it counts the stored term from the new opening
+using elapsed time. It refuses to renew the previous grant. Even a retry
+with the same token must wait for expiry. Each further restart starts
+that safety interval again. Time offline earns no credit. This can add
+one full term after a long outage, but a wall-clock correction adds
+nothing to it. ADR-0056 still requires bounded elapsed-clock drift and
+one authoritative witness database per set.
+
+**Upgrading an existing witness.** Earlier held grants identify the
+Storage process but contain no duration. The witness refuses them
+because their old wall deadline cannot establish safe expiry. Plan a
+coordinated outage for such a set. Stop and fence both stores, disable
+automatic restart of old configurations and verify no writer remains.
+Assign the same unused nonzero `storage.witness.set` to both stores on
+the upgraded witness before starting either. Keep the existing data
+disks and witness database. Never change just one member or allow the
+old set to return. A new installation needs no migration.
 
 **Optional physical writer loss.** Build the same test executable on an
 independent Linux witness machine. Keep the Windows controller and its
