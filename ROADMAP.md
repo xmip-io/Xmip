@@ -39,6 +39,24 @@ of December. So let's say the 10th of December. So hold me back.*
 
 ## 2. After the demo
 
+- **Consolidate common behavior across Xmip** (owner request, 2026-12-23).
+  Map responsibilities and dependencies across repositories and crates.
+  Identify duplicated implementations and changes that routinely touch
+  several modules. Give each common responsibility one owner and a reusable
+  interface. Keep dependencies directional and preserve independently
+  evolving transports, contracts, security mechanisms and industry standards.
+  Review repository mergers separately from sharing code. Verify behavior,
+  performance and readability as each caller migrates.
+- **Shared Rust cache crate** (owner request, 2026-12-23). Provide one
+  reusable Xmip module for other crates. Centralize memory limits, eviction,
+  concurrency and metrics. Let callers define typed keys, data lifetimes and
+  invalidation events. Inventory existing caches and consolidate reusable
+  behavior. Evaluate available Rust implementations behind the shared API.
+  Profile repeated reads and compilation on Windows and Linux. Compare
+  throughput, tail latency, memory, hit rate and CPU cost with the current
+  runtime. Verify isolation by cluster and configuration version, reload
+  and restart behavior. Keep the Ledger authoritative and require a measured
+  improvement before adopting caching in each path.
 - **Every decision held by a problem.** The ADRs say a decision is not
   built in 157 places; those worded *decided, not built* were checked on
   2026-12-06 and given problems 430 to 440. The rest are checked the same
