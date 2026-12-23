@@ -612,6 +612,12 @@ correlation = "<set>"           at a Receive Location, Receive Port,
   that gave up, a flow's error no scope caught, a turn refused or one that
   panicked — by one rule for every step (`sequence::let_go`; ADR-0066, third
   amendment 2026-11-12).
+  When an operator resumes a failed send, the same Ledger write makes its
+  Journey active and places it last in each Send Port or Send Location
+  sequence it left. It keeps any blocking places. The sender checks its
+  new position in the Ledger even if it remembers heading the sequence.
+  If the original keys cannot be reproduced, Resume leaves the Journey
+  failed and reports the reason.
 - **The default costs no write.** A Receive Location that names no set holds
   its own sequence, keyed by its name, its place taken in the Publication's
   own write. Whether a Stream heads its sequence is one Ledger read, once per

@@ -226,7 +226,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **381.** A secret quoted in an error, a record or a Debug form
 - **384.** The web host relays a browser's certificate unchecked for
   revocation
-- **385.** A Message resumed in its sequence can wait forever
 - **392.** A signed configuration's signature can be split anew
 - **393.** A configuration Xmip should refuse is taken
 - **395.** The web host's secure connection bridge ends on one bad

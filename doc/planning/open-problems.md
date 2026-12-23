@@ -709,14 +709,14 @@ refuses a module newer in `trait_minor` than itself, as ADR-0012 and now
 
 ## 27. A running node obtains no certificate yet, and identity is tested once
 
+**At GA:** after GA. BizTalk and Mule use certificates that IT installs, and
+Xmip's cluster authority already issues, revokes and warns before renewal; a
+node's own ACME client and Let's Encrypt can follow.
+
 Follow-up requested 2026-12-24. Finalize both ACME variants. Verify issuance
 and renewal against a local directory without internet access and against
 a configured online provider through an approved node. Keep the provider
 configurable, including Let's Encrypt.
-
-**At GA:** after GA. BizTalk and Mule use certificates that IT installs, and
-Xmip's cluster authority already issues, revokes and warns before renewal; a
-node's own ACME client and Let's Encrypt can follow.
 
 The owner, 2026-09-24: *The identity test has to be split into two. One local,
 on-prem version and one using ACME when a node is online* — and then *ACME has
@@ -8240,31 +8240,6 @@ changes; a test that a revoked operator is refused through a web host.
 
 Size: small, half a day.
 
-## 385. A Message resumed in its sequence can wait forever
-
-**At GA:** required. On a Sequential Send Port set to skip a failed
-Message, an operator's Resume after a fix can leave the Message waiting for
-good, unless the one node that remembers it takes it.
-
-Found 2026-12-06 by the estate code review, traced and not run: on a
-sequence whose `on_failure` is `skip`, a Message that fails lets go of its
-places (`module/platform/runtime/src/sequence/let_go.rs`, lines 17 to 42).
-Resume writes it Active again and moves it to the end of its queue,
-letting go of nothing and taking no place again
-(`runtime/src/send_step/message_act.rs`, lines 81 to 101), while its
-Journey still lists the sequences it held (`sequence/head.rs`, `held_by`,
-lines 31 to 43). Taken up, it asks where it stands in each: the node that
-saw it head before answers from memory that it heads (lines 98 to 103 and
-206 to 229), wrongly, since the place was let go; any other node, or that
-node once its memory of 65,536 places is cleared, finds another Message at
-the head, or the queue holding places, and reads it behind (lines 159 to
-170), behind a head it will never be. Needed: a resumed Message taking a
-place again at its sequence's end, or its Journey's sequences cleared as
-it lets its places go, and the memory forgetting a place let go; a test of
-Resume on a skipping sequence, on the node and on another.
-
-Size: small to medium, a day.
-
 ## 386. A stop that waits on a thread for good
 
 **At GA:** after GA. Each needs a panic on a send thread or a member that
@@ -10441,12 +10416,12 @@ Size: small, a day.
 
 ## 672. Recent Operations changes leave the broader regression checks out of step
 
+**At GA:** required. Changes to operator behaviour need a regression suite
+that verifies the accepted behaviour reliably across the shared surfaces.
+
 Follow-up requested 2026-12-24. Finalize all reports. Inventory every
 report and verify results, selected cluster scope and presentation across
 the supported Operations surfaces, including empty and unavailable data.
-
-**At GA:** required. Changes to operator behaviour need a regression suite
-that verifies the accepted behaviour reliably across the shared surfaces.
 
 Recorded by the 2026-12-16 review of the working tree:
 
@@ -15153,3 +15128,21 @@ blackout and a further Storage handover during sustained traffic.
 This covers a shared receipt directory maintained through retries.
 Independent destinations and plain file drops remain at-least-once
 under the delivery contract in runtime model section 15.
+
+## 385. A Message resumed in its sequence can wait forever — **Resolved**
+
+A failed send with `on_failure = "skip"` gave up its sequence place.
+Resume moved the Message in the Send Port queue alone. A different
+sender could wait for a place the Message no longer held. The original
+sender could still remember the Message at the head.
+
+Resume now restores the released places at the ends of their sequences
+in the write that reactivates the Journey. Each sender checks the new
+position against the Ledger. A changed key leaves the Message failed
+for the operator to resolve.
+
+The Ledger tests in `module/platform/runtime/tests/ledger/message_act/skipped.rs`
+hold order 2 in flight, resume order 1, then publish order 3. They check
+the stored order and delivery order on the original node and in a new
+process on another node. Both cases reproduced the missing place before
+the fix. A third test changes the sequence and checks refusal and Dismiss.
