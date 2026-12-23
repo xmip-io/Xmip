@@ -1008,6 +1008,14 @@ failure detection. A shorter interval increases witness writes and leaves
 less room for delays. Promotion still requires an exclusive grant and new
 writes still require both durable copies.
 
+On contention the witness reports time remaining at the point it decided
+the claim. Each standby schedules its retry by elapsed local time. No node
+compares its wall clock with the witness clock. Peer discovery shares the
+wait, capped by the current silence interval or `[tuning] storage_witness_retry`.
+A returning primary can still be followed. Only the next successful claim
+can authorize promotion. Update the witness before its Storage peers so it
+can answer the reservation request as well as ordinary claims.
+
 An idle node costs some 3.5 ms of processor time a second, its threads put
 on a processor some 28 times a second. The keys that pace it do little:
 `receive_sweep` and `send_scan` at 10 seconds take 1 and 3 of those times
