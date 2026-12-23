@@ -1001,6 +1001,13 @@ Set `storage_beat` or `storage_silence` independently in cluster or node
 that key. When setting both, allow room for the beat and network delays.
 An open follow connection keeps the read bound it used at setup.
 
+A witnessed Storage pair calculates its renewal interval from peer silence
+and witness response time. Override `storage_witness_renew` independently
+in `[tuning]` to change the ownership period without changing heartbeat or
+failure detection. A shorter interval increases witness writes and leaves
+less room for delays. Promotion still requires an exclusive grant and new
+writes still require both durable copies.
+
 An idle node costs some 3.5 ms of processor time a second, its threads put
 on a processor some 28 times a second. The keys that pace it do little:
 `receive_sweep` and `send_scan` at 10 seconds take 1 and 3 of those times
