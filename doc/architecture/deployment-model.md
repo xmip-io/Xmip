@@ -814,7 +814,7 @@ run the following from the controller.
 
 ```powershell
 cargo test --locked -p xmip-core-runtime --features node --test ledger -- `
-    blackout::witnessed::partition:: --nocapture --test-threads=1
+    blackout::witnessed::partition::one_way_loss --nocapture --test-threads=1
 ```
 
 Both processes stay alive. Test relays delay encrypted bytes in one
@@ -833,6 +833,36 @@ path while replication remains connected. The new primary must resume
 writes before that path is restored and retain ownership when delayed
 traffic returns. Status samples and write probes cover these fault
 sequences under the clock and witness assumptions in ADR-0056.
+
+**Clock disturbances.** Use the same Ledger binaries and SSH settings.
+Run once with the witness continuously open, then reopen its durable
+database at the changed time. Run locally on each OS without the SSH
+settings as well. The injected wall clocks affect only test instances.
+Elapsed time, TLS validation and the machines' clocks continue normally.
+
+```powershell
+$filter = 'blackout::witnessed::partition::clocks::'
+cargo test --locked -p xmip-core-runtime --test ledger -- $filter --nocapture --test-threads=1
+$env:XMIP_TEST_REOPEN_WITNESS = '1'
+try {
+    cargo test --locked -p xmip-core-runtime --test ledger -- $filter --nocapture --test-threads=1
+} finally {
+    Remove-Item Env:XMIP_TEST_REOPEN_WITNESS
+}
+```
+
+The Storage test moves the two clocks by opposite offsets of one
+minute, reverses them and restores normal time. The witness tests
+compare a stable clock with one-minute steps in both directions during
+a replication split. The mixed test cuts only the incumbent's access
+to the witness and requires the other store to take over. When the
+workers share one relay, either may win after fencing. A primary
+waiting for its standby still counts for exclusivity. The separate
+write probes require both isolated disks to refuse acknowledgement.
+The reopen drill deliberately violates the stable-clock assumption
+of ADR-0056. A forward jump currently fails the exclusivity check.
+A backward jump can add the full offset to the wait for ownership.
+See [open problem 45](../planning/open-problems.md#45-embedded-storage-failover-and-standby-recovery).
 
 **Optional physical writer loss.** Build the same test executable on an
 independent Linux witness machine. Keep the Windows controller and its
