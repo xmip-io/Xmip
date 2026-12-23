@@ -950,6 +950,15 @@ one completed Journey and one destination receipt with the correct
 bytes. The Send queue must drain. The outage covers a Storage process
 with an intact disk. The source, receiver and witness remain running.
 
+**Loss of one embedded Storage disk.** Use the same command with the
+filter `blackout::witnessed::sustained_traffic_survives_permanent`.
+The two cases kill the primary or standby and start its replacement
+with an empty directory and fresh key store. The old directory stays
+unused until test cleanup. The replacement must receive a snapshot,
+catch up and confirm a durable write. The same receipt checks apply.
+This tests Xmip's two-copy guarantee. Recovery of an external database
+remains the database administrator's responsibility.
+
 The physical test with WSL needs WSL localhost forwarding. The witness stores its database
 in its own Linux test folder. Rehearse before cutting power. This layout
 can verify losing the Linux writer only. A loss of the Windows machine

@@ -1804,9 +1804,15 @@ Three things are left:
   snapshot entries for 64 matching chunks. An interrupted comparison
   remained ineligible for promotion and replayed a concurrent write
   after restart. See the [recovery drill](../architecture/deployment-model.md).
-- **Permanent disk loss.** Measure how many locally durable writes have
-  yet to reach a standby under load. A restart with intact disks recovers
-  them. Losing the only disk holding them remains a different failure.
+- **Permanent loss of one embedded disk verified in witnessed mode.**
+  The [disk loss drill](../architecture/deployment-model.md) replaced
+  either store with an empty directory and fresh key store. Local Windows
+  and Linux runs reconciled 258 Journeys each. Four mixed runs with
+  ten-second outages reconciled 1,354 more. All 1,870 acknowledged
+  Journeys completed with one matching destination receipt each. The
+  source retained refused orders. This covers two-copy acknowledgements
+  with one surviving disk. It does not measure unacknowledged writes
+  or test an external database administrator's recovery procedures.
 
 Found 2026-12-06. A whole copy could repeatedly lose its starting
 position under load. More than `[tuning] storage_kept` bytes of writes
