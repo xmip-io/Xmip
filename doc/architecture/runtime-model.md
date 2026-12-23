@@ -231,7 +231,24 @@ so a node that keeps asking it never holds the stop (ADR-0056, amendment
 on*). A standby is handed a write only once its primary has synced
 it, and each epoch is written, durable, before a role is taken in it; what
 a failover loses and duplicates is `xmip-core-persist`'s README, *What a
-failover loses*. A standby copied whole is **copying**, then **catching
+failover loses*.
+
+**Incremental recovery.** A standby resumes numbered replay when its
+history and position are still covered by the primary's window. Otherwise
+a returning standby compares ordered pages of engine keys and SHA-256
+digests of sealed values over mutual TLS. It requests changed and missing
+values, verifies them before applying them and removes local records absent
+from each range, including the tail. Both stores scan their records.
+Matching values stay on disk. A first copy or a legacy peer uses a full
+snapshot. Both recovery modes protect writes from the start of each scan
+until replay catches up.
+
+The primary uses the runtime silence budget for both page replies and
+durable write receipts. A socket poll checks for shutdown. The operator
+can override the silence budget with `[tuning] storage_silence`. Only a
+confirmed receipt counts toward two-copy durability.
+
+A standby taking either snapshot is **copying**, then **catching
 up** — replaying the writes its primary took while it read each database
 page by page, which the pages reflect in part, as far as the primary said
 its read reached — then **ready**, and only a ready one is promoted: the
@@ -245,8 +262,8 @@ epoch, so one waiting for its first whole copy is never ready, never
 promoted, and never taken for one holding the epoch's Ledger (ADR-0056,
 amendment 2026-11-15). A primary knows
 each standby by the node its certificate names, never by its address, and
-counts what it hands each — writes, the entries of a whole copy, and their
-bytes — and its node draws a link to each standby in the Topology, the
+counts replay writes, transferred snapshot entries and bytes including
+comparison metadata, and its node draws a link to each standby in the Topology, the
 relation *copies to*, streaming over Xmip Storage at the rate it copies
 (ADR-0052 and ADR-0056, amendments 2026-11-13). That list is the one every
 node shows each standby by: a node is told through the waits it asks each
@@ -3436,7 +3453,7 @@ day it is a compiled piece executed when called upon.*
   replay number. For raw engine changes already committed before replay
   starts, a scratch error is reported and replay retains them in memory.
   An unreadable block stops transmission and
-  requires a whole copy if a standby still needs that change. Scratch
+  requires a snapshot if a standby still needs that change. Scratch
   files are transient and play no part in durable recovery.
 
   The primary groups small replication frames in a buffer of up to

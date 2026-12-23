@@ -748,10 +748,12 @@ started again, never mid-flight (ADR-0031, amendments 2026-10-01 and
 amendment 2026-10-22), since A is not built and embedded Storage nodes
 round robin alone each keep a Ledger of their own. The Storage nodes listed
 settle the primary among themselves; each standby copies the primary's
-engine writes in order, asynchronously, copied whole first where it cannot
-take them on, keeping the primary's data keys under its own key-encryption
-key (ADR-0063, amendment 2026-10-22), and is never promoted while a whole
-copy into it is under way or was cut short (ADR-0056, amendment
+engine writes in order. If a returning standby cannot resume replay,
+it compares sealed records with the primary and requests missing or
+changed values. An empty standby receives a full copy. Each keeps the
+primary's data keys under its own key-encryption key (ADR-0063,
+amendment 2026-10-22). A standby cannot be promoted during a copy
+or after an interruption until recovery completes (ADR-0056, amendment
 2026-11-04); each promotion raises the epoch, and
 a primary of an earlier one is not asked. The default crash election requires every
 listed node to answer. An embedded pair with `[storage.witness]` requires
@@ -808,6 +810,15 @@ database in the Windows test supervisor. Tunnels carry the mutual TLS
 connections. This test kills processes. A whole-host outage needs a
 third physical host for the witness. The separate witness-loss test runs
 with the local Ledger suite and restores the same witness database.
+
+**Incremental standby recovery.** Run the Ledger test
+`blackout::witnessed::a_new_history_after_blackout` locally. It seeds
+64 matching chunks, restarts both processes on the same disks, checks
+the snapshot entry count and reads back every chunk. For a missed
+replay window, the persistence tests under `standby::tests::catch_up`
+check value transfers, deletions, concurrent writes and interruption.
+The mixed sustained traffic test reports snapshot entries on rejoin.
+Zero entries still involves exchanging comparison metadata.
 
 **One-way network failures.** With the same binaries and environment,
 run the following from the controller.

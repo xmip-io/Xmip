@@ -1796,14 +1796,14 @@ Three things are left:
   stable control. No overlap was observed. Older held witness grants
   without a duration require coordinated migration as described in the
   deployment model.
-- **A standby behind is copied whole.** A standby that restarts after its
-  primary did, or falls further behind than `[tuning] storage_kept`, is
-  wiped and copied whole, every record read once over the wire; a primary
-  restarting starts a history of its own, so every standby is copied whole
-  then too. Recovering the writer's Ledger preserves its durable data,
-  but still starts a fresh replication history.
-  Proposed: the primary's numbering kept in each database, so a restarted
-  primary goes on and a standby takes on from where it is.
+- **Incremental standby recovery implemented, 2026-12-23.** After a
+  history change or replay eviction, compatible peers compare sealed
+  records and transfer only missing or changed values. Local scans
+  remain necessary. The replay-gap test transferred two changed or new
+  entries and removed obsolete keys. The blackout test transferred no
+  snapshot entries for 64 matching chunks. An interrupted comparison
+  remained ineligible for promotion and replayed a concurrent write
+  after restart. See the [recovery drill](../architecture/deployment-model.md).
 - **Permanent disk loss.** Measure how many locally durable writes have
   yet to reach a standby under load. A restart with intact disks recovers
   them. Losing the only disk holding them remains a different failure.
