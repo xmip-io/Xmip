@@ -1586,3 +1586,34 @@ back a receiver. Recovery relies on retaining publication decisions
 while claims can survive. No permanent receipt file or change to a
 Send Location is required. Other file-family protocols keep their
 existing claim format.
+
+## Amendment, 2026-12-23 — Optional File Send receipts by Journey
+
+The owner approved an opt-in destination receipt folder and its use in
+the System Tests. Ordinary File Send Locations retain their existing
+rename and retry behavior. The following protocol implements that ruling.
+
+A File Send Location with `receipts = "journey"` requires the Journey
+delivery key (ADR-0018). All attempts must share one trusted destination.
+The sender streams into a private staging directory under
+`.xmip-receipts` in that destination. It computes a SHA-256 digest of
+the target filename, a zero byte and the Stream during the write. It
+syncs the Stream and proof and checks Ledger durability and ownership.
+An atomic rename installs the nonempty directory under the SHA-256 of
+the Journey key. Competing senders must agree with the installed proof.
+
+The sender syncs this decision before moving the one staged Stream to
+the original target name. This rename is the handoff. A retry verifies
+the proof and finishes a pending move. Once moved, the proof remains
+and the receiver can consume the target immediately. Neither a later
+file of the same name nor a second Journey is evidence of this handoff.
+A changed target or different bytes under that key fail the Send.
+
+Require atomic same-filesystem renames, durable directory sync and
+exclusive Xmip control of the receipt tree. Removing a staged Stream
+outside this protocol can falsely signal delivery. Removing its record
+can permit another delivery. Retain the complete tree through all retries,
+restarts and Resume operations. The System Tests isolate it per run.
+A restart removes abandoned pre-install stages of earlier starts of
+that sender. This mode adds storage and sync costs and no new service.
+It cannot deduplicate across unrelated destinations.

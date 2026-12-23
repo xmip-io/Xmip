@@ -2466,12 +2466,20 @@ above, Location index and attempt count. Creation is atomic. No payload or
 credentials are stored. On restart the sender loads outstanding confirmations
 before taking work. It removes each marker after completion or when the
 Ledger shows that version has retired. Protect this directory with the same
-access controls as other private node state. No file is added at the Party.
+access controls as other private node state. This local journal adds no
+file at the Party.
 
 A crash before the marker is saved, a failed local write, loss of the node's
 data or execution on a different node can still lead to another delivery.
 A destination that needs exactly one business effect must record the Journey
 ID atomically with that effect.
+
+File Send Locations can opt into `receipts = "journey"` (ADR-0024).
+The destination retains a proof for each Journey and hands off a single
+staged Stream by rename. A sender restarting after the consumer took the
+file can verify the handoff against that proof. All retries must share
+the same protected receipt tree. Plain File Locations keep at-least-once
+delivery.
 
 For the SQLite queue transport the effect is insertion of one Stream. The
 destination commits its row and the Journey key together in the same file.

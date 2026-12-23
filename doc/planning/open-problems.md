@@ -10904,65 +10904,6 @@ Record missing prerequisites and any attempted external access. Repeat
 with a missing package and verify the operator can correct it offline.
 The optional connected update path in problem 673 is independent.
 
-## 694. Receivers can see a Stream again during recovery under load
-
-**At GA:** required. A trading partner can act twice on one dispatch
-advice even when Operations shows no unfinished Journeys.
-
-The [business recovery test](../../test/core/system-test/processes/README.md)
-on Pluto recorded 3,945 receipts for 3,943 expected in CRE. Dispatch
-advices to Party-A had at least 90 completed Send Journeys for 89 expected.
-MRE recorded 4,208 receipts for 4,201 expected, including a repeated
-`order-13-52.edi`, although every Send Port's completed count matched.
-These runs included several interruptions. They do not isolate which
-event caused a repeat.
-
-Pluto traced an MRE repeat of `order-2-45.edi` to TX2. The same Journey
-was sent before and after a restart. Its first completion write lost
-contact with Storage. Pending confirmations now survive a restart on the
-same data (runtime model section 15). The File destination stays unchanged.
-An ordered, polled Location now uses its retry backoff after a failed
-carry. Returning the input to the folder was waking its own file watch
-and causing over a thousand claims of some inputs during one outage.
-
-In a forced SRE run on Pluto one process lost its completion write and
-a different process recovered the confirmation for the same Journey.
-All 2,997 external receipts matched. A later MRE run still had 6,519
-receipts for 6,514 expected and one failed Journey. Two starts of RX1
-claimed eight of the same inputs, including the repeated `order-1-2155.edi`.
-A receipt for the first Send cannot guard a fresh publication of that input.
-An isolated SRE test interrupted acknowledgement of one accepted input.
-The next restart returned the file and produced 47 receipts for 46 expected.
-
-File Receive now reserves a Message ID in the temporary claim (ADR-0024,
-2026-12-23). A restart checks Storage before returning the input. On Pluto
-the forced SRE acknowledgement failure then gave 46 receipts for 46 after
-blackout and 680 for 680 after sustained traffic. CRE completed 5,051
-Send Journeys with matching receipts over 96 seconds of sustained traffic
-and the recovery checkpoints. A 12-second CRE trial missed Lot Release
-progress and did not hit the order filename trigger. Interrupting the
-first claimed input regardless of name caught a dispatch advice on RX1.
-The 48-second run finished with 2,959 matching receipts and 248 completed
-business Instances across all nine scenarios.
-
-In a separate MRE run the interrupted
-claim for `order-13-16.edi` was present on RX5 before blackout and gone
-after recovery. Pluto logged one Send for that file, 877 distinct Journey
-keys and 877 receipts.
-
-**Still open.** In MRE the Ledger recorded 6,733 completed Send Journeys
-and 325 completed business Instances. The receivers counted 6,734 files.
-EXTRX7 saw `order-7-84.edi` twice. Compare Message and Journey IDs at the
-final handoff. The matching Journey total alone cannot identify when the
-extra file was written. A sender can still die between exposing a file to
-the receiver and recording durable evidence of that handoff.
-
-Trace the input identity, Message, Journey, delivery key and receiver
-receipt across each interruption separately. Distinguish repeated admission
-or routing from a retry of the same Journey and from test receiver errors.
-Check the destination's delivery guarantees before drawing conclusions
-about retries. Keep every repeat visible in the test result.
-
 # Left as written by Format Document
 
 Recorded 2026-12-09 when every language of the estate was formatted as
@@ -15074,3 +15015,73 @@ the local timers cannot account for the queue. See the observability
 model, section 6. Ledger tests cover retry disabled, a waiting Message,
 successful redelivery and a restart with tries retained in Storage.
 The Monitor test checks the displayed values and a sender restart.
+
+## 694. Receivers can see a Stream again during recovery under load — **Resolved**
+
+Resolved 2026-12-23 for the System Tests and File destinations with
+Journey receipts. A trading partner could act twice on a dispatch advice
+even when Operations showed no unfinished Journeys.
+
+The [business recovery test](../../test/core/system-test/processes/README.md)
+on Pluto recorded 3,945 receipts for 3,943 expected in CRE. Dispatch
+advices to Party-A had at least 90 completed Send Journeys for 89 expected.
+MRE recorded 4,208 receipts for 4,201 expected, including a repeated
+`order-13-52.edi`, although every Send Port's completed count matched.
+These runs included several interruptions. They do not isolate which
+event caused a repeat.
+
+Pluto traced an MRE repeat of `order-2-45.edi` to TX2. The same Journey
+was sent before and after a restart. Its first completion write lost
+contact with Storage. Pending confirmations now survive a restart on the
+same data (runtime model section 15). The File destination stays unchanged.
+An ordered, polled Location now uses its retry backoff after a failed
+carry. Returning the input to the folder was waking its own file watch
+and causing over a thousand claims of some inputs during one outage.
+
+In a forced SRE run on Pluto one process lost its completion write and
+a different process recovered the confirmation for the same Journey.
+All 2,997 external receipts matched. A later MRE run still had 6,519
+receipts for 6,514 expected and one failed Journey. Two starts of RX1
+claimed eight of the same inputs, including the repeated `order-1-2155.edi`.
+A receipt for the first Send cannot guard a fresh publication of that input.
+An isolated SRE test interrupted acknowledgement of one accepted input.
+The next restart returned the file and produced 47 receipts for 46 expected.
+
+File Receive now reserves a Message ID in the temporary claim (ADR-0024,
+2026-12-23). A restart checks Storage before returning the input. On Pluto
+the forced SRE acknowledgement failure then gave 46 receipts for 46 after
+blackout and 680 for 680 after sustained traffic. CRE completed 5,051
+Send Journeys with matching receipts over 96 seconds of sustained traffic
+and the recovery checkpoints. A 12-second CRE trial missed Lot Release
+progress and did not hit the order filename trigger. Interrupting the
+first claimed input regardless of name caught a dispatch advice on RX1.
+The 48-second run finished with 2,959 matching receipts and 248 completed
+business Instances across all nine scenarios.
+
+In a separate MRE run the interrupted
+claim for `order-13-16.edi` was present on RX5 before blackout and gone
+after recovery. Pluto logged one Send for that file, 877 distinct Journey
+keys and 877 receipts.
+
+In MRE the Ledger recorded 6,733 completed Send Journeys and 325 completed
+business Instances. The receivers counted 6,734 files. EXTRX7 saw
+`order-7-84.edi` twice. Pluto reproduced the gap by pausing TX5 immediately
+after the file rename and before completion, then interrupting the cluster.
+The next TX5 process sent the same Message on the same Journey. The plain
+drop produced 2,341 external receipts for 2,340 completed Send Journeys.
+
+The generated File Send bindings now select `receipts = "journey"`
+(ADR-0024). The same forced interruption produced 6,008 Send attempts,
+6,006 Journey keys, 6,006 delivery proofs and 6,006 raw external receipts.
+Both TX5 processes attempted the affected Journey. EXTRX7 took the file
+once. All 312 business Instances completed. The receiver still counts
+every arrival and reports a repeat as a failure.
+
+A separate run of the regular service on Pluto completed 3,943 Send
+Journeys with 3,943 proofs and 3,943 external receipts. All 201 business
+Instances finished. Both runs covered a worker restart, primary loss,
+blackout and a further Storage handover during sustained traffic.
+
+This covers a shared receipt directory maintained through retries.
+Independent destinations and plain file drops remain at-least-once
+under the delivery contract in runtime model section 15.
