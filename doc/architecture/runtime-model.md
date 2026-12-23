@@ -1009,6 +1009,12 @@ granted, and a capability is what an Actor can do. Three dimensions.
 
 ## 5. The receive chain
 
+File Receive reserves a Message ID in the temporary claim (ADR-0024).
+After restart the Ledger's publication decision for that ID distinguishes
+an accepted input awaiting deletion from an input awaiting retry. For a
+streamed Debatch the parent seal decides, even if some children still
+await release. A failed lookup leaves the claim for another listing.
+
 ```text
 External Stream
     -> Receive Location      physical ingress: transport, security, acceptance
@@ -2454,10 +2460,18 @@ execution, waits for durability and uses the new claim to write completion.
 A matching receipt avoids another transport call. A refusal or an unknown
 transport result supplies no receipt. An operator Resume changes the execution.
 
-This evidence belongs to the running sender. If it dies before the Ledger
-records completion, or another sender takes over, the destination can see the
-same Journey ID again. A destination that needs exactly one business effect
-must record the ID atomically with that effect.
+When that hand-on fails, the sender also saves the confirmation under
+`pending-sends` in its private node data. The marker contains the identifiers
+above, Location index and attempt count. Creation is atomic. No payload or
+credentials are stored. On restart the sender loads outstanding confirmations
+before taking work. It removes each marker after completion or when the
+Ledger shows that version has retired. Protect this directory with the same
+access controls as other private node state. No file is added at the Party.
+
+A crash before the marker is saved, a failed local write, loss of the node's
+data or execution on a different node can still lead to another delivery.
+A destination that needs exactly one business effect must record the Journey
+ID atomically with that effect.
 
 For the SQLite queue transport the effect is insertion of one Stream. The
 destination commits its row and the Journey key together in the same file.

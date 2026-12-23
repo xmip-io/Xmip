@@ -1752,7 +1752,8 @@ Three things are left:
   reconciled 516 acknowledged Journeys over two trials per writer placement.
   One destination saw a repeated Stream with the same Journey ID and
   payload. A live sender now retries completion alone after confirmed
-  delivery and a failed hand-on (runtime model section 15). The regression
+  delivery and a failed hand-on, including a restart on the same node
+  after saving its confirmation (runtime model section 15). The regression
   test forces two failed writes. Sustained tests reject repeated receipts.
   The SQLite transport now commits the Journey receipt and queue row
   together. A process kill after destination commit and before the hand-on
@@ -10915,6 +10916,46 @@ MRE recorded 4,208 receipts for 4,201 expected, including a repeated
 `order-13-52.edi`, although every Send Port's completed count matched.
 These runs included several interruptions. They do not isolate which
 event caused a repeat.
+
+Pluto traced an MRE repeat of `order-2-45.edi` to TX2. The same Journey
+was sent before and after a restart. Its first completion write lost
+contact with Storage. Pending confirmations now survive a restart on the
+same data (runtime model section 15). The File destination stays unchanged.
+An ordered, polled Location now uses its retry backoff after a failed
+carry. Returning the input to the folder was waking its own file watch
+and causing over a thousand claims of some inputs during one outage.
+
+In a forced SRE run on Pluto one process lost its completion write and
+a different process recovered the confirmation for the same Journey.
+All 2,997 external receipts matched. A later MRE run still had 6,519
+receipts for 6,514 expected and one failed Journey. Two starts of RX1
+claimed eight of the same inputs, including the repeated `order-1-2155.edi`.
+A receipt for the first Send cannot guard a fresh publication of that input.
+An isolated SRE test interrupted acknowledgement of one accepted input.
+The next restart returned the file and produced 47 receipts for 46 expected.
+
+File Receive now reserves a Message ID in the temporary claim (ADR-0024,
+2026-12-23). A restart checks Storage before returning the input. On Pluto
+the forced SRE acknowledgement failure then gave 46 receipts for 46 after
+blackout and 680 for 680 after sustained traffic. CRE completed 5,051
+Send Journeys with matching receipts over 96 seconds of sustained traffic
+and the recovery checkpoints. A 12-second CRE trial missed Lot Release
+progress and did not hit the order filename trigger. Interrupting the
+first claimed input regardless of name caught a dispatch advice on RX1.
+The 48-second run finished with 2,959 matching receipts and 248 completed
+business Instances across all nine scenarios.
+
+In a separate MRE run the interrupted
+claim for `order-13-16.edi` was present on RX5 before blackout and gone
+after recovery. Pluto logged one Send for that file, 877 distinct Journey
+keys and 877 receipts.
+
+**Still open.** In MRE the Ledger recorded 6,733 completed Send Journeys
+and 325 completed business Instances. The receivers counted 6,734 files.
+EXTRX7 saw `order-7-84.edi` twice. Compare Message and Journey IDs at the
+final handoff. The matching Journey total alone cannot identify when the
+extra file was written. A sender can still die between exposing a file to
+the receiver and recording durable evidence of that handoff.
 
 Trace the input identity, Message, Journey, delivery key and receiver
 receipt across each interruption separately. Distinguish repeated admission

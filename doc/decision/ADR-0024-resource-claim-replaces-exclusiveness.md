@@ -1551,3 +1551,38 @@ listings later), and its `measured` program: a file of a burst of 20,000
 taken a pool's room at a time costs, beyond the far end's own work, under
 one and a half times one of 2,000, 0.75 µs against 0.66, the fastest of
 five each; before, 36.4 µs against 3.75.
+
+## Amendment, 2026-12-23 — File Receive reserves the Message ID in the claim
+
+Accepted by the owner. A node can lose power after Storage commits a
+publication and before File Receive deletes the input. Returning every
+claim in that interval creates a second Message and new Journeys.
+
+A File Receive Location attached to the Ledger reserves a fresh Message
+ID when it takes the turn. Its one atomic rename records
+
+```text
+<dropped>.xmip-claim.<encoded-node>~<start>~<message-id>.<unix-nanoseconds>
+```
+
+The ID adds a tilde and 32 hexadecimal digits. Allow room for those 33
+characters in the directory's filename limit. The node supplies the ID.
+The Stream, headers and dropped name cannot choose it. Receive still
+checks identity, access and contracts before creating the Message.
+A Debatch uses the ID for its parent. Children keep their own IDs.
+
+On the first listing after restart, check only claims of earlier starts
+of this node against the same Ledger. A committed single publication,
+atomic batch decision or sealed streamed batch consumes the old claim.
+Delete only that temporary name. A new file under the dropped name has
+its own identity, even with identical bytes. Without a publication,
+return the input when its name is free. Private staged children alone
+do not establish acceptance. If the Ledger cannot answer, leave the
+claim in place and retry on a subsequent listing.
+
+Claims from earlier versions without an ID retain their return rule.
+Upgrade Storage before receivers and drain tagged claims before rolling
+back a receiver. Recovery relies on retaining publication decisions
+while claims can survive. No permanent receipt file or change to a
+Send Location is required. Other file-family protocols keep their
+existing claim format.
