@@ -2505,6 +2505,29 @@ including after the row has been claimed. No second row is created. This
 covers another sending node using the same queue. Independent destinations
 require shared receipt evidence to give that guarantee across Locations.
 
+**Delivery unconfirmed.** The outcome of each Send attempt records what
+the transport knows. If the destination may have acted and the sender
+has no reliable answer, Journey history says **Delivery unconfirmed**.
+This describes the attempt. The Journey remains Recovering during a
+configured retry or Failed for Resume when the attempt is given up.
+Confirmation of the Send claim in Storage is a separate matter.
+
+- **HTTP.** The Send Port controls retry of a POST carrying an idempotency
+  key. A pooled connection never retries that POST by itself. A missing
+  reply after writing the body leaves delivery unconfirmed. A client
+  refusal such as 422 records rejection. The supplier must deduplicate
+  by key.
+- **SQLite.** The destination queue and receipt commit together. A commit
+  error can leave delivery unconfirmed. Reuse the same database, target
+  and bytes on retry.
+- **File.** A directory sync can fail after publication. Delivery is then
+  unconfirmed. A shared Journey receipt prevents repeat publication after
+  consumption. A plain drop can publish twice.
+- **Raw TCP.** A broken write may expose bytes to the peer. Even a
+  successful write confirms only local socket acceptance. No Journey key
+  or application acknowledgement travels over raw TCP. Replaying can
+  produce two Streams.
+
 The Ledger tests under `send_committed::lost_reply` exercise a supplier
 that processes the order before the first reply goes missing. A retry or
 a second SQLite Send Location using the same queue finds the receipt.

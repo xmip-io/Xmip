@@ -709,6 +709,11 @@ refuses a module newer in `trait_minor` than itself, as ADR-0012 and now
 
 ## 27. A running node obtains no certificate yet, and identity is tested once
 
+Follow-up requested 2026-12-24. Finalize both ACME variants. Verify issuance
+and renewal against a local directory without internet access and against
+a configured online provider through an approved node. Keep the provider
+configurable, including Let's Encrypt.
+
 **At GA:** after GA. BizTalk and Mule use certificates that IT installs, and
 Xmip's cluster authority already issues, revokes and warns before renewal; a
 node's own ACME client and Let's Encrypt can follow.
@@ -1765,11 +1770,14 @@ Three things are left:
   retry, failover between Locations sharing receipts, an HTTP timeout
   and an HTTP disconnect followed by Resume. Both HTTP cases sent two
   POSTs with the same Journey key and payload.
-  **Delivery status can mislead operators.** When the supplier committed
-  the order and closed the socket before replying, the Journey recorded
-  “not sent” on both systems. The sender only knows that confirmation
-  is missing. Report delivery as unconfirmed and preserve Resume. Review
-  retry policy for this case before changing automatic replay behaviour.
+  **Delivery evidence updated 2026-12-24.** A lost HTTP response after
+  the body was written now records “Delivery unconfirmed” in Journey
+  history. Timeout uses the configured retry. A clean disconnect leaves
+  Resume available. The HTTP connection pool cannot silently repeat a
+  keyed POST. Plain File and raw TCP can still deliver a replay twice.
+  Use shared Journey receipts for File or an application protocol with
+  durable receiver deduplication where a second business effect is unsafe.
+  See [Send outcomes](../architecture/runtime-model.md).
 - **Witnessed failover under infrastructure faults.** The embedded
   two-copy mode uses an independent Xmip node (ADR-0056, amendment
   2026-12-22). The Linux primary shutdown and reboot test passed on
@@ -10432,6 +10440,10 @@ milliseconds; the test kept at its bound.
 Size: small, a day.
 
 ## 672. Recent Operations changes leave the broader regression checks out of step
+
+Follow-up requested 2026-12-24. Finalize all reports. Inventory every
+report and verify results, selected cluster scope and presentation across
+the supported Operations surfaces, including empty and unavailable data.
 
 **At GA:** required. Changes to operator behaviour need a regression suite
 that verifies the accepted behaviour reliably across the shared surfaces.
