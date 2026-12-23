@@ -798,14 +798,41 @@ and run two puts it on Linux. Each process uses its own platform key
 store. The test stops the writer after acknowledging a direct Journey,
 waits for the other peer to become primary, checks that a lone disk
 refuses a write, restores the writer as standby and verifies delivery.
-The reported takeover interval ends at observed primary status. Write
-availability requires the peer to rejoin.
+The reported takeover interval ends at observed primary status. A primary
+with a pending receipt still counts as a primary in every exclusivity
+check. The test declares the pair ready for writes only when both durable
+positions match and the primary has confirmed its standby in that epoch.
 
 The witness is an independent authenticated Storage listener with its own
 database in the Windows test supervisor. Tunnels carry the mutual TLS
 connections. This test kills processes. A whole-host outage needs a
 third physical host for the witness. The separate witness-loss test runs
 with the local Ledger suite and restores the same witness database.
+
+**One-way network failures.** With the same binaries and environment,
+run the following from the controller.
+
+```powershell
+cargo test --locked -p xmip-core-runtime --features node --test ledger -- `
+    blackout::witnessed::partition:: --nocapture --test-threads=1
+```
+
+Both processes stay alive. Test relays delay encrypted bytes in one
+direction on existing and new connections. The control channel and
+single-endpoint clients bypass the relays. Each run checks both primary
+flags, requires fencing before takeover, and races distinct writes against
+both stores. During a replication split neither disk can acknowledge a
+write. After recovery exactly one must succeed and the previously
+acknowledged Message must still be readable.
+
+On one host both stores share the witness path. Blocking it must leave
+neither authorized. With two hosts each store has its own path to the
+same witness. Run both writer placements with requests and replies
+delayed in turn. The mixed test also isolates only the writer's witness
+path while replication remains connected. The new primary must resume
+writes before that path is restored and retain ownership when delayed
+traffic returns. Status samples and write probes cover these fault
+sequences under the clock and witness assumptions in ADR-0056.
 
 **Optional physical writer loss.** Build the same test executable on an
 independent Linux witness machine. Keep the Windows controller and its

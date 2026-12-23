@@ -1765,10 +1765,16 @@ Three things are left:
   2026-12-22). The Linux primary shutdown and reboot test passed on
   2026-12-22. Windows took over, refused a lone write and resumed
   writes after rejoin. The pending Journey reached the test receiver
-  once. The AlmaLinux witness shared the Windows host. Repeat with
-  three independent hosts and abrupt power loss on either Storage
-  host. Test asymmetric partitions, clock jumps and a long outage
-  under sustained load.
+  once. The AlmaLinux witness shared the Windows host. On 2026-12-23
+  the two-host Windows/Linux test stalled peer traffic in one direction
+  and independently delayed witness requests or replies. Both writer
+  placements passed the competing write probes. The outgoing writer
+  lost authority before the survivor took over. Matching disk positions
+  alone preceded the primary's receipt in some samples. The test now
+  checks that receipt before declaring write readiness. See the
+  [network fault drill](../architecture/deployment-model.md) for reproduction.
+  Still open are abrupt power loss on either Storage host with three
+  independent hosts, clock jumps and a long outage under sustained load.
 - **A standby behind is copied whole.** A standby that restarts after its
   primary did, or falls further behind than `[tuning] storage_kept`, is
   wiped and copied whole, every record read once over the wire; a primary
