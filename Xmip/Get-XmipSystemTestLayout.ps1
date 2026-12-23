@@ -130,6 +130,7 @@ function Invoke-XmipSystemTestBuild {
         default { $layout.Node }
     }
 
+    Write-XmipStep -Message (Get-XmipBuildPlatform)
     Write-Verbose -Message "cargo build --bin $Binary in $($layout.SystemTest)"
     [string[]] $bins = @(
         '--bin', 'xmip-system-test-node'

@@ -115,6 +115,7 @@ function Resolve-XmipSite {
         PSTypeName   = 'Xmip.SiteBuild'
         Site         = $siteName
         Target       = $target
+        Platform     = Get-XmipBuildPlatform -CargoArgument $CargoArgument
         Roles        = $roles
         Technologies = $chosen
         Features     = $features
@@ -125,7 +126,7 @@ function Resolve-XmipSite {
 
     # Argument is what Build-XmipService hands cargo; Command says it.
     [string[]] $shown = @(
-        'Site', 'Target', 'Roles', 'Technologies', 'Features', 'Unlinked', 'Command'
+        'Site', 'Target', 'Platform', 'Roles', 'Technologies', 'Features', 'Unlinked', 'Command'
     )
     [System.Management.Automation.PSMemberInfo[]] $standard = @(
         [System.Management.Automation.PSPropertySet]::new('DefaultDisplayPropertySet', $shown)

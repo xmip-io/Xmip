@@ -27,9 +27,10 @@ function Build-XmipService {
 
             The build sets what is possible; the node's TOML picks from it at
             run time. Cargo runs at the estate root, in CARGO_TARGET_DIR when
-            that is set. Returns the plan: Site, Target, Roles, Technologies,
+            that is set. Returns the plan: Site, Target, Platform, Roles, Technologies,
             Features, Unlinked and Command, and Package with what -Package
-            made.
+            made. Platform describes local transport support for the build
+            target, including when previewing with -WhatIf.
 
             -Package puts the build in the packages that carry it to a
             machine (ADR-0015, amendments 2026-10-13, 2026-11-19 and
@@ -222,6 +223,7 @@ function Build-XmipService {
             CargoArgument = $CargoArgument
         }
         $plan = Resolve-XmipSite @asked
+        Write-XmipStep -Message $plan.Platform
 
         if ($Package.Count -gt 0) {
             Assert-XmipPackageBuildable -Package $Package

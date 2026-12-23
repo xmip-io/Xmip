@@ -28,9 +28,7 @@ function Get-XmipPackageBinary {
         [string[]] $CargoArgument
     )
 
-    [int] $at = [Array]::IndexOf($CargoArgument, '--target')
-    [string] $triple = $at -ge 0 -and $at + 1 -lt $CargoArgument.Count ?
-    $CargoArgument[$at + 1] : ''
+    [string] $triple = Get-XmipCargoTarget -CargoArgument $CargoArgument
 
     # The triple's architecture where one is given, else this machine's.
     [string] $os = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture
@@ -54,5 +52,83 @@ function Get-XmipPackageBinary {
         Target       = $target
         Folder       = $folder
         Architecture = $architecture
+    }
+}
+
+
+function Get-XmipCargoTarget {
+    <#
+        .SYNOPSIS
+            The requested target triple, or an empty string for a native build.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter()]
+        [AllowEmptyCollection()]
+        [string[]] $CargoArgument = @()
+    )
+
+    [int] $at = [Array]::IndexOf($CargoArgument, '--target')
+
+    if ($at -ge 0 -and $at + 1 -lt $CargoArgument.Count) {
+        return $CargoArgument[$at + 1]
+    }
+
+    foreach ($word in $CargoArgument) {
+        if ($word.StartsWith('--target=', [StringComparison]::Ordinal)) {
+            return $word.Substring('--target='.Length)
+        }
+    }
+
+    return [string] $env:CARGO_BUILD_TARGET
+}
+
+
+function Get-XmipBuildPlatform {
+    <#
+        .SYNOPSIS
+            Platform differences for the requested build, independent of the site's roles.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter()]
+        [AllowEmptyCollection()]
+        [string[]] $CargoArgument = @()
+    )
+
+    [string] $triple = Get-XmipCargoTarget -CargoArgument $CargoArgument
+
+    if ($triple) {
+        $system = $triple
+    }
+    elseif ($IsWindows) {
+        $system = 'windows'
+    }
+    elseif ($IsLinux) {
+        $system = 'linux'
+    }
+    elseif ($IsMacOS) {
+        $system = 'darwin'
+    }
+    else {
+        $system = 'unknown'
+    }
+
+    switch -Regex ($system) {
+        '(^|-)windows(-|$)' {
+            return 'Windows runtime | TCP via Winsock | local named pipes | ' +
+            'Unix socket transport unavailable in this Rust implementation'
+        }
+        '(^|-)linux(-|$)' {
+            return 'Linux runtime | local named pipes via FIFOs | Unix socket transport available'
+        }
+        '(^|-)darwin$' {
+            return 'macOS | development and Operations only | no runtime deployment'
+        }
+        default {
+            return "Platform $system | runtime capabilities unverified"
+        }
     }
 }
