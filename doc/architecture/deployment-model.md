@@ -913,6 +913,32 @@ and bytes, and counts repeated sends separately. Missing or unexpected
 Journeys fail verification. A repeated key means that the receiver needs
 idempotent handling even if every acknowledged Journey completed.
 
+**Prolonged Storage outage.** Set the outage in seconds for the
+sustained traffic test. Without this setting the test restores the
+writer immediately after the survivor refuses an isolated write.
+Run locally on each OS, then with the mixed SSH settings above.
+
+```powershell
+$env:XMIP_TEST_STORAGE_OUTAGE_SECONDS = '125'
+try {
+    cargo test --locked -p xmip-core-runtime --test ledger -- `
+        blackout::witnessed::sustained_traffic_survives_writer_loss --nocapture --test-threads=1
+} finally {
+    Remove-Item Env:XMIP_TEST_STORAGE_OUTAGE_SECONDS
+}
+```
+
+The test kills the writer after at least 64 orders. The source continues
+to offer distinct orders, pacing new attempts over the requested outage.
+It retains refused orders by number until the controller proves a
+two-copy write. This models a sender that can reproduce its inputs.
+The survivor must refuse isolated writes throughout the outage and
+keep contacting the witness. After rejoin the sender retries retained
+orders and adds 64 fresh orders. Each source number must match exactly
+one completed Journey and one destination receipt with the correct
+bytes. The Send queue must drain. The outage covers a Storage process
+with an intact disk. The source, receiver and witness remain running.
+
 The physical test with WSL needs WSL localhost forwarding. The witness stores its database
 in its own Linux test folder. Rehearse before cutting power. This layout
 can verify losing the Linux writer only. A loss of the Windows machine

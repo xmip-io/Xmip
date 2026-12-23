@@ -1773,8 +1773,16 @@ Three things are left:
   alone preceded the primary's receipt in some samples. The test now
   checks that receipt before declaring write readiness. See the
   [network fault drill](../architecture/deployment-model.md) for reproduction.
-  Still open are abrupt power loss on either Storage host with three
-  independent hosts and a long outage under sustained load.
+  On 2026-12-23 the sustained traffic drill kept the writer process
+  offline for 125 seconds with intact disks. The Windows and Linux
+  local runs reconciled 383 and 385 Journeys. The mixed runs reconciled
+  383 with the Linux writer down and 380 with the Windows writer down.
+  The source retained and retried 1,019 refused orders after two-copy
+  writes resumed. All 1,531 orders matched completed Journeys and
+  destination receipts by ID and payload, with zero missing, repeated
+  or unexpected deliveries. The source stayed alive throughout.
+  Abrupt power loss on either Storage host with three independent
+  hosts remains open.
 - **Witness clock steps at restart fixed, 2026-12-23.** The
   [clock drill](../architecture/deployment-model.md) reproduced two
   simultaneous primaries when the witness reopened a minute ahead.
