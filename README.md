@@ -1550,8 +1550,14 @@ address from another.
 
 ### Contributing
 
-Feel free to [file an issue](https://github.com/xmip-io/Xmip/issues) or
-contribute. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md).
+Anyone can [file an issue](https://github.com/xmip-io/Xmip/issues/new/choose),
+[request a fork review](https://github.com/xmip-io/Xmip/issues/new?template=fork-review.md)
+or [open a pull request](https://github.com/xmip-io/Xmip/compare).
+If a supported endpoint requires a source edit, tell us what the configuration
+couldn't express. You can leave the remote operating system unknown.
+Review examples for sensitive information and
+[report vulnerabilities privately](SECURITY.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md).
 Established architectural decisions require explicit permission before they
 change
 ([architectural-change-permission.md](doc/governance/architectural-change-permission.md)).

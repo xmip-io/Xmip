@@ -347,6 +347,11 @@ Nobody gets credit for length.
 
 ## Pull requests
 
+You can [request a fork review](https://github.com/xmip-io/Xmip/issues/new?template=fork-review.md)
+at any stage. Include the fork URL, branch, exact commit and upstream base,
+and say where feedback would help. To propose a merge, open a pull request
+from the fork against the corresponding Xmip repository.
+
 A pull request should state:
 
 - requirement;

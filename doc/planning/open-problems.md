@@ -3039,6 +3039,14 @@ two TCP legs plus warm-up. A close ends each Stream (ADR-0018,
 the cause of earlier TCP or UDP failures. Compare concurrent workloads
 and capture port owners at failure before changing the protocol.
 
+2026-12-23, Anyverse. Brutal Filing passed separately in earlier runs.
+In a run immediately after Low Latency it failed in round one, restoring
+the Google Cloud Storage simulation for the AsyncAPI probe. Windows
+returned 10048 while connecting to the local peer. No request reached
+Google. The same three tests passed on Pluto. Deferred by the owner.
+Compare local port availability before and after Low Latency against a
+standalone Filing run. Keep the failed restore visible until verified.
+
 Found 2026-12-06 by the estate code review, another that waits:
 `external::running::tests::a_far_end_slow_to_start_is_taken_once_it_says_it_is_ready`
 sleeps 5.1 seconds, the bound a sender is given to answer and 100 ms
@@ -4370,6 +4378,11 @@ module boundary carries standard UTF-8; it narrows a Stream's length to
 an answer at their fixed buffer, where a UTF-8 sequence may be cut in
 two; none asks whether it was `cancelled`; Go and the Python shim were
 not built, the test computer having no Go and no Python 3.15 headers.
+
+On 2026-12-23 the [C example](../../example/contract-c_cpp/README.md#run-the-c-demo)
+passed the Rust runtime's five loaded Contract checks on Windows and Linux.
+It reads a chunk at a time. This manual check covers the C library only.
+Automated coverage, cancellation and live Location binding remain open.
 
 ## 237. The xrust engine reads XML with a parser of its own
 
