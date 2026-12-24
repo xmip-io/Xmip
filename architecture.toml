@@ -1763,7 +1763,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Operation"
     repositoryRole = "operational-capability"
     maturity = "scaffolded"
-    dependency = ["xmip-core-configure", "xmip-core-node"]
+    dependency = ["xmip-core-configure", "xmip-core-library-net", "xmip-core-node"]
 
     # A module of its own beside the firewall (the owner, 2026-12-09: "Another
     # report adjacent to firewall is Proxy"; "Prefer repos, modules instead of

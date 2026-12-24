@@ -8691,36 +8691,6 @@ or a structure of its own, with a test of a value holding both.
 
 Size: small, half a day.
 
-## 404. The VS Code language server fails on ordinary input
-
-**At GA:** required. A developer who opens an empty cluster file and asks
-for a completion crashes Xmip's language server, and after five crashes
-VS Code stops restarting it; a MuleSoft developer expects the editor to
-survive an empty file.
-
-Found 2026-12-06 by the estate code review, in
-`module/core/operation/gui/vscode/.src`:
-
-- A completion in an empty document panics: `settings::place` slices the
-  document's lines up to the cursor's with
-  `lines[..=line.min(lines.len().saturating_sub(1))]`, which no lines
-  cannot give (`settings.rs`, line 172), and nothing catches it.
-- A runtime library that fails to load leaves its temporary copy behind:
-  the copy is made before the load (`runtime.rs`, lines 92 to 95), a load
-  or an export that fails returns before a `Runtime` owns it (lines 99 to
-  109), and the sweep passes over this process's own copies (lines 314 to
-  328). The server tries the load again at each validation, a copy of
-  tens of megabytes a keystroke, and the test named for the copy's
-  removal never checks it
-  (`a_file_that_is_not_a_library_is_refused_and_its_copy_removed`, line
-  371).
-
-Needed: no panic reachable from a document or a position, an empty one
-among them; a failed load removing its copy; and the test checking that
-it is gone.
-
-Size: small, half a day.
-
 ## 405. The VS Code extension's executable and library settings are not machine-scoped
 
 **At GA:** required. A developer who opens a cloned repository in VS Code
@@ -9644,22 +9614,6 @@ and the SQL clients reach through `net::reach`; the LDAP directory
 client and the ACME client still call `net::connect`. Each is a crossing
 and moves to `net::reach`, its tests with it. Size: small, half a day.
 
-## 478. The Firewall & Proxy Quest probes a crossing at its protocol's port
-
-**At GA:** required. A Send Port whose far end listens on a port of its
-own, an SFTP server on 2222, is probed through its proxy at the
-protocol's port, and the Report shows the tunnel refused where the
-crossing is open.
-
-Filed 2026-12-09 with ADR-0079. A crossing
-carries its place, a path or a port (`xfirewall::Place`), and an outbound
-crossing to a far end carries its path, so the probe opens its tunnel at
-the port a crossing names or else at its protocol's own (`xproxy::port`).
-Needed: the crossing carries the far end's port from the Location's
-address, read where the firewall's crossings are made
-(`xfirewall::every_crossing`), and the probe uses it. Size: small, two
-hours.
-
 ## 479. The root's service and measured tests do not compile with every feature
 
 **At GA:** required. What a user is told the service and its figures do is
@@ -9986,18 +9940,6 @@ From the order of 2026-09-05, item 2, which named `tls-unique` (ADR-0054:
 `tls-server-end-point` is the only channel type built). TLS 1.3 defines no
 `tls-unique`; RFC 9266 gives it `tls-exporter` instead, so what is needed
 is `tls-exporter`, not `tls-unique`.
-
-## 436. The MCP server says what Xmip holds, never how to talk to it
-
-**At GA:** after GA. An operator already reads a node from an MCP client;
-answers on how to talk to this installation can follow.
-
-Decided 2026-10-14 (ADR-0014, amendment 2026-10-14): an MCP server that
-answers how to talk to Xmip — prompts, resources and tools — in one
-implementation, its questions per installation. Built: `xmip mcp` answers
-tools, the read commands, and resources, the scopes (`xmip-core-cli`'s
-`src/mcp/server.rs`). Not built: prompts, and the questions per
-installation.
 
 ## 437. Nothing spawns a Xmip Host Subprocess, so no work runs apart from its Host Service
 
@@ -11400,6 +11342,26 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 404. The VS Code language server fails on ordinary input — **Resolved**
+
+Resolved 2026-12-24.
+Completion handles empty documents and out-of-range positions. A failed
+load now drops its copy guard. Regression tests cover both cases.
+
+## 436. The MCP server says what Xmip holds, never how to talk to it — **Resolved**
+
+Resolved 2026-12-24.
+The server advertises `prompts/list` and `prompts/get`. Health and crossing
+questions require a scope published by the selected installation. Prompt
+retrieval does not run a probe.
+
+## 478. The Firewall & Proxy Quest probes a crossing at its protocol's port — **Resolved**
+
+Resolved 2026-12-24.
+The crossing keeps its path and carries the bound Send Location port
+separately. Bypass matching and tunnel probing share the port selector.
+The full report row names the explicit port.
 
 ## 257. A standby is said ready only at the frame after its last write — **Resolved**
 

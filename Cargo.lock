@@ -6553,6 +6553,7 @@ dependencies = [
  "serde",
  "toml",
  "xmip-core-configure",
+ "xmip-core-library-net",
  "xmip-core-node",
 ]
 

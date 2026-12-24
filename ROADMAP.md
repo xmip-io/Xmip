@@ -238,8 +238,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **434.** A Peppol Send Location finds an access point only in its own
   directory
 - **477.** Reaches outside the transports dial directly
-- **478.** The Firewall & Proxy Quest probes a crossing at its protocol's
-  port
 - **479.** The root's service and measured tests do not compile with every
   feature
 - **485.** A Storage node started before the other refuses to accept work
@@ -285,7 +283,6 @@ from BizTalk.
 - **325.** Nothing stands above a cluster
 - **326.** DSC creates no VMware machines
 - **376.** Conversions write what is not well-formed
-- **404.** The VS Code language server fails on ordinary input
 - **405.** VS Code's executable and library settings are not machine-scoped
 - **406.** OTLP exports a window's figure as a cumulative sum
 - **407.** The Audit page queries and verifies the whole file each
@@ -410,8 +407,7 @@ the sender's modification times, so cargo builds stale. Recorded
 Receive Location of its node lists; 294, an SFTP or FTP Send Location cannot
 write in a folder of its own. Recorded 2026-12-06 from decisions no
 problem held: 435, a channel binding checked only as
-`tls-server-end-point`; 436, the MCP server says what Xmip holds, never how
-to talk to it; 437, nothing spawns a Xmip Host Subprocess; 438, a Send
+`tls-server-end-point`; 437, nothing spawns a Xmip Host Subprocess; 438, a Send
 Port configures retry alone; 439, the web host runs on the operator's
 computer, never on the monitoring node; 440, a node serves no alive
 listener.
