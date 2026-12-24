@@ -3904,26 +3904,6 @@ parity and an M-Bus level converter even, so neither works on a real line
 until a Location can set parity. Needed: parity, data and stop bits on a
 serial Location, each protocol's default its own.
 
-## 200. A Journey resumed after its turn failed on a timer is written Active
-
-**At GA:** required. An operator who resumes a Journey that failed on its timer
-sees it Active and queued, not waiting on its timer where it stood.
-
-Found 2026-11-25 building Retry and Dismiss of a Work Process Journey: a
-Journey whose turn failed while it waited for its timer, without failing its
-Instance, is written Active when resumed, where it waits. Needed: it goes
-back to waiting, as a retried deadline turn of a failed Instance does.
-
-## 201. A resumed Journey goes to the end of its Work Process's queue
-
-**At GA:** required. A resumed Journey goes to the back of its Work Process's
-queue, so a later Message of the same key overtakes it, breaking the order a
-BizTalk sequential convoy keeps.
-
-Found 2026-11-25 with 200: unless its Instance failed or a Correlation
-blocks, a later Message of the same key can be turned before the resumed
-one. Needed: a resumed Journey turned in its own order.
-
 ## 202. A node's published Instances are current only for what it turned
 
 **At GA:** required. In a cluster of several nodes the live view shows an
@@ -15146,3 +15126,24 @@ hold order 2 in flight, resume order 1, then publish order 3. They check
 the stored order and delivery order on the original node and in a new
 process on another node. Both cases reproduced the missing place before
 the fix. A third test changes the sequence and checks refusal and Dismiss.
+
+## 200. A Journey resumed after its turn failed on a timer is written Active — **Resolved**
+
+A refused or panicked timer turn now records the event on its Journey
+even if the Instance did not change. Resume restores Waiting and makes
+the timer due in the same Ledger write. The replacement worker handles
+the deadline once. Existing failed Instances still use their history.
+
+## 201. A resumed Journey goes to the end of its Work Process's queue — **Resolved**
+
+Resume keeps the original queue position. Queue order alone still let
+a second worker start an order from its delivery. Where no failed
+Instance or configured sequence orders the turns, the resumed arrival
+reserves its keys in the Ledger until its turn commits or it is dismissed.
+Other customers continue.
+
+The tests for both problems in
+`module/platform/runtime/tests/ledger/work_resume.rs` kill a worker
+after Resume and reopen its Ledger. They check the deadline history,
+the ordered and delivered quantities and progress on an unrelated key
+while another worker holds the resumed order.

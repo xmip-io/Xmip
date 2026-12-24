@@ -3621,6 +3621,22 @@ click on the name, state, started or duration heading sorting them, the
 identifier only breaking a tie (ADR-0066, amendment 2026-12-08; the owner:
 *The instances, sorted by id does not help*).
 
+**Resuming a Work Process Journey.** Resume clears the failure in the
+original queue position. When a refused or panicked arrival left no
+failed Instance and has no configured sequence, the same Ledger write
+reserves its correlation keys. Workers check those keys together before
+taking an unsequenced arrival. Another Message of a reserved key waits
+for the head to move. Other customers can go on. The turn releases the
+reservations when it commits, even if the Instance then waits. Dismiss
+also releases them. A second refusal keeps the reservation for the
+operator.
+
+A timer turn can fail before the Instance records the event. In that case
+the failed Journey records `work_timer_failed` in the same write. Resume
+recognizes this entry or the failed Instance's Due event. It restores
+Waiting with the timer due immediately. A restart repeats the deadline
+turn without delivering the original Message again.
+
 **Built 2026-12-09: an Instance says its path, and a Receive Location and a
 Send Location list Instances** (ADR-0066, amendment 2026-12-09; open
 problem 445). The owner, 2026-12-08: *jumps between processes or nodes is

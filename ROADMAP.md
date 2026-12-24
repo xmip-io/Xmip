@@ -162,8 +162,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **150.** A node opens no Promote unit a module holds
 - **151.** Only Promote and Work Process cross the module boundary
 - **196.** No network Stream without TLS is received
-- **200.** A Journey resumed after its timer failed is written Active
-- **201.** A resumed Journey goes to the end of its queue
 - **202.** Published Instances current only for a node's own turns
 - **213.** A Google Location's bearer token expires within the hour
 - **254.** A web host's secure listener takes every connection
