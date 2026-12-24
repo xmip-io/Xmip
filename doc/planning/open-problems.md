@@ -4067,6 +4067,21 @@ the language server asks them. Needed, after the demo of 2026-12-18:
 5. The C ABIs, interfaces and enumerations that clear a module made
    outside Xmip, which differ from those that clear Xmip's own.
 
+FFPD across security boundaries (ADR-0064). A team may share an
+Integration design while keeping its binaries inside a restricted
+environment. Let the author enter a resource name even when local
+discovery cannot offer it. Save the reference in ordinary TOML and
+keep checking everything that can be checked locally.
+
+Implement the [FFPD resource verification indicators](../decision/ADR-0064-developers-design-in-vs-code.md#ffpd-resource-verification)
+beside each reference. Check that successful verification with a mockup
+leaves the actual resource unverified and that LSP errors remain visible
+independently.
+
+No checkbox or manual approval should mark a resource as verified.
+The receiving team must be able to resolve and verify the same name
+before Publish without sending the binary back to the author.
+
 ## 218. Wireless M-Bus is proven on no receiver stick
 
 **At GA:** after GA. Wireless M-Bus receiver sticks are no BizTalk adapter or

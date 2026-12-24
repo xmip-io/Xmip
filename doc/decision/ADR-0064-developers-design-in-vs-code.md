@@ -1351,3 +1351,25 @@ Changing back preserves the incoming matcher. Never show a Secret value.
 
 This describes the common designer experience. The Operations identity
 editor exercises this example. The full canvas remains under problem 217.
+
+### FFPD resource verification
+
+Show the status beside each resource reference. Use the same
+label in the tooltip and accessible name. Give each state a distinct
+symbol that remains visible on light and dark themes.
+
+| Colour | Label | Meaning |
+|---|---|---|
+| Green | Verified | Verification succeeded with the actual resource. |
+| Brown | Verified with mockup | Verification succeeded with a substitute for the actual resource. |
+| Black | Verified later | Verification is still pending. |
+
+For example, a developer can name a restricted binary and save the
+design while its status is **Verified later**. When verification succeeds with
+a substitute, FFPD shows **Verified with mockup**. The team with access
+to the binary can verify the same reference in its own environment
+without sharing the binary.
+
+**Verified later** makes no judgment about validity. The language server (LSP)
+reports configuration errors separately at the affected field. Runtime
+health and infrastructure access retain their own indicators.
