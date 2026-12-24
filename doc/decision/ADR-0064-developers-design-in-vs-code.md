@@ -1331,3 +1331,23 @@ Provenance: the interaction requirement and suggestion of a preceding layer
 are the owner's. The shared-session responsibilities, revision checks and edit
 path are the assistant's proposal for review; they are not an accepted
 architecture amendment.
+
+## FFPD guidance, 2026-12-24 — One designer
+
+Keep one canvas for the cluster. Selecting an artifact changes the relevant
+tools and properties in place. Toolboxes, drag and drop, warnings and errors
+apply across the designer. Offer the same actions by keyboard and selection.
+
+Keep compatible values when a choice changes. Show a warning beside a
+choice that expands its effect. Explain errors at the affected field and
+keep the draft editable. Saving an incomplete design and applying it to
+a running cluster remain separate operations.
+
+For example, changing a Party identity from Incoming to Both keeps the
+Party, mechanism, identity value and Secret reference. Show that the same
+Secret will also be used for outgoing proof. If there is no reference,
+offer the existing Secrets and explain why one is needed before delivery.
+Changing back preserves the incoming matcher. Never show a Secret value.
+
+This describes the common designer experience. The Operations identity
+editor exercises this example. The full canvas remains under problem 217.

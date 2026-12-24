@@ -1390,3 +1390,28 @@ references beside the artifact being designed (ADR-0064, amendment of this
 date). It does not create a separate credential store or automatically
 grant access. Service Users and Groups remain the Party-related work the
 owner deferred earlier this date.
+
+## Party Secrets in Operations, 2026-12-24
+
+Open Administration → Secrets and select a Party to see how that Party
+uses each Secret. All Parties summarizes use across the selected cluster.
+A Secret used for receiving by one Party and sending by another can show
+Both in the summary. Selecting either Party shows only its own use.
+Filters never change the configuration.
+
+| Direction | TOML purpose | Secret reference |
+| --- | --- | --- |
+| Incoming | `receive` | Optional for a matcher. May name verification material. |
+| Outgoing | `send` | Required for outgoing proof. |
+| Both | `both` | Required. The same reference applies in both directions. |
+
+For separate credentials add two identities to the same Party. For a
+shared credential edit the existing identity, choose Both, check the
+reference and save. This changes one association in place. No Secret
+value is copied. Use Both only when the mechanism and counterpart
+support the same identity and credential in both directions.
+
+A Send Location selects outgoing and shared identities supported by its
+transport. A Receive Location still verifies incoming proof through its
+authentication mechanism. A Secret reference alone cannot verify a caller,
+enable a mechanism or grant access to Operations.

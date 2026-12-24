@@ -279,7 +279,10 @@ identity its mechanism, its direction — Incoming identity (`receive`),
 Outgoing identity (`send`) or Both (`both`) — and its value
 (ADR-0031, amendment 2026-10-01; read since 2026-10-13; ADR-0019,
 amendments 2026-10-20 and 2026-12-15). Parties and Secrets are administered
-centrally, with the same directions as browsing filters. Artifacts refer to
+centrally, with the same directions as browsing filters. A Secret's direction
+is specific to its Party associations. Two identities can name different
+Secrets for incoming and outgoing use. Both reuses one reference for the
+two directions. Artifacts refer to
 or inherit a Party and resolve its identity by direction and mechanism;
 credentials are not configured anew on each artifact. Forgiving Floating
 Predictive Design offers those references beside the design. The Topology draws a Party on
