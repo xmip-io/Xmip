@@ -39,6 +39,24 @@ of December. So let's say the 10th of December. So hold me back.*
 
 ## 2. After the demo
 
+- **Consolidate common behavior across Xmip** (owner request, 2026-12-23).
+  Map responsibilities and dependencies across repositories and crates.
+  Identify duplicated implementations and changes that routinely touch
+  several modules. Give each common responsibility one owner and a reusable
+  interface. Keep dependencies directional and preserve independently
+  evolving transports, contracts, security mechanisms and industry standards.
+  Review repository mergers separately from sharing code. Verify behavior,
+  performance and readability as each caller migrates.
+- **Shared Rust cache crate** (owner request, 2026-12-23). Provide one
+  reusable Xmip module for other crates. Centralize memory limits, eviction,
+  concurrency and metrics. Let callers define typed keys, data lifetimes and
+  invalidation events. Inventory existing caches and consolidate reusable
+  behavior. Evaluate available Rust implementations behind the shared API.
+  Profile repeated reads and compilation on Windows and Linux. Compare
+  throughput, tail latency, memory, hit rate and CPU cost with the current
+  runtime. Verify isolation by cluster and configuration version, reload
+  and restart behavior. Keep the Ledger authoritative and require a measured
+  improvement before adopting caching in each path.
 - **Every decision held by a problem.** The ADRs say a decision is not
   built in 157 places; those worded *decided, not built* were checked on
   2026-12-06 and given problems 430 to 440. The rest are checked the same
@@ -130,10 +148,10 @@ every module pluggable, and no Message lost or held when a node stops.
 - **31.** No Xmip path places a node's slice on a remote node
 - **33.** Two authentication mechanisms, no secrets kept: HTTP receives,
   client certificates on sends, SMB signing, a database server
-- **45.** Embedded Storage nodes have no witness
+- **45.** Embedded Storage failover and standby recovery
 - **47.** Debatching on receive is decided, not built
 - **60.** What a transport does with what it refuses, and where it resumes
-- **64.** Routes in Xmip Applications, not integrations
+- **64.** Group work under Integrations and verify dependencies through report probes
 - **68.** A receive riding on HTTP terminates no TLS
 - **93.** A backlog behind a sequence drains one Message a pass
 - **101.** The send step reads its queue whole
@@ -208,7 +226,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **381.** A secret quoted in an error, a record or a Debug form
 - **384.** The web host relays a browser's certificate unchecked for
   revocation
-- **385.** A Message resumed in its sequence can wait forever
 - **392.** A signed configuration's signature can be split anew
 - **393.** A configuration Xmip should refuse is taken
 - **395.** The web host's secure connection bridge ends on one bad
@@ -256,7 +273,7 @@ from BizTalk.
 - **42.** The setup packages are not built or signed
 - **52.** CMS has no engine (JOSE after GA)
 - **53.** No node links an XSLT engine
-- **238.** BizTalk migration has its home and no code
+- **238.** Migration from other integration platforms, starting with BizTalk
 - **242.** The Operation Desktop's pages: confirmations
 - **243.** The web views: an empty cluster, confirmations
 - **270.** No manual for the people who run Xmip

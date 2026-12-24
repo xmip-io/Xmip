@@ -778,7 +778,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 541871 lines of production
+Where each repository mounts and what it holds: 543391 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1036,11 +1036,11 @@ hold no source to count.
 │   │   │   ├── asn1                             724
 │   │   │   └── file                             603
 │   │   └── operation/
-│   │       ├── operate                        62522  C# 39553 · Rust 22969
-│   │       ├── gui                            21311
+│   │       ├── operate                        62566  C# 39597 · Rust 22969
+│   │       ├── gui                            21587
 │   │       │   └── vscode                      3746
 │   │       ├── cli                            15233
-│   │       ├── observe                        11272
+│   │       ├── observe                        11321
 │   │       │   ├── otlp                         634
 │   │       │   └── prometheus                   351
 │   │       ├── powershell                      4907  C# 4510 · PowerShell 397
@@ -1051,8 +1051,9 @@ hold no source to count.
 │   │       │       declared, not built 7
 │   │       │       elasticsearch  kafka  mssql  opensearch  otlp  postgres
 │   │       │       sqlite
-│   │       ├── report                          3400
+│   │       ├── report                          3412
 │   │       │   ├── firewall                    1235
+│   │       │   ├── application-dependency       567
 │   │       │   ├── safeguard                    546
 │   │       │   ├── parties                      490
 │   │       │   ├── resilience                   489
@@ -1063,7 +1064,6 @@ hold no source to count.
 │   │       │   ├── capacity                     348
 │   │       │   ├── gdpr                         341
 │   │       │   ├── pdl                          305
-│   │       │   ├── application-dependency       292
 │   │       │   ├── security                     289
 │   │       │   ├── ksf                          266
 │   │       │   ├── nis2                         193
@@ -1129,17 +1129,17 @@ hold no source to count.
 │   │   ├── stream                               442
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            70781
-│       ├── persist                            33661
+│       ├── runtime                            71003
+│       ├── persist                            33768
 │       │   ├── rocksdb                          448
 │       │   ├── sqlite                           380
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                           8668
+│       ├── configure                           8999
 │       └── cluster                             5686
 └── test/
     └── core/
-        ├── system-test                        24350
+        ├── system-test                        24554
         └── module                                83
 ```
 

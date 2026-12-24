@@ -22,10 +22,10 @@ disappear when something goes wrong: its Journey, evidence and outcome remain
 available so an operator can see what happened and decide what happens next.
 
 Written in Rust and licensed under the GNU Affero General Public License
-(AGPL-3.0-or-later), Xmip runs on Windows, Linux and macOS — from one server
-or edge device to an on-premises cluster or nodes at a hosting provider of
-your choice. It is offline first: a node reaches the internet only where its
-configuration declares that it may.
+(AGPL-3.0-or-later), Xmip runs nodes on Windows and Linux. macOS is for
+development and Operations. Nodes can run on premises or at a hosting
+provider of your choice. Xmip is offline first. A node reaches the internet
+only where its configuration declares that it may.
 
 **My servers, my security rules.** Offline first assumes no internet; it does
 not forbid limited access. The installation design has two paths: carry Xmip
@@ -56,6 +56,15 @@ Keep related decisions together and give each step a name that explains its job.
 child of a Work Process Debatch has no route, none of its siblings should
 reach Send. After the operator dismisses the failed Journey, the next valid
 batch should arrive in order.
+
+## Storage ownership
+
+One embedded store owns its Ledger locally. For automatic takeover
+after a crash, the administrator can configure an independent `witness`
+for two embedded replicas. Both persist each acknowledged write. Check
+the Resilience report in Operations, `xmip report Resilience` or
+`Get-XmipReport -Name Resilience`. A database provider manages its own
+replicas and failover. Server database backends remain under development.
 
 ## Why Xmip
 
@@ -252,6 +261,10 @@ build the package from the estate ([Getting started](doc/getting-started.md), th
 `Build-XmipService -Site personal-computer -CargoArgument '--release' -Package archive`
 on Windows, or `-Package rpm` on Linux).
 
+Preview the site with `Build-XmipService -Site personal-computer -WhatIf`.
+The plan shows the site profile under `Target` and local transport support
+under `Platform`. The macOS package column describes an unbuilt design.
+
 | | Windows | Linux | macOS |
 | --- | --- | --- | --- |
 | Installer | MSI, x64 and arm64, and a winget manifest | `.rpm`, built and installed on AlmaLinux; `.deb`, built by the same definition, installed nowhere yet | `.pkg` (written, not built yet) |
@@ -314,7 +327,7 @@ whether delivery completed, and why work stopped when it did not.
 | Acceptance | A Stream is accepted only when well-formed and, where a Contract is named, conformant ([ADR-0042](doc/decision/ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md); [decided, not built](doc/architecture/estate-map.md#arrival-validation)). | Responsibility transfers to Xmip at one explicit point, and durability follows it. |
 | Operational consistency | The `xmip` command line, PowerShell and both GUIs read one shared operator model ([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md), [ADR-0052](doc/decision/ADR-0052-the-operator-surfaces-share-one-model.md)). | A scope, a Status and its evidence mean the same thing on every surface. |
 | Safe observation | The runtime publishes snapshots asynchronously; observation never queries the message path ([ADR-0027](doc/decision/ADR-0027-the-operator-boundary.md)). | Monitoring cannot slow or stop what it watches. |
-| Deployment flexibility | The same node model on Windows, Linux and macOS; current platforms only ([ADR-0021](doc/decision/ADR-0021-current-platforms-only.md)). | Device, edge, computer, server and hosted nodes, and the clusters made of them, are one product. |
+| Deployment flexibility | The same node model on Windows and Linux; current platforms only ([ADR-0021](doc/decision/ADR-0021-current-platforms-only.md)). | Device, edge, computer, server and hosted nodes, and the clusters made of them, are one product. |
 | Architectural memory | Accepted decision records and executable governance tests. | Tradeoffs survive staff and assistant turnover. |
 
 ### Message ownership and failure boundaries
@@ -443,8 +456,8 @@ regulations and deployment models change.
 - **Accountability.** Audit records responsibility and outcomes; monitoring
   shows the current state. They are separate, so a live dashboard is never
   mistaken for the historical record.
-- **Portability.** Windows, Linux and macOS are equal platforms. A hosted node
-  is an option, not a dependency.
+- **Portability.** Windows and Linux nodes share the same routing and recovery
+  rules. Preview the build to check which local transports the platform supports.
 - **Inspectable architecture.** Source and decisions are available for
   security, procurement and engineering review.
 
@@ -1537,8 +1550,14 @@ address from another.
 
 ### Contributing
 
-Feel free to [file an issue](https://github.com/xmip-io/Xmip/issues) or
-contribute. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md).
+Anyone can [file an issue](https://github.com/xmip-io/Xmip/issues/new/choose),
+[request a fork review](https://github.com/xmip-io/Xmip/issues/new?template=fork-review.md)
+or [open a pull request](https://github.com/xmip-io/Xmip/compare).
+If a supported endpoint requires a source edit, tell us what the configuration
+couldn't express. You can leave the remote operating system unknown.
+Review examples for sensitive information and
+[report vulnerabilities privately](SECURITY.md).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and [GOVERNANCE.md](GOVERNANCE.md).
 Established architectural decisions require explicit permission before they
 change
 ([architectural-change-permission.md](doc/governance/architectural-change-permission.md)).

@@ -411,6 +411,19 @@ Describe 'The profiles name what exists' {
 }
 
 Describe 'Every site becomes a build, or is refused where its target says' {
+    It 'reports platform capabilities for the requested build even on another host' {
+        InModuleScope Xmip {
+            Get-XmipBuildPlatform -CargoArgument '--target', 'x86_64-pc-windows-msvc' |
+                Should-BeLikeString 'Windows*Unix socket transport unavailable*'
+            Get-XmipBuildPlatform -CargoArgument '--target=aarch64-unknown-linux-gnu' |
+                Should-BeLikeString 'Linux*Unix socket transport available*'
+            Get-XmipBuildPlatform -CargoArgument '--target', 'aarch64-apple-darwin' |
+                Should-BeLikeString 'macOS*development and Operations only*'
+            Get-XmipBuildPlatform -CargoArgument '--target', 'custom.json' |
+                Should-BeLikeString '*unverified*'
+        }
+    }
+
     It 'has a site for every target' {
         [string[]] $used = @($script:Read.SiteTarget.Values)
 
@@ -430,6 +443,7 @@ Describe 'Every site becomes a build, or is refused where its target says' {
         $plan = Resolve-XmipTestSite -Site $Name
 
         $plan.Target | Should-Be $target
+        $plan.Platform | Should-Be (InModuleScope Xmip { Get-XmipBuildPlatform })
         $plan.Command | Should-BeLikeString 'cargo build --bin xmip-service --no-default-features *'
         foreach ($required in $script:Read.Cargo.Required) {
             $plan.Features | Should-ContainCollection $required

@@ -101,11 +101,13 @@ Describe 'The containers a run makes and takes away' {
                 Resolve-XmipDeployMachine -Cluster (Read-XmipToml -Path $layout.Configuration))
             [string[]] $far = @(
                 $listed | Where-Object { $_.kind -eq 'far end' } | ForEach-Object { $_.name })
-            # Xmip Storage first, then the other nodes.
-            [hashtable[]] $storage = @($listed | Where-Object { $_.storage })
-            [hashtable[]] $other = @(
-                $listed | Where-Object { $_.kind -eq 'node' -and -not $_.storage })
-            [string[]] $nodes = @(@($storage) + @($other) | ForEach-Object { $_.name })
+            [hashtable[]] $declared = @($listed | Where-Object { $_.kind -eq 'node' })
+            [hashtable[]] $witness = @($declared | Where-Object { 'witness' -in $_.roles })
+            [hashtable[]] $storage = @($declared | Where-Object { $_.storage })
+            [hashtable[]] $other = @($declared | Where-Object {
+                -not $_.storage -and 'witness' -notin $_.roles
+            })
+            [string[]] $nodes = @($witness + $storage + $other | ForEach-Object { $_.name })
             [string] $network = "Xmip-$Cluster"
 
             # The slice's own writer is the deployment's, dot-sourced where it
@@ -172,7 +174,7 @@ Describe 'The containers a run makes and takes away' {
                     Should-Be 1
             }
 
-            # Each node waited for in order, Xmip Storage first.
+            # Each node waited for in dependency order.
             [string[]] $waited = @(
                 $script:Told |
                     Where-Object { $_ -like 'exec *' } |

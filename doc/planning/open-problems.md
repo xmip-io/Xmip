@@ -713,6 +713,11 @@ refuses a module newer in `trait_minor` than itself, as ADR-0012 and now
 Xmip's cluster authority already issues, revokes and warns before renewal; a
 node's own ACME client and Let's Encrypt can follow.
 
+Follow-up requested 2026-12-24. Finalize both ACME variants. Verify issuance
+and renewal against a local directory without internet access and against
+a configured online provider through an approved node. Keep the provider
+configurable, including Let's Encrypt.
+
 The owner, 2026-09-24: *The identity test has to be split into two. One local,
 on-prem version and one using ACME when a node is online* — and then *ACME has
 to be incorporated both locally and internetwise for Xmip* — an online node uses
@@ -1712,11 +1717,11 @@ release:
 - **The service account** (open problem 28) and whether the starter grants
   local tools more than Observer (ADR-0014, amendment 2026-10-13).
 
-## 45. Embedded Storage nodes have no witness, and a standby behind is copied whole
+## 45. Embedded Storage failover and standby recovery
 
-**At GA:** required. Where BizTalk's MessageBox fails over with SQL Server's
-clustering, embedded Storage never promotes a standby when its primary is gone,
-and a destroyed primary disk can lose writes no standby received.
+**At GA:** required. A witnessed pair can promote a ready standby
+after primary loss. Ownership must remain exclusive through witness
+restarts. An acknowledged write must survive the loss of either disk.
 
 Owner clarification, 2026-12-16: *I have always put that trust into the
 database technology.* Storage durability and recovery belong to the
@@ -1748,31 +1753,84 @@ Built 2026-10-22, drafted (ADR-0056, amendment 2026-10-22): embedded
 Storage nodes are a primary and its standbys, settled among themselves.
 Three things are left:
 
-- **No witness, so no automatic failover.** The owner's design of
-  2026-10-01 had *a witness holding the claim on which node is primary*,
-  and IT's infrastructure calling a promote. Without one, two sides of a
-  network partition could each promote a primary, so on 2026-11-08 the
-  owner accepted turning automatic standby promotion off until there is a
-  witness (ADR-0056, amendment 2026-11-08). One is promoted only where
-  every Storage node listed answers and none is a primary; a primary that
-  is gone — stopped, killed or cut off — is waited for, and the nodes that
-  cannot reach it store nothing until it is back. Open: the witness or a
-  quorum that lets a standby replace a gone primary without a second one
-  serving beside it. Proposed: a witness of the cluster's own — any node,
-  asked like a Storage node — whose word a standby needs before it is
-  promoted; or the promote kept a command, with an Operator's act on every
-  surface.
-- **A standby behind is copied whole.** A standby that restarts after its
-  primary did, or falls further behind than `[tuning] storage_kept`, is
-  wiped and copied whole, every record read once over the wire; a primary
-  restarting starts a history of its own, so every standby is copied whole
-  then too. Recovering the writer's Ledger preserves its durable data,
-  but still starts a fresh replication history.
-  Proposed: the primary's numbering kept in each database, so a restarted
-  primary goes on and a standby takes on from where it is.
-- **Permanent disk loss.** Measure how many locally durable writes have
-  yet to reach a standby under load. A restart with intact disks recovers
-  them. Losing the only disk holding them remains a different failure.
+- **Repeated delivery across failover.** Sustained tests on 2026-12-22
+  reconciled 516 acknowledged Journeys over two trials per writer placement.
+  One destination saw a repeated Stream with the same Journey ID and
+  payload. A live sender now retries completion alone after confirmed
+  delivery and a failed hand-on, including a restart on the same node
+  after saving its confirmation (runtime model section 15). The regression
+  test forces two failed writes. Sustained tests reject repeated receipts.
+  The SQLite transport now commits the Journey receipt and queue row
+  together. A process kill after destination commit and before the hand-on
+  proved recovery by another sender with a single row. Other destinations
+  still need their own atomic receipt and effect, including on loss of the
+  acknowledgement. Independent Send Locations need shared evidence.
+  On 2026-12-24 the Windows and Linux Ledger tests in
+  `send_committed::lost_reply` verified one supplier order after a SQLite
+  retry, failover between Locations sharing receipts, an HTTP timeout
+  and an HTTP disconnect followed by Resume. Both HTTP cases sent two
+  POSTs with the same Journey key and payload.
+  **Delivery evidence updated 2026-12-24.** A lost HTTP response after
+  the body was written now records “Delivery unconfirmed” in Journey
+  history. Timeout uses the configured retry. A clean disconnect leaves
+  Resume available. The HTTP connection pool cannot silently repeat a
+  keyed POST. Plain File and raw TCP can still deliver a replay twice.
+  Use shared Journey receipts for File or an application protocol with
+  durable receiver deduplication where a second business effect is unsafe.
+  See [Send outcomes](../architecture/runtime-model.md).
+- **Witnessed failover under infrastructure faults.** The embedded
+  two-copy mode uses an independent Xmip node (ADR-0056, amendment
+  2026-12-22). The Linux primary shutdown and reboot test passed on
+  2026-12-22. Windows took over, refused a lone write and resumed
+  writes after rejoin. The pending Journey reached the test receiver
+  once. The AlmaLinux witness shared the Windows host. On 2026-12-23
+  the two-host Windows/Linux test stalled peer traffic in one direction
+  and independently delayed witness requests or replies. Both writer
+  placements passed the competing write probes. The outgoing writer
+  lost authority before the survivor took over. Matching disk positions
+  alone preceded the primary's receipt in some samples. The test now
+  checks that receipt before declaring write readiness. See the
+  [network fault drill](../architecture/deployment-model.md) for reproduction.
+  On 2026-12-23 the sustained traffic drill kept the writer process
+  offline for 125 seconds with intact disks. The Windows and Linux
+  local runs reconciled 383 and 385 Journeys. The mixed runs reconciled
+  383 with the Linux writer down and 380 with the Windows writer down.
+  The source retained and retried 1,019 refused orders after two-copy
+  writes resumed. All 1,531 orders matched completed Journeys and
+  destination receipts by ID and payload, with zero missing, repeated
+  or unexpected deliveries. The source stayed alive throughout.
+  Abrupt power loss on either Storage host with three independent
+  hosts remains open.
+- **Witness clock steps at restart fixed, 2026-12-23.** The
+  [clock drill](../architecture/deployment-model.md) reproduced two
+  simultaneous primaries when the witness reopened a minute ahead.
+  Both isolated stores refused writes. Reopening a minute behind
+  delayed ownership to 63 seconds. Each grant and renewal now keeps
+  its remaining duration and opening identifier in the encrypted claim.
+  A new opening waits out that duration on its elapsed clock, refuses
+  stale renewals and preserves the fence. Each restart begins that
+  wait again. The mixed Windows/Linux drill with each starting writer
+  measured 3.16–3.23 seconds to ownership across both steps and the
+  stable control. No overlap was observed. Older held witness grants
+  without a duration require coordinated migration as described in the
+  deployment model.
+- **Incremental standby recovery implemented, 2026-12-23.** After a
+  history change or replay eviction, compatible peers compare sealed
+  records and transfer only missing or changed values. Local scans
+  remain necessary. The replay-gap test transferred two changed or new
+  entries and removed obsolete keys. The blackout test transferred no
+  snapshot entries for 64 matching chunks. An interrupted comparison
+  remained ineligible for promotion and replayed a concurrent write
+  after restart. See the [recovery drill](../architecture/deployment-model.md).
+- **Permanent loss of one embedded disk verified in witnessed mode.**
+  The [disk loss drill](../architecture/deployment-model.md) replaced
+  either store with an empty directory and fresh key store. Local Windows
+  and Linux runs reconciled 258 Journeys each. Four mixed runs with
+  ten-second outages reconciled 1,354 more. All 1,870 acknowledged
+  Journeys completed with one matching destination receipt each. The
+  source retained refused orders. This covers two-copy acknowledgements
+  with one surviving disk. It does not measure unacknowledged writes
+  or test an external database administrator's recovery procedures.
 
 Found 2026-12-06. A whole copy could repeatedly lose its starting
 position under load. More than `[tuning] storage_kept` bytes of writes
@@ -1829,6 +1887,15 @@ Count acknowledged Journey IDs through final delivery or explicit failure.
 A `subscription.routed` record alone cannot prove delivery. The Ledger
 blackout tests now also check all three pending persisted Debatch Journey
 IDs, their order and payloads after restart.
+
+The Ledger reconciliation test also restarts a standby during repeated
+two-destination delivery. It checks that copying advances while traffic
+continues, waits for equal durable positions, then requests an orderly
+handover. It checks every acknowledged Journey on the former standby,
+checks that this peer became primary, and checks the IDs again after a
+blackout. The unmatched Message must remain in DMQ throughout. This
+covers a controlled handover and subsequent crash. A missing writer
+without a witness still blocks promotion by design (ADR-0056).
 
 Treat permanent loss of the writer separately. Local sync can leave an
 acknowledged write on just one disk. A witness can arbitrate ownership
@@ -2552,6 +2619,66 @@ runs backwards — a Work Process's answer carried back by the Receive
 Location that took the request, or a far end's response Message on the
 same Journey (`runtime-model.md` section 11).
 
+Offline design promotion is available through
+[the configuration package tool](../../module/platform/configure/doc/integration-promotion.md).
+Bindings stay local to each environment. Both source and destination Locations
+reuse Parties. The package records module requirements. Signed executable
+distribution, installation probes, coordinated activation and rollback remain open.
+
+Design direction, 2026-12-22. Group work under **Integrations** throughout
+Xmip. Use the same integration identity in the designer, deployment plans,
+debugger and Operations. A developer should be able to start at a Journey
+and find the integration version, route and configuration that ran it.
+
+Use the Dependency Report's existing configuration walk
+(`configure::dependency`) to list required artifacts and capabilities.
+Reuse report probing, including the Permission, Firewall & Proxy checks,
+to test access from each eligible node in the selected environment.
+Show the last observation, its time and any failure reason alongside each
+requirement. Keep untested, unreachable and missing distinguishable. An
+offline design still shows all dependencies. Probe results can change
+without changing the design or inventing a route.
+
+For each dependent integration and assembly (a module or other deployable
+artifact), list the consuming integration and the nodes where it is
+required alongside the nodes where it is actually installed. Show required
+and observed versions, the reason for placement, and whether a node is
+eligible for takeover. Include installed copies outside the required set.
+Allow the reverse lookup from a node to everything it needs or hosts.
+Calculate placement from the selected configuration's bindings, execution
+priorities and capabilities. Keep node names out of Subscriptions. A node
+that cannot be probed has unknown current inventory. Label any last known
+version with the observation time.
+
+The selected **Cluster** is the root. **All Integrations**, **All Dependencies**,
+**All Resources** and **All Nodes** are its first branches. Keep unused resources
+visible and show which integrations use a resource in its badge tooltip.
+The Dependency Report describes navigation and the evidence available today.
+Each integration
+may contain sub-integrations, which may themselves contain sub-integrations.
+Show them beneath their parent at every level. Keep the configured hierarchy
+separate from dependency references. A shared integration can be referenced
+from several branches without being copied or moved into them.
+At each level, group **Dependencies** by resource type, including modules
+and other integrations.
+Expand each dependency to compare the Required and Installed versions
+side by side for each node. Build the rows from the union of both sets. Bring
+differences up to the parent branch so a collapsed tree reveals problems.
+Keep a link to the probe evidence and a filter for differences. Link back
+to shared dependencies and cycles instead of expanding them indefinitely.
+
+For example, Orders and Returns can use the same contract. Show both
+consumers before changing it, resolve compatible versions already present,
+and show exactly what Orders needs to deploy or roll back independently.
+Report missing dependencies, cycles and incompatible versions before
+activation. Distinguish required artifacts and execution capabilities
+from conditional routes selected by Subscriptions. A possible delivery
+does not by itself require deploying both integrations together.
+
+Test a shared contract upgrade with one integration still on the previous
+version, including in-flight Journeys and a waiting Work Process. Verify
+that a rollback leaves the other integration running.
+
 ## 65. Nothing shows how things are connected, integration by integration — **built per Application**
 
 **At GA:** after GA. The VS Code designer draws each Application's routes and
@@ -2962,6 +3089,14 @@ two TCP legs plus warm-up. A close ends each Stream (ADR-0018,
 2026-10-21). These observations show connection turnover, not a leak or
 the cause of earlier TCP or UDP failures. Compare concurrent workloads
 and capture port owners at failure before changing the protocol.
+
+2026-12-23, Anyverse. Brutal Filing passed separately in earlier runs.
+In a run immediately after Low Latency it failed in round one, restoring
+the Google Cloud Storage simulation for the AsyncAPI probe. Windows
+returned 10048 while connecting to the local peer. No request reached
+Google. The same three tests passed on Pluto. Deferred by the owner.
+Compare local port availability before and after Low Latency against a
+standalone Filing run. Keep the failed restore visible until verified.
 
 Found 2026-12-06 by the estate code review, another that waits:
 `external::running::tests::a_far_end_slow_to_start_is_taken_once_it_says_it_is_ready`
@@ -4295,6 +4430,11 @@ an answer at their fixed buffer, where a UTF-8 sequence may be cut in
 two; none asks whether it was `cancelled`; Go and the Python shim were
 not built, the test computer having no Go and no Python 3.15 headers.
 
+On 2026-12-23 the [C example](../../example/contract-c_cpp/README.md#run-the-c-demo)
+passed the Rust runtime's five loaded Contract checks on Windows and Linux.
+It reads a chunk at a time. This manual check covers the C library only.
+Automated coverage, cancellation and live Location binding remain open.
+
 ## 237. The xrust engine reads XML with a parser of its own
 
 **At GA:** after GA. Which XML reader the XSLT engine parses with is the
@@ -4349,6 +4489,23 @@ migration's domain.
 Narrowed 2026-12-03: ADR-0076, proposed, makes the capacity advice
 diagnosis's first code and moves observe's advice with it (problem 275);
 the owner's word on that record answers the first question.
+
+Migration scope expanded 2026-12-22. Make migration from other integration
+platforms as complete and verifiable as possible. Start with BizTalk and
+design the import process so other platforms can follow. Proposed checks
+for each importer include the following.
+
+- Inventory artifacts and dependencies offline. Link each source item to
+  its Xmip equivalent or explain what requires a decision or manual work.
+  Never silently discard an unsupported behaviour.
+- Generate reviewable configuration and business Work Processes. Keep
+  transport details on Ports and Locations and resolve credentials through
+  Party and Secret references without copying secret material.
+- Compare representative inputs on both platforms. Check transformations,
+  routing to every destination, ordering, correlation, retries, recovery
+  and unmatched Messages. Report differences before cutover.
+- Make repeated imports safe for local edits. Rehearse cutover and rollback
+  with in-flight work accounted for and no duplicate business effects.
 
 ## 241. The VS Code extension falls short of the UI rules
 
@@ -8083,31 +8240,6 @@ changes; a test that a revoked operator is refused through a web host.
 
 Size: small, half a day.
 
-## 385. A Message resumed in its sequence can wait forever
-
-**At GA:** required. On a Sequential Send Port set to skip a failed
-Message, an operator's Resume after a fix can leave the Message waiting for
-good, unless the one node that remembers it takes it.
-
-Found 2026-12-06 by the estate code review, traced and not run: on a
-sequence whose `on_failure` is `skip`, a Message that fails lets go of its
-places (`module/platform/runtime/src/sequence/let_go.rs`, lines 17 to 42).
-Resume writes it Active again and moves it to the end of its queue,
-letting go of nothing and taking no place again
-(`runtime/src/send_step/message_act.rs`, lines 81 to 101), while its
-Journey still lists the sequences it held (`sequence/head.rs`, `held_by`,
-lines 31 to 43). Taken up, it asks where it stands in each: the node that
-saw it head before answers from memory that it heads (lines 98 to 103 and
-206 to 229), wrongly, since the place was let go; any other node, or that
-node once its memory of 65,536 places is cleared, finds another Message at
-the head, or the queue holding places, and reads it behind (lines 159 to
-170), behind a head it will never be. Needed: a resumed Message taking a
-place again at its sequence's end, or its Journey's sequences cleared as
-it lets its places go, and the memory forgetting a place let go; a test of
-Resume on a skipping sequence, on the node and on another.
-
-Size: small to medium, a day.
-
 ## 386. A stop that waits on a thread for good
 
 **At GA:** after GA. Each needs a panic on a send thread or a member that
@@ -10286,6 +10418,10 @@ Size: small, a day.
 
 **At GA:** required. Changes to operator behaviour need a regression suite
 that verifies the accepted behaviour reliably across the shared surfaces.
+
+Follow-up requested 2026-12-24. Finalize all reports. Inventory every
+report and verify results, selected cluster scope and presentation across
+the supported Operations surfaces, including empty and unavailable data.
 
 Recorded by the 2026-12-16 review of the working tree:
 
@@ -14922,3 +15058,91 @@ the local timers cannot account for the queue. See the observability
 model, section 6. Ledger tests cover retry disabled, a waiting Message,
 successful redelivery and a restart with tries retained in Storage.
 The Monitor test checks the displayed values and a sender restart.
+
+## 694. Receivers can see a Stream again during recovery under load — **Resolved**
+
+Resolved 2026-12-23 for the System Tests and File destinations with
+Journey receipts. A trading partner could act twice on a dispatch advice
+even when Operations showed no unfinished Journeys.
+
+The [business recovery test](../../test/core/system-test/processes/README.md)
+on Pluto recorded 3,945 receipts for 3,943 expected in CRE. Dispatch
+advices to Party-A had at least 90 completed Send Journeys for 89 expected.
+MRE recorded 4,208 receipts for 4,201 expected, including a repeated
+`order-13-52.edi`, although every Send Port's completed count matched.
+These runs included several interruptions. They do not isolate which
+event caused a repeat.
+
+Pluto traced an MRE repeat of `order-2-45.edi` to TX2. The same Journey
+was sent before and after a restart. Its first completion write lost
+contact with Storage. Pending confirmations now survive a restart on the
+same data (runtime model section 15). The File destination stays unchanged.
+An ordered, polled Location now uses its retry backoff after a failed
+carry. Returning the input to the folder was waking its own file watch
+and causing over a thousand claims of some inputs during one outage.
+
+In a forced SRE run on Pluto one process lost its completion write and
+a different process recovered the confirmation for the same Journey.
+All 2,997 external receipts matched. A later MRE run still had 6,519
+receipts for 6,514 expected and one failed Journey. Two starts of RX1
+claimed eight of the same inputs, including the repeated `order-1-2155.edi`.
+A receipt for the first Send cannot guard a fresh publication of that input.
+An isolated SRE test interrupted acknowledgement of one accepted input.
+The next restart returned the file and produced 47 receipts for 46 expected.
+
+File Receive now reserves a Message ID in the temporary claim (ADR-0024,
+2026-12-23). A restart checks Storage before returning the input. On Pluto
+the forced SRE acknowledgement failure then gave 46 receipts for 46 after
+blackout and 680 for 680 after sustained traffic. CRE completed 5,051
+Send Journeys with matching receipts over 96 seconds of sustained traffic
+and the recovery checkpoints. A 12-second CRE trial missed Lot Release
+progress and did not hit the order filename trigger. Interrupting the
+first claimed input regardless of name caught a dispatch advice on RX1.
+The 48-second run finished with 2,959 matching receipts and 248 completed
+business Instances across all nine scenarios.
+
+In a separate MRE run the interrupted
+claim for `order-13-16.edi` was present on RX5 before blackout and gone
+after recovery. Pluto logged one Send for that file, 877 distinct Journey
+keys and 877 receipts.
+
+In MRE the Ledger recorded 6,733 completed Send Journeys and 325 completed
+business Instances. The receivers counted 6,734 files. EXTRX7 saw
+`order-7-84.edi` twice. Pluto reproduced the gap by pausing TX5 immediately
+after the file rename and before completion, then interrupting the cluster.
+The next TX5 process sent the same Message on the same Journey. The plain
+drop produced 2,341 external receipts for 2,340 completed Send Journeys.
+
+The generated File Send bindings now select `receipts = "journey"`
+(ADR-0024). The same forced interruption produced 6,008 Send attempts,
+6,006 Journey keys, 6,006 delivery proofs and 6,006 raw external receipts.
+Both TX5 processes attempted the affected Journey. EXTRX7 took the file
+once. All 312 business Instances completed. The receiver still counts
+every arrival and reports a repeat as a failure.
+
+A separate run of the regular service on Pluto completed 3,943 Send
+Journeys with 3,943 proofs and 3,943 external receipts. All 201 business
+Instances finished. Both runs covered a worker restart, primary loss,
+blackout and a further Storage handover during sustained traffic.
+
+This covers a shared receipt directory maintained through retries.
+Independent destinations and plain file drops remain at-least-once
+under the delivery contract in runtime model section 15.
+
+## 385. A Message resumed in its sequence can wait forever — **Resolved**
+
+A failed send with `on_failure = "skip"` gave up its sequence place.
+Resume moved the Message in the Send Port queue alone. A different
+sender could wait for a place the Message no longer held. The original
+sender could still remember the Message at the head.
+
+Resume now restores the released places at the ends of their sequences
+in the write that reactivates the Journey. Each sender checks the new
+position against the Ledger. A changed key leaves the Message failed
+for the operator to resolve.
+
+The Ledger tests in `module/platform/runtime/tests/ledger/message_act/skipped.rs`
+hold order 2 in flight, resume order 1, then publish order 3. They check
+the stored order and delivery order on the original node and in a new
+process on another node. Both cases reproduced the missing place before
+the fix. A third test changes the sequence and checks refusal and Dismiss.

@@ -3,7 +3,18 @@
 From nothing to a Xmip node on your own computer that carries a file from
 one folder to another while you watch it in a Web Browser tab. Once
 PowerShell 7 is installed, every command runs in a Xmip PowerShell Console
-at the root of your clone, the same on Windows, Linux and macOS.
+at the root of your clone. Run the node on Windows or Linux. Use macOS
+for development and Operations.
+
+Preview local transport support before choosing endpoints for the node.
+
+```powershell
+Build-XmipService -Site personal-computer -WhatIf | Select-Object Site, Target, Platform
+```
+
+`Target` is the site profile. `Platform` describes the operating system chosen
+for the build. An available transport still needs to be included in the site
+and permitted by the machine's security policy.
 
 ## What Xmip is
 

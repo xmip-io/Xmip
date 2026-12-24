@@ -7568,8 +7568,10 @@ dependencies = [
 name = "xmip-core-report-application-dependency"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "xmip-core",
  "xmip-core-configure",
+ "xmip-core-observe",
  "xmip-core-report",
 ]
 
@@ -8075,6 +8077,7 @@ dependencies = [
  "xmip-core-transport",
  "xmip-core-transport-http",
  "xmip-core-transport-serial",
+ "xmip-core-transport-sqlite",
  "xmip-core-transport-tcp",
  "xmip-core-unit",
 ]

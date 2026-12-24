@@ -2625,3 +2625,42 @@ The writer opens its durable Ledger and rebuilds followers under a fresh
 history. No extra write is required on the normal delivery path. This
 does not provide a witness or protect against permanent loss of the
 only disk containing an acknowledged write.
+
+## Amendment 2026-12-22 — Witnessed Storage pairs
+
+The owner selected two durable data copies and a separate Xmip witness.
+For a pair explicitly configured with an independent witness, replace
+the all-peers crash vote with an exclusive renewable claim on that
+authenticated endpoint. The pair reserves one key in the witness's own
+claim database. A new random token identifies each acquisition. The
+witness serializes claims using its own clock. Each writer starts a
+shorter local validity interval before its request and fences itself
+if it loses authority. This assumes bounded clock drift, a stable
+witness clock and one persistent authority per set.
+
+A ready replica with an established history can take ownership after
+expiry. A new disk or incomplete bootstrap cannot elect itself alone.
+Confirm a write only once local persistence and the authenticated peer's
+sync cover its position in that epoch. A sole survivor can serve reads.
+Writes require both disks again. A timeout is an uncertain outcome.
+Reconcile the original Journey ID. Never count the witness as a copy.
+The previous rules remain for configurations without a witness.
+
+### 2026-12-22 — Ownership follows the configured storage technology
+
+The owner distinguishes Xmip nodes from database replicas. A node declares
+roles and capabilities. The number of nodes with a role does not specify a
+database quorum. An availability group or failover cluster belongs to its
+database platform. The adapter must use the configured endpoint and driver,
+reconnect after promotion and reconcile uncertain outcomes by identity.
+Xmip must not elect the database primary or enforce a replica count there.
+
+The database administrator chooses the policy. A single embedded store
+owns its data locally. A pair can operate without a witness using planned
+handover. Automatic takeover after an unexpected loss requires an
+independent witness and acknowledgement from both durable copies. A witness is a role, independent of node names. It keeps grants
+separate from application records and cannot be a replica of the set it
+arbitrates. CRE and MRE use a separate witness node. SRE uses local ownership.
+A witness that also performs message work must reach the application Ledger
+as a client. Its local grant store must remain usable during a data outage.
+Larger sets are not an implied extension of this two-copy protocol.

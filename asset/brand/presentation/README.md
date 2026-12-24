@@ -8,16 +8,19 @@ related design proposals where they affect the order.
 ## View
 
 - [PowerPoint: 16 slides](Xmip-overview_en-US.pptx)
-- [Animated video: 11 min 47 sec](Xmip-overview_en-US.mp4)
+- [Animated video: 11 min 37 sec](Xmip-overview_en-US.mp4)
 - [Video captions](Xmip-overview_en-US.srt)
 - [The Reference Environment, PowerPoint: 4 slides](Xmip-reference-environment.pptx):
   the nodes Xmip's tests and demos run, the functions beside the message
-  path, the machines and four ways to run one plan. Every node in it is optional; Xmip
-  runs on one node with all roles. Its shapes and tables are editable. It
+  path, the machines and four ways to run one plan. The Storage witness grants one writer in CRE and MRE.
+  SRE uses local ownership on a single store. Its shapes and tables are editable. It
   is the CRE design source for the topology. Its executable representation is
   the file of its name,
   `test/core/system-test/configuration/Common Recommended Environment.xmip`,
   which declares the cluster's short name (ADR-0028, amendment 2026-11-28).
+
+On 2026-12-22 the Storage diagram, narration and captions added the
+witness role. The diagram shows one deployment, not a required node count.
 
 The media uses Git LFS. After cloning, run `git lfs pull` to obtain the actual
 files. Narration, flex poses and accessibility notes were updated on 2026-11-07.

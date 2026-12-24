@@ -97,15 +97,15 @@ accessibility_notes = "The female host gently flexes their arms to emphasize des
 
 [[section]]
 title = "The Reference Environment node map"
-headline = "Every node is optional: Xmip runs on one node with all roles"
-screen = "No node count is needed. WP1 works between RX and TX. WPn does all three at low latency."
+headline = "How the Storage pair protects an order"
+screen = "Both Storage nodes save each change. The witness decides which node can write."
 voice = "male"
 power = false
-narration = "Now follow the order across the machines in the Reference Environment. The arrows show which connections the firewall allows. A receiving node takes the order from a customer. A work processing node handles approval, and a sending node delivers the result. One node can also perform all three roles. The letters on the map are reminders. The cluster file decides what runs where. Below the message path, the primary Storage node records each handover and the standby follows its writes. During an orderly shutdown the primary coordinates the handover. If it disappears suddenly, the standby waits through a safety interval before taking over. That distinction matters when the warehouse is still sending updates."
+narration = "The warehouse sends an update for order 4711. A Receive node accepts the Stream. A Work Process checks the order, and a Send node delivers the result. One computer can handle all these tasks. The Common and Maximum Recommended Environments also use a witness. Both Storage nodes save each change before the warehouse gets an acknowledgement. If the primary disappears, the witness lets the standby take over once the previous grant expires. The witness keeps track of who can write. It holds no copy of the order. The warehouse must wait for both Storage nodes to reconnect before it can get another acknowledgement. The single computer environment runs without a witness."
 sources = ["doc/terminology.md", "doc/architecture/runtime-model.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md", "test/core/system-test/configuration/Common Recommended Environment.xmip", "asset/brand/presentation/Xmip-reference-environment.pptx", "module/platform/runtime/tests/ledger/blackout.rs"]
 note = "The complete editable map from slide 1 of Xmip-reference-environment.pptx. The host is off-screen so the map fills the area above the captions. Node suffix n indicates expansion; the diagram is not a mandatory node count."
 layout = ["reference-map", "Xmip-reference-environment.pptx", "1"]
-alt = "The complete Reference Environment node map. Every node is optional; Xmip can run on one node with all roles. Developer and operator machines and remote operators surround cluster CRE. Each sending Party's far end, EXTTX1, EXTTX2 and EXTTXn, reaches only the one or two of RX1, RX2, RXn and WPn the firewall opens for it; WP1 works between RX and TX, with More WP as load needs; TX1, TX2, TXn and WPn each reach only the one or two receiving Parties' far ends, EXTRX1, EXTRX2 and EXTRXn, the firewall opens for them. WPn declares all three roles and receives, works and sends at low latency. DS1 is primary Storage; DS2 follows as standby. Optional internet connections, package storage XMIP-FS01 and domain controller and DNS XMIP-DC01 are included. Solid lines mark dependencies; dashed lines mark options. Node letters are reminders; configuration determines roles."
+alt = "The complete Reference Environment node map. A single Storage node uses local ownership. Developer and operator machines and remote operators surround cluster CRE. Each sending Party's far end, EXTTX1, EXTTX2 and EXTTXn, reaches only the one or two of RX1, RX2, RXn and WPn the firewall opens for it; WP1 works between RX and TX, with More WP as load needs; TX1, TX2, TXn and WPn each reach only the one or two receiving Parties' far ends, EXTRX1, EXTRX2 and EXTRXn, the firewall opens for them. WPn declares all three roles and receives, works and sends at low latency. DS1 and DS2 hold the data. WIT1 grants one of them permission to write. Optional internet connections, package storage XMIP-FS01 and domain controller and DNS XMIP-DC01 are included. Solid lines mark dependencies; dashed lines mark options. Node letters are reminders; configuration determines roles."
 
 [[section]]
 title = "Roles and Node capabilities"
@@ -171,11 +171,11 @@ alt = "Audit. Which version of the rule did the node load? Dead Message Queue (D
 
 [[section]]
 title = "Extending Xmip"
-headline = "Connecting a new warehouse system"
-screen = "A shared C interface lets the warehouse add its own module. The designer can generate Rust for a Work Process."
+headline = "Who handles a new shipment format?"
+screen = "Warehouse staff ship the goods. An integration developer writes a module that translates the shipment notice for the ERP."
 voice = "male"
 power = false
-narration = "What happens when the warehouse changes its software? A developer can add a Transformation to translate the new shipment format. Xmip loads that code as a library through a C application binary interface, or ABI. The module can use Rust, C#, C++, or another language that exports the required functions. The designer can generate Rust for a Work Process. A tracking application can subscribe to Events through bindings for C, C++, Java, Python and C#. Remote clients use an HTTP/2 API with mutual TLS. Each side proves its identity and the connection is encrypted."
+narration = "A developer can add a Transformation to translate the new shipment format. Xmip loads that code as a library through a C application binary interface, or ABI. The module can use Rust, C#, C++, or another language that exports the required functions. The designer can generate Rust for a Work Process. A tracking application can subscribe to Events through bindings for C, C++, Java, Python and C#. Remote clients use an HTTP/2 API with mutual TLS. Each side proves its identity and the connection is encrypted."
 sources = ["module/foundation/abi/README.md", "doc/decision/ADR-0075-packages-for-developers.md", "doc/decision/ADR-0061-a-provider-builds-against-the-sdk.md", "doc/decision/ADR-0065-events-are-subscribed-from-any-language.md"]
 note = "Rust logo © Rust Foundation, CC BY 4.0; each logo is its owner's and implies no endorsement"
 layout = ["scene", "extend"]
@@ -183,11 +183,11 @@ alt = "Your units, in four kinds of language, each reaching a node through one C
 
 [[section]]
 title = "Open source"
-headline = "Which license covers the warehouse module?"
-screen = "Xmip’s Rust core uses AGPL-3.0-or-later. The warehouse can choose a license for its own separate module."
+headline = "Who chooses the module’s license?"
+screen = "The developer’s organization chooses the license for a separate module that uses only Xmip’s published module boundary."
 voice = "female"
 power = true
-narration = "The warehouse can choose a license for its own module when it builds against the published boundary. The headers, bindings and packages at that boundary use the Apache License, version two point zero. Xmip itself uses the GNU Affero General Public License, version three or later. Its source sharing terms also cover modified versions offered over a network. Linking the rest of Xmip brings those terms into scope. The project records the reasons for these decisions alongside the code. Its tests check the module interface and exercise the order approval route."
+narration = "The headers, bindings and packages at that boundary use the Apache License, version two point zero. Xmip itself uses the GNU Affero General Public License, version three or later. Its source sharing terms also cover modified versions offered over a network. Linking the rest of Xmip brings those terms into scope. The project records the reasons for these decisions alongside the code. Its tests check the module interface and exercise the order approval route."
 sources = ["CONTRIBUTING.md", "README.md", "doc/decision/ADR-0023-licensing-model.md", "doc/decision/ADR-0061-a-provider-builds-against-the-sdk.md", "doc/decision/ADR-0028-the-xmip-system-test.md", "GOVERNANCE.md"]
 note = "Xmip AGPL-3.0-or-later; the module boundary Apache-2.0 (decided 2026-11-24)"
 layout = ["scene", "open"]
@@ -209,7 +209,7 @@ alt = "430 µs median. Xmip’s share of 20 file transfers on one quiet machine,
 [[section]]
 title = "Xmip in one view"
 headline = "Follow a file through your own Xmip node"
-screen = "CEO: the order has a recorded outcome\nCIO: the warehouse controls access\nDeveloper: the rule has a version\nOperator: the missing notice can be replayed"
+screen = "CEO: the order has a recorded outcome\nCIO: set access rules for the systems\nDeveloper: translate shipment notices\nOperator: trace and replay a missed notice"
 voice = "female"
 power = "both"
 narration = "The customer has all three items. The operator can trace the shipment notice, the developer can identify the rule that handled it, and the business has a record of the outcome. You can try the basic message path on your own computer. The getting started guide walks you through building a node, moving a file between two folders and watching it arrive in the web view. Thank you for watching."

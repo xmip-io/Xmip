@@ -231,7 +231,24 @@ so a node that keeps asking it never holds the stop (ADR-0056, amendment
 on*). A standby is handed a write only once its primary has synced
 it, and each epoch is written, durable, before a role is taken in it; what
 a failover loses and duplicates is `xmip-core-persist`'s README, *What a
-failover loses*. A standby copied whole is **copying**, then **catching
+failover loses*.
+
+**Incremental recovery.** A standby resumes numbered replay when its
+history and position are still covered by the primary's window. Otherwise
+a returning standby compares ordered pages of engine keys and SHA-256
+digests of sealed values over mutual TLS. It requests changed and missing
+values, verifies them before applying them and removes local records absent
+from each range, including the tail. Both stores scan their records.
+Matching values stay on disk. A first copy or a legacy peer uses a full
+snapshot. Both recovery modes protect writes from the start of each scan
+until replay catches up.
+
+The primary uses the runtime silence budget for both page replies and
+durable write receipts. A socket poll checks for shutdown. The operator
+can override the silence budget with `[tuning] storage_silence`. Only a
+confirmed receipt counts toward two-copy durability.
+
+A standby taking either snapshot is **copying**, then **catching
 up** — replaying the writes its primary took while it read each database
 page by page, which the pages reflect in part, as far as the primary said
 its read reached — then **ready**, and only a ready one is promoted: the
@@ -245,8 +262,8 @@ epoch, so one waiting for its first whole copy is never ready, never
 promoted, and never taken for one holding the epoch's Ledger (ADR-0056,
 amendment 2026-11-15). A primary knows
 each standby by the node its certificate names, never by its address, and
-counts what it hands each — writes, the entries of a whole copy, and their
-bytes — and its node draws a link to each standby in the Topology, the
+counts replay writes, transferred snapshot entries and bytes including
+comparison metadata, and its node draws a link to each standby in the Topology, the
 relation *copies to*, streaming over Xmip Storage at the rate it copies
 (ADR-0052 and ADR-0056, amendments 2026-11-13). That list is the one every
 node shows each standby by: a node is told through the waits it asks each
@@ -595,6 +612,12 @@ correlation = "<set>"           at a Receive Location, Receive Port,
   that gave up, a flow's error no scope caught, a turn refused or one that
   panicked — by one rule for every step (`sequence::let_go`; ADR-0066, third
   amendment 2026-11-12).
+  When an operator resumes a failed send, the same Ledger write makes its
+  Journey active and places it last in each Send Port or Send Location
+  sequence it left. It keeps any blocking places. The sender checks its
+  new position in the Ledger even if it remembers heading the sequence.
+  If the original keys cannot be reproduced, Resume leaves the Journey
+  failed and reports the reason.
 - **The default costs no write.** A Receive Location that names no set holds
   its own sequence, keyed by its name, its place taken in the Publication's
   own write. Whether a Stream heads its sequence is one Ledger read, once per
@@ -841,6 +864,26 @@ administration and RocksDB for runtime*).
   it, and a millisecond more, never beyond;
 - the Dead Message Queue and its replay (section 9).
 
+**Automatic recovery is an acceptance criterion.** Once Storage can safely
+serve the Ledger and an eligible node starts, its dispatchers must discover
+pending work without an operator, a new arrival or a manual processing step.
+A live claim protects its owner until expiry. A waiting Work Process keeps
+its instance, correlations and deadline. It continues when its input or
+deadline is due. An interrupted turn resumes from committed state.
+
+Verify each pending Journey by its original ID and destination. Leave
+completed destinations alone. A failed routed Journey remains failed for
+Resume and counts as outstanding until delivered. Only unmatched Messages
+go to DMQ. Where the external acknowledgement is uncertain, retries carry
+the same Journey ID for deduplication (section 15).
+
+The runtime Ledger tests in `work_recovery.rs` start the replacement
+dispatcher both before and after the old claim expires. The early restart
+uses the real lease. In `blackout.rs`, the remaining Batch input and a
+direct Send are already persisted when both Storage processes stop. The
+restarted dispatchers must complete both without receiving another Stream.
+These tests assume recoverable disks and a safe Storage election (ADR-0056).
+
 Written so far, for Xmip Storage alone (the estate root's `cargo test --test
 storage`, and `xmip-core-persist`'s own): a Storage node process killed hard
 loses no write it acknowledged, and a hand-on killed at any moment is all
@@ -988,6 +1031,12 @@ granted, and a capability is what an Actor can do. Three dimensions.
 > probably does not belong in Xmip Core.
 
 ## 5. The receive chain
+
+File Receive reserves a Message ID in the temporary claim (ADR-0024).
+After restart the Ledger's publication decision for that ID distinguishes
+an accepted input awaiting deletion from an input awaiting retry. For a
+streamed Debatch the parent seal decides, even if some children still
+await release. A failed lookup leaves the claim for another listing.
 
 ```text
 External Stream
@@ -2253,6 +2302,19 @@ the cause answers *why*.
 matched three Subscriptions and failed on one way, the Message *was*
 routed. Only a Message matching zero Subscriptions is undeliverable.
 
+Delivery verification follows each destination independently. The Ledger
+blackout test records Journey IDs before Storage stops, checks that failed
+members remain available for Resume, and requires every member to be
+Completed after recovery. It also checks the Message IDs of unmatched
+inputs against the Dead Message Queue.
+
+The file-based System Test matches a stamped document at each expected
+Send Port, including each member of a Send Port Group. The bytes must
+match. For each deliberately unmatched file it requires a distinct DMQ
+Message ID with the original Receive Location and filename in the published
+receive evidence. Missing evidence fails verification even if all nodes
+recovered. A timeout alone cannot establish permanent loss.
+
 ## 13. Journey control
 
 Commands on a Message's travel to one Subscription, found by its Journey:
@@ -2413,6 +2475,73 @@ by two Subscriptions to one endpoint is two deliveries, and a retry on one
 way is the same delivery. A retry waiting for its backoff holds no thread, no claim and no
 place; its due time is in the Ledger, at its place in its queue (section
 10).
+
+If a Send Location confirms delivery but Storage does not confirm the
+hand-on, the live sender remembers the outcome and attempts without keeping
+the Stream. On reclaim it checks the Journey, Message, queue and last
+execution, waits for durability and uses the new claim to write completion.
+A matching receipt avoids another transport call. A refusal or an unknown
+transport result supplies no receipt. An operator Resume changes the execution.
+
+When that hand-on fails, the sender also saves the confirmation under
+`pending-sends` in its private node data. The marker contains the identifiers
+above, Location index and attempt count. Creation is atomic. No payload or
+credentials are stored. On restart the sender loads outstanding confirmations
+before taking work. It removes each marker after completion or when the
+Ledger shows that version has retired. Protect this directory with the same
+access controls as other private node state. This local journal adds no
+file at the Party.
+
+A crash before the marker is saved, a failed local write, loss of the node's
+data or execution on a different node can still lead to another delivery.
+A destination that needs exactly one business effect must record the Journey
+ID atomically with that effect.
+
+File Send Locations can opt into `receipts = "journey"` (ADR-0024).
+The destination retains a proof for each Journey and hands off a single
+staged Stream by rename. A sender restarting after the consumer took the
+file can verify the handoff against that proof. All retries must share
+the same protected receipt tree. Plain File Locations keep at-least-once
+delivery.
+
+For the SQLite queue transport the effect is insertion of one Stream. The
+destination commits its row and the Journey key together in the same file.
+A retry succeeds only if the existing row matches the target and bytes,
+including after the row has been claimed. No second row is created. This
+covers another sending node using the same queue. Independent destinations
+require shared receipt evidence to give that guarantee across Locations.
+
+**Delivery unconfirmed.** The outcome of each Send attempt records what
+the transport knows. If the destination may have acted and the sender
+has no reliable answer, Journey history says **Delivery unconfirmed**.
+This describes the attempt. The Journey remains Recovering during a
+configured retry or Failed for Resume when the attempt is given up.
+Confirmation of the Send claim in Storage is a separate matter.
+
+- **HTTP.** The Send Port controls retry of a POST carrying an idempotency
+  key. A pooled connection never retries that POST by itself. A missing
+  reply after writing the body leaves delivery unconfirmed. A client
+  refusal such as 422 records rejection. The supplier must deduplicate
+  by key.
+- **SQLite.** The destination queue and receipt commit together. A commit
+  error can leave delivery unconfirmed. Reuse the same database, target
+  and bytes on retry.
+- **File.** A directory sync can fail after publication. Delivery is then
+  unconfirmed. A shared Journey receipt prevents repeat publication after
+  consumption. A plain drop can publish twice.
+- **Raw TCP.** A broken write may expose bytes to the peer. Even a
+  successful write confirms only local socket acceptance. No Journey key
+  or application acknowledgement travels over raw TCP. Replaying can
+  produce two Streams.
+
+The Ledger tests under `send_committed::lost_reply` exercise a supplier
+that processes the order before the first reply goes missing. A retry or
+a second SQLite Send Location using the same queue finds the receipt.
+The HTTP cases use a real loopback connection. A timeout triggers the
+configured retry. A clean close before a response leaves the Journey
+Failed for Resume. Both repeat the POST with the same `Idempotency-Key`
+and payload. The test supplier honours that key using a durable queue.
+An HTTP server that ignores the key can process the order twice.
 
 At-most-once — losing a Message to avoid duplicating it — is never a default. An
 integration platform that quietly drops work is worse than one that occasionally
@@ -3362,7 +3491,7 @@ day it is a compiled piece executed when called upon.*
   replay number. For raw engine changes already committed before replay
   starts, a scratch error is reported and replay retains them in memory.
   An unreadable block stops transmission and
-  requires a whole copy if a standby still needs that change. Scratch
+  requires a snapshot if a standby still needs that change. Scratch
   files are transient and play no part in durable recovery.
 
   The primary groups small replication frames in a buffer of up to

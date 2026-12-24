@@ -239,9 +239,10 @@ a receive cycle's chunks, Publication and Journeys (the owner, 2026-10-03;
 `runtime-model.md` section 3); more than one Storage node is the safety. Whether
 a Storage node also carries the database is IT's question (section 7). A
 one-node deployment is its own Storage node. **Only a node with the Storage
-role stores** (the owner, 2026-10-20): every other node calls a Storage node
+role stores application data** (the owner, 2026-10-20): every other node calls a Storage node
 through `[storage] nodes`, a one-machine node and a development node carry
-the role, and a node declaring neither the role nor `[storage] nodes` is
+the role. A witness alone keeps grants locally without serving application
+data. Any other node declaring neither the role nor `[storage] nodes` is
 refused as it starts, in words naming both (ADR-0056, amendment
 2026-10-20). A node declares its roles in `cluster.xmip`,
 `[nodes.<name>] roles`, which the slice gives its own configuration.
@@ -747,17 +748,18 @@ started again, never mid-flight (ADR-0031, amendments 2026-10-01 and
 amendment 2026-10-22), since A is not built and embedded Storage nodes
 round robin alone each keep a Ledger of their own. The Storage nodes listed
 settle the primary among themselves; each standby copies the primary's
-engine writes in order, asynchronously, copied whole first where it cannot
-take them on, keeping the primary's data keys under its own key-encryption
-key (ADR-0063, amendment 2026-10-22), and is never promoted while a whole
-copy into it is under way or was cut short (ADR-0056, amendment
+engine writes in order. If a returning standby cannot resume replay,
+it compares sealed records with the primary and requests missing or
+changed values. An empty standby receives a full copy. Each keeps the
+primary's data keys under its own key-encryption key (ADR-0063,
+amendment 2026-10-22). A standby cannot be promoted during a copy
+or after an interruption until recovery completes (ADR-0056, amendment
 2026-11-04); each promotion raises the epoch, and
-a primary of an earlier one is not asked. The promote is the standbys' own,
-not a command, and there is no witness, so it happens only where every one
-listed answers and none is a primary: a primary that vanishes — killed,
-its machine lost, cut off — is waited for, never replaced, and automatic
-failover returns with a witness (the owner, 2026-11-08; ADR-0056,
-amendment 2026-11-08; open problem 45). A primary stopped in order hands
+a primary of an earlier one is not asked. The default crash election requires every
+listed node to answer. An embedded pair with `[storage.witness]` requires
+a current grant from a third, independent Xmip endpoint. It waits for
+both disks before acknowledging a write (ADR-0056, amendment 2026-12-22).
+A primary stopped in order hands
 over: every write handed on, its stop drained, it names a standby holding
 every one its successor, which keeps the next epoch and is promoted at
 once, the former primary not asked once it acknowledged that epoch, which
@@ -770,6 +772,210 @@ owner, 2026-11-23 and 2026-11-24; ADR-0056, amendments 2026-11-23 and
 and those listed asked again for one none presented at most once at a
 time and once a `[tuning] storage_silence` (the owner, 2026-12-02; ADR-0056,
 amendment 2026-12-02). A stays the choice for a database server.
+
+**Repeating the mixed Windows and Linux test.** Use the same checkout on
+both hosts, including the same test protocol. On Linux, run the following
+from the repository with the normal Xmip build environment.
+
+```sh
+cargo test --locked -p xmip-core-runtime --features node --test ledger --no-run
+```
+
+Use the absolute path of the Ledger test executable printed by Cargo.
+Choose an SSH destination already trusted by the Windows host. It must
+allow loopback port forwarding in both directions. In a fresh PowerShell
+session in the Windows checkout, substitute that destination and path.
+
+```powershell
+$env:XMIP_TEST_LINUX = 'builder@example.org'
+$env:XMIP_TEST_LEDGER = '/absolute/path/to/ledger-executable'
+cargo test --locked -p xmip-core-runtime --features node --test ledger -- `
+    blackout::witnessed::the_witness --nocapture --test-threads=1
+```
+
+Optionally set `XMIP_TEST_IDENTITY` to an SSH key path. An unset
+`XMIP_TEST_LINUX` selects the local process test only. In the mixed run,
+the first data disk starts as writer. Run one puts that disk on Windows
+and run two puts it on Linux. Each process uses its own platform key
+store. The test stops the writer after acknowledging a direct Journey,
+waits for the other peer to become primary, checks that a lone disk
+refuses a write, restores the writer as standby and verifies delivery.
+The reported takeover interval ends at observed primary status. A primary
+with a pending receipt still counts as a primary in every exclusivity
+check. The test declares the pair ready for writes only when both durable
+positions match and the primary has confirmed its standby in that epoch.
+
+The witness is an independent authenticated Storage listener with its own
+database in the Windows test supervisor. Tunnels carry the mutual TLS
+connections. This test kills processes. A whole-host outage needs a
+third physical host for the witness. The separate witness-loss test runs
+with the local Ledger suite and restores the same witness database.
+
+**Incremental standby recovery.** Run the Ledger test
+`blackout::witnessed::a_new_history_after_blackout` locally. It seeds
+64 matching chunks, restarts both processes on the same disks, checks
+the snapshot entry count and reads back every chunk. For a missed
+replay window, the persistence tests under `standby::tests::catch_up`
+check value transfers, deletions, concurrent writes and interruption.
+The mixed sustained traffic test reports snapshot entries on rejoin.
+Zero entries still involves exchanging comparison metadata.
+
+**One-way network failures.** With the same binaries and environment,
+run the following from the controller.
+
+```powershell
+cargo test --locked -p xmip-core-runtime --features node --test ledger -- `
+    blackout::witnessed::partition::one_way_loss --nocapture --test-threads=1
+```
+
+Both processes stay alive. Test relays delay encrypted bytes in one
+direction on existing and new connections. The control channel and
+single-endpoint clients bypass the relays. Each run checks both primary
+flags, requires fencing before takeover, and races distinct writes against
+both stores. During a replication split neither disk can acknowledge a
+write. After recovery exactly one must succeed and the previously
+acknowledged Message must still be readable.
+
+On one host both stores share the witness path. Blocking it must leave
+neither authorized. With two hosts each store has its own path to the
+same witness. Run both writer placements with requests and replies
+delayed in turn. The mixed test also isolates only the writer's witness
+path while replication remains connected. The new primary must resume
+writes before that path is restored and retain ownership when delayed
+traffic returns. Status samples and write probes cover these fault
+sequences under the clock and witness assumptions in ADR-0056.
+
+**Clock disturbances.** Use the same Ledger binaries and SSH settings.
+Run once with the witness continuously open, then reopen its durable
+database at the changed time. Run locally on each OS without the SSH
+settings as well. The injected wall clocks affect only test instances.
+Elapsed time, TLS validation and the machines' clocks continue normally.
+
+```powershell
+$filter = 'blackout::witnessed::partition::clocks::'
+cargo test --locked -p xmip-core-runtime --test ledger -- $filter --nocapture --test-threads=1
+$env:XMIP_TEST_REOPEN_WITNESS = '1'
+try {
+    cargo test --locked -p xmip-core-runtime --test ledger -- $filter --nocapture --test-threads=1
+} finally {
+    Remove-Item Env:XMIP_TEST_REOPEN_WITNESS
+}
+```
+
+The Storage test moves the two clocks by opposite offsets of one
+minute, reverses them and restores normal time. The witness tests
+compare a stable clock with one-minute steps in both directions during
+a replication split. The mixed test cuts only the incumbent's access
+to the witness and requires the other store to take over. When the
+workers share one relay, either may win after fencing. A primary
+waiting for its standby still counts for exclusivity. The separate
+write probes require both isolated disks to refuse acknowledgement.
+
+**Witness restart.** Each embedded witness grant and renewal records the
+current opening identifier and remaining term with its token and fence.
+The term follows the configured or calculated renewal interval. A shorter
+renewal preserves any longer outstanding deadline. Ordinary Journey
+claims retain their previous format.
+
+When the witness reopens, it counts the stored term from the new opening
+using elapsed time. It refuses to renew the previous grant. Even a retry
+with the same token must wait for expiry. Each further restart starts
+that safety interval again. Time offline earns no credit. This can add
+one full term after a long outage, but a wall-clock correction adds
+nothing to it. ADR-0056 still requires bounded elapsed-clock drift and
+one authoritative witness database per set.
+
+**Upgrading an existing witness.** Earlier held grants identify the
+Storage process but contain no duration. The witness refuses them
+because their old wall deadline cannot establish safe expiry. Plan a
+coordinated outage for such a set. Stop and fence both stores, disable
+automatic restart of old configurations and verify no writer remains.
+Assign the same unused nonzero `storage.witness.set` to both stores on
+the upgraded witness before starting either. Keep the existing data
+disks and witness database. Never change just one member or allow the
+old set to return. A new installation needs no migration.
+
+**Optional physical writer loss.** Build the same test executable on an
+independent Linux witness machine. Keep the Windows controller and its
+standby online. Use the SSH settings above and set these additional
+variables in the controller session before the same test command.
+
+```powershell
+$env:XMIP_TEST_WITNESS_HOST = 'builder@third-host.example.org'
+$env:XMIP_TEST_WITNESS_LEDGER = '/absolute/path/to/ledger-executable'
+$env:XMIP_TEST_HOST_LOSS = 'rehearsal'
+```
+
+Rehearsal kills only the Linux writer process. This can share a host with
+the separate witness process and never constitutes a power-loss result.
+The writer keeps disposable test disks beside its test executable. Use a
+writable, persistent build location and keep the same executable through
+the restart. The returning supervisor removes only this run's marked test
+directory. An aborted run may leave it for inspection.
+
+With only two physical hosts, run the witness in an independent WSL2
+distribution on the Windows standby host. Set `XMIP_TEST_WITNESS_WSL`
+to its distribution name and `XMIP_TEST_WITNESS_LEDGER` to a Linux path
+inside that distribution. This selects WSL in place of the SSH witness.
+To test sustained input during process loss use the same Windows and
+Linux test setup with `blackout::witnessed::sustained_traffic_survives_writer_loss`.
+It runs both writer placements, checks application receipts by Journey ID
+and bytes, and counts repeated sends separately. Missing or unexpected
+Journeys fail verification. A repeated key means that the receiver needs
+idempotent handling even if every acknowledged Journey completed.
+
+**Prolonged Storage outage.** Set the outage in seconds for the
+sustained traffic test. Without this setting the test restores the
+writer immediately after the survivor refuses an isolated write.
+Run locally on each OS, then with the mixed SSH settings above.
+
+```powershell
+$env:XMIP_TEST_STORAGE_OUTAGE_SECONDS = '125'
+try {
+    cargo test --locked -p xmip-core-runtime --test ledger -- `
+        blackout::witnessed::sustained_traffic_survives_writer_loss --nocapture --test-threads=1
+} finally {
+    Remove-Item Env:XMIP_TEST_STORAGE_OUTAGE_SECONDS
+}
+```
+
+The test kills the writer after at least 64 orders. The source continues
+to offer distinct orders, pacing new attempts over the requested outage.
+It retains refused orders by number until the controller proves a
+two-copy write. This models a sender that can reproduce its inputs.
+The survivor must refuse isolated writes throughout the outage and
+keep contacting the witness. After rejoin the sender retries retained
+orders and adds 64 fresh orders. Each source number must match exactly
+one completed Journey and one destination receipt with the correct
+bytes. The Send queue must drain. The outage covers a Storage process
+with an intact disk. The source, receiver and witness remain running.
+
+**Loss of one embedded Storage disk.** Use the same command with the
+filter `blackout::witnessed::sustained_traffic_survives_permanent`.
+The two cases kill the primary or standby and start its replacement
+with an empty directory and fresh key store. The old directory stays
+unused until test cleanup. The replacement must receive a snapshot,
+catch up and confirm a durable write. The same receipt checks apply.
+This tests Xmip's two-copy guarantee. Recovery of an external database
+remains the database administrator's responsibility.
+
+The physical test with WSL needs WSL localhost forwarding. The witness stores its database
+in its own Linux test folder. Rehearse before cutting power. This layout
+can verify losing the Linux writer only. A loss of the Windows machine
+would also remove the witness.
+
+For physical mode, use a dedicated Linux writer cleared for an abrupt
+power cut. An independent third host for the witness is preferable. Ensure an operator
+can power it back on and SSH will return without interactive login. Set
+`XMIP_TEST_HOST_LOSS` to `physical` and run the test with output visible.
+Wait for READY before cutting writer power. Wait for RESTORE before
+powering it on. The test never controls power. It verifies a changed
+Linux boot identity, reopens the original disk, checks that the returning
+node follows, then verifies a new write and the original Journey.
+It rejects a shared Linux boot identity for the writer and witness.
+Verify physical separation and the actual power interruption independently.
+Each manual phase allows fifteen minutes. Close the test shell afterwards
+to discard the test environment variables.
 
 **Rejected: option B**, an embedded engine on a shared disk. RocksDB is not
 supported on network file systems.
@@ -902,6 +1108,36 @@ through them would change what the node takes, on that laptop from 41 MB
 to between 5 and 21, not only what it costs. Fewer send threads cost
 processor time rather than spare it, a smaller chunk costs processor time
 a byte, and a shorter idle ends threads but keeps their memory.
+
+Storage sends writes as they arrive. For idle links the node starts with a
+silence budget of one fifth of `storage_timeout`. Each successful remote
+standing request measures connection setup, TLS and the reply. The first
+sample seeds that peer's estimate. Subsequent samples contribute one
+quarter each. The node adds four times the slowest estimate to the initial
+budget, capped at `storage_timeout`. The automatic heartbeat interval is
+one tenth of that budget, shortened if necessary to fit ten beats within
+an explicit silence interval. A fixed heartbeat allows at least ten beats
+before automatic silence.
+
+Set `storage_beat` or `storage_silence` independently in cluster or node
+`[tuning]` to override the calculation. An explicit node value wins for
+that key. When setting both, allow room for the beat and network delays.
+An open follow connection keeps the read bound it used at setup.
+
+A witnessed Storage pair calculates its renewal interval from peer silence
+and witness response time. Override `storage_witness_renew` independently
+in `[tuning]` to change the ownership period without changing heartbeat or
+failure detection. A shorter interval increases witness writes and leaves
+less room for delays. Promotion still requires an exclusive grant and new
+writes still require both durable copies.
+
+On contention the witness reports time remaining at the point it decided
+the claim. Each standby schedules its retry by elapsed local time. No node
+compares its wall clock with the witness clock. Peer discovery shares the
+wait, capped by the current silence interval or `[tuning] storage_witness_retry`.
+A returning primary can still be followed. Only the next successful claim
+can authorize promotion. Update the witness before its Storage peers so it
+can answer the reservation request as well as ordinary claims.
 
 An idle node costs some 3.5 ms of processor time a second, its threads put
 on a processor some 28 times a second. The keys that pace it do little:
@@ -1138,9 +1374,10 @@ implement.* The split agreed, as re-decided later that day:
 
 Replication between Storage nodes, a promote command and epoch fencing are
 not Xmip's under option A; they are option C's, recorded in section 7, and
-built for embedded Storage nodes on 2026-10-22 — the promote the standbys'
-own, with no witness yet, and so never while the primary is gone
-(2026-11-08), but at once from a primary stopped in order (2026-11-23).
+implemented for embedded Storage nodes. The database administrator
+chooses the policy. Without a witness, use planned handover. With a
+witness, the standby can take ownership after the prior grant expires.
+The witness has no payloads. Both data copies must persist new writes.
 
 Xmip cannot own every bad decision in configuration or custom code, but it
 mitigates avoidable loss:

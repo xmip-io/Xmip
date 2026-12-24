@@ -277,59 +277,59 @@ duration = 6.625
 file = "scene-07.wav"
 
 [[scene.caption]]
-text = "Now follow the order across the machines in the Reference Environment."
+text = "The warehouse sends an update for order 4711."
 start = 0
-duration = 4.525
+duration = 3.85
 
 [[scene.caption]]
-text = "The arrows show which connections the firewall allows."
-start = 4.705
-duration = 3.475
+text = "A Receive node accepts the Stream."
+start = 4.03
+duration = 2.475
 
 [[scene.caption]]
-text = "A receiving node takes the order from a customer."
-start = 8.36
-duration = 3.25
+text = "A Work Process checks the order, and a Send node delivers the result."
+start = 6.685
+duration = 4.7
 
 [[scene.caption]]
-text = "A work processing node handles approval, and a sending node delivers the result."
-start = 11.79
-duration = 5.475
+text = "One computer can handle all these tasks."
+start = 11.565
+duration = 2.85
 
 [[scene.caption]]
-text = "One node can also perform all three roles."
-start = 17.445
-duration = 3.15
+text = "The Common and Maximum Recommended Environments also use a witness."
+start = 14.595
+duration = 5.05
 
 [[scene.caption]]
-text = "The letters on the map are reminders."
-start = 20.775
-duration = 2.4
+text = "Both Storage nodes save each change before the warehouse gets an acknowledgement."
+start = 19.825
+duration = 5.1
 
 [[scene.caption]]
-text = "The cluster file decides what runs where."
-start = 23.355
-duration = 2.8
+text = "If the primary disappears, the witness lets the standby take over once the previous grant expires."
+start = 25.105
+duration = 6.45
 
 [[scene.caption]]
-text = "Below the message path, the primary Storage node records each handover and the standby follows its writes."
-start = 26.335
-duration = 6.925
+text = "The witness keeps track of who can write."
+start = 31.735
+duration = 2.55
 
 [[scene.caption]]
-text = "During an orderly shutdown the primary coordinates the handover."
-start = 33.44
-duration = 4.35
+text = "It holds no copy of the order."
+start = 34.465
+duration = 2.275
 
 [[scene.caption]]
-text = "If it disappears suddenly, the standby waits through a safety interval before taking over."
-start = 37.97
-duration = 5.85
+text = "The warehouse must wait for both Storage nodes to reconnect before it can get another acknowledgement."
+start = 36.92
+duration = 6.4
 
 [[scene.caption]]
-text = "That distinction matters when the warehouse is still sending updates."
-start = 44
-duration = 4.075
+text = "The single computer environment runs without a witness."
+start = 43.5
+duration = 3.8
 
 [[scene]]
 file = "scene-08.wav"
@@ -565,81 +565,71 @@ duration = 6
 file = "scene-13.wav"
 
 [[scene.caption]]
-text = "What happens when the warehouse changes its software?"
-start = 0
-duration = 3.225
-
-[[scene.caption]]
 text = "A developer can add a Transformation to translate the new shipment format."
-start = 3.405
+start = 0.0
 duration = 4.875
 
 [[scene.caption]]
 text = "Xmip loads that code as a library through a C application binary interface, or ABI."
-start = 8.46
+start = 5.055
 duration = 6.775
 
 [[scene.caption]]
 text = "The module can use Rust, C#, C++, or another language that exports the required functions."
-start = 15.415
+start = 12.01
 duration = 7.475
 
 [[scene.caption]]
 text = "The designer can generate Rust for a Work Process."
-start = 23.07
+start = 19.665
 duration = 3.5
 
 [[scene.caption]]
 text = "A tracking application can subscribe to Events through bindings for C, C++, Java, Python and C#."
-start = 26.75
+start = 23.345
 duration = 8.3
 
 [[scene.caption]]
 text = "Remote clients use an HTTP/2 API with mutual TLS."
-start = 35.23
+start = 31.825
 duration = 5.45
 
 [[scene.caption]]
 text = "Each side proves its identity and the connection is encrypted."
-start = 40.86
+start = 37.455
 duration = 4.325
 
 [[scene]]
 file = "scene-14.wav"
 
 [[scene.caption]]
-text = "The warehouse can choose a license for its own module when it builds against the published boundary."
-start = 0
-duration = 5.85
-
-[[scene.caption]]
 text = "The headers, bindings and packages at that boundary use the Apache License, version two point zero."
-start = 6.03
+start = 0.0
 duration = 7.025
 
 [[scene.caption]]
 text = "Xmip itself uses the GNU Affero General Public License, version three or later."
-start = 13.235
+start = 7.205
 duration = 6.25
 
 [[scene.caption]]
 text = "Its source sharing terms also cover modified versions offered over a network."
-start = 19.665
+start = 13.635
 duration = 5.4
 
 [[scene.caption]]
 text = "Linking the rest of Xmip brings those terms into scope."
-start = 25.245
+start = 19.215
 duration = 3.725
 
 [[scene.caption]]
 text = "The project records the reasons for these decisions alongside the code."
-start = 29.15
+start = 23.12
 duration = 4.825
 
 [[scene.caption]]
 text = "Its tests check the module interface and exercise the order approval route."
-start = 34.155
+start = 28.125
 duration = 5.125
 
 [[scene]]

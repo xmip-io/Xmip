@@ -5,11 +5,10 @@ function Get-XmipNodeRoleWord {
             says them. Pure.
 
         .DESCRIPTION
-            Seven roles (ADR-0056, amendments 2026-10-01 and 2026-12-08):
-            operational, monitoring, receiving, work-processing, sending —
-            the three a node declares together to run a whole Journey in one
-            process — development, and storage, Xmip Storage, the doorway
-            every other node calls. The list is
+            A witness grants one Storage peer permission to write. It handles
+            no message stages and stores no application data. For example,
+            Get-XmipNodeRoleWord includes witness alongside storage.
+            ADR-0056 defines the roles. The list is
             the node crate's; this module keeps no copy and asks Xmip.Surface,
             which calls the runtime.
     #>

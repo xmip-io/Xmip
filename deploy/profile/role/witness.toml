@@ -1,0 +1,4 @@
+# Local durable grants use the embedded engines. The application Ledger
+# remains on its configured Storage nodes (ADR-0056, 2026-12-22).
+description = "Grant writer ownership independently of the embedded replicas."
+features = ["persist", "persist-rocksdb", "persist-sqlite"]
