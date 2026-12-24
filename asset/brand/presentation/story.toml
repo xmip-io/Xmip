@@ -134,15 +134,16 @@ accessibility_notes = "Both hosts flex their arms beside the deployment choices,
 
 [[section]]
 title = "Offline by design"
-headline = "How does an offline warehouse get updates?"
-screen = "Bring approved packages in on screened media. A proposed alternative lets a designated node stage software for review."
+headline = "ACME works on an offline network"
+screen = "The node that sends order 4711 can renew its certificate locally. The order network stays offline."
 voice = "male"
-power = false
+power = true
 narration = "The warehouse can keep its order processing network offline. An administrator brings in the packages and prerequisites on screened media. The installation tools can read local archives. Online checks require an explicit choice, and a running node needs the online capability for internet access. For sites that allow a limited connection, the design gives a designated node a second job. It could collect updates for review while the warehouse nodes stay offline. Your team would still decide which packages to approve and when to activate them."
-sources = ["doc/decision/ADR-0045-offline-is-the-default.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md", "Xmip/Install-XmipPrerequisite.ps1", "doc/planning/open-problems.md"]
-note = ""
+sources = ["doc/decision/ADR-0045-offline-is-the-default.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md", "Xmip/Install-XmipPrerequisite.ps1", "doc/planning/open-problems.md", "module/core/capability/provision/acme/src/lib.rs", "module/core/capability/provision/internal-ca/tests/acme/main.rs", "doc/decision/ADR-0034-certificate-provisioning-versus-usage.md"]
+note = "ACME stands for Automatic Certificate Management Environment. The cluster can run its own ACME service. An online provider is optional."
 layout = ["scene", "offline"]
-alt = "Prepare the installation. Collect the packages and prerequisites on a connected machine. Bring them into the warehouse. Screen the media and install from local archives. Control internet access. Only designated nodes can go online. The proposed staging step keeps approval with your team."
+alt = "Local certificate authority. The cluster issues and renews node certificates over ACME without internet access. Online certificate authority. An approved online node can use a configured ACME provider such as Let’s Encrypt. Software updates. Administrators bring in screened media. A proposed staging node would collect updates for review."
+accessibility_notes = "The male host gently flexes his arms beside the explanation of offline ACME certificate renewal."
 
 [[section]]
 title = "Following the order in Operations"

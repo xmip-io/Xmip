@@ -219,8 +219,8 @@ The logo stays in [the brand directory](../README.md).
   glamour and sexualization. Pointed ears are not required.
 - Keep belts in Xmip brand lime, `#75c93b`. Use warm white and charcoal for
   large areas, with restrained green accents.
-- Use flex poses for open source, TOML, VS Code configuration, phone operations
-  and cross-operating-system working. Do not turn these into exclusivity claims.
+- Use flex poses for open source, TOML, VS Code configuration, ACME certificate
+  renewal, phone operations and cross-operating-system working. Do not turn these into exclusivity claims.
 - Keep architecture, working capabilities and validation milestones accurate,
   while concentrating on what Xmip offers its audience.
 - Follow the same example through working features and proposed ideas.
