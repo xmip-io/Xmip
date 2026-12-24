@@ -85,7 +85,7 @@ accessibility_notes = "The male host gently flexes their arms to emphasize confi
 [[section]]
 title = "Designing in VS Code"
 headline = "Editing the order route in VS Code"
-screen = "The diagram and the TOML share one file. A proposed canvas would let you explore the whole cluster from this route."
+screen = "The Language Server Protocol (LSP) brings Xmip validation to other editors. A proposed canvas would show the whole cluster."
 voice = "female"
 power = true
 narration = "Open the same file in Visual Studio Code, or VS Code. The designer shows how the order moves from a Receive Location through approval to a Send Port. You can edit the route visually or change the text. The language server checks references, suggests completions and helps you rename an item across the file. Other editors can use those services through the Language Server Protocol. The proposed cluster canvas takes this further. Starting with the order route, you could open a particular connection and see the settings its module offers, right where you need them. A related proposal lets an assistant work with the same unsaved edits you see in the designer."
@@ -148,7 +148,7 @@ accessibility_notes = "The male host gently flexes his arms beside the explanati
 [[section]]
 title = "Following the order in Operations"
 headline = "When will the last item arrive?"
-screen = "A final timer can give an estimate. For order 4711, the deadline tells us when to intervene. The customer decides when to reply."
+screen = "The Model Context Protocol (MCP) lets an assistant read the monitor without changing anything."
 voice = "female"
 power = true
 narration = "Back at the warehouse, the operator opens Topology on the Windows desktop or the web and follows the route. The Monitor counts the waiting order as active. Choose a history period to see how many Instances finished and how long they took, including time spent waiting. Completion history survives cleanup of the detailed records. Can we predict when this order will finish? If only a final timer remains, Xmip can give a conditional estimate. Here we still need the customer to reply. The thirty-day deadline tells us when the order becomes overdue. It cannot tell us when the customer might answer. The team plans to use comparable orders and remaining steps to improve estimates where the evidence supports one. Operators can also use PowerShell and the command line, or check health from a phone. An assistant can use the command line through the Model Context Protocol, or MCP."
