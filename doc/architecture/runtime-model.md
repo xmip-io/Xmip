@@ -3624,9 +3624,13 @@ identifier only breaking a tie (ADR-0066, amendment 2026-12-08; the owner:
 **Resuming a Work Process Journey.** Resume clears the failure in the
 original queue position. When a refused or panicked arrival left no
 failed Instance and has no configured sequence, the same Ledger write
-reserves its correlation keys. Workers check those keys together before
-taking an unsequenced arrival. Another Message of a reserved key waits
-for the head to move. Other customers can go on. The turn releases the
+reserves its correlation keys. For an unsequenced arrival, the worker
+asks Storage to check those keys and resolve the Instance in one request.
+Storage requires both read permissions. It returns the first blocking
+queue position or the Instance and any reservations this Journey owns.
+The turn still commits under the Journey claim and Instance version
+check. Another Message of a reserved key waits for the head to move.
+Other customers can go on. The turn releases the
 reservations when it commits, even if the Instance then waits. Dismiss
 also releases them. A second refusal keeps the reservation for the
 operator.
