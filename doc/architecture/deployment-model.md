@@ -805,9 +805,15 @@ with a pending receipt still counts as a primary in every exclusivity
 check. The test declares the pair ready for writes only when both durable
 positions match and the primary has confirmed its standby in that epoch.
 
-The witness is an independent authenticated Storage listener with its own
-database in the Windows test supervisor. Tunnels carry the mutual TLS
-connections. This test kills processes. A whole-host outage needs a
+By default the witness has its own authenticated Storage listener and
+database in the Windows test supervisor. To rotate the two Storage roles
+with a third environment arbitrating, set `XMIP_TEST_WITNESS_LEDGER` to
+the matching Linux test executable and choose `XMIP_TEST_WITNESS_WSL`
+(distribution name) or `XMIP_TEST_WITNESS_HOST` (SSH destination).
+Leave `XMIP_TEST_HOST_LOSS` unset for the two writer placements. The
+same settings apply to `blackout::witnessed::sustained_traffic_survives_writer_loss`.
+The verifier reads witness activity from the selected process. Tunnels
+carry the mutual TLS connections. This test kills processes. A whole-host outage needs a
 third physical host for the witness. The separate witness-loss test runs
 with the local Ledger suite and restores the same witness database.
 
