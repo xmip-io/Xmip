@@ -19,7 +19,7 @@
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.FileExtensions" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.PowerShell.SDK" Version="7.7.0" />
+    <PackageVersion Include="Microsoft.PowerShell.SDK" Version="7.7.1" />
   </ItemGroup>
 
   <!-- Brought in by Microsoft.PowerShell.SDK 7.7.0 at 11.0.0, which
@@ -29,10 +29,14 @@
     <PackageVersion Include="System.Net.Http.WinHttpHandler" Version="11.0.1" />
   </ItemGroup>
 
-  <!-- MAUI's packages at the version of the MAUI workload that builds. -->
+  <!-- A servicing release can precede its workload manifest. Keep newer workloads. -->
+  <PropertyGroup>
+    <XmipMauiVersion>11.0.20</XmipMauiVersion>
+    <XmipMauiVersion Condition="'$(MauiVersion)' != '' and $([MSBuild]::VersionGreaterThan('$(MauiVersion)', '$(XmipMauiVersion)'))">$(MauiVersion)</XmipMauiVersion>
+  </PropertyGroup>
   <ItemGroup Condition="'$(UseMaui)' == 'true'">
-    <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="$(XmipMauiVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(XmipMauiVersion)" />
   </ItemGroup>
 
   <!-- The tests'. Directory.Build.targets gives every test project xunit.v3,
@@ -40,7 +44,7 @@
   <ItemGroup>
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 

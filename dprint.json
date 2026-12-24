@@ -52,7 +52,7 @@
     "**/package-lock.json"
   ],
   "plugins": [
-    "https://plugins.dprint.dev/typescript-0.104.1.wasm@320b81a5b2fe4af3f492432ff1fd6f83a01fd424f7e7ab36642eea6ddd1543d7",
+    "https://plugins.dprint.dev/typescript-0.104.2.wasm@45cd55a244f809567d6de29ffb36254fbe07099fbb57ef549dbe0f8dd631401e",
     "https://plugins.dprint.dev/json-0.28.3.wasm@0e7f3720a7ed49349697692011eda675af1b66b199b0be83dd422de578c3e629",
     "https://plugins.dprint.dev/markdown-0.31.1.wasm@6025e8b44d529ab34bbdaa6763d817920b516106c9ec99ded2b647bf3ff87f53",
     "https://plugins.dprint.dev/toml-0.11.3.wasm@7dc6be89a3ecdce3297c95d0ef49e5776426e092a73dc4669e225e60c2683510",

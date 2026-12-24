@@ -65,8 +65,8 @@ brew = "powershell"
 # deployment's image folder and checked against its SHA-256, both from its
 # GitHub release.
 [prerequisite.powershell.archive]
-linux = { file = "powershell-7.7.0-linux-x64.tar.gz", sha256 = "c89d9c682d2c403dfe726f3df948e359675235a5bd6fab535776de69729ca0cb" }
-windows = { file = "PowerShell-7.7.0-win-x64.zip", sha256 = "7c74e03b20a75b59715847439d046a6214b1863ee79b187872980f139bb4a05f" }
+linux = { file = "powershell-7.7.1-linux-x64.tar.gz", sha256 = "a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb" }
+windows = { file = "PowerShell-7.7.1-win-x64.zip", sha256 = "8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48" }
 
 [prerequisite.git]
 role = "operator"
@@ -230,7 +230,7 @@ fallback = "https://dot.net/v1/dotnet-install.sh"
 [prerequisite.maui]
 role = "developer"
 optional = true
-note = "The MAUI workloads for the desktop and phone GUI (ADR-0014, amendment 2026-10-14). Xmip.Operations builds for Android on every machine and for Windows on Windows, so a landing of xmip-core-gui needs both. A new .NET SDK band removes every workload: install them again after each SDK upgrade. iOS (maui-ios) builds only on macOS. On 2026-11-12 the SDK 11.0.100 band's workload set is 11.0.100.1, generally available: maui 11.0.0, which names the MAUI packages Xmip.Operations takes ($(MauiVersion)), and Android 37.2.31."
+note = "The MAUI workloads for the desktop and phone GUI (ADR-0014, amendment 2026-10-14). Xmip.Operations builds for Android on every machine and for Windows on Windows, so a landing of xmip-core-gui needs both. A new .NET SDK band removes every workload: install them again after each SDK upgrade. iOS (maui-ios) builds only on macOS. Directory.Packages.props selects the serviced MAUI packages or the workload version when it is newer."
 
 [prerequisite.maui.windows]
 present_path = ['%ProgramFiles%\dotnet\packs\Microsoft.Android.Sdk.Windows\*', '%ProgramFiles%\dotnet\packs\Microsoft.Maui.Sdk*\*']
@@ -300,10 +300,10 @@ note = "The distribution's OpenJDK 21: Microsoft packages its build for Windows 
 role = "operator"
 optional = true
 probe = "dsc --version"
-minimum = "3.4.0-preview.3"
+minimum = "3.4.0-preview.5"
 channel = "preview"
 note = """
-Microsoft DSC v3, the standalone dsc command: 3.4.0-preview.3 of 2026-11-11,
+Microsoft DSC v3, the standalone dsc command: 3.4.0-preview.5 of 2026-12-08,
 the latest release and the floor, since Xmip adopts previews until its first
 Linear release (CONTRIBUTING; 3.3.0 the latest stable). The host that runs
 deploy/dsc/msdsc and every machine an environment document is applied on
@@ -319,7 +319,7 @@ Remove-AppxPackage, also without elevation.
 """
 
 [prerequisite.dsc.windows]
-command = "Add-AppxPackage -Path https://github.com/PowerShell/DSC/releases/download/v3.4.0-preview.3/DSC-3.4.0-preview.3-Win.msixbundle"
+command = "Add-AppxPackage -Path https://github.com/PowerShell/DSC/releases/download/v3.4.0-preview.5/DSC-3.4.0-preview.5-Win.msixbundle"
 
 [prerequisite.dsc.linux]
 dnf = "dsc-preview"
@@ -329,8 +329,8 @@ note = "From Microsoft's package repository, packages.microsoft.com, where a pre
 # What Microsoft DSC's environment template brings to each virtual machine, as
 # [prerequisite.powershell.archive] is.
 [prerequisite.dsc.archive]
-linux = { file = "DSC-3.4.0-preview.3-x86_64-linux.tar.gz", sha256 = "5ff4d28a6beeff34f791f4e4a0d635e97ba5cd6321142ed88ddae8d65c04559c" }
-windows = { file = "DSC-3.4.0-preview.3-x86_64-pc-windows-msvc.zip", sha256 = "40215c92c3a61f0572bb5193e6ae2df8568a847f0f311047c22a12389fc4567e" }
+linux = { file = "DSC-3.4.0-preview.5-x86_64-linux.tar.gz", sha256 = "f85fa632c877f3967614af2c9e8562a9107b07dd124ff0f0566976b15feecad2" }
+windows = { file = "DSC-3.4.0-preview.5-x86_64-pc-windows-msvc.zip", sha256 = "52148ecdc13a6b09724b2d034b44510feead06f4febfbf60d55aa73998019b2b" }
 
 [prerequisite.ansible]
 role = "operator"
@@ -524,12 +524,12 @@ unified log take an entry from any program.
 [archive.typescript]
 role = "developer"
 optional = true
-version = "7.0.2"
+version = "7.1.2"
 note = """
 TypeScript's native compiler, the Go port, stable since 2026-07-08: tsc, a
 single program with the standard library's declarations beside it, as
-microsoft/typescript-go releases it for each platform
-(https://github.com/microsoft/typescript-go/releases/tag/typescript/v7.0.2).
+Microsoft releases it for each platform
+(https://github.com/microsoft/TypeScript/releases/tag/v7.1.2).
 Build-XmipService -Extension VsCode compiles the VS Code extension's shell
 with it and packages the VSIX; Node.js is never needed on a developer's
 machine (the owner, 2026-10-22; ADR-0014, amendment 2026-10-22). The shell's
@@ -537,44 +537,44 @@ tests run in its CI alone.
 """
 
 [archive.typescript.windows-x64]
-url = "https://github.com/microsoft/typescript-go/releases/download/typescript/v7.0.2/typescript-win32-x64.tgz"
-sha256 = "61fc4e141d2bc687db580e71bbfa63b9c209f0310645d82ca1b457eb3a24fd19"
+url = "https://github.com/microsoft/TypeScript/releases/download/v7.1.2/typescript-win32-x64.tgz"
+sha256 = "8b337c0f12bdd65c6377bee8a9457e0f9ad5684d738601af0557de550f4b6b66"
 executable = "package/lib/tsc.exe"
 
 [archive.typescript.windows-arm64]
-url = "https://github.com/microsoft/typescript-go/releases/download/typescript/v7.0.2/typescript-win32-arm64.tgz"
-sha256 = "0a73534e6ee50cdbb2a29ac48657ca0ad13cf0f424cf63808e4df7baeb87b8be"
+url = "https://github.com/microsoft/TypeScript/releases/download/v7.1.2/typescript-win32-arm64.tgz"
+sha256 = "48b913856b0a9dc61c41e755db47c19b41d32b39eb07200617aee8ee173b4646"
 executable = "package/lib/tsc.exe"
 
 [archive.typescript.linux-x64]
-url = "https://github.com/microsoft/typescript-go/releases/download/typescript/v7.0.2/typescript-linux-x64.tgz"
-sha256 = "7ecad6f67377e831856367ab062ef394f21506a611405bf8ac0ff039348637d3"
+url = "https://github.com/microsoft/TypeScript/releases/download/v7.1.2/typescript-linux-x64.tgz"
+sha256 = "aebf2043dea481bfe914e5c5243c3cd988ab3b390a412340de0f96583938e866"
 executable = "package/lib/tsc"
 
 [archive.typescript.linux-arm64]
-url = "https://github.com/microsoft/typescript-go/releases/download/typescript/v7.0.2/typescript-linux-arm64.tgz"
-sha256 = "c83d931ac9dd7549cde6e71246aa9d6a9812843023df3e277fe3b5dcf41dd0ea"
+url = "https://github.com/microsoft/TypeScript/releases/download/v7.1.2/typescript-linux-arm64.tgz"
+sha256 = "4a04ab4ee5df406b2de7fa09e8c32bdb6992d759cb7d646e176e19bbd8f2d7ea"
 executable = "package/lib/tsc"
 
 [archive.typescript.macos-x64]
-url = "https://github.com/microsoft/typescript-go/releases/download/typescript/v7.0.2/typescript-darwin-x64.tgz"
-sha256 = "eba158cb54050f723d5ff781438f33de5640054440bb4f2bd170cfe9bc2eb551"
+url = "https://github.com/microsoft/TypeScript/releases/download/v7.1.2/typescript-darwin-x64.tgz"
+sha256 = "d1765962e9176fda231636bcf6e7b42ac0db538dcf52f01c93786a6cd27a1c60"
 executable = "package/lib/tsc"
 
 [archive.typescript.macos-arm64]
-url = "https://github.com/microsoft/typescript-go/releases/download/typescript/v7.0.2/typescript-darwin-arm64.tgz"
-sha256 = "902e2fe1cf0799198ef902c6b8c310a450fef629a6baba41d45641ef75c04ebd"
+url = "https://github.com/microsoft/TypeScript/releases/download/v7.1.2/typescript-darwin-arm64.tgz"
+sha256 = "2b7fe05be9042551561fe37c9e5e9056d2dd44682593e236246a99c45698e673"
 executable = "package/lib/tsc"
 
 [archive.dprint]
 role = "developer"
-version = "0.66.3"
+version = "0.67.2"
 note = """
 dprint, one Rust program and its WebAssembly plugins, which formats the
 estate's TypeScript, JSON, CSS, TOML, YAML and Markdown as dprint.json at the
-root says (Format-XmipSource; ADR-0021, amendment 2026-12-09): 0.66.3 of
-2026-12-08, the latest release, each asset's SHA-256 from the release's own
-checksums (https://github.com/dprint/dprint/releases/tag/0.66.3). Not
+root says (Format-XmipSource; ADR-0021, amendment 2026-12-09): 0.67.2 of
+2026-12-21, the latest release, each asset's SHA-256 from the release's own
+checksums (https://github.com/dprint/dprint/releases/tag/0.67.2). Not
 optional: the landing refuses a file it would change. dprint.json pins every
 plugin by its own SHA-256, and dprint fetches each once, from
 plugins.dprint.dev, into its cache. Node.js is needed nowhere. VS Code's
@@ -584,31 +584,31 @@ says.
 """
 
 [archive.dprint.windows-x64]
-url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-x86_64-pc-windows-msvc.zip"
-sha256 = "34001aea3d812540374353547ff039a4a83ee9f75d1c5f022a57c632dea215e0"
+url = "https://github.com/dprint/dprint/releases/download/0.67.2/dprint-x86_64-pc-windows-msvc.zip"
+sha256 = "7ea575c27b43c69df531bb77cf9ae81e907e7d0e339433a75c477c5a4c40375b"
 executable = "dprint.exe"
 
 [archive.dprint.windows-arm64]
-url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-aarch64-pc-windows-msvc.zip"
-sha256 = "cc2643f24af6f6d0f99b591be181bec5efdbc0b323c7c1bdc8dc9726b0b2b606"
+url = "https://github.com/dprint/dprint/releases/download/0.67.2/dprint-aarch64-pc-windows-msvc.zip"
+sha256 = "970e0da704d7bc9b2cb76d4d932b30fe2f48ac5732168d0ee8674b1ce2d0dfd8"
 executable = "dprint.exe"
 
 [archive.dprint.linux-x64]
-url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-x86_64-unknown-linux-gnu.zip"
-sha256 = "37f4cbae7c51762ab373f0bf9629fa24238d163423640af8fbf9be9ef1c57ae0"
+url = "https://github.com/dprint/dprint/releases/download/0.67.2/dprint-x86_64-unknown-linux-gnu.zip"
+sha256 = "ad35291c4ebbb00541464f74ad47691e265e8d096f17d6a47ad32f853a75ab2b"
 executable = "dprint"
 
 [archive.dprint.linux-arm64]
-url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-aarch64-unknown-linux-gnu.zip"
-sha256 = "434c0da674ecd9202e7cafc3058c19d31d60703eece6a25def5f57e6c6a0a4e8"
+url = "https://github.com/dprint/dprint/releases/download/0.67.2/dprint-aarch64-unknown-linux-gnu.zip"
+sha256 = "8044ecff93d4e2f1f4c1bc54eef59d2b2a6dbf04d2f7a1c363b7bc13726eaee6"
 executable = "dprint"
 
 [archive.dprint.macos-x64]
-url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-x86_64-apple-darwin.zip"
-sha256 = "505fdfc552f8a86589767389ce147dfd8b4837b2b6ad43eafdbd0ea35875fcb6"
+url = "https://github.com/dprint/dprint/releases/download/0.67.2/dprint-x86_64-apple-darwin.zip"
+sha256 = "630418f2b77acfe36d1ecfd18814ead3cf94be129c79ee7b0c6c4dc8dd623459"
 executable = "dprint"
 
 [archive.dprint.macos-arm64]
-url = "https://github.com/dprint/dprint/releases/download/0.66.3/dprint-aarch64-apple-darwin.zip"
-sha256 = "7a02f05da0df1604dafa796bf0ad59dc124d83a47721ccbb6841c9682925e34c"
+url = "https://github.com/dprint/dprint/releases/download/0.67.2/dprint-aarch64-apple-darwin.zip"
+sha256 = "81af5adc3d9e5a18a039946b5f2e8ae2f3f429e91b908a7c42b9ef7a962d653e"
 executable = "dprint"
