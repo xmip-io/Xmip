@@ -565,81 +565,71 @@ duration = 6
 file = "scene-13.wav"
 
 [[scene.caption]]
-text = "What happens when the warehouse changes its software?"
-start = 0
-duration = 3.225
-
-[[scene.caption]]
 text = "A developer can add a Transformation to translate the new shipment format."
-start = 3.405
+start = 0.0
 duration = 4.875
 
 [[scene.caption]]
 text = "Xmip loads that code as a library through a C application binary interface, or ABI."
-start = 8.46
+start = 5.055
 duration = 6.775
 
 [[scene.caption]]
 text = "The module can use Rust, C#, C++, or another language that exports the required functions."
-start = 15.415
+start = 12.01
 duration = 7.475
 
 [[scene.caption]]
 text = "The designer can generate Rust for a Work Process."
-start = 23.07
+start = 19.665
 duration = 3.5
 
 [[scene.caption]]
 text = "A tracking application can subscribe to Events through bindings for C, C++, Java, Python and C#."
-start = 26.75
+start = 23.345
 duration = 8.3
 
 [[scene.caption]]
 text = "Remote clients use an HTTP/2 API with mutual TLS."
-start = 35.23
+start = 31.825
 duration = 5.45
 
 [[scene.caption]]
 text = "Each side proves its identity and the connection is encrypted."
-start = 40.86
+start = 37.455
 duration = 4.325
 
 [[scene]]
 file = "scene-14.wav"
 
 [[scene.caption]]
-text = "The warehouse can choose a license for its own module when it builds against the published boundary."
-start = 0
-duration = 5.85
-
-[[scene.caption]]
 text = "The headers, bindings and packages at that boundary use the Apache License, version two point zero."
-start = 6.03
+start = 0.0
 duration = 7.025
 
 [[scene.caption]]
 text = "Xmip itself uses the GNU Affero General Public License, version three or later."
-start = 13.235
+start = 7.205
 duration = 6.25
 
 [[scene.caption]]
 text = "Its source sharing terms also cover modified versions offered over a network."
-start = 19.665
+start = 13.635
 duration = 5.4
 
 [[scene.caption]]
 text = "Linking the rest of Xmip brings those terms into scope."
-start = 25.245
+start = 19.215
 duration = 3.725
 
 [[scene.caption]]
 text = "The project records the reasons for these decisions alongside the code."
-start = 29.15
+start = 23.12
 duration = 4.825
 
 [[scene.caption]]
 text = "Its tests check the module interface and exercise the order approval route."
-start = 34.155
+start = 28.125
 duration = 5.125
 
 [[scene]]

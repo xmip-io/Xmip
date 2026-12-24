@@ -8,7 +8,7 @@ related design proposals where they affect the order.
 ## View
 
 - [PowerPoint: 16 slides](Xmip-overview_en-US.pptx)
-- [Animated video: 11 min 46 sec](Xmip-overview_en-US.mp4)
+- [Animated video: 11 min 37 sec](Xmip-overview_en-US.mp4)
 - [Video captions](Xmip-overview_en-US.srt)
 - [The Reference Environment, PowerPoint: 4 slides](Xmip-reference-environment.pptx):
   the nodes Xmip's tests and demos run, the functions beside the message
@@ -219,8 +219,8 @@ The logo stays in [the brand directory](../README.md).
   glamour and sexualization. Pointed ears are not required.
 - Keep belts in Xmip brand lime, `#75c93b`. Use warm white and charcoal for
   large areas, with restrained green accents.
-- Use flex poses for open source, TOML, VS Code configuration, phone operations
-  and cross-operating-system working. Do not turn these into exclusivity claims.
+- Use flex poses for open source, TOML, VS Code configuration, ACME certificate
+  renewal, phone operations and cross-operating-system working. Do not turn these into exclusivity claims.
 - Keep architecture, working capabilities and validation milestones accurate,
   while concentrating on what Xmip offers its audience.
 - Follow the same example through working features and proposed ideas.

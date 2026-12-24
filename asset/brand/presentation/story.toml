@@ -85,7 +85,7 @@ accessibility_notes = "The male host gently flexes their arms to emphasize confi
 [[section]]
 title = "Designing in VS Code"
 headline = "Editing the order route in VS Code"
-screen = "The diagram and the TOML share one file. A proposed canvas would let you explore the whole cluster from this route."
+screen = "The Language Server Protocol (LSP) brings Xmip validation to other editors. A proposed canvas would show the whole cluster."
 voice = "female"
 power = true
 narration = "Open the same file in Visual Studio Code, or VS Code. The designer shows how the order moves from a Receive Location through approval to a Send Port. You can edit the route visually or change the text. The language server checks references, suggests completions and helps you rename an item across the file. Other editors can use those services through the Language Server Protocol. The proposed cluster canvas takes this further. Starting with the order route, you could open a particular connection and see the settings its module offers, right where you need them. A related proposal lets an assistant work with the same unsaved edits you see in the designer."
@@ -134,20 +134,21 @@ accessibility_notes = "Both hosts flex their arms beside the deployment choices,
 
 [[section]]
 title = "Offline by design"
-headline = "How does an offline warehouse get updates?"
-screen = "Bring approved packages in on screened media. A proposed alternative lets a designated node stage software for review."
+headline = "ACME works on an offline network"
+screen = "The node that sends order 4711 can renew its certificate locally. The order network stays offline."
 voice = "male"
-power = false
+power = true
 narration = "The warehouse can keep its order processing network offline. An administrator brings in the packages and prerequisites on screened media. The installation tools can read local archives. Online checks require an explicit choice, and a running node needs the online capability for internet access. For sites that allow a limited connection, the design gives a designated node a second job. It could collect updates for review while the warehouse nodes stay offline. Your team would still decide which packages to approve and when to activate them."
-sources = ["doc/decision/ADR-0045-offline-is-the-default.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md", "Xmip/Install-XmipPrerequisite.ps1", "doc/planning/open-problems.md"]
-note = ""
+sources = ["doc/decision/ADR-0045-offline-is-the-default.md", "doc/decision/ADR-0056-a-node-declares-what-it-can-do.md", "Xmip/Install-XmipPrerequisite.ps1", "doc/planning/open-problems.md", "module/core/capability/provision/acme/src/lib.rs", "module/core/capability/provision/internal-ca/tests/acme/main.rs", "doc/decision/ADR-0034-certificate-provisioning-versus-usage.md"]
+note = "ACME stands for Automatic Certificate Management Environment. The cluster can run its own ACME service. An online provider is optional."
 layout = ["scene", "offline"]
-alt = "Prepare the installation. Collect the packages and prerequisites on a connected machine. Bring them into the warehouse. Screen the media and install from local archives. Control internet access. Only designated nodes can go online. The proposed staging step keeps approval with your team."
+alt = "Local certificate authority. The cluster issues and renews node certificates over ACME without internet access. Online certificate authority. An approved online node can use a configured ACME provider such as Let’s Encrypt. Software updates. Administrators bring in screened media. A proposed staging node would collect updates for review."
+accessibility_notes = "The male host gently flexes his arms beside the explanation of offline ACME certificate renewal."
 
 [[section]]
 title = "Following the order in Operations"
 headline = "When will the last item arrive?"
-screen = "A final timer can give an estimate. For order 4711, the deadline tells us when to intervene. The customer decides when to reply."
+screen = "The Model Context Protocol (MCP) lets an assistant read the monitor without changing anything."
 voice = "female"
 power = true
 narration = "Back at the warehouse, the operator opens Topology on the Windows desktop or the web and follows the route. The Monitor counts the waiting order as active. Choose a history period to see how many Instances finished and how long they took, including time spent waiting. Completion history survives cleanup of the detailed records. Can we predict when this order will finish? If only a final timer remains, Xmip can give a conditional estimate. Here we still need the customer to reply. The thirty-day deadline tells us when the order becomes overdue. It cannot tell us when the customer might answer. The team plans to use comparable orders and remaining steps to improve estimates where the evidence supports one. Operators can also use PowerShell and the command line, or check health from a phone. An assistant can use the command line through the Model Context Protocol, or MCP."
@@ -171,11 +172,11 @@ alt = "Audit. Which version of the rule did the node load? Dead Message Queue (D
 
 [[section]]
 title = "Extending Xmip"
-headline = "Connecting a new warehouse system"
-screen = "A shared C interface lets the warehouse add its own module. The designer can generate Rust for a Work Process."
+headline = "Who handles a new shipment format?"
+screen = "Warehouse staff ship the goods. An integration developer writes a module that translates the shipment notice for the ERP."
 voice = "male"
 power = false
-narration = "What happens when the warehouse changes its software? A developer can add a Transformation to translate the new shipment format. Xmip loads that code as a library through a C application binary interface, or ABI. The module can use Rust, C#, C++, or another language that exports the required functions. The designer can generate Rust for a Work Process. A tracking application can subscribe to Events through bindings for C, C++, Java, Python and C#. Remote clients use an HTTP/2 API with mutual TLS. Each side proves its identity and the connection is encrypted."
+narration = "A developer can add a Transformation to translate the new shipment format. Xmip loads that code as a library through a C application binary interface, or ABI. The module can use Rust, C#, C++, or another language that exports the required functions. The designer can generate Rust for a Work Process. A tracking application can subscribe to Events through bindings for C, C++, Java, Python and C#. Remote clients use an HTTP/2 API with mutual TLS. Each side proves its identity and the connection is encrypted."
 sources = ["module/foundation/abi/README.md", "doc/decision/ADR-0075-packages-for-developers.md", "doc/decision/ADR-0061-a-provider-builds-against-the-sdk.md", "doc/decision/ADR-0065-events-are-subscribed-from-any-language.md"]
 note = "Rust logo © Rust Foundation, CC BY 4.0; each logo is its owner's and implies no endorsement"
 layout = ["scene", "extend"]
@@ -183,11 +184,11 @@ alt = "Your units, in four kinds of language, each reaching a node through one C
 
 [[section]]
 title = "Open source"
-headline = "Which license covers the warehouse module?"
-screen = "Xmip’s Rust core uses AGPL-3.0-or-later. The warehouse can choose a license for its own separate module."
+headline = "Who chooses the module’s license?"
+screen = "The developer’s organization chooses the license for a separate module that uses only Xmip’s published module boundary."
 voice = "female"
 power = true
-narration = "The warehouse can choose a license for its own module when it builds against the published boundary. The headers, bindings and packages at that boundary use the Apache License, version two point zero. Xmip itself uses the GNU Affero General Public License, version three or later. Its source sharing terms also cover modified versions offered over a network. Linking the rest of Xmip brings those terms into scope. The project records the reasons for these decisions alongside the code. Its tests check the module interface and exercise the order approval route."
+narration = "The headers, bindings and packages at that boundary use the Apache License, version two point zero. Xmip itself uses the GNU Affero General Public License, version three or later. Its source sharing terms also cover modified versions offered over a network. Linking the rest of Xmip brings those terms into scope. The project records the reasons for these decisions alongside the code. Its tests check the module interface and exercise the order approval route."
 sources = ["CONTRIBUTING.md", "README.md", "doc/decision/ADR-0023-licensing-model.md", "doc/decision/ADR-0061-a-provider-builds-against-the-sdk.md", "doc/decision/ADR-0028-the-xmip-system-test.md", "GOVERNANCE.md"]
 note = "Xmip AGPL-3.0-or-later; the module boundary Apache-2.0 (decided 2026-11-24)"
 layout = ["scene", "open"]
@@ -209,7 +210,7 @@ alt = "430 µs median. Xmip’s share of 20 file transfers on one quiet machine,
 [[section]]
 title = "Xmip in one view"
 headline = "Follow a file through your own Xmip node"
-screen = "CEO: the order has a recorded outcome\nCIO: the warehouse controls access\nDeveloper: the rule has a version\nOperator: the missing notice can be replayed"
+screen = "CEO: the order has a recorded outcome\nCIO: set access rules for the systems\nDeveloper: translate shipment notices\nOperator: trace and replay a missed notice"
 voice = "female"
 power = "both"
 narration = "The customer has all three items. The operator can trace the shipment notice, the developer can identify the rule that handled it, and the business has a record of the outcome. You can try the basic message path on your own computer. The getting started guide walks you through building a node, moving a file between two folders and watching it arrive in the web view. Thank you for watching."

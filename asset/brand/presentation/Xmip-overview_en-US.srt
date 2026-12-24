@@ -441,121 +441,112 @@ Your organization decides what that means for compliance.
 Once the final notice arrives and the customer accepts the third item, the order can close.
 
 106
-00:09:07,583 --> 00:09:10,808
-What happens when the warehouse changes its software?
-
-107
-00:09:10,988 --> 00:09:15,863
+00:09:07,583 --> 00:09:12,458
 A developer can add a Transformation to translate the new shipment format.
 
-108
-00:09:16,043 --> 00:09:22,818
+107
+00:09:12,638 --> 00:09:19,413
 Xmip loads that code as a library through a C application binary interface, or ABI.
 
-109
-00:09:22,998 --> 00:09:30,473
+108
+00:09:19,593 --> 00:09:27,068
 The module can use Rust, C#, C++, or another
 language that exports the required functions.
 
-110
-00:09:30,653 --> 00:09:34,153
+109
+00:09:27,248 --> 00:09:30,748
 The designer can generate Rust for a Work Process.
 
-111
-00:09:34,333 --> 00:09:42,633
+110
+00:09:30,928 --> 00:09:39,228
 A tracking application can subscribe to Events
 through bindings for C, C++, Java, Python and C#.
 
-112
-00:09:42,813 --> 00:09:48,263
+111
+00:09:39,408 --> 00:09:44,858
 Remote clients use an HTTP/2 API with mutual TLS.
 
-113
-00:09:48,443 --> 00:09:52,768
+112
+00:09:45,038 --> 00:09:49,363
 Each side proves its identity and the connection is encrypted.
 
-114
-00:09:54,958 --> 00:10:00,808
-The warehouse can choose a license for its own
-module when it builds against the published boundary.
-
-115
-00:10:00,988 --> 00:10:08,013
+113
+00:09:51,583 --> 00:09:58,608
 The headers, bindings and packages at that boundary
 use the Apache License, version two point zero.
 
-116
-00:10:08,193 --> 00:10:14,443
+114
+00:09:58,788 --> 00:10:05,038
 Xmip itself uses the GNU Affero General Public License, version three or later.
 
-117
-00:10:14,623 --> 00:10:20,023
+115
+00:10:05,218 --> 00:10:10,618
 Its source sharing terms also cover modified versions offered over a network.
 
-118
-00:10:20,203 --> 00:10:23,928
+116
+00:10:10,798 --> 00:10:14,523
 Linking the rest of Xmip brings those terms into scope.
 
-119
-00:10:24,108 --> 00:10:28,933
+117
+00:10:14,703 --> 00:10:19,528
 The project records the reasons for these decisions alongside the code.
 
-120
-00:10:29,113 --> 00:10:34,238
+118
+00:10:19,708 --> 00:10:24,833
 Its tests check the module interface and exercise the order approval route.
 
-121
-00:10:36,458 --> 00:10:43,758
+119
+00:10:27,042 --> 00:10:34,342
 To measure the cost of moving a Message, the team ran
 a file through one node twenty times on a quiet machine.
 
-122
-00:10:43,938 --> 00:10:49,113
+120
+00:10:34,522 --> 00:10:39,697
 The median time for Xmip’s own work was four hundred and thirty microseconds.
 
-123
-00:10:49,293 --> 00:10:55,293
+121
+00:10:39,877 --> 00:10:45,877
 The file and directory took about two point four
 milliseconds to synchronize on that machine.
 
-124
-00:10:55,473 --> 00:10:57,998
+122
+00:10:46,057 --> 00:10:48,582
 The test reports that time separately.
 
-125
-00:10:58,178 --> 00:11:04,153
+123
+00:10:48,762 --> 00:10:54,737
 An order that crosses a network or waits for a customer has a different end to end time.
 
-126
-00:11:04,333 --> 00:11:07,058
+124
+00:10:54,917 --> 00:10:57,642
 The service links eighty-six transports.
 
-127
-00:11:07,238 --> 00:11:11,263
+125
+00:10:57,822 --> 00:11:01,847
 Your site chooses which ones to include, and some need Linux.
 
-128
-00:11:11,443 --> 00:11:16,693
+126
+00:11:02,027 --> 00:11:07,277
 For your warehouse, the useful test is to measure the route your orders actually take.
 
-129
-00:11:18,875 --> 00:11:21,450
+127
+00:11:09,458 --> 00:11:12,033
 The customer has all three items.
 
-130
-00:11:21,630 --> 00:11:30,255
+128
+00:11:12,213 --> 00:11:20,838
 The operator can trace the shipment notice, the developer can identify
 the rule that handled it, and the business has a record of the outcome.
 
-131
-00:11:30,435 --> 00:11:34,060
+129
+00:11:21,018 --> 00:11:24,643
 You can try the basic message path on your own computer.
 
-132
-00:11:34,240 --> 00:11:42,315
+130
+00:11:24,823 --> 00:11:32,898
 The getting started guide walks you through building a node, moving
 a file between two folders and watching it arrive in the web view.
 
-133
-00:11:42,495 --> 00:11:44,395
+131
+00:11:33,078 --> 00:11:34,978
 Thank you for watching.
