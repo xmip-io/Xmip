@@ -8472,6 +8472,7 @@ dependencies = [
 name = "xmip-core-transport-aws-sns"
 version = "0.1.0"
 dependencies = [
+ "aws-lc-rs",
  "serde_json",
  "xmip-core",
  "xmip-core-library-codec",

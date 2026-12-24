@@ -2493,18 +2493,12 @@ owner's ruling; each is a gap in a built transport.
 - **To check:** the clause numbers cited for DNP3, Zigbee, LoRaWAN, J1939
   and BACnet.
 
-Found 2026-12-06 by the estate code review: a datagram a receive cannot
-read stops its Location. The syslog, SNMP, mDNS and SSDP Receive
-Locations decode each datagram as it arrives and fail the receive on one
-that is not theirs (`syslog/src/lib.rs`, lines 162 to 168 and 216 to
-217; `snmp/src/lib.rs`, line 190; `mdns/src/lib.rs`, line 185;
-`ssdp/src/lib.rs`, line 146), a protocol error saying again will not
-mend, so the runtime stops the Location (`runtime/src/receiving.rs`,
-lines 210 to 212): one BSD syslog line (RFC 3164), one SNMPv1 trap or
-one stray packet on the port, and nothing more is received. A TCP
-receive turns such a peer away at its own connection
-(`transport::serving`); a datagram is wanted the same way, once, in the
-capability: refused, audited, and the Location reading on. And an OPC
+Updated 2026-12-24. The runtime now counts and audits rejected datagrams
+through the shared transport receive boundary and continues on the same
+Location. Ethernet, HART and Bluetooth report consumed frame decode failures
+through that boundary too. Listener setup and I/O failures remain separate.
+
+Still open from the 2026-12-06 review: an OPC
 UA Receive Location stops on a value read with any status but Good
 (`opc-ua/src/lib.rs`, lines 199 to 201), where Uncertain, or a Bad its
 device clears, is what a server says while a sensor recovers.
@@ -6115,28 +6109,18 @@ a client's unmasked frame, and a client on a server's masked one.
 Needed besides: the mask required of what a client sends and refused in
 what a server sends, each with a test.
 
-## 307. An SNS Receive Location takes a delivery nobody signed
+## 307. Rotate the trusted SNS delivery signing key
 
-**At GA:** required. Amazon SNS signs every delivery so that its endpoint
-can tell it from a forgery; a user moving to Xmip expects the endpoint to
-check that, and Xmip's takes any `POST` shaped as a notification.
+**At GA:** required. Since 2026-12-24 the SNS Receive Location requires its
+topic ARN and a vetted signing public key. It checks the signature and topic
+before accepting a notification or confirming a subscription. Confirmation
+uses the configured endpoint and the signed token. No incoming URL is fetched.
+This addresses the unsigned delivery and arbitrary outbound request found
+on 2026-12-05 and 2026-12-06.
 
-Found 2026-12-05 revising the aws-sns README: SNS signs each delivery under
-the certificate its `SigningCertURL` names, and the endpoint checks nothing:
-*checking that is a fetch of the certificate and an RSA verification, which
-the estate does not carry yet* (`aws-sns/src/subscription.rs`). Needed: the
-signature verified against the certificate SNS names, and a delivery that
-fails it refused at authentication, with a test of a forged one.
-
-Found 2026-12-06 by the estate code review: a confirmation is worse than
-unsigned. A `POST` shaped as a subscription confirmation makes the node
-fetch the `SubscribeURL` it carries, whatever host the URL names
-(`aws-sns/src/lib.rs`, `carried`, lines 231 to 236; `client.rs`,
-`confirm`, lines 108 to 113), so anyone reaching the endpoint has the
-node send a `GET` to any address it can reach: an internal service, or
-a cloud's instance metadata at 169.254.169.254. Needed besides: a
-confirmation verified as a notification is, and its `SubscribeURL` held
-to the SNS endpoint of the topic's own region before it is fetched.
+Rotation is manual. Provide a way to stage vetted replacement keys through
+the site's trust configuration, including offline sites. Verify overlap,
+expiry and removal without trusting certificates supplied by a delivery.
 
 ## 308. The oracle transport reaches no real Oracle Database
 
