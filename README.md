@@ -16,10 +16,13 @@ organizations that must connect systems reliably and keep control of them:
 it runs on their premises, or at a hosting provider they choose, and no
 hosted control plane operates it.
 
-Xmip accepts data, validates what it has accepted, records responsibility for
-it, processes it, and attempts every configured delivery. A Message does not
-disappear when something goes wrong: its Journey, evidence and outcome remain
-available so an operator can see what happened and decide what happens next.
+Xmip receives Streams of data. Once the data passes validation, Xmip
+accepts responsibility for it. Xmip confirms acceptance to the sender only
+after the Ledger has durably recorded the receive cycle.
+
+Xmip processes each accepted Message and attempts every configured delivery.
+If something goes wrong, an Operator can follow the Message’s Journeys,
+see what happened and decide what to do next.
 
 Written in Rust and licensed under the GNU Affero General Public License
 (AGPL-3.0-or-later), Xmip runs nodes on Windows and Linux. macOS is for
@@ -107,12 +110,14 @@ repositories are mounted under `module/` as git submodules.
 
 ## Beginner
 
-Xmip accepts Streams from applications, files, queues, databases, mailboxes and
-devices. It decides whether each arrival is acceptable, turns accepted content
-into a Message, and the Message travels through Xmip, processed and delivered
-to each destination, every way it travels recorded as a Journey. If a delivery cannot
-complete, Xmip keeps the state and reports the reason instead of treating a
-transport acknowledgement as a successful application delivery.
+Xmip receives Streams from applications, files, queues, databases, mailboxes and
+devices. A Stream can produce one or more Messages. Xmip validates the data
+before accepting responsibility for it. A failed validation leaves a record
+of the refusal. For each accepted Message, Subscriptions determine the
+destinations. Xmip records each delivery path as a Journey. If delivery
+cannot complete, Xmip keeps the state and reports the reason. A transport
+acknowledgement alone does not prove that the destination application
+processed the data.
 
 ### The terms to begin with
 
