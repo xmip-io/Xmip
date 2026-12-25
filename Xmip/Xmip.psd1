@@ -58,6 +58,8 @@
         'Get-XmipDeploymentReadiness'
         'New-XmipDeploymentMedia'
         'Test-XmipDeploymentMedia'
+        'Receive-XmipSoftware'
+        'Publish-XmipSoftware'
         'Get-XmipDirectoryMap'
         'Export-XmipDirectorySnapshot'
         'Initialize-XmipDirectoryHost'

@@ -10,8 +10,9 @@ function Assert-XmipMediaPath {
     )
 
     foreach ($part in $Relative.Split('/')) {
-        if ($part -notmatch '^[a-zA-Z0-9._+-]+$' -or $part.EndsWith('.') -or
-            $part -match '^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)') {
+        if ($part -notmatch '^[a-zA-Z0-9._+ -]+\z' -or $part.EndsWith('.') -or
+            $part.Trim() -ne $part -or
+            $part -match '^(con|prn|aux|nul|com[0-9]|lpt[0-9]) *(\.|$)') {
             throw [IO.InvalidDataException]::new('Unsafe or nonportable media file name.')
         }
     }

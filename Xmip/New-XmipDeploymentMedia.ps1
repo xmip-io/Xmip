@@ -49,7 +49,7 @@ function New-XmipDeploymentMedia {
             New-XmipDeploymentMedia -Path ./site.xmip -Model Processes -Destination ./transfer
     #>
     [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Write')]
-    [OutputType([pscustomobject])]
+    [OutputType([pscustomobject], [object[]])]
     param(
         [Parameter(Mandatory)]
         [string] $Path,
@@ -132,15 +132,7 @@ function New-XmipDeploymentMedia {
         $details = ($missing | ForEach-Object { $_.Relative }) -join [Environment]::NewLine
         throw [IO.FileNotFoundException]::new("Supply all missing inputs first.`n$details")
     }
-    $final = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
-    if (Test-Path -LiteralPath $final) {
-        throw [IO.IOException]::new('Select a new destination. Existing media are preserved.')
-    }
-    $parent = Split-Path -Path $final -Parent
-    if (-not [IO.Directory]::Exists($parent)) {
-        throw [IO.DirectoryNotFoundException]::new('Choose an existing parent directory.')
-    }
-    if (-not $PSCmdlet.ShouldProcess($final, 'Stage local software for security screening')) {
+    if (-not $PSCmdlet.ShouldProcess($Destination, 'Stage local software for security screening')) {
         return
     }
 
@@ -157,9 +149,8 @@ function New-XmipDeploymentMedia {
         technology    = $provider ? $Technology : ''
         design_sha256 = $initial
     }
-    $temporary = Join-Path $parent ('.xmip-media-' + [guid]::NewGuid().ToString('N'))
-    $null = New-Item -Path $temporary -ItemType Directory
-    try {
+    $prepare = {
+        param($Temporary)
         $manifest.artifacts = @(foreach ($row in $rows) {
                 Copy-XmipMediaArtifact -Row $row -Folder $temporary -Confirm:$false
             })
@@ -171,20 +162,9 @@ function New-XmipDeploymentMedia {
         }
         $index = Join-Path $temporary 'media.toml'
         Write-XmipToml -Path $index -Value $manifest -NoClobber
-        $hash = (Get-FileHash -LiteralPath $index -Algorithm SHA256).Hash
-        $result = Test-XmipDeploymentMedia -Path $temporary -ManifestSha256 $hash -Design (
-            $file.FullName)
-        [IO.Directory]::Move($temporary, $final)
-        $result.Path = $final
-        return $result
     }
-    finally {
-        if ([IO.Directory]::Exists($temporary) -and
-            [IO.Path]::GetDirectoryName($temporary) -eq $parent -and
-            [IO.Path]::GetFileName($temporary) -match '^\.xmip-media-[0-9a-f]{32}$') {
-            [IO.Directory]::Delete($temporary, $true)
-        }
-    }
+    Invoke-XmipMediaStage -Destination $Destination -Design $file.FullName -Prepare (
+        $prepare) -Confirm:$false
 }
 
 function Copy-XmipMediaArtifact {
