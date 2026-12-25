@@ -9918,9 +9918,10 @@ Group identifiers, validity, directory and cluster scope are checked.
 Administrators provision the baseline and approve each update. The
 [native distribution tool](../architecture/deployment-model.md#provision-and-distribute-membership)
 automates delivery over authenticated SSH. Each authorization checks the
-locked local checkpoint. Fresh processes test stale versions, conflicting
-contents, expiry and clock rollback. Whole-disk rollback still needs an
-independent authority. Verify real directory export,
+locked checkpoint on an administrator-protected volume outside the host
+restore set. Fresh processes test restored membership and legacy state,
+conflicting contents, expiry and clock rollback. Verify backup isolation
+and recovery at the site, real directory export,
 service ACLs and remote identity mapping against real site directories. Live LDAP and Kerberos membership retrieval
 are outside this snapshot implementation.
 

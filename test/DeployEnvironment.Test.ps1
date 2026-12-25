@@ -833,9 +833,11 @@ Describe 'Deployment rights' {
 
     It 'rechecks the proven deployment account after a directory change in a live process' {
         # The native runtime reads service settings from process startup.
-        [string] $path = Join-Path $TestDrive 'membership.toml'
+        $hostFolder = New-Item -ItemType Directory -Path (Join-Path $TestDrive 'restored')
+        [string] $path = Join-Path $hostFolder.FullName 'membership.toml'
         $run = [Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
         $run.UseShellExecute = $false
+        $run.Environment['XMIP_DIRECTORY_CHECKPOINT'] = Join-Path $TestDrive 'anchor'
         $run.Environment['XMIP_DIRECTORY_ID'] = 'test-directory'
         $run.Environment['XMIP_DIRECTORY_SNAPSHOT'] = $path
         $run.WorkingDirectory = Split-Path -Parent $PSScriptRoot

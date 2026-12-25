@@ -23,6 +23,7 @@ function Assert-XmipDeploymentAccess {
     )
 
     if ($Mode -ne 'Installed' -and $null -eq $env:XMIP_DIRECTORY_ID -and
+        $null -eq $env:XMIP_DIRECTORY_CHECKPOINT -and
         $null -eq $env:XMIP_DIRECTORY_SNAPSHOT -and
         $env:XMIP_INSTALLATION_MODE -ne 'Installed') {
         return

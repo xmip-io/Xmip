@@ -510,9 +510,11 @@ administer CRE and observe other clusters in that directory.
 An administrator provisions a protected TOML file on each node and Operations
 host. Set `XMIP_DIRECTORY_ID` to the trusted directory identifier and
 `XMIP_DIRECTORY_SNAPSHOT` to the absolute path in the service or host
-environment. Keep both settings and file outside editable designs. Grant
-write access only to directory administrators, and read access to the
-service identity. A cluster administrator must not edit a directory snapshot.
+environment. Set `XMIP_DIRECTORY_CHECKPOINT` to an absolute file path on a
+protected volume outside the host backup. Keep all three settings and files
+outside editable designs. Grant membership write access only to directory
+administrators and read access to the service identity. A cluster
+administrator must not edit a directory snapshot.
 The file is trusted through local administrative permissions. It has no
 embedded signature. Distribute it over an authenticated administrative path.
 
@@ -564,14 +566,22 @@ effectively controls all directory grants on the receiving host.
    path named by `XMIP_DIRECTORY_SNAPSHOT`. Set `XMIP_DIRECTORY_ID` independently
    to the trusted directory ID. Keep the parent directory under administrator
    control. Never put credentials or the trust settings in the cluster design.
-2. Run `xmip-directory init` **once** on that host before granting access,
-   including when upgrading an existing installation. It validates the current
-   file and creates a sibling with `.state` appended to the full file name.
+2. Provide one dedicated checkpoint per host and membership file. Verify
+   the protected volume is mounted and remains independent during a restore.
+   Xmip rejects paths in or below the membership folder. A different folder
+   alone does not establish a separate backup boundary. The volume must
+   support exclusive file locks and durable writes. Keep it available offline.
+   Run `xmip-directory init` **once** on the host before granting access.
+   It verifies the baseline and exclusively creates the checkpoint.
+   For an upgrade stop all previous readers and publishers, check UTC,
+   verify the latest approved version independently and move the intact
+   matching legacy `.state` record to the protected path with its permissions.
+   This retains the recorded time. Do not initialize over an existing record.
    Grant the trusted service identity read and write on that state file alone.
    It needs read access to membership. Deny untrusted users the ability to write,
    replace or delete either file. Missing or damaged state denies access.
 3. Authorize a dedicated SSH key on the receiver. Restrict its account to
-   running `xmip-directory apply` with the host's own two settings. Disable
+   running `xmip-directory apply` with the host's own three settings. Disable
    forwarding and interactive login. Provision the host key independently.
    On Unix, use a private directory, an owner matching the receiver and
    mode 0600 or 0640 for membership. Ensure new files have that same group.
@@ -615,12 +625,17 @@ saved time denies access. Restore trustworthy UTC before retrying. An
 already dispatched action can finish. No live directory call or timer is
 required.
 
-A torn or corrupted checkpoint requires administrator recovery using a
-known-current trusted baseline. Its checksum detects damage. A local
-checkpoint cannot detect a rollback of the entire disk including that
-checkpoint, or the passage of time while the host was off. Reconcile
-restored hosts with the administrator's current membership and clock before
-bringing them back into service.
+After restoring a host disk, reconnect the original protected volume and
+verify the service settings and UTC before admitting users. Never run
+`init` as a restore step. A stale snapshot cannot restore a revoked right.
+Push the exact latest approved bytes again or issue a newer approved file.
+Missing or damaged state denies access. Recover it independently under
+administrator control. A checksum detects accidental damage only.
+
+The protection assumes the checkpoint, service settings and running
+binary remain trusted. Rolling back the checkpoint volume together with
+the host defeats it. Exclude that volume from host snapshots and VM
+reverts. A saved time cannot measure downtime while the host was off.
 
 ### Deployment access
 
