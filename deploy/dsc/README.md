@@ -6,7 +6,7 @@ Containers isolate the nodes. Virtual machines let you test guest operating
 systems, network boundaries and service accounts. Choose the model that
 matches the conditions you want to exercise.
 
-For a disconnected installation, [prepare and verify deployment media](offline.md)
+The primary path is air-gapped. [Drop software locally and verify deployment media](offline.md)
 before moving software into the site. No deployment command needs to run during preparation.
 
 ## Deployment readiness

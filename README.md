@@ -1035,7 +1035,10 @@ Before creating a cluster, run `Get-XmipDeploymentReadiness -Path ./site.xmip`
 on the intended controller. The [deployment report](deploy/dsc/README.md#deployment-readiness)
 checks each deployment model separately and lists what still needs a live target.
 
-Use [offline deployment media](deploy/dsc/offline.md) to plan local software,
+[Air-gapped deployment](deploy/dsc/offline.md) is the primary workflow.
+Drop software locally, screen it and distribute the approved files inside
+the cluster. Online downloads are optional and require explicit authorization.
+Use the deployment media commands to plan local software,
 prepare it for screening and verify the transferred bytes inside the site.
 The design, credentials and decision to activate software remain at the site.
 
@@ -1517,6 +1520,8 @@ Every command that changes state accepts `-WhatIf`. Reporting is the default.
 | `Start-XmipTest`, `Get-XmipTestStatus`, `Stop-XmipTest` | A suite of Xmip's tests: `Xmip.ReferenceEnvironment`, the default, `Xmip.Core`, `Xmip.Internal` — named in full, a bare name is refused — or a provider's signed `<Provider>.Xmip.<Purpose>`. `-Suite` takes wildcards. Xmip's own start detached and are observed and stopped from outside; `-Process` (`-Proc`), what runs where no switch is given, `-VirtualMachine` (`-VM`) or `-Container` (`-C`) is the Reference Environment's, as processes on this computer, on the virtual machines `Deploy-XmipEnvironment` made, or in a Linux container for every node and far end the run makes and `Stop-XmipTest` takes away, which `Get-XmipTestStatus` says as `As`, `-Tester` is its Web check's alone, and `-ComputerName` the internal tests', `Xmip.Core` and `Xmip.Internal`, run on the test computer `.local-work/test-computer/<name>.toml` names. |
 | `Start-XmipTestNode`, `Get-XmipTestNode`, `Stop-XmipTestNode` | Simulated node processes, by name. |
 | `Get-XmipDeploymentReadiness` | Inspect a saved cluster before deployment. Report blockers and outstanding checks by model. |
+| `Receive-XmipSoftware` | Stage a local drop for review. Downloads require explicit online authorization. |
+| `Publish-XmipSoftware` | Verify and copy approved software to an internal distribution folder. |
 | `New-XmipDeploymentMedia` | Plan or stage local deployment software and write a TOML inventory for screening. |
 | `Test-XmipDeploymentMedia` | Compare the transfer with an independently retained manifest digest and optionally the target design. |
 | `Deploy-XmipEnvironment` | Make an environment from a cluster file's `[environment]` table, `-Path`, named for the cluster that file declares, with Microsoft DSC v3 or, `-Technology ansible`, Ansible: the network, each machine installed from its image one at a time, on the host's Hyper-V or libvirt, then each far end and the Xmip node on each machine, each machine's description saying its role and its operating system (`deploy/dsc/README.md`); every certificate and the environment's authority made in its private state where none is; the host's facts are defaults, and one it cannot choose is given once as a parameter and kept — `-ImageFolder`, `-DiskFolder`, `-Uplink`, `-WindowsHost`, `-Operator`; what it made written to `deployed.toml` in its private state, which `Start-XmipTest -VirtualMachine` reads; the environment keeps the technology that made it and refuses the other; `-WhatIf` tests, a host where nothing is made yet too. |

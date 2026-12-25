@@ -1,11 +1,75 @@
 # Offline deployment media
 
-Prepare software on a controller that already has the Xmip estate tools, the
-matching operator module and local builds. An authorized acquisition machine
-may supply those inputs. The preparation and verification commands make no
-public requests, start no guests, load no images and grant no approval.
+Air-gapped installation and updates are the primary workflow. Bring local
+media to a controller with the Xmip estate tools and matching operator
+module. Missing files stay missing until supplied. Only an explicit online
+request on an authorized node can download software in this workflow.
 [ADR-0045](../../doc/decision/ADR-0045-offline-is-the-default.md) separates
 acquisition, review and activation.
+
+## Drop software and distribute it inside the site
+
+Put the files directly in a dedicated inbox. An ISO, a patch and a NuGet
+package can arrive together. Keep keys, configuration and subfolders out.
+Use a protected review directory and a separate distribution location.
+In an installed cluster the administrator runs the following commands.
+
+```powershell
+Import-Module ./Xmip/Xmip.psd1
+Receive-XmipSoftware -Path ./site.xmip -Drop ./inbox -Destination ./review
+```
+
+Screen the set using the site's normal procedure. Local versions start as
+`Unverified`. Check the publisher, version and compatibility. Retain the
+approved SHA-256 of `media.toml` independently. Obtain `$approved` from that
+record. A hash printed by intake alone does not grant approval.
+
+```powershell
+$release = @{
+    Path = './site.xmip'
+    Source = './review'
+    ApprovedSha256 = $approved
+    Destination = './internal/release'
+}
+Publish-XmipSoftware @release
+Test-XmipDeploymentMedia -Path ./internal/release -ManifestSha256 $approved -Design ./site.xmip
+```
+
+Use a new folder on an access-controlled internal share mounted at the site
+or copy to a receiving node's local directory. Verify again after transfer.
+Publication checks the saved design and each file before exposing the new
+directory. It neither installs software nor restarts nodes. Use the reviewed
+folder with `-ArchiveDirectory` for tools or `-ImageFolder` for images, or
+pass its `media.toml` to `-Supplies` for additional software.
+
+## Optional acquisition on an authorized online node
+
+Only when a site permits downloads, run the following command on the
+computer named in the administrator's protected TOML policy. The selected
+node must declare the online capability. Replace the illustrative values
+with the actual node, computer, saved design digest and approved source.
+
+```toml
+[acquisition]
+node = "intake"
+computer = "<local computer name>"
+design_sha256 = "<SHA-256 of site.xmip>"
+
+[[artifacts]]
+file = "library.1.0.nupkg"
+version = "1.0"
+url = "https://packages.example.invalid/library.1.0.nupkg"
+sha256 = "<independently obtained SHA-256 of the package>"
+max_bytes = 10485760
+```
+
+```powershell
+Receive-XmipSoftware -Path ./site.xmip -Online -Node intake -Policy ./sources.toml -Destination ./review
+```
+
+Repeat `[[artifacts]]` for each file. If required, set `redirect_host` on
+that artifact to permit one HTTPS redirect to that exact host. Use the
+same screening, approval and internal distribution steps as for local media.
 
 ## Plan the transfer
 
@@ -106,5 +170,6 @@ configured build folder, use `images` as the image folder and load
 after crossing filesystems. Supply approved site archives through the site's
 offline installers. Run the [readiness report](README.md#deployment-readiness)
 again before deployment. Ensure the site blocks external downloads during
-installation. These commands do not install dependencies, distribute updates,
-publish configuration or certify a complete air-gapped installation.
+installation. Copying approved files to a distribution folder is the last
+step covered here. Installation, rollout to running nodes and configuration
+publication remain separate.

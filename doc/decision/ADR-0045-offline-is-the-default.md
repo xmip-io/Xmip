@@ -253,4 +253,10 @@ This clarifies the September amendment, not a second updater design. Problems 51
 42, 280, 454 and 673 retain their ownership. The complete approved-node update
 workflow is not built. The estate's PowerShell prerequisite tooling now makes
 remote checks and acquisition explicit with `-Online` and can verify and unpack
-screened local tool archives; it does not implement node update authorization.
+screened local tool archives.
+
+**Implementation, 2026-12-25.** The primary path is an air-gapped
+[local software drop](../../deploy/dsc/offline.md). An administrator can
+distribute the reviewed set to an internal folder. Downloads are an
+optional input to that same review and require explicit authorization on
+the designated online node. Publication does not activate an update.

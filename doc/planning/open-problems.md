@@ -10365,7 +10365,7 @@ peak concurrent requests. Nine consecutive handovers were confirmed with both
 stores recovered. This does not isolate the cause of the earlier aborted startup
 read or establish a bound on election time.
 
-## 673. Designated online nodes do not yet stage reviewed software for offline nodes
+## 673. Complete managed distribution and activation of reviewed software
 
 **At GA:** after GA. A user can carry a reviewed, self-contained package
 into an offline estate; automated acquisition and internal distribution
@@ -10376,8 +10376,8 @@ online node fetches software for the estate, and offline nodes take it
 from inside. Being online does not cause a fetch automatically. The owner
 reaffirmed the model on 2026-12-16: fetched software is vetted before
 internal distribution, and cloud hosting is optional placement rather
-than Xmip's origin. The end-to-end staging and distribution mechanism is
-not built. This is separate from the module-update action in problem 51,
+than Xmip's origin. Managed rollout remains separate from the manual
+distribution step below and from the module-update action in problem 51,
 packages in 42, signed releases/SBOM in 280 and first-node installation
 in 454; those remain the owners of their respective work.
 
@@ -10391,9 +10391,12 @@ digest, version, provenance and compatibility must survive distribution.
 [stage local deployment media and verify a transfer](../../deploy/dsc/offline.md).
 The inventory binds the saved design and each artifact to a digest. A site
 can include versioned database, cache and other prerequisite archives.
-Automated acquisition, authenticated approval, distribution to nodes and
-activation remain open. Local verification cannot establish vendor provenance
-or compatibility. This step does not close 42, 51, 280, 454 or 673.
+The primary intake is an air-gapped local drop. An authorized node can
+optionally fetch pinned files on explicit request. An administrator can
+publish either set to an internal folder using a separately approved digest.
+Authenticated approval records, managed rollout to nodes and activation
+remain open. Local verification cannot establish vendor provenance or
+compatibility. This step does not close 42, 51, 280, 454 or 673.
 
 Lean: build on the existing packaging and trust mechanisms. Verification
 should cover tampering, unapproved artifacts, interrupted distribution,

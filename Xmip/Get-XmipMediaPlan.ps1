@@ -168,12 +168,11 @@ function Get-XmipMediaPlan {
             $hash = [string] (Get-TomlValue -Node $extra -Name 'sha256')
             $version = [string] (Get-TomlValue -Node $extra -Name 'version')
             $origin = [string] (Get-TomlValue -Node $extra -Name 'origin')
-            if ($hash -notmatch '^[a-f0-9]{64}$' -or $file -match '[/\\]' -or
-                $file -notmatch '\.(rpm|deb|zip|tar|gz|xz|msi|exe|cab|msu|iso|tgz|whl)$' -or
+            Assert-XmipSoftwareFile -Name $file
+            if ($hash -notmatch '^[a-f0-9]{64}$' -or
                 -not $version.Trim() -or -not $origin.Trim() -or $records.Contains("site/$file")) {
                 throw [IO.InvalidDataException]::new('Check archive name, version and digest.')
             }
-            Assert-XmipMediaPath -Relative $file
             & $add (Join-Path $base $file) "site/$file" 'Site' $hash
             $row = $records["site/$file"]
             $row | Add-Member -NotePropertyName Origin -NotePropertyValue $origin
