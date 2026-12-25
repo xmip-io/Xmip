@@ -2027,7 +2027,10 @@ ordered Sections. A Receive worker releases through its sealed parent
 and leaves later groups to their workers. See the runtime model
 for `batch_persist` and `debatch_persist` in node tuning.
 
-**Open.** Old unindexed private Streams cannot be enumerated. A stalled
+**Open.** Old unindexed private Streams cannot be enumerated. Known
+Debatch parent and Stream IDs allow a verified private child to rejoin
+cleanup on retry or explicit reindexing. Unknown IDs and Streams without
+proof of private ownership remain outside automatic recovery. A stalled
 worker that makes no progress for five minutes can lose its private children.
 The runtime checks estimated metadata against a shared budget, which bounds
 admission but does not measure allocator or database overhead. A retry of the same
@@ -2037,9 +2040,10 @@ remain indistinguishable. Indexed receipts have a configurable capacity
 and optional replay window. Older unindexed receipts remain protected
 outside that limit. At capacity, new identified inputs retry until
 headroom or eligible expiry. Storage reclaims interrupted private originals
-in pages. Message-level identification can require staging the entire
-Stream before admission. This cleanup does not cover legacy orphans or
-separate Streams created by contract conversion. See
+and contract-conversion outputs in pages. The original and published
+payload survive, as do complete authorized originals refused at Message
+creation. Message-level identification can require staging the entire
+Stream before admission. See
 “Redelivery after a lost Receive acknowledgement” in the runtime model.
 Persisted Receive debatching now prepares
 children separately and releases sealed groups in pages. Queue readers

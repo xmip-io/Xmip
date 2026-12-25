@@ -507,14 +507,26 @@ defer the decision until Message authentication and authorization finish.
 Publication always checks capacity again. Concurrent arrivals can compete
 for the last slot. The listener remains available for retries.
 
-For an identified input, Storage marks the original Stream private from
-the first chunk. Publishing the Message and receipt releases that marker
-in the same write. Refused inputs, failed attempts and duplicate deliveries
-discard their private copies in pages of up to 64 chunks. A crash leaves
-the cursor in the Ledger. Storage maintenance resumes interrupted cleanup
-and reclaims unpublished originals after five minutes without progress.
-A stalled Receive worker must retry if its private copy has expired.
-Cleanup cannot reclaim an original released by Publication.
+**Ownership of Receive Streams.** The node stages the original Stream
+from its first chunk, even when the transport supplies no record key.
+Conversions produce separate Streams. Publication releases the original
+and the Message's final payload from staging in the same Ledger write.
+For converted Messages and Debatch parents the Ledger records the original
+Stream ID under the Message or parent ID. A source receipt compares the
+original bytes, even when the published representation differs. An anonymous
+input consumes no receipt and has no protection against source redelivery.
+
+A transport refusal precedes staging. If Message creation or validation
+refuses a complete, authorized input, Storage retains the original before
+the refusal is returned (ADR-0013). A truncated read is never a complete
+original. A failure to retain is a failed Receive cycle.
+
+Superseded conversions, interrupted writes and duplicate attempts discard
+their private copies in pages of up to 64 chunks. A crash leaves the cursor
+in the Ledger. Storage maintenance resumes interrupted cleanup and reclaims
+abandoned copies after five minutes without progress. A late worker whose
+private Stream has expired must retry. No cleanup request can remove an
+original released by Publication or refusal retention.
 
 Expiry is disabled unless `storage_replay_window` is set. This positive
 duration is the minimum time from first Publication, measured on the
@@ -3475,13 +3487,22 @@ day it is a compiled piece executed when called upon.*
   During longer validation and routing the worker renews it at progress checks
   after a minute. After five minutes without activity, Storage reclaims expired
   children in passes of at most 64, at most once a second during writes.
-  An unfinished multi-chunk Receive preparation uses one slot in the same
-  directory. Each append records the next index, total length and last
-  progress atomically with the chunk. The last chunk, completed Stream
-  record and slot removal commit together. Single-chunk results bypass
-  staging. After five minutes without progress the sweep removes unfinished
-  chunks from the end, sharing the 64-item budget with private children.
-  Once removal starts a late append cannot recreate a missing prefix.
+  Receive uses the same directory for originals and conversion outputs,
+  including single-chunk results. Each append records the next index,
+  total length and last progress with the chunk. A final chunk completes
+  the Stream record but leaves it private. Conversion writes and streamed
+  Debatch passes refresh the private inputs as processing advances.
+  Cleanup works from the end, sharing the 64-item budget with private
+  children. A late append cannot recreate a missing prefix.
+
+  For a legacy child with a digest-only private marker, retrying the same
+  child or submitting `ReceiveInput::Reindex` with its parent Message ID
+  and Stream ID can restore the missing directory slot. Storage checks
+  the marker, record, chunk and digest and starts a fresh lease. An
+  existing Publication or reserved child is left alone. Keys are encrypted
+  store lookups by keyed hash. Unknown IDs cannot be recovered by scanning
+  the store. A Stream with no private marker must never be deleted by age.
+
   Upgrade Storage and its clients together before using tracked output.
 
   Primary maintenance also drives passes when idle. Standalone embedded stores
