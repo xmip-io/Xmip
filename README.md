@@ -121,13 +121,15 @@ processed the data.
 
 ### The terms to begin with
 
-A Stream arrives, and its arrival is audited before anything else. It is
-deserialized and validated against a Contract
-([decided, not built](doc/architecture/estate-map.md#arrival-validation)); if that fails, the refusal
-is reported, the Stream is disregarded, and the failure is audited. If it
-holds, the content is published into Xmip as a
-Message, and where a Subscription picks the Message up it travels on, its
-Journey recorded, to a Work Process, a Send Port or a Send Port Group. The terms, in that order:
+A Receive Location receives a Stream and audits its arrival. After the
+identity checks, Xmip can form Messages and validate them. Creating a
+Message does not transfer responsibility. If validation fails, the sender
+remains responsible. Xmip records the refusal and retains the complete,
+authorized original. No Journey starts.
+
+Once the data passes validation, Xmip accepts responsibility for it.
+Each matching Subscription starts a Journey to a Work Process, a Send Port
+or a Send Port Group.
 
 - **Stream.** What arrives at a Receive Location: bytes from a file, a
   socket, a queue, a mailbox, the rows a SQL statement returns, a device on
@@ -157,16 +159,17 @@ Journey recorded, to a Work Process, a Send Port or a Send Port Group. The terms
   Message, the place and the reason, so it can be inspected, explained,
   retried or replayed. The record is what settles a dispute between two
   parties about what was sent and what was received.
-- **Contract.** The rules for acceptance. A Stream is deserialized and must
-  be well-formed and, where a Contract is named, conform to it. A Stream
-  that fails is refused: the refusal says where and why, and the Stream
-  stays the sender's responsibility. Holding a Stream to a named Contract
-  is [decided, not built](doc/architecture/estate-map.md#arrival-validation): until it is, a node
-  refuses to start a Location that names one.
+- **Contract.** The data must be well-formed and satisfy any configured
+  Contracts. The Receive Location checks the external format first. The
+  Receive Port checks the result against its shared Contract. Both checks
+  must pass when both are configured. Builds with `receive-contracts`
+  support [validation of bounded Messages](doc/architecture/estate-map.md#arrival-validation).
+  Large-message Contracts still prevent startup.
   *Audited: the validation, and the refusal with its place and reason.*
-- **Message.** Validated content, published into Xmip. A Message's content
-  is immutable, written to storage before anything acts on it, and never lost;
-  what Xmip learns about it at arrival is added to its context under the
+- **Message.** A unit of content and context formed from a Stream.
+  Validation precedes acceptance and publication. The content is immutable and
+  recorded in the Ledger before delivery.
+  What Xmip learns about it at arrival is added to its context under the
   same identifier. Assignment and transformation do not change it; each
   writes a new generation of it, and every generation is kept
   ([decided, not built](doc/architecture/estate-map.md#artifact-steps)).
@@ -336,7 +339,7 @@ whether delivery completed, and why work stopped when it did not.
 | Correctness under failure | Persist before execution; checkpoint each Journey ([runtime-model.md](doc/architecture/runtime-model.md)). | A restart resumes durable work instead of reconstructing intent from logs. |
 | Throughput and predictable resource use | Rust throughout the message path. | Memory safety without a garbage-collected hot path. |
 | Extensibility | A versioned C ABI, one trait table per capability, and a host that opens a Module at run time ([ADR-0012](doc/decision/ADR-0012-module-boundary.md), [ADR-0057](doc/decision/ADR-0057-a-vtable-is-a-promise-only-a-loader-is-a-saving.md)). | A Module is written in Rust, or in .NET unless excluded, and in another language only when configuration invites its runtime ([ADR-0018](doc/decision/ADR-0018-service-and-host.md)); it is kept in its own repository, and opened as a shared library the host holds to the trait version the loading capability asked for ([built, in the assembled service](doc/architecture/estate-map.md#module-loading): `xmip-service` opens the libraries a node's configuration names as it starts, a Work Process unit's table the one the message path calls, and every other technology is linked, so adding one means rebuilding the service with `Build-XmipService`). A .NET Module on threads in the Xmip Host Service, and another runtime's in a process of its own unless configuration invites it in, are [decided, not built](doc/architecture/estate-map.md#other-runtime-module). |
-| Acceptance | A Stream is accepted only when well-formed and, where a Contract is named, conformant ([ADR-0042](doc/decision/ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md); [decided, not built](doc/architecture/estate-map.md#arrival-validation)). | Responsibility transfers to Xmip at one explicit point, and durability follows it. |
+| Acceptance | Xmip accepts responsibility only after validation ([ADR-0042](doc/decision/ADR-0042-a-contract-holds-well-formedness-always-and-conformance-when-named.md)). | The sender receives confirmation only after the durable Ledger write. |
 | Operational consistency | The `xmip` command line, PowerShell and both GUIs read one shared operator model ([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md), [ADR-0052](doc/decision/ADR-0052-the-operator-surfaces-share-one-model.md)). | A scope, a Status and its evidence mean the same thing on every surface. |
 | Safe observation | The runtime publishes snapshots asynchronously; observation never queries the message path ([ADR-0027](doc/decision/ADR-0027-the-operator-boundary.md)). | Monitoring cannot slow or stop what it watches. |
 | Deployment flexibility | The same node model on Windows and Linux; current platforms only ([ADR-0021](doc/decision/ADR-0021-current-platforms-only.md)). | Device, edge, computer, server and hosted nodes, and the clusters made of them, are one product. |
@@ -344,12 +347,12 @@ whether delivery completed, and why work stopped when it did not.
 
 ### Message ownership and failure boundaries
 
-A Stream is not a Message merely because bytes arrived. Xmip accepts only
-well-formed content and, where configured, content conforming to its Contract
-([decided, not built](doc/architecture/estate-map.md#arrival-validation)).
-Acceptance transfers responsibility to Xmip; durability therefore precedes
-execution. Routing creates Journeys; assignment and transformation create new
-immutable Message generations.
+Xmip can write Stream chunks to the Ledger while data is still arriving.
+Storing those bytes does not mean Xmip has accepted responsibility.
+Validation must succeed first. If the Ledger cannot commit the receive
+cycle, Xmip withholds confirmation so the sender can retry. Routing creates
+Journeys. Assignment and transformation create new immutable Message
+generations.
 
 A failure is persisted with the Message state, the Journey position, its
 classification, its evidence and the identities involved. An accepted Message
