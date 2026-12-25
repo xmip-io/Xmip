@@ -78,6 +78,17 @@ Describe 'Deployment Node rollout' {
     }
 }
 
+Describe 'Rollout connection' {
+    It 'rejects SSH options and arbitrary session substitutes before connecting' {
+        & (Get-Module Xmip) {
+            foreach ($target in '-oProxyCommand=bad', "alias`n", @{ Transport = 'SSH' }) {
+                { Invoke-XmipRolloutSession -HostMap $target -Request @{ phase = 'Check' } } |
+                    Should-Throw -ExceptionMessage '*SSH alias*'
+            }
+        }
+    }
+}
+
 Describe 'Target approval' {
     BeforeEach {
         Mock -ModuleName Xmip Import-XmipOperatorModule {}

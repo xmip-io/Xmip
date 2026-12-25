@@ -99,9 +99,13 @@ Three things, said by the process itself and readable while it runs:
 Built the same day. A process writes its declaration where it starts, to
 one file named for it and its pid — `xmip-gui-web-4242.toml` — and takes it
 away where it ends. The directory is the node's to say, in
-`XMIP_PROCESS_DIRECTORY`; unset, it is `xmip/process` under the system's
-temporary directory, the same for every process on the machine, so a reader
-and a writer who were told nothing still meet. A process that is killed
+`XMIP_PROCESS_DIRECTORY`. Without an override, interactive processes use
+`xmip/process` under the temporary directory. On Linux a node with a
+systemd runtime directory under `/run/xmip` writes into its own
+`process` subdirectory. Default discovery reads the interactive directory
+and each service directory. An explicit path limits the reader to that
+path. No service needs write access to another account's directory.
+A process that is killed
 cannot take its declaration away, so whoever lists them drops those whose
 process is gone, and those whose pid now belongs to something not named
 `xmip-*`.

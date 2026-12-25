@@ -1238,7 +1238,7 @@ whole takes it at any size, a chunk at a time.
 arrival each Stream is written to the node's Ledger and then when the Receive
 cycle is complete, Promote, Validate and what not then the sender is
 acknowledged*). Every transport is request-response in Xmip: the sender is
-answered with a result code once the Message is accepted and validated, or
+answered with a result code once the Message is validated and accepted, or
 with a response Message where a Work Process answers the request, the call
 held until it does (section 11).
 
@@ -2329,10 +2329,11 @@ is not that hard, every transport is Request-Response in the Xmip world. A
 response can be a message or a result code*). So whether a Location answers
 is not configured; what it answers with follows from the work.
 
-**Receive side.** A Receive Location answers every request. By default the
-answer is a result code, given once the receive cycle has accepted and
-validated the Message — accepted, or refused with why — and the Message
-travels on without the caller. Where a Work Process answers the request, the
+**Receive side.** A Receive Location receives a Stream of data. Xmip
+accepts responsibility for the data only after it passes Validation.
+By default the Location returns a result code. A refusal gives the reason.
+A positive acknowledgement waits for the durable Ledger write, after which
+the Message travels on without the caller. Where a Work Process answers the request, the
 call is held until it does: the Receive Port produces the logical response
 Message, and the originating Receive Location transports the response Stream
 back to the caller.

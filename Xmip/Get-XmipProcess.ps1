@@ -54,9 +54,9 @@ function Get-XmipProcess {
             pattern (ADR-0055 clause 4).
 
         .PARAMETER Path
-            The directory the declarations are in. Omitted, the one the node
-            names: XMIP_PROCESS_DIRECTORY, else xmip/process under the system's
-            temporary directory.
+            Limit discovery to this directory. Without a path, XMIP_PROCESS_DIRECTORY
+            takes precedence. Otherwise read xmip/process under the temporary
+            directory and the per-service process directories under /run/xmip on Linux.
 
         .EXAMPLE
             Get-XmipProcess

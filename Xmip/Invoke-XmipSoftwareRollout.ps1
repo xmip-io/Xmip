@@ -18,7 +18,8 @@ function Invoke-XmipSoftwareRollout {
             Ordered subset of configured node names for this maintenance window.
 
         .PARAMETER HostMap
-            Node names mapped to trusted OpenSSH host aliases.
+            Node names mapped to trusted OpenSSH aliases or open PowerShell sessions
+            established over SSH. The caller owns and closes these sessions.
 
         .PARAMETER SshConfig
             Optional administrator-managed OpenSSH client configuration for this deployment.
@@ -119,8 +120,7 @@ function Invoke-XmipRolloutSession {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [ValidatePattern('^[a-zA-Z0-9_][a-zA-Z0-9_.-]*\z')]
-        [string] $HostMap,
+        [object] $HostMap,
 
         [Parameter(Mandatory)]
         [hashtable] $Request,
@@ -133,15 +133,29 @@ function Invoke-XmipRolloutSession {
             (ConvertTo-Json -InputObject $Request -Compress)))
     $script = {
         $ErrorActionPreference = 'Stop'
-        $bytes = [Convert]::FromBase64String([Console]::ReadLine())
+        $line = if ($args.Count) { $args[0] } else { [Console]::ReadLine() }
+        $bytes = [Convert]::FromBase64String($line)
         $approval = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json -AsHashtable
         $module = Import-Module Xmip -PassThru -ErrorAction Stop
-        Set-Location -LiteralPath $module.ModuleBase
-        $result = & $module {
-            param($Binding)
-            Invoke-XmipRolloutTarget -Request $Binding -Confirm:$false
-        } $approval
+        Push-Location -LiteralPath $module.ModuleBase
+        try {
+            $result = & $module {
+                param($Binding)
+                Invoke-XmipRolloutTarget -Request $Binding -Confirm:$false
+            } $approval
+        }
+        finally { Pop-Location }
         ConvertTo-Json -InputObject $result -Compress
+    }
+    if ($HostMap -is [Management.Automation.Runspaces.PSSession]) {
+        if ($HostMap.Transport -ne 'SSH' -or $HostMap.State -ne 'Opened') {
+            throw [ArgumentException]::new('An open PowerShell session over SSH is required.')
+        }
+        $lines = @(Invoke-Command -Session $HostMap -ScriptBlock $script -ArgumentList $data -ErrorAction Stop)
+        return ($lines -join [Environment]::NewLine) | ConvertFrom-Json
+    }
+    if ($HostMap -isnot [string] -or $HostMap -notmatch '^[a-zA-Z0-9_][a-zA-Z0-9_.-]*\z') {
+        throw [ArgumentException]::new('Expected an SSH alias or PowerShell session over SSH.')
     }
     $code = $script.ToString()
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))
