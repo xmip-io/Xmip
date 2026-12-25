@@ -56,6 +56,8 @@
         'Get-XmipHistory'
         'Deploy-XmipEnvironment'
         'Get-XmipDeploymentReadiness'
+        'New-XmipDeploymentMedia'
+        'Test-XmipDeploymentMedia'
         'Get-XmipDirectoryMap'
         'Export-XmipDirectorySnapshot'
         'Initialize-XmipDirectoryHost'

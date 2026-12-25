@@ -27,6 +27,9 @@ function Get-XmipDeploymentReadiness {
         .PARAMETER ImageFolder
             Screened local installation media, as for Deploy-XmipEnvironment.
 
+        .PARAMETER ArchiveDirectory
+            Optional separate source of PowerShell and DSC archives for media preparation.
+
         .PARAMETER DiskFolder
             VM disk destination on the host.
 
@@ -65,6 +68,9 @@ function Get-XmipDeploymentReadiness {
 
         [Parameter()]
         [string] $ImageFolder,
+
+        [Parameter()]
+        [string] $ArchiveDirectory,
 
         [Parameter()]
         [string] $DiskFolder,
@@ -172,6 +178,11 @@ function Get-XmipDeploymentReadiness {
             if ($choice -eq 'Containers') {
                 Get-XmipContainerReadiness -Context $context -Content $content -Estate $layout.Root
             }
+            else {
+                $family = $IsWindows ? 'Windows' : 'Linux'
+                Get-XmipLibraryReadiness -Context $context -Content $content -Family $family -Folder (
+                    $layout.Examples)
+            }
         }
         elseif ($plan) {
             $request = @{
@@ -271,9 +282,11 @@ function Get-XmipContainerReadiness {
             'Check environment.container.image and stage the approved image in the local engine.')
     }
     try {
-        $null = Get-XmipContainerBuild -Estate $Estate -Content $Content
+        $built = Get-XmipContainerBuild -Estate $Estate -Content $Content
+        Get-XmipLibraryReadiness -Context $Context -Content $Content -Family Linux -Folder (
+            $built.Modules)
         Get-XmipReadinessRow -Context $Context -Check 'Build' -State Passed -Detail (
-            'Linux container binaries are present.')
+            'Linux service and endpoint binaries are present.')
     }
     catch {
         Get-XmipReadinessRow -Context $Context -Check 'Build' -State Blocked -Detail (

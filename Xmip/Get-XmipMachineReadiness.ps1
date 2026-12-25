@@ -56,9 +56,17 @@ function Get-XmipMachineReadiness {
             'Verify cluster identity before checking permissions and certificates.')
     }
     try {
-        Add-XmipDeployBuild -Facts @{} -Content $Content -Machines $machines -Estate $Estate
+        $packages = @{}
+        Add-XmipDeployBuild -Facts $packages -Content $Content -Machines $machines -Estate $Estate
+        foreach ($family in $packages.Packages.Keys) {
+            $folderPath = $packages.Packages[$family]['modules']
+            if ($folderPath) {
+                Get-XmipLibraryReadiness -Context $Context -Content $Content -Family $family -Folder (
+                    $folderPath)
+            }
+        }
         Get-XmipReadinessRow -Context $Context -Check 'Packages' -State Passed -Detail (
-            'Required deployment files are present.')
+            'Node packages, endpoint programs and slicer are present.')
     }
     catch {
         Get-XmipReadinessRow -Context $Context -Check 'Packages' -State Blocked -Detail (
@@ -122,7 +130,8 @@ function Get-XmipMachineReadiness {
             $media = @{ ImageFolder = $images; Hashes = @{} }
             $missing = [Collections.Generic.List[string]]::new()
             Add-XmipDeployImage -Facts $media -Content $environment -Machines $machines -Estate (
-                $Estate) -Technology $Technology -Missing $missing
+                $Estate) -Technology $Technology -Missing $missing -ArchiveDirectory (
+                $Given['ArchiveDirectory'])
             foreach ($gap in $missing) {
                 Get-XmipReadinessRow -Context $Context -Check 'Media' -State Blocked -Detail $gap
             }
