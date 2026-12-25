@@ -319,6 +319,14 @@ function Publish-XmipChange {
             throw "Cannot land $($crate.Owner) without verifying $($crate.Path)"
         }
     }
+    # The pin step commits the parent alongside its nested gitlinks.
+    # Refuse before pushing anything if its own edits were skipped.
+    foreach ($parent in @(Get-XmipNestedParent -RepositoryRoot $RepositoryRoot)) {
+        if ($parent -in $changed -and $parent -in $skipped) {
+            throw "Cannot pin skipped parent with unverified changes: $parent"
+        }
+    }
+
     $verified += $groups
     Assert-XmipLandingVerified -RepositoryRoot $RepositoryRoot -Plan $plan -Verified $verified
 

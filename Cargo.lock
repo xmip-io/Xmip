@@ -7954,6 +7954,7 @@ name = "xmip-core-transform-xrust"
 version = "0.1.0"
 dependencies = [
  "url",
+ "xmip-core-library-codec",
  "xmip-core-library-file",
  "xmip-core-transform",
  "xrust",
@@ -8273,6 +8274,7 @@ name = "xmip-core-transport-dns"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-transport",
 ]

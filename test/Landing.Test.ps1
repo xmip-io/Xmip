@@ -347,6 +347,21 @@ Describe 'Only main is ever pushed' {
             Should-MatchString $head
     }
 
+    It 'refuses a skipped dirty parent before pinning nested modules' {
+        [string] $folder = New-XmipLandingEstate -Name 'skippedparent'
+        [string] $estate = Join-Path -Path $folder -ChildPath 'estate'
+        [string] $before = Get-XmipFixtureOrigin -Folder $folder -Repository 'c'
+        Set-Content -LiteralPath "$estate/module/c/src/lib.rs" -Value 'not verified'
+        Mock -ModuleName Xmip Test-XmipChangeTree {
+            [pscustomobject] @{ Verified = @(); Skipped = @($Ordered); Failed = ''; Failure = @() }
+        }
+
+        { Publish-XmipChange -RepositoryRoot $estate -Message 'Skipped' 6>$null } |
+            Should-Throw -ExceptionMessage '*skipped parent*module/c*'
+
+        Get-XmipFixtureOrigin -Folder $folder -Repository 'c' | Should-Be $before
+    }
+
     It 'pushes and pins no commit that did not verify here' {
         [string] $folder = New-XmipLandingEstate -Name 'skipped'
         [string] $estate = Join-Path -Path $folder -ChildPath 'estate'
