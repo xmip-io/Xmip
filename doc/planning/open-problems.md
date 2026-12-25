@@ -10854,24 +10854,6 @@ and a lost acknowledgement after the API accepts the request. Define the
 missing-input policy and the API's support for idempotent retries when
 designing the scenario.
 
-## 697. SMTP drops the final line ending from an external message
-
-**At GA:** required. A mail client can get a successful reply even though
-the received Stream is two bytes shorter than the message it sent.
-
-Reproduce with a standard SMTP client on loopback. Send
-`Subject: orders\r\n\r\n.hello\r\n` as bytes. The message received through
-`smtp::server::accept_one` ends at `.hello`. The leading period survives,
-but the final CR LF does not. The first CR LF of the end marker belongs to
-the final mail line under [RFC 5321 section 4.1.1.4](https://www.rfc-editor.org/rfc/rfc5321.html#section-4.1.1.4).
-
-Xmip's own sender always appends a full end marker. The shared reader in
-`module/core/capability/transport/.src/stuffed.rs` strips that entire marker,
-so two Xmip endpoints agree. Test both directions against an independent
-peer before changing this convention. Include empty mail, terminated and
-unterminated final lines, a period at the start of a line, and a terminator
-split across chunks. Preserve POP3 behaviour and bounded sending.
-
 # Left as written by Format Document
 
 Recorded 2026-12-09 when every language of the estate was formatted as
@@ -11345,6 +11327,24 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 697. SMTP drops the final line ending from an external message — **Resolved**
+
+Resolved 2026-12-25. Python's smtplib sent a message ending in
+`.hello\r\n`. The shared SMTP and POP3 reader stripped the last CRLF
+along with the dot line. Two Xmip endpoints hid this because the writer
+always added an extra CRLF.
+
+Standard mail retains the final line ending and completes an unfinished
+line once. Empty mail stays empty. See [SMTP](https://www.rfc-editor.org/rfc/rfc5321.html#section-4.1.1.4)
+and [POP3](https://www.rfc-editor.org/rfc/rfc1939.html#section-3).
+Xmip peers can explicitly negotiate `X-XMIP-OCTETS` for exact Streams.
+The shared reader enforces the limit on decoded bytes. The SMTP writer
+still streams one piece at a time.
+
+The SMTP and POP3 `tests/mail.rs` fixtures reproduced the defect in
+both directions before the fix. Both suites, single-byte reads, the
+bounded send and the original smtplib exchange passed on Windows and Linux.
 
 ## 337. Many-to-many hand-overs lacked measured traffic — **Resolved**
 

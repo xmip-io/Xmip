@@ -107,11 +107,12 @@ used isolated loopback datagrams, with no traffic to a site's DHCP service.
 MSMQ exercised the SRMP protocol. The Windows host had no native MSMQ
 service installed, so a real queue exchange remains unverified.
 
-Separate checks using independent clients and wire fixtures passed 10 of
-11 cases on each host. File, SQLite, HTTP, TCP, WebSocket, UDP, Syslog,
-DHCP, SSDP and mDNS preserved the expected data. SMTP lost the last
-line ending from a message sent by Python’s smtplib on both hosts.
-See [problem 697](open-problems.md#697-smtp-drops-the-final-line-ending-from-an-external-message).
+Independent clients and wire fixtures initially passed 10 of 11 cases
+on each host. SMTP lost the last line ending from Python’s smtplib.
+After [the framing fix](open-problems.md#697-smtp-drops-the-final-line-ending-from-an-external-message--resolved),
+all 11 passed on both hosts. Four additional tests in the SMTP and POP3
+repositories exercise standard peers in both directions. The table above
+records the original suite counts before those tests were added.
 
 ## Slice 3 — transports a container can prove (WSL or Pluto)
 
