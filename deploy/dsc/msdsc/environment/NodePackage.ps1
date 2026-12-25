@@ -446,6 +446,10 @@ function Install-NodeBuild {
     $env:XMIP_NODE = $Instance.node
     $env:XMIP_CLUSTER = $Instance.cluster
     $env:XMIP_ACCOUNT = $Instance.account
+    if ([IO.Path]::GetExtension($Instance.path) -eq '.deb') {
+        $null = Invoke-DscProgram -Program dpkg -Argument @('--install', $Instance.path)
+        return
+    }
     # rpm's own upgrade, the same version again included, runs the package's
     # postinstall.sh, which installs the node again and restarts it.
     if (Get-NodePackageDigest) {

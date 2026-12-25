@@ -43,6 +43,9 @@ function Get-XmipRolloutPackage {
     $name = $values.package
     Assert-XmipSoftwareFile -Name $name
     $suffix = $IsWindows ? 'windows-x64.zip' : 'linux-x64.rpm'
+    if ($IsLinux -and $name.EndsWith('.deb', [StringComparison]::OrdinalIgnoreCase)) {
+        $suffix = 'linux-x64.deb'
+    }
     $ready = Get-TomlValue -Node $rule -Name 'ready_seconds'
     if ($values.node -cne $Request.node -or $values.cluster -cne $Request.cluster -or
         $values.computer -ne [Environment]::MachineName -or $values.design -ne $Request.design -or
