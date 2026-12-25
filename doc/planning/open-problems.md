@@ -6810,30 +6810,6 @@ the baseline checksums in the processor where it can.
 Size: medium, a day, and the patch carried at each RocksDB release until
 upstream takes it.
 
-## 337. A hand-over between several nodes on both its ends carries no measured traffic
-
-**At GA:** after GA. The Topology of a cluster with more than one
-work-processing node shows its hand-overs still while Messages pass; the
-words on each line say what was measured, and nothing is routed, stored or
-sent differently.
-
-Found 2026-12-05 laying the Topology out as the Reference Environment map
-(ADR-0052, amendment 2026-12-05). A Storage node measures what each node
-wrote into it and took on from it, not which node took what another wrote
-(the runtime's `running/publication/drawn.rs`), so `relate::carried` puts a
-measurement on a hand-over only where the hand-over is the one taken on at
-its receiving end, or else the one handed on from its sending end. In the
-Reference Environment every hand-over is: each receiving node hands to the
-one work-processing node, which hands to each sending node. With *More WP as
-the load needs*, as the map draws them, each receiving node hands to two
-work-processing nodes, each of which is handed work by three, and those lines
-say the measurements in their words but carry no volume, so no pulse rides
-them. Needed: the Storage node to count what it hands on by the node that
-wrote it, so each hand-over between two nodes is measured as a pair, and
-`relate::carried` to take that count where it is drawn.
-
-Size: medium, a day or two.
-
 ## 338. Items a receive leaves in place are received again at every poll
 
 **At GA:** required. A BizTalk POP3 or file adapter set to leave what it
@@ -11325,6 +11301,20 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 337. Many-to-many hand-overs lacked measured traffic — **Resolved**
+
+Found 2026-12-05. A Subscription total cannot tell which of several
+eligible nodes took each Journey. Storage IO totals cannot identify
+the other end either.
+
+Resolved 2026-12-25. The consuming node records a hand-over from the
+publisher when Storage accepts the first Send or Work Process step.
+Topology applies the resulting Journey and byte counts to configured
+pairs. The regression test has two publishers, two consumers and an
+idle link. The live business test compares publisher pickups,
+consumer reports and the gathered drawing (ADR-0052, amendment
+2026-12-25).
 
 ## 250. The Reference Environment's operation lines passed unrelated nodes — **Resolved**
 
