@@ -60,6 +60,10 @@ function Deploy-XmipEnvironment {
             Ansible's alone, from WSL onto its Windows host. For Proxmox VE
             select proxmox and ansible from a Linux controller.
 
+        .PARAMETER ProxmoxSite
+            Site TOML with [proxmox] bindings for this deployment. Replaces
+            the inline environment.proxmox table without editing the cluster.
+
         .PARAMETER ImageFolder
             The folder the installation images and the tool archives are found
             in by their SHA-256: images in the account's Xmip folder where
@@ -116,6 +120,9 @@ function Deploy-XmipEnvironment {
         [string] $Hypervisor = '',
 
         [Parameter()]
+        [string] $ProxmoxSite,
+
+        [Parameter()]
         [string] $ImageFolder,
 
         [Parameter()]
@@ -137,6 +144,9 @@ function Deploy-XmipEnvironment {
 
     $PSBoundParameters['Mode'] = $Mode
     [string] $kind = Get-XmipDeployHypervisor -Hypervisor $Hypervisor -Technology $Technology
+    if ($ProxmoxSite -and $kind -ne 'proxmox') {
+        throw [System.ArgumentException]::new('REFUSED: -ProxmoxSite requires -Hypervisor proxmox.')
+    }
     [string] $file = Select-XmipEnvironmentFile -Path $Path -Option '-Path'
     if ($Technology -eq 'ansible' -and $IsWindows) {
         throw [System.PlatformNotSupportedException]::new(
@@ -164,19 +174,23 @@ function Deploy-XmipEnvironment {
     [string] $folder = Get-XmipDeployStateFolder -Name $Cluster -Run $log
     [IO.FileStream] $held = Lock-XmipDeployState -Folder $folder
     try {
-        [hashtable[]] $machines = @(Resolve-XmipDeployMachine -Cluster $content)
+        $plan = Get-XmipDeployPlan -Cluster $content -File $file
+        [hashtable[]] $machines = $plan.Machines
         [hashtable] $hosted = @{ Cluster = $Cluster; Content = $content; Machines = $machines
             Hypervisor = $kind; Technology = $Technology; Given = $PSBoundParameters
             Kept = (Read-XmipDeployHost -Folder $folder); Estate = $estate; State = $folder
         }
         [hashtable] $facts = Get-XmipDeployHost @hosted
+        $facts.Plan = $plan
         [hashtable] $reading = @{ Cluster = $content; Name = $Cluster; File = $file
             Technology = $Technology; Hypervisor = $kind; Facts = $facts; Estate = $estate
             Run = $log
         }
         [hashtable] $read = Get-XmipDeployEnvironment @reading
         Assert-XmipDeploymentAccess -Cluster $Cluster -Mode $Mode
-        Write-XmipDeployHost -Folder $folder -Facts $facts
+        if ($kind -ne 'proxmox') {
+            Write-XmipDeployHost -Folder $folder -Facts $facts
+        }
         [hashtable] $initial = @{ Read = $read; Folder = $folder; Technology = $Technology }
         [hashtable] $state = Initialize-XmipDeployState @initial -Record:$apply
         Assert-XmipDeploymentAccess -Cluster $Cluster -Mode $Mode
@@ -184,7 +198,7 @@ function Deploy-XmipEnvironment {
         $state['Operator'] = $facts.Operator
         if ($Technology -eq 'ansible') {
             [hashtable] $listed = @{ Read = $read; State = $state; Estate = $estate; Run = $log }
-            [string] $inventory = Write-XmipDeployInventory @listed
+            [string] $inventory = Write-XmipDeployInventory @listed -Prepare:$apply
             # A Windows host or machine is logged on to with a password no file holds.
             [bool] $windows = $kind -eq 'hyperv' -or @($read.Machines |
                     Where-Object { $_['image'].family -eq 'Windows' }).Count -gt 0
@@ -193,8 +207,11 @@ function Deploy-XmipEnvironment {
             [string[]] $named = @($read.Nodes | ForEach-Object { $_.machine.name }) + @(
                 $read.NameServer | Where-Object { $_ } | ForEach-Object { $_.name }) + @(
                 $read['Proxies'] | Where-Object { $_ } | ForEach-Object { $_.machine.name })
+            if ($kind -eq 'proxmox') {
+                $named += @($read.FarEnds | ForEach-Object { $_.machine.name })
+            }
             [hashtable] $played = @{ Inventory = $inventory; Estate = $estate; Log = $log
-                Named = $named; Check = -not $apply; AskPass = $windows
+                Named = $named; Check = -not $apply; AskPass = $windows -and $kind -ne 'proxmox'
             }
             Assert-XmipDeploymentAccess -Cluster $Cluster -Mode $Mode
             [object[]] $hosts = @(Invoke-XmipDeployPlaybook @played)

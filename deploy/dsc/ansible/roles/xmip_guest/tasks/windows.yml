@@ -1,0 +1,55 @@
+---
+- name: Stage and apply the guest document under the administrator profile
+  block:
+    - name: Allocate a private staging directory
+      ansible.windows.win_tempfile:
+        path: "{{ ansible_facts['env']['USERPROFILE'] }}"
+        state: directory
+      register: xmip_stage
+
+    - name: Prepare the input directory
+      ansible.windows.win_file:
+        path: '{{ xmip_stage.path }}\files'
+        state: directory
+
+    - name: Copy the shared DSC resources
+      ansible.windows.win_copy:
+        src: "{{ xmip_dsc.template }}/"
+        dest: '{{ xmip_stage.path }}\template\'
+
+    - name: Stage this guest's files
+      ansible.windows.win_copy:
+        src: "{{ item.value }}"
+        dest: '{{ xmip_stage.path }}\files\{{ item.key }}'
+      loop: "{{ xmip_dsc.files | dict2items }}"
+      no_log: true
+      diff: false
+
+    - name: Write the DSC parameters
+      ansible.windows.win_copy:
+        content: "{{ {'parameters': params} | to_nice_yaml }}"
+        dest: '{{ xmip_stage.path }}\parameters.yaml'
+      vars:
+        params: "{{ xmip_dsc.parameters | combine({'staging': xmip_stage.path}) }}"
+
+    - name: Apply the guest resources
+      ansible.windows.win_powershell:
+        parameters:
+          Folder: "{{ xmip_stage.path }}"
+          Document: "{{ xmip_dsc.document }}"
+        script: |
+          param([string] $Folder, [string] $Document)
+          $env:PATH = "$Folder\template;$env:PATH"
+          $answer = & dsc config --parameters-file "$Folder\parameters.yaml" set --file (
+              "$Folder\template\$Document")
+          if ($LASTEXITCODE -ne 0 -or ($answer | ConvertFrom-Json).hadErrors) {
+              throw 'Guest DSC configuration failed.'
+          }
+      no_log: true
+      diff: false
+  always:
+    - name: Remove private staging files
+      ansible.windows.win_file:
+        path: "{{ xmip_stage.path }}"
+        state: absent
+      when: xmip_stage.path is defined

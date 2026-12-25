@@ -8,16 +8,22 @@ related design proposals where they affect the order.
 ## View
 
 - [PowerPoint: 16 slides](Xmip-overview_en-US.pptx)
-- [Animated video: 11 min 46 sec](Xmip-overview_en-US.mp4)
+- [Animated video: 11 min 36 sec](Xmip-overview_en-US.mp4)
 - [Video captions](Xmip-overview_en-US.srt)
 - [The Reference Environment, PowerPoint: 4 slides](Xmip-reference-environment.pptx):
   the nodes Xmip's tests and demos run, the functions beside the message
-  path, the machines and four ways to run one plan. The Storage witness grants one writer in CRE and MRE.
+  path, the 25 headless CRE machines and the deployment choices. The Storage witness grants one writer in CRE and MRE.
   SRE uses local ownership on a single store. Its shapes and tables are editable. It
   is the CRE design source for the topology. Its executable representation is
   the file of its name,
   `test/core/system-test/configuration/Common Recommended Environment.xmip`,
   which declares the cluster's short name (ADR-0028, amendment 2026-11-28).
+
+Processes, containers and virtual machines are first-class deployment models.
+The same cluster design can use Hyper-V or Proxmox VE with site-specific
+settings. Both providers use shared DSC documents inside headless guests.
+Proxmox provisioning has been tested in isolation. A live clone is still
+to be verified.
 
 On 2026-12-22 the Storage diagram, narration and captions added the
 witness role. The diagram shows one deployment, not a required node count.
@@ -219,8 +225,8 @@ The logo stays in [the brand directory](../README.md).
   glamour and sexualization. Pointed ears are not required.
 - Keep belts in Xmip brand lime, `#75c93b`. Use warm white and charcoal for
   large areas, with restrained green accents.
-- Use flex poses for open source, TOML, VS Code configuration, phone operations
-  and cross-operating-system working. Do not turn these into exclusivity claims.
+- Use flex poses for open source, TOML, VS Code configuration, ACME certificate
+  renewal, phone operations and cross-operating-system working. Do not turn these into exclusivity claims.
 - Keep architecture, working capabilities and validation milestones accurate,
   while concentrating on what Xmip offers its audience.
 - Follow the same example through working features and proposed ideas.

@@ -1,0 +1,6 @@
+---
+# The controller builds the same file set for each guest family.
+- name: Apply the guest document using the native connection
+  ansible.builtin.include_tasks:
+    file: "{{ 'windows.yml' if ansible_facts['os_family'] == 'Windows' else 'linux.yml' }}"
+  when: not ansible_check_mode

@@ -289,273 +289,272 @@ This lets you place work on the right side of a firewall
 and add capacity without changing the business process.
 
 70
-00:05:47,208 --> 00:05:52,408
-To try the order flow, run each node as a local process on one computer.
+00:05:47,208 --> 00:05:50,783
+The warehouse can run the same order flow in three ways.
 
 71
-00:05:52,588 --> 00:05:56,938
-The same cluster configuration also runs in containers.
+00:05:50,963 --> 00:05:55,388
+As processes, the nodes run side by side on one computer.
 
 72
-00:05:57,118 --> 00:06:00,593
-Xmip runs on Windows, macOS and Linux.
+00:05:55,568 --> 00:05:58,893
+Containers give each node its own environment.
 
 73
-00:06:00,773 --> 00:06:09,373
-If you want separate virtual machines, the deployment templates
-support Hyper-V on Windows and KVM through libvirt on Linux.
+00:05:59,073 --> 00:06:04,648
+Virtual machines let the warehouse set memory and network access for each guest.
 
 74
-00:06:09,553 --> 00:06:15,678
-You can use Microsoft Desired State Configuration, known as DSC, or Ansible.
+00:06:04,828 --> 00:06:07,503
+All three are first-class choices.
 
 75
-00:06:15,858 --> 00:06:18,808
-What if the warehouse already owns its servers?
+00:06:07,683 --> 00:06:10,458
+The routing stays in one cluster file.
 
 76
-00:06:18,988 --> 00:06:29,563
-The deployment design also calls for adding a node directly to an existing
-physical machine or a virtual machine, including one hosted on VMware.
+00:06:10,638 --> 00:06:16,588
+The reference environment runs without a
+desktop, on Windows Server Core and AlmaLinux.
 
 77
-00:06:29,743 --> 00:06:32,418
-The order rules stay in the cluster file.
+00:06:16,768 --> 00:06:19,118
+Operators connect remotely.
 
 78
-00:06:34,625 --> 00:06:38,400
-The warehouse can keep its order processing network offline.
+00:06:19,298 --> 00:06:27,223
+On Hyper-V and Proxmox, the same configuration documents
+tell each guest how to run its part of the order flow.
 
 79
-00:06:38,580 --> 00:06:43,730
-An administrator brings in the packages and prerequisites on screened media.
+00:06:27,403 --> 00:06:31,628
+The Proxmox tests have used simulated machines so far.
 
 80
-00:06:43,910 --> 00:06:47,360
-The installation tools can read local archives.
+00:06:33,833 --> 00:06:37,608
+The warehouse can keep its order processing network offline.
 
 81
-00:06:47,540 --> 00:06:55,365
+00:06:37,788 --> 00:06:42,938
+An administrator brings in the packages and prerequisites on screened media.
+
+82
+00:06:43,118 --> 00:06:46,568
+The installation tools can read local archives.
+
+83
+00:06:46,748 --> 00:06:54,573
 Online checks require an explicit choice, and a running
 node needs the online capability for internet access.
 
-82
-00:06:55,545 --> 00:07:01,895
+84
+00:06:54,753 --> 00:07:01,103
 For sites that allow a limited connection, the design gives a designated node a second job.
 
-83
-00:07:02,075 --> 00:07:06,825
+85
+00:07:01,283 --> 00:07:06,033
 It could collect updates for review while the warehouse nodes stay offline.
 
-84
-00:07:07,005 --> 00:07:12,405
+86
+00:07:06,213 --> 00:07:11,613
 Your team would still decide which packages to approve and when to activate them.
 
-85
-00:07:14,625 --> 00:07:21,600
+87
+00:07:13,833 --> 00:07:20,808
 Back at the warehouse, the operator opens Topology on
 the Windows desktop or the web and follows the route.
 
-86
-00:07:21,780 --> 00:07:24,955
+88
+00:07:20,988 --> 00:07:24,163
 The Monitor counts the waiting order as active.
 
-87
-00:07:25,135 --> 00:07:32,410
+89
+00:07:24,343 --> 00:07:31,618
 Choose a history period to see how many Instances finished
 and how long they took, including time spent waiting.
 
-88
-00:07:32,590 --> 00:07:36,940
+90
+00:07:31,798 --> 00:07:36,148
 Completion history survives cleanup of the detailed records.
 
-89
-00:07:37,120 --> 00:07:39,895
+91
+00:07:36,328 --> 00:07:39,103
 Can we predict when this order will finish?
 
-90
-00:07:40,075 --> 00:07:44,950
+92
+00:07:39,283 --> 00:07:44,158
 If only a final timer remains, Xmip can give a conditional estimate.
 
-91
-00:07:45,130 --> 00:07:47,955
+93
+00:07:44,338 --> 00:07:47,163
 Here we still need the customer to reply.
 
-92
-00:07:48,135 --> 00:07:52,385
+94
+00:07:47,343 --> 00:07:51,593
 The thirty-day deadline tells us when the order becomes overdue.
 
-93
-00:07:52,565 --> 00:07:55,640
+95
+00:07:51,773 --> 00:07:54,848
 It cannot tell us when the customer might answer.
 
-94
-00:07:55,820 --> 00:08:03,195
+96
+00:07:55,028 --> 00:08:02,403
 The team plans to use comparable orders and remaining
 steps to improve estimates where the evidence supports one.
 
-95
-00:08:03,375 --> 00:08:08,850
+97
+00:08:02,583 --> 00:08:08,058
 Operators can also use PowerShell and the command line, or check health from a phone.
 
-96
-00:08:09,030 --> 00:08:14,905
+98
+00:08:08,238 --> 00:08:14,113
 An assistant can use the command line through the Model Context Protocol, or MCP.
 
-97
-00:08:17,125 --> 00:08:22,450
+99
+00:08:16,333 --> 00:08:21,658
 Suppose the warehouse sent a shipment notice, but the order still shows two items.
 
-98
-00:08:22,630 --> 00:08:25,280
+100
+00:08:21,838 --> 00:08:24,488
 The Audit shows what the node recorded.
 
-99
-00:08:25,460 --> 00:08:30,985
+101
+00:08:24,668 --> 00:08:30,193
 The Dead Message Queue, or DMQ, shows Messages that matched no Subscription.
 
-100
-00:08:31,165 --> 00:08:35,115
+102
+00:08:30,373 --> 00:08:34,323
 If the notice is there, correct the rule and replay the Message.
 
-101
-00:08:35,295 --> 00:08:41,695
+103
+00:08:34,503 --> 00:08:40,903
 If the notice never arrived, the Permission, Firewall
 and Proxy Report helps you check the connection.
 
-102
-00:08:41,875 --> 00:08:44,950
+104
+00:08:41,083 --> 00:08:44,158
 Some reports use a Quest to gather evidence.
 
-103
-00:08:45,130 --> 00:08:55,105
+105
+00:08:44,338 --> 00:08:54,313
 For example, choose the General Data Protection Regulation, or GDPR,
 and the Regulation Quest shows evidence and gaps for each requirement.
 
-104
-00:08:55,285 --> 00:08:59,185
+106
+00:08:54,493 --> 00:08:58,393
 Your organization decides what that means for compliance.
 
-105
-00:08:59,365 --> 00:09:05,365
+107
+00:08:58,573 --> 00:09:04,573
 Once the final notice arrives and the customer accepts the third item, the order can close.
 
-106
-00:09:07,583 --> 00:09:10,808
-What happens when the warehouse changes its software?
-
-107
-00:09:10,988 --> 00:09:15,863
+108
+00:09:06,792 --> 00:09:11,667
 A developer can add a Transformation to translate the new shipment format.
 
-108
-00:09:16,043 --> 00:09:22,818
+109
+00:09:11,847 --> 00:09:18,622
 Xmip loads that code as a library through a C application binary interface, or ABI.
 
-109
-00:09:22,998 --> 00:09:30,473
+110
+00:09:18,802 --> 00:09:26,277
 The module can use Rust, C#, C++, or another
 language that exports the required functions.
 
-110
-00:09:30,653 --> 00:09:34,153
+111
+00:09:26,457 --> 00:09:29,957
 The designer can generate Rust for a Work Process.
 
-111
-00:09:34,333 --> 00:09:42,633
+112
+00:09:30,137 --> 00:09:38,437
 A tracking application can subscribe to Events
 through bindings for C, C++, Java, Python and C#.
 
-112
-00:09:42,813 --> 00:09:48,263
+113
+00:09:38,617 --> 00:09:44,067
 Remote clients use an HTTP/2 API with mutual TLS.
 
-113
-00:09:48,443 --> 00:09:52,768
+114
+00:09:44,247 --> 00:09:48,572
 Each side proves its identity and the connection is encrypted.
 
-114
-00:09:54,958 --> 00:10:00,808
-The warehouse can choose a license for its own
-module when it builds against the published boundary.
-
 115
-00:10:00,988 --> 00:10:08,013
+00:09:50,792 --> 00:09:57,817
 The headers, bindings and packages at that boundary
 use the Apache License, version two point zero.
 
 116
-00:10:08,193 --> 00:10:14,443
+00:09:57,997 --> 00:10:04,247
 Xmip itself uses the GNU Affero General Public License, version three or later.
 
 117
-00:10:14,623 --> 00:10:20,023
+00:10:04,427 --> 00:10:09,827
 Its source sharing terms also cover modified versions offered over a network.
 
 118
-00:10:20,203 --> 00:10:23,928
+00:10:10,007 --> 00:10:13,732
 Linking the rest of Xmip brings those terms into scope.
 
 119
-00:10:24,108 --> 00:10:28,933
+00:10:13,912 --> 00:10:18,737
 The project records the reasons for these decisions alongside the code.
 
 120
-00:10:29,113 --> 00:10:34,238
+00:10:18,917 --> 00:10:24,042
 Its tests check the module interface and exercise the order approval route.
 
 121
-00:10:36,458 --> 00:10:43,758
+00:10:26,250 --> 00:10:33,550
 To measure the cost of moving a Message, the team ran
 a file through one node twenty times on a quiet machine.
 
 122
-00:10:43,938 --> 00:10:49,113
+00:10:33,730 --> 00:10:38,905
 The median time for Xmip’s own work was four hundred and thirty microseconds.
 
 123
-00:10:49,293 --> 00:10:55,293
+00:10:39,085 --> 00:10:45,085
 The file and directory took about two point four
 milliseconds to synchronize on that machine.
 
 124
-00:10:55,473 --> 00:10:57,998
+00:10:45,265 --> 00:10:47,790
 The test reports that time separately.
 
 125
-00:10:58,178 --> 00:11:04,153
+00:10:47,970 --> 00:10:53,945
 An order that crosses a network or waits for a customer has a different end to end time.
 
 126
-00:11:04,333 --> 00:11:07,058
+00:10:54,125 --> 00:10:56,850
 The service links eighty-six transports.
 
 127
-00:11:07,238 --> 00:11:11,263
+00:10:57,030 --> 00:11:01,055
 Your site chooses which ones to include, and some need Linux.
 
 128
-00:11:11,443 --> 00:11:16,693
+00:11:01,235 --> 00:11:06,485
 For your warehouse, the useful test is to measure the route your orders actually take.
 
 129
-00:11:18,875 --> 00:11:21,450
+00:11:08,667 --> 00:11:11,242
 The customer has all three items.
 
 130
-00:11:21,630 --> 00:11:30,255
+00:11:11,422 --> 00:11:20,047
 The operator can trace the shipment notice, the developer can identify
 the rule that handled it, and the business has a record of the outcome.
 
 131
-00:11:30,435 --> 00:11:34,060
+00:11:20,227 --> 00:11:23,852
 You can try the basic message path on your own computer.
 
 132
-00:11:34,240 --> 00:11:42,315
+00:11:24,032 --> 00:11:32,107
 The getting started guide walks you through building a node, moving
 a file between two folders and watching it arrive in the web view.
 
 133
-00:11:42,495 --> 00:11:44,395
+00:11:32,287 --> 00:11:34,187
 Thank you for watching.

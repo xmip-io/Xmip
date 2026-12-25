@@ -1,16 +1,10 @@
-# A Xmip environment, with Ansible
+# An Xmip environment with Ansible
 
-The same set of templates as `deploy/dsc/msdsc`, in Ansible: a Xmip
-environment's machines, made on the host their hypervisor runs on, the
-names of the cluster and its nodes on the Domain Name System (DNS) server,
-and on each node machine, Windows and AlmaLinux alike, its node. Both
-technologies cover both systems; Ansible is kept for the people who know it
-and for the project's support, and an environment uses one of the two,
-never a mix (architecture decision record ADR-0015, amendments 2026-10-09
-and 2026-10-21; the owner, 2026-10-21: *dotnet is
-cross platform, so is Blazor, MAUI and DSC. We keep Ansible and other tech
-for familiarity and support for the project.*). It is a template for
-creating Xmip environments, never a lab.
+One controller provisions the machines and configures their guests.
+For [Proxmox VE](proxmox.md), Ansible applies the shared Microsoft DSC
+guest documents for both Linux and Windows nodes and external test
+endpoints. The existing Hyper-V and libvirt Ansible paths keep their
+native guest roles. See ADR-0015, amendment of 2026-12-25.
 
 The cluster's file is the Reference Environment,
 `test/core/system-test/configuration/Common Recommended Environment.xmip`, the one

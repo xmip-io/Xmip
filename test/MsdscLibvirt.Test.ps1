@@ -22,7 +22,7 @@
       the network, then each machine, each with every parameter its document
       declares, and the names of each far end and node, then the cluster's;
       the host the way out, through its NAT, of each node that declares
-      online alone, no machine on an uplink, and a desktop on XMIP-DEV02;
+      online alone, no machine on an uplink, and no desktop;
       each machine's domain with its description and its memory. Refused: a
       Windows machine, which a Linux host makes none of yet (ADR-0015, the
       third amendment of 2026-11-22), and dynamic memory on a Windows machine
@@ -262,11 +262,9 @@ Describe 'The documents and the resources' {
 
 Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnvironment reads it' {
     BeforeAll {
-        # Every machine AlmaLinux; the developer's desktop, a Linux image too,
-        # kept.
+        # All machines use minimal AlmaLinux.
         $script:Made = New-XmipTestEnvironment -Folder (
             Join-Path -Path $TestDrive -ChildPath 'environment') -Linux
-        $script:Made.Content['environment']['machines']['DEV02']['os'] = 'AlmaLinux10Desktop'
         $script:Read = Read-XmipTestEnvironment -Environment $script:Made -Run ([string] $TestDrive)
         [hashtable[]] $script:Steps = @(Get-XmipTestDeployStep -Environment $script:Made -Run (
                 [string] $TestDrive) | Where-Object {
@@ -278,11 +276,9 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
 
     It 'applies the network, then each machine, with every parameter declared' {
         $script:Steps[0].Name | Should-Be 'network'
-        # The owner's node plan of 2026-11-22 plus the three proxies of ADR-0079:
-        # 24 machines, the Mac aside.
         @($script:Steps | Select-Object -Skip 1 | ForEach-Object { $_.Name }) |
             Should-BeCollection @($script:Read.Machines | ForEach-Object { $_['name'] })
-        $script:Steps.Count | Should-Be 25
+        $script:Steps.Count | Should-Be ($script:Read.Machines.Count + 1)
         foreach ($step in $script:Steps) {
             [Collections.IDictionary] $declared = (
                 Read-XmipTestYaml -Path $step.Document).parameters
@@ -318,9 +314,9 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
         $script:Steps[0].Value.network.dnsServer | Should-Be '10.77.0.1'
     }
 
-    It 'gives the developer a desktop' {
+    It 'keeps all machines headless' {
         @($script:Machines | Where-Object { $_.image['environment'] } |
-                ForEach-Object { $_.name }) | Should-BeCollection @('XMIP-DEV02')
+                ForEach-Object { $_.name }) | Should-BeCollection -Count 0
     }
 
     It 'defines every machine''s domain, its description, a TPM for Windows 11 alone' {

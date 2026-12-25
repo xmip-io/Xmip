@@ -26,6 +26,10 @@ function Read-XmipProxmoxPlan {
         throw [System.IO.InvalidDataException]::new(
             'REFUSED: environment.proxmox.host must name a trusted SSH host.')
     }
+    [string] $bridge = Get-TomlValue -Node $site -Name 'bridge' -Default ''
+    if ($bridge -and $bridge -notmatch '^[a-zA-Z][a-zA-Z0-9_.-]{0,14}$') {
+        throw [System.IO.InvalidDataException]::new('REFUSED: invalid proxmox.bridge.')
+    }
     $templates = Get-TomlValue -Node $site -Name 'templates' -Default $null
     $ids = Get-TomlValue -Node $site -Name 'vmids' -Default $null
     [hashtable] $guests = @{}
@@ -34,9 +38,9 @@ function Read-XmipProxmoxPlan {
         })
     foreach ($machine in $Machines) {
         [string] $name = $machine.name
-        if ($machine.family -ne 'Linux' -or $null -ne $machine.dynamic_memory) {
+        if ($machine.family -notin 'Linux', 'Windows') {
             throw [System.NotSupportedException]::new(
-                "REFUSED: Proxmox needs a Linux template with fixed memory for $name.")
+                "REFUSED: Proxmox needs a Linux or Windows template for $name.")
         }
         [long] $template = Get-TomlValue -Node $templates -Name $machine.os -Default 0
         [long] $id = Get-TomlValue -Node $ids -Name $name -Default 0
@@ -48,6 +52,7 @@ function Read-XmipProxmoxPlan {
         }
         $reserved += $id
         $guests[$name] = @{ template = $template; vmid = $id }
+        if ($bridge) { $guests[$name].bridge = $bridge }
     }
-    return @{ host = $server; guests = $guests }
+    return @{ host = $server; guests = $guests; bridge = $bridge }
 }

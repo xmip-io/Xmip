@@ -1,0 +1,39 @@
+---
+- name: Apply the same domain action as Microsoft DSC
+  ansible.windows.win_powershell:
+    parameters:
+      Domain: "{{ xmip_domain }}"
+      Controller: "{{ xmip_domain_machine == xmip_controller }}"
+    sensitive_parameters:
+      - name: Administrator
+        username: >-
+          {{ 'Administrator' if xmip_domain_machine == xmip_controller else xmip_join_user }}
+        password: >-
+          {{ xmip_recovery_password if xmip_domain_machine == xmip_controller
+          else xmip_join_password }}
+    script: |
+      param([string] $Domain, [bool] $Controller, [pscredential] $Administrator)
+      {{ lookup('ansible.builtin.file', playbook_dir + '/../msdsc/environment/WindowsDomain.ps1') }}
+      $Ansible.Changed = Set-WindowsDomain -Domain $Domain -Controller $Controller -Administrator (
+          $Administrator) -Confirm:$false
+  delegate_to: "{{ xmip_domain_machine }}"
+  register: xmip_join
+  no_log: true
+
+- name: Restart only after a domain change
+  ansible.windows.win_reboot:
+  delegate_to: "{{ xmip_domain_machine }}"
+  when: xmip_join.changed
+
+- name: Wait for the controller to serve its own DNS zone
+  ansible.windows.win_powershell:
+    parameters:
+      Domain: "{{ xmip_domain }}"
+    script: |
+      param([string] $Domain)
+      $Ansible.Changed = $false
+      $null = Get-DnsServerZone -Name $Domain -ErrorAction Stop
+  delegate_to: "{{ xmip_domain_machine }}"
+  when: xmip_domain_machine == xmip_controller
+  register: xmip_zone
+  until: xmip_zone is succeeded

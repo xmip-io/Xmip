@@ -1,0 +1,64 @@
+---
+- name: Stage and apply the guest document as root
+  become: true
+  block:
+    - name: Allocate a private staging directory
+      ansible.builtin.tempfile:
+        state: directory
+      register: xmip_stage
+
+    - name: Copy the shared DSC resources
+      ansible.builtin.copy:
+        src: "{{ xmip_dsc.template }}/"
+        dest: "{{ xmip_stage.path }}/template/"
+        mode: '0600'
+        directory_mode: '0700'
+
+    - name: Create the protected input directory
+      ansible.builtin.file:
+        path: "{{ xmip_stage.path }}/files"
+        state: directory
+        mode: '0700'
+
+    - name: Stage this guest's files
+      ansible.builtin.copy:
+        src: "{{ item.value }}"
+        dest: "{{ xmip_stage.path }}/files/{{ item.key }}"
+        mode: '0600'
+        directory_mode: '0700'
+      loop: "{{ xmip_dsc.files | dict2items }}"
+      no_log: true
+      diff: false
+
+    - name: Write the DSC parameters
+      ansible.builtin.copy:
+        content: "{{ {'parameters': params} | to_nice_yaml }}"
+        dest: "{{ xmip_stage.path }}/parameters.yaml"
+        mode: '0600'
+      vars:
+        params: "{{ xmip_dsc.parameters | combine({'staging': xmip_stage.path}) }}"
+
+    - name: Apply the guest resources
+      ansible.builtin.command:
+        # This invocation consumes the staged parameters, cleared by always.
+        removes: "{{ xmip_stage.path }}/parameters.yaml"
+        argv:
+          - dsc
+          - config
+          - --parameters-file
+          - "{{ xmip_stage.path }}/parameters.yaml"
+          - set
+          - --file
+          - "{{ xmip_stage.path }}/template/{{ xmip_dsc.document }}"
+      environment:
+        PATH: "{{ xmip_stage.path }}/template:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin"
+      register: xmip_applied
+      failed_when: xmip_applied.rc != 0 or (xmip_applied.stdout | from_json).hadErrors
+      no_log: true
+      diff: false
+  always:
+    - name: Remove private staging files
+      ansible.builtin.file:
+        path: "{{ xmip_stage.path }}"
+        state: absent
+      when: xmip_stage.path is defined

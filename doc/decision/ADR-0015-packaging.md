@@ -2411,3 +2411,26 @@ get*), and two things here change with it.
 
 **Provenance.** The owner's, 2026-12-09, through ADR-0078; the wording is
 the worker's, for the owner to strike.
+
+## Amendment, 2026-12-25 — shared guest configuration
+
+The owner approved one cluster file across providers, headless machines
+throughout CRE and shared DSC guest documents. This qualifies the earlier
+one-technology rule. Each deployment still has one orchestrator, lock and
+state. Ansible may provision approved Proxmox guests and apply the same
+node and external endpoint DSC documents used by Hyper-V inside them.
+The controller alone signs the configuration. Windows domain setup uses
+one PowerShell action for both orchestrators.
+
+The provider-independent plan resolves the configured workloads, their
+order and their endpoint bindings. Containers consume this plan and the
+same slice generator. Container tests retain the infrastructure exclusions
+of ADR-0079. Guest boot, networking and service registration remain adapter
+responsibilities. The operating system, hypervisor or container engine
+does not determine the routing.
+
+Site-specific Proxmox bindings can be supplied separately in TOML. The
+site owns templates, network boundaries and trust. CRE uses Standard Core
+and minimal AlmaLinux even on developer and operator machines. Operators
+use remote tools. A change to an image selection applies to new machines
+and never authorizes replacing an existing guest.

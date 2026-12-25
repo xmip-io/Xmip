@@ -1,4 +1,13 @@
 ---
+- name: Check the domain credentials before cloning
+  ansible.builtin.assert:
+    that:
+      - xmip_recovery_password | default('') | length > 0
+      - xmip_members | length == 0 or xmip_join_user | default('') | length > 0
+      - xmip_members | length == 0 or xmip_join_password | default('') | length > 0
+    fail_msg: Supply the domain recovery and join credentials through Ansible Vault.
+  when: xmip_controller is defined and not ansible_check_mode
+
 - name: Check every approved template and VM ID before creating guests
   xmip_proxmox:
     cluster: "{{ xmip_cluster_name }}"
@@ -13,3 +22,7 @@
   loop_control:
     label: "{{ item.name }}"
   when: not ansible_check_mode
+
+- name: Configure the domain before setting the gateway and DNS records
+  ansible.builtin.include_tasks: domain.yml
+  when: xmip_controller is defined and not ansible_check_mode

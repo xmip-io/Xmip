@@ -55,8 +55,56 @@ Describe 'Proxmox template selection' {
     }
 
     It 'refuses a guest family the provider cannot configure' {
-        $machines[0].family = 'Windows'
+        $machines[0].family = 'Other'
         { Read-TestPlan -Site $site -Machines $machines } |
-            Should-Throw -ExceptionMessage '*Linux template*'
+            Should-Throw -ExceptionMessage '*Linux or Windows template*'
+    }
+
+    It 'keeps one cluster and the same workloads on Hyper-V and Proxmox' {
+        $lab = New-XmipTestEnvironment -Folder "$TestDrive/lab" -Technology msdsc
+        $lab.Hypervisor = 'hyperv'
+        $reference = Read-XmipTestEnvironment -Environment $lab -Run $TestDrive
+        $site.templates = @{}
+        $site.vmids = @{}
+        foreach ($guest in $reference.Listed) {
+            if (-not $site.templates.Contains($guest.os)) {
+                $site.templates[$guest.os] = 9000 + $site.templates.Count
+            }
+            $site.vmids[$guest.name] = 100 + $site.vmids.Count
+        }
+        $lab.Facts.Proxmox = Read-TestPlan -Site $site -Machines $reference.Listed
+        $lab.Hypervisor = 'proxmox'
+        $lab.Technology = 'ansible'
+        $actual = Read-XmipTestEnvironment -Environment $lab -Run $TestDrive
+        $path = Write-XmipTestInventory -Environment $lab -Run $lab.Folder
+        $groups = (Read-XmipTestYaml -Path $path).all.children
+        $groups.windows.vars.ansible_connection | Should-Be 'ssh'
+        $groups.windows.vars.ansible_shell_type | Should-Be 'powershell'
+        $groups.xmip_far_ends.hosts.Count | Should-Be $reference.FarEnds.Count
+        foreach ($endpoint in $groups.xmip_far_ends.hosts.Values) {
+            $endpoint.xmip_dsc.document | Should-Be 'far-end-program.dsc.yaml'
+        }
+        foreach ($node in $reference.Nodes) {
+            $guest = $groups.xmip_nodes.hosts[$node.machine.name].xmip_dsc
+            $guest.document | Should-Be 'node.dsc.yaml'
+            $guest.parameters.node | Should-Be $node.node
+            $guest.parameters.family | Should-Be $node.machine.family
+            $guest.files['node.key'] | Should-MatchString 'node\.key$'
+        }
+        $actual.Sha256 | Should-Be $reference.Sha256
+        $actual.Placed | Should-Be $reference.Placed
+        $actual.Bind | Should-Be $reference.Bind
+        $actual.Common.secretPath | Should-Be ''
+        $actual.Machines.Count | Should-Be $reference.Machines.Count
+        for ($i = 0; $i -lt $actual.Machines.Count; $i++) {
+            $expected = $reference.Machines[$i]
+            $guest = $actual.Machines[$i]
+            $guest.name | Should-Be $expected.name
+            $guest.address | Should-Be $expected.address
+            $guest.network.gateway | Should-Be $expected.network.gateway
+            $guest.network.uplink | Should-Be $expected.network.uplink
+            $guest.dynamicMemory['minimumMB'] | Should-Be $expected.dynamicMemory['minimumMB']
+            $guest.dynamicMemory['maximumMB'] | Should-Be $expected.dynamicMemory['maximumMB']
+        }
     }
 }

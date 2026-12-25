@@ -636,18 +636,35 @@ Describe 'The System Tests'' cluster file' {
         }
     }
 
+    It 'refuses a step whose dsc <_> fails, never reading it as not yet made' -ForEach @(
+        'test', 'set') {
+        if (-not $script:HasDsc) {
+            Set-ItResult -Skipped -Because $script:NoDsc
+        }
+        [string] $operation = $_
+        Mock -ModuleName Xmip dsc { $global:LASTEXITCODE = 1 }
+        {
+            InModuleScope Xmip -Parameters @{
+                Step = $script:Steps[0]; Operation = $operation; Log = [string] $TestDrive
+            } {
+                param($Step, $Operation, $Log)
+                Invoke-XmipDeployStep -Step $Step -Operation $Operation -Log $Log
+            }
+        } | Should-Throw -ExceptionMessage "REFUSED: network: dsc $operation exit 1*"
+    }
+}
+
+Describe 'The planned machines' {
     It 'has unique names, addresses and MACs, every address on the network' {
         # ForEach-Object, not .address: an array's .Address is its own method.
         [string[]] $addresses = @($script:Machine | ForEach-Object { $_.address })
         [string[]] $macs = @($addresses | ForEach-Object {
                 Get-MachineMacAddress -Address $_ -Prefix $script:HyperVMacPrefix })
-        # The owner's node plan of 2026-11-22 plus the three proxies of ADR-0079:
-        # 24 machines, the Mac aside.
-        $script:Machine.Count | Should-Be 24
+        $script:Machine.Count | Should-Be $script:Read.Machines.Count
         @($script:Machine | ForEach-Object { $_.name } | Sort-Object -Unique).Count |
-            Should-Be 24
-        @($addresses | Sort-Object -Unique).Count | Should-Be 24
-        @($macs | Sort-Object -Unique).Count | Should-Be 24
+            Should-Be $script:Machine.Count
+        @($addresses | Sort-Object -Unique).Count | Should-Be $script:Machine.Count
+        @($macs | Sort-Object -Unique).Count | Should-Be $script:Machine.Count
         [string] $prefix = $script:Read.Common.network.prefix
         [string] $mask = Get-MachineNetmask -PrefixLength ([int] ($prefix -replace '^.*/', ''))
         [uint32] $want = ([ipaddress] ($prefix -replace '/.*$')).Address
@@ -668,23 +685,6 @@ Describe 'The System Tests'' cluster file' {
                 "$($_.name) $($_.memoryGB) $($_.dynamicMemory.minimumMB / 1024) " +
                 "$($_.dynamicMemory.maximumMB / 1024) $($_.cpu) $($_.diskGB)" })
         ($rows -join "`n") | Should-Be ($machines -join "`n")
-    }
-
-    It 'refuses a step whose dsc <_> fails, never reading it as not yet made' -ForEach @(
-        'test', 'set') {
-        if (-not $script:HasDsc) {
-            Set-ItResult -Skipped -Because $script:NoDsc
-        }
-        [string] $operation = $_
-        Mock -ModuleName Xmip dsc { $global:LASTEXITCODE = 1 }
-        {
-            InModuleScope Xmip -Parameters @{
-                Step = $script:Steps[0]; Operation = $operation; Log = [string] $TestDrive
-            } {
-                param($Step, $Operation, $Log)
-                Invoke-XmipDeployStep -Step $Step -Operation $Operation -Log $Log
-            }
-        } | Should-Throw -ExceptionMessage "REFUSED: network: dsc $operation exit 1*"
     }
 }
 
@@ -781,7 +781,7 @@ Describe 'The install answers' {
         }
     }
 
-    It 'installs the environment an image names, and starts a desktop to it' {
+    It 'keeps the reference machines headless' {
         [string] $key = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDummyKeyForTheTestOnly'
         [object[]] $linux = @($script:Machine | Where-Object { $_.image.family -eq 'Linux' })
         foreach ($machine in $linux) {
@@ -800,9 +800,11 @@ Describe 'The install answers' {
                 $kickstart | Should-MatchString '(?m)^skipx$'
             }
         }
-        # The file's one Linux desktop, the developer's.
+        foreach ($guest in $script:Machine | Where-Object { $_.image.family -eq 'Windows' }) {
+            $guest.image.edition | Should-MatchString 'CORE$'
+        }
         @($linux | Where-Object { $_.image['environment'] } | ForEach-Object { $_.name }) |
-            Should-BeCollection @('XMIP-DEV02')
+            Should-BeCollection -Count 0
     }
 
     It 'writes an answer medium with the label <Label>' -ForEach @(

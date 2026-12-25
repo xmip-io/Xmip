@@ -20,6 +20,8 @@ class Provision(unittest.TestCase):
         self.description = ""
 
     def read(self, path, *args):
+        if path == "/nodes/host/network":
+            return [dict(iface=nic, active=1, type="bridge") for nic in ("vmbr0", "vmbr1")]
         if path == "/cluster/resources":
             return self.inventory
         if path == "/nodes/host/qemu/900/config":
@@ -51,6 +53,50 @@ class Provision(unittest.TestCase):
         self.machine["network"]["gateway"] = "192.0.2.1"
         provider.apply(self.plan(), "key", self.record)
         self.assertIn("ip=192.0.2.2/24,gw=192.0.2.1", self.calls[2])
+
+    def test_windows_gateway(self):
+        self.machine.update(image=dict(family="Windows"))
+        self.machine["proxmox"]["bridge"] = "vmbr1"
+        self.config.update(ostype="win11", net0="virtio,bridge=vmbr1")
+        self.machine["network"]["uplink"] = "vmbr0"
+        provider.apply(self.plan(), "key", self.record)
+        settings = self.calls[2]
+        self.assertIn("configdrive2", settings)
+        self.assertIn("Administrator", settings)
+        self.assertIn("virtio,bridge=vmbr0", settings)
+        self.assertIn("ip=dhcp", settings)
+        self.assertNotIn("--cipassword", settings)
+
+    def test_balloon_limits(self):
+        self.machine["dynamicMemory"] = dict(minimumMB=512, maximumMB=4096)
+        provider.apply(self.plan(), "key", self.record)
+        settings = self.calls[2]
+        self.assertEqual(settings[settings.index("--memory") + 1], "4096")
+        self.assertEqual(settings[settings.index("--balloon") + 1], "512")
+        self.assertNotIn("--net1", settings)
+        self.machine["dynamicMemory"]["maximumMB"] = 1024
+        with self.assertRaisesRegex(ValueError, "balloon"):
+            self.plan()
+
+    def test_template_family_mismatch(self):
+        self.machine["image"] = dict(family="Windows")
+        with self.assertRaisesRegex(ValueError, "OS"):
+            self.plan()
+
+    def test_extra_interface_cannot_bypass_isolation(self):
+        self.config["net1"] = "virtio,bridge=vmbr0"
+        with self.assertRaisesRegex(ValueError, "adapter"):
+            self.plan()
+
+    def test_wrong_internal_bridge(self):
+        self.machine["proxmox"]["bridge"] = "vmbr1"
+        with self.assertRaisesRegex(ValueError, "wrong bridge"):
+            self.plan()
+
+    def test_missing_uplink(self):
+        self.machine["network"]["uplink"] = "absent"
+        with self.assertRaisesRegex(ValueError, "uplink"):
+            self.plan()
 
     def test_another_owner(self):
         self.existing()

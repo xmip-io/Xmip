@@ -370,3 +370,13 @@ basis = "convention"
 written = "Ansible"
 spoken = "Ansible"
 basis = "convention"
+
+[[term]]
+written = "Proxmox"
+spoken = "Prox mox"
+basis = "convention"
+
+[[term]]
+written = "AlmaLinux"
+spoken = "Alma Linux"
+basis = "convention"
