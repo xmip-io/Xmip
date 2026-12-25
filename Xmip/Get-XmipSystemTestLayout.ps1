@@ -219,6 +219,24 @@ function Invoke-XmipCargoBuild {
     }
 }
 
+function Get-XmipSystemTestServicePath {
+    <#
+        .SYNOPSIS
+            Locate the service used by local nodes and the container slicer without building it.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject] $Layout
+    )
+
+    [string[]] $measured = @('--profile', $script:XmipMeasuredProfile)
+    $binary = Get-XmipPackageBinary -Root $Layout.Root -CargoArgument $measured
+    return Join-Path -Path $binary.Target -ChildPath (
+        "$($binary.Folder)/xmip-service$($Layout.Suffix)")
+}
+
 function Invoke-XmipSystemTestService {
     <#
         .SYNOPSIS
@@ -249,9 +267,7 @@ function Invoke-XmipSystemTestService {
     [string[]] $measured = @('--profile', $script:XmipMeasuredProfile)
     $null = Build-XmipService -Site $script:XmipDeploySite -CargoArgument $measured
 
-    $binary = Get-XmipPackageBinary -Root $layout.Root -CargoArgument $measured
-    [string] $built = Join-Path -Path $binary.Target -ChildPath (
-        "$($binary.Folder)/xmip-service$($layout.Suffix)")
+    [string] $built = Get-XmipSystemTestServicePath -Layout $layout
     [string] $folder = Join-Path -Path $layout.Area -ChildPath "service/$Cluster"
     $null = New-Item -ItemType Directory -Path $folder -Force
     [string] $kept = Join-Path -Path $folder -ChildPath "xmip-service$($layout.Suffix)"
