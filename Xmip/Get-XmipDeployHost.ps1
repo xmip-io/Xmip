@@ -143,6 +143,9 @@ function Get-XmipDeployHost {
 
         .PARAMETER State
             The private state's folder.
+
+        .PARAMETER HostOnly
+            Leave the independent media and build checks to the readiness report.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -177,7 +180,10 @@ function Get-XmipDeployHost {
         [string] $Estate,
 
         [Parameter(Mandatory)]
-        [string] $State
+        [string] $State,
+
+        [Parameter()]
+        [switch] $HostOnly
     )
 
     [scriptblock] $fact = {
@@ -273,6 +279,9 @@ function Get-XmipDeployHost {
         }
     }
     $facts.Given['Network'] = $facts.Network
+    if ($HostOnly) {
+        return $facts
+    }
     if ($Hypervisor -eq 'proxmox') {
         $facts.Images = @{}
         $facts.Tools = @{}

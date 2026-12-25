@@ -169,10 +169,13 @@ function Import-XmipOperatorModule {
             (Import-XmipOperatorAssembly). Nothing is loaded before a command
             needs it, so a bare machine still imports this module and asks
             what it is missing.
+
+        .PARAMETER NoBuild
+            Report missing assemblies without triggering a build during offline checks.
     #>
     [CmdletBinding()]
     [OutputType([void])]
-    param()
+    param([switch] $NoBuild)
 
     if ($null -ne $script:XmipOperatorModule) {
         return
@@ -191,6 +194,9 @@ function Import-XmipOperatorModule {
         [string] $output = Get-XmipOperatorModuleOutput -Root $root
 
         if (-not (Test-XmipOperatorModuleBuild -Directory $output)) {
+            if ($NoBuild) {
+                throw [IO.FileNotFoundException]::new('Build the Xmip operator module first.')
+            }
             Build-XmipOperatorModule -Root $root -Output $output
         }
 

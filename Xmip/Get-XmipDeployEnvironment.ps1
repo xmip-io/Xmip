@@ -97,19 +97,8 @@ function Get-XmipDeployEnvironment {
     [hashtable[]] $listed = $plan.Machines
     [string[]] $windows = @($listed | Where-Object { $_.family -eq 'Windows' } |
             ForEach-Object { $_.machine })
-    if ($Hypervisor -eq 'libvirt' -and $windows.Count -gt 0) {
-        throw [System.PlatformNotSupportedException]::new(
-            "REFUSED: a Linux host makes no Windows machine yet, $($windows -join ', '): " +
-            'their Administrator secret is read on Windows alone and PowerShell on Linux has ' +
-            'no WinRM client (ADR-0015, the third amendment of 2026-11-22). A smaller plan is a ' +
-            'smaller cluster file, its every machine AlmaLinux.')
-    }
-    $range = ConvertTo-XmipDeployRange -Prefix $Facts.Network
-    if ($range.First + $listed.Count + 2 -gt $range.Last) {
-        throw [System.IO.InvalidDataException]::new(
-            "REFUSED: $($Facts.Network) holds too few addresses for the host and " +
-            "$($listed.Count) machines.")
-    }
+    Assert-XmipGuestFamily -Hypervisor $Hypervisor -Windows $windows
+    $range = Get-XmipGuestRange -Facts $Facts -Listed $listed
     [string] $hostAddress = ConvertFrom-XmipDeployNumber -Number ($range.First + 1)
     for ([int] $index = 0; $index -lt $listed.Count; $index++) {
         $listed[$index]['address'] = ConvertFrom-XmipDeployNumber -Number (
@@ -340,4 +329,51 @@ function Get-XmipDeployName {
     if ($running.Count -gt 0) {
         @{ name = $Cluster; addresses = $running }
     }
+}
+
+function Assert-XmipGuestFamily {
+    <#
+        .SYNOPSIS
+            Check the provider against the configured Windows machines.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Hypervisor,
+
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [string[]] $Windows
+    )
+
+    if ($Hypervisor -eq 'libvirt' -and $windows.Count -gt 0) {
+        throw [System.PlatformNotSupportedException]::new(
+            "REFUSED: a Linux host makes no Windows machine yet, $($windows -join ', '): " +
+            'their Administrator secret is read on Windows alone and PowerShell on Linux has ' +
+            'no WinRM client (ADR-0015, the third amendment of 2026-11-22). A smaller plan is a ' +
+            'smaller cluster file, its every machine AlmaLinux.')
+    }
+}
+
+function Get-XmipGuestRange {
+    <#
+        .SYNOPSIS
+            Reserve addresses for the host and all configured guests.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable] $Facts,
+
+        [Parameter(Mandatory)]
+        [hashtable[]] $Listed
+    )
+
+    $range = ConvertTo-XmipDeployRange -Prefix $Facts.Network
+    if ($range.First + $listed.Count + 2 -gt $range.Last) {
+        throw [System.IO.InvalidDataException]::new(
+            "REFUSED: $($Facts.Network) holds too few addresses for the host and " +
+            "$($listed.Count) machines.")
+    }
+    return $range
 }

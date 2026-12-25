@@ -34,6 +34,9 @@ function Add-XmipDeployImage {
 
         .PARAMETER Estate
             The estate's root, where prerequisite.toml is.
+
+        .PARAMETER Missing
+            Collect all absent media for the report. Deployment still stops at the first gap.
     #>
     [CmdletBinding()]
     [OutputType([void])]
@@ -53,7 +56,11 @@ function Add-XmipDeployImage {
         [string] $Technology,
 
         [Parameter(Mandatory)]
-        [string] $Estate
+        [string] $Estate,
+
+        [Parameter()]
+        [AllowEmptyCollection()]
+        [Collections.Generic.List[string]] $Missing
     )
 
     [string] $folder = $Facts.ImageFolder
@@ -66,6 +73,10 @@ function Add-XmipDeployImage {
         [hashtable] $sought = @{ Folder = $folder; Sha256 = $sha256; Hashes = $Facts.Hashes }
         [string] $path = Find-XmipDeployFile @sought -Filter '*.iso'
         if (-not $path) {
+            if ($null -ne $Missing) {
+                $Missing.Add("Stage the approved $os ISO under $folder (SHA-256 $sha256).")
+                continue
+            }
             throw [System.IO.FileNotFoundException]::new(
                 "REFUSED: no image under $folder has the SHA-256 [environment.images.$os] " +
                 "gives, $sha256`: put the publisher's ISO there, or name the folder that holds " +
@@ -96,6 +107,10 @@ function Add-XmipDeployImage {
             [hashtable] $sought = @{ Folder = $folder; Sha256 = $sha256; Hashes = $Facts.Hashes }
             [string] $path = $file ? (Find-XmipDeployFile @sought -Filter $file) : ''
             if (-not $path) {
+                if ($null -ne $Missing) {
+                    $Missing.Add("Stage $file under $folder (SHA-256 $sha256).")
+                    continue
+                }
                 throw [System.IO.FileNotFoundException]::new(
                     "REFUSED: msdsc brings DSC to each $family machine it applies a " +
                     "document on: $file, from its GitHub release, under $folder with the " +

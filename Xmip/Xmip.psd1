@@ -55,6 +55,7 @@
         'New-XmipEstateMap'
         'Get-XmipHistory'
         'Deploy-XmipEnvironment'
+        'Get-XmipDeploymentReadiness'
         'Get-XmipDirectoryMap'
         'Export-XmipDirectorySnapshot'
         'Initialize-XmipDirectoryHost'

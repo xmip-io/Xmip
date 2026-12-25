@@ -65,7 +65,7 @@ Describe 'The key of the operator module build' {
     # Where cargo builds is CARGO_TARGET_DIR, else the workspace root's
     # target (Get-XmipEstateLayout, Build): each tree here is its own root.
     BeforeAll {
-        [string] $script:TargetBefore = $env:CARGO_TARGET_DIR
+        $script:TargetBefore = $env:CARGO_TARGET_DIR
         $env:CARGO_TARGET_DIR = $null
     }
 
@@ -264,7 +264,7 @@ Describe 'The runtime library the operator module copies' {
     # estate's tooling reads through Xmip.Surface failed, the estate's Pester
     # suite on Linux first among them (2026-11-20).
     BeforeAll {
-        [string] $script:TargetBefore = $env:CARGO_TARGET_DIR
+        $script:TargetBefore = $env:CARGO_TARGET_DIR
     }
 
     AfterAll {
@@ -387,7 +387,7 @@ Describe 'A clone''s first runtime library' {
     # other builds, the build ended with no word from the compiler, the audit
     # warned that it was not reached, and Start-XmipTest started its run anyway.
     BeforeAll {
-        [string] $script:TargetBefore = $env:CARGO_TARGET_DIR
+        $script:TargetBefore = $env:CARGO_TARGET_DIR
         [string] $script:ShareBefore = $env:XMIP_TOOL_SHARE
     }
 

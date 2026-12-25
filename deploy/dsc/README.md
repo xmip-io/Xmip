@@ -6,6 +6,56 @@ Containers isolate the nodes. Virtual machines let you test guest operating
 systems, network boundaries and service accounts. Choose the model that
 matches the conditions you want to exercise.
 
+## Deployment readiness
+
+Run the report from the estate PowerShell module on the intended controller.
+It reads one saved cluster file and works before any node is running.
+
+```powershell
+Import-Module ./Xmip/Xmip.psd1
+$report = Get-XmipDeploymentReadiness -Path ./site.xmip
+$report | Format-Table Model, Check, State, Detail -Wrap
+$report | Where-Object State -NE Passed | Export-Csv ./readiness.csv
+```
+
+Read **Shared** alongside the model you intend to use. **Blocked** names
+a gap to correct. **Unverified** needs evidence, such as a check on a
+remote host. **Passed** covers only the named check. A missing VM switch
+does not prevent a process run. An empty list of blockers alone cannot
+certify a deployment. Keep exported reports private because they name
+local paths, machines and network ranges.
+
+| Model | Evidence available before deployment |
+| --- | --- |
+| Processes | Local System Test programs for nodes and test endpoints |
+| Containers | Local engine, configured image and Linux deployment files |
+| VirtualMachines | Controller tools, guest OS support, memory demand, packages, media and subnet |
+| ExistingMachines | Package and access checks for existing physical or virtual hosts, including VMware |
+
+Use the model name with `-Model` to narrow the report. On a Linux controller,
+check Proxmox site bindings against the same cluster file with
+
+```powershell
+Get-XmipDeploymentReadiness -Path ./site.xmip -Model VirtualMachines `
+    -Hypervisor proxmox -Technology ansible -ProxmoxSite ./bindings.toml
+```
+
+The local VM defaults are Hyper-V on Windows and libvirt on Linux. Use
+`-ImageFolder` to check screened ISOs and archives against their SHA-256
+values. Supply a matching operator module before validating the cluster
+identity. The report never builds it, pulls images, issues certificates,
+creates guests or contacts the remote hypervisor. Installed access is the
+default. Use `-Mode Test` or `-Mode Development` only on isolated systems.
+
+Memory is a snapshot. Dynamic startup demand can exceed available memory
+even when the minimum fits. Logical disk sizes do not predict physical
+allocation. Verify host capacity and template availability on remote
+providers. Existing identity checks cover certificate dates and companion
+file presence. Verify trust, service permissions and actual reachability
+on the targets. Run Permission, Firewall & Proxy once those hosts exist.
+
+## Deployment plan
+
 `deploy/dsc` holds the templates that create Xmip environments, never a
 lab: the machines an environment runs on and the Xmip node each machine
 runs, Windows and AlmaLinux alike. One deployment orchestrator owns the run.
