@@ -56,6 +56,8 @@
         'Get-XmipHistory'
         'Deploy-XmipEnvironment'
         'Get-XmipDirectoryMap'
+        'Export-XmipDirectorySnapshot'
+        'Initialize-XmipDirectoryHost'
         'Start-XmipTest'
         'Get-XmipTestStatus'
         'Stop-XmipTest'

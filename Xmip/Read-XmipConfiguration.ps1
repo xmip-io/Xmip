@@ -67,6 +67,9 @@ function Get-XmipClusterName {
         .PARAMETER Path
             The cluster's file.
 
+        .PARAMETER ShortName
+            Optionally return the declared short name from the same read.
+
         .PARAMETER RequireCluster
             Exclude named node documents when discovering environments.
     #>
@@ -77,7 +80,10 @@ function Get-XmipClusterName {
         [string] $Path,
 
         [Parameter()]
-        [switch] $RequireCluster
+        [switch] $RequireCluster,
+
+        [Parameter()]
+        [ref] $ShortName
     )
 
     [string] $text = Get-Content -LiteralPath $Path -Raw -Encoding utf8 -ErrorAction Stop
@@ -99,6 +105,9 @@ function Get-XmipClusterName {
             'cluster_name nor short_name, and a cluster is named by its file.')
     }
 
+    if ($null -ne $ShortName) {
+        $ShortName.Value = $views.ShortName
+    }
     return [string] $views.Cluster
 }
 
