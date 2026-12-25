@@ -458,6 +458,38 @@ file is flushed, and each Message's chunks waited out the previous
 Message's sync — and a write not yet synced goes with its process, as
 nothing anyone was told of does (ADR-0018, amendment 2026-10-20).
 
+**Redelivery after a lost Receive acknowledgement.** The transport gives
+Receive a stable record identifier where one exists. Xmip scopes it to the
+cluster, Receive Port, Receive Location and accountable Party. Moving that
+Location to another worker keeps its identity. The Ledger writes a receipt
+with the first Publication or the decision to release the debatched children.
+Concurrent receivers share this decision. The receipt includes the first
+Message ID and a digest calculated while reading the Stream. On redelivery
+with the same bytes, Receive waits for durability and acknowledges without
+publishing again. Different bytes under that identity fail the Receive cycle.
+Equal bytes under distinct record identifiers remain separate inputs.
+
+- Kafka and Redpanda use partition offsets. Redis Streams, Kinesis and
+  JetStream use stream entries or sequence numbers within their source.
+- SQS, Pub/Sub, Service Bus, ActiveMQ, MSMQ and IBM MQ use the source's record
+  identifier. AMQP and RabbitMQ require a stable, unique Message ID from
+  the producer. AS2, AS4, PEPPOL, SNS and Event Grid use the protocol
+  identifier within its sender, topic or event source.
+- IMAP needs a UID and UIDVALIDITY. POP3 needs UIDL. SQLite uses its
+  queue row ID. A SQL query needs a distinct, immutable first column
+  identifying the row, a separate payload column and an accept statement.
+- Object stores can provide a unique generation, as Google Cloud Storage
+  does. A content tag alone cannot distinguish separate uploads.
+- File resumes its existing claim with the reserved Message ID (ADR-0024).
+  An anonymous Stream, delivery tag or row position cannot identify a retry.
+  Xmip never infers duplication from equal payloads alone.
+
+Keep source identifiers unique for the lifetime of the Location. A reset
+of offsets or reuse of row keys needs a distinct source namespace or a new
+Location. Receipts currently have no expiry. They prevent duplicate
+Publication but do not prevent rereading the Stream or replace broker
+checkpoints. Send acknowledgement and destination recovery are separate.
+
 **Work moves by claim.** A node takes a Message on one way of its travel by
 a claim through Xmip Storage, held in its Journey: a conditional update in the database — set the
 owner where the owner is empty or lapsed — time-limited, and renewed while

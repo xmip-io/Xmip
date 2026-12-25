@@ -2031,8 +2031,11 @@ for `batch_persist` and `debatch_persist` in node tuning.
 worker that makes no progress for five minutes can lose its private children.
 The runtime checks estimated metadata against a shared budget, which bounds
 admission but does not measure allocator or database overhead. A retry of the same
-publication preserves identifiers. A fresh delivery after restart needs
-a stable source identity to do the same. Persisted Receive debatching now prepares
+publication preserves identifiers. Receive now records a stable source key
+with publication or sealing, including across restart. Anonymous retries
+remain indistinguishable and receipt retention is unbounded. See
+“Redelivery after a lost Receive acknowledgement” in the runtime model.
+Persisted Receive debatching now prepares
 children separately and releases sealed groups in pages. Queue readers
 can see a prefix during release. Work Process Batch membership, Section
 metadata and legacy transfers can still grow with record count. The Message
