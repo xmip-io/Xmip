@@ -499,9 +499,26 @@ Journey. The transport must retain or redeliver the input. Anonymous
 Streams and existing Journeys continue. Raising the limit allows more
 records. Lowering it never evicts protected entries.
 
+Where transport authentication settles the Party, Storage checks capacity
+on the first chunk. At capacity, a new key costs at most that chunk and
+one chunk of lookahead in the Ledger writer's input reader. Storage keeps
+neither. A Message identifier can change the Party, so those Locations
+defer the decision until Message authentication and authorization finish.
+Publication always checks capacity again. Concurrent arrivals can compete
+for the last slot. The listener remains available for retries.
+
+For an identified input, Storage marks the original Stream private from
+the first chunk. Publishing the Message and receipt releases that marker
+in the same write. Refused inputs, failed attempts and duplicate deliveries
+discard their private copies in pages of up to 64 chunks. A crash leaves
+the cursor in the Ledger. Storage maintenance resumes interrupted cleanup
+and reclaims unpublished originals after five minutes without progress.
+A stalled Receive worker must retry if its private copy has expired.
+Cleanup cannot reclaim an original released by Publication.
+
 Expiry is disabled unless `storage_replay_window` is set. This positive
 duration is the minimum time from first Publication, measured on the
-Storage clock. Retries do not extend it. Each identified publication
+Storage clock. Retries do not extend it. Each identified first chunk, Publication
 attempt or Storage maintenance event can retire one eligible receipt,
 oldest first. A late replay after retirement can open another Journey.
 Keep the window longer than every possible replay, including outages,
