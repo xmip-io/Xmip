@@ -425,8 +425,9 @@ function Install-NodeBuild {
         # programs, Program Files\Xmip\bin, and installed by the one command
         # every package runs, over the configuration folder the MSI uses.
         [string] $root = Join-Path -Path $env:ProgramFiles -ChildPath 'Xmip'
-        Expand-NodeZip -Path $Instance.path -Destination $env:TEMP
-        [string] $unpacked = Join-Path -Path $env:TEMP -ChildPath 'xmip\bin'
+        $folder = $Instance['unpack'] ?? $env:TEMP
+        Expand-NodeZip -Path $Instance.path -Destination $folder
+        [string] $unpacked = Join-Path -Path $folder -ChildPath 'xmip\bin'
         $null = New-Item -ItemType Directory -Path (Join-Path -Path $root -ChildPath 'bin') -Force
         Copy-Item -Path (Join-Path -Path $unpacked -ChildPath '*') -Destination (
             Join-Path -Path $root -ChildPath 'bin') -Force

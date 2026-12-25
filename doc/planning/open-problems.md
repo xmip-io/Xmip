@@ -10394,8 +10394,11 @@ can include versioned database, cache and other prerequisite archives.
 The primary intake is an air-gapped local drop. An authorized node can
 optionally fetch pinned files on explicit request. An administrator can
 publish either set to an internal folder using a separately approved digest.
-Authenticated approval records, managed rollout to nodes and activation
-remain open. Local verification cannot establish vendor provenance or
+A Deployment Node can now direct sequential activation of approved Xmip
+packages over SSH. Each installed service host requires its own protected
+approval file and access to the release. Automated approval distribution,
+container replacement, and wider platform updates remain open.
+Local verification cannot establish vendor provenance or
 compatibility. This step does not close 42, 51, 280, 454 or 673.
 
 Lean: build on the existing packaging and trust mechanisms. Verification

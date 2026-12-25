@@ -60,6 +60,7 @@
         'Test-XmipDeploymentMedia'
         'Receive-XmipSoftware'
         'Publish-XmipSoftware'
+        'Invoke-XmipSoftwareRollout'
         'Get-XmipDirectoryMap'
         'Export-XmipDirectorySnapshot'
         'Initialize-XmipDirectoryHost'

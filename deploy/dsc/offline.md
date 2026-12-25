@@ -170,6 +170,73 @@ configured build folder, use `images` as the image folder and load
 after crossing filesystems. Supply approved site archives through the site's
 offline installers. Run the [readiness report](README.md#deployment-readiness)
 again before deployment. Ensure the site blocks external downloads during
-installation. Copying approved files to a distribution folder is the last
-step covered here. Installation, rollout to running nodes and configuration
-publication remain separate.
+installation. Configuration publication remains a separate operation.
+
+## Activate Xmip packages on running nodes
+
+The **Deployment Node** is the computer an Administrator uses to start the
+rollout. It can be an existing computer. No additional cluster role is
+required. Plan a maintenance window and select the order explicitly.
+A node restart interrupts its service. A single store or a synchronous
+replica requirement can pause writes. Do not run DSC concurrently.
+
+Use the same approved software folder on each target, available through
+a protected internal mount or a previously verified local copy. Keep the
+release immutable. Only the assigned Xmip Windows x64 ZIP or AlmaLinux x64
+RPM can be activated. Leave ISOs, third-party packages, libraries and
+database changes to their respective owners.
+
+Each target needs the installed estate PowerShell module on its module
+path, the matching operator module and guest DSC scripts, PowerShell on
+the SSH path, the installed directory snapshot and an SSH identity with
+both cluster Administrator and local installation rights. Configure host
+aliases, credentials and trusted host keys on the Deployment Node. The
+SSH command refuses unknown keys and interactive authentication.
+
+Provision a private local directory writable only by trusted administrators
+at `%ProgramData%\Xmip\rollout` or `/var/lib/xmip/rollout`. Keep it outside
+the software share. Put `approval.toml` there on each target. Supply the
+real service account already in use and a site readiness budget in seconds.
+The design digest is the SHA-256 of the saved cluster file used for the
+running signed slice. The manifest digest comes from independent approval.
+
+```toml
+cluster = "<cluster name>"
+node = "<configured node>"
+computer = "<target computer name>"
+account = "<existing service account>"
+design = "<cluster file SHA-256>"
+manifest = "<approved media.toml SHA-256>"
+release = "<absolute path to the internal release folder on this target>"
+package = "<approved Xmip node package filename>"
+ready_seconds = 180
+```
+
+On the Deployment Node, map the selected node names to OpenSSH aliases.
+Use one existing protected lock directory per cluster, shared across
+Deployment Nodes, on a filesystem that enforces exclusive locks.
+
+```powershell
+$rollout = @{
+    Path = './site.xmip'
+    ApprovedSha256 = $approved
+    Node = @($firstNode, $secondNode)
+    HostMap = @{ $firstNode = $firstAlias; $secondNode = $secondAlias }
+    ControlDirectory = './control'
+}
+Invoke-XmipSoftwareRollout @rollout -WhatIf
+Invoke-XmipSoftwareRollout @rollout
+```
+
+WhatIf checks the local selection without contacting targets. After
+confirmation all targets check authorization, the package, running slice
+and readiness. Each pulls a private copy and repeats the checks before
+activation. An unchanged build stays running. After a change, the new
+process must report ready before the next target may proceed.
+
+On failure the Deployment Node raises a terminating error and records
+an Audit error. Monitor that output or route Audit to the site's alerting
+system. A failed installation may leave the affected service stopped.
+No automatic rollback occurs. Investigate and repair that node, verify
+readiness, then repeat the command. If the SSH connection was lost, check
+the remote outcome before retrying.
