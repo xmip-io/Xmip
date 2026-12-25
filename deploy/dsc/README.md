@@ -6,6 +6,9 @@ Containers isolate the nodes. Virtual machines let you test guest operating
 systems, network boundaries and service accounts. Choose the model that
 matches the conditions you want to exercise.
 
+For a disconnected installation, [prepare and verify deployment media](offline.md)
+before moving software into the site. No deployment command needs to run during preparation.
+
 ## Deployment readiness
 
 Run the report from the estate PowerShell module on the intended controller.
@@ -27,8 +30,8 @@ local paths, machines and network ranges.
 
 | Model | Evidence available before deployment |
 | --- | --- |
-| Processes | Local System Test programs for nodes and test endpoints |
-| Containers | Local engine, configured image and Linux deployment files |
+| Processes | Local System Test programs, service and configured native libraries |
+| Containers | Local engine, configured image, Linux service, endpoints and native libraries |
 | VirtualMachines | Controller tools, guest OS support, memory demand, packages, media and subnet |
 | ExistingMachines | Package and access checks for existing physical or virtual hosts, including VMware |
 

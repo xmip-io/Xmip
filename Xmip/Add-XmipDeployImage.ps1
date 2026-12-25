@@ -37,6 +37,9 @@ function Add-XmipDeployImage {
 
         .PARAMETER Missing
             Collect all absent media for the report. Deployment still stops at the first gap.
+
+        .PARAMETER ArchiveDirectory
+            Optional location of the pinned tools when the ISO library is separate.
     #>
     [CmdletBinding()]
     [OutputType([void])]
@@ -60,7 +63,10 @@ function Add-XmipDeployImage {
 
         [Parameter()]
         [AllowEmptyCollection()]
-        [Collections.Generic.List[string]] $Missing
+        [Collections.Generic.List[string]] $Missing,
+
+        [Parameter()]
+        [string] $ArchiveDirectory
     )
 
     [string] $folder = $Facts.ImageFolder
@@ -87,6 +93,9 @@ function Add-XmipDeployImage {
     $Facts['Tools'] = @{ Linux = @{}; Windows = @{} }
     if ($Technology -ne 'msdsc') {
         return
+    }
+    if ($ArchiveDirectory) {
+        $folder = $ArchiveDirectory
     }
     [string[]] $applied = @(Get-TomlValue -Node $Content -Name 'domain_controller' -Default '') +
     @(Get-TomlValue -Node $Content -Name 'gateway' -Default '')

@@ -10387,6 +10387,14 @@ review process. In either case, acquisition, approval and activation
 must be distinguishable and auditable; an approved artifact's exact
 digest, version, provenance and compatibility must survive distribution.
 
+**Local preparation, 2026-12-25.** The estate can now
+[stage local deployment media and verify a transfer](../../deploy/dsc/offline.md).
+The inventory binds the saved design and each artifact to a digest. A site
+can include versioned database, cache and other prerequisite archives.
+Automated acquisition, authenticated approval, distribution to nodes and
+activation remain open. Local verification cannot establish vendor provenance
+or compatibility. This step does not close 42, 51, 280, 454 or 673.
+
 Lean: build on the existing packaging and trust mechanisms. Verification
 should cover tampering, unapproved artifacts, interrupted distribution,
 rollback, loss of an online node and an offline target with no public
