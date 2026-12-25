@@ -6422,10 +6422,13 @@ Size: unknown until it is caught.
 **At GA:** required. The owner chose cumulative roles on 2026-12-25.
 The node checks actions, Audit and Secret access. A host restricts its
 cluster session to the caller's grants. Installed infrastructure deployment
-checks Administrator before dispatch and between DSC steps. Verify direct
-file, binary, configuration publishing and access-management paths at the
-target independently of client checks, including expired sessions and
-remote hosts. Keep configuration and binary publishing at Developer.
+checks Administrator before dispatch and between DSC steps. Installed
+hosted listeners use scoped directory grants. File and slice publication
+recheck Developer at replacement. Operator certificate signing checks
+Administrator. The [SSH receiver](../architecture/deployment-model.md#publish-a-file-over-ssh)
+checks the target approval and membership on receipt and before replacement.
+Verify forced commands and destination permissions with site identities
+before production use. Direct OS access remains an administrator boundary.
 
 Follow-up, 2026-12-15: the owner requested Service Users and Groups, coupled
 with Party, to be defined before rights requests are delivered to the Xmip

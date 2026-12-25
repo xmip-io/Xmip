@@ -886,6 +886,16 @@ groups = ["id"]
                         throw 'Cannot initialize the membership checkpoint'
                     }
                     Assert-XmipDeploymentAccess -Cluster alpha -Mode Installed
+                    $proof = [Xmip.Surface.RoleAssignment]::ProcessCaller()
+                    $session = [Xmip.Surface.RoleContext]::new(
+                        [Xmip.Surface.Role]::None, $proof, $true)
+                    $design = Join-Path (Split-Path $path) 'design.xmip'
+                    [IO.File]::WriteAllText($design, "[service]
+cluster_name = 'alpha'
+[nodes.a]
+")
+                    $editor = [Xmip.Surface.ClusterConfiguration]::Open($design)
+                    [string] $reason = ''
                     if ((Get-XmipDeploymentRole -Cluster beta) -ne -1) {
                         throw 'An unrelated cluster received a grant'
                     }
@@ -895,7 +905,21 @@ groups = ["id"]
                     if ((Get-XmipDeploymentRole -Cluster alpha) -ne 2) {
                         throw 'The verified account did not change roles'
                     }
+                    if (-not $editor.TryWrite($session, [ref] $reason, $null)) {
+                        throw "Developer publication failed $reason"
+                    }
+                    $other = Join-Path (Split-Path $path) 'other.xmip'
+                    [IO.File]::WriteAllText($other, [IO.File]::ReadAllText($design).Replace(
+                        'alpha', 'beta'))
+                    $beta = [Xmip.Surface.ClusterConfiguration]::Open($other)
+                    if ($beta.TryWrite($session, [ref] $reason, $null)) {
+                        throw 'Published to another cluster'
+                    }
                     [IO.File]::WriteAllText($path, $text)
+                    if ($editor.TryWrite($session, [ref] $reason, $null)) {
+                        throw 'Restored snapshot authorized publication'
+                    }
+                    $session.Dispose()
                     if ((Get-XmipDeploymentRole -Cluster alpha) -ne -1) {
                         throw 'Restoring the older file restored a revoked grant'
                     }

@@ -124,6 +124,9 @@ function Invoke-XmipTool {
 
     [hashtable] $before = @{}
     [string[]] $kept = @('CARGO_BUILD_JOBS', 'RUST_TEST_THREADS') + @($script:XmipBuildServer.Keys)
+    if ($subcommand -eq 'test' -and $Tool -in 'cargo', 'dotnet') {
+        $kept += 'XMIP_INSTALLATION_MODE'
+    }
     foreach ($name in $kept) {
         $before[$name] = [Environment]::GetEnvironmentVariable($name)
     }
@@ -151,6 +154,12 @@ function Invoke-XmipTool {
     [datetime] $started = Get-Date
 
     try {
+        # Give isolated test listeners their explicit mode. Never override an
+        # installed host or its directory. Restore the caller's settings below.
+        if ($before.ContainsKey('XMIP_INSTALLATION_MODE') -and
+            $null -eq $env:XMIP_INSTALLATION_MODE) {
+            $env:XMIP_INSTALLATION_MODE = 'Test'
+        }
         # ForEach-Object runs its block in this scope, so $hung and $said are
         # this function's.
         & $program @given 2>&1 | ForEach-Object {
