@@ -4768,32 +4768,6 @@ the compiled text today (problem 224 is the same gap for `[storage]`);
 where none is given; and `Stop-XmipTest` and `Get-XmipTestStatus` choosing
 among runs by that path, never by a typed name.
 
-## 250. The Reference Environment's drawing runs its operation node's lines past nodes they do not join
-
-**At GA:** after GA. A drawing whose operation lines pass nodes they do not
-join misleads the eye in one cluster shape, but changes no route, state or
-Message.
-
-Found 2026-11-28 when the Reference Environment became the test cluster
-(ADR-0028, amendment 2026-11-28): observe's
-`no_line_runs_through_a_node_it_does_not_join`, which the nine nodes of the
-old test cluster's file passed, fails on its eleven. Since the map is laid
-out as the Reference Environment map (ADR-0052, amendment 2026-12-05) —
-three receiving and three sending nodes a column, the work-processing node on
-the path between them, Xmip Storage at the bottom — the operation node,
-standing where the search finds its lines clearest
-(`topology::layout::grid::search`), runs its lines to the second and the
-third receiving node past the first and the second, at 0.049 and 0.033,
-and its line to the standby past the work-processing node, at 0.037, against
-the clearance of 0.05: three lines, where the earlier layout ran two past a
-node, each at 0.044. The test is ignored naming this problem. Needed: a
-layout that runs every line of a cluster of that shape clear — the
-operation band placed where no line from it to a column passes another
-node, a line routed round what it does not join, or the operation band
-drawn as the Reference Environment map draws it, one line from the
-operators to the cluster rather than one to each node — and the test
-running again.
-
 ## 252. Identifying a Stream's format reads the whole Stream
 
 **At GA:** after GA. Nothing in production identifies a Stream's format yet, so
@@ -11351,6 +11325,19 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 250. The Reference Environment's operation lines passed unrelated nodes — **Resolved**
+
+Found 2026-11-28. Moving the operation band alone left lines closer than
+0.05 to unrelated nodes on the Reference Environment map (ADR-0052).
+
+Resolved 2026-12-25. Observe keeps the role columns fixed and adjusts
+spacing on an obstructed grid. It accepts a change only when every line
+clears unrelated nodes and the bands and boxes remain in order. The
+bounded search keeps the original grid if it cannot find a clear one.
+`no_line_runs_through_a_node_it_does_not_join` runs again with numbered
+Parties and with one, two and three shared Parties per side. The same
+links in reverse order must yield identical positions.
 
 ## 458. A Receive Location cannot name the Party it takes without narrowing its authentication — **Resolved**
 
