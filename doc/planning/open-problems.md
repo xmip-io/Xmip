@@ -6421,9 +6421,11 @@ Size: unknown until it is caught.
 
 **At GA:** required. The owner chose cumulative roles on 2026-12-25.
 The node checks actions, Audit and Secret access. A host restricts its
-cluster session to the caller's grants. Verify all deployment, file,
-binary and access-management paths independently of UI controls, including
-direct tool invocation, expired sessions and remote hosts.
+cluster session to the caller's grants. Installed infrastructure deployment
+checks Administrator before dispatch and between DSC steps. Verify direct
+file, binary, configuration publishing and access-management paths at the
+target independently of client checks, including expired sessions and
+remote hosts. Keep configuration and binary publishing at Developer.
 
 Follow-up, 2026-12-15: the owner requested Service Users and Groups, coupled
 with Party, to be defined before rights requests are delivered to the Xmip
@@ -9913,9 +9915,11 @@ Validate unit of ADR-0066 replaced it. Problems 47 and 217 wait on it.
 **At GA:** required. Installed Operations uses the administrator-provisioned
 [offline snapshot](../architecture/deployment-model.md#offline-directory-membership).
 Group identifiers, validity, directory and cluster scope are checked.
-Provisioning and refresh are manual. Test directory export, revocation
-before expiry, clock rollback, service ACLs and remote identity mapping
-against real site directories. Live LDAP and Kerberos membership retrieval
+Provisioning and distribution are manual. Each authorization rechecks
+the file. Live downgrade, removal, malformed replacements, stale file
+replay and clock rollback have process-local tests. Protect the last
+accepted version and time across restarts. Verify directory export,
+service ACLs and remote identity mapping against real site directories. Live LDAP and Kerberos membership retrieval
 are outside this snapshot implementation.
 
 ## 434. A Peppol Send Location finds an access point only in its own directory, never through the SML and SMP

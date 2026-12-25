@@ -1230,3 +1230,12 @@ Installed human access requires an administrator-provisioned expiring
 snapshot bound to verified identities. No snapshot means no human grant,
 even for an installer or a name listed in a design. A monitoring node can
 still gather node publications. See the [deployment model](../architecture/deployment-model.md#directory-identities).
+
+### Infrastructure and publication
+
+The owner distinguished provisioning from publication. Administrator
+is required for VM and network creation and service identity provisioning.
+Developer or Administrator may publish configuration and binaries within
+scope. Recheck the verified identity against the current membership on use.
+An explicit request for a cluster whose grant was revoked must never select
+another cluster as a fallback.

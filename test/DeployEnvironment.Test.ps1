@@ -120,6 +120,7 @@ BeforeAll {
                 $script:Value = $Value
                 $script:Hypervisor = $Environment.Hypervisor
                 Mock Get-XmipDeployHypervisor { $script:Hypervisor }
+                Mock Get-XmipDeploymentRole { 3 }
                 Mock Get-XmipDeployRunFolder { [string] $TestDrive }
                 Mock Get-XmipDeployStateFolder { [string] $TestDrive }
                 Mock Get-XmipDeployHost { $script:Facts }
@@ -229,6 +230,7 @@ Describe 'The cluster file''s environment' {
                 $script:Facts = $Made.Facts
                 $script:Hypervisor = $Made.Hypervisor
                 Mock Get-XmipDeployHypervisor { $script:Hypervisor }
+                Mock Get-XmipDeploymentRole { 3 }
                 Mock Get-XmipDeployRunFolder { [string] $TestDrive }
                 Mock Get-XmipDeployStateFolder { [string] $TestDrive }
                 Mock Get-XmipDeployHost { $script:Facts }
@@ -780,6 +782,7 @@ Describe 'The private state' {
             $script:Folder = $Folder
             $script:Hypervisor = $Made.Hypervisor
             Mock Get-XmipDeployHypervisor { $script:Hypervisor }
+            Mock Get-XmipDeploymentRole { 3 }
             Mock Get-XmipDeployRunFolder { $script:Folder }
             Mock Get-XmipDeployStateFolder { $script:Folder }
             Mock Test-XmipDeployElevated { $true }
@@ -794,5 +797,107 @@ Describe 'The private state' {
         }
         [Convert]::ToHexString([IO.File]::ReadAllBytes($known)) |
             Should-Be ([Convert]::ToHexString($before))
+    }
+}
+
+Describe 'Deployment rights' {
+    It 'checks installed access before preparing private state, including preview' {
+        $made = New-Environment -Linux
+        InModuleScope Xmip -Parameters @{ File = $made.File } {
+            param($File)
+            Mock Test-XmipDeployElevated { $true }
+            Mock Get-XmipDeploymentRole { 2 }
+            Mock Get-XmipDeployRunFolder { throw 'must never prepare state' }
+            { Deploy-XmipEnvironment -Path $File -WhatIf } |
+                Should-Throw -ExceptionMessage 'REFUSED: infrastructure deployment*'
+            Should-Invoke Get-XmipDeployRunFolder -Times 0 -Exactly
+        }
+    }
+
+    It 'stops between steps when the administrator grant is lost' {
+        InModuleScope Xmip {
+            $script:Allowed = $true
+            Mock Get-XmipDeploymentRole { if ($script:Allowed) { 3 } else { -1 } }
+            Mock Get-XmipDeployStep { @{ Name = 'first' }; @{ Name = 'second' } }
+            Mock Write-XmipDeployLine { }
+            Mock Invoke-XmipDeployStep {
+                $script:Allowed = $false
+                @{ InDesiredState = $true }
+            }
+            $run = @{ Read = @{ Cluster = 'alpha' }; State = @{}; Estate = '.'; Log = '.' }
+            { Invoke-XmipDeployRun @run -Apply } |
+                Should-Throw -ExceptionMessage 'REFUSED: infrastructure deployment*'
+            Should-Invoke Invoke-XmipDeployStep -Times 1 -Exactly
+        }
+    }
+
+    It 'rechecks the proven deployment account after a directory change in a live process' {
+        # The native runtime reads service settings from process startup.
+        [string] $path = Join-Path $TestDrive 'membership.toml'
+        $run = [Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
+        $run.UseShellExecute = $false
+        $run.Environment['XMIP_DIRECTORY_ID'] = 'test-directory'
+        $run.Environment['XMIP_DIRECTORY_SNAPSHOT'] = $path
+        $run.WorkingDirectory = Split-Path -Parent $PSScriptRoot
+        $run.ArgumentList.Add('-NoProfile')
+        $run.ArgumentList.Add('-NonInteractive')
+        $run.ArgumentList.Add('-Command')
+        $run.ArgumentList.Add({
+                $ErrorActionPreference = 'Stop'
+                Import-Module ./Xmip/Xmip.psd1 -Force
+                & (Get-Module Xmip) {
+                    Import-XmipOperatorModule
+                    $caller = $null
+                    [string] $refusal = ''
+                    $roles = [Xmip.Surface.RuntimeLibrary]::Rules.SecurityRoles
+                    if (-not $roles.TryProcess([ref] $caller, [ref] $refusal)) {
+                        throw $refusal
+                    }
+                    try {
+                        [string] $person = $caller.Name
+                    }
+                    finally {
+                        $caller.Dispose()
+                    }
+
+                    [string] $path = $env:XMIP_DIRECTORY_SNAPSHOT
+                    [string] $text = @"
+directory_id = "test-directory"
+issued = 1
+expires = 4102444800
+[[bindings]]
+group_id = "id"
+scope = "Cluster"
+cluster = "alpha"
+role = "Administrator"
+[[members]]
+account = '$person'
+groups = ["id"]
+"@
+                    [IO.File]::WriteAllText($path, $text)
+                    Assert-XmipDeploymentAccess -Cluster alpha -Mode Installed
+                    if ((Get-XmipDeploymentRole -Cluster beta) -ne -1) {
+                        throw 'An unrelated cluster received a grant'
+                    }
+                    $next = $text.Replace('issued = 1', 'issued = 2').Replace(
+                        'Administrator', 'Developer')
+                    [IO.File]::WriteAllText($path, $next)
+                    if ((Get-XmipDeploymentRole -Cluster alpha) -ne 2) {
+                        throw 'The verified account did not change roles'
+                    }
+                    [IO.File]::WriteAllText($path, $text)
+                    if ((Get-XmipDeploymentRole -Cluster alpha) -ne -1) {
+                        throw 'Restoring the older file restored a revoked grant'
+                    }
+                }
+            }.ToString())
+        $process = [Diagnostics.Process]::Start($run)
+        try {
+            $process.WaitForExit()
+            $process.ExitCode | Should-Be 0
+        }
+        finally {
+            $process.Dispose()
+        }
     }
 }

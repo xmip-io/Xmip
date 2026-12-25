@@ -548,10 +548,40 @@ groups = ["id-100"]
 Use one exact OS peer account or the SHA-256 of a verified DER leaf per
 entry. Use a separate entry for a renewed certificate. Do not copy bare
 local account names between unrelated hosts. The service does no live
-directory lookup. Replace the file and restart the affected processes after
-changes, including early revocation. The validity window includes the issue
-instant and excludes the expiry instant. A missing grant denies access.
-A malformed snapshot prevents the installed listener from starting.
+directory lookup. Set the trusted environment before launching the process.
+Changing the directory ID or file path requires a restart.
+
+To revoke access, issue a complete replacement with a strictly later
+`issued` instant in Unix seconds. Preserve administrator-only write access
+on both the file and parent directory. Replace the file atomically on
+each host. The next authorization reads the file and reuses the parsed
+membership only if the bytes match. No refresh timer is involved. A
+missing, unreadable, malformed or older replacement denies human access.
+A changed file with the same issue instant is refused. A malformed file
+at startup prevents the installed listener from starting.
+
+Validity includes issue and excludes expiry. Once checked, a process uses
+elapsed monotonic time as a lower bound for expiry, even if UTC moves back.
+The last accepted version and clock bound live in process memory. After
+a restart the administrator must ensure the current file and clock are
+trustworthy. A disconnected host learns about a revocation when its copy
+is replaced or the old grant expires. An already authorized action can finish.
+
+### Deployment access
+
+Publishing configuration and binaries requires Developer or Administrator.
+Infrastructure provisioning through `Deploy-XmipEnvironment` requires
+Administrator for the selected cluster or directory. This includes
+`-WhatIf`, which can prepare credentials and private state. The command
+checks the verified process account before preparing state, before identity
+provisioning, before the Ansible play and between DSC steps and retries.
+An Ansible play in progress is a single dispatch.
+
+A provisioned directory or a host explicitly marked Installed overrides
+Development and Test shortcuts. Protect the launcher, service environment,
+tools, signing authority and target host credentials with OS permissions.
+A check inside a PowerShell command cannot protect a host from someone
+who can bypass that command or replace its runtime library.
 
 In installed mode the node ignores the human name lists in `[operate]`.
 Slicing derives monitoring certificate names from declared capabilities.

@@ -78,7 +78,8 @@ function Deploy-XmipEnvironment {
             Ansible on Hyper-V: the Windows host's address as WSL reaches it.
 
         .PARAMETER Mode
-            Installed applies to every real deployment, including customer
+            Installed requires an Administrator grant for infrastructure, including
+            previews that prepare private state. It applies to customer
             development and test clusters. Only developers and testers of
             Xmip itself choose Development or Test for the current-user shortcut.
 
@@ -148,6 +149,7 @@ function Deploy-XmipEnvironment {
             'REFUSED: Hyper-V''s network, its switch''s address and its NAT, are an ' +
             'administrator''s to make: run this in an elevated Xmip PowerShell Console.')
     }
+    Assert-XmipDeploymentAccess -Cluster $Cluster -Mode $Mode
     [string] $estate = Split-Path -Path $PSScriptRoot -Parent
     $content = Read-XmipToml -Path $file
     [string] $log = Get-XmipDeployRunFolder -Cluster $Cluster
@@ -173,9 +175,11 @@ function Deploy-XmipEnvironment {
             Run = $log
         }
         [hashtable] $read = Get-XmipDeployEnvironment @reading
+        Assert-XmipDeploymentAccess -Cluster $Cluster -Mode $Mode
         Write-XmipDeployHost -Folder $folder -Facts $facts
         [hashtable] $initial = @{ Read = $read; Folder = $folder; Technology = $Technology }
         [hashtable] $state = Initialize-XmipDeployState @initial -Record:$apply
+        Assert-XmipDeploymentAccess -Cluster $Cluster -Mode $Mode
         Initialize-XmipDeployIdentity -Read $read -Facts $facts
         $state['Operator'] = $facts.Operator
         if ($Technology -eq 'ansible') {
@@ -192,6 +196,7 @@ function Deploy-XmipEnvironment {
             [hashtable] $played = @{ Inventory = $inventory; Estate = $estate; Log = $log
                 Named = $named; Check = -not $apply; AskPass = $windows
             }
+            Assert-XmipDeploymentAccess -Cluster $Cluster -Mode $Mode
             [object[]] $hosts = @(Invoke-XmipDeployPlaybook @played)
             if ($apply -and @($hosts | Where-Object { -not $_.InDesiredState }).Count -eq 0) {
                 Write-XmipDeployedEnvironment -Read $read -State $state
@@ -199,7 +204,8 @@ function Deploy-XmipEnvironment {
             Write-Output -InputObject $hosts
             return
         }
-        Invoke-XmipDeployRun -Read $read -State $state -Estate $estate -Log $log -Apply:$apply
+        [hashtable] $run = @{ Read = $read; State = $state; Estate = $estate; Log = $log }
+        Invoke-XmipDeployRun @run -Apply:$apply -Mode $Mode
         if ($apply) {
             Write-XmipDeployedEnvironment -Read $read -State $state
         }
@@ -232,6 +238,9 @@ function Invoke-XmipDeployRun {
         [string] $Log,
 
         [Parameter()]
+        [string] $Mode = 'Installed',
+
+        [Parameter()]
         [switch] $Apply
     )
 
@@ -240,6 +249,7 @@ function Invoke-XmipDeployRun {
     [hashtable] $line = @{ Count = $step.Count; Started = [datetime]::UtcNow }
     [object[]] $last = @(for ([int] $index = 0; $index -lt $step.Count; $index++) {
             [hashtable] $asked = @{ Step = $step[$index]; Operation = $operation; Log = $Log }
+            Assert-XmipDeploymentAccess -Cluster $Read.Cluster -Mode $Mode
             [hashtable] $result = Invoke-XmipDeployStep @asked
             Write-XmipDeployLine -Step $step[$index] -Result $result -Index $index @line
             # A machine installs on its own; it is moved on every thirty seconds
@@ -249,6 +259,7 @@ function Invoke-XmipDeployRun {
             while ($Apply -and $step[$index].ContainsKey('Install') -and
                 -not $result.InDesiredState) {
                 Start-Sleep -Seconds 30
+                Assert-XmipDeploymentAccess -Cluster $Read.Cluster -Mode $Mode
                 $result = Invoke-XmipDeployStep -Step $step[$index] -Operation 'set' -Log $Log
                 Write-XmipDeployLine -Step $step[$index] -Result $result -Index -1 @line
             }
@@ -259,6 +270,7 @@ function Invoke-XmipDeployRun {
     for ([int] $index = 0; $Apply -and $index -lt $step.Count; $index++) {
         if (-not $last[$index].InDesiredState) {
             [hashtable] $again = @{ Step = $step[$index]; Operation = 'test'; Log = $Log }
+            Assert-XmipDeploymentAccess -Cluster $Read.Cluster -Mode $Mode
             $last[$index] = [pscustomobject] (Invoke-XmipDeployStep @again)
         }
     }
