@@ -3259,9 +3259,12 @@ runs into Storage) and the shared pages (`TopologyRolesTest`: Storage
 beneath the path, the standby right of its primary, after a switchover
 too).
 
-Left: the operation node's lines still pass nodes they do not join, three
-now, where the map draws one line from the operators to the cluster (open
-problem 250); and a hand-over with several nodes on both its ends, as
+On 2026-12-25 the shared layout gained a bounded spacing adjustment
+for lines that still pass unrelated nodes after placing the operation
+band. The Reference Environment clears the original 0.05 threshold in
+all four Party layouts (resolved problem 250).
+
+Left: a hand-over with several nodes on both its ends, as
 *More EX* gives, says what was measured and carries no volume (open
 problem 337).
 
