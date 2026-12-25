@@ -2033,7 +2033,9 @@ The runtime checks estimated metadata against a shared budget, which bounds
 admission but does not measure allocator or database overhead. A retry of the same
 publication preserves identifiers. Receive now records a stable source key
 with publication or sealing, including across restart. Anonymous retries
-remain indistinguishable and receipt retention is unbounded. See
+remain indistinguishable. Indexed receipts have a configurable capacity
+and optional replay window. Older unindexed receipts remain protected
+outside that limit. A full Ledger needs headroom or eligible expiry. See
 “Redelivery after a lost Receive acknowledgement” in the runtime model.
 Persisted Receive debatching now prepares
 children separately and releases sealed groups in pages. Queue readers

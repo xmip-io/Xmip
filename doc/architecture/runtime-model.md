@@ -486,9 +486,31 @@ Equal bytes under distinct record identifiers remain separate inputs.
 
 Keep source identifiers unique for the lifetime of the Location. A reset
 of offsets or reuse of row keys needs a distinct source namespace or a new
-Location. Receipts currently have no expiry. They prevent duplicate
-Publication but do not prevent rereading the Stream or replace broker
-checkpoints. Send acknowledgement and destination recovery are separate.
+Location. Receipts prevent duplicate Publication. A retry can still read
+and stage the Stream again. Broker checkpoints, Send acknowledgement and
+destination recovery are separate.
+
+**Receive receipt capacity.** Each Ledger admits up to
+`[tuning] storage_receipt_limit` indexed receipts (default 1,000,000).
+Its writer reserves the slot with the Publication. A failed Publication
+uses no slot. At capacity a known retry can still complete. A new
+identified input fails its Receive cycle for retry without opening a
+Journey. The transport must retain or redeliver the input. Anonymous
+Streams and existing Journeys continue. Raising the limit allows more
+records. Lowering it never evicts protected entries.
+
+Expiry is disabled unless `storage_replay_window` is set. This positive
+duration is the minimum time from first Publication, measured on the
+Storage clock. Retries do not extend it. Each identified publication
+attempt or Storage maintenance event can retire one eligible receipt,
+oldest first. A late replay after retirement can open another Journey.
+Keep the window longer than every possible replay, including outages,
+backlogs, manual rewinds and clock differences at promotion. Leave it
+unset if replay has no known bound.
+
+The limit covers indexed Receive receipts only. Receipts written before
+the index have no creation time and remain protected outside the count.
+Message, Journey, Stream and destination records have separate lifetimes.
 
 **Work moves by claim.** A node takes a Message on one way of its travel by
 a claim through Xmip Storage, held in its Journey: a conditional update in the database — set the
