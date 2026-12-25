@@ -185,7 +185,8 @@ function Resolve-XmipVirtualMachineRun {
             'declares.')
     }
 
-    [string] $deploy = ("Deploy-XmipEnvironment -Path $file deploys it, " +
+    [string] $deploy = (
+        "Deploy-XmipEnvironment -Path '$file' -Mode Test -Operator '*' deploys it, " +
         'in an elevated Xmip PowerShell Console on Windows; -VirtualMachine never makes or ' +
         'starts a virtual machine.')
     $deployed = Read-XmipDeployedEnvironment -Cluster $Cluster
@@ -201,6 +202,11 @@ function Resolve-XmipVirtualMachineRun {
         throw [System.InvalidOperationException]::new(
             "REFUSED. The environment of cluster $Cluster was deployed from a cluster " +
             "file whose SHA-256 is $($deployed.Sha256), and $file is $now. $deploy")
+    }
+
+    if ([string]::IsNullOrWhiteSpace([string] $deployed['Operator'])) {
+        throw [System.InvalidOperationException]::new(
+            "REFUSED. No test Operator certificate was requested for $Cluster. $deploy")
     }
 
     return $deployed

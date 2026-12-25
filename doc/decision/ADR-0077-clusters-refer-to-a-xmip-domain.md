@@ -139,8 +139,10 @@ and every address written before stays valid as its own domain's.
 ### 4. A role has its rights by the Xmip domain, through the clusters
 
 Four roles. Three are ADR-0009's, independent since its amendment of
-2026-12-05: an Observer observes, an Operator interacts with Xmip, a
-Developer changes Xmip's behaviour. The fourth is the **Administrator**,
+2026-12-05. An Observer only observes. An Operator can act on what an
+Observer sees. A Developer sees what an Operator sees and can change
+configuration and binaries (ADR-0009, amendment 2026-12-24).
+The fourth is the **Administrator**,
 belonging to the group Administrators, who can do everything from where
 it is granted down: a domain-wide Administrator everything in the Xmip
 domain, its subdomains, clusters, nodes and services; an HR Administrator
@@ -362,9 +364,10 @@ Walked through with the owner the same day, point by point:
 The owner, 2026-12-08: *Use current user. If there is no Directory to
 match to, use a simple TOML file to just define users, groups and
 permissions.* Clause 11 holds where a directory is present: the current
-user is matched against it, always, in Test and Demo mode too. Where none
+user is matched against it in every mode. Where none
 is, a TOML directory file defines the users, groups and permissions, and in
-Test and Demo mode alone its `*` stands for the current user. What that
+explicit Development or Test of Xmip itself alone its `*` stands for the
+current user (ADR-0009, amendment 2026-12-24). What that
 file is, and whether it is part of the Xmip domain's own file of clause
 10, is ADR-0009's, amendment 2026-12-08, and this record does not repeat
 it.
@@ -385,3 +388,11 @@ Let's Encrypt as an optional public-edge issuer and the cluster's own authority
 for internal certificates. Service User, Group and Party identity work must retain
 those provisioning paths and named-secret references, rather than tying a role
 grant to one certificate issuer.
+
+## Amendment 2026-12-25 — Offline directory authority
+
+The owner chose a time-limited, administrator-provisioned membership
+snapshot. The service operator pins one directory independently of the
+editable cluster design. Resolve group identifiers exactly, use the strongest
+applicable role in the current cluster and recheck expiry on every request.
+ADR-0009 defines the cumulative rights and the deployment model the file.

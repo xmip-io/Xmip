@@ -57,6 +57,13 @@ child of a Work Process Debatch has no route, none of its siblings should
 reach Send. After the operator dismisses the failed Journey, the next valid
 batch should arrive in order.
 
+## Directory and cluster access
+
+Run `Get-XmipDirectoryMap -Path $configuration` for proposed directory and
+cluster groups. Installed human access requires an [administrator-provisioned
+membership snapshot](doc/architecture/deployment-model.md#offline-directory-membership).
+Only Administrators can replace Party Secrets.
+
 ## Storage ownership
 
 One embedded store owns its Ledger locally. For automatic takeover

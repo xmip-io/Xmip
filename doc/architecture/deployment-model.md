@@ -486,7 +486,122 @@ This is the operator-facing half of ADR-0019: a Service Identity is what Xmip
 counterparty. They are configured separately and confusing them grants a
 transport handler the runtime's own permissions.
 
+### Directory identities
+
+Run `Get-XmipDirectoryMap -Path $configuration` for the provisioning plan.
+The cluster column uses the short name declared in the selected file.
+Each directory group applies to all clusters in that directory. A cluster
+group applies only to its own cluster.
+
+| Role | Directory | One cluster | Rights within scope |
+| --- | --- | --- | --- |
+| Administrator | `xmip-admins` | `xmip-<cluster>-admins` | All Xmip rights, including access management |
+| Developer | `xmip-developer` | `xmip-<cluster>-developers` | Operate and change configuration and binaries |
+| Operator | `xmip-operators` | `xmip-<cluster>-operators` | Observe and take operational actions such as pause and resume |
+| Observer | `xmip-observers` | `xmip-<cluster>-observers` | Monitor only |
+
+Each role includes the preceding rights, starting with Observer. All may
+read Audit and Secret metadata. Only Administrator can replace a Party
+Secret. A directory Observer who also belongs to `xmip-CRE-admins` can
+administer CRE and observe other clusters in that directory.
+
+### Offline directory membership
+
+An administrator provisions a protected TOML file on each node and Operations
+host. Set `XMIP_DIRECTORY_ID` to the trusted directory identifier and
+`XMIP_DIRECTORY_SNAPSHOT` to the absolute path in the service or host
+environment. Keep both settings and file outside editable designs. Grant
+write access only to directory administrators, and read access to the
+service identity. A cluster administrator must not edit a directory snapshot.
+The file is trusted through local administrative permissions. It has no
+embedded signature. Distribute it over an authenticated administrative path.
+
+Example for an illustrative validity interval in Unix seconds UTC, with
+opaque group IDs from that directory. Use the full service cluster name
+for binding. The short name is for proposing group names only.
+
+```toml
+directory_id = "directory-17"
+issued = 1798156800
+expires = 1798243200
+
+[[bindings]]
+group_id = "id-100"
+scope = "Directory"
+role = "Observer"
+
+[[bindings]]
+group_id = "id-101"
+scope = "Cluster"
+cluster = "Orders"
+role = "Operator"
+
+[[members]]
+account = 'CORP\alice'
+groups = ["id-100", "id-101"]
+
+[[members]]
+certificate_sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+groups = ["id-100"]
+```
+
+Use one exact OS peer account or the SHA-256 of a verified DER leaf per
+entry. Use a separate entry for a renewed certificate. Do not copy bare
+local account names between unrelated hosts. The service does no live
+directory lookup. Replace the file and restart the affected processes after
+changes, including early revocation. The validity window includes the issue
+instant and excludes the expiry instant. A missing grant denies access.
+A malformed snapshot prevents the installed listener from starting.
+
+In installed mode the node ignores the human name lists in `[operate]`.
+Slicing derives monitoring certificate names from declared capabilities.
+A monitor can gather publications without receiving a human role.
+The isolated process test harness sets `XMIP_INSTALLATION_MODE=Test`.
+A test host requires explicit `[Xmip]` Mode and tester directory. Never
+configure these exceptions on an installed service.
+
+### Runtime service accounts
+
+Run `Get-XmipDirectoryMap -Path $configuration -Runtime` for the
+proposed accounts. Provision only the identities the deployment needs.
+
+| Purpose | Directory account | Cluster account |
+| --- | --- | --- |
+| Runtime | `xmip-runtime` | `xmip-<cluster>-runtime` |
+| Receive | `xmip-runtime-receive` | `xmip-<cluster>-runtime-receive` |
+| Process | `xmip-runtime-process` | `xmip-<cluster>-runtime-process` |
+| Send | `xmip-runtime-send` | `xmip-<cluster>-runtime-send` |
+
+These are proposed names. The installer chooses the account for each
+service process. Prefer cluster-specific accounts for isolation. Distinct
+identities require separate processes. Grant only the OS and database
+permissions each needs. Keep them out of human membership snapshots.
+The plan creates no accounts and changes no running services. A Windows
+virtual account follows its registered service name. Managed service
+account support remains open under problem 28. Receive and Send Locations
+identify counterparties separately through Party identities.
+
+### Connection identities
+
+A polling Receive Location and a Send Location open external connections.
+Use `party` to present an Outgoing or Both identity. A Receive Location
+uses `accept.party` for Incoming or Both caller identities. The runtime
+service account remains the local OS identity. Keep reusable endpoint
+bindings in `[[parties.connections]]`. Locations name the Party and
+`connection`. See [ADR-0019](../decision/ADR-0019-identity-parties-and-direction.md#party-owned-connections)
+for the binding rules and a polling example.
+
 ## 6. Installation
+
+The installer chooses the mode (ADR-0015, amendment 2026-12-24).
+`Installed` is the default and grants the installer no role. A literal
+`*` grants nothing at runtime. Development and Test may resolve that
+shortcut for an explicitly requested role before issuing a node's slice.
+For a VM test, use `Deploy-XmipEnvironment -Path <file> -Mode Test -Operator '*'`.
+This choice does not modify directory membership. Development and Test
+here mean developing or testing Xmip itself. A customer's development,
+acceptance and production environments all use Installed and real directory
+groups. Receive and Send Locations resolve their identities through Parties.
 
 **Offline first, with optional limited internet access.** The organization owns
 the servers and security rules (ADR-0045, amendment 2026-12-16). One path carries
@@ -962,6 +1077,33 @@ The two cases kill the primary or standby and start its replacement
 with an empty directory and fresh key store. The old directory stays
 unused until test cleanup. The replacement must receive a snapshot,
 catch up and confirm a durable write. The same receipt checks apply.
+By default the standby stays offline for twice the test's Storage
+timeout. Set `XMIP_TEST_STORAGE_OUTAGE_SECONDS` to choose another
+duration, including zero for immediate replacement.
+
+While the standby is disconnected, the primary refuses new Ledger
+writes before queuing them. A write already committed locally waits
+for the standby to confirm its durable position in the same epoch.
+This can outlast a client request while the witness renews ownership.
+If ownership expires first, the writer stops without acknowledging
+the write. Recovery reopens the Ledger before serving further work.
+
+After promotion a client's preferred node can have returned as a
+standby. If it explicitly refuses the first Stream write as standby,
+the client can start that Stream on another configured store. Any
+accepted operation or uncertain reply fixes the statement to one store.
+Later chunks and the Publication cannot move independently.
+
+When a single-Message Publication loses its reply, the Receive result
+can include the attempted Message and Journey IDs. The drill keeps them
+with the source order until a two-copy write proves recovery. Before
+retention removes records, it checks those IDs in the recovered Ledger.
+It retries an absent Publication and follows the original Journeys for
+a complete one. A failed read or partial match stops verification.
+The receiver must still report exactly one matching receipt per order.
+This requires a source that retains the attempt across retries. A new
+anonymous Stream cannot be identified as a retry by its content alone.
+
 This tests Xmip's two-copy guarantee. Recovery of an external database
 remains the database administrator's responsibility.
 
@@ -1001,33 +1143,6 @@ included, Xmip encrypts its own files at rest itself (ADR-0063 clauses 1 to 3,
 amendment 2026-10-01).
 
 **On an embedded Storage node both are encrypted, above the engine**
-By default the standby stays offline for twice the test's Storage
-timeout. Set `XMIP_TEST_STORAGE_OUTAGE_SECONDS` to choose another
-duration, including zero for immediate replacement.
-
-While the standby is disconnected, the primary refuses new Ledger
-writes before queuing them. A write already committed locally waits
-for the standby to confirm its durable position in the same epoch.
-This can outlast a client request while the witness renews ownership.
-If ownership expires first, the writer stops without acknowledging
-the write. Recovery reopens the Ledger before serving further work.
-
-After promotion a client's preferred node can have returned as a
-standby. If it explicitly refuses the first Stream write as standby,
-the client can start that Stream on another configured store. Any
-accepted operation or uncertain reply fixes the statement to one store.
-Later chunks and the Publication cannot move independently.
-
-When a single-Message Publication loses its reply, the Receive result
-can include the attempted Message and Journey IDs. The drill keeps them
-with the source order until a two-copy write proves recovery. Before
-retention removes records, it checks those IDs in the recovered Ledger.
-It retries an absent Publication and follows the original Journeys for
-a complete one. A failed read or partial match stops verification.
-The receiver must still report exactly one matching receipt per order.
-This requires a source that retains the attempt across retries. A new
-anonymous Stream cannot be identified as a retry by its content alone.
-
 (ADR-0063 clause 2). Persist's
 `EncryptedStore` seals every record with AES-256-GCM before either engine
 sees it and looks it up by a keyed hash, so neither file holds what is stored

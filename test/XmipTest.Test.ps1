@@ -100,7 +100,9 @@ Describe 'Selected system test environment' {
             Mock Get-XmipContainerBuild { @{} }
             Mock Get-XmipContainerImage { 'test-image' }
             Mock Get-XmipDeployHypervisor { 'hyperv' }
-            Mock Read-XmipDeployedEnvironment { @{ Sha256 = $script:SelectedHash } }
+            Mock Read-XmipDeployedEnvironment {
+                @{ Sha256 = $script:SelectedHash; Operator = 'test-operator' }
+            }
             foreach ($file in $files) {
                 $path = $file.FullName
                 $cluster = Read-XmipTestCluster -Path $path
@@ -524,7 +526,8 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             Should-NotInvoke Read-XmipDeployedEnvironment
 
             # Then nothing deployed here: the switch never makes a machine.
-            [string] $deploy = "Deploy-XmipEnvironment -Path $file deploys it, " +
+            [string] $deploy = "Deploy-XmipEnvironment -Path '$file' " +
+                "-Mode Test -Operator '*' deploys it, " +
             'in an elevated Xmip PowerShell Console on Windows; -VirtualMachine never*'
             { Start-XmipTest @door -Suite Xmip.ReferenceEnvironment } |
                 Should-Throw -ExceptionMessage (
@@ -535,6 +538,12 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             { Start-XmipTest @door } | Should-Throw -ExceptionMessage (
                 "*REFUSED. The environment of cluster $name was deployed from a cluster file " +
                 "whose SHA-256 is $('f' * 64), and $file is *. $deploy")
+
+            # A matching installed environment has no implicit test Operator.
+            $script:InstalledHash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            Mock Read-XmipDeployedEnvironment { @{ Sha256 = $script:InstalledHash; Operator = '' } }
+            { Start-XmipTest @door } | Should-Throw -ExceptionMessage (
+                "*REFUSED. No test Operator certificate was requested for $name. $deploy")
 
             Should-NotInvoke Start-XmipSystemTestBuild
         }

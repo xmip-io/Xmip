@@ -6417,33 +6417,13 @@ waits for which record, and the cause fixed, never the wait lengthened.
 
 Size: unknown until it is caught.
 
-## 324. A security role includes every role before it
+## 324. Enforce scoped authorization on every administrative path
 
-**At GA:** required. A developer cannot be kept from the running cluster's
-data and secrets, nor one person be given two roles, where an auditor
-expects development and operation kept apart.
-
-Found 2026-12-05 when the owner made the roles independent (ADR-0009,
-amendment 2026-12-05). The ladder is in:
-
-- `module/platform/runtime/src/plane/role.rs`: `Role` ranked least first,
-  `may_operate` asking for Operator and up, and `RULES` naming each
-  method's least role.
-- `module/core/operation/operate/dotnet/Xmip.Surface/Role.cs`:
-  `MayConfigure` and `MayOperate` as `role >= Role.Operator`.
-- The C boundary, which carries one role's number (`Role::from_wire`), and
-  each host's badge, which shows one role; `Xmip:Role` and `XMIP_ROLE` name
-  one.
-- `module/platform/configure/src/operate.rs`, which refuses a name listed
-  under two roles as the node starts, and `authorize::plane::granted`,
-  which grants the least a caller's entries are listed with.
-
-Needed, once the owner and the assistant have talked through which act each
-role grants and what a domain holds (the amendment's points on the domain
-and the rights): a
-caller holding a set of roles, each granted for Xmip, a Xmip domain or one
-cluster, each act asking for the role its kind is where it acts, the set
-crossing the C boundary, and every surface showing it.
+**At GA:** required. The owner chose cumulative roles on 2026-12-25.
+The node checks actions, Audit and Secret access. A host restricts its
+cluster session to the caller's grants. Verify all deployment, file,
+binary and access-management paths independently of UI controls, including
+direct tool invocation, expired sessions and remote hosts.
 
 Follow-up, 2026-12-15: the owner requested Service Users and Groups, coupled
 with Party, to be defined before rights requests are delivered to the Xmip
@@ -9928,21 +9908,15 @@ a contract at arrival (the runtime's `src/startup.rs`), and `validate` is
 no key. Open, the owner's: whether `validate` stays a Location's key or the
 Validate unit of ADR-0066 replaced it. Problems 47 and 217 wait on it.
 
-## 433. An operator's role is granted by name alone, never by a directory group or a Kerberos ticket
+## 433. Refresh and verify provisioned directory membership
 
-**At GA:** required. BizTalk grants operators by membership of its
-Operators and Administrators Windows groups.
-
-From the order of 2026-09-05, item 3, now in `ROADMAP.md`, held by no
-problem until 2026-12-06: which directory group means which role, and the
-callers Kerberos and Active Directory prove. Today a role is granted to
-listed names (`[operate]` `observers`, `operators` and `developers`;
-ADR-0009, amendment 2026-11-07), and an operator's door proves only
-`mutual-tls` or `peer-credentials` (amendment 2026-11-13); the `kerberos`
-and `ldap` modules serve the message path alone. The account behind an
-SSH key is met as far as read: a command over SSH runs as the account sshd
-logged in, which the local endpoint proves (ADR-0014, amendment
-2026-10-21), not yet proven end to end.
+**At GA:** required. Installed Operations uses the administrator-provisioned
+[offline snapshot](../architecture/deployment-model.md#offline-directory-membership).
+Group identifiers, validity, directory and cluster scope are checked.
+Provisioning and refresh are manual. Test directory export, revocation
+before expiry, clock rollback, service ACLs and remote identity mapping
+against real site directories. Live LDAP and Kerberos membership retrieval
+are outside this snapshot implementation.
 
 ## 434. A Peppol Send Location finds an access point only in its own directory, never through the SML and SMP
 
@@ -10017,8 +9991,9 @@ operator holds only a role the run states for every caller, or none.
 Decided 2026-12-08 (ADR-0009, amendment 2026-12-08; ADR-0077, amendment
 2026-12-08): sign-in is by the current user; where a directory is present
 the current user is matched against it, always; where none is, a TOML
-directory file defines users, groups and permissions, and in Test and Demo
-mode alone its `*` stands for the current user. Not built: a surface's role
+directory file defines users, groups and permissions. The 2026-12-24 amendment restricts
+`*` to explicit Development and Test of Xmip itself. VM deployment can
+resolve it for an explicit Operator. Not built: a surface's role
 comes from `RoleAssignment` in `Xmip.Surface` — a role the run states, else
 the System Tests' `TesterDirectory` where the configuration says
 `Directory = "tester"`, else Observer — and a node's from its `[operate]`
@@ -10027,11 +10002,11 @@ name (`served::given`). Problem 433 holds the directory's side: which
 directory group means which role.
 
 Needed: the directory file read once, beneath every surface and node, its
-`*` honored only in Test and Demo mode and only where no directory is
-present; then `TesterDirectory`, `Directory = "tester"`, `Xmip:Tester` and
+`*` honored only in explicit Development or Test of Xmip itself where
+no directory is present; then `TesterDirectory`, `Directory = "tester"`, `Xmip:Tester` and
 `Start-XmipOperationWeb -Tester` deleted with every use. It waits on the
-record's questions: the file's name and place, how Test and Demo mode is
-known, its tables, a node's `[operate]` lists and a role the run states.
+record's questions: the file's name and place, its tables,
+ a node's `[operate]` lists and a role the run states.
 What a permission grants is problem 324's set of roles.
 
 Asked of the owner 2026-12-08: build before the demo of 2026-12-18 or
@@ -10892,12 +10867,6 @@ Record missing prerequisites and any attempted external access. Repeat
 with a missing package and verify the operator can correct it offline.
 The optional connected update path in problem 673 is independent.
 
-# Left as written by Format Document
-
-Recorded 2026-12-09 when every language of the estate was formatted as
-Visual Studio's and VS Code's Format Document formats it, and the landing's
-Format part began refusing a file that is not (ADR-0021, amendment
-2026-12-09). Each language below has no formatter the landing runs, so its
 ## 695. Receive XML, wait for several approvals and deliver CSV to several destinations
 
 **At GA:** after GA. A team can model this flow today but needs a worked
@@ -10929,6 +10898,12 @@ and a lost acknowledgement after the API accepts the request. Define the
 missing-input policy and the API's support for idempotent retries when
 designing the scenario.
 
+# Left as written by Format Document
+
+Recorded 2026-12-09 when every language of the estate was formatted as
+Visual Studio's and VS Code's Format Document formats it, and the landing's
+Format part began refusing a file that is not (ADR-0021, amendment
+2026-12-09). Each language below has no formatter the landing runs, so its
 files stay as written and nothing checks them.
 
 ## 459. Razor is not formatted

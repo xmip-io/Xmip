@@ -238,13 +238,28 @@ Describe 'What this host gives' {
             [hashtable] $second = Get-XmipDeployHost @asked -Kept $kept -Given @{
                 DiskFolder = 'elsewhere'
             }
-            @{ First = $first; Second = $second }
+            [hashtable] $modes = @{}
+            foreach ($mode in 'Development', 'Test', 'Installed') {
+                $modes[$mode] = Get-XmipDeployHost @asked -Kept $kept -Given @{
+                    Mode = $mode; Operator = @('*')
+                }
+            }
+            [hashtable] $again = Get-XmipDeployHost @asked -Kept $modes.Test.Given
+            @{ First = $first; Second = $second; Modes = $modes; Again = $again }
         }
         $taken.First.Network | Should-Be '10.77.1.0/24'
         $taken.First.Uplink | Should-Be 'two'
         $taken.First.Root | Should-Be (Join-Path -Path 'disks' -ChildPath 'Xmip-X')
-        $taken.First.Operators |
-            Should-BeCollection @("CN=$([Environment]::UserName)", 'CN=another')
+        $taken.First.Operators | Should-BeCollection @('CN=another')
+        $taken.First.Operator.Length | Should-Be 0
+        foreach ($mode in 'Test', 'Development') {
+            $taken.Modes[$mode].Operators | Should-BeCollection @("CN=$([Environment]::UserName)")
+            $taken.Modes[$mode].Operator | Should-Be (Join-Path $estate 'state/operator')
+        }
+        $taken.Modes.Installed.Operators.Count | Should-Be 0
+        $taken.Modes.Installed.Operator.Length | Should-Be 0
+        $taken.Again.Operators.Count | Should-Be 0
+        $taken.Again.Operator.Length | Should-Be 0
         # Kept, and taken by the next run that gives none; given over kept.
         $taken.Second.Network | Should-Be '10.77.1.0/24'
         $taken.Second.Uplink | Should-Be 'two'
@@ -346,6 +361,65 @@ Describe 'What this host gives' {
             param($Cluster)
             Mock Get-XmipDeployStateFolder { Join-Path -Path $TestDrive -ChildPath 'none' }
             Read-XmipDeployedEnvironment -Cluster $Cluster | Should-BeNull
+        }
+    }
+}
+
+Describe 'Directory provisioning plan' {
+    It 'distinguishes directory rights from rights in the selected cluster' {
+        InModuleScope Xmip {
+            Mock Get-XmipClusterName { 'Warehouse' }
+            $map = @(Get-XmipDirectoryMap -Path 'Any file.xmip')
+            Should -Invoke Get-XmipClusterName -Exactly -Times 1 -ParameterFilter {
+                $RequireCluster -and $Path -eq 'Any file.xmip'
+            }
+            $directory = @($map | Where-Object Scope -EQ 'Directory')
+            $directory.ProposedGroup | Should -Be @(
+                'xmip-observers'
+                'xmip-operators'
+                'xmip-developer'
+                'xmip-admins'
+            )
+            $local = @($map | Where-Object Scope -EQ 'Cluster')
+            $local.ProposedGroup | Should -Be @(
+                'xmip-Warehouse-observers'
+                'xmip-Warehouse-operators'
+                'xmip-Warehouse-developers'
+                'xmip-Warehouse-admins'
+            )
+            $local.Role | Should -Be @('Observer', 'Operator', 'Developer', 'Administrator')
+            $directory.Role | Should -Be $local.Role
+            $local.IntendedRights | Should -Be @(
+                'Observe only'
+                'Observe and take operational actions'
+                'Operate and change configuration and binaries'
+                'All rights in scope, including access management'
+            )
+            $directory.IntendedRights | Should -Be $local.IntendedRights
+        }
+    }
+
+    It 'keeps service identities separate from human directory grants' {
+        InModuleScope Xmip {
+            Mock Get-XmipClusterName { 'Warehouse' }
+            $rows = @(Get-XmipDirectoryMap -Path 'Selected.xmip' -Runtime)
+            $rows.Unqualified | Should -Be @(
+                'xmip-runtime', 'xmip-runtime-receive', 'xmip-runtime-process', 'xmip-runtime-send'
+            )
+            $rows.ClusterAccount | Should -Be @(
+                'xmip-Warehouse-runtime'
+                'xmip-Warehouse-runtime-receive'
+                'xmip-Warehouse-runtime-process'
+                'xmip-Warehouse-runtime-send'
+            )
+            $rows[0].PSObject.Properties.Name | Should -Not -Contain 'Role'
+        }
+    }
+
+    It 'refuses a node file without proposing groups' {
+        InModuleScope Xmip {
+            Mock Get-XmipClusterName { throw 'not a cluster file' }
+            { Get-XmipDirectoryMap -Path 'Node.xmip' } | Should -Throw '*not a cluster file*'
         }
     }
 }

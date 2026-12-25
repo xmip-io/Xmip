@@ -1191,3 +1191,42 @@ deletion as the consequence, and `*` matching the current user as proven
 on its own computer alone — its operating system user, or an operator
 certificate over loopback naming that user — are the coordinator's brief
 and the assistant's drafting, open to the owner's striking.
+
+## Amendment 2026-12-24 — Directory and cluster groups
+
+The owner chose two scopes for each role. The
+[directory map](../architecture/deployment-model.md#directory-identities)
+gives the provisioning names. Directory grants cover every cluster in
+that directory. Cluster grants cover that cluster alone. Combine applicable
+grants independently. Only Administrator includes all rights within its
+scope. A cluster administrator cannot grant directory-wide access.
+
+An Observer can only observe. An Operator sees what the Observer sees
+and can act on it. A Developer sees what the Operator sees and can change
+configuration and binaries. Shared visibility does not grant operational
+actions to Developers or change rights to Operators. Membership in both
+groups grants both capabilities. The same rules apply at both scopes.
+
+Use the directory's verified group identifiers (ADR-0077). A matching
+display name, certificate subject or role supplied by the caller is
+insufficient. Service accounts and Party identities remain separate.
+
+The installer chooses Installed by default. Only explicit Development or
+Test for work on Xmip itself can resolve `*` to the current OS user where
+no directory is present. Apply it only to the requested roles. This replaces
+the Test and Demo exception of 2026-12-08. A real installation grants
+nothing for `*`, including when the customer is testing an integration.
+
+## Amendment 2026-12-25 — Cumulative roles and offline membership
+
+The owner revised the separation of duties above. Each higher role includes
+all lower rights within its scope. Observer reads, Operator also acts,
+Developer also changes configuration and binaries, and Administrator also
+manages access and replaces Party Secrets. Reading Secret metadata never
+reveals a value. The strongest applicable group wins. Cluster Administrator
+cannot change directory policy.
+
+Installed human access requires an administrator-provisioned expiring
+snapshot bound to verified identities. No snapshot means no human grant,
+even for an installer or a name listed in a design. A monitoring node can
+still gather node publications. See the [deployment model](../architecture/deployment-model.md#directory-identities).

@@ -35,15 +35,10 @@ function Start-XmipOperationWeb {
 
             Each browser acts as the caller its connection proved — a client
             certificate, over this machine's loopback as from anywhere — with
-            the role the host grants that caller (ADR-0009, amended 2026-10-06
-            and 2026-10-21): the role gui.toml or XMIP_ROLE states, else
-            the directory it names, else Observer. Over a System Tests roll the
-            host is told the System Tests' fake directory, which allows the
-            tester every role and no one else: the user the host runs as, and
-            the subject of the tester's operator certificate, -Tester. A
-            browser is never that user for reaching loopback. A browser
-            nothing proved watches and acts on nothing. The node decides
-            again (ADR-0009, amended 2026-11-01): the host hands it the
+            the applicable membership in the installed directory snapshot.
+            A System Tests roll explicitly selects Test and grants its named
+            tester Operator access. Loopback alone proves no identity.
+            The node decides again (ADR-0009, amended 2026-11-01): the host hands it the
             browser's certificate, and each roll's node names the account the
             run runs as in [operate] relay and lists the tester among its
             operators — that account, and CN=<person> of every operator

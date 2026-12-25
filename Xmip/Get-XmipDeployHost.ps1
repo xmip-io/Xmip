@@ -133,7 +133,7 @@ function Get-XmipDeployHost {
 
         .PARAMETER Given
             What Deploy-XmipEnvironment was given: ImageFolder, DiskFolder,
-            Uplink, WindowsHost and Operator, each where given.
+            Uplink, WindowsHost, Mode and Operator, each where given.
 
         .PARAMETER Kept
             What the private state kept, Read-XmipDeployHost's.
@@ -192,7 +192,7 @@ function Get-XmipDeployHost {
         LinuxAccount = $script:XmipDeployLinuxAccount
         Authority    = Join-Path -Path $State -ChildPath 'authority'
         Identity     = Join-Path -Path $State -ChildPath 'identity'
-        Operator     = Join-Path -Path $State -ChildPath 'operator'
+        Operator     = ''
         Secret       = Join-Path -Path $State -ChildPath 'secret.xml'
         WindowsHost  = [string] (& $fact 'WindowsHost')
         Given        = @{}
@@ -230,14 +230,27 @@ function Get-XmipDeployHost {
             'REFUSED: Ansible makes Hyper-V machines from its controller, which reaches ' +
             'the Windows host at the address -WindowsHost names.')
     }
-    [string[]] $more = @(& $fact 'Operator' | Where-Object { $_ })
-    $facts.Operators = @("CN=$([Environment]::UserName)") + $more
+    # Installation mode and the shortcut belong only to this invocation.
+    # An earlier test certificate on disk must not confer a production role.
+    [string[]] $namedOperators = @(& $fact 'Operator' | Where-Object {
+            $_ -and $_.Trim() -ne '*'
+        })
+    $facts.Operators = $namedOperators
+    if ($Given['Mode'] -in 'Development', 'Test' -and
+        @($Given['Operator'] | ForEach-Object { ([string] $_).Trim() }) -contains '*') {
+        $facts.Operator = Join-Path -Path $State -ChildPath 'operator'
+        [string] $subject = "CN=$([Environment]::UserName)"
+        $facts.Operators = @($subject) + @($namedOperators | Where-Object { $_ -ne $subject })
+    }
+    if ($namedOperators.Count -gt 0) {
+        $facts.Given['Operator'] = $namedOperators
+    }
     [string] $images = [string] (& $fact 'ImageFolder')
     if (-not $images) {
         $images = Join-Path -Path (Get-XmipAccountFolder) -ChildPath 'images'
     }
     $facts.ImageFolder = $images
-    foreach ($key in 'ImageFolder', 'DiskFolder', 'Uplink', 'WindowsHost', 'Operator') {
+    foreach ($key in 'ImageFolder', 'DiskFolder', 'Uplink', 'WindowsHost') {
         $named = & $fact $key
         if ($named) {
             $facts.Given[$key] = $named

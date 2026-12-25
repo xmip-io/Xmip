@@ -279,7 +279,7 @@ from BizTalk.
 - **280.** No release signed as a whole or with an SBOM
 - **281.** A stored record failing its tag is not audited
 - **322.** The Operation Desktop runs on Windows alone
-- **324.** A security role includes every role before it
+- **324.** Enforce scoped authorization on every administrative path
 - **325.** Nothing stands above a cluster
 - **326.** DSC creates no VMware machines
 - **376.** Conversions write what is not well-formed
@@ -293,8 +293,7 @@ from BizTalk.
 - **417.** A person's name in tracked files
 - **430.** A node refuses every Port and Location that attaches a
   Preparation Step, Promotion, Demotion or Transformation
-- **433.** An operator's role is granted by name alone, never by a directory
-  group
+- **433.** Refresh and verify provisioned directory membership
 - **444.** Where no directory is present, no TOML directory file signs the
   current user in; asked of the owner 2026-12-08: before the demo or after
 

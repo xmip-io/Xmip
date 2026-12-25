@@ -55,6 +55,7 @@
         'New-XmipEstateMap'
         'Get-XmipHistory'
         'Deploy-XmipEnvironment'
+        'Get-XmipDirectoryMap'
         'Start-XmipTest'
         'Get-XmipTestStatus'
         'Stop-XmipTest'

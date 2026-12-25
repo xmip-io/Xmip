@@ -5,7 +5,8 @@ function Initialize-XmipDeployIdentity {
             its private state from the cluster's authority where none is:
             each node's and each far end's, node.pem, node.key and
             anchors.pem in identity/<name>; and the operator's, operator.pem,
-            operator.key and anchors.pem in operator, for this account's
+            operator.key and anchors.pem in operator only for an explicit Development or Test
+            current-user grant, for this account's
             person, whom every node lists among its operators, and whom
             Start-XmipTest -VirtualMachine asks each node with. Nobody issues
             one by hand (ADR-0015, amendment 2026-11-25).
@@ -51,6 +52,9 @@ function Initialize-XmipDeployIdentity {
         $null = New-XmipCertificate @issued -Confirm:$false
     }
     [string] $operator = $Facts.Operator
+    if (-not $operator) {
+        return
+    }
     if (Test-Path -LiteralPath (
             Join-Path -Path $operator -ChildPath 'operator.pem') -PathType Leaf) {
         return

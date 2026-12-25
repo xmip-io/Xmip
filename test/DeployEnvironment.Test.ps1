@@ -548,8 +548,9 @@ Describe 'Ansible' {
                 '*.yml') | Where-Object { $_.Directory.Name -eq 'tasks' })
         [string[]] $found = @(foreach ($file in $files) {
                 foreach ($task in @(Get-AnsibleTask -Path $file.FullName)) {
-                    [string] $module = @($task.Keys | Where-Object {
-                            $_ -in 'ansible.builtin.command', 'ansible.windows.win_command' })[0]
+                    [string] $module = $task.Keys | Where-Object {
+                            $_ -in 'ansible.builtin.command', 'ansible.windows.win_command' } |
+                    Select-Object -First 1
                     if (-not $module) {
                         continue
                     }
@@ -620,9 +621,9 @@ Describe 'Ansible' {
             })
         $both | Should-BeCollection -Count 0
         @($tasks | Where-Object { $_.Contains('community.libvirt.virt_net') -and
-                $_['community.libvirt.virt_net'].autostart }).Count | Should-Be 1
+                $_['community.libvirt.virt_net']['autostart'] }).Count | Should-Be 1
         @($tasks | Where-Object { $_.Contains('community.libvirt.virt_pool') -and
-                $_['community.libvirt.virt_pool'].autostart }).Count | Should-Be 1
+                $_['community.libvirt.virt_pool']['autostart'] }).Count | Should-Be 1
     }
 
     It 'stages in a folder of its own, never the one Microsoft DSC''s template stages in' {

@@ -77,12 +77,19 @@ function Deploy-XmipEnvironment {
         .PARAMETER WindowsHost
             Ansible on Hyper-V: the Windows host's address as WSL reaches it.
 
+        .PARAMETER Mode
+            Installed applies to every real deployment, including customer
+            development and test clusters. Only developers and testers of
+            Xmip itself choose Development or Test for the current-user shortcut.
+
         .PARAMETER Operator
-            Who operates the nodes besides this account's person: each a
-            certificate's subject, CN=<person>, or an account.
+            Who operates the nodes. Give a certificate subject, CN=<person>,
+            or an account. In Development and Test only, '*' requests an
+            Operator certificate and grant for the current user.
 
         .EXAMPLE
-            Deploy-XmipEnvironment -Path ./test/core/system-test/configuration
+            $folder = './test/core/system-test/configuration'
+            Deploy-XmipEnvironment -Path $folder -Mode Test -Operator '*'
 
             On Windows, in an elevated Xmip PowerShell Console: the System
             Tests' virtual machines and nodes on Hyper-V.
@@ -120,9 +127,14 @@ function Deploy-XmipEnvironment {
         [string] $WindowsHost,
 
         [Parameter()]
+        [ValidateSet('Installed', 'Development', 'Test')]
+        [string] $Mode = 'Installed',
+
+        [Parameter()]
         [string[]] $Operator
     )
 
+    $PSBoundParameters['Mode'] = $Mode
     [string] $kind = Get-XmipDeployHypervisor -Hypervisor $Hypervisor -Technology $Technology
     [string] $file = Select-XmipEnvironmentFile -Path $Path -Option '-Path'
     if ($Technology -eq 'ansible' -and $IsWindows) {

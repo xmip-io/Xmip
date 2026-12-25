@@ -112,6 +112,7 @@ function Start-XmipOperationWebHost {
         # and is told the tester directory and the tester's subject.
         if ($Roll) {
             '--Xmip:Purpose=test'
+            '--Xmip:Mode=Test'
             '--Xmip:Directory=tester'
 
             if ($Tester) {

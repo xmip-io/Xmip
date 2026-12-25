@@ -1415,3 +1415,71 @@ A Send Location selects outgoing and shared identities supported by its
 transport. A Receive Location still verifies incoming proof through its
 authentication mechanism. A Secret reference alone cannot verify a caller,
 enable a mechanism or grant access to Operations.
+
+## Amendment 2026-12-25 — Direction follows who opens the connection
+
+The owner chose the connection initiator as the deciding factor.
+For a Receive Location that connects to a source, `party` names the Party
+whose Outgoing or Both credentials Xmip presents. This supersedes the
+restriction to a Location's own Secret above. A Location cannot name both
+a direct Secret and a presenting Party. Do not inherit a Send Port's
+settings on receive. When a peer connects to Xmip, `accept.party` still
+selects allowed incoming identities. Never borrow caller credentials.
+
+A Send Location uses the existing presentation chain. For either outgoing
+connection, read the configured Party Secret at connection time. Refuse an
+explicit Party that has no usable identity for the transport. A listening
+Receive Location rejects a polling Party before binding. Service Identity,
+presented credentials and delegation of an original caller are distinct.
+Local File access still runs as the service user. No general OS impersonation
+or Kerberos delegation is implied (open problem 288).
+
+### Party-owned connections
+
+The owner chose reusable connections on a Party. A Location references a
+connection by name within that Party. The connection supplies the direction,
+transport scheme, address and Secret reference. Identity entries retain
+the mechanism and identity value. The Secret value stays in the target
+environment's Secret store.
+
+```toml
+[[parties]]
+name = "Supplier"
+id = "0194f88b-31bc-752a-8bb9-72e49870f63d"
+
+[[parties.identities]]
+mechanism = "password"
+value = "orders"
+purpose = "send"
+secret = "supplier.orders"
+
+[[parties.connections]]
+name = "Orders"
+direction = "outgoing"
+transport = "sftp"
+address = "sftp://supplier.example/orders"
+secret = "supplier.orders"
+
+[[receive_locations]]
+name = "Collect orders"
+party = "Supplier"
+connection = "Orders"
+```
+
+This example selects the identity for opening the connection. Configure the
+Receive Location's acceptance policy separately for the data it takes.
+A Send Location uses the same reference fields. A listening Receive Location
+uses `accept.party = ["Supplier"]` with `connection` and an incoming or both
+connection. The listener accepts only the selected Party and mechanism.
+The authenticator still has to verify the caller. A Secret reference alone
+does not authenticate anyone.
+
+Use `incoming`, `outgoing` or `both` for direction. The existing identity
+purposes are `receive`, `send` and `both` respectively. Each enabled direction
+must select one identity by Secret name. A listener rejects a choice it
+cannot distinguish from another incoming identity under the same mechanism.
+Transport must match the address scheme. No Location may replace the
+connection's address or Secret. Once a Party defines connections in a given
+direction, select one explicitly when using that Party in that direction.
+An inherited Send Port or Group Party cannot select an endpoint implicitly.
+Legacy Parties without connections retain the original presentation rules.

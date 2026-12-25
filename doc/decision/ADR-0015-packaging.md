@@ -1726,9 +1726,17 @@ a machine.
     several, naming the switches found.
   - `-WindowsHost`: Ansible's view of the Windows host, for Ansible on
     Hyper-V.
-  - `-Operator`: who else operates the nodes, each a certificate's subject,
-    `CN=<person>`, or an account, listed among every node's `[operate]
-    operators` beside this account's person (below).
+  - `-Operator` names the certificate subjects or accounts that operate
+    the nodes. Installation confers no role on the person installing Xmip.
+  - **Amendment 2026-12-24 (owner).** The installer chooses `-Mode Installed`,
+    `Development` or `Test` on each invocation. Installed is the default.
+    Only an explicit Development or Test invocation may resolve `*` in a
+    requested role to the current user. The shortcut is never stored as a
+    grant. A running node gives it no meaning. The mode cannot be inferred
+    from the machine, cluster name, account, or an earlier deployment.
+    Development and Test refer exclusively to work on Xmip itself. A real
+    installation at any stage of a customer's delivery process uses its
+    directory groups. Receive and Send use Party identities.
 - **Taken with no parameter:**
   - the packages, the module libraries, the far ends' programs and the
     slicer, from the build under `.local-work/package/<version>/`, refused
@@ -1743,10 +1751,10 @@ a machine.
   - every certificate, made in the private state where none is
     (`Initialize-XmipDeployIdentity`): each node's and far end's in
     `identity/<name>`, issued by `New-XmipCertificate -Node`; and the
-    operator's in `operator/`, `operator.pem`, `operator.key` and
-    `anchors.pem`, for this account's person, `CN=<account name>`, whom
-    every node lists among its `[operate] operators` with each `-Operator`
-    given, and with which `Start-XmipTest -VirtualMachine` asks the nodes;
+    current user's test credentials in `operator/` only on an explicit
+    `-Mode Test -Operator '*'` or `-Mode Development -Operator '*'` request.
+    The VM test uses that certificate. An installed deployment neither issues
+    it nor takes it from an earlier test;
   - the Windows machines' Administrator secret, generated once into the
     state, `Export-Clixml`, encrypted by Windows' Data Protection API;
   - the AlmaLinux machines' account, `xmip-admin`;

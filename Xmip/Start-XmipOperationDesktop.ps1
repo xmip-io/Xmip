@@ -322,6 +322,7 @@ function Set-XmipOperationDesktopDocument {
     # The key before the list of tables, so no writer can take it for the
     # last table's.
     if ($Roll) {
+        $document['Xmip']['Mode'] = 'Test'
         $document['Xmip']['Directory'] = 'tester'
         Set-XmipOperationDesktopCluster -Xmip $document['Xmip'] -Cluster $Cluster
     }
