@@ -3264,9 +3264,8 @@ for lines that still pass unrelated nodes after placing the operation
 band. The Reference Environment clears the original 0.05 threshold in
 all four Party layouts (resolved problem 250).
 
-Left: a hand-over with several nodes on both its ends, as
-*More EX* gives, says what was measured and carries no volume (open
-problem 337).
+The 2026-12-25 amendment below resolves the missing many-to-many
+hand-over measurements recorded as problem 337.
 
 Who decided what. The owner's: the map and its order — the path row, Xmip
 in the center with its RX, EX and TX nodes, the executing lane, Storage at
@@ -4568,3 +4567,24 @@ Topology, Monitor, Instances, DMQ, Subscriptions, Event subscriptions and
 Reports open directly. Administration follows. This supersedes the earlier
 default order. The first entry opens at startup, so Topology opens by default.
 Operators keep their saved arrangements.
+
+## Amendment, 2026-12-25 — Measure each hand-over at its consumer
+
+The owner asked to resolve problem 337. A Subscription can name a group or
+have several eligible consumers. The publisher cannot know which node
+will take a Journey. Each new Journey carries its publisher's node scope
+in the Ledger until the first consuming step. The Send or Work Process
+node clears that marker in the step's own write. When Storage accepts the
+step, the consumer counts one Journey and the Message length against that
+publisher. A resumed turn or a send retry reads the cleared marker.
+An output published by a Work Process starts its own measurement.
+
+The cluster drawing applies the consumer's counters only to configured
+routes in that cluster. An idle pair has zero traffic. No line is added
+for local work or for an old route. Subscription pickups remain a fallback
+for uniquely placed destinations without a consumer report. Storage IO
+and external Stream counts remain separate.
+
+These are operating counters. A restart resets the consumer's counters.
+A lost commit reply or a crash between commit and counting can leave a
+gap in the measurements. The Ledger remains the record of delivery.
