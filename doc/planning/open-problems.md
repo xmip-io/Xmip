@@ -10406,15 +10406,25 @@ Windows Services and one under systemd on a Debian-family host each ran
 two different builds. Authenticated loopback SSH checked and activated
 the package, verified readiness and left the running service unchanged
 on repeat. Each test used a dedicated key and a restricted SSH test
-listener. Cross-host activation and the RPM path remain unverified here.
+listener. The RPM path remains unverified here.
 
-The Linux service logged a process declaration failure on both starts.
-The shared default temporary process directory belonged to the interactive
-user and the service account could not write to it. Service readiness
-does not guarantee local process discovery. Provision a protected
-`XMIP_PROCESS_DIRECTORY` usable by the intended writers and readers,
-and check discovery under distinct identities before declaring this closed.
-Avoid making the shared directory writable by everyone.
+PowerShell remoting over SSH from Windows to Linux ran a process-mode
+upgrade with real binaries and a test service manager. Readiness passed
+before and after the restart. Repeating the operation kept the same PID.
+The installed rollout command refused a remote identity without cluster
+Administrator rights.
+
+The original Linux service could not write to the interactive user's
+temporary directory. Nodes with a systemd runtime directory now write
+their declarations under it. Default discovery reads the service folders
+and the interactive folder. Explicit discovery paths remain isolated.
+A Windows Deployment Node upgraded the Debian package on a Linux systemd
+host over authenticated SSH through a restricted receiver. The old build
+reproduced the declaration failure. With the new build, a separate
+interactive account found the service PID and Runtime purpose through
+`Get-XmipProcess`. The first activation reported Ready and changed, the
+repeat Ready and unchanged. Both preflights and both activations succeeded.
+The test removed the service, package and temporary receiver.
 
 Lean: build on the existing packaging and trust mechanisms. Verification
 should cover tampering, unapproved artifacts, interrupted distribution,

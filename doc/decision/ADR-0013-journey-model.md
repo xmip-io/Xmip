@@ -486,6 +486,8 @@ the owner to overrule.
   retention rules apply. Either "never disappear" means "never silently lost", and governed
   expiry under audited policy satisfies it, or Validation-failed Messages need a rule of their
   own. **This needs a ruling; it is not resolved here.**
+  *Ruled 2026-12-25: Accept follows Validation (amendment of that date). A
+  Validation-failed arrival was received, never accepted.*
 - **Which module owns the Xmip DMQ.** Retention ages things out on policy; an accepted Message
   shall never disappear. Those pull in opposite directions.
   *Where it lives is answered 2026-10-01: Ledger state (amendment of that date). Which module
@@ -918,3 +920,39 @@ its due time kept at its place in its queue (by `xmip-core-schedule`'s
 Location failed its tries is `Failed`, kept in its queue for an Operator;
 and an Operator's Retry begins its tries anew, the guard counting them from
 its `attempts` again.
+
+## Amendment, 2026-12-25: Accept follows Validation
+
+**Provenance.** The owner, 2026-12-25: *Xmip accepts data, validates what it
+has accepted — a sentence that is wrong and has to change all over the
+estate, wherever it is. Xmip receives data, after validation accepts it and
+takes ownership of the received data.*
+
+**The ruling.** Xmip receives Streams of data. Only after the data passes
+Validation does Xmip accept responsibility for it. Acceptance — the point where
+responsibility transfers from the sender to Xmip — comes after Validation,
+never before it. This aligns the lifecycle's words with ADR-0042, which
+already held a Stream accepted only when well-formed and, where a Contract
+is named, conformant, and with the acknowledgement rule (amendment
+2026-10-01): the sender is answered once the receive cycle has **validated
+and accepted** the Message.
+
+**What this supersedes.** This record's provenance note corrected an earlier
+revision *away* from placing Accept at Validation, on `message-disposition.md`'s
+word that Accept is Message creation; `message-disposition.md` has since been
+consolidated away, and the owner's ruling of this date reverses that
+placement. The open item "An accepted Xmip Message shall never disappear
+versus retention" is resolved by it: a Validation-failed arrival was
+**received, never accepted** — it is kept, as everything received is kept
+(ADR-0040), its refusal recorded with where and why, but no acceptance
+promise was made for it.
+
+**What this does not change.** Clauses 1 to 3 of the amendment of 2026-10-01
+stand: a refusal at the transport keeps nothing, the Stream is kept from the
+moment it is written to the Ledger, and a Message failing Validation is kept
+and answered. Durability still begins before Validation — ownership, not
+storage, is what waits for it. Where earlier amendments read "accepted and
+validated", they stand as written, as history; the order that governs is
+this amendment's. The living documents (`README.md`,
+`runtime-model.md` sections 5 and 11) are corrected in place with this
+amendment.

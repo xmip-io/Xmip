@@ -239,6 +239,22 @@ Invoke-XmipSoftwareRollout @rollout -WhatIf
 Invoke-XmipSoftwareRollout @rollout
 ```
 
+Where the administrator has enabled the PowerShell SSH subsystem, a
+HostMap value can also be an existing PowerShell session over SSH. Use
+a verified host key and the intended administrative identity. Each
+session runs the same target checks with the installed Xmip module.
+The alias option `-SshConfig` has no effect on existing sessions.
+Close sessions you create when the maintenance window ends.
+
+```powershell
+$session = New-PSSession -HostName $firstAlias -Options @{ StrictHostKeyChecking = 'yes' }
+try {
+    $rollout.HostMap[$firstNode] = $session
+    Invoke-XmipSoftwareRollout @rollout
+}
+finally { Remove-PSSession $session }
+```
+
 WhatIf checks the local selection without contacting targets. After
 confirmation all targets check authorization, the package, running slice
 and readiness. Each pulls a private copy and repeats the checks before
