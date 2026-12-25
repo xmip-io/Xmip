@@ -9915,10 +9915,12 @@ Validate unit of ADR-0066 replaced it. Problems 47 and 217 wait on it.
 **At GA:** required. Installed Operations uses the administrator-provisioned
 [offline snapshot](../architecture/deployment-model.md#offline-directory-membership).
 Group identifiers, validity, directory and cluster scope are checked.
-Provisioning and distribution are manual. Each authorization rechecks
-the file. Live downgrade, removal, malformed replacements, stale file
-replay and clock rollback have process-local tests. Protect the last
-accepted version and time across restarts. Verify directory export,
+Administrators provision the baseline and approve each update. The
+[native distribution tool](../architecture/deployment-model.md#provision-and-distribute-membership)
+automates delivery over authenticated SSH. Each authorization checks the
+locked local checkpoint. Fresh processes test stale versions, conflicting
+contents, expiry and clock rollback. Whole-disk rollback still needs an
+independent authority. Verify real directory export,
 service ACLs and remote identity mapping against real site directories. Live LDAP and Kerberos membership retrieval
 are outside this snapshot implementation.
 

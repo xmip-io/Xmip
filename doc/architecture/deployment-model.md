@@ -551,21 +551,76 @@ local account names between unrelated hosts. The service does no live
 directory lookup. Set the trusted environment before launching the process.
 Changing the directory ID or file path requires a restart.
 
-To revoke access, issue a complete replacement with a strictly later
-`issued` instant in Unix seconds. Preserve administrator-only write access
-on both the file and parent directory. Replace the file atomically on
-each host. The next authorization reads the file and reuses the parsed
-membership only if the bytes match. No refresh timer is involved. A
-missing, unreadable, malformed or older replacement denies human access.
-A changed file with the same issue instant is refused. A malformed file
-at startup prevents the installed listener from starting.
+### Provision and distribute membership
 
-Validity includes issue and excludes expiry. Once checked, a process uses
-elapsed monotonic time as a lower bound for expiry, even if UTC moves back.
-The last accepted version and clock bound live in process memory. After
-a restart the administrator must ensure the current file and clock are
-trustworthy. A disconnected host learns about a revocation when its copy
-is replaced or the old grant expires. An already authorized action can finish.
+Install the native `xmip-directory` utility on the distribution computer and
+receiving hosts. Build it from the workspace with
+`cargo build --locked --release -p xmip-core-configure --bin xmip-directory`.
+No online directory lookup is needed. The administrator approves the complete
+TOML file before distribution. The SSH account authorized to replace it
+effectively controls all directory grants on the receiving host.
+
+1. On each host, provision the approved baseline under the protected absolute
+   path named by `XMIP_DIRECTORY_SNAPSHOT`. Set `XMIP_DIRECTORY_ID` independently
+   to the trusted directory ID. Keep the parent directory under administrator
+   control. Never put credentials or the trust settings in the cluster design.
+2. Run `xmip-directory init` **once** on that host before granting access,
+   including when upgrading an existing installation. It validates the current
+   file and creates a sibling with `.state` appended to the full file name.
+   Grant the trusted service identity read and write on that state file alone.
+   It needs read access to membership. Deny untrusted users the ability to write,
+   replace or delete either file. Missing or damaged state denies access.
+3. Authorize a dedicated SSH key on the receiver. Restrict its account to
+   running `xmip-directory apply` with the host's own two settings. Disable
+   forwarding and interactive login. Provision the host key independently.
+   On Unix, use a private directory, an owner matching the receiver and
+   mode 0600 or 0640 for membership. Ensure new files have that same group.
+   On Windows, use a protected directory whose inherited permissions are
+   suitable for the replacement file.
+4. On the distribution computer set `XMIP_DIRECTORY_ID` and configure SSH
+   aliases with their user and key. Use the normal SSH configuration or
+   set `XMIP_DIRECTORY_SSH_CONFIG` to an administrator-owned SSH configuration
+   file. The optional `XMIP_DIRECTORY_RECEIVER` names a receiver wrapper
+   relative to the SSH home, for example `bin/receive-membership`. It receives
+   the argument `apply`. The sender supplies no target file path.
+5. Issue a new file with a strictly later `issued` instant in Unix seconds.
+   Run the following command after approval, replacing the example aliases.
+
+   ```text
+   xmip-directory push approved.toml node-a node-b operations-host
+   ```
+
+The command runs unattended with strict host-key checking. It sends exactly
+the approved bytes over SSH and checks the receiving host's SHA-256 receipt.
+The digest checks transfer integrity. SSH authentication and OS permissions
+establish trust. A failed or unconfirmed host gives a nonzero exit status.
+The command still attempts the other hosts. Retry the identical file after
+reconnection. Each host applies independently, so a disconnected host keeps
+its current grants through expiry or until it receives an update.
+
+### Rollback protection and recovery
+
+The locked checkpoint records the directory, last accepted issue time,
+snapshot digest and greatest observed authorization time. An older version
+or different content at the same issue time is refused. The receiver syncs
+the proposed checkpoint before replacing the membership file. After an
+interruption between those operations, replay the identical approved bytes
+to finish the replacement. Do not remove the checkpoint to retry.
+
+Authorization checks read the file on demand, reuse parsed membership when
+unchanged and persist advances of observed time before granting access.
+Validity includes issue and excludes expiry. Monotonic elapsed time provides
+a lower bound during the process lifetime. After restart a clock behind the
+saved time denies access. Restore trustworthy UTC before retrying. An
+already dispatched action can finish. No live directory call or timer is
+required.
+
+A torn or corrupted checkpoint requires administrator recovery using a
+known-current trusted baseline. Its checksum detects damage. A local
+checkpoint cannot detect a rollback of the entire disk including that
+checkpoint, or the passage of time while the host was off. Reconcile
+restored hosts with the administrator's current membership and clock before
+bringing them back into service.
 
 ### Deployment access
 

@@ -875,6 +875,14 @@ account = '$person'
 groups = ["id"]
 "@
                     [IO.File]::WriteAllText($path, $text)
+                    [string[]] $arguments = @(
+                        'run', '--locked', '-p', 'xmip-core-configure',
+                        '--bin', 'xmip-directory', '--', 'init'
+                    )
+                    $tool = Invoke-XmipTool -Tool cargo -Argument $arguments
+                    if (-not $tool.Passed) {
+                        throw 'Cannot initialize the membership checkpoint'
+                    }
                     Assert-XmipDeploymentAccess -Cluster alpha -Mode Installed
                     if ((Get-XmipDeploymentRole -Cluster beta) -ne -1) {
                         throw 'An unrelated cluster received a grant'

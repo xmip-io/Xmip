@@ -396,3 +396,11 @@ snapshot. The service operator pins one directory independently of the
 editable cluster design. Resolve group identifiers exactly, use the strongest
 applicable role in the current cluster and recheck expiry on every request.
 ADR-0009 defines the cumulative rights and the deployment model the file.
+
+### Administrator-approved membership distribution
+
+The owner selected complete administrator-approved TOML snapshots distributed
+through authenticated SSH. The receiver controls the directory identifier
+and destination file. Keep the latest accepted version and time across
+process restarts. See the [deployment model](../architecture/deployment-model.md#rollback-protection-and-recovery)
+for provisioning, revocation and failure handling.
