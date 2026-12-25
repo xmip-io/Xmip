@@ -1001,6 +1001,33 @@ included, Xmip encrypts its own files at rest itself (ADR-0063 clauses 1 to 3,
 amendment 2026-10-01).
 
 **On an embedded Storage node both are encrypted, above the engine**
+By default the standby stays offline for twice the test's Storage
+timeout. Set `XMIP_TEST_STORAGE_OUTAGE_SECONDS` to choose another
+duration, including zero for immediate replacement.
+
+While the standby is disconnected, the primary refuses new Ledger
+writes before queuing them. A write already committed locally waits
+for the standby to confirm its durable position in the same epoch.
+This can outlast a client request while the witness renews ownership.
+If ownership expires first, the writer stops without acknowledging
+the write. Recovery reopens the Ledger before serving further work.
+
+After promotion a client's preferred node can have returned as a
+standby. If it explicitly refuses the first Stream write as standby,
+the client can start that Stream on another configured store. Any
+accepted operation or uncertain reply fixes the statement to one store.
+Later chunks and the Publication cannot move independently.
+
+When a single-Message Publication loses its reply, the Receive result
+can include the attempted Message and Journey IDs. The drill keeps them
+with the source order until a two-copy write proves recovery. Before
+retention removes records, it checks those IDs in the recovered Ledger.
+It retries an absent Publication and follows the original Journeys for
+a complete one. A failed read or partial match stops verification.
+The receiver must still report exactly one matching receipt per order.
+This requires a source that retains the attempt across retries. A new
+anonymous Stream cannot be identified as a retry by its content alone.
+
 (ADR-0063 clause 2). Persist's
 `EncryptedStore` seals every record with AES-256-GCM before either engine
 sees it and looks it up by a keyed hash, so neither file holds what is stored

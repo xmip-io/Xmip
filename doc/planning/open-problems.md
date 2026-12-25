@@ -1831,6 +1831,17 @@ Three things are left:
   source retained refused orders. This covers two-copy acknowledgements
   with one surviving disk. It does not measure unacknowledged writes
   or test an external database administrator's recovery procedures.
+- **Witnessed recovery under sustained traffic, 2026-12-25.** A lost
+  standby could leave a locally committed write waiting for its receipt
+  while new requests queued behind it. The writer now refuses new Ledger
+  writes during isolation and waits for the pending receipt while its
+  witness grant remains valid. The [disk loss drill](../architecture/deployment-model.md)
+  also reconciles uncertain Publications by their original identifiers
+  before retry. In the final Windows and Linux runs, including outages
+  of 5 and 125 seconds, 3,156 acknowledged Journeys and three recovered
+  after lost replies matched 3,159 destination receipts. None were
+  missing, repeated or unexpected. The test source retained those IDs.
+  An anonymous external retry still needs a stable source identity.
 
 Found 2026-12-06. A whole copy could repeatedly lose its starting
 position under load. More than `[tuning] storage_kept` bytes of writes
