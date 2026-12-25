@@ -657,6 +657,65 @@ In installed mode the node ignores the human name lists in `[operate]`.
 Slicing derives monitoring certificate names from declared capabilities.
 A monitor can gather publications without receiving a human role.
 The isolated process test harness sets `XMIP_INSTALLATION_MODE=Test`.
+For direct Cargo and .NET test runs that use isolated listeners or issue
+fixture certificates, set that mode in the test process only. Leave installed
+service settings untouched.
+
+Hosts using the v2 Operations listener ABI must pin `XMIP_HOSTED_CLUSTER`
+to the full cluster name on the host. A client cannot supply the scope
+through the first publication. A local account or verified client certificate
+is checked against the directory on each request. Signing an operator
+certificate from an installed node's trusted slice requires Administrator.
+Signing alone grants no membership.
+
+Operations checks Developer on the original and proposed cluster when
+renaming a design. The file writer checks again after flushing staged bytes
+and before replacement. Each installed slice requires the matching authority
+certificate already provisioned at that destination. A publication cannot
+replace that trust anchor.
+
+### Publish a file over SSH
+
+Build `cargo build --locked --release -p xmip-core-runtime --bin xmip-publish`.
+An administrator provisions the destination file, SSH restrictions and one
+protected approval TOML per allowed target. Obtain the length and SHA-256
+independently from the approved release. Replace all illustrative values.
+
+```toml
+cluster = "Orders"
+destination = "/opt/xmip/modules/order.so"
+bytes = 123456
+sha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+```
+
+On the receiver, force the SSH command to execute the absolute path of
+`xmip-publish` with that fixed absolute approval path as its only argument.
+Set the three trusted directory settings in the host launcher. Use one
+restricted OS identity per publisher and map that exact account in the
+snapshot. A shared login would authorize the shared identity. Disable
+shell, other commands, forwarding, PTY, user startup scripts, environment
+overrides and alternate file access. Keep the receiver, parent directories,
+approval and directory settings under administrator control. Grant only the
+file operations needed for staging, replacement and checkpoint updates.
+Never approve a directory policy, authority, privileged executable or
+service settings as a Developer destination. Keep host and directory
+administration on separate keys.
+
+On Unix the staged file must match the existing owner and group. Special
+permissions and group or other write access are refused. On Windows protect
+the inherited ACL of the destination directory. Verify these permissions
+before use. Select an inactive target for a binary locked by a running OS.
+The receiver does not restart a service.
+
+Use a pinned SSH host key and a binary-safe stream. For example, from a
+POSIX shell with a dedicated SSH alias, run
+`ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes orders-publish < order.so`.
+Check exit status and compare the returned digest with the approved release.
+The receiver ignores client command text. It checks Developer before staging,
+streams exactly the approved bytes, verifies the digest, rereads the approval
+and rechecks membership before replacing the file. A missing acknowledgement
+requires checking the destination. A successful response confirms the file
+replacement only. DSC and node activation remain separate steps.
 A test host requires explicit `[Xmip]` Mode and tester directory. Never
 configure these exceptions on an installed service.
 
