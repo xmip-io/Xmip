@@ -2566,10 +2566,10 @@ at a node's door is written to Xmip Storage with who asked, the relay they
 came through and the door, and audited so at the node that takes it, and
 the roll carries no act (ADR-0014, amendment 2026-11-13). The Party a Send
 Port names is drawn by its name, and from and to end at it, since
-2026-12-09 (ADR-0052, amendment 2026-12-09). Left: a Party per Receive
-Location, named by what its configuration says it takes (problems 33 and
-458), so from and to start at that Party and not at the one facing the
-node.
+2026-12-09 (ADR-0052, amendment 2026-12-09). Problem 458 added
+configured sources on Receive Locations and Ports. A shared machine
+still shows its associated Parties together. Its aggregate traffic
+cannot identify which caller sent a particular Stream.
 
 ## 63. The board and the Topology measure a rate in two places
 
@@ -10108,39 +10108,6 @@ certificate is revoked at the authority; and what the node held, its
 configuration, data and audit, is archived, deleting nothing. Not built:
 all of it. Waits on problems 31 and 456.
 
-## 458. A Receive Location cannot name the Party it takes without narrowing its authentication
-
-**At GA:** required. The Topology, the Monitor and every from and to name
-the Party sending into a node by its place on the map, *TX-Party 1*,
-beside Receive Locations whose names say *from Party-C*: an audience sees
-two names for one Party.
-
-Found 2026-12-09 by the survey of the operator surfaces before the demo.
-The send side is built: a Send Port, a Send Port Group or a Send Location
-names the Party it delivers to with `party` (ADR-0019 clause 3, amendment
-2026-12-03), and a running node draws that Party by its name in
-`[[parties]]` over the Ports it is delivered to over, the numbered *RX-Party*
-only over what no Party is named for (`observe::topology::party::facing`;
-ADR-0052, amendment 2026-12-09); the Reference Environment's Send Ports name
-theirs. The receive side has no such word. A Receive Location's
-`accept.party` names the Parties it takes, and the gate refuses at
-authentication an identity that resolves to another Party or to none
-(ADR-0019, amendment 2026-10-19). The Reference Environment's Locations
-take a file drop's `circumstance` identity, which resolves to no Party, so
-naming the Party there would refuse every Stream.
-
-Decided 2026-12-09, the owner: (c), *Go* (ADR-0052, amendment 2026-12-09,
-*the Party a Send Port delivers to, by its name*). A Receive Location, and
-its Receive Port, gets a word naming the Party it is received from, read by
-the drawing and every surface and by no gate, beside `accept.party`, which
-keeps narrowing: one new key, no identity to configure, and two words where
-a Location both names and narrows its Party, which the designer keeps in
-step. `accept.party` read by the drawing, each Party given an identity per
-transport, stays the stricter form a Location may add. Not built: in a
-round after the demo blockers land.
-
-Size: small, a day with its designer and documents.
-
 ## 530. Text compares differently on each database server
 
 **At GA:** required. Before the first release the schema changes in place;
@@ -11384,6 +11351,16 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 458. A Receive Location cannot name the Party it takes without narrowing its authentication — **Resolved**
+
+Resolved 2026-12-25. [Receive source names](../architecture/deployment-model.md#receive-source-names)
+use `from_party` on a Receive Port or Location. Configured and running
+views share the same source and retain external machine names. The Parties
+report distinguishes a declared source from caller verification. The
+designer resolves the reference independently of `accept.party`. The
+running TCP test delivers a Stream through a circumstance-only Location
+and measures traffic on the named link. No identity is inferred from it.
 
 ## 404. The VS Code language server fails on ordinary input — **Resolved**
 

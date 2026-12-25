@@ -820,6 +820,42 @@ virtual account follows its registered service name. Managed service
 account support remains open under problem 28. Receive and Send Locations
 identify counterparties separately through Party identities.
 
+### Receive source names
+
+Use `from_party` to identify a configured source in Operations. The name
+must match a declared Party. A Receive Location inherits its Receive Port's
+source unless it supplies its own. For example, two file drops may share a
+Port while their senders have different names.
+
+```toml
+[[xmip_applications.receive_ports]]
+name = "Orders"
+from_party = "Supplier A"
+
+[[xmip_applications.receive_locations]]
+name = "Daily orders"
+receive_port = "Orders"
+
+[[xmip_applications.receive_locations]]
+name = "Priority orders"
+receive_port = "Orders"
+from_party = "Supplier B"
+```
+
+The example requires both Parties in the target environment. A direct
+Receive Location can also set `from_party`. A binding that contradicts
+the design is refused. The Parties report distinguishes the configured
+source from an authenticated identity. A file drop can still accept
+`circumstance`. To restrict callers, set `accept.party` independently.
+If that list is nonempty it must include the declared source. When there
+is no source label, a single allowed Party supplies the display name.
+Several allowed Parties do not identify which one sent a particular Stream.
+
+Topology keeps the external machine name where configured and shows
+associated Parties beneath it. Otherwise it uses the source name, falling
+back to a numbered Party when the source is unknown. A polling Location
+can use a different Party's outgoing credentials to reach the source.
+
 ### Connection identities
 
 A polling Receive Location and a Send Location open external connections.
