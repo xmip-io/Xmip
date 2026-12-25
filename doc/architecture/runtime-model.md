@@ -3004,7 +3004,10 @@ default = "..."                   # overridable per Port and per Location
   to the Party holding it, and a Location naming Parties refuses at
   authentication one that resolves to another or to none (ADR-0019,
   amendment 2026-10-19). A name no `[[parties]]` declares is a problem the
-  node's binding reports.
+  node's binding reports. A Receive Port may name a default source using
+  `from_party`. A Receive Location may override it. This label never supplies
+  a credential, changes a receipt's accountable Party or grants access.
+  See [Receive source names](deployment-model.md#receive-source-names).
 - **Retention** has a node default, overridable per Port (section 16).
 - **Audit policy follows retention**: a node default, overridable per
   Receive or Send Port and per Location (section 16). The policy's words are

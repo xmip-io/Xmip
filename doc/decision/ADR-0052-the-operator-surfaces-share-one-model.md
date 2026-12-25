@@ -3574,7 +3574,7 @@ From/To call them by drawing position, TX-Party 1 to 4 and RX-Party 1 to 4,
 beside Locations named 'Goods receipts from Party-C'. An audience sees two
 names for one Party.* The send side can say which Party it delivers to with
 a key it already has; the receive side could not without a design of the
-owner's, chosen the same day (open problem 458). Decided for the demo of
+owner's, chosen the same day (problem 458). Decided for the demo of
 2026-12-16 under the
 owner's *Let the rules go*: the send side now, the receive side recorded.
 
@@ -3598,13 +3598,13 @@ owner's *Let the rules go*: the send side now, the receive side recorded.
   some of its stage's and not all; empty, every one. A Send Port's from and
   to say the Party over its own Port, never every Party its stage delivers
   to (`from_to`).
-- **The receive side keeps its numbered Party.** A Receive Location names
-  the Parties it takes only by narrowing its authentication (`accept.party`;
-  ADR-0018, amendment 2026-09-30), so each node receiving keeps its
-  TX-Party for now. The owner chose, the same day, a word that names a
-  Location's Party without narrowing, read by the drawing and every
-  surface and by no gate, beside `accept.party` (*Go*; open problem 458,
-  decided and not built).
+- **The receive side names its configured source.** The owner chose a
+  separate word for observation (problem 458). Implemented 2026-12-25 as
+  [`from_party`](../architecture/deployment-model.md#receive-source-names)
+  on the Receive Port and Receive Location. The Location overrides the
+  Port. The gate continues to use `accept.party` alone for Party restrictions.
+  A configured machine retains its name and associated Parties. Endpoints
+  with no identifiable source retain the numbered fallback.
 
 Tested in configure (`presenting`: a Location delivers to the Party a level
 names past its own secret, and every Send Port of an Application read so),
