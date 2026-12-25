@@ -81,6 +81,7 @@ function Start-XmipSystemTestContainer {
     $content = Read-XmipToml -Path $file
     [string] $image = Get-XmipContainerImage -Content $content -File $file
     [hashtable] $built = Get-XmipContainerBuild -Estate $layout.Root -Content $content
+    $plan = Get-XmipDeployPlan -Cluster $content -File $file
     Remove-XmipSystemTestContainer -Cluster $Cluster -Area $Area
 
     # Every node and far end the file names, none of the machines of their
@@ -90,9 +91,8 @@ function Start-XmipSystemTestContainer {
     # is the infrastructure's own software, Squid, Dante or HAProxy, on a
     # machine of its own, and ADR-0079, clause 7, proves the proxies in
     # processes and on an environment's machines, not in containers.
-    [hashtable[]] $listed = @(Resolve-XmipDeployMachine -Cluster $content)
-    [hashtable[]] $farEnds = @($listed | Where-Object { $_.kind -eq 'far end' })
-    [hashtable[]] $nodes = @(Get-XmipDeployNodeOrder -Machine $listed)
+    [hashtable[]] $farEnds = $plan.FarEnds
+    [hashtable[]] $nodes = $plan.Nodes
     [string] $state = Join-Path -Path $Area -ChildPath "container/$Cluster"
     [hashtable] $facts = @{
         Authority = Join-Path -Path $Area -ChildPath 'authority'
@@ -126,17 +126,14 @@ function Start-XmipSystemTestContainer {
     [string] $templates = Join-Path -Path $layout.Root -ChildPath 'deploy/dsc/msdsc/environment'
     . (Join-Path -Path $templates -ChildPath 'Program.ps1')
     . (Join-Path -Path $templates -ChildPath 'EnvironmentSlice.ps1')
-    $environment = Get-TomlValue -Node $content -Name 'environment' -Default $null
-    $sides = Get-TomlValue -Node $environment -Name 'far_ends' -Default $null
-    [string[]] $receivers = @(Get-TomlValue -Node $sides -Name 'receivers' -Default @())
     [hashtable] $slicing = @{
         program       = $Slicer
         configuration = $file
         cluster       = $Cluster
         authority     = $facts.Authority
-        bind          = $receivers -join ','
-        listen        = $receivers.Count -gt 0
-        nodes         = $nodes | ForEach-Object { $_.name } | Join-String -Separator ','
+        bind          = $plan.Bind
+        listen        = $plan.Listen
+        nodes         = $plan.Placed
         operators     = $facts.Operators -join ','
     }
     Initialize-XmipAudit

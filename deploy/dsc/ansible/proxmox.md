@@ -1,68 +1,96 @@
 # Proxmox VE guests from approved templates
 
-Use a Linux or WSL Ansible controller. The first implementation covers Linux
-guests with fixed memory on one Proxmox VE host. Hyper-V and libvirt keep
-their existing defaults. Microsoft DSC cannot create these Proxmox guests.
-VMware provisioning is tracked separately in open problem 326.
+Use the same cluster file as Hyper-V. Run PowerShell on a Linux or WSL
+controller with Ansible. Keep the provider bindings in a separate site TOML
+file. Supply that file on each invocation. Existing inline
+`[environment.proxmox]` bindings remain supported when no site file is
+supplied. An explicit site file replaces the whole inline binding.
 
-## Site preparation
-
-- Approve a local QEMU template for each image. Use the template ID from the
-  site's trusted inventory. This mapping is an administrator's approval,
-  not a cryptographic attestation. Restrict cloning permissions at the site.
-- Prepare the boot disk on scsi0, a standard cloud-init drive on ide2 and
-  net0 on the site's existing bridge. The image must accept a cloud-init SSH
-  public key for the deployment account, grow the root filesystem and
-  provision a unique SSH host key. Omit custom cloud-init overrides and
-  passwords. Use the guest prerequisites of the existing Xmip Ansible roles.
-- Configure a trusted SSH alias for the Proxmox host with permission to
-  execute the required pvesh and qm commands. Pin its host key on the
-  controller. Trust the guests' host certificates through the site's SSH CA
-  or provision verified host keys before the first Ansible guest connection.
-  Never copy a template's SSH host key into its clones.
-- Reserve a routed subnet reachable by the controller. Xmip assigns guest
-  addresses from the second usable address in configuration order. The
-  first usable address supplies DNS unless a domain controller is declared.
-  Only guests marked online receive the default route via that first
-  address. The site supplies the router and enforces the network boundary.
-  Do not declare a separate Xmip gateway machine.
-
-## Cluster file
-
-Merge the following example into the existing environment. Replace the
-example SSH alias, subnet, image key, machine names and IDs with site values.
-Keep the ordinary image and machine definitions. Every machine, including
-external test endpoints, needs a unique VM ID in the target Proxmox cluster.
-
-```toml
-[environment]
-network = "192.0.2.0/24"
-
-[environment.proxmox]
-host = "pve-site"
-
-[environment.proxmox.templates]
-AlmaLinux10 = 9000
-
-[environment.proxmox.vmids]
-RX1 = 401
-TX1 = 402
+```powershell
+Deploy-XmipEnvironment -Path ./cluster.xmip -Technology ansible -Hypervisor proxmox -ProxmoxSite ./site.toml -WhatIf
 ```
 
-Run `Deploy-XmipEnvironment -Path ./site.xmip -Technology ansible -Hypervisor proxmox -WhatIf`
-to check the plan. Ansible checks against guests can only finish once those
-guests exist. Remove `-WhatIf` to apply the plan. The role checks every
-template and target before making full clones. It grows disks only, sets
-resources and connection details, boots each guest and waits for verified
-SSH. The existing guest roles then configure the environment.
+This checks the plan against the selected host. Guest checks require
+reachable guests. Remove `-WhatIf` to apply the plan. Use a separate
+controller state for each deployment of a cluster. One deployment owns one
+set of guest identities and addresses.
 
-Xmip records a binding fingerprint in the VM description. Repeating an
-unchanged deployment leaves running machines alone. A stopped clone with
-the same fingerprint can resume setup after interruption. A conflicting
-name, ID, changed binding or locked VM requires operator review. No VM is
-deleted, replaced or moved. The fingerprint is an ownership check, not an
-inspection of every subsequent manual edit in Proxmox.
+## Site file
+
+The following example illustrates two machines. Supply an approved template
+ID for each OS actually used and a unique stable VM ID for every machine,
+including infrastructure and external test endpoints. Use local values.
+
+```toml
+[proxmox]
+host = "pve-site"
+network = "192.0.2.0/24"
+bridge = "vmbr1"
+uplink = "vmbr0"
+
+[proxmox.templates]
+AlmaLinux10 = 9000
+WindowsServer2025 = 9001
+
+[proxmox.vmids]
+DC01 = 401
+RX1 = 402
+```
+
+The site provides the routed subnet and active bridges. The controller
+must reach the guests. The first usable address is reserved for the site
+router and DNS when the cluster delegates those functions. Guests take
+subsequent addresses in cluster order. A configured Windows gateway alone
+gets the second adapter, on a distinct uplink with DHCP. Its internal
+address is the default route for online machines. Other guests stay on
+the internal bridge. A configured domain controller supplies DNS.
+Omit the uplink for a cluster without a gateway. Keep the internal network
+isolated at the site, including during first boot.
+
+## Approved templates
+
+- Use local QEMU templates on one host. Provide a growable scsi0 boot
+  disk, a standard cloud-init drive on ide2 and only net0 on the internal
+  bridge. Do not embed passwords or custom cloud-init overrides.
+- Install PowerShell and DSC at the project's prerequisite versions on the
+  templates. Linux needs cloud-init, Python and the deployment account with
+  sudo. Use minimal AlmaLinux for the reference environments.
+- Use generalized Windows Server Core templates with Windows OS type,
+  VirtIO networking and balloon drivers, Cloudbase-Init with ConfigDrive2,
+  and Windows OpenSSH with PowerShell as its default shell. The template
+  must apply the supplied SSH key to Administrator, set the requested
+  hostname and IP configuration, and generate unique host keys.
+- Trust the Proxmox SSH alias and each guest through pinned keys or the
+  site's SSH CA. Limit the host login to the required pvesh and qm access.
+  Protect all guest management keys. Never clone a host's private SSH keys.
+- For a domain, supply `xmip_recovery_password` and, for member joins,
+  `xmip_join_user` and `xmip_join_password` through encrypted Ansible
+  group variables for `xmip_hypervisor_host`. Configure Vault access on
+  the controller. The join account must exist with permission to join
+  machines when the controller comes online. Keep these values outside
+  the cluster, site file, inventory and command line.
+
+Fixed memory disables ballooning. For dynamic memory the shared planner
+checks the startup value against the minimum and maximum. Proxmox receives
+the maximum as memory and the minimum as its balloon target. The Hyper-V
+startup allocation has no independent equivalent in this mapping. Size
+the host for boot demand.
+
+## Execution and verification
+
+Xmip checks the templates and VM IDs before cloning. It makes full clones,
+grows smaller disks, configures the guests and waits for authenticated SSH.
+An unchanged running guest retains its binding. A stopped clone with the
+same ownership marker can resume. A conflicting ID, name, changed binding
+or lock requires review. No VM is deleted or replaced. The marker records
+ownership and does not attest to every later manual edit.
+
+Ansible orchestrates domain setup, the gateway, DNS and proxies. It stages
+the shared guest DSC documents for external test endpoints and nodes.
+Only the controller signs slices. Each guest receives its own files and
+the public authority certificate. Staging is removed after each attempt.
 
 Run `python3 -B roles/xmip_machine/tests/test_proxmox.py` from this folder
-for the isolated provider tests. A live site still needs to verify template
-boot, network reachability, SSH trust and the guest roles.
+and the PowerShell Proxmox tests for isolated coverage. A live site must
+still verify cloning, boot, guest credentials, domain joins, ballooning,
+network isolation and end-to-end traffic.

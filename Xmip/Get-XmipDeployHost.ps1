@@ -202,12 +202,18 @@ function Get-XmipDeployHost {
         $facts.Network = [string] (Get-TomlValue -Node $environment -Name 'network' -Default '')
     }
     if ($Hypervisor -eq 'proxmox') {
-        $facts.Network = Get-TomlValue -Node $environment -Name 'network' -Default ''
-        $gateway = Get-TomlValue -Node $environment -Name 'gateway' -Default ''
-        if (-not $facts.Network -or $gateway) {
-            throw [System.IO.InvalidDataException]::new(
-                'REFUSED: Proxmox needs environment.network and an existing site router.')
+        $binding = if ($Given['ProxmoxSite']) {
+            Read-XmipToml -Path $Given['ProxmoxSite']
         }
+        else { $environment }
+        $site = Get-TomlValue -Node $binding -Name 'proxmox' -Default $null
+        $prefix = Get-TomlValue -Node $environment -Name 'network' -Default ''
+        $facts.Network = Get-TomlValue -Node $site -Name 'network' -Default $prefix
+        if (-not $facts.Network) {
+            throw [System.IO.InvalidDataException]::new(
+                'REFUSED: supply a routed subnet in proxmox.network or environment.network.')
+        }
+        $facts.Proxmox = Read-XmipProxmoxPlan -Environment $binding -Machines $Machines
     }
     elseif (-not $facts.Network) {
         $facts.Network = Get-XmipDeployFreeNetwork -Taken @(Get-XmipDeployHostPrefix)
@@ -222,8 +228,18 @@ function Get-XmipDeployHost {
     $facts.Root = Join-Path -Path $disks -ChildPath "Xmip-$Cluster"
     $facts.Uplink = ''
     if (Get-TomlValue -Node $environment -Name 'gateway' -Default '') {
-        $facts.Uplink = Get-XmipDeployUplink -Given ([string] (& $fact 'Uplink')) -Hypervisor (
-            $Hypervisor)
+        if ($Hypervisor -eq 'proxmox') {
+            $facts.Uplink = Get-TomlValue -Node $site -Name 'uplink' -Default ''
+            if ($facts.Uplink -notmatch '^[a-zA-Z][a-zA-Z0-9_.-]{0,14}$' -or
+                -not $facts.Proxmox.bridge -or $facts.Uplink -eq $facts.Proxmox.bridge) {
+                throw [System.IO.InvalidDataException]::new(
+                    'REFUSED: the gateway needs distinct proxmox.bridge and proxmox.uplink.')
+            }
+        }
+        else {
+            $facts.Uplink = Get-XmipDeployUplink -Given ([string] (& $fact 'Uplink')) -Hypervisor (
+                $Hypervisor)
+        }
     }
     if ($Technology -eq 'ansible' -and $Hypervisor -eq 'hyperv' -and -not $facts.WindowsHost) {
         throw [System.ArgumentException]::new(
@@ -258,7 +274,6 @@ function Get-XmipDeployHost {
     }
     $facts.Given['Network'] = $facts.Network
     if ($Hypervisor -eq 'proxmox') {
-        $facts.Proxmox = Read-XmipProxmoxPlan -Environment $environment -Machines $Machines
         $facts.Images = @{}
         $facts.Tools = @{}
     }

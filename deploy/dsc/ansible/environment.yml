@@ -29,6 +29,12 @@
   roles:
     - xmip_name
 
+- name: The external test endpoints
+  hosts: xmip_far_ends
+  any_errors_fatal: true
+  roles:
+    - xmip_guest
+
 # Before the nodes that reach through them or are reached through them;
 # their facts gathered, which say whether SELinux asks the booleans.
 - name: The environment's proxies
@@ -40,7 +46,10 @@
   hosts: xmip_nodes
   serial: 1
   roles:
-    - xmip_node
+    - role: xmip_guest
+      when: xmip_dsc is defined
+    - role: xmip_node
+      when: xmip_dsc is not defined
 
 # Every node at once, no host waiting for another: none accepts work before
 # its cluster's Xmip Storage does, and a Storage node waits for every other.

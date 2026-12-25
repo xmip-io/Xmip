@@ -1,0 +1,6 @@
+---
+- name: Promote the controller before joining the Windows members
+  ansible.builtin.include_tasks: windows-domain.yml
+  loop: "{{ [xmip_controller] + xmip_members }}"
+  loop_control:
+    loop_var: xmip_domain_machine

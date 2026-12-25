@@ -41,6 +41,9 @@ function Write-XmipDeployInventory {
 
         .PARAMETER Run
             The run folder.
+
+        .PARAMETER Prepare
+            Prepare files for the guest DSC resources before applying.
     #>
     [CmdletBinding()]
     [OutputType([string])]
@@ -55,7 +58,10 @@ function Write-XmipDeployInventory {
         [string] $Estate,
 
         [Parameter(Mandatory)]
-        [string] $Run
+        [string] $Run,
+
+        [Parameter()]
+        [switch] $Prepare
     )
 
     [Collections.Specialized.OrderedDictionary] $linux = [ordered] @{}
@@ -139,6 +145,18 @@ function Write-XmipDeployInventory {
     if ($Read.Hypervisor -eq 'proxmox') {
         # Cloud-init generates unique keys. Trust only site-pinned hosts or their CA.
         $children.linux.vars.ansible_ssh_common_args = '-o StrictHostKeyChecking=yes'
+        $children.windows.vars = [ordered] @{
+            ansible_connection           = 'ssh'
+            ansible_shell_type           = 'powershell'
+            ansible_user                 = 'Administrator'
+            ansible_ssh_private_key_file = $State.Key
+            ansible_ssh_common_args      = '-o StrictHostKeyChecking=yes'
+        }
+        if ($Read.Domain) {
+            $children.xmip_hypervisor_host.vars.xmip_controller = $Read.Domain.controller.name
+            $children.xmip_hypervisor_host.vars.xmip_members = @(
+                $Read.Domain.members | ForEach-Object { $_.name })
+        }
     }
     [Collections.Specialized.OrderedDictionary] $nodes = [ordered] @{}
     foreach ($node in $Read.Nodes) {
@@ -176,6 +194,7 @@ function Write-XmipDeployInventory {
     $children['xmip_proxies'] = @{ hosts = $proxies }
     $children['xmip_name_server'] = @{
         hosts = ($null -ne $Read.NameServer) ? @{ $Read.NameServer.name = @{} } : @{}
+        vars = @{ xmip_managed_zone = $Read.Hypervisor -eq 'proxmox' -and [bool] $Read.Domain }
     }
     $children['xmip_gateway'] = @{
         hosts = ($null -ne $Read.Gateway) ? @{ $Read.Gateway.machine.name = @{} } : @{}
@@ -184,6 +203,10 @@ function Write-XmipDeployInventory {
             xmip_gateway_script =
             Join-Path -Path $Estate -ChildPath 'deploy', 'dsc', 'machine', 'WindowsGateway.ps1'
         }
+    }
+    $children['xmip_far_ends'] = @{ hosts = @{} }
+    if ($Read.Hypervisor -eq 'proxmox') {
+        Add-XmipDeployGuest -Read $Read -Children $children -Estate $Estate -Prepare:$Prepare
     }
     [hashtable] $inventory = @{
         all = [ordered] @{

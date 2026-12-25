@@ -373,44 +373,54 @@ duration = 7.025
 file = "scene-09.wav"
 
 [[scene.caption]]
-text = "To try the order flow, run each node as a local process on one computer."
+text = "The warehouse can run the same order flow in three ways."
 start = 0
-duration = 5.2
+duration = 3.575
 
 [[scene.caption]]
-text = "The same cluster configuration also runs in containers."
-start = 5.38
-duration = 4.35
+text = "As processes, the nodes run side by side on one computer."
+start = 3.755
+duration = 4.425
 
 [[scene.caption]]
-text = "Xmip runs on Windows, macOS and Linux."
-start = 9.91
-duration = 3.475
+text = "Containers give each node its own environment."
+start = 8.36
+duration = 3.325
 
 [[scene.caption]]
-text = "If you want separate virtual machines, the deployment templates support Hyper-V on Windows and KVM through libvirt on Linux."
-start = 13.565
-duration = 8.6
+text = "Virtual machines let the warehouse set memory and network access for each guest."
+start = 11.865
+duration = 5.575
 
 [[scene.caption]]
-text = "You can use Microsoft Desired State Configuration, known as DSC, or Ansible."
-start = 22.345
-duration = 6.125
-
-[[scene.caption]]
-text = "What if the warehouse already owns its servers?"
-start = 28.65
-duration = 2.95
-
-[[scene.caption]]
-text = "The deployment design also calls for adding a node directly to an existing physical machine or a virtual machine, including one hosted on VMware."
-start = 31.78
-duration = 10.575
-
-[[scene.caption]]
-text = "The order rules stay in the cluster file."
-start = 42.535
+text = "All three are first-class choices."
+start = 17.62
 duration = 2.675
+
+[[scene.caption]]
+text = "The routing stays in one cluster file."
+start = 20.475
+duration = 2.775
+
+[[scene.caption]]
+text = "The reference environment runs without a desktop, on Windows Server Core and AlmaLinux."
+start = 23.43
+duration = 5.95
+
+[[scene.caption]]
+text = "Operators connect remotely."
+start = 29.56
+duration = 2.35
+
+[[scene.caption]]
+text = "On Hyper-V and Proxmox, the same configuration documents tell each guest how to run its part of the order flow."
+start = 32.09
+duration = 7.925
+
+[[scene.caption]]
+text = "The Proxmox tests have used simulated machines so far."
+start = 40.195
+duration = 4.225
 
 [[scene]]
 file = "scene-10.wav"
@@ -565,81 +575,71 @@ duration = 6
 file = "scene-13.wav"
 
 [[scene.caption]]
-text = "What happens when the warehouse changes its software?"
-start = 0
-duration = 3.225
-
-[[scene.caption]]
 text = "A developer can add a Transformation to translate the new shipment format."
-start = 3.405
+start = 0.0
 duration = 4.875
 
 [[scene.caption]]
 text = "Xmip loads that code as a library through a C application binary interface, or ABI."
-start = 8.46
+start = 5.055
 duration = 6.775
 
 [[scene.caption]]
 text = "The module can use Rust, C#, C++, or another language that exports the required functions."
-start = 15.415
+start = 12.01
 duration = 7.475
 
 [[scene.caption]]
 text = "The designer can generate Rust for a Work Process."
-start = 23.07
+start = 19.665
 duration = 3.5
 
 [[scene.caption]]
 text = "A tracking application can subscribe to Events through bindings for C, C++, Java, Python and C#."
-start = 26.75
+start = 23.345
 duration = 8.3
 
 [[scene.caption]]
 text = "Remote clients use an HTTP/2 API with mutual TLS."
-start = 35.23
+start = 31.825
 duration = 5.45
 
 [[scene.caption]]
 text = "Each side proves its identity and the connection is encrypted."
-start = 40.86
+start = 37.455
 duration = 4.325
 
 [[scene]]
 file = "scene-14.wav"
 
 [[scene.caption]]
-text = "The warehouse can choose a license for its own module when it builds against the published boundary."
-start = 0
-duration = 5.85
-
-[[scene.caption]]
 text = "The headers, bindings and packages at that boundary use the Apache License, version two point zero."
-start = 6.03
+start = 0.0
 duration = 7.025
 
 [[scene.caption]]
 text = "Xmip itself uses the GNU Affero General Public License, version three or later."
-start = 13.235
+start = 7.205
 duration = 6.25
 
 [[scene.caption]]
 text = "Its source sharing terms also cover modified versions offered over a network."
-start = 19.665
+start = 13.635
 duration = 5.4
 
 [[scene.caption]]
 text = "Linking the rest of Xmip brings those terms into scope."
-start = 25.245
+start = 19.215
 duration = 3.725
 
 [[scene.caption]]
 text = "The project records the reasons for these decisions alongside the code."
-start = 29.15
+start = 23.12
 duration = 4.825
 
 [[scene.caption]]
 text = "Its tests check the module interface and exercise the order approval route."
-start = 34.155
+start = 28.125
 duration = 5.125
 
 [[scene]]

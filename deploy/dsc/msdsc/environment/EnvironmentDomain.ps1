@@ -145,36 +145,19 @@ function Set-EnvironmentDomain {
     try {
         # What the promotion and the join warn of reaches standard error
         # (Invoke-EnvironmentCommand), standard output kept the JSON.
-        Invoke-EnvironmentCommand -Session $session -ArgumentList $argument -ScriptBlock {
-            param($Domain, $Controller, $Administrator)
-            $ErrorActionPreference = 'Stop'
-            $ProgressPreference = 'SilentlyContinue'
-            $system = Get-CimInstance -ClassName Win32_ComputerSystem
-            # A controller already promoted, its zone not loaded yet, is left
-            # to finish starting: only a change is followed by a restart.
-            if ($Controller -and $system.DomainRole -lt 4) {
-                $null = Install-WindowsFeature -Name AD-Domain-Services, DNS -IncludeManagementTools
-                [hashtable] $forest = @{
-                    DomainName                    = $Domain
-                    InstallDns                    = $true
-                    SafeModeAdministratorPassword = $Administrator.Password
-                    NoRebootOnCompletion          = $true
-                    Force                         = $true
-                }
-                $null = Install-ADDSForest @forest
-            }
-            elseif (-not $Controller -and -not ($system.PartOfDomain -and $system.Domain -eq $Domain)) {
-                [pscredential] $joining = [pscredential]::new(
-                    "Administrator@$Domain", $Administrator.Password)
-                Add-Computer -DomainName $Domain -Credential $joining -Force
-            }
-            else {
-                return
-            }
-            # Restarted a moment after the session returns, which a restart
-            # inside it would break.
-            $null = & shutdown.exe /r /t 5 /d p:4:1 /c 'Xmip: the environment''s domain'
-        }
+        $path = Join-Path -Path $PSScriptRoot -ChildPath 'WindowsDomain.ps1'
+        $remote = [scriptblock]::Create(@(
+                'param($Domain, $Controller, $Administrator)'
+                [IO.File]::ReadAllText($path)
+                {
+                    $joining = [pscredential]::new("Administrator@$Domain", $Administrator.Password)
+                    if (Set-WindowsDomain -Domain $Domain -Controller $Controller -Administrator (
+                                $joining) -Confirm:$false) {
+                        $null = & shutdown.exe /r /t 5 /d p:4:1 /c 'Xmip: the environment''s domain'
+                    }
+                }.ToString()
+            ) -join "`n")
+        Invoke-EnvironmentCommand -Session $session -ArgumentList $argument -ScriptBlock $remote
     }
     finally {
         Remove-PSSession -Session $session

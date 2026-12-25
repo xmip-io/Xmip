@@ -12,6 +12,7 @@
     fail_msg: "REFUSED: xmip_domain and xmip_cluster_name name the zone and the cluster."
 
 - name: The zone
+  when: not (xmip_managed_zone | default(false))
   ansible.windows.win_dns_zone:
     name: "{{ xmip_domain }}"
     type: primary

@@ -1,12 +1,18 @@
 # Xmip environments, from one file and one command
 
+Processes, containers and virtual machines are first-class ways to run
+the same cluster. Processes let you follow a flow on a single computer.
+Containers isolate the nodes. Virtual machines let you test guest operating
+systems, network boundaries and service accounts. Choose the model that
+matches the conditions you want to exercise.
+
 `deploy/dsc` holds the templates that create Xmip environments, never a
 lab: the machines an environment runs on and the Xmip node each machine
-runs, Windows and AlmaLinux alike. Two technologies hold the same set, side
-by side, and an environment is made by one of them, never a mix
-(architecture decision record ADR-0015, amendments 2026-10-09 and
-2026-10-21; the owner, 2026-10-08: *it is either DSC V3 or Ansible, not a
-mix*):
+runs, Windows and AlmaLinux alike. One deployment orchestrator owns the run.
+Hyper-V and Proxmox share the guest DSC documents for nodes and test
+endpoints. Containers use the same workload order, bindings and signing
+logic, with a headless process in each container. See ADR-0015, amendment
+of 2026-12-25, for how the two technologies share guest configuration.
 
 | Folder | Is |
 | --- | --- |
@@ -16,7 +22,7 @@ mix*):
 
 Ansible can also provision [Proxmox VE guests](ansible/proxmox.md) from
 approved cloud-init templates on a site-managed network. Use a Linux
-controller and select `-Technology ansible -Hypervisor proxmox`.
+controller and select `-Technology ansible -Hypervisor proxmox -ProxmoxSite ./site.toml`.
 
 **A machine that exists is the first kind of target** (ADR-0078 clauses 3
 and 6; ADR-0015, amendment 2026-12-09), [decided, not built](../../doc/architecture/estate-map.md#node-adding):

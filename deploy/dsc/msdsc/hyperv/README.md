@@ -37,8 +37,8 @@ account Hyper-V does not let manage VMs, is an error.
 
 The `[environment]` table of the Reference Environment, which
 `Deploy-XmipEnvironment` reads (`deploy/dsc/README.md`, *The environment
-table*), describes 24 machines, the 21 of the owner's node plan of
-2026-11-22 and the three proxies of ADR-0079: the machines of their own,
+table*), describes 25 machines including the Storage witness and three proxies.
+These include the infrastructure machines,
 the far ends, the proxies and every node of the file, OP1 on
 the plan's operator machine (ADR-0028, amendment 2026-11-25).
 
@@ -49,8 +49,8 @@ one machine, set `os = "WindowsServer2025Datacenter"` in its
 same installation media. The image's `edition` must match the name in
 `sources\install.wim`. Changing this setting does not convert an installed OS.
 
-Linux is installed minimal but
-on the one developer machine with a desktop. Memory is what a machine
+Every machine is headless, including the operator and developer machines.
+Linux uses the minimal installation. Memory is what a machine
 starts with and, dynamic, the least and the most Hyper-V gives it, the most
 the plan's figure; the file says each figure where it differs from
 `[environment.machine]`'s. The machines are listed in the order their
@@ -60,8 +60,8 @@ addresses are given:
 | --- | --- | --- | --- | --- | --- |
 | XMIP-DC01 | Windows Server 2025 | domain controller, DNS and the network's gateway | 2, 1-4 GiB | 2 | 64 GiB |
 | XMIP-FS01 | Windows Server 2025 | file storage, optional | 1, 0.5-2 GiB | 2 | 64 GiB |
-| XMIP-DEV01 | Windows 11 | developer machine | 4, 2-4 GiB | 2 | 128 GiB |
-| XMIP-DEV02 | AlmaLinux 10, desktop | developer machine | 2, 1-4 GiB | 2 | 64 GiB |
+| XMIP-DEV01 | Windows Server 2025 | developer machine | 4, 2-4 GiB | 2 | 128 GiB |
+| XMIP-DEV02 | AlmaLinux 10 | developer machine | 2, 1-4 GiB | 2 | 64 GiB |
 | XMIP-EXTTX1 | AlmaLinux 10 | a far end that sends, external TX1 | 2, 0.5-2 GiB | 1 | 32 GiB |
 | XMIP-EXTTX2 | Windows Server 2025 | a far end that sends, external TX2 | 1, 0.5-2 GiB | 1 | 64 GiB |
 | XMIP-EXTTX3 | AlmaLinux 10 | a far end that sends, external TX3 | 2, 0.5-2 GiB | 1 | 32 GiB |
@@ -79,7 +79,8 @@ addresses are given:
 | XMIP-TX1 | Windows Server 2025 | Xmip node TX1, sending | 1, 0.5-3 GiB | 2 | 64 GiB |
 | XMIP-TX2 | AlmaLinux 10 | Xmip node TX2, sending | 2, 0.5-3 GiB | 2 | 32 GiB |
 | XMIP-TX3 | Windows Server 2025 | Xmip node TX3, sending | 1, 0.5-3 GiB | 2 | 64 GiB |
-| XMIP-OP1 | Windows 11 | Xmip node OP1, operational and monitoring, on the operator machine | 4, 2-4 GiB | 2 | 128 GiB |
+| XMIP-OP1 | Windows Server 2025 | Xmip node OP1, operational and monitoring, on the operator machine | 4, 2-4 GiB | 2 | 128 GiB |
+| XMIP-WT1 | AlmaLinux 10 | Storage witness | 2, 0.5-3 GiB | 2 | 32 GiB |
 | XMIP-DS1 | AlmaLinux 10 | Xmip node DS1, Xmip Storage, primary | 2, 0.5-4 GiB | 2 | 32 GiB |
 | XMIP-DS2 | Windows Server 2025 | Xmip node DS2, Xmip Storage, standby | 1, 0.5-4 GiB | 2 | 64 GiB |
 

@@ -92,8 +92,9 @@ function Get-XmipDeployEnvironment {
     }
     $environment = Get-TomlValue -Node $Cluster -Name 'environment' -Default $null
     $images = Get-TomlValue -Node $environment -Name 'images' -Default $null
-    [hashtable] $proxy = Read-XmipDeployProxy -Cluster $Cluster -File $File
-    [hashtable[]] $listed = @(Resolve-XmipDeployMachine -Cluster $Cluster -Proxy $proxy)
+    $plan = $Facts['Plan'] ?? (Get-XmipDeployPlan -Cluster $Cluster -File $File)
+    [hashtable] $proxy = $plan.Proxy
+    [hashtable[]] $listed = $plan.Machines
     [string[]] $windows = @($listed | Where-Object { $_.family -eq 'Windows' } |
             ForEach-Object { $_.machine })
     if ($Hypervisor -eq 'libvirt' -and $windows.Count -gt 0) {
@@ -123,7 +124,7 @@ function Get-XmipDeployEnvironment {
     [hashtable] $common = @{
         environment  = $environmentName
         root         = $Facts.Root
-        secretPath   = $windows.Count -gt 0 ? $Facts.Secret : ''
+        secretPath   = $windows.Count -gt 0 -and $Hypervisor -ne 'proxmox' ? $Facts.Secret : ''
         linuxAccount = $Facts.LinuxAccount
         domainName   = Get-TomlValue -Node $environment -Name 'domain' -Default 'xmip.test'
         network      = @{
@@ -135,6 +136,9 @@ function Get-XmipDeployEnvironment {
             dnsServer    = $dnsServer
             enableNat    = $online -and -not $gateway
         }
+    }
+    if ($Hypervisor -eq 'proxmox' -and $Facts.Proxmox.bridge) {
+        $common.network.bridge = $Facts.Proxmox.bridge
     }
     [hashtable[]] $machines = @(foreach ($machine in $listed) {
             [hashtable] $value = $common.Clone()
@@ -166,7 +170,7 @@ function Get-XmipDeployEnvironment {
         })
     # Witness first if configured, then Storage, then the file's
     # order: what the node steps install in.
-    [hashtable[]] $nodes = @(Get-XmipDeployNodeOrder -Machine $listed | ForEach-Object {
+    [hashtable[]] $nodes = @($plan.Nodes | ForEach-Object {
             @{ node = $_.name; machine = @{ name = $_.machine; address = $_.address
                     family = $_.family
                 }
@@ -184,7 +188,9 @@ function Get-XmipDeployEnvironment {
         NameServer = $named ?
         @{ name = $named.machine; address = $named.address; family = $named.family } : $null
         Nodes      = $nodes
-        Placed     = (@($nodes | ForEach-Object { $_.node }) -join ',')
+        Placed     = $plan.Placed
+        Bind       = $plan.Bind
+        Listen     = $plan.Listen
         Cluster    = $Name
         File       = $File
         Sha256     = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -197,8 +203,7 @@ function Get-XmipDeployEnvironment {
     Add-XmipDeployDomain -Environment $environment -Read $read
     Add-XmipDeployGateway -Environment $environment -Read $read -Uplink $Facts.Uplink
     if ($nodes.Count -gt 0) {
-        $read['Node'] = Get-XmipDeployNodeValue -Environment $environment -Facts $Facts -Run (
-            $Run) -Read $read
+        $read['Node'] = Get-XmipDeployNodeValue -Facts $Facts -Run $Run -Read $read
     }
     Add-XmipDeployFarEnd -Read $read -Facts $Facts
     Add-XmipDeployProxy -Read $read -Proxy $proxy
@@ -218,10 +223,6 @@ function Get-XmipDeployNodeValue {
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory)]
-        [AllowNull()]
-        $Environment,
-
-        [Parameter(Mandatory)]
         [hashtable] $Facts,
 
         [Parameter(Mandatory)]
@@ -234,15 +235,13 @@ function Get-XmipDeployNodeValue {
     # The far ends a Send Port puts on, the receivers in their order, each
     # Receive Location listening on its node for the senders' push (ADR-0028,
     # amendment 2026-11-22).
-    $farEnds = Get-TomlValue -Node $Environment -Name 'far_ends' -Default $null
-    [string[]] $receivers = @(Get-TomlValue -Node $farEnds -Name 'receivers' -Default @())
     [hashtable] $given = @{
         configuration = $Read.File
         slicer        = $Facts.Slicer
         authority     = $Facts.Authority
         identity      = $Facts.Identity
-        farEnd        = $receivers -join ','
-        listen        = $receivers.Count -gt 0
+        farEnd        = $Read.Bind
+        listen        = $Read.Listen
         # Who operates the nodes, each listed among every slice's [operate]
         # operators (xmip-service --slice --operators).
         operators     = @($Facts.Operators | Where-Object { $_ }) -join ','
