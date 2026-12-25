@@ -204,3 +204,39 @@ Describe 'Readiness of the restarted process' {
         } $TestDrive
     }
 }
+
+Describe 'Approved Debian package comparison' {
+    It 'checks all the installed programs even for the same version' {
+        & (Get-Module Xmip) {
+            param($Area)
+            $source = Join-Path $Area 'contents/opt/xmip/bin'
+            $target = Join-Path $Area 'installed'
+            $null = [IO.Directory]::CreateDirectory($source)
+            $null = [IO.Directory]::CreateDirectory($target)
+            foreach ($file in 'xmip-service', 'xmip', 'libxmip_core_operate.so') {
+                [IO.File]::WriteAllText((Join-Path $source $file), $file)
+                [IO.File]::WriteAllText((Join-Path $target $file), $file)
+            }
+            $item = @{
+                path    = Join-Path $Area 'xmip-test-linux-x64.deb'
+                program = Join-Path $target 'xmip-service'
+            }
+            $metadata = @{ Package = 'xmip'; Architecture = 'amd64'; Version = '1.0' }
+            function Invoke-DscProgram {
+                param($Program, $Argument)
+                if ($Program -eq 'dpkg-query') { return 'install ok installed 1.0' }
+                if ($Program -eq 'dpkg-deb') { return $metadata[$Argument[-1]] }
+                if ($Program -ne 'dpkg' -or $Argument[0] -ne '--no-act') {
+                    throw 'Preflight must never install software.'
+                }
+            }
+            if (-not (Test-XmipDebianBuild -Instance $item)) { throw 'Expected same build.' }
+            [IO.File]::WriteAllText((Join-Path $target 'xmip'), 'another build')
+            if (Test-XmipDebianBuild -Instance $item) { throw 'Missed changed CLI.' }
+            $metadata.Package = 'other'
+            try { $null = Test-XmipDebianBuild -Instance $item }
+            catch [IO.InvalidDataException] { return }
+            throw 'Accepted unrelated Debian package.'
+        } $TestDrive
+    }
+}

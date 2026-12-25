@@ -20,6 +20,9 @@ function Invoke-XmipSoftwareRollout {
         .PARAMETER HostMap
             Node names mapped to trusted OpenSSH host aliases.
 
+        .PARAMETER SshConfig
+            Optional administrator-managed OpenSSH client configuration for this deployment.
+
         .PARAMETER ControlDirectory
             Existing protected folder shared by the cluster’s Deployment Nodes.
             The filesystem must support exclusive file locks.
@@ -45,7 +48,10 @@ function Invoke-XmipSoftwareRollout {
         [hashtable] $HostMap,
 
         [Parameter(Mandatory)]
-        [string] $ControlDirectory
+        [string] $ControlDirectory,
+
+        [Parameter()]
+        [string] $SshConfig
     )
 
     Import-XmipOperatorModule -NoBuild
@@ -82,7 +88,8 @@ function Invoke-XmipSoftwareRollout {
                     throw [UnauthorizedAccessException]::new('The cluster design changed.')
                 }
                 Write-XmipAudit -Action $action -Phase Begin -Property $request
-                $reply = @(Invoke-XmipRolloutSession -HostMap $HostMap[$name] -Request $request)
+                $reply = @(Invoke-XmipRolloutSession -HostMap $HostMap[$name] -Request $request `
+                        -SshConfig $SshConfig)
                 if ($reply.Count -ne 1 -or $reply[0].Node -cne $name -or
                     $reply[0].Manifest -ne $ApprovedSha256 -or $reply[0].State -ne 'Ready' -or
                     $reply[0].Policy -notmatch '^[a-f0-9]{64}\z' -or
@@ -116,14 +123,17 @@ function Invoke-XmipRolloutSession {
         [string] $HostMap,
 
         [Parameter(Mandatory)]
-        [hashtable] $Request
+        [hashtable] $Request,
+
+        [Parameter()]
+        [string] $SshConfig
     )
 
     $data = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(
             (ConvertTo-Json -InputObject $Request -Compress)))
     $script = {
         $ErrorActionPreference = 'Stop'
-        $bytes = [Convert]::FromBase64String('REQUEST_DATA')
+        $bytes = [Convert]::FromBase64String([Console]::ReadLine())
         $approval = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json -AsHashtable
         $module = Import-Module Xmip -PassThru -ErrorAction Stop
         Set-Location -LiteralPath $module.ModuleBase
@@ -133,11 +143,14 @@ function Invoke-XmipRolloutSession {
         } $approval
         ConvertTo-Json -InputObject $result -Compress
     }
-    $code = $script.ToString().Replace('REQUEST_DATA', $data)
+    $code = $script.ToString()
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))
     $remote = "pwsh -NoLogo -NoProfile -NonInteractive -OutputFormat Text -EncodedCommand $encoded"
     $options = @('-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', $HostMap, $remote)
-    $lines = @(& ssh @options)
+    if ($SshConfig) {
+        $options = @('-F', (Get-Item -LiteralPath $SshConfig).FullName) + $options
+    }
+    $lines = @($data | & ssh @options)
     if ($LASTEXITCODE -ne 0) { throw [IO.IOException]::new('SSH activation failed.') }
     ($lines -join [Environment]::NewLine) | ConvertFrom-Json
 }

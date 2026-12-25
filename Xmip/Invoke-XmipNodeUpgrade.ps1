@@ -10,6 +10,9 @@ function Test-XmipInstalledBuild {
         [hashtable] $Instance
     )
 
+    if ($IsLinux -and [IO.Path]::GetExtension($Instance.path) -eq '.deb') {
+        return Test-XmipDebianBuild -Instance $Instance
+    }
     if ($IsLinux) {
         $query = @('-qp', '--queryformat', '%{NAME}', $Instance.path)
         $name = Invoke-DscProgram -Program rpm -Argument $query
@@ -149,4 +152,49 @@ function Invoke-XmipBuildChange {
     finally {
         $env:XMIP_NODE, $env:XMIP_CLUSTER, $env:XMIP_ACCOUNT = $before
     }
+}
+
+function Test-XmipDebianBuild {
+    <#
+        .SYNOPSIS
+            Check Debian package identity, version and actual installed files offline.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable] $Instance
+    )
+
+    $package = $Instance.path
+    $field = @('--field', $package)
+    $name = Invoke-DscProgram -Program dpkg-deb -Argument ($field + 'Package')
+    $arch = Invoke-DscProgram -Program dpkg-deb -Argument ($field + 'Architecture')
+    $version = Invoke-DscProgram -Program dpkg-deb -Argument ($field + 'Version')
+    $query = @('--show', '--showformat=${Status} ${Version}', 'xmip')
+    $current = Invoke-DscProgram -Program dpkg-query -Argument $query
+    if (($name -join '') -cne 'xmip' -or ($arch -join '') -cne 'amd64' -or
+        ($current -join '') -cnotmatch '^install ok installed (\S+)$') {
+        throw [IO.InvalidDataException]::new('Expected an installed Xmip Debian package.')
+    }
+    $installed = $Matches[1]
+    $check = @('--no-act', '--install', $package)
+    $null = Invoke-DscProgram -Program dpkg -Argument $check
+    $folder = Join-Path (Split-Path $package -Parent) 'contents'
+    if (-not (Test-Path -LiteralPath $folder)) {
+        $extract = @('--extract', $package, $folder)
+        $null = Invoke-DscProgram -Program dpkg-deb -Argument $extract
+    }
+    $bin = Join-Path $folder 'opt/xmip/bin'
+    $same = $installed -ceq ($version -join '')
+    foreach ($file in 'xmip-service', 'xmip', 'libxmip_core_operate.so') {
+        $source = Join-Path $bin $file
+        $target = Join-Path (Split-Path $Instance.program -Parent) $file
+        $hash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+        if (-not (Test-Path -LiteralPath $target -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $hash) {
+            $same = $false
+        }
+    }
+    return $same
 }

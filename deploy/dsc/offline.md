@@ -182,8 +182,10 @@ replica requirement can pause writes. Do not run DSC concurrently.
 
 Use the same approved software folder on each target, available through
 a protected internal mount or a previously verified local copy. Keep the
-release immutable. Only the assigned Xmip Windows x64 ZIP or AlmaLinux x64
-RPM can be activated. Leave ISOs, third-party packages, libraries and
+release immutable. Assign the Xmip Windows x64 ZIP, AlmaLinux x64 RPM
+or Debian amd64 DEB that matches the installed service. The Debian path
+uses local dpkg checks and compares all three installed program files
+even when the version is unchanged. Leave ISOs, third-party packages and
 database changes to their respective owners.
 
 Each target needs the installed estate PowerShell module on its module
@@ -212,7 +214,16 @@ package = "<approved Xmip node package filename>"
 ready_seconds = 180
 ```
 
+Provision the signed node slice and its public authority certificate with
+the guest DSC steps. Keep the signing key on the Deployment Node. On
+Windows, the service account and SYSTEM retain control of the start
+number. Local Administrators also need read access to that number to
+distinguish a new process from a stale readiness report. This permission
+does not apply to private keys, the pin or the active configuration.
+
 On the Deployment Node, map the selected node names to OpenSSH aliases.
+Use `-SshConfig` to select a dedicated trusted client configuration.
+The target command is fixed. It receives the request through SSH input.
 Use one existing protected lock directory per cluster, shared across
 Deployment Nodes, on a filesystem that enforces exclusive locks.
 

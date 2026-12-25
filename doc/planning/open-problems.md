@@ -10401,6 +10401,21 @@ container replacement, and wider platform updates remain open.
 Local verification cannot establish vendor provenance or
 compatibility. This step does not close 42, 51, 280, 454 or 673.
 
+**Privileged service checks, 2026-12-25.** A temporary Storage node on
+Windows Services and one under systemd on a Debian-family host each ran
+two different builds. Authenticated loopback SSH checked and activated
+the package, verified readiness and left the running service unchanged
+on repeat. Each test used a dedicated key and a restricted SSH test
+listener. Cross-host activation and the RPM path remain unverified here.
+
+The Linux service logged a process declaration failure on both starts.
+The shared default temporary process directory belonged to the interactive
+user and the service account could not write to it. Service readiness
+does not guarantee local process discovery. Provision a protected
+`XMIP_PROCESS_DIRECTORY` usable by the intended writers and readers,
+and check discovery under distinct identities before declaring this closed.
+Avoid making the shared directory writable by everyone.
+
 Lean: build on the existing packaging and trust mechanisms. Verification
 should cover tampering, unapproved artifacts, interrupted distribution,
 rollback, loss of an online node and an offline target with no public
