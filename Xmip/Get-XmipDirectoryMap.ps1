@@ -33,7 +33,9 @@ function Get-XmipDirectoryMap {
         [switch] $Runtime
     )
 
-    [string] $cluster = Get-XmipClusterName -Path $Path -RequireCluster
+    [string] $short = ''
+    [string] $full = Get-XmipClusterName -Path $Path -RequireCluster -ShortName ([ref] $short)
+    [string] $cluster = $short ? $short : $full
     if ($Runtime) {
         foreach ($purpose in 'runtime', 'runtime-receive', 'runtime-process', 'runtime-send') {
             [pscustomobject] @{
@@ -70,6 +72,7 @@ function Get-XmipDirectoryMap {
             }
             [pscustomobject] @{
                 Scope          = $scope
+                Cluster        = $scope -eq 'Cluster' ? $full : $null
                 ProposedGroup  = $name
                 Role           = $entry.Value
                 IntendedRights = $rights[$entry.Value]

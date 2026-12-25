@@ -9923,10 +9923,13 @@ Administrators provision the baseline and approve each update. The
 automates delivery over authenticated SSH. Each authorization checks the
 locked checkpoint on an administrator-protected volume outside the host
 restore set. Fresh processes test restored membership and legacy state,
-conflicting contents, expiry and clock rollback. Verify backup isolation
-and recovery at the site, real directory export,
-service ACLs and remote identity mapping against real site directories. Live LDAP and Kerberos membership retrieval
-are outside this snapshot implementation.
+conflicting contents, expiry and clock rollback. [Directory export and host setup](../architecture/deployment-model.md#export-directory-membership)
+now support AD security groups, Linux NSS rosters and existing service
+identities. Processes tests remain file-based. The AD tests use fixtures.
+Before closing, verify a deployed VM or container against a live directory,
+including managed service accounts, directory-backed NSS, the restricted
+SSH login, remote identity mapping and backup isolation during recovery.
+Runtime authorization stays offline.
 
 ## 434. A Peppol Send Location finds an access point only in its own directory, never through the SML and SMP
 

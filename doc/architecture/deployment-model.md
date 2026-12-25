@@ -489,7 +489,9 @@ transport handler the runtime's own permissions.
 ### Directory identities
 
 Run `Get-XmipDirectoryMap -Path $configuration` for the provisioning plan.
-The cluster column uses the short name declared in the selected file.
+Group and account proposals use the short name when available. Cluster
+bindings use the cluster name read by the runtime, falling back to the
+short name if it is the only name declared.
 Each directory group applies to all clusters in that directory. A cluster
 group applies only to its own cluster.
 
@@ -553,6 +555,48 @@ local account names between unrelated hosts. The service does no live
 directory lookup. Set the trusted environment before launching the process.
 Changing the directory ID or file path requires a restart.
 
+### Export directory membership
+
+Processes tests use the generated test file. They need no domain controller
+or directory export. For installed containers and VMs, prepare the complete
+membership file on an administration host with directory access. A disconnected
+target can receive an approved file offline.
+
+Use `Get-XmipDirectoryMap` for each selected cluster and map the proposed
+group names to the immutable identifiers approved by the administrator.
+Include every grant that should survive this refresh. Omitted groups lose
+their grants. The two examples are alternative sources for a single export.
+
+```powershell
+$site = @{
+    Path        = $clusterFiles
+    DirectoryId = $directoryId
+    GroupId     = $approvedGroupIds
+    Expires     = $expiryWithOffset
+    OutputPath  = $newPrivateFile
+    Tool        = $directoryExecutable
+}
+Export-XmipDirectorySnapshot @site -Server $domainController
+# On Linux with NSS, use this invocation instead
+Export-XmipDirectorySnapshot @site -Account $approvedRoster
+```
+
+* On Windows install the ActiveDirectory PowerShell module. Pin security
+  group SIDs. Recursive membership must resolve to users. Disabled and
+  expired users are excluded. Shorten the requested lifetime if it would
+  outlast a user's account. Check the returned domain-qualified names.
+* On Linux pin numeric GIDs. Supply canonical login names, including
+  directory-backed accounts. The exporter checks each login through
+  `getent` and `id`, including primary and supplementary groups.
+  Review the roster for account status and recycled IDs before each export.
+* Optionally use `-Certificate` with exact account names and independently
+  verified leaf SHA-256 fingerprints. Verify names and certificates against
+  the identities reported by each target. Keep runtime accounts separate.
+* Inspect the TOML, approve the digest independently and retain the
+  approved bytes. Re-export and distribute before expiry and when access
+  changes. An offline host can continue to grant the previous rights until
+  its file expires or is replaced.
+
 ### Provision and distribute membership
 
 Install the native `xmip-directory` utility on the distribution computer and
@@ -561,6 +605,42 @@ receiving hosts. Build it from the workspace with
 No online directory lookup is needed. The administrator approves the complete
 TOML file before distribution. The SSH account authorized to replace it
 effectively controls all directory grants on the receiving host.
+
+For a **new host**, the following installer step prepares the local files
+and permissions. Use existing installer-selected runtime identities, including
+domain-qualified managed service accounts where available. Use a separate
+receiver login. No account, service login or SSH policy is changed.
+
+```powershell
+$installation = @{
+    Approved        = $approvedFile
+    SHA256          = $independentlyApprovedDigest
+    DirectoryId     = $directoryId
+    Root            = $newHostFolder
+    CheckpointRoot  = $newProtectedVolumeFolder
+    ServiceAccount  = $runtimeAccounts
+    ReceiverAccount = $receiverLogin
+    PublicKey       = $distributionPublicKeyFile
+    Tool            = $directoryExecutable
+}
+$hostFiles = Initialize-XmipDirectoryHost @installation
+& $directoryExecutable verify $hostFiles.Settings
+```
+
+Run as the host administrator. Use absolute paths under trusted parents,
+a protected executable and a separate backup boundary for the checkpoint.
+Provide `ssh-keygen` and, on Linux, `setfacl` and an ACL-capable filesystem.
+Configure the service launcher with the returned `Environment` settings.
+The service can read membership and advance its checkpoint. The receiver
+can replace membership. Review the generated `AuthorizedKeys` entry and
+install it in the dedicated login's administrator-controlled key store.
+It forces `xmip-directory receive` with a fixed local settings file.
+Check permissions and the effective forced command as the selected accounts
+before enabling distribution. Keep other login methods disabled for this
+receiver. Do not initialize again on upgrade, restore or partial failure.
+
+For manual setup, follow steps 1–3. With the installer above, continue
+at step 4 after configuring SSH.
 
 1. On each host, provision the approved baseline under the protected absolute
    path named by `XMIP_DIRECTORY_SNAPSHOT`. Set `XMIP_DIRECTORY_ID` independently
