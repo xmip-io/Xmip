@@ -172,7 +172,7 @@ function Build-XmipOperationDesktop {
     [hashtable] $asked = @{ Project = $Project; Root = $Root; Shipped = $native }
     [string] $current = Get-XmipCurrentBuild @asked
 
-    if (-not [string]::IsNullOrEmpty($current)) {
+    if (-not $script:XmipCheckOutput -and -not [string]::IsNullOrEmpty($current)) {
         Write-Verbose -Message "the Desktop operations app is current, not built: $current"
         return $current
     }
@@ -182,6 +182,9 @@ function Build-XmipOperationDesktop {
     [string[]] $building = @(
         'build', $Project, '-f', $script:XmipOperationDesktopFramework, '--nologo'
         '-t:Build', '-getProperty:TargetPath'
+        if ($script:XmipCheckOutput) {
+            '--output', (Join-Path $script:XmipCheckOutput 'desktop-check')
+        }
     )
     [pscustomobject] $built = Invoke-XmipTool -Tool dotnet -Argument $building -Output Keep
     [string[]] $said = @($built.Said | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
@@ -203,6 +206,9 @@ function Build-XmipOperationDesktop {
             "there ('$program'); it said: $($said -join ' | ')", $program)
     }
 
+    if ($script:XmipCheckOutput) {
+        return $program
+    }
     [hashtable] $stamp = @{ Project = $Project; Program = $program; Started = $started }
     Set-XmipBuildStamp @stamp -Listing $listing -Confirm:$false
 

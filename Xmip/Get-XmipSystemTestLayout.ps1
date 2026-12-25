@@ -69,6 +69,10 @@ function Get-XmipSystemTestLayout {
 
     [string] $suffix = $IsWindows ? '.exe' : ''
     [string] $web = 'module/core/operation/gui/src/Xmip.Gui.Web/bin/Debug/net11.0/xmip-gui-web'
+    [string] $hostProgram = Join-Path $root "$web$suffix"
+    if ($script:XmipCheckOutput) {
+        $hostProgram = Join-Path $script:XmipCheckOutput "web-check/xmip-gui-web$suffix"
+    }
     [string] $desktop = 'module/core/operation/gui/src/Xmip.Operations'
 
     return [PSCustomObject]@{
@@ -87,7 +91,7 @@ function Get-XmipSystemTestLayout {
         # The Work Process units the run places beside its nodes, built as
         # the crate's examples (Invoke-XmipSystemTestBuild).
         Examples      = Join-Path -Path $target -ChildPath 'examples'
-        Web           = Join-Path -Path $root -ChildPath "$web$suffix"
+        Web           = $hostProgram
         Desktop       = Join-Path -Path $root -ChildPath $desktop
         Extension     = Join-Path -Path $root -ChildPath 'module/core/operation/gui/vscode'
         Area          = $estate.SystemTest

@@ -37,6 +37,10 @@
 using namespace System.Collections.Generic
 
 
+# The check runs in its own PowerShell process. Both clients must build
+# apart from the operator's open programs and their deployed settings.
+[string] $script:XmipCheckOutput = ''
+
 function Test-XmipReferenceCheck {
     <#
         .SYNOPSIS
@@ -102,6 +106,7 @@ function Test-XmipReferenceCheck {
     [string] $broke = ''
 
     try {
+        $script:XmipCheckOutput = Split-Path (Get-XmipSystemTestLayout).Target
         Invoke-XmipReferenceCheck -Run $state -Check $Check
     }
     catch {
@@ -110,7 +115,12 @@ function Test-XmipReferenceCheck {
         throw
     }
     finally {
-        Complete-XmipReferenceCheck -Run $state -Broke $broke
+        try {
+            Complete-XmipReferenceCheck -Run $state -Broke $broke
+        }
+        finally {
+            $script:XmipCheckOutput = ''
+        }
     }
 }
 

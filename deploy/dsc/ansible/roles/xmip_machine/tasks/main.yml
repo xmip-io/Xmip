@@ -7,10 +7,10 @@
 - name: Refuse a hypervisor this role makes no machines on
   ansible.builtin.assert:
     that:
-      - xmip_hypervisor in ['libvirt', 'hyperv']
+      - xmip_hypervisor in ['libvirt', 'hyperv', 'proxmox']
       - xmip_machine_definition | length > 0
     fail_msg: >-
-      REFUSED: xmip_hypervisor names the hypervisor, libvirt or hyperv, and
+      REFUSED: xmip_hypervisor names libvirt, hyperv or proxmox, and
       xmip_machine_definition deploy/dsc/machine/machine.ps1, which says
       what each machine is.
 
@@ -21,3 +21,7 @@
 - name: The machines on Hyper-V
   ansible.builtin.include_tasks: hyperv.yml
   when: xmip_hypervisor == 'hyperv'
+
+- name: The machines on Proxmox VE
+  ansible.builtin.include_tasks: proxmox.yml
+  when: xmip_hypervisor == 'proxmox'

@@ -10874,6 +10874,37 @@ Recorded 2026-12-09 when every language of the estate was formatted as
 Visual Studio's and VS Code's Format Document formats it, and the landing's
 Format part began refusing a file that is not (ADR-0021, amendment
 2026-12-09). Each language below has no formatter the landing runs, so its
+## 695. Receive XML, wait for several approvals and deliver CSV to several destinations
+
+**At GA:** after GA. A team can model this flow today but needs a worked
+example showing how to resume approvals and confirm each delivery.
+
+Receive an XML file and correlate each person's decision to the right
+request. Keep the Work Process waiting until the required people approve.
+Confirm that duplicate replies and restarts neither lose decisions nor
+release the file early. Define the rejection path with the business owner.
+
+After approval, transform the approved data to CSV. Route to a Send Port
+for each required destination. Multiple Locations on one Port provide
+failover for that destination. Verify the CSV and its Journey at every
+destination. Recover a failed delivery without repeating successful ones.
+Exercise the same integration across different cluster sizes and boundaries.
+
+## 696. Wait for input from multiple sources before calling an API
+
+**At GA:** after GA. A worked example should show how a team combines
+related inputs from different sources before sending one API request.
+
+Correlate the incoming Messages by business key. Keep each case waiting
+until its required inputs have arrived, in any order. Keep different cases
+separate. Assemble the request and route it to a Send Port whose Location
+calls the API. Trace the contributing Messages through to the result.
+
+Test duplicate and late inputs, a missing source, a restart while waiting
+and a lost acknowledgement after the API accepts the request. Define the
+missing-input policy and the API's support for idempotent retries when
+designing the scenario.
+
 files stay as written and nothing checks them.
 
 ## 459. Razor is not formatted

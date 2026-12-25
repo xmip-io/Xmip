@@ -5,7 +5,7 @@
 # media. README.md says how to run it.
 $schema: https://aka.ms/dsc/schemas/v3/bundled/config/document.json
 directives:
-  version: ^3.4.0-preview.3
+  version: ^3.4.0-preview.5
 parameters:
   environment:
     type: string

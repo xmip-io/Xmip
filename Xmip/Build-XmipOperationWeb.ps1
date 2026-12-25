@@ -54,11 +54,19 @@ function Build-XmipOperationWeb {
     [string] $listing = Get-XmipBuildListing -File @(Get-XmipBuildInput @asked)
     [datetime] $started = [datetime]::UtcNow
     [string[]] $building = @('build', $project, '--verbosity', 'quiet', '--nologo')
+    if ($script:XmipCheckOutput) {
+        $building += @('--output', (Split-Path $Program -Parent))
+    }
     [pscustomobject] $built = Invoke-XmipTool -Tool dotnet -Argument $building -Output Keep
 
     if (-not $built.Passed) {
         throw [System.InvalidOperationException]::new(
             "REFUSED. The web host did not build:`n$($built.Said -join "`n")")
+    }
+
+    # The check's separate output must not replace the operator's build stamp.
+    if ($script:XmipCheckOutput) {
+        return
     }
 
     [hashtable] $stamp = @{ Project = $project; Program = $Program; Started = $started }

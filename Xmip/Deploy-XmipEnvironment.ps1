@@ -57,7 +57,8 @@ function Deploy-XmipEnvironment {
 
         .PARAMETER Hypervisor
             The host's own where left out. hyperv from a Linux host is
-            Ansible's alone, from WSL onto its Windows host.
+            Ansible's alone, from WSL onto its Windows host. For Proxmox VE
+            select proxmox and ansible from a Linux controller.
 
         .PARAMETER ImageFolder
             The folder the installation images and the tool archives are found
@@ -103,7 +104,7 @@ function Deploy-XmipEnvironment {
         [string] $Technology = 'msdsc',
 
         [Parameter()]
-        [ValidateSet('hyperv', 'libvirt')]
+        [ValidateSet('hyperv', 'libvirt', 'proxmox')]
         [string] $Hypervisor = '',
 
         [Parameter()]

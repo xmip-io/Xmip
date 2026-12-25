@@ -1,0 +1,15 @@
+---
+- name: Check every approved template and VM ID before creating guests
+  xmip_proxmox:
+    cluster: "{{ xmip_cluster_name }}"
+    machines: "{{ xmip_machines }}"
+    public_key: "{{ lookup('ansible.builtin.file', xmip_machines[0].sshPublicKeyPath) }}"
+  register: xmip_provision
+
+- name: Wait for authenticated connections before configuring guests
+  ansible.builtin.wait_for_connection:
+  delegate_to: "{{ item.name }}"
+  loop: "{{ xmip_machines }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: not ansible_check_mode

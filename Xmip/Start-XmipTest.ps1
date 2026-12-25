@@ -227,7 +227,7 @@ function Start-XmipTest {
             Start-XmipTest -Suite Xmip.ReferenceEnvironment
 
         .EXAMPLE
-            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test HeavyPayload -Stress Brutal -Process
+            Start-XmipTest -Test HeavyPayload -Stress Brutal -Process
 
         .EXAMPLE
             Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Filing -Nodes RX1, TX1 -PassThru |

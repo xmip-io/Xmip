@@ -87,6 +87,15 @@ function Write-XmipDeployInventory {
             ansible_python_interpreter = '/usr/bin/python3'
         }
     }
+    if ($Read.Hypervisor -eq 'proxmox') {
+        $hypervisorHost = @{
+            xmip_proxmox_controller = @{
+                ansible_host = $Read.Host
+                ansible_connection = 'ssh'
+                ansible_ssh_common_args = '-o StrictHostKeyChecking=yes'
+            }
+        }
+    }
     [Collections.Specialized.OrderedDictionary] $children = [ordered] @{
         xmip_hypervisor_host = @{
             hosts = $hypervisorHost
@@ -126,6 +135,10 @@ function Write-XmipDeployInventory {
                 ansible_pwsh_interpreter = 'pwsh'
             }
         }
+    }
+    if ($Read.Hypervisor -eq 'proxmox') {
+        # Cloud-init generates unique keys. Trust only site-pinned hosts or their CA.
+        $children.linux.vars.ansible_ssh_common_args = '-o StrictHostKeyChecking=yes'
     }
     [Collections.Specialized.OrderedDictionary] $nodes = [ordered] @{}
     foreach ($node in $Read.Nodes) {

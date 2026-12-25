@@ -48,6 +48,13 @@ function Get-XmipDeployHypervisor {
     if (-not $Hypervisor -or $Hypervisor -eq $own) {
         return $own
     }
+    if ($Hypervisor -eq 'proxmox') {
+        if ($Technology -ne 'ansible' -or -not $IsLinux) {
+            throw [System.PlatformNotSupportedException]::new(
+                'REFUSED: Proxmox VE requires -Technology ansible on Linux or WSL.')
+        }
+        return 'proxmox'
+    }
     if ($Hypervisor -eq 'hyperv' -and $IsLinux -and $Technology -eq 'ansible') {
         return 'hyperv'
     }
@@ -194,11 +201,22 @@ function Get-XmipDeployHost {
     if (-not $facts.Network) {
         $facts.Network = [string] (Get-TomlValue -Node $environment -Name 'network' -Default '')
     }
-    if (-not $facts.Network) {
+    if ($Hypervisor -eq 'proxmox') {
+        $facts.Network = Get-TomlValue -Node $environment -Name 'network' -Default ''
+        $gateway = Get-TomlValue -Node $environment -Name 'gateway' -Default ''
+        if (-not $facts.Network -or $gateway) {
+            throw [System.IO.InvalidDataException]::new(
+                'REFUSED: Proxmox needs environment.network and an existing site router.')
+        }
+    }
+    elseif (-not $facts.Network) {
         $facts.Network = Get-XmipDeployFreeNetwork -Taken @(Get-XmipDeployHostPrefix)
     }
     [string] $disks = [string] (& $fact 'DiskFolder')
-    if (-not $disks) {
+    if ($Hypervisor -eq 'proxmox') {
+        $disks = $State
+    }
+    elseif (-not $disks) {
         $disks = Get-XmipDeployDiskRoot -Hypervisor $Hypervisor
     }
     $facts.Root = Join-Path -Path $disks -ChildPath "Xmip-$Cluster"
@@ -226,8 +244,15 @@ function Get-XmipDeployHost {
         }
     }
     $facts.Given['Network'] = $facts.Network
-    Add-XmipDeployImage -Facts $facts -Content $environment -Machines $Machines -Technology (
-        $Technology) -Estate $Estate
+    if ($Hypervisor -eq 'proxmox') {
+        $facts.Proxmox = Read-XmipProxmoxPlan -Environment $environment -Machines $Machines
+        $facts.Images = @{}
+        $facts.Tools = @{}
+    }
+    else {
+        Add-XmipDeployImage -Facts $facts -Content $environment -Machines $Machines -Technology (
+            $Technology) -Estate $Estate
+    }
     Add-XmipDeployBuild -Facts $facts -Content $Content -Machines $Machines -Estate $Estate
     return $facts
 }

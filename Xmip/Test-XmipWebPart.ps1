@@ -57,7 +57,11 @@ function Test-XmipWebPart {
     )
 
     $monitoring = Get-XmipRollMonitoringNode -Snapshot $Run['snapshot']
+    # Leave an operator's Web session alone. Only this test host uses the
+    # loopback port selected by the OS, with the usual test authority.
+    [int] $port = Get-XmipFreePort -Count 1
     [hashtable] $asked = @{
+        Url         = "https://127.0.0.1:$port"
         Local       = @($monitoring.Endpoint)
         PassThru    = $true
         ErrorAction = 'Stop'

@@ -147,7 +147,12 @@ function Get-XmipDeployEnvironment {
             }
             $value['image'] = ConvertTo-XmipTomlTable -Node (Get-TomlValue -Node $images -Name (
                     $machine.os))
-            $value['image']['path'] = $Facts.Images[$machine.os]
+            if ($Hypervisor -eq 'proxmox') {
+                $value['proxmox'] = $Facts.Proxmox.guests[$machine.name]
+            }
+            else {
+                $value['image']['path'] = $Facts.Images[$machine.os]
+            }
             $value['memoryGB'] = [int] $machine.memory_gb
             [hashtable] $sized = @{ name = $machine.machine; memory_gb = $machine.memory_gb
                 dynamic_memory = $machine.dynamic_memory
@@ -185,6 +190,9 @@ function Get-XmipDeployEnvironment {
         Sha256     = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant()
         Host       = $Facts.WindowsHost
         Tools      = $Facts.Tools
+    }
+    if ($Hypervisor -eq 'proxmox') {
+        $read.Host = $Facts.Proxmox.host
     }
     Add-XmipDeployDomain -Environment $environment -Read $read
     Add-XmipDeployGateway -Environment $environment -Read $read -Uplink $Facts.Uplink

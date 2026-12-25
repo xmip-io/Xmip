@@ -397,6 +397,10 @@ The problems the register marks after GA follow those marked required, in
 the order a round chooses. Problem 20, marked not needed, waits for the
 owner to close it.
 
+Two later business scenarios cover XML approval by several people before
+CSV delivery to multiple destinations (problem 695) and collecting related
+inputs from several sources before calling an API (problem 696).
+
 After GA, recorded 2026-12-03: 282, `Start-XmipTest` tests the estate of
 the folder it is started in; 283, Xmip's TLS offers one of the three hybrid
 groups, and nothing signs post-quantum; 284, a test computer's copy keeps

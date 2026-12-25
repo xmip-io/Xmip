@@ -14,6 +14,10 @@ mix*):
 | `ansible/` | ansible-core: the role `xmip_machine` makes the machines, `xmip_name` the names, `xmip_node` each node |
 | `machine/` | what a machine is, for both: the network, pool and domain definitions, the kickstart, the Windows answer file and the answer medium, what the hypervisor gives its guest (its memory and chrony's clock), each step of a libvirt machine's installation and how the Windows machines' secret is read, plain PowerShell 7 that DSC's resources dot-source and Ansible's role asks through `machine.ps1`; and what runs on a Windows host or machine under Windows PowerShell, which both hand over whole: the key a Windows installation image's prompt is answered with, the uplink found (`HyperVUplink.ps1`) and the gateway machine made (`WindowsGateway.ps1`) |
 
+Ansible can also provision [Proxmox VE guests](ansible/proxmox.md) from
+approved cloud-init templates on a site-managed network. Use a Linux
+controller and select `-Technology ansible -Hypervisor proxmox`.
+
 **A machine that exists is the first kind of target** (ADR-0078 clauses 3
 and 6; ADR-0015, amendment 2026-12-09), [decided, not built](../../doc/architecture/estate-map.md#node-adding):
 the VS Code extension names a physical machine, or one any hypervisor made,
