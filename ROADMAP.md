@@ -233,8 +233,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **400.** Pausing a paused scope saves its placeholder over the kept record
 - **402.** The SQL script archive loses or refuses what it kept
 - **403.** The archive's metadata does not escape its own separators
-- **431.** A node refuses a Location that names a contract, so nothing is
-  validated on receive
 - **434.** A Peppol Send Location finds an access point only in its own
   directory
 - **477.** Reaches outside the transports dial directly

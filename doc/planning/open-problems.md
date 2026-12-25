@@ -9850,19 +9850,6 @@ module (150), the other tables across the module boundary (151), Debatch
 (47), the CMS and XSLT engines (52, 53); this problem holds the whole, a
 node that runs what is attached.
 
-## 431. A node refuses a Location that names a contract, so nothing is validated on receive
-
-**At GA:** required. A BizTalk disassembler, or a Mule validation step,
-checks each interchange against its schema as it arrives.
-
-Decided 2026-10-22 (ADR-0031, amendment 2026-10-22): a Location's
-`contract`, `contract_settings` and `validate`. Built: `contract` and
-`contract_settings` are read and checked (`xmip-core-configure`). Not
-built: a node naming a contract is refused at start, holding no Stream to
-a contract at arrival (the runtime's `src/startup.rs`), and `validate` is
-no key. Open, the owner's: whether `validate` stays a Location's key or the
-Validate unit of ADR-0066 replaced it. Problems 47 and 217 wait on it.
-
 ## 433. Refresh and verify provisioned directory membership
 
 **At GA:** required. Installed Operations uses the administrator-provisioned
@@ -15144,3 +15131,24 @@ The tests for both problems in
 after Resume and reopen its Ledger. They check the deadline history,
 the ordered and delivered quantities and progress on an unrelated key
 while another worker holds the resumed order.
+
+## 431. Receive format and Contract checks before publication — **Resolved**
+
+The shared Receive path checks the declared payload format after Party
+identification, authentication and authorization. Undeclared bytes and
+`application/octet-stream` are Raw. A transport that removes an envelope
+can report the enclosed payload's type independently of the outer headers.
+Unknown or malformed declarations and invalid content are refused.
+
+Every assigned Contract applies even to Raw input. The Location checks
+the external format and the Port checks its shared format. Contracts check
+structure and values. A Work Process can consult another system when a
+decision depends on its current records.
+
+`module/platform/runtime/tests/running/acceptance.rs` exercises a signed
+HTTP Receive Location at all three processing depths with a TCP destination.
+It checks each reply, the delivered bytes and one Audit record per refusal.
+The arrival tests cover pushed, detected and scheduled input, both Contract
+levels, and a bad child in a batch. Refusal precedes Routing, so no Journey
+or DMQ entry is created. The authorized original may remain as evidence
+under ADR-0013. Transport acknowledgements retain their own guarantees.

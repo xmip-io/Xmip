@@ -159,10 +159,16 @@ or a Send Port Group.
   Message, the place and the reason, so it can be inspected, explained,
   retried or replayed. The record is what settles a dispute between two
   parties about what was sent and what was received.
-- **Contract.** The data must be well-formed and satisfy any configured
-  Contracts. The Receive Location checks the external format first. The
-  Receive Port checks the result against its shared Contract. Both checks
-  must pass when both are configured. Builds with `receive-contracts`
+- **Format and Contract.** Once Xmip has identified, authenticated and
+  authorized the Party, it can carry undeclared bytes as Raw. A declared
+  format must be recognized and the data must match it. Every assigned
+  Contract still applies, including to Raw input. The Receive Location
+  checks the external format first. The Receive Port checks the result
+  against its shared Contract. A Contract can check the structure of an
+  order and the values it contains. A Work Process can look up an article
+  in the product catalogue or check whether a service is available at the
+  customer's site.
+  Builds with `receive-contracts`
   support [validation of bounded Messages](doc/architecture/estate-map.md#arrival-validation).
   Large-message Contracts still prevent startup.
   *Audited: the validation, and the refusal with its place and reason.*
