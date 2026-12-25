@@ -1403,13 +1403,18 @@ Xmip interprets the content:
 | **Light** | route on trusted sender, Receive Location, declared type and other metadata. |
 | **Context** | interpret through Content, Contract and Path for content-aware Routing. |
 
-Transfer and Light require no Path evaluation for Routing. All three depths
-share the same admission checks. After Party identification, authentication
-and authorization, a Stream with no declared type or with
-`application/octet-stream` can travel as Raw. When a transport unwraps an
-envelope, the payload's own declaration applies. A malformed, ambiguous or
-unsupported declaration, or content that fails the format check, causes an
-audited refusal before publication.
+Transfer and Light require no Path evaluation for Routing. After identity
+checks, Receive checks the syntax of a supplied media type once, before
+any Debatch. A transport that unwraps an envelope can supply the payload's
+own declaration. A malformed or ambiguous declaration causes an audited
+refusal before publication.
+
+A valid header is metadata at every depth. It cannot select a parser,
+validator or transformation. Without a configured content step, even a
+Stream labelled JSON containing a single opening brace travels unchanged.
+A configured JSON Contract refuses that same Stream, even when the sender
+leaves out the header or calls the data binary. A Subscription can read
+the header to decide where the Message travels (ADR-0046).
 
 Raw still passes through every assigned Contract, first at the Receive
 Location and then at the Receive Port. An order Contract can require a

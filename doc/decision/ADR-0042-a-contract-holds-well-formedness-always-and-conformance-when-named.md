@@ -64,6 +64,13 @@ A contract technology validates in two layers, and a Location gets both:
   with the path where it happened and the keyword, rule, field or segment that
   refused it.
 
+**Which Streams reach a Contract.** The artifact's configuration selects the
+step (ADR-0031). The sender's media type alone selects no validator. If
+neither the Receive Location nor its Port configures a content step, a
+Stream labelled JSON travels unchanged even when its bytes are malformed
+JSON. When configured, a JSON Contract checks those same bytes regardless
+of the label. This keeps the processing depths of ADR-0047 intact.
+
 A bare contract is the first claim alone. The `ContractFactory` reads the
 binding off the reference the Location names: empty is bare, anything else is
 the schema file, the pattern, the copybook, the message type.

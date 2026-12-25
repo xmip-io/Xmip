@@ -254,6 +254,7 @@ every module pluggable, and no Message lost or held when a node stops.
 - **672.** Operations regression checks are out of step with accepted behaviour
 - **692.** Investigate Web Monitor response time during Chaos
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
+- **697.** SMTP drops the final line ending from an external message
 
 ### D. What a buyer checks
 

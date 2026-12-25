@@ -160,9 +160,10 @@ or a Send Port Group.
   retried or replayed. The record is what settles a dispute between two
   parties about what was sent and what was received.
 - **Format and Contract.** Once Xmip has identified, authenticated and
-  authorized the Party, it can carry undeclared bytes as Raw. A declared
-  format must be recognized and the data must match it. Every assigned
-  Contract still applies, including to Raw input. The Receive Location
+  authorized the Party, it can carry the Stream as Raw. A sender's
+  `Content-Type` describes the bytes. Only configuration selects a
+  validator. Every assigned Receive Contract still applies, including
+  to Raw input. The Receive Location
   checks the external format first. The Receive Port checks the result
   against its shared Contract. A Contract can check the structure of an
   order and the values it contains. A Work Process can look up an article

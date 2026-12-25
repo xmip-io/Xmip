@@ -10854,6 +10854,24 @@ and a lost acknowledgement after the API accepts the request. Define the
 missing-input policy and the API's support for idempotent retries when
 designing the scenario.
 
+## 697. SMTP drops the final line ending from an external message
+
+**At GA:** required. A mail client can get a successful reply even though
+the received Stream is two bytes shorter than the message it sent.
+
+Reproduce with a standard SMTP client on loopback. Send
+`Subject: orders\r\n\r\n.hello\r\n` as bytes. The message received through
+`smtp::server::accept_one` ends at `.hello`. The leading period survives,
+but the final CR LF does not. The first CR LF of the end marker belongs to
+the final mail line under [RFC 5321 section 4.1.1.4](https://www.rfc-editor.org/rfc/rfc5321.html#section-4.1.1.4).
+
+Xmip's own sender always appends a full end marker. The shared reader in
+`module/core/capability/transport/.src/stuffed.rs` strips that entire marker,
+so two Xmip endpoints agree. Test both directions against an independent
+peer before changing this convention. Include empty mail, terminated and
+unterminated final lines, a period at the start of a line, and a terminator
+split across chunks. Preserve POP3 behaviour and bounded sending.
+
 # Left as written by Format Document
 
 Recorded 2026-12-09 when every language of the estate was formatted as
@@ -15134,11 +15152,11 @@ while another worker holds the resumed order.
 
 ## 431. Receive format and Contract checks before publication — **Resolved**
 
-The shared Receive path checks the declared payload format after Party
-identification, authentication and authorization. Undeclared bytes and
-`application/octet-stream` are Raw. A transport that removes an envelope
-can report the enclosed payload's type independently of the outer headers.
-Unknown or malformed declarations and invalid content are refused.
+After identity checks, Receive checks a supplied media type for syntax and
+ambiguity. The declaration is metadata. A valid header never selects a
+validator, even if a matching technology is linked. Without a configured
+content step, Xmip carries the original bytes. A malformed declaration
+or a failed configured check causes an audited refusal before publication.
 
 Every assigned Contract applies even to Raw input. The Location checks
 the external format and the Port checks its shared format. Contracts check
