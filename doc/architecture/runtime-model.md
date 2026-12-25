@@ -1399,17 +1399,32 @@ Xmip interprets the content:
 
 | | |
 | --- | --- |
-| **Transfer** | move a trusted, often very large Stream with no deserialization and no payload inspection. |
+| **Transfer** | move a trusted, often very large Stream without inspecting its payload for Routing. |
 | **Light** | route on trusted sender, Receive Location, declared type and other metadata. |
 | **Context** | interpret through Content, Contract and Path for content-aware Routing. |
 
-Transfer and Light require no Path evaluation, which is what makes them cheap.
+Transfer and Light require no Path evaluation for Routing. All three depths
+share the same admission checks. After Party identification, authentication
+and authorization, a Stream with no declared type or with
+`application/octet-stream` can travel as Raw. When a transport unwraps an
+envelope, the payload's own declaration applies. A malformed, ambiguous or
+unsupported declaration, or content that fails the format check, causes an
+audited refusal before publication.
+
+Raw still passes through every assigned Contract, first at the Receive
+Location and then at the Receive Port. An order Contract can require a
+valid article number format and a positive quantity. A Work Process can
+look up the article in the supplier's catalogue, check availability and
+ask the customer whether a substitute is acceptable. For a service order,
+it can check coverage at the requested address. A valid order can receive
+a negative business reply even after Xmip has accepted responsibility for
+the Message.
 
 **The realization runs beside the Stream** (ADR-0047, amendment
 2026-11-24). The Stream keeps moving as the bytes it arrived as, and a
 parallel stream realizes it through its shape as far as the depth and the
-work need, and no further: Transfer realizes nothing, a huge file that only
-moves; Light reads the metadata alone, a huge Stream that has to be moved;
+work need. After admission, Transfer moves the bytes and Light uses only
+metadata for Routing.
 Context realizes the content as far as Promote, Work or Demote reaches, a
 big Message to process. A step that realizes it whole does so only up to
 the node's ceiling (section 3, *Nothing above the ceiling is held whole*).
