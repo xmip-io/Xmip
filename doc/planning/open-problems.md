@@ -11077,23 +11077,6 @@ from their template.
 
 **Lean:** A, as the three hold routing and failover rules.
 
-## 712. A name Windows reserves passes the check of what a send writes
-
-**At GA:** required. A Message received as `CON.xml` or `report.` is written
-on Windows to a device, or under another name than the one said.
-
-Found 2026-12-25 by a review of the transports, and checked in the code
-2026-12-26. `file_name` in `module/core/capability/transport/.src/file_name.rs`
-refuses an empty name, `.`, `..`, a separator and a colon. `CON`, `PRN`, `AUX`,
-`NUL`, `COM1` to `COM9` and `LPT1` to `LPT9`, bare or with any extension, pass,
-and so does a name ending in a dot or a space.
-
-- **A. Refuse them on every platform**, in the same function: a name written
-  on Linux may be read on Windows, over a share.
-- **B. Refuse them on Windows only.** A far end that is Windows is missed.
-
-**Lean:** A.
-
 ## 713. A transport's login password is not wiped from memory
 
 **At GA:** required. The password a transport logs in with stays in freed
@@ -11129,22 +11112,34 @@ for it. `Promoted` also allocates every property's name per Message.
 
 **Lean:** A, then measure 1, 50 and 500 Subscriptions before B or C.
 
-## 715. The Topology moves a Party when a node beside it restarts
+## 716. A File send with receipts fails on Windows while a program reads its stage
 
-**At GA:** required. The map is said to stand still, and in a cluster where
-nodes stop and start its Parties jump up and down.
+**At GA:** required. A Message that could be sent fails for good, and its
+Send Port stays Done until an operator resumes it.
 
-Found 2026-12-26 by the owner in Operations Desktop, over a cluster at chaos.
-A Party stands at the mean height of the nodes its lines reach
-(`module/core/operation/observe/.src/topology/layout/grid/beside.rs`), and a
-line is drawn only while the stage it reaches is (`Drawing::link` in
-`topology/party.rs`). A node that stops loses its stage, so its Parties lose a
-line and move, and move back when it starts. In 90 seconds the lines of TX1 to
-two RX-Parties came and went.
+Found 2026-12-26 on the running Common Recommended Environment, after the
+owner saw red dashed lines on the Topology. Eight Messages had failed at seven
+Send Ports in three and a half hours, each with `File delivery receipt: Access
+is denied. (os error 5)`.
 
-- **A. Place a Party by the nodes it is configured to face**, running or not.
-- **B. Keep the last place** a surface showed a Party at. Each surface would
-  then keep a layout of its own.
+`install` in `module/core/capability/transport/file/src/receipts.rs` writes
+`stream` and `proof` into a folder of its own and renames the folder. Windows
+refuses to rename a folder while any program has a file in it open, even one
+that shares reading, writing and deleting. This was confirmed 2026-12-26 with
+a reader held open: the folder's rename was refused with error 5, a file's own
+rename was not, and the folder's succeeded once the reader closed. Which
+program read the files is not known; a virus scanner is likely. Every retry
+writes new files, which can be read again.
+
+The roll reported none of the eight. The delivery records said `1 lost` and
+Done, and the roll still said HOLDING.
+
+- **A. Elect the Journey by a file's rename or link**, which a reader does not
+  refuse, in place of the folder's, with the same proof and recovery.
+- **B. Ask again for a moment** when the folder's rename is refused. It leaves
+  the send at the mercy of the reader.
+- **With either:** a delivery record that is Done fails the System Test, and a
+  test on Windows sends while a reader holds the staged file.
 
 **Lean:** A.
 
@@ -11621,6 +11616,30 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 715. The Topology moves a Party when a node beside it restarts — **Resolved**
+
+Found 2026-12-26 by the owner in Operations Desktop, over a cluster at chaos.
+A Party stands at the mean height of the nodes its lines reach. A node that
+stopped lost its stage and with it the line, so its Parties moved, and moved
+back when it started.
+
+Resolved 2026-12-26 by option A, at the one place that gathers the cluster.
+The gatherer remembers what each member last drew of itself. One that says
+nothing is drawn as that, still: its stages, its Parties and their lines stand
+where they stood, in the mood it was found in (ADR-0052, amendment
+2026-12-26). A node a gatherer has never heard has nothing to be remembered
+by, and its Parties take their place when it first answers.
+
+## 712. A name Windows reserves passes the check of what a send writes — **Resolved**
+
+Found 2026-12-25 by a review of the transports. A Message received as
+`CON.xml` or `report.` was written on Windows to a device, or under another
+name than the one said.
+
+Resolved 2026-12-26 by option A. `file_name` refuses for good, on every
+platform, a device's name in any case and with any extension, and a name
+ending in a dot or a space, saying why (ADR-0024, amendment 2026-12-26).
 
 ## 706. A forward clock jump locks a host out of its directory checkpoint — **Resolved**
 

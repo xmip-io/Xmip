@@ -1641,3 +1641,13 @@ twice, or to stop its Location.
 
 A reply lost while the Publication still waits in the Ledger's queue can
 be answered *not published* before it lands. That interval is not closed.
+
+## Amendment, 2026-12-26 — A name Windows writes elsewhere names no file
+
+A send is refused for good where its Message's name is one Windows does not
+write a file under: `CON`, `PRN`, `AUX`, `NUL`, `CONIN$`, `CONOUT$`, `COM1` to
+`COM9` and `LPT1` to `LPT9`, in any case and with any extension, and a name
+ending in a dot or a space. It is refused on every platform and by every
+technology that names what it writes, since Windows may be what serves the far
+end. Until then such a Message went to a device, or lay under another name
+than the one said, and was told as delivered (problem 712).

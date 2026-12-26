@@ -258,9 +258,8 @@ every module pluggable, and no Message lost or held when a node stops.
   the default window waits for the owner
 - **702.** An SQS refusal without a redrive policy returns at once and forever
 - **704.** Storage's wire and schema versions do not follow their layouts
-- **712.** A name Windows reserves passes the check of what a send writes
 - **713.** A transport's login password is not wiped from memory
-- **715.** The Topology moves a Party when a node beside it restarts
+- **716.** A File send with receipts fails on Windows while a program reads its stage
 
 ### D. What a buyer checks
 

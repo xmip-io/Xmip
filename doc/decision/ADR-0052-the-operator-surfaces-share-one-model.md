@@ -4615,3 +4615,21 @@ as refused:
   its object's state is to be checked before it is repeated.
 - **The audit** records the act as `Execute` at Warning, its `outcome`
   `uncertain`.
+
+## Amendment, 2026-12-26 — A node that stops keeps its place on the map
+
+The owner, 2026-12-26, over a cluster at chaos: *why did the positioning of
+EXTTXn move*. The map stands still while the pulses move, and it did not where
+nodes stop and start: a stopped node's stages and its lines left the drawing,
+and a Party stands beside what its lines reach.
+
+- **The gatherer remembers** what each member last drew of itself, across the
+  changes of the membership, and draws a member that says nothing by it
+  (`Topology::silent`): its stages and endpoints, the Parties it faces and the
+  lines between them.
+- **It is drawn as stopped.** Each is configured and not observed, carries no
+  rate, and shows the mood and the reason its `reached` says. What a node that
+  answers draws of a shared Party goes first.
+- **What it measured of others is left out**, for that is theirs to say.
+- **A node taken out of the cluster is forgotten**, and so is every node when
+  the gatherer itself starts anew.
