@@ -11114,27 +11114,6 @@ not.
 
 **Lean:** A. It uses the outcome every surface already says.
 
-## 711. A node installed by hand as an account of its own does not start on Linux
-
-**At GA:** required. A package installed by hand with `XMIP_ACCOUNT` leaves a
-node that refuses to start.
-
-Found 2026-12-26 while problem 710 was tried on AlmaLinux 10. Where no slice is
-in place, `xmip-service --install` makes the cluster's authority in
-`config/authority` and signs the starter with it, so root alone may read that
-folder, which holds the authority's key. The service runs as `--account` and
-cannot read `authority.pem` in it: *no cluster authority's certificate at
-/opt/xmip/config/authority/authority.pem: Permission denied*. A node an
-environment template deploys is not met by it: its folder holds the
-certificate alone. A node installed as root is not either.
-
-- **A. The certificate is the account's to read, the key root's alone**, set
-  by `--install` with what else it gives the account (`.src/service/account.rs`).
-- **B. The authority is kept outside `config`**, and only its certificate
-  beside the configuration.
-
-**Lean:** A. The layout stays, and the key is read by nobody new.
-
 # Left as written by Format Document
 
 Recorded 2026-12-09 when every language of the estate was formatted as
@@ -11608,6 +11587,22 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 711. A node installed by hand as an account of its own does not start — **Resolved**
+
+Found 2026-12-26 while problem 710 was tried on AlmaLinux 10, and in Windows'
+code the same day. Where no slice is in place, `xmip-service --install` makes
+the cluster's authority in `config/authority` and signs the starter with it.
+That folder and both files in it were their maker's alone, so a service
+running as `--account` could not read the certificate it checks its slice by
+and refused to start: *no cluster authority's certificate at
+/opt/xmip/config/authority/authority.pem: Permission denied*.
+
+Resolved 2026-12-26 by option A. `--install --account` gives the account the
+folder and the certificate to read (`.src/service/account.rs`), and the key
+stays its maker's alone. The account's group is asked of the system by its
+number, for macOS's `chown` leaves the group as it was where a name ends in a
+colon, which the membership of problem 710 relied on.
 
 ## 710. A node desired state installs grants no one a role — **Resolved**
 
