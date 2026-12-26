@@ -89,11 +89,10 @@ fn configuration(directory: &Path, inbox: &Path, standing: &[Standing]) -> Strin
          [[xmip_applications]]\nname = \"Linked\"\n\n\
          [[xmip_applications.receive_ports]]\nname = \"Linked\"\n\n\
          [[xmip_applications.receive_locations]]\nname = \"In\"\nreceive_port = \"Linked\"\n\
-         depth = \"light\"\n{declared}\n[operate]\nlocal = {}\n{}",
+         depth = \"light\"\n{declared}\n[operate]\nlocal = {}\n",
         quoted(node),
         quoted(&named(inbox)),
         quoted(&super::endpoint(directory)),
-        super::operating(),
     )
 }
 
@@ -112,6 +111,32 @@ fn set(directory: &Path, secrets: &[(String, String)]) {
     }
 }
 
+/// `command` run as an installed node is, its membership file beside
+/// `directory`'s configuration naming this test's account as the cluster's
+/// Administrator: who sets a secret, which no node's own lists grant.
+fn administered(command: &mut std::process::Command, directory: &Path) {
+    // In a folder of its own: the checkpoint is refused inside it.
+    let folder = directory.join("membership");
+    std::fs::create_dir_all(&folder).expect("the membership folder");
+    let members = folder.join("members.toml");
+    let anchor = directory.join("anchor");
+    let text = format!(
+        "directory_id = \"test\"\nissued = 0\nexpires = 9223372036854775807\n\
+         [[bindings]]\ngroup_id = \"administrators\"\nscope = \"Cluster\"\n\
+         cluster = {}\nrole = \"Administrator\"\n\
+         [[members]]\naccount = {}\ngroups = [\"administrators\"]\n",
+        quoted(&test_cluster().name),
+        quoted(&super::operator()),
+    );
+    std::fs::write(&members, text).expect("the membership file");
+    configure::directory::distribution::initialize(&members, &anchor, "test")
+        .expect("its checkpoint");
+    command
+        .env("XMIP_DIRECTORY_ID", "test")
+        .env("XMIP_DIRECTORY_SNAPSHOT", members)
+        .env("XMIP_DIRECTORY_CHECKPOINT", anchor);
+}
+
 /// The node configured in `directory`, started, once it accepts work; its
 /// TLS clients trusting the certificates in `trusted` alone where it is
 /// given: the file `SSL_CERT_FILE` names, which a client reads in place of
@@ -125,6 +150,7 @@ fn started(
     let path = runtime::fixture::configuration_folder(directory).join("node.xmip");
     runtime::fixture::write_signed(&path, text);
     let mut command = command(&path, directory);
+    administered(&mut command, directory);
     if let Some(trusted) = trusted {
         command.env("SSL_CERT_FILE", trusted);
     }
@@ -281,13 +307,12 @@ fn a_pop3_receive_location_collects_a_maildrop_through_the_node() {
          [[xmip_applications.subscriptions]]\nid = \"onward\"\n\
          destination = {{ send-port = \"Out\" }}\n\
          filter = \"xmip.transport.mechanism = 'circumstance'\"\n\n\
-         [operate]\nlocal = {}\n{}",
+         [operate]\nlocal = {}\n",
         quoted(node),
         quoted(&format!("pop3://{at}")),
         quoted(node),
         quoted(&named(&out)),
         quoted(&super::endpoint(&directory)),
-        super::operating(),
     );
     let (child, mut ending, said) = started(&directory, &text, None);
     set(&directory, &[("linked.pop3".to_string(), password)]);

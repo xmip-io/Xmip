@@ -105,8 +105,8 @@ Describe 'The containers a run makes and takes away' {
             [hashtable[]] $witness = @($declared | Where-Object { 'witness' -in $_.roles })
             [hashtable[]] $storage = @($declared | Where-Object { $_.storage })
             [hashtable[]] $other = @($declared | Where-Object {
-                -not $_.storage -and 'witness' -notin $_.roles
-            })
+                    -not $_.storage -and 'witness' -notin $_.roles
+                })
             [string[]] $nodes = @($witness + $storage + $other | ForEach-Object { $_.name })
             [string] $network = "Xmip-$Cluster"
 
@@ -298,11 +298,11 @@ Describe 'The containers a run makes and takes away' {
             [string] $handed = Join-Path -Path $Area -ChildPath 'build.clixml'
             [string] $record = Join-Path -Path $Area -ChildPath 'build.toml'
             [hashtable] $start = @{
-                Cluster = $Cluster
-                RunsAs  = 'Container'
+                Cluster    = $Cluster
+                RunsAs     = 'Container'
                 SourceFile = (Get-XmipSystemTestLayout).Configuration
-                Path    = $Area
-                Choice  = @{}
+                Path       = $Area
+                Choice     = @{}
             }
             [hashtable] $script:Expected = $start
             Mock -CommandName Invoke-XmipSystemTestBuild -MockWith { 'roll' }

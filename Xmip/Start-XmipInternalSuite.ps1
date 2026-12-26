@@ -296,18 +296,18 @@ function Complete-XmipInternalRun {
     )
 
     [hashtable] $counted = @{
-        State   = ($failure.Count -eq 0) ? 'OK' : 'FAILED'
-        Passed  = ($null -ne $Verdict) ? @($Verdict.Verified).Count : 0
-        Failed  = @($failure | ForEach-Object { $_.file } | Sort-Object -Unique).Count
-        Skipped = ($null -ne $Verdict) ? @($Verdict.Skipped).Count : 0
+        State       = ($failure.Count -eq 0) ? 'OK' : 'FAILED'
+        Passed      = ($null -ne $Verdict) ? @($Verdict.Verified).Count : 0
+        Failed      = @($failure | ForEach-Object { $_.file } | Sort-Object -Unique).Count
+        Skipped     = ($null -ne $Verdict) ? @($Verdict.Skipped).Count : 0
         SkipReasons = @(
             if ($null -ne $Verdict -and $Verdict.PSObject.Properties['SkipReasons']) {
                 $Verdict.SkipReasons
             }
         )
-        Seconds = ((Get-Date) - $Started).TotalSeconds
-        Fault   = $Fault
-        Failure = $failure
+        Seconds     = ((Get-Date) - $Started).TotalSeconds
+        Fault       = $Fault
+        Failure     = $failure
     }
     [hashtable] $run = @{ Record = $Record; Suite = $Suite; Path = $Path; Test = $Test; Log = $Log }
 

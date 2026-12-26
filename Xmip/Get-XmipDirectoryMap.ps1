@@ -1,5 +1,3 @@
-#requires -PSEdition Core
-
 function Get-XmipDirectoryMap {
     <#
         .SYNOPSIS

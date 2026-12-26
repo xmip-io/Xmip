@@ -179,9 +179,11 @@ function Get-XmipDeploymentReadiness {
                 Get-XmipContainerReadiness -Context $context -Content $content -Estate $layout.Root
             }
             else {
-                $family = $IsWindows ? 'Windows' : 'Linux'
-                Get-XmipLibraryReadiness -Context $context -Content $content -Family $family -Folder (
-                    $layout.Examples)
+                [hashtable] $library = @{
+                    Family = $IsWindows ? 'Windows' : 'Linux'
+                    Folder = $layout.Examples
+                }
+                Get-XmipLibraryReadiness -Context $context -Content $content @library
             }
         }
         elseif ($plan) {

@@ -2,6 +2,8 @@
 function Set-WindowsDomain {
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([bool])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Runs on the Windows machine that joins the domain, never elsewhere')]
     param(
         [Parameter(Mandatory)]
         [string] $Domain,

@@ -96,8 +96,8 @@ function Write-XmipDeployInventory {
     if ($Read.Hypervisor -eq 'proxmox') {
         $hypervisorHost = @{
             xmip_proxmox_controller = @{
-                ansible_host = $Read.Host
-                ansible_connection = 'ssh'
+                ansible_host            = $Read.Host
+                ansible_connection      = 'ssh'
                 ansible_ssh_common_args = '-o StrictHostKeyChecking=yes'
             }
         }
@@ -194,7 +194,7 @@ function Write-XmipDeployInventory {
     $children['xmip_proxies'] = @{ hosts = $proxies }
     $children['xmip_name_server'] = @{
         hosts = ($null -ne $Read.NameServer) ? @{ $Read.NameServer.name = @{} } : @{}
-        vars = @{ xmip_managed_zone = $Read.Hypervisor -eq 'proxmox' -and [bool] $Read.Domain }
+        vars  = @{ xmip_managed_zone = $Read.Hypervisor -eq 'proxmox' -and [bool] $Read.Domain }
     }
     $children['xmip_gateway'] = @{
         hosts = ($null -ne $Read.Gateway) ? @{ $Read.Gateway.machine.name = @{} } : @{}

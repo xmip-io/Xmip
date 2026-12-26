@@ -176,7 +176,9 @@ installation. Configuration publication remains a separate operation.
 
 The **Deployment Node** is the computer an Administrator uses to start the
 rollout. It can be an existing computer. No additional cluster role is
-required. Plan a maintenance window and select the order explicitly.
+required. Plan a maintenance window. The cluster file decides the order,
+whichever order the nodes are named in: witnesses first, then Storage nodes,
+then the rest, one at a time.
 A node restart interrupts its service. A single store or a synchronous
 replica requirement can pause writes. Do not run DSC concurrently.
 
@@ -196,8 +198,19 @@ aliases, credentials and trusted host keys on the Deployment Node. The
 SSH command refuses unknown keys and interactive authentication.
 
 Provision a private local directory writable only by trusted administrators
-at `%ProgramData%\Xmip\rollout` or `/var/lib/xmip/rollout`. Keep it outside
-the software share. Put `approval.toml` there on each target. Supply the
+at `%ProgramData%\Xmip\rollout` or `/var/lib/xmip/rollout`. A rollout is
+refused where anyone but administrators, the operating system and the
+account that runs it can write to the folder or to `approval.toml`. On
+Windows a new folder under ProgramData inherits rights other accounts have,
+so set its own:
+
+```powershell
+icacls "$env:ProgramData\Xmip\rollout" /inheritance:r /grant:r `
+    '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'
+```
+
+Keep it outside the software share.
+Put `approval.toml` there on each target. Supply the
 real service account already in use and a site readiness budget in seconds.
 The design digest is the SHA-256 of the saved cluster file used for the
 running signed slice. The manifest digest comes from independent approval.
@@ -221,7 +234,10 @@ number. Local Administrators also need read access to that number to
 distinguish a new process from a stale readiness report. This permission
 does not apply to private keys, the pin or the active configuration.
 
-On the Deployment Node, map the selected node names to OpenSSH aliases.
+On the Deployment Node, map the selected node names to OpenSSH aliases,
+and with them every Storage node and witness of the cluster file. Before one
+of either is stopped, every other one must answer that it is ready. The
+rollout is refused where one is not, or has no host in the map, and names it.
 Use `-SshConfig` to select a dedicated trusted client configuration.
 The target command is fixed. It receives the request through SSH input.
 Use one existing protected lock directory per cluster, shared across

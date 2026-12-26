@@ -194,7 +194,7 @@ Each logo is unmodified, its owner's, and implies no endorsement of Xmip.
   represent the .NET languages.
 - **C++**: the Standard C++ Foundation's logo, used as its terms of use
   allow.
-The language logos appear in scene 13, with credits in the figure and notes.
+  The language logos appear in scene 13, with credits in the figure and notes.
 
 ## Edit
 

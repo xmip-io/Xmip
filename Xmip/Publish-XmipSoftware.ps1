@@ -25,8 +25,8 @@ function Publish-XmipSoftware {
             Installed by default. Development and Test follow the installer rules.
 
         .EXAMPLE
-            Publish-XmipSoftware -Path ./site.xmip -Source ./review -ApprovedSha256 $approved `
-                -Destination ./internal/release
+            $approval = @{ Source = './review'; ApprovedSha256 = $approved }
+            Publish-XmipSoftware -Path ./site.xmip @approval -Destination ./internal/release
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([pscustomobject])]

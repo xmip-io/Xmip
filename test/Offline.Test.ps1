@@ -69,7 +69,7 @@ Describe 'The standard units reach no network' {
     It 'resolves the module offline, so the check reads a build' {
         $script:Resolved | Should-BeTrue -Because (
             'cargo metadata --offline resolves xmip-core-unit once its dependencies are ' +
-            'fetched; fetch them once with a build'
+            'fetched; fetch them once with cargo fetch'
         )
         $script:Packages.Count | Should-BeGreaterThan 20
     }

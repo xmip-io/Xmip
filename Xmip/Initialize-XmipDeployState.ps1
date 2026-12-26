@@ -291,3 +291,85 @@ function Protect-XmipDeployPath {
             $me, 'FullControl', $inherit, 'None', 'Allow'))
     [IO.FileSystemAclExtensions]::SetAccessControl($item, $acl)
 }
+
+function Assert-XmipDeployPath {
+    <#
+        .SYNOPSIS
+            Refuse a file or folder that anyone but the administrators can
+            change: what it holds is installed as them. On Windows its owner
+            and every account its access rules let write are the
+            administrators, LocalSystem or the account asking; on Linux and
+            macOS root or the account asking owns it, and neither its group
+            nor anyone else may write, an access list's entries included,
+            whose mask the group's mode shows. A link is refused.
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Path
+    )
+
+    [IO.FileSystemInfo] $item = Get-Item -LiteralPath $Path -Force
+    [string[]] $others = @()
+    if ($item.LinkType) {
+        $others = @('whoever changes the link it is')
+    }
+    elseif ($IsWindows) {
+        $others = @(Get-XmipPathWriter -Item $item)
+    }
+    else {
+        [IO.UnixFileMode] $shared = [IO.UnixFileMode]::GroupWrite -bor
+        [IO.UnixFileMode]::OtherWrite
+        if ($item.UnixStat.UserId -notin 0, [int] (& id -u)) {
+            $others += "its owner $($item.User)"
+        }
+        if ($item.UnixFileMode -band $shared) {
+            $others += "its group $($item.Group) or everyone ($($item.UnixMode))"
+        }
+    }
+    if ($others.Count -gt 0) {
+        throw [System.UnauthorizedAccessException]::new(
+            "REFUSED: $Path can be changed by $($others -join ', '), where only the " +
+            'administrators may: what it holds is installed as them.')
+    }
+}
+
+function Get-XmipPathWriter {
+    <#
+        .SYNOPSIS
+            Each account other than the administrators, LocalSystem and the
+            one asking that can change a Windows file or folder: its owner,
+            and whom its access rules give any right to write, delete or take
+            it. A rule only for what is made below is not the folder's own.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [IO.FileSystemInfo] $Item
+    )
+
+    [type] $sid = [Security.Principal.SecurityIdentifier]
+    [string[]] $trusted = @('S-1-5-18', 'S-1-5-32-544',
+        [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+    $acl = [IO.FileSystemAclExtensions]::GetAccessControl($Item,
+        [Security.AccessControl.AccessControlSections] 'Access, Owner')
+    [int] $write = [Security.AccessControl.FileSystemRights] ('WriteData, AppendData, ' +
+        'WriteExtendedAttributes, WriteAttributes, Delete, DeleteSubdirectoriesAndFiles, ' +
+        'ChangePermissions, TakeOwnership')
+    # GENERIC_ALL and GENERIC_WRITE, which a rule may hold unmapped.
+    $write = $write -bor 0x10000000 -bor 0x40000000
+    [string[]] $found = @(
+        $acl.GetOwner($sid).Value
+        foreach ($rule in $acl.GetAccessRules($true, $true, $sid)) {
+            if ($rule.AccessControlType -eq 'Allow' -and
+                -not ($rule.PropagationFlags -band
+                    [Security.AccessControl.PropagationFlags]::InheritOnly) -and
+                ([int] $rule.FileSystemRights -band $write)) {
+                $rule.IdentityReference.Value
+            }
+        }
+    )
+    $found | Where-Object { $_ -notin $trusted } | Select-Object -Unique
+}

@@ -31,9 +31,10 @@
 [string[]] $script:XmipRollCheck = @('Coverage', 'Web', 'Desktop')
 
 # The switches that act on the roll alone, refused where nothing rolls.
+# -ClusterFile is not one: Extension's language server validates that file.
 [string[]] $script:XmipRollOnly = @(
     'Stress', 'Rounds', 'Duration', 'TimeFactor', 'Nodes', 'NodeRole', 'NodeCapability'
-    'ClusterFile', 'LoadBytes', 'Path', 'PassThru', 'Process', 'VirtualMachine', 'Container'
+    'LoadBytes', 'Path', 'PassThru', 'Process', 'VirtualMachine', 'Container'
 )
 
 

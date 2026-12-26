@@ -63,8 +63,8 @@ $PSNativeCommandUseErrorActionPreference = $true
 Set-StrictMode -Version 3.0
 
 [string[]] $parts = @('Program.ps1', 'NodeMachine.ps1', 'NodeFile.ps1', 'NodeOpening.ps1',
-    'NodeFirewalld.ps1', 'NodeAccess.ps1', 'NodePackage.ps1', 'NodeProgram.ps1', 'NodeService.ps1',
-    'NodeProxy.ps1', 'NodeProxySetting.ps1')
+    'NodeFirewalld.ps1', 'NodeAccess.ps1', 'NodeBuild.ps1', 'NodePackage.ps1', 'NodeProgram.ps1',
+    'NodeService.ps1', 'NodeProxy.ps1', 'NodeProxySetting.ps1')
 
 foreach ($part in $parts) {
     . (Join-Path -Path $PSScriptRoot -ChildPath $part)

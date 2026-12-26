@@ -449,8 +449,8 @@ Found 2026-12-10 finishing the .NET redo (ADR-0014, amendment 2026-12-09).
 and, on a Mac, `net11.0-ios`, and no computer the redo built on has the MAUI
 workload: the Linux test computer and the WSL guest have none, and the
 owner's Windows computer builds nothing since 2026-12-02. What
-`Xmip.Operations.Test` compiles by link — the editing components, the
-Configure page and `CngKeeper` — is built and passes; the rest is not: the start-up of each head, the Android and iOS keepers, the
+`Xmip.Operations.Test` compiles by link — `CngKeeper` and the status icon
+and light — is built and passes; the rest is not: the start-up of each head, the Android and iOS keepers, the
 pages the test does not link, and the project file itself, which now reads
 the estate root's build settings and central package versions. Its
 `packages.lock.json` is still the one written before the redo, and runtime
@@ -908,7 +908,7 @@ one composition root (the root crate's features and `.src/service/built.rs`):
 | A | traits that lack a method a consumer needs: `Transport` cannot say what it holds; `IOperatorSurface` has no liveness, forcing `is ListenerOperator` and `is SnapshotOperator`; observe has no exporter trait; `ProgramAudit` cannot be handed an `AuditSink`; CAN `Bus` and Ethernet `Link` live in technology crates | 6 |
 | B | Rust singletons and names in place of injection: `ProgramAudit`'s fixed file sink and `XMIP_AUDIT_DIRECTORY`; `Hub::process()`; `catalogue::CARRIED`; `send_step`/`pickup` registries, `operator::PUBLISHED`; technology names in `configure::store` and `runtime::storage`; persist's closed `Server` enum where a dialect trait belongs; bus and link factories inside technologies; a mechanism matched by name in authorize-transport | ~25 sites |
 | C | technology-to-technology Cargo edges: observe, archive backends and every HTTP-shaped, cloud and field-bus technology on a sibling technology, and across capabilities (mllp on hl7-v2, http-api on openapi, route-regex on path-regex, toon on json-schema, ubl on message-xml); shared parts belong in a library or the capability, behavior handed in as a trait. Since 2026-11-15 a Capability's or Foundation module's technology on another module's is refused but a contract's on the shape of its own standard (ADR-0044, amendment 2026-11-15), and the eight such edges standing are listed in `test/Layer.Test.ps1`, which may only shrink | 62 edges |
-| D | .NET: one interface in the estate; `RuntimeLibrary.Rules` static (61 sites), `new ConfigurationRuntime` in three hosts, `SurfaceChoice`'s closed switch, concrete `RoleContext`, `ProgramAudit`, `RuntimeCommands` registered and injected; PowerShell and CLI statics | ~30 classes |
+| D | .NET: one interface in the estate; `RuntimeLibrary.Rules` static (61 sites), `new ConfigurationRuntime` in three hosts, `SurfaceChoice`'s closed switch, concrete `RoleContext`, `ProgramAudit` registered and injected (`RuntimeCommands` is deleted, 2026-12-25); PowerShell and CLI statics | ~30 classes |
 | E | tests reaching implementations by path, name or environment variable: runtime dev-dependencies on concrete technologies, the contract library by sibling path, fixtures by relative path, assertions keyed on technology names | ~30 |
 
 Kept as they are: the composition root, `Linked`, the core traits
@@ -984,7 +984,7 @@ owner's rulings of 2026-10-19, each built and recorded:
   ADR-0068, amendments 2026-10-20), so a Message routed onward is sent.
 - *Each `[[parties]]` entry gets an `id` key holding a UUIDv7 written once
   with the Party* — `configure::PartyConfiguration::id`, minted by
-  `PartyConfiguration::new` and by the designer's `AddEntry`; a Party
+  `PartyConfiguration::new` and by the designer; a Party
   without one is refused in words; `configure::party::id`, the place, is
   deleted (ADR-0019, amendment 2026-10-20).
 - *Identities state their mechanism and purpose* — `{ mechanism, purpose,
@@ -1856,7 +1856,7 @@ not been isolated. Acceptance should cover a whole copy under sustained
 writes and interrupted copies, with accepted Messages accounted for after
 recovery. Reachability alone is not evidence that a standby is ready.
 
-**CRE Panic on Pluto, 2026-12-21.** Two 345-second runs with eleven
+**Panic on the Common Recommended Environment, Pluto, 2026-12-21.** Two 345-second runs with eleven
 local service processes exposed two separate failure points.
 
 - With the default 67,108,864 bytes per database (seed 11638513802432232395),
@@ -1885,8 +1885,8 @@ the test window. The old implementation copied the database twice and
 replayed zero writes. It must now replay the intervening writes and end
 with matching contents. The normal replay budget remains unchanged.
 
-**Verification on Pluto, 2026-12-22.** CRE Panic with eleven service
-processes and the unchanged default replay budget (seed 4427512187158166363)
+**Verification on Pluto, 2026-12-22.** Panic on the Common Recommended
+Environment with eleven service processes and the unchanged default replay budget (seed 4427512187158166363)
 verified five alternating handovers. The successor was first observed
 0.88 to 1.50 seconds after injection. Audit recorded recovery of both
 blackouts in 10.53 and 15.96 seconds. No replay-window refusal appeared in
@@ -2057,8 +2057,8 @@ Instance still transfers the complete checkpoint on each turn. The sole
 compiled Batch can now keep previous IDs encoded until Combine. Total
 checkpoint traffic still grows quadratically across a long series of
 single arrivals. The writer now borrows the earlier checkpoint during
-its version check and uses those fields to update the index. A Work
-Process Debatch still holds staged descriptors, encoded records and queue
+its version check and uses those fields to update the index. A
+Work Process Debatch still holds staged descriptors, encoded records and queue
 entries for one atomic turn. Inline children now go directly into the final
 write one at a time. Automatic Batch caches reserve their estimated cost
 against the shared Debatch allowance. Explicit in-memory Batch caching and
@@ -2093,10 +2093,10 @@ They exclude the input and do not measure a whole Work Process.
 
 **Native RocksDB investigation, 2026-12-21.** Pluto reproduced the peak
 with RocksDB 11.8.1 alone, reusing one synthetic value. The native batch
-held 537,411,596 bytes before submission. Process RSS rose by 537.6 MB
+held 537,411,596 bytes before submission. The program's RSS rose by 537.6 MB
 during assembly and peak RSS rose another 540.9 MB during the write.
 The [memtable insertion code](https://github.com/facebook/rocksdb/blob/v11.8.1/db/memtable.cc#L1060-L1090)
-allocates and copies entries while the batch still exists. Process
+allocates and copies entries while the batch still exists. These
 measurements include allocator and engine overhead. Preallocating the
 batch, reducing the write buffer, deferring sync and a disposable control
 without the WAL each left the extra peak above 1,076 MB.
@@ -2626,8 +2626,8 @@ place, with no alias:
   `test/core/system-test/configuration/Common Recommended Environment.xmip` becomes its
   integrations;
 - **every surface**, in order: the ABI (`xmip_operate.h` section 10's
-  views, edits and slices), the CLI, PowerShell and the GUI (the Operation
-  Desktop's Configure page);
+  views, edits and slices), the CLI, PowerShell and the GUI, which opens the
+  cluster's configuration read-only (ADR-0064, amendment 2026-12-16);
 - **the records**: `terminology.md`'s Xmip Application row deleted, and
   every document that names an Application follows.
 
@@ -3094,7 +3094,7 @@ first to fail under load. A second landing the same day stopped on it in
 another way: its TCP rounds connected fast enough beside the landing's
 other parts to exhaust Windows's ports (*Only one usage of each socket
 address*, os error 10048). It now runs for the runner, `#[ignore]` as the
-brutal sizes are, and `Start-XmipTest -Stress Harsh` drives the same sizes;
+larger sizes are, and `Start-XmipTest -Stress Brutal` drives the same sizes;
 what it waits on and why it exhausts ports are still open.
 
 2026-12-20, Anyverse. Harsh alone passed in 26.29 s. Across that run
@@ -4568,37 +4568,31 @@ Size: medium altogether, the process canvas's keyboard the largest part.
 ## 242. The Operation Desktop's own pages fall short of the UI rules
 
 **At GA:** required. In the Operation Desktop, Revoke ends a certificate for
-good on one click and Discard changes and both Keeps overwrite unasked, where
+good on one click and both Keeps overwrite unasked, where
 an operator's console confirms such acts first.
 
 Found 2026-11-28 by the same audit, on what the Desktop draws beside the
-shared views (problem 243): Configure, Authority and Certificate, in
-`module/core/operation/gui/src/Xmip.Operations`. Its editing controls carry
-accessible names, leaving with edits asks first, and it is aware of each
-monitor's DPI. What is missing:
+shared views (problem 243): Authority and Certificate, in
+`module/core/operation/gui/src/Xmip.Operations`. The Configure page the audit
+also read is gone, its findings with it: a cluster's configuration is edited
+outside Operations (ADR-0064, amendment 2026-12-16). The Desktop is aware of
+each monitor's DPI. What is missing:
 
-- **Tooltips** (section 1): Save, Discard changes, Validate and Reload from
-  disk (`Components/Pages/Configure.razor`), Inspect, Set up, Revoke,
+- **Tooltips** (section 1): Inspect, Set up, Revoke,
   Export, Back up and Sign (`Components/Pages/Authority.razor`), Make the
   request, Share, Keep the chain and Keep the authority
   (`Components/Pages/Certificate.razor`). Small.
 - **Names** (item 1): the export format's select and the request's text
   have no label, and every Revoke is named *Revoke* alone. Small.
-- **Brand green** (item 2): Configure's OK is
-  painted in the brand's deep green, a state in the accent (`xmip.css`).
-  Small.
-- **States** (item 4): a file that cannot be read leaves Configure empty,
-  the error in the status line alone with no next step; Authority opens on
+- **States** (item 4): Authority opens on
   a bare form that says nothing of what to do first. Small.
 - **Progress** (item 5): the Authority's and the Certificate's acts only
-  disable their buttons, and Save, slicing and Plan run with no progress.
-  Small.
+  disable their buttons. Small.
 - **Confirming** (item 6): Revoke acts at once, for good, naming no serial
-  or subject; Discard changes drops every edit unasked; Keep the chain and
+  or subject; Keep the chain and
   Keep the authority overwrite their files unasked. Small.
-- **Lists** (item 7): Configure's nodes and artifacts have no search; the
-  Authority's issued certificates no sort, filter or copy of a serial or
-  fingerprint. Medium.
+- **Lists** (item 7): the Authority's issued certificates have no sort,
+  filter or copy of a serial or fingerprint. Medium.
 - **Shortcuts and a palette** (item 9): no keyboard accelerator, no menu
   and no command palette anywhere (`App.xaml.cs`). Large.
 - **The window** (item 10): its size and place are not kept, and it opens
@@ -4936,7 +4930,8 @@ reads (`operate::design::field::Field::meaning`; `Xmip.Surface`'s
 `ArtifactField.Meaning` and `OfferedKey.Meaning`): the switch, offered
 where a Receive Port, Receive Location or Send Port does not write it, and
 the large lane's `large_threads` and `large_chunks_per_thread`, in the VS
-Code designer and the Operation Desktop's and phone's Configure page. The
+Code designer and, until ADR-0064's amendment of 2026-12-16 removed it, the
+Configure page of Operations. The
 designer's route graph says *takes large Messages* on a node that takes
 them, with a heavier edge, and on a destination where a Subscription's is
 chosen, the switch's meaning its tooltip (`Routes::large_meaning`). The
@@ -5423,7 +5418,7 @@ own too, and classical (below).
 | modbus | clear | clear | nothing | Modbus/TCP Security |
 | mqtt | clear | clear | a user's password | TLS |
 | msmq | clear | Xmip TLS | nothing | TLS on receive (68) |
-| mssql | clear | clear | a user's password | TLS, refused where required; Windows login |
+| mssql | clear | clear | nothing: a password login is refused until its TLS is built | TLS, refused where required; Windows login |
 | mysql | Xmip TLS | Xmip TLS | a user's password (caching_sha2 or native), a certificate | its other login plugins |
 | named-pipe | host | host | nothing | none in its standard |
 | nats | clear | clear | nothing | TLS; a token, a user's password or an NKey |
@@ -5434,7 +5429,7 @@ own too, and classical (below).
 | oracle | clear | clear | a user's password | Oracle Net itself; TCPS |
 | peppol | clear | Xmip TLS | nothing | TLS on receive (68); WS-Security |
 | pop3 | clear | — | a user's password | TLS, implicit or STLS; SASL logins (`AUTH`, RFC 5034) |
-| postgresql | clear | clear | a user's password, in the clear | TLS; SCRAM-SHA-256 |
+| postgresql | clear | clear | nothing: a password login is refused until its TLS is built | TLS; SCRAM-SHA-256 |
 | profinet | host | host | nothing | PROFINET's Security Classes |
 | rabbitmq | clear | clear | a user's password | TLS |
 | redis-streams | clear | clear | nothing | TLS; AUTH |
@@ -5480,14 +5475,18 @@ Read from more than the transport's own account:
   unpaired and unencrypted, as `controller/hci.rs` says of its virtual
   controllers.
 - **mssql**: its pre-login says `ENCRYPT_NOT_SUP`, and it refuses a server
-  that requires encryption (`mssql/src/prelogin.rs`, `client.rs`); its
-  login's password is *obscured, not encrypted* (`mssql/src/login.rs`).
+  that requires encryption (`mssql/src/prelogin.rs`, `client.rs`). The
+  protocol obscures a login's password and does not encrypt it, so the client
+  refuses a password login until verified TLS is built (`client.rs`):
+  password login does not work today.
 - **nats, nats-jetstream**: `CONNECT` names no user, token or key
   (`nats/src/client.rs`).
 - **nfs**: `AUTH_UNIX` is the one flavor (`nfs/src/rpc.rs`): a user and a
   group id a Location sets, no secret.
-- **postgresql**: trust or a cleartext password; a server asking for MD5
-  or SCRAM is told they are not spoken (`postgresql/src/lib.rs`).
+- **postgresql**: trust alone. A server asking for a cleartext password is
+  refused until verified TLS is built (`src/client.rs` of
+  `module/core/library/postgresql`), so password login does not work today;
+  one asking for MD5 or SCRAM is told they are not spoken.
 - **sftp**: its key exchange is `curve25519-sha256` alone
   (`ssh/src/kex.rs`), where OpenSSH has used the hybrid
   `mlkem768x25519-sha256` by default since 10.0 (openssh.org,
@@ -5538,7 +5537,8 @@ below:
   mariadb and mysql do, `transport::sql::client_tls` reading their `tls`
   and `tls_name`. A server that demands TLS refuses them, and one that does not
   reads a password off the wire: activemq's, amqp's, rabbitmq's, mqtt's,
-  imap's, pop3's and postgresql's go in the clear, mssql's obscured.
+  imap's and pop3's go in the clear. postgresql and mssql refuse a password
+  login instead, until they take that client.
 - **Receives that listen, in the clear but tcp's.** The node hands its
   guard to every transport it builds, and tcp alone keeps it
   (`Configured::guarded_by`, `transport/.src/configured.rs`;
@@ -5628,12 +5628,17 @@ refuses it.
 Found 2026-12-06 by the estate code review: the archives that reach a
 database server are in the clear too, beyond this table's transports.
 The MariaDB archive connects with no TLS (`archive/mariadb/src/lib.rs`,
-line 82, `guard: None`); the PostgreSQL archive sends its password in
-the clear (`archive/postgresql/src/lib.rs`, lines 43 to 48) and the SQL
-Server archive its login obscured (`archive/mssql/src/lib.rs`, lines 45
-to 47), each over a wire nothing protects; so what a node archives,
-Messages whole, crosses the network as it is. What an archive presents
-is problem 286's; its wire needs the client guard option A places once.
+line 82, `guard: None`), nor do the PostgreSQL and SQL Server archives
+(`archive/postgresql/src/lib.rs`, `archive/mssql/src/lib.rs`); so what a node
+archives, Messages whole, crosses the network as it is. What an archive
+presents is problem 286's; its wire needs the client guard option A places
+once.
+
+Corrected 2026-12-25: PostgreSQL's and SQL Server's clients, the transports'
+and the archives' alike, refuse a password login until verified TLS is built,
+so none sends a password in the clear and password login does not work today.
+Building that TLS, PostgreSQL's `SSLRequest` and SQL Server's pre-login
+encryption, is this problem's, the archives included.
 
 ## 279. EDI is validated, and neither acknowledged nor agreed per Party
 
@@ -6356,8 +6361,8 @@ Options, as the technologies stood on 2026-12-05:
   [OpenMaui's](https://packages.nuget.org/packages/OpenMaui.Controls.Linux/10.0.90.1),
   or [`Platform.Maui.Linux.Gtk4`](https://www.nuget.org/packages/Platform.Maui.Linux.Gtk4.BlazorWebView),
   whose BlazorWebView hosts the same components in WebKitGTK and calls
-  itself experimental. One host and one project, the
-  Configure pages compiled for the three desktops; Linux leans on a party
+  itself experimental. One host and one project
+  compiled for the three desktops; Linux leans on a party
   outside Microsoft.
 - **B. A second desktop host for Linux and macOS** around the system's web
   view, rendering the same `Xmip.Gui` components as ADR-0014's two hosts
@@ -6832,6 +6837,21 @@ statement consumes nothing from its first poll
 (`module/core/capability/transport/.src/sql/accept.rs`, lines 56 to 58),
 and its setting's meaning says only that the query decides. The setting
 has three names in two senses across four technologies.
+
+Extended 2026-12-25 by the review: SMB now names a file it leaves in place by
+its path, last write time and length, and the Ledger keeps that as its
+receipt, so it is not received again after a restart. That is all the file is
+known by (`smb/src/connection.rs`). A file rewritten with another content of
+the same length and time is either left out of the listing or, after a
+restart, refused as a conflict with the receipt, never received.
+
+- **A. The server's own file identifier and change time in the key**, where
+  the share gives them.
+- **B. A digest of the content**, which reads every file left in place again.
+- **C. As it is**, and the setting's meaning says that a left file is known by
+  its path, time and length.
+
+**Lean:** A, with C where a share gives no identifier.
 
 Needed: an item accepted and left remembered as a refused one is, by its
 name and stamp, written once in the transport capability and kept where a
@@ -7470,8 +7490,16 @@ check that refuses a replay starting from nothing, and the downlink
 counter starts at zero, so the device discards every downlink until the
 count passes its own, while each send reports success.
 
-Needed: both counters kept in Xmip Storage per device session, written
-before a frame goes out or is handed on.
+The review of 2026-12-25 found it unchanged: a recorded uplink is accepted
+after a restart.
+
+- **A. Both counters kept in Xmip Storage** per device session, written
+  before a frame goes out or is handed on.
+- **B. Counters written ahead in steps**, one write reserving many frames; a
+  restart skips the rest of a step.
+- **C. A new session after a restart**, which needs the device to join again.
+
+**Lean:** A, and B where a write for each frame costs too much.
 
 Size: small, half a day.
 
@@ -8930,8 +8958,7 @@ Found 2026-12-06 by the estate code review:
   `gui/vscode/extension/webview/routes.ts` (494).
 - The PowerShell style gate reads `Xmip/` and `test/` alone
   (`test/Xmip.Style.Test.ps1`, lines 81 and 82), so
-  `deploy/dsc/msdsc/environment/NodePackage.ps1` (450 lines) and
-  `deploy/dsc/machine/MachineAnswer.ps1` (475) pass, and
+  `deploy/dsc/machine/MachineAnswer.ps1` (475 lines) passes, and
   `GetTempFileName` is called where the gate's section 5 refuses it
   (`EnvironmentMachine.ps1`, line 59; `EnvironmentSsh.ps1`, lines 78 and
   240; `deploy/dsc/machine/LibvirtInstallation.ps1`, line 63).
@@ -9956,7 +9983,7 @@ Needed: the directory file read once, beneath every surface and node, its
 no directory is present; then `TesterDirectory`, `Directory = "tester"`, `Xmip:Tester` and
 `Start-XmipOperationWeb -Tester` deleted with every use. It waits on the
 record's questions: the file's name and place, its tables,
- a node's `[operate]` lists and a role the run states.
+a node's `[operate]` lists and a role the run states.
 What a permission grants is problem 324's set of roles.
 
 Asked of the owner 2026-12-08: build before the demo of 2026-12-18 or
@@ -10853,6 +10880,263 @@ Test duplicate and late inputs, a missing source, a restart while waiting
 and a lost acknowledgement after the API accepts the request. Define the
 missing-input policy and the API's support for idempotent retries when
 designing the scenario.
+
+## 698. Identified Receives refuse every new input once a Ledger holds 1,000,000 receipts
+
+**At GA:** required. With no replay window by default, a Ledger that has taken
+its 1,000,000th identified input receives nothing more from any transport that
+names its records, until an administrator raises a limit.
+
+Found 2026-12-25 by the review. `ReceiptPolicy::DEFAULT`
+(`module/platform/persist/.src/storage/source.rs`) keeps 1,000,000 receipts
+and no window, so a receipt never expires. At capacity a new identified input
+fails its Receive cycle and stays at its source (runtime model, *Receive
+receipt capacity*). `[tuning] storage_receipt_limit` and
+`storage_replay_window` change both, and only a configuration that sets the
+window ever frees a place.
+
+- **A. A default window**, which retires the oldest receipts once they are
+  past it. A replay later than the window opens a second Journey.
+- **B. A higher default limit.** It moves the day and costs storage and
+  memory for every receipt.
+- **C. The default as it is, said early:** health Stressed as the limit comes
+  near, naming both settings.
+
+**Lean:** A with C. The default window is open: the owner is deciding it.
+
+## 699. A node whose local endpoint is renamed is refused by local Operations on Windows
+
+**At GA:** after GA. A node keeping its default endpoint is reached; a renamed
+one is reached at its operate address until this is built.
+
+Found 2026-12-25 by the review. A surface takes the owner of the node's pipe
+where it is the caller, SYSTEM, Administrators or the account of the Windows
+service named as the endpoint is, `xmip-<node>` (ADR-0014, amendment
+2026-12-25). `[operate] local` may name the endpoint otherwise. No service has
+that name, so a node under its own virtual account is refused as an
+*untrusted Operations pipe owner*.
+
+- **A. The surface is told the service's name** beside the endpoint's, and
+  asks Windows about that one.
+- **B. The endpoint's name stays `xmip-<node>` on Windows**, and a
+  configuration naming another is refused as it is validated.
+- **C. The node's service registers an endpoint's name** where only an
+  administrator writes, and the surface reads it there.
+
+**Lean:** A. It adds one setting and no second registration.
+
+## 700. A send claimed as the primary dies blocks its ordered queue until the lease lapses
+
+**At GA:** after GA. The Messages wait, in order, and none is lost; the wait
+is `[tuning] send_lease`, 30 s by default.
+
+Found 2026-12-25 by the review. A Send Step asks for its claim with a new
+token at every try (`module/platform/runtime/src/send_step/claimed.rs`). Where
+the primary wrote the claim and died before it answered, the successor holds a
+claim no sender knows. The sender's next try, under another token, is passed
+over, and an ordered queue gives out nothing behind it until the lease lapses.
+Problem 121 is the same wait after an orderly stop.
+
+- **A. A claim is asked again under the same token** until it is answered, so
+  the successor returns the claim it already holds.
+- **B. A successor releases** the claims of a node that asks it anew.
+- **C. A shorter default lease.** It shortens the wait and sends twice where
+  a far end is slower than the lease.
+
+**Lean:** A, together with problem 121.
+
+## 701. An Event Grid batch with one failed event delivers the others twice
+
+**At GA:** after GA. Event Grid itself delivers at least once, and a receiver
+of it must already accept a repeat.
+
+Found 2026-12-25 by the review. Event Grid takes one status for a whole batch.
+Where any event failed the batch is answered with a failure (`status` in
+`module/core/capability/transport/azure-event-grid/src/batch.rs`), so Event
+Grid sends all of it again, and the events already published open a second
+Journey.
+
+- **A. The whole batch in one Publication**, taken or failed together.
+- **B. Each event's identifier as its record**, so only the failed one runs.
+  The publisher chooses that identifier and can repeat it, and a second event
+  under one was acknowledged and lost until 2026-12-25 (runtime model, *The
+  Ledger*), so it needs the content compared as well.
+- **C. Batches of one**, asked of the subscription's settings.
+
+**Lean:** A. It trusts no identifier Xmip did not choose.
+
+## 702. An SQS refusal without a redrive policy returns at once and forever
+
+**At GA:** required. One Message a Receive Location refuses is received,
+refused and audited again without pause until the queue's retention ends, and
+each round is paid for.
+
+Found 2026-12-25 by the review. A refused Message is released with a
+visibility timeout of zero, as a failed one is
+(`module/core/capability/transport/aws-sqs/src/lib.rs`). With a redrive policy
+SQS moves it to the dead-letter queue after the count the policy sets. Without
+one it is visible again at once.
+
+- **A. A refused Message keeps its visibility timeout**, with a growing wait
+  at each further receive, and its refusal is retained as others are
+  (ADR-0013).
+- **B. A refused Message is deleted** once its original is retained in
+  Storage.
+- **C. A queue without a redrive policy is refused at start**, naming the
+  policy it lacks.
+
+**Lean:** A. It deletes nothing the owner of the queue did not ask to have
+deleted, and needs no further permission on the queue.
+
+## 703. A Xmip SSH server fails when its client starts a rekey
+
+**At GA:** after GA. No node serves SSH; the server is the far end the System
+Tests stand (problem 291).
+
+Found 2026-12-25 by the review. A key exchange started by the peer is handled
+only on the client's side (`module/core/library/ssh/src/packet.rs`: a
+`KEXINIT` where `client_exchange` is set). The server hands it on as a packet
+it does not know and the session fails. RFC 4253, section 9, lets either side
+start one.
+
+- **A. The server answers a rekey** through the exchange it opened the
+  session with.
+- **B. The server says it does not rekey** and ends the session in words.
+
+**Lean:** A.
+
+## 704. Storage's wire and schema versions were not raised when their layouts changed
+
+**At GA:** required. From the first release two builds that differ in a layout
+must refuse each other in words, and today they read each other's bytes as
+their own.
+
+Found 2026-12-25 by the review. The wire a node and Storage speak is still
+`xmip-storage/1` (`ALPN` in `module/platform/persist/.src/storage/server.rs`)
+and the schema still version 1 (`VERSION` in its `schema/version.rs`), though
+the layouts of both changed in December. The code says why for the schema:
+until the first release it is version 1 and changes in place. Nothing says it
+for the wire, and nothing would notice a change after the release.
+
+- **A. A number for both, raised with each change from the first release**,
+  and a test holding the recorded layout to the number.
+- **B. The number raised from now on**, before the release too.
+- **C. A digest of the layout in the handshake and the database**, so no one
+  has to remember to raise it.
+
+**Lean:** A. Until then Storage and its clients are upgraded together.
+
+## 705. An orderly stop waits out the witness lease
+
+**At GA:** after GA. A planned stop costs the takeover a crash costs, and
+nothing is lost.
+
+Found 2026-12-25 by the review. A primary that stops forgets its grant itself
+(`fence` in `module/platform/persist/.src/storage/standby/witness.rs`) and
+tells the witness nothing. The successor's claim is answered busy until the
+grant ends.
+
+- **A. The primary gives its claim back** as the last act of an orderly stop,
+  once its writes are fenced and its standby holds them.
+- **B. The primary names its successor** to the witness, which grants it at
+  once.
+
+**Lean:** A. The witness stays ignorant of who should follow.
+
+## 706. A forward clock jump locks a host out of its directory checkpoint
+
+**At GA:** required. One wrong time from a clock source refuses every
+directory login at a host after the clock is right again.
+
+Found 2026-12-25 by the review. The checkpoint keeps the latest time it saw
+and refuses an earlier one, so that a clock set back never revives an expired
+grant (`accept` in `module/platform/configure/src/directory/checkpoint.rs`). A
+clock that jumps ahead and is then corrected leaves a time in the future, and
+every reading is refused until that time comes or an administrator prepares
+the host again.
+
+- **A. An administrator's own act resets the checkpoint's time**, audited,
+  keeping the snapshot's own order.
+- **B. A new snapshot, issued later than the one kept**, sets the time to its
+  own.
+- **C. A jump beyond a bound is refused** and not recorded.
+
+**Lean:** A, and the refusal says that the clock was ahead and names the act.
+
+## 707. The System Test's delivery drain has no total limit
+
+**At GA:** after GA. It is a test's own; a run that delivers a little at a time
+ends late and never says so.
+
+Found 2026-12-25 by the review. Once the producers stop, the drain waits for
+the rest with an idle budget that every verified delivery renews
+(`test/core/system-test/src/carried/drain.rs`). A cluster delivering one
+Message just inside each budget is waited for as long as it goes on.
+
+- **A. A total limit beside the idle one**, from what was left at the start
+  and the rate measured before it, failing with the count that remains.
+- **B. A fixed total** for each level.
+
+**Lean:** A.
+
+## 708. Path, Route and Resilience have no CI workflow of their own
+
+**At GA:** after GA. The estate's own workflow builds the workspace they are
+part of.
+
+Found 2026-12-25 by the review. The repositories of
+`module/core/capability/path`, `route` and `resilience` hold no workflow, so a
+change pushed to one alone is checked by nothing until the estate pins it.
+They are not alone in it: ADR-0016 records that the Rust repositories without
+a workflow are given none, and `Sync-XmipEstate -Workflow` writes the others
+from their template.
+
+- **A. A workflow for these three**, from that template.
+- **B. A workflow for every repository that has none**, and ADR-0016 amended.
+- **C. None**, as ADR-0016 says, and this closed.
+
+**Lean:** A, as the three hold routing and failover rules.
+
+## 709. A runtime panic in the middle of an act reads as refused
+
+**At GA:** required. An operator told that an act was refused does it again,
+and it may have been done.
+
+Found 2026-12-25 by the review. A panic inside a call across the operator
+boundary is answered `XMIP_E_PANIC`, and `ActOutcome::of_status` reads every
+status but three as refused
+(`module/core/operation/operate/src/surface/acted.rs`). An act whose answer is
+lost has been *uncertain* since the same day (ADR-0014); one that panicked is
+not.
+
+- **A. A panic in an act is uncertain**, in the one place the status is read.
+- **B. The door records how far the act came** and answers from that.
+
+**Lean:** A. It uses the outcome every surface already says.
+
+## 710. A node desired state installs grants no one a role
+
+**At GA:** required. An operator, and the System Test's rig, is refused by
+every node the environment templates create.
+
+Found 2026-12-26 by the service tests. An installed node takes its callers'
+roles from the administrators' directory snapshot alone, and ignores the
+`[operate]` lists of its slice (`Grants::for_node`,
+`module/platform/runtime/src/plane/grant.rs`). Both environment templates
+still list the operators in the slice (`xmip_operators` in
+`deploy/dsc/ansible/roles/xmip_node`, `EnvironmentSlice.ps1` in
+`deploy/dsc/msdsc/environment`), and neither puts a snapshot, its identifier
+or its checkpoint on the machine. The rig also sets each far end's password on
+its node (`test/core/system-test/src/real.rs`), which only an Administrator
+may do. Read from the code; no machine was deployed to see it.
+
+- **A. The templates provision a snapshot**, made from the operators the
+  deployment names, with `Initialize-XmipDirectoryHost`, the rig's certificate
+  an Administrator of the test cluster.
+- **B. The administrator provisions each host by hand**, as
+  `doc/architecture/deployment-model.md` describes, before a node starts.
+
+**Lean:** A. An environment the templates create is then usable as it stands.
 
 # Left as written by Format Document
 
@@ -14956,8 +15240,8 @@ Instances, Subscriptions, Event subscriptions and Reports are direct links.
 Reports opens all reports, including Audit, without a catalog submenu.
 Administration holds the less frequent tools separately; the cog
 contains only personal settings and navigation preferences. View
-configuration and Edit cluster distinguish the viewer from the Desktop's
-editor. One shared catalog keeps names, targets and order, with the host's
+configuration and Edit cluster distinguished the viewer from the Desktop's
+editor, which ADR-0064's amendment of 2026-12-16 has since removed. One shared catalog keeps names, targets and order, with the host's
 existing role and platform gates. Saved view orders keep direct links individually.
 Disclosure panels support the keyboard, close on selection or outside
 press, and fit narrow windows. See ADR-0052's dated navigation amendment.
@@ -15044,11 +15328,12 @@ The Monitor test checks the displayed values and a sender restart.
 ## 694. Receivers can see a Stream again during recovery under load — **Resolved**
 
 Resolved 2026-12-23 for the System Tests and File destinations with
-Journey receipts. A trading partner could act twice on a dispatch advice
+Journey receipts. A Party could act twice on a dispatch advice
 even when Operations showed no unfinished Journeys.
 
 The [business recovery test](../../test/core/system-test/processes/README.md)
-on Pluto recorded 3,945 receipts for 3,943 expected in CRE. Dispatch
+on Pluto recorded 3,945 receipts for 3,943 expected in the Common
+Recommended Environment. Dispatch
 advices to Party-A had at least 90 completed Send Journeys for 89 expected.
 MRE recorded 4,208 receipts for 4,201 expected, including a repeated
 `order-13-52.edi`, although every Send Port's completed count matched.
@@ -15075,9 +15360,10 @@ The next restart returned the file and produced 47 receipts for 46 expected.
 File Receive now reserves a Message ID in the temporary claim (ADR-0024,
 2026-12-23). A restart checks Storage before returning the input. On Pluto
 the forced SRE acknowledgement failure then gave 46 receipts for 46 after
-blackout and 680 for 680 after sustained traffic. CRE completed 5,051
+blackout and 680 for 680 after sustained traffic. The Common Recommended
+Environment completed 5,051
 Send Journeys with matching receipts over 96 seconds of sustained traffic
-and the recovery checkpoints. A 12-second CRE trial missed Lot Release
+and the recovery checkpoints. A 12-second trial of it missed Lot Release
 progress and did not hit the order filename trigger. Interrupting the
 first claimed input regardless of name caught a dispatch advice on RX1.
 The 48-second run finished with 2,959 matching receipts and 248 completed
@@ -15110,6 +15396,17 @@ blackout and a further Storage handover during sustained traffic.
 This covers a shared receipt directory maintained through retries.
 Independent destinations and plain file drops remain at-least-once
 under the delivery contract in runtime model section 15.
+
+The review of 2026-12-25 found what was still missing when this was resolved
+on 2026-12-23, and corrected it (ADR-0024, amendment 2026-12-25). A
+Publication whose reply was lost gave its claim back at once, so the file was
+received again. A step that makes a new Message, Promote, Transform or
+Demote, published under an ID of its own, so the ID reserved in the claim
+read as never published. The claim now goes back only once the Ledger says
+the reserved Message was not published, and the Ledger keeps that ID as a key
+naming the Message published for it. One interval remains: a reply lost while
+the Publication still waits in the Ledger's queue can be answered *not
+published* before it lands.
 
 ## 385. A Message resumed in its sequence can wait forever — **Resolved**
 

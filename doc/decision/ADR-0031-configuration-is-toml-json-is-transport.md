@@ -471,7 +471,9 @@ down to nodes and artifacts from the overview of the cluster.*
 Built 2026-10-05, the Operation Desktop: its Configure page opens the
 cluster's file `gui.toml`'s `ClusterConfiguration` names, on an
 overview of the cluster, and drills to a node, to artifacts by kind and to
-an entry, every view and edit through `xmip_operate.h` section 10; a
+an entry, every view and edit through `xmip_operate.h` section 10 (the page is
+gone since ADR-0064's amendment of 2026-12-16; its Parties page saves and
+slices as described here); a
 node's own document is shown with the slicing's refusal and never edited.
 Save writes the file, validates it, slices it per node through the new
 `xmip_cluster_slices_v1` and writes each slice to

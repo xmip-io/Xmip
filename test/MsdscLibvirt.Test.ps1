@@ -278,7 +278,8 @@ Describe 'The System Tests'' cluster file on a Linux host, as Deploy-XmipEnviron
         $script:Steps[0].Name | Should-Be 'network'
         @($script:Steps | Select-Object -Skip 1 | ForEach-Object { $_.Name }) |
             Should-BeCollection @($script:Read.Machines | ForEach-Object { $_['name'] })
-        $script:Steps.Count | Should-Be ($script:Read.Machines.Count + 1)
+        @($script:Steps | Select-Object -Skip 1 | ForEach-Object { $_.Name } | Sort-Object) |
+            Should-BeCollection @(Get-XmipTestMachineName)
         foreach ($step in $script:Steps) {
             [Collections.IDictionary] $declared = (
                 Read-XmipTestYaml -Path $step.Document).parameters

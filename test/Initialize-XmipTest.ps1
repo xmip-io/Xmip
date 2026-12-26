@@ -170,6 +170,33 @@ function Get-XmipTestFloor {
     return $floor
 }
 
+function Get-XmipTestMachineName {
+    <#
+        .SYNOPSIS
+        Every virtual machine the Reference Environment's file asks for, in
+        name order: each node, each far end and proxy, and each machine of its
+        own. Read from the file's lines and by nothing of the module, so a
+        plan the module made is held to the file and never to itself.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+
+    [string] $file = Join-Path -Path $script:Root -ChildPath (
+        'test/core/system-test/configuration/Common Recommended Environment.xmip')
+    [string] $table = '^\[(?:nodes|environment\.machines)\.([A-Za-z0-9_-]+)\]'
+    [string] $list = '^(?:senders|receivers|proxies) = \[([^\]]+)\]'
+    [string[]] $names = @(foreach ($line in [IO.File]::ReadAllLines($file)) {
+            if ($line -match $table) {
+                $Matches[1]
+            }
+            elseif ($line -match $list) {
+                [regex]::Matches($Matches[1], '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
+            }
+        })
+    $names | ForEach-Object { "XMIP-$_" } | Sort-Object -Unique
+}
+
 function New-XmipTestEnvironment {
     <#
         .SYNOPSIS

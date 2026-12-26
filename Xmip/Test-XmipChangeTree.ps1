@@ -347,7 +347,7 @@ function Test-XmipChangeTree {
             # Publish-XmipChange, the command that stops, reports Stopped as
             # its error; written here until 2026-12-09, it left $? true.
             return [pscustomobject]@{
-                Verified = @(); Skipped = $skipped.ToArray();
+                Verified = @(); Skipped = $skipped.ToArray()
                 SkipReasons = $reasons.ToArray(); Failed = $failed; Failure = $failure
                 Stopped = $stopped
             }
@@ -360,7 +360,7 @@ function Test-XmipChangeTree {
     }
 
     [pscustomobject]@{
-        Verified = $verified.ToArray(); Skipped = $skipped.ToArray();
+        Verified = $verified.ToArray(); Skipped = $skipped.ToArray()
         SkipReasons = $reasons.ToArray(); Failed = ''; Failure = @()
     }
 }

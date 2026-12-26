@@ -262,13 +262,13 @@ pub(crate) fn written(directory: &Path, receive: &str) -> PathBuf {
 }
 
 /// The local endpoint the node configured in `directory` is called: the
-/// random end of the name `file::temporary::Folder` gave the
-/// directory, the test's own and short enough for a Unix socket's path,
-/// which holds the name twice.
+/// last twelve digits of the name `file::temporary::Folder` gave the
+/// directory, random, so the test's own, and short enough for a Unix socket's
+/// path, 107 bytes, which holds the name twice.
 pub(crate) fn endpoint(directory: &Path) -> String {
     let name = directory.file_name().and_then(|name| name.to_str());
     let name = name.expect("a directory of its own");
-    name.rsplit('-').next().unwrap_or(name).to_string()
+    name[name.len().saturating_sub(12)..].to_string()
 }
 
 /// Ask `act` of the Subscription `onward` at the node configured in

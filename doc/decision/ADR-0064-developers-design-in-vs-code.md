@@ -258,7 +258,9 @@ The owner, 2026-10-05: *Change it, we edit the cluster TOML file, drilling
 down to nodes and artifacts from the overview of the cluster.* The
 Operation Desktop's Configure page is a view of `cluster.xmip`
 as the VS Code designer is, through the same `xmip_operate.h` section 10,
-bound once in .NET as `RuntimeRules.Design`. Section 10 has a fifth
+bound once in .NET as `RuntimeRules.Design`. (Superseded by the amendment of
+2026-12-16: the file is edited outside Operations, and the page is gone.)
+Section 10 has a fifth
 export, `xmip_cluster_slices_v1`, the one slicing (`configure::slice`) for
 a surface; `xmip_cluster_views_v1` answers whether the text is a cluster's
 or a node's (`document`). The Operation Web has no editor (the owner: *I do
@@ -325,7 +327,8 @@ in xmip-core-operate's `design` below both surfaces (the amendment of
   `identities`, is offered as the keys of one element — `mechanism`,
   `purpose` with its words `receive` and `send`, `value` — and added by the
   new edit `add-element`. The VS Code designer and the Operation Desktop's
-  Configure page both draw it, as keys and values to pick, and hold no rule.
+  Configure page (gone since the amendment of 2026-12-16) both draw it, as
+  keys and values to pick, and hold no rule.
 - **The kinds read right.** A key's kind was read wrong where an outer
   table refused its probe before reaching it — `[storage] listen`,
   `certificate`, `key` and `anchors` were offered as `any` — and is read

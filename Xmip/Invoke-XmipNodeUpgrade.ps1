@@ -1,82 +1,100 @@
-function Test-XmipInstalledBuild {
+function Assert-XmipBuildPackage {
     <#
         .SYNOPSIS
-            Check the package identity and compare the build with this installation.
+            Refuse a package that is not Xmip's for this host, or one a dry run
+            of its own installer refuses. Changes nothing.
     #>
     [CmdletBinding()]
-    [OutputType([bool])]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance
     )
 
-    if ($IsLinux -and [IO.Path]::GetExtension($Instance.path) -eq '.deb') {
-        return Test-XmipDebianBuild -Instance $Instance
-    }
-    if ($IsLinux) {
-        $query = @('-qp', '--queryformat', '%{NAME}', $Instance.path)
-        $name = Invoke-DscProgram -Program rpm -Argument $query
-        $digest = Get-NodePackageDigest -Path $Instance.path
-        $installed = Get-NodePackageDigest
-        if (($name -join '') -cne 'xmip' -or $digest -notmatch '^[a-f0-9]{64}\z' -or
-            $installed -notmatch '^[a-f0-9]{64}\z') {
-            throw [IO.InvalidDataException]::new('Expected an installed Xmip RPM and its update.')
-        }
-        if ($installed -eq $digest) { return $true }
-        $test = @('--upgrade', '--test', '--replacepkgs', '--replacefiles', $Instance.path)
-        $null = Invoke-DscProgram -Program rpm -Argument $test
-        return $false
-    }
-
-    $zip = [IO.Compression.ZipFile]::OpenRead($Instance.path)
-    try {
-        $installed = Split-Path $Instance.program -Parent
-        $same = $true
-        $seen = @{}
-        foreach ($entry in $zip.Entries) {
-            $file = $entry.FullName
-            if ($file -ceq 'xmip/README.md') { continue }
-            Assert-XmipMediaPath -Relative $file
-            if ($file -cnotmatch '^xmip/bin/[^/]+\z' -or $seen.ContainsKey($file)) {
-                throw [IO.InvalidDataException]::new('Unexpected Windows node package layout.')
+    $package = $Instance.path
+    $kind = [IO.Path]::GetExtension($package)
+    if ($kind -eq '.zip') {
+        $zip = [IO.Compression.ZipFile]::OpenRead($package)
+        try {
+            foreach ($entry in @(Get-NodeArchiveProgram -Archive $zip)) {
+                Assert-XmipMediaPath -Relative $entry.FullName
             }
-            $seen[$file] = $true
-            $target = Join-Path $installed $entry.Name
-            $hash = Get-NodeEntryHash -Entry $entry
-            if (-not (Test-Path -LiteralPath $target -PathType Leaf) -or
-                (Get-FileHash -LiteralPath $target).Hash -ne $hash) { $same = $false }
         }
-        if (-not $seen.ContainsKey('xmip/bin/xmip-service.exe')) {
-            throw [IO.InvalidDataException]::new('The Windows node service is missing.')
-        }
-        return $same
+        finally { $zip.Dispose() }
+        return
     }
-    finally { $zip.Dispose() }
+    if ($kind -eq '.deb') {
+        $field = @('--field', $package)
+        $name = Invoke-DscProgram -Program dpkg-deb -Argument ($field + 'Package')
+        $arch = Invoke-DscProgram -Program dpkg-deb -Argument ($field + 'Architecture')
+        $query = @('--show', '--showformat=${Status}', 'xmip')
+        $current = Invoke-DscProgram -Program dpkg-query -Argument $query
+        if (($name -join '') -cne 'xmip' -or ($arch -join '') -cne 'amd64' -or
+            ($current -join '') -cne 'install ok installed') {
+            throw [IO.InvalidDataException]::new('Expected an installed Xmip Debian package.')
+        }
+        $null = Invoke-DscProgram -Program dpkg -Argument @('--no-act', '--install', $package)
+        return
+    }
+    $query = @('-qp', '--queryformat', '%{NAME}', $package)
+    $name = Invoke-DscProgram -Program rpm -Argument $query
+    if (($name -join '') -cne 'xmip' -or -not (Get-NodePackageDigest)) {
+        throw [IO.InvalidDataException]::new('Expected an installed Xmip RPM and its update.')
+    }
+    $test = @('--upgrade', '--test', '--replacepkgs', '--replacefiles', $package)
+    $null = Invoke-DscProgram -Program rpm -Argument $test
 }
-
 function Invoke-XmipNodeUpgrade {
     <#
         .SYNOPSIS
             Use the guest DSC installer and the running service's readiness contract.
+            With -Ready only ask that contract of the node, changing nothing.
     #>
-    [CmdletBinding(SupportsShouldProcess)]
+    [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Upgrade')]
     [OutputType([bool])]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance,
 
-        [Parameter(Mandatory)]
+        [Parameter(Mandatory, ParameterSetName = 'Upgrade')]
         [scriptblock] $Guard,
 
-        [Parameter()]
-        [switch] $Activate
+        [Parameter(ParameterSetName = 'Upgrade')]
+        [switch] $Activate,
+
+        [Parameter(Mandatory, ParameterSetName = 'Ready')]
+        [switch] $Ready
     )
 
     $resources = Join-Path (Get-XmipRepositoryRoot) 'deploy/dsc/msdsc/environment'
-    foreach ($part in 'Program', 'NodePackage', 'NodeService') {
+    foreach ($part in 'Program', 'NodeBuild', 'NodeService') {
         . (Join-Path $resources "$part.ps1")
     }
+    if ($Ready) {
+        Assert-XmipNodeReady -Instance $Instance
+        return $false
+    }
     Invoke-XmipBuildChange -Instance $Instance -Guard $Guard -Activate:$Activate
+}
+
+function Assert-XmipNodeReady {
+    <#
+        .SYNOPSIS
+            Refuse a node that does not run the approved design and stand ready.
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable] $Instance
+    )
+
+    if (-not (Test-NodeServiceActive -Name "xmip-$($Instance.node)") -or
+        (Get-NodePending -Configuration $Instance.configuration)) {
+        throw [InvalidOperationException]::new('Expected a running service with no pending deploy.')
+    }
+    Wait-NodeReadiness -Instance $Instance
+    Assert-XmipRunningSlice -Instance $Instance
 }
 
 function Assert-XmipRunningSlice {
@@ -117,17 +135,12 @@ function Invoke-XmipBuildChange {
     )
 
     $service = "xmip-$($Instance.node)"
-    if (-not (Test-NodeServiceActive -Name $service) -or
-        (Get-NodePending -Configuration $Instance.configuration)) {
-        throw [InvalidOperationException]::new('Expected a running service with no pending deploy.')
-    }
-    Wait-NodeReadiness -Instance $Instance
-    Assert-XmipRunningSlice -Instance $Instance
-    $current = Test-XmipInstalledBuild -Instance $Instance
+    Assert-XmipNodeReady -Instance $Instance
+    Assert-XmipBuildPackage -Instance $Instance
+    $current = Test-NodeBuildInstalled -Instance $Instance
     if (-not $Activate -or $current) { return $false }
     if (-not $PSCmdlet.ShouldProcess($service, 'Activate approved node package')) { return $false }
 
-    $Instance.unpack = Split-Path $Instance.path -Parent
     $before = @($env:XMIP_NODE, $env:XMIP_CLUSTER, $env:XMIP_ACCOUNT)
     try {
         $homePath = Split-Path $Instance.configuration -Parent
@@ -137,7 +150,7 @@ function Invoke-XmipBuildChange {
         Assert-XmipRunningSlice -Instance $Instance
         Stop-NodeService -Name $service -Confirm:$false
         Install-NodeBuild -Instance $Instance
-        if (-not (Test-XmipInstalledBuild -Instance $Instance)) {
+        if (-not (Test-NodeBuildInstalled -Instance $Instance)) {
             throw [InvalidOperationException]::new('Installed build differs from approval.')
         }
         Start-NodeService -Name $service -Confirm:$false
@@ -152,49 +165,4 @@ function Invoke-XmipBuildChange {
     finally {
         $env:XMIP_NODE, $env:XMIP_CLUSTER, $env:XMIP_ACCOUNT = $before
     }
-}
-
-function Test-XmipDebianBuild {
-    <#
-        .SYNOPSIS
-            Check Debian package identity, version and actual installed files offline.
-    #>
-    [CmdletBinding()]
-    [OutputType([bool])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable] $Instance
-    )
-
-    $package = $Instance.path
-    $field = @('--field', $package)
-    $name = Invoke-DscProgram -Program dpkg-deb -Argument ($field + 'Package')
-    $arch = Invoke-DscProgram -Program dpkg-deb -Argument ($field + 'Architecture')
-    $version = Invoke-DscProgram -Program dpkg-deb -Argument ($field + 'Version')
-    $query = @('--show', '--showformat=${Status} ${Version}', 'xmip')
-    $current = Invoke-DscProgram -Program dpkg-query -Argument $query
-    if (($name -join '') -cne 'xmip' -or ($arch -join '') -cne 'amd64' -or
-        ($current -join '') -cnotmatch '^install ok installed (\S+)$') {
-        throw [IO.InvalidDataException]::new('Expected an installed Xmip Debian package.')
-    }
-    $installed = $Matches[1]
-    $check = @('--no-act', '--install', $package)
-    $null = Invoke-DscProgram -Program dpkg -Argument $check
-    $folder = Join-Path (Split-Path $package -Parent) 'contents'
-    if (-not (Test-Path -LiteralPath $folder)) {
-        $extract = @('--extract', $package, $folder)
-        $null = Invoke-DscProgram -Program dpkg-deb -Argument $extract
-    }
-    $bin = Join-Path $folder 'opt/xmip/bin'
-    $same = $installed -ceq ($version -join '')
-    foreach ($file in 'xmip-service', 'xmip', 'libxmip_core_operate.so') {
-        $source = Join-Path $bin $file
-        $target = Join-Path (Split-Path $Instance.program -Parent) $file
-        $hash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
-        if (-not (Test-Path -LiteralPath $target -PathType Leaf) -or
-            (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $hash) {
-            $same = $false
-        }
-    }
-    return $same
 }

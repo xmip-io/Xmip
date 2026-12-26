@@ -358,7 +358,8 @@ means the assistant's):
   `EventSubscriptionQuery.Line`: in the node's publication
   (`[[unheard]]`), the section 11 list's `unheard`,
   `EventSubscriptionList.Unheard`, `xmip-cli event-subscriptions` (a line,
-  and `unheard` in `--json`), `Get-XmipEventSubscription` (a warning), and
+  and `unheard` in `--json`, `--toml` since 2026-12-20, ADR-0014 clause
+  10), `Get-XmipEventSubscription` (a warning), and
   the web's Event subscriptions view.
 
 Provenance: the owner's ruling, quoted; the wording is the assistant's.

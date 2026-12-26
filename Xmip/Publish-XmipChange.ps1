@@ -255,10 +255,11 @@ function Publish-XmipChange {
         # Test all crates in a changed repository. Only Git owners may land.
         $hosted = @(Get-XmipHostedCrate -RepositoryRoot $RepositoryRoot |
                 Where-Object { $_.Owner -in $landing })
-        $coded += @($hosted | Where-Object { $_.Owner -in $coded } | ForEach-Object Path)
+        $coded += @($hosted | Where-Object { $_.Owner -in $coded } | ForEach-Object { $_.Path })
         # A group owns Git history only. Its peers are the build targets.
-        $groups = @($hosted | Where-Object Peer | ForEach-Object Owner | Sort-Object -Unique)
-        $build = @($landing | Where-Object { $_ -notin $groups }) + @($hosted | ForEach-Object Path)
+        $groups = @($hosted | Where-Object Peer | ForEach-Object { $_.Owner } | Sort-Object -Unique)
+        $build = @($landing | Where-Object { $_ -notin $groups }) +
+        @($hosted | ForEach-Object { $_.Path })
         $consumers = @(
             Get-XmipModuleConsumer -RepositoryRoot $RepositoryRoot -Module $coded |
                 Where-Object { $build -notcontains $_ }

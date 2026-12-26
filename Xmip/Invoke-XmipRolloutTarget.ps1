@@ -81,11 +81,54 @@ function Get-XmipRolloutPackage {
     }
     $values.digest = Get-TomlValue -Node $entry[0] -Name 'sha256'
     $values.ready = [int] $ready
-    $values.configuration = $IsWindows ? (Join-Path $env:ProgramData 'Xmip/config') :
-    '/opt/xmip/config'
-    $values.program = $IsWindows ? (Join-Path $env:ProgramFiles 'Xmip/bin/xmip-service.exe') :
-    '/opt/xmip/bin/xmip-service'
-    return $values
+    return $values + (Get-XmipRolloutInstall)
+}
+
+function Get-XmipRolloutInstall {
+    <#
+        .SYNOPSIS
+            Where the node's configuration and its service program are on this host.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param()
+
+    if ($IsWindows) {
+        return @{
+            configuration = Join-Path $env:ProgramData 'Xmip/config'
+            program       = Join-Path $env:ProgramFiles 'Xmip/bin/xmip-service.exe'
+        }
+    }
+    return @{
+        configuration = '/opt/xmip/config'
+        program       = '/opt/xmip/bin/xmip-service'
+    }
+}
+
+function Get-XmipRolloutReadiness {
+    <#
+        .SYNOPSIS
+            Whether this node stands ready while another is stopped. It reads
+            no approval and no package, so a peer outside the maintenance
+            window answers too. A node ready now needs no site budget: the
+            seconds only bridge a peer that has just been restarted.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable] $Request
+    )
+
+    $instance = (Get-XmipRolloutInstall) + @{
+        node = $Request.node; design = $Request.design; ready = 30
+    }
+    $null = Invoke-XmipNodeUpgrade -Instance $instance -Ready -Confirm:$false
+    return [pscustomobject]@{
+        Node     = $instance.node
+        State    = 'Ready'
+        Manifest = $Request.manifest
+    }
 }
 
 function Invoke-XmipRolloutTarget {
@@ -102,8 +145,10 @@ function Invoke-XmipRolloutTarget {
 
     Import-XmipOperatorModule -NoBuild
     Assert-XmipDeploymentAccess -Cluster $Request.cluster -Mode Installed
+    if ($Request.phase -eq 'Ready') { return Get-XmipRolloutReadiness -Request $Request }
     $root = Get-XmipRolloutRoot
     $policy = Join-Path $root 'approval.toml'
+    foreach ($path in $root, $policy) { Assert-XmipDeployPath -Path $path }
     $hash = (Get-FileHash -LiteralPath $policy).Hash
     if ($Request.phase -notin 'Check', 'Activate' -or
         ($Request.phase -eq 'Activate' -and $Request.policy -ne $hash)) {
@@ -117,6 +162,7 @@ function Invoke-XmipRolloutTarget {
         $stage = Join-Path $root ([guid]::NewGuid().ToString('N'))
         $null = New-Item -ItemType Directory -Path $stage -ErrorAction Stop
         try {
+            Protect-XmipDeployPath -Path $stage
             $instance = Get-XmipRolloutPackage -Request $Request -Policy $policy -Stage $stage
             $instance.path = Join-Path $stage $instance.package
             [IO.File]::Copy((Join-Path $instance.release $instance.package), $instance.path)
@@ -132,8 +178,9 @@ function Invoke-XmipRolloutTarget {
             & $guard
             $log = $Request + @{ package = $instance.package; sha256 = $instance.digest }
             Write-XmipAudit -Action $action -Phase Begin -Property $log
-            $changed = Invoke-XmipNodeUpgrade -Instance $instance -Guard $guard `
-                -Activate:($Request.phase -eq 'Activate') -Confirm:$false
+            $upgrade = @{ Instance = $instance; Guard = $guard; Confirm = $false }
+            $upgrade.Activate = $Request.phase -eq 'Activate'
+            $changed = Invoke-XmipNodeUpgrade @upgrade
             $log.changed = $changed
             Write-XmipAudit -Action $action -Phase Finished -Property $log
             return [pscustomobject]@{

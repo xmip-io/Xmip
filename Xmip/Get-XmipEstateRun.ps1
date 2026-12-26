@@ -103,17 +103,17 @@ function ConvertTo-XmipEstateRun {
         State    = $state
         Id       = $run.Id
         Property = @{
-            StartTime = $run.Started.ToLocalTime()
-            Tests     = @(Get-TomlValue -Node $Record -Name 'tests' -Default @())
-            Tally     = $tally
-            Passed    = $passed
-            Failed    = $failed
-            Skipped   = $skipped
+            StartTime   = $run.Started.ToLocalTime()
+            Tests       = @(Get-TomlValue -Node $Record -Name 'tests' -Default @())
+            Tally       = $tally
+            Passed      = $passed
+            Failed      = $failed
+            Skipped     = $skipped
             SkipReasons = @(Get-TomlValue -Node $Record -Name 'skip_reasons' -Default @())
-            Fault     = $run.Fault
-            Path      = $Area
-            Record    = $File
-            Log       = [string](Get-TomlValue -Node $Record -Name 'log' -Default '')
+            Fault       = $run.Fault
+            Path        = $Area
+            Record      = $File
+            Log         = [string](Get-TomlValue -Node $Record -Name 'log' -Default '')
         }
     }
 

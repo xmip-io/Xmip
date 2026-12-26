@@ -1,8 +1,8 @@
 //! Every node configuration `deploy/` writes, read the way `xmip-service`
-//! reads its own: the Reference Environment, `Xmip-reference-environment.xmip`,
-//! the one file a
-//! test runs whether its nodes are local processes or on virtual machines of
-//! their own (ADR-0028, amendments 2026-10-21 and 2026-11-25), which the
+//! reads its own: the Reference Environment, `Common Recommended
+//! Environment.xmip`, the one file a test runs whether its nodes are local
+//! processes or on virtual machines of their own (ADR-0028, amendments
+//! 2026-10-21 and 2026-11-25), which the
 //! environment templates under `deploy/dsc` put on each node's machine —
 //! sliced to every node it declares by `configure::slice_named`, as
 //! `xmip-service --slice --cluster` prints it, then
@@ -33,7 +33,7 @@ use configure::XmipConfigurationDocument;
 use runtime::catalogue;
 use runtime::execution_tree::build_execution_tree;
 
-const SYSTEM_TEST: &str = "test/core/system-test/configuration/Xmip-reference-environment.xmip";
+const SYSTEM_TEST: &str = "test/core/system-test/configuration/Common Recommended Environment.xmip";
 const TASKS_WINDOWS: &str = "deploy/dsc/ansible/roles/xmip_node/tasks/windows.yml";
 const TASKS_LINUX: &str = "deploy/dsc/ansible/roles/xmip_node/tasks/linux.yml";
 const TASKS_SLICE: &str = "deploy/dsc/ansible/roles/xmip_node/tasks/slice.yml";

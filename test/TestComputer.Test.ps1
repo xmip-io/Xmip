@@ -1054,14 +1054,14 @@ Describe 'Xmip.Internal is the internal tests of named modules' {
                     })
             }
             $result = [pscustomobject]@{
-                Result = 'Passed'
-                Duration = [timespan]::Zero
-                PassedCount = 1
-                FailedCount = 0
-                SkippedCount = 1
-                Skipped = @($case)
-                Failed = @()
-                FailedBlocks = @()
+                Result           = 'Passed'
+                Duration         = [timespan]::Zero
+                PassedCount      = 1
+                FailedCount      = 0
+                SkippedCount     = 1
+                Skipped          = @($case)
+                Failed           = @()
+                FailedBlocks     = @()
                 FailedContainers = @()
             }
             Complete-XmipEstateRun @run -Result $result 6>$null

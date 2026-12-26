@@ -655,14 +655,13 @@ Describe 'The System Tests'' cluster file' {
 }
 
 Describe 'The planned machines' {
-    It 'has unique names, addresses and MACs, every address on the network' {
+    It 'has the file''s machines, unique addresses and MACs, every address on the network' {
         # ForEach-Object, not .address: an array's .Address is its own method.
         [string[]] $addresses = @($script:Machine | ForEach-Object { $_.address })
         [string[]] $macs = @($addresses | ForEach-Object {
                 Get-MachineMacAddress -Address $_ -Prefix $script:HyperVMacPrefix })
-        $script:Machine.Count | Should-Be $script:Read.Machines.Count
-        @($script:Machine | ForEach-Object { $_.name } | Sort-Object -Unique).Count |
-            Should-Be $script:Machine.Count
+        @($script:Machine | ForEach-Object { $_.name } | Sort-Object) |
+            Should-BeCollection @(Get-XmipTestMachineName)
         @($addresses | Sort-Object -Unique).Count | Should-Be $script:Machine.Count
         @($macs | Sort-Object -Unique).Count | Should-Be $script:Machine.Count
         [string] $prefix = $script:Read.Common.network.prefix

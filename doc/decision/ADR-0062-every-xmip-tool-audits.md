@@ -225,7 +225,8 @@ binds it once, and `Xmip.Surface`'s `ProgramAudit.Read(AuditQuery)` is every
   <word> --from <time> --to <time> --sort <column> --order
   ascending|descending --offset <n> --limit <n> [--json]` — the file read
   and how many matched, the groups one step down, then the records; with
-  `--record`, every field and property; with `--json`, the whole read. A
+  `--record`, every field and property; with `--json` (`--toml` since
+  2026-12-20, ADR-0014 clause 10), the whole read. A
   refused query is the capability's REFUSED sentence and exit 2; no audit
   directory is said in words and exit 1.
 - **PowerShell**: `Get-XmipAudit [[-Pattern] <string>] [-Location <string>]

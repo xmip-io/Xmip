@@ -10,8 +10,9 @@ supplied. An explicit site file replaces the whole inline binding.
 Deploy-XmipEnvironment -Path ./cluster.xmip -Technology ansible -Hypervisor proxmox -ProxmoxSite ./site.toml -WhatIf
 ```
 
-This checks the plan against the selected host. Guest checks require
-reachable guests. Remove `-WhatIf` to apply the plan. Use a separate
+This checks the plan against the selected host. The guests' own
+configuration is said not checked, as testing it would first copy it there,
+and a guest not reachable is said so. Remove `-WhatIf` to apply the plan. Use a separate
 controller state for each deployment of a cluster. One deployment owns one
 set of guest identities and addresses.
 

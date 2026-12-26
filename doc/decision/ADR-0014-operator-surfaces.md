@@ -19,7 +19,7 @@ a node's identity contexts (open problem 20, option C).
 - Subject: The operator surfaces and their language
 - Name: The operator surfaces
 - Order: 1
-- Concepts: ABI, the interface into Xmip; act, an operator's: taken, refused or asked; Audit, the durable record; Blazor, .NET, the GUI; CLI, `xmip`, Rust; door, an operator's act's; Observation, and why it is lossy; Phone app, APK; Remote operation, WinRM, SSH
+- Concepts: ABI, the interface into Xmip; act, an operator's: taken, refused, asked or uncertain; Audit, the durable record; Blazor, .NET, the GUI; CLI, `xmip`, Rust; door, an operator's act's; Observation, and why it is lossy; Phone app, APK; Remote operation, WinRM, SSH
 
 Rust is the language of the runtime; everything in the message path is Rust.
 Across a language boundary everything goes through the C ABI; Rust to Rust,
@@ -59,8 +59,10 @@ the act to Xmip Storage, with who and when, asked of the node that owns
 what it acts on; that node's act watch judges the caller again by its own
 lists, takes it and decides it once, and the door answers *taken*,
 *refused* or *asked*, an act that waits, never expiring, for a node not
-running. Only a door declaring the operational role carries an act to
-another node, and a snapshot is never acted on (amendment 2026-11-13).
+running. An act whose answer is lost is *uncertain* and is never sent again
+(amendment 2026-12-25). Only a door declaring the operational role carries
+an act to another node, and a snapshot is never acted on (amendment
+2026-11-13).
 
 ## Context
 
@@ -785,7 +787,8 @@ external parties. Let's keep that to a minimum.*
   macOS, so the iOS target is built by hand on macOS alone, for the
   simulator: the runtime's remote build by `Build-XmipService -Remote iOS`,
   then the host; not signed, not run. What
-  configures a cluster — the Configure page, its editing components and
+  configures a cluster — the Configure page and its editing components (both
+  gone since ADR-0064's amendment of 2026-12-16) and
   the desktop's start (`MauiProgram.Desktop.cs`) — is compiled for Windows
   alone; the phone's start (`MauiProgram.Phone.cs`) takes `Surface =
   "remote"` and nothing else, reads the document shipped inside the app,
@@ -1390,8 +1393,8 @@ own lists, until signed slices exist; and an act asked never expires.
   sentence, or the new outcome **asked**: *asked of RX1; not taken yet; RX1
   takes it as soon as it runs*. Every surface says it: section 17's
   `xmip_remote_act_v1` answers `XMIP_E_AGAIN`, no failure; the command
-  line prints `ASKED.` and its sentence and exits 0, its `--json` gaining
-  `outcome`; the PowerShell module's act cmdlets return the record with
+  line prints `ASKED.` and its sentence and exits 0, its `--json`
+  (`--toml` since 2026-12-20, clause 10) gaining `outcome`; the PowerShell module's act cmdlets return the record with
   `Outcome` `Asked` and a warning carrying the sentence; the Web and the
   Desktop say the node's sentence and audit it as no failure. Every act's
   record carries `Outcome`: `Taken`, `Asked` or `Refused`
@@ -1694,7 +1697,8 @@ from there*); this builds it.
 - **Every surface.** `xmip_surface_control_v1` answers `outcome` beside
   `applied` and `result` (section 28.3's `XMIP_ACTED_*`) and takes the
   caller as every act does; `ScopeOperation.Outcome` in .NET and `outcome`
-  in the command line's `--json`. The command line prints `OK.` or
+  in the command line's `--json` (`--toml` since 2026-12-20, clause 10).
+  The command line prints `OK.` or
   `ASKED.` and exits 0, and `REFUSED.` with the node's reason on stderr,
   exit 1; `Suspend-XmipScope` and `Resume-XmipScope` emit the operation,
   Asked with a warning, and a refusal is an error. A snapshot still
@@ -1809,3 +1813,37 @@ and the shared component awaits it, with progress and an estimated time left.
 The owner's requirements are Runtime Async and the new .NET 11 features.
 The feature split and cancellable report scheduling are the assistant's
 implementation choices.
+
+## Amendment, 2026-12-25: an act whose answer is lost is Uncertain, and the local pipe trusts the service's account
+
+The review of 2026-12-25 found and corrected both.
+
+**An act is sent once.** A surface whose connection to the node broke asked
+the same call again on a fresh one. A read may be asked twice; an act may
+not, for the node could have done it before the answer was lost, and it was
+then done twice or answered as refused. Since this day:
+
+- Only the calls that read are asked again. An act, a secret's setting and a
+  caller vouched for or let go are written once.
+- A connection held open answers one ping before such a call is written, so
+  one the node has closed is found while nothing of the call is written, and
+  a fresh one is used.
+- Where nothing was written, the call fails and nothing was done. Where any
+  of it was written and no answer came, every object of the act is
+  **uncertain**, a fourth outcome beside taken, refused and asked: the act
+  may have been done, and the operator checks the state of its object
+  before repeating it. No surface sends it again.
+
+The wire and the numbers are ADR-0027's amendment of this date, and what each
+surface says ADR-0052's.
+
+**The local endpoint on Windows is the node's when its owner is.** Before it
+sends anything, a surface compares the owner of the pipe it connected to.
+Only the caller's own account, SYSTEM and Administrators were taken, so a
+node installed under its own virtual account, `NT SERVICE\xmip-<node>`, was
+refused by local Operations. The account Windows' own registration states for
+the service named as the endpoint, `xmip-<node>`, is taken too. Only an
+administrator registers a service, so no other program can take the name. Any
+other owner is refused as an *untrusted Operations pipe owner*. An endpoint
+`[operate] local` names otherwise has no service to be known by (open
+problem 699).

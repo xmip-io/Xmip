@@ -1,5 +1,9 @@
 #requires -PSEdition Core
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+    Justification = 'Each is used in the block a refusal or a mock is asserted in')]
+param()
+
 BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 }
@@ -82,6 +86,8 @@ Describe 'Prerequisite acquisition is explicit' {
             Mock Get-XmipRustChannel { throw 'Unexpected network check' }
             function Start-XmipRustOffline {
                 [CmdletBinding(SupportsShouldProcess)]
+                [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSShouldProcess', '',
+                    Justification = 'The callee asks through the caller it is given')]
                 param()
                 [hashtable] $asking = @{
                     Rust   = @{ role = 'developer'; channel = 'stable' }

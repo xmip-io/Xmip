@@ -98,6 +98,11 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
             $web.Rolls | Should-BeTrue
 
             (Split-XmipReferenceTest -Test 'Extension').Rolls | Should-BeFalse
+            $alone = @{ Split = Split-XmipReferenceTest -Test 'Extension' }
+            Get-XmipReferenceTestRefusal @alone -Bound @{ ClusterFile = 'a.xmip' } |
+                Should-Be ''
+            Get-XmipReferenceTestRefusal @alone -Bound @{ Duration = '00:01:00' } |
+                Should-BeLikeString 'REFUSED. -Duration belong*'
             $round = Split-XmipReferenceTest -Test 'Round*', 'Desk*'
             $round.Scenario | Should-BeCollection @('RoundTrip')
             $round.Check | Should-BeCollection @('Coverage', 'Desktop')

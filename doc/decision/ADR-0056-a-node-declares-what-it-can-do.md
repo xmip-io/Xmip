@@ -150,7 +150,8 @@ Three records point at a thing none of them defines. This one defines it.
     <node>` already listed it and `xmip show <node>/capability` already
     printed the node's own words. What it did owe was the run, which it had
     never shown at all: `xmip health` now prints the same line the GUI
-    does, and `--json` carries it as `run`.
+    does, and `--json` (`--toml` since 2026-12-20, ADR-0014 clause 10)
+    carries it as `run`.
   - **PowerShell** — `Get-XmipTestNode` carries `Role` and `Capability`,
     the roles and Node capabilities the node declared (amendments
     2026-10-01 and 2026-11-24). A parameter on a known noun, not a cmdlet.

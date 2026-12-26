@@ -74,8 +74,8 @@ function Add-XmipDeployGuest {
                 family = $family; node = $name; cluster = $Read.Cluster
                 account = $account.ofNode ? "$($account.name)$name" : $account.name
                 package = $package.file; names = $names
-                layout = $machine.parameters.layout.defaultValue[$family]
-                proxy = $Read.ProxySetting[$name]
+                layout  = $machine.parameters.layout.defaultValue[$family]
+                proxy   = $Read.ProxySetting[$name]
             }
         }
         else {

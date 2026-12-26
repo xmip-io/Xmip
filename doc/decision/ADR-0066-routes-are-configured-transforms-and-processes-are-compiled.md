@@ -1653,7 +1653,8 @@ that started it, and nothing in the heading said what it was a run of.
   `WorkProcessInstanceRecord.Heading` and `HeadingTitle`.
 - **Each surface.** `xmip instances` heads each row so and writes the
   tooltip's words in parentheses beneath the heading of the one opened, and
-  `--json` carries both members; `Get-XmipInstance`'s table shows the
+  `--json` (`--toml` since 2026-12-20, ADR-0014 clause 10) carries both
+  members; `Get-XmipInstance`'s table shows the
   heading, its opened list the heading and its title; the Instances view on
   the web, the desktop and the phone heads each row's link, the one opened
   and its crumb so, each with the tooltip.
@@ -1810,7 +1811,8 @@ words, and no part of it led anywhere.
 - **Each surface.** `xmip instances` begins each row with the URI, names
   each list by its Definition's URI, opens one with a table of its steps —
   each step's words, what it is and its URI — and says that any step's URI
-  is a `--location`; `--json` carries the members. `Get-XmipInstance`
+  is a `--location`; `--json` (`--toml` since 2026-12-20, ADR-0014 clause
+  10) carries the members. `Get-XmipInstance`
   writes `Uri` in its table and `Uri` and `UriSteps` in its opened list,
   each step's `Uri` a `-Location`. The Instances view on the web, the
   desktop and the phone writes the URI in each row, on each section and

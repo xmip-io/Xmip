@@ -1,5 +1,3 @@
-#requires -PSEdition Core
-
 function Resolve-XmipDirectoryAccount {
     <#
         .SYNOPSIS
@@ -38,6 +36,9 @@ function Set-XmipDirectoryAccess {
             replaces membership. Its replacement inherits the same reader access.
     #>
     [CmdletBinding()]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Its sole caller, Initialize-XmipDirectoryHost, asks for the whole host')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -80,7 +81,7 @@ function Set-XmipDirectoryAccess {
                         $sid, $rights, $inherit, 'None', 'Allow'))
                 [IO.FileSystemAclExtensions]::SetAccessControl($item, $acl)
             }
-            $files = @{$Checkpoint = 'Read,Write'; $Snapshot = 'Read'}
+            $files = @{$Checkpoint = 'Read,Write'; $Snapshot = 'Read' }
             if ($principal -eq $Receiver) {
                 $files[$Snapshot] = 'Modify'
                 $files[(Join-Path $Root 'receiver.toml')] = 'Read'

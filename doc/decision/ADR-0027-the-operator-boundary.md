@@ -1017,3 +1017,20 @@ owner to change.
   stages and a node role's stages keep `Stage::name`.
 
 Closes open problem 432. `estate-map.md`'s artifact-scope entry says built.
+
+## Amendment, 2026-12-25: an act may be uncertain, and the header is version 3
+
+The review of 2026-12-25 found that an act whose answer was lost was sent
+again or read as refused (ADR-0014, amendment of this date). The boundary now
+says it:
+
+- An act's status for one object is `XMIP_E_TRUNCATED` where any of the call
+  was written and no answer came. `XMIP_ACTED_UNCERTAIN`, 3, is its outcome
+  beside taken, refused and asked, and `XMIP_PHRASE_UNCERTAIN_ACT`, 3, its
+  sentence: *The act may have been done: check the state of its object before
+  repeating it.*
+- `xmip_surface_set_secret_v1` answers `outcome` beside `applied` and
+  `result`.
+- **`XMIP_OPERATE_VERSION` is 3.** A surface built against 2 knows no fourth
+  outcome and would say such an act was refused, so `xmip_operate_v1` refuses
+  it.

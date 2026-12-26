@@ -4,3 +4,11 @@
   ansible.builtin.include_tasks:
     file: "{{ 'windows.yml' if ansible_facts['os_family'] == 'Windows' else 'linux.yml' }}"
   when: not ansible_check_mode
+
+# Testing the document would first put it, its files and DSC on the guest,
+# which a check may not. Invoke-XmipDeployPlaybook reads a task named so and
+# never answers this host in its desired state.
+- name: "Not checked: this guest's configuration"
+  ansible.builtin.debug:
+    msg: "Nothing on {{ inventory_hostname }} was tested. A run that applies tests and sets it."
+  when: ansible_check_mode

@@ -343,7 +343,7 @@ surface's own map from the reader's entrypoint (`Presented by: xmip audit`
 on the command line, `PresentedBy` in PowerShell); a probe is audited under the surface's own program,
 where its records go, which is where its list reads the last probe back;
 the command line's `--node` is `certificate`'s option too, and its `--json`
-the runtime's document whole. In the GUI, the assistant's as well: the
+(`--toml` since 2026-12-20, ADR-0014 clause 10) the runtime's document whole. In the GUI, the assistant's as well: the
 kinds' icons are drawn in the text's own color, never the brand or a mood
 (amendment 2026-11-12); each level is in the address (`/reports?report=<name>`, then
 `&parameter=<choice>`, then `&row=<requirement>`); the desktop's Quests

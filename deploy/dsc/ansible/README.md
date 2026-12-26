@@ -199,7 +199,9 @@ the hypervisor is its own, libvirt. `-WhatIf` runs the playbook with
 the file it needs, which is how the command module says under `--check`
 that it would run; a host is then in its desired state only where nothing
 would change, and a machine not made yet is answered unreached, never
-refused. Where a Windows host or machine is in the environment, the
+refused. The guests given a DSC document (`xmip_guest`) are said not checked:
+testing it would first put it on the guest, so such a host is never answered
+in its desired state, its `Checked` false. Where a Windows host or machine is in the environment, the
 Administrator's password is asked. Neither asks for elevation on the
 controller; the playbook becomes the Administrator or root on each machine
 itself. A run is in its desired state when every host's recap says

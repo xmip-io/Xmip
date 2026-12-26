@@ -344,7 +344,7 @@ upgrade.
 | `far-end-program.dsc.yaml` | one far end, on its machine: its certificate, its program placed and registered, its firewall opening and its service |
 | `proxy.dsc.yaml` | one proxy, from the host: `proxy-software.dsc.yaml` applied on its machine |
 | `proxy-software.dsc.yaml` | one proxy, on its machine: what it runs, `Xmip.Node/Proxy` |
-| `node.resource.ps1`, `NodeMachine.ps1`, `NodeFile.ps1`, `NodeOpening.ps1`, `NodeFirewalld.ps1`, `NodeAccess.ps1`, `NodePackage.ps1`, `NodeProgram.ps1`, `NodeService.ps1`, `NodeProxy.ps1`, `NodeProxySetting.ps1` | the `Xmip.Node` resources; `NodeProxySetting.ps1`'s WinHTTP functions are the ones Ansible's `xmip_node` role runs too |
+| `node.resource.ps1`, `NodeMachine.ps1`, `NodeFile.ps1`, `NodeOpening.ps1`, `NodeFirewalld.ps1`, `NodeAccess.ps1`, `NodeBuild.ps1`, `NodePackage.ps1`, `NodeProgram.ps1`, `NodeService.ps1`, `NodeProxy.ps1`, `NodeProxySetting.ps1` | the `Xmip.Node` resources; `NodeProxySetting.ps1`'s WinHTTP functions are the ones Ansible's `xmip_node` role runs too |
 | `environment.resource.ps1`, `EnvironmentMachine.ps1`, `EnvironmentSsh.ps1`, `EnvironmentSlice.ps1`, `EnvironmentName.ps1`, `EnvironmentDomain.ps1`, `EnvironmentGateway.ps1`, `EnvironmentStarted.ps1` | the `Xmip.Environment` resources |
 | `*.dsc.resource.yaml` | their manifests, YAML as every configuration here: JSON is what the resources speak, never what a person writes (the owner, 2026-11-02); the embedded schema tagged `!embedded`, the form DSC's YAML reader takes |
 

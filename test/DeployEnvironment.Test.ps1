@@ -541,6 +541,49 @@ Describe 'Ansible' {
                 'XMIP-APP04 1 False')
     }
 
+    It 'says a guest whose document no check tests is not checked, never in its desired state' {
+        if (-not (Get-Command -Name 'ansible-playbook' -ErrorAction Ignore)) {
+            Set-ItResult -Skipped -Because 'ansible-playbook is not on this computer'
+            return
+        }
+        # Ansible itself, checking the role on this computer: it says one
+        # line and tests nothing, and a host with no such role is answered as ever.
+        [string] $estate = Join-Path -Path $TestDrive -ChildPath 'unchecked'
+        [string] $ansible = Join-Path -Path $estate -ChildPath 'deploy/dsc/ansible'
+        $null = New-Item -ItemType Directory -Path (Join-Path -Path $ansible -ChildPath 'roles')
+        Copy-Item -Recurse -Destination (Join-Path -Path $ansible -ChildPath 'roles') -Path (
+            Join-Path -Path $script:Root -ChildPath 'deploy/dsc/ansible/roles/xmip_guest')
+        Set-Content -LiteralPath (Join-Path -Path $ansible -ChildPath 'environment.yml') -Value @'
+- name: The guests
+  hosts: guest
+  gather_facts: false
+  roles:
+    - xmip_guest
+- name: The rest
+  hosts: other
+  gather_facts: false
+  tasks:
+    - name: Something read
+      ansible.builtin.debug:
+        msg: read
+'@
+        [string] $inventory = Join-Path -Path $estate -ChildPath 'inventory.ini'
+        Set-Content -LiteralPath $inventory -Value @('[guest]',
+            'guest-a ansible_connection=local', '[other]', 'other-a ansible_connection=local')
+        [object[]] $said = @(InModuleScope Xmip -Parameters @{
+                Asked = @{ Inventory = $inventory; Estate = $estate; Log = $estate }
+            } {
+                param($Asked)
+                Invoke-XmipDeployPlaybook @Asked -Check 6>&1
+            })
+        [object[]] $hosts = @($said | Where-Object { $_.PSObject.Properties['Host'] })
+        @($hosts | ForEach-Object { "$($_.Host) $($_.InDesiredState) $($_.Checked)" }) |
+            Should-BeCollection @('guest-a False False', 'other-a True True')
+        [string[]] $line = @($said | ForEach-Object { "$_" } | Where-Object { $_ -like 'ETD*' })
+        $line[0] | Should-BeLikeString '*The guests not checked (*'
+        $line[1] | Should-BeLikeString '*The rest in its desired state (*'
+    }
+
     It 'runs every read under --check, and every command that changes says it would' {
         # The command module runs nothing under --check: a read is told to
         # run (check_mode: false), and a change names in removes or creates
@@ -551,8 +594,8 @@ Describe 'Ansible' {
         [string[]] $found = @(foreach ($file in $files) {
                 foreach ($task in @(Get-AnsibleTask -Path $file.FullName)) {
                     [string] $module = $task.Keys | Where-Object {
-                            $_ -in 'ansible.builtin.command', 'ansible.windows.win_command' } |
-                    Select-Object -First 1
+                        $_ -in 'ansible.builtin.command', 'ansible.windows.win_command' } |
+                        Select-Object -First 1
                     if (-not $module) {
                         continue
                     }
@@ -815,7 +858,8 @@ Describe 'Deployment rights' {
     }
 
     It 'stops between steps when the administrator grant is lost' {
-        InModuleScope Xmip {
+        InModuleScope Xmip -Parameters @{ Cluster = $script:Cluster } {
+            param($Cluster)
             $script:Allowed = $true
             Mock Get-XmipDeploymentRole { if ($script:Allowed) { 3 } else { -1 } }
             Mock Get-XmipDeployStep { @{ Name = 'first' }; @{ Name = 'second' } }
@@ -824,7 +868,7 @@ Describe 'Deployment rights' {
                 $script:Allowed = $false
                 @{ InDesiredState = $true }
             }
-            $run = @{ Read = @{ Cluster = 'alpha' }; State = @{}; Estate = '.'; Log = '.' }
+            $run = @{ Read = @{ Cluster = $Cluster }; State = @{}; Estate = '.'; Log = '.' }
             { Invoke-XmipDeployRun @run -Apply } |
                 Should-Throw -ExceptionMessage 'REFUSED: infrastructure deployment*'
             Should-Invoke Invoke-XmipDeployStep -Times 1 -Exactly
@@ -840,6 +884,8 @@ Describe 'Deployment rights' {
         $run.Environment['XMIP_DIRECTORY_CHECKPOINT'] = Join-Path $TestDrive 'anchor'
         $run.Environment['XMIP_DIRECTORY_ID'] = 'test-directory'
         $run.Environment['XMIP_DIRECTORY_SNAPSHOT'] = $path
+        $run.Environment['XMIP_DIRECTORY_CLUSTER'] = $script:Cluster
+        $run.Environment['XMIP_DIRECTORY_NODE'] = (Get-XmipTestCluster).Nodes[0]
         $run.WorkingDirectory = Split-Path -Parent $PSScriptRoot
         $run.ArgumentList.Add('-NoProfile')
         $run.ArgumentList.Add('-NonInteractive')
@@ -863,6 +909,7 @@ Describe 'Deployment rights' {
                     }
 
                     [string] $path = $env:XMIP_DIRECTORY_SNAPSHOT
+                    [string] $cluster = $env:XMIP_DIRECTORY_CLUSTER
                     [string] $text = @"
 directory_id = "test-directory"
 issued = 1
@@ -870,7 +917,7 @@ expires = 4102444800
 [[bindings]]
 group_id = "id"
 scope = "Cluster"
-cluster = "alpha"
+cluster = "$cluster"
 role = "Administrator"
 [[members]]
 account = '$person'
@@ -885,24 +932,24 @@ groups = ["id"]
                     if (-not $tool.Passed) {
                         throw 'Cannot initialize the membership checkpoint'
                     }
-                    Assert-XmipDeploymentAccess -Cluster alpha -Mode Installed
+                    Assert-XmipDeploymentAccess -Cluster $cluster -Mode Installed
                     $proof = [Xmip.Surface.RoleAssignment]::ProcessCaller()
                     $session = [Xmip.Surface.RoleContext]::new(
                         [Xmip.Surface.Role]::None, $proof, $true)
                     $design = Join-Path (Split-Path $path) 'design.xmip'
                     [IO.File]::WriteAllText($design, "[service]
-cluster_name = 'alpha'
-[nodes.a]
+cluster_name = '$cluster'
+[nodes.$env:XMIP_DIRECTORY_NODE]
 ")
                     $editor = [Xmip.Surface.ClusterConfiguration]::Open($design)
                     [string] $reason = ''
-                    if ((Get-XmipDeploymentRole -Cluster beta) -ne -1) {
+                    if ((Get-XmipDeploymentRole -Cluster "$cluster-other") -ne -1) {
                         throw 'An unrelated cluster received a grant'
                     }
                     $next = $text.Replace('issued = 1', 'issued = 2').Replace(
                         'Administrator', 'Developer')
                     [IO.File]::WriteAllText($path, $next)
-                    if ((Get-XmipDeploymentRole -Cluster alpha) -ne 2) {
+                    if ((Get-XmipDeploymentRole -Cluster $cluster) -ne 2) {
                         throw 'The verified account did not change roles'
                     }
                     if (-not $editor.TryWrite($session, [ref] $reason, $null)) {
@@ -910,7 +957,7 @@ cluster_name = 'alpha'
                     }
                     $other = Join-Path (Split-Path $path) 'other.xmip'
                     [IO.File]::WriteAllText($other, [IO.File]::ReadAllText($design).Replace(
-                        'alpha', 'beta'))
+                            $cluster, "$cluster-other"))
                     $beta = [Xmip.Surface.ClusterConfiguration]::Open($other)
                     if ($beta.TryWrite($session, [ref] $reason, $null)) {
                         throw 'Published to another cluster'
@@ -920,7 +967,7 @@ cluster_name = 'alpha'
                         throw 'Restored snapshot authorized publication'
                     }
                     $session.Dispose()
-                    if ((Get-XmipDeploymentRole -Cluster alpha) -ne -1) {
+                    if ((Get-XmipDeploymentRole -Cluster $cluster) -ne -1) {
                         throw 'Restoring the older file restored a revoked grant'
                     }
                 }

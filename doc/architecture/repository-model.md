@@ -95,11 +95,11 @@ For an existing checkout, save any local work first. Before pulling the
 new composition, run the first command below from the estate root. Then
 pull and initialise the new mount. A fresh recursive clone needs no migration.
 
-~~~sh
+```sh
 git submodule deinit -- module/core/capability/assign module/core/capability/demote module/core/capability/promote
 git pull --ff-only
 git submodule update --init --recursive
-~~~
+```
 
 Path keeps the engine and six base languages in `xmip-core-path`.
 Dot, Index, JSON Pointer, JSONPath, Regex and XPath share the parent's

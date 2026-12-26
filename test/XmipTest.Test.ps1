@@ -115,12 +115,12 @@ Describe 'Selected system test environment' {
                 }
                 $inputFile = Read-XmipSystemTestCluster -Path $path
                 $written = @{
-                    Path = $Area
-                    Reference = $path
-                    Nodes = $inputFile.Nodes
-                    NodeRole = $inputFile.Role
+                    Path           = $Area
+                    Reference      = $path
+                    Nodes          = $inputFile.Nodes
+                    NodeRole       = $inputFile.Role
                     NodeCapability = $inputFile.Capability
-                    Storage = $inputFile.Storage
+                    Storage        = $inputFile.Storage
                 }
                 $copy = Read-XmipTestCluster -Path (Write-XmipTestCluster @written -Confirm:$false)
                 $copy.Name | Should-Be $cluster.Name
@@ -527,7 +527,7 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
 
             # Then nothing deployed here: the switch never makes a machine.
             [string] $deploy = "Deploy-XmipEnvironment -Path '$file' " +
-                "-Mode Test -Operator '*' deploys it, " +
+            "-Mode Test -Operator '*' deploys it, " +
             'in an elevated Xmip PowerShell Console on Windows; -VirtualMachine never*'
             { Start-XmipTest @door -Suite Xmip.ReferenceEnvironment } |
                 Should-Throw -ExceptionMessage (
@@ -651,7 +651,7 @@ Describe 'One switch runs the rolls as local processes, on virtual machines or a
             [hashtable] $handing = @{
                 Cluster = $Cluster.Name; RunsAs = 'Container'; Path = $Area
                 SourceFile = $script:Started.SourceFile
-                Choice = @{ Stress = 'Normal'; Area = $Area }
+                Choice     = @{ Stress = 'Normal'; Area = $Area }
             }
             [string] $handed = Join-Path -Path $Area -ChildPath 'build-container.clixml'
             Export-Clixml -LiteralPath $handed -InputObject $handing -Depth 5

@@ -4,10 +4,9 @@
 <#
     The estate's package on a node machine (node.resource.ps1, kind
     Package): the one shipped, installed, which registers the node's
-    service. On AlmaLinux the installed .rpm is compared with the shipped one
-    by its header's SHA-256, and on Windows the installed xmip-service.exe
-    with the portable archive's, so a build made again under the same
-    version reaches the machine too.
+    service, with the module libraries and the names it is given. Whether the
+    build installed is the one shipped, and its installation, are
+    NodeBuild.ps1's.
     Dot-sourced by node.resource.ps1 and by test/MsdscEnvironment.Test.ps1.
 
     Style: doc/governance/powershell-style.md
@@ -31,35 +30,12 @@ function Test-NodeRegistered {
     return Test-NodeServiceRegistered -Name "xmip-$Node"
 }
 
-function Get-NodePackageDigest {
-    <#
-    .SYNOPSIS
-    The SHA-256 of an .rpm's header, rpm's own: of the file -Path names, or
-    of the package xmip installed where -Path is not given; nothing where
-    none is installed.
-    #>
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [Parameter()]
-        [string] $Path = ''
-    )
-
-    [string[]] $query = $Path ? @('-qp', $Path) : @('-q', 'xmip')
-    # rpm's exit code is the answer: 1 where the package is not installed.
-    $PSNativeCommandUseErrorActionPreference = $false
-    [string[]] $said = @(& rpm @query --queryformat '%{SHA256HEADER}' 2>$null)
-    if ($LASTEXITCODE -ne 0) {
-        return ''
-    }
-    return ($said -join '').Trim()
-}
-
 function Test-NodePackage {
     <#
     .SYNOPSIS
-    Whether the package has installed the node: its service registered and,
-    on AlmaLinux, the installed .rpm the one shipped.
+    Whether the package has installed the node: its service registered, its
+    module libraries and names in place, and every file the package ships
+    installed as it ships it (NodeBuild.ps1).
     #>
     [CmdletBinding()]
     [OutputType([bool])]
@@ -80,67 +56,7 @@ function Test-NodePackage {
         return $false
     }
 
-    if ($IsWindows) {
-        return Test-NodeArchiveInstalled -Path $Instance.path
-    }
-
-    return (Get-NodePackageDigest) -eq (Get-NodePackageDigest -Path $Instance.path)
-}
-
-function Test-NodeArchiveInstalled {
-    <#
-    .SYNOPSIS
-    Whether the portable archive at -Path is the one installed: its
-    xmip-service.exe, by SHA-256, the one in Program Files\Xmip\bin, so a
-    build made again under the same version reaches the machine, as an .rpm
-    is compared by its header (2026-11-21: a node was found by its service
-    alone, and a new build never replaced the one there).
-    #>
-    [CmdletBinding()]
-    [OutputType([bool])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Path
-    )
-
-    [string] $installed = Join-Path -Path $env:ProgramFiles -ChildPath 'Xmip\bin\xmip-service.exe'
-    if (-not (Test-Path -LiteralPath $installed)) {
-        return $false
-    }
-    $zip = [System.IO.Compression.ZipFile]::OpenRead($Path)
-    try {
-        $entry = $zip.GetEntry('xmip/bin/xmip-service.exe')
-        if ($null -eq $entry) {
-            return $false
-        }
-        [string] $shipped = Get-NodeEntryHash -Entry $entry
-    }
-    finally {
-        $zip.Dispose()
-    }
-    return $shipped -eq (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash
-}
-
-function Get-NodeEntryHash {
-    <#
-    .SYNOPSIS
-    The SHA-256 of what the zip entry -Entry holds, as Get-FileHash says a
-    file's.
-    #>
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [Parameter(Mandatory)]
-        [System.IO.Compression.ZipArchiveEntry] $Entry
-    )
-
-    $stream = $Entry.Open()
-    try {
-        return (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash
-    }
-    finally {
-        $stream.Dispose()
-    }
+    return Test-NodeBuildInstalled -Instance $Instance
 }
 
 function Get-NodeModulesPath {
@@ -402,65 +318,4 @@ function Install-NodePackage {
     if ($ran) {
         Set-NodePending -Configuration $Instance.configuration -Pending 'ready' -Confirm:$false
     }
-}
-
-function Install-NodeBuild {
-    <#
-    .SYNOPSIS
-    The package's programs installed by its own install, which registers and
-    starts the node's service: on Windows the portable archive's
-    xmip-service --install, on AlmaLinux the .rpm, upgraded over another
-    build or installed.
-    #>
-    [CmdletBinding()]
-    [OutputType([void])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable] $Instance
-    )
-
-    if ($IsWindows) {
-        # The portable archive, Windows's package until the MSI is built (the
-        # owner, 2026-11-21, archive now): unpacked where the MSI lays its
-        # programs, Program Files\Xmip\bin, and installed by the one command
-        # every package runs, over the configuration folder the MSI uses.
-        [string] $root = Join-Path -Path $env:ProgramFiles -ChildPath 'Xmip'
-        $folder = $Instance['unpack'] ?? $env:TEMP
-        Expand-NodeZip -Path $Instance.path -Destination $folder
-        [string] $unpacked = Join-Path -Path $folder -ChildPath 'xmip\bin'
-        $null = New-Item -ItemType Directory -Path (Join-Path -Path $root -ChildPath 'bin') -Force
-        Copy-Item -Path (Join-Path -Path $unpacked -ChildPath '*') -Destination (
-            Join-Path -Path $root -ChildPath 'bin') -Force
-        [string] $configuration = Join-Path -Path $env:ProgramData -ChildPath (
-            'Xmip\config\cluster.xmip')
-        [string[]] $argument = @(
-            '--configuration', $configuration, '--node', $Instance.node,
-            '--cluster', $Instance.cluster, '--account', $Instance.account, '--install'
-        )
-        [string] $service = Join-Path -Path $root -ChildPath 'bin\xmip-service.exe'
-        $null = Invoke-DscProgram -Program $service -Argument $argument
-
-        return
-    }
-
-    $env:XMIP_NODE = $Instance.node
-    $env:XMIP_CLUSTER = $Instance.cluster
-    $env:XMIP_ACCOUNT = $Instance.account
-    if ([IO.Path]::GetExtension($Instance.path) -eq '.deb') {
-        $null = Invoke-DscProgram -Program dpkg -Argument @('--install', $Instance.path)
-        return
-    }
-    # rpm's own upgrade, the same version again included, runs the package's
-    # postinstall.sh, which installs the node again and restarts it.
-    if (Get-NodePackageDigest) {
-        [string[]] $upgrade = @('--upgrade', '--replacepkgs', '--replacefiles', $Instance.path)
-        $null = Invoke-DscProgram -Program 'rpm' -Argument $upgrade
-        return
-    }
-    # Every repository off: the package needs systemd alone, which every
-    # machine has, and a machine with no network, or no name server that
-    # reaches the mirrors, installs it as one that has (2026-11-21, the
-    # Hyper-V environment's AlmaLinux machines).
-    [string[]] $install = @('install', '--assumeyes', '--disablerepo=*', $Instance.path)
-    $null = Invoke-DscProgram -Program 'dnf' -Argument $install
 }

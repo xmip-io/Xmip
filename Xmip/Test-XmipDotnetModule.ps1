@@ -309,7 +309,10 @@ function Test-XmipPesterSuite {
     # In a fresh pwsh, at its top level: called from here, Pester would run
     # inside this module's scope, and a test that imports a module imports it
     # there rather than into the session it tests (2026-09-27: the prompt's
-    # chaining test failed only under xgit for that reason).
+    # chaining test failed only under xgit for that reason). Its listeners are
+    # isolated, and it is told so before it starts, as Invoke-XmipTool tells
+    # cargo's and dotnet's tests: on Linux a variable PowerShell sets reaches
+    # the processes it starts, never a library in its own.
     [string] $manifest = Join-Path -Path $PSScriptRoot -ChildPath 'Xmip.psd1'
     [string] $run = @'
 param($Manifest, $Tests)
@@ -333,11 +336,18 @@ $result = Invoke-Pester -Configuration $configuration
     # 5a). This scope alone.
     $PSNativeCommandUseErrorActionPreference = $false
 
+    [bool] $untold = $null -eq $env:XMIP_INSTALLATION_MODE
+
     try {
+        if ($untold) { $env:XMIP_INSTALLATION_MODE = 'Test' }
+
         Set-Content -LiteralPath $script -Value $run
         [string[]] $said = @(& pwsh @arguments 2>&1 | ForEach-Object { "$_" })
     }
     finally {
+        if ($untold) {
+            Remove-Item -LiteralPath 'Env:XMIP_INSTALLATION_MODE' -ErrorAction Ignore -WhatIf:$false
+        }
         Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction Ignore
     }
 

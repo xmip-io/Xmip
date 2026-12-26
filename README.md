@@ -36,7 +36,7 @@ and all prerequisites through screened transfer media into an air-gapped network
 or permit a designated node to obtain software from approved sources for itself
 and other nodes. Acquisition, vetting and activation are separate, authorized
 steps. Internet access alone triggers no update. The complete node-driven update
-workflow is [not built yet](doc/planning/open-problems.md#673-designated-online-nodes-do-not-yet-stage-reviewed-software-for-offline-nodes).
+workflow is [not built yet](doc/planning/open-problems.md#673-complete-managed-distribution-and-activation-of-reviewed-software).
 
 **Predictability is King.** Operators should be able to tell what Xmip will do
 when a route fails, a node restarts or a batch outgrows memory. For example,
@@ -65,6 +65,8 @@ batch should arrive in order.
 Run `Get-XmipDirectoryMap -Path $configuration` for proposed directory and
 cluster groups. Installed human access requires an [administrator-provisioned
 membership snapshot](doc/architecture/deployment-model.md#offline-directory-membership).
+`Export-XmipDirectorySnapshot` writes one from the directory and
+`Initialize-XmipDirectoryHost` prepares a host to read it.
 Only Administrators can replace Party Secrets.
 
 ## Storage ownership
@@ -72,9 +74,9 @@ Only Administrators can replace Party Secrets.
 One embedded store owns its Ledger locally. For automatic takeover
 after a crash, the administrator can configure an independent `witness`
 for two embedded replicas. Both persist each acknowledged write. Check
-the Resilience report in Operations, `xmip report Resilience` or
-`Get-XmipReport -Name Resilience`. A database provider manages its own
-replicas and failover. Server database backends remain under development.
+the Resilience report in Operations or run `xmip report Resilience`. A
+database provider manages its own replicas and failover. Server database
+backends remain under development.
 
 ## Why Xmip
 
@@ -169,8 +171,9 @@ or a Send Port Group.
   order and the values it contains. A Work Process can look up an article
   in the product catalogue or check whether a service is available at the
   customer's site.
-  Builds with `receive-contracts`
-  support [validation of bounded Messages](doc/architecture/estate-map.md#arrival-validation).
+  Builds with `receive-contracts` validate bounded Messages at the Receive
+  Location and its Port
+  ([built, in the assembled service](doc/architecture/estate-map.md#arrival-validation)).
   Large-message Contracts still prevent startup.
   *Audited: the validation, and the refusal with its place and reason.*
 - **Message.** A unit of content and context formed from a Stream.
@@ -602,7 +605,7 @@ the scopes, each a Xmip URI
 
 | Surface | Best use |
 | --- | --- |
-| `xmip` | Text for a person; `--json` for one document; `--follow` for JSON Lines as things change, over SSH or a pipe. |
+| `xmip` | Text for a person; `--toml` for one document; `--follow` for JSON Lines as things change, over SSH or a pipe. |
 | `xmip mcp` | An MCP client's way in: MCP over standard input and output, read only, here or over SSH. |
 | PowerShell module | The same answers as objects on the pipeline, composing with filtering, remoting and existing administration practice. |
 | Web GUI | Serves many operators from one host, each by the role at the keyboard, with drill-down to the leaf. |
@@ -627,14 +630,17 @@ node behind it — validating, editing and slicing configuration, the
 language server's design exports, module probing, the audit file and
 Modules — is called across the C ABI directly.
 
-Both GUIs put frequent views directly on the main bar: **Monitor**, **DMQ**,
-**Topology**, **Instances**, **Subscriptions**, **Event subscriptions** and
-**Reports**. Reports opens the complete report list alphabetically by name, including Audit, without
-an intermediate menu. **Administration** holds View configuration, Parties,
-Secrets and the host's available tools. The Desktop adds Edit cluster,
-My certificate and Certificate authority under their existing role rules.
+Both GUIs put frequent views directly on the main bar: **Topology**,
+**Monitor**, **Instances**, **DMQ**, **Subscriptions**, **Event
+subscriptions** and **Reports**. Reports opens the complete report list
+alphabetically by name, including Audit, without an intermediate menu.
+**Administration** holds View configuration, Cluster configurations, Parties
+and Secrets, with the certificates a host holds under Secrets where its role
+and platform allow them. A cluster's configuration is edited outside
+Operations, which opens it read-only (ADR-0064, amendment 2026-12-16).
 The top-right Me menu contains identity, rights and personal preferences,
-including navigation arrangement (ADR-0052, amendment 2026-12-14):
+including navigation arrangement (ADR-0052, amendments 2026-12-14 and
+2026-12-21):
 
 | View | What it shows |
 | --- | --- |
@@ -646,7 +652,7 @@ including navigation arrangement (ADR-0052, amendment 2026-12-14):
 | Event subscriptions | Who hears what Xmip did; an Operator pauses, resumes and removes one ([ADR-0065](doc/decision/ADR-0065-events-are-subscribed-from-any-language.md), amendments 2026-09-29 and 2026-09-30). |
 | Reports | Every Report in one list: a Report presents data that already exists, a Probing report what a Quest probes first, with how long its last probe took; one not built yet is listed as not yet available ([ADR-0072](doc/decision/ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md), amendments 2026-11-10 and 2026-11-12). The Regulation Report probes for any of twenty-three regulations — GDPR, PDL, the CLOUD Act, e-Evidence, the Data Act, the AI Act, the foreign laws that reach what a provider holds, NIS2, DORA, eIDAS, EHDS, EUCI, Säkerhetsskyddslagen, KSF and Bokföringslagen — each a module of its own, evidence and gaps and never a verdict (amendments 2026-12-08 and 2026-12-09). The Security, Resilience and Dependency Reports read a cluster's file whole: each node's identity contexts with ADR-0022's isolation rules evaluated on them, every single point of failure, and how each Application is connected with every gap in it (amendment 2026-12-09). |
 | Audit | What every Xmip program recorded, drilled cluster → node → program → record, sorted and filtered, all in the address ([ADR-0062](doc/decision/ADR-0062-every-xmip-tool-audits.md), amendment 2026-09-29). A Report, under the Reports. |
-| View configuration | The classic tree of the whole cluster, held still. In Administration; distinct from the Desktop's Edit cluster tool. |
+| View configuration | The classic tree of the whole cluster, held still. In Administration; Cluster configurations, beside it, opens the source files read-only. |
 | Secrets | Centrally stored credentials referenced by Party identities, named and never shown ([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md), amendment 2026-10-30). In Administration. |
 
 Party identities and Secrets are administered centrally with Incoming

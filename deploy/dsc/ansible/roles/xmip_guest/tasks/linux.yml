@@ -11,21 +11,21 @@
       ansible.builtin.copy:
         src: "{{ xmip_dsc.template }}/"
         dest: "{{ xmip_stage.path }}/template/"
-        mode: '0600'
-        directory_mode: '0700'
+        mode: "0600"
+        directory_mode: "0700"
 
     - name: Create the protected input directory
       ansible.builtin.file:
         path: "{{ xmip_stage.path }}/files"
         state: directory
-        mode: '0700'
+        mode: "0700"
 
     - name: Stage this guest's files
       ansible.builtin.copy:
         src: "{{ item.value }}"
         dest: "{{ xmip_stage.path }}/files/{{ item.key }}"
-        mode: '0600'
-        directory_mode: '0700'
+        mode: "0600"
+        directory_mode: "0700"
       loop: "{{ xmip_dsc.files | dict2items }}"
       no_log: true
       diff: false
@@ -34,7 +34,7 @@
       ansible.builtin.copy:
         content: "{{ {'parameters': params} | to_nice_yaml }}"
         dest: "{{ xmip_stage.path }}/parameters.yaml"
-        mode: '0600'
+        mode: "0600"
       vars:
         params: "{{ xmip_dsc.parameters | combine({'staging': xmip_stage.path}) }}"
 

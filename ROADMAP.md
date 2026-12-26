@@ -254,6 +254,13 @@ every module pluggable, and no Message lost or held when a node stops.
 - **672.** Operations regression checks are out of step with accepted behaviour
 - **692.** Investigate Web Monitor response time during Chaos
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
+- **698.** Identified Receives refuse every new input at 1,000,000 receipts;
+  the default window waits for the owner
+- **702.** An SQS refusal without a redrive policy returns at once and forever
+- **704.** Storage's wire and schema versions do not follow their layouts
+- **706.** A forward clock jump locks a host out of its directory checkpoint
+- **709.** A panic in the middle of an act reads as refused
+- **710.** A node desired state installs grants no one a role
 
 ### D. What a buyer checks
 
@@ -457,7 +464,13 @@ what crosses it; 463, a node reads no retention window; 464, no operator is
 asked for a second factor. By the redo of the VS Code extension's
 TypeScript, 2026-12-09: 657, the extension is loaded as many small files,
 not one bundle; 660, some of the extension's requests answer an expected
-refusal as an error.
+refusal as an error. By the review of 2026-12-25: 699, a renamed local
+endpoint is refused by local Operations on Windows; 700, a send claimed as
+the primary dies blocks its ordered queue until the lease lapses; 701, an
+Event Grid batch with one failed event delivers the others twice; 703, the
+SSH server fails when its client starts a rekey; 705, an orderly stop waits
+out the witness lease; 707, the System Test's delivery drain has no total
+limit; 708, Path, Route and Resilience have no CI workflow of their own.
 
 ## 5. Vision
 

@@ -152,7 +152,7 @@ function Set-EnvironmentDomain {
                 {
                     $joining = [pscredential]::new("Administrator@$Domain", $Administrator.Password)
                     if (Set-WindowsDomain -Domain $Domain -Controller $Controller -Administrator (
-                                $joining) -Confirm:$false) {
+                            $joining) -Confirm:$false) {
                         $null = & shutdown.exe /r /t 5 /d p:4:1 /c 'Xmip: the environment''s domain'
                     }
                 }.ToString()

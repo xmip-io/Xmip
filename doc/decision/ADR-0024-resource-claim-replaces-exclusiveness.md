@@ -1617,3 +1617,27 @@ restarts and Resume operations. The System Tests isolate it per run.
 A restart removes abandoned pre-install stages of earlier starts of
 that sender. This mode adds storage and sync costs and no new service.
 It cannot deduplicate across unrelated destinations.
+
+## Amendment, 2026-12-25 — A claim is given back only once the Ledger says it was not published
+
+Found in review. Three ways remained for one dropped file to be published
+twice, or to stop its Location.
+
+- **A Publication whose reply was lost** gave its claim back at once, so
+  the file was received again. A failed or untold verdict now asks the
+  Ledger for the claim's reserved Message ID first. Published, the claimed
+  file is deleted. Not published, it goes back. While the Ledger does not
+  answer it stays claimed, said in `held`, and every later listing asks
+  again until one is unanswered.
+- **A step that makes a new Message**, Promote, Transform or Demote,
+  published under an ID of its own, so the reserved one read as never
+  published. The Publication carries the Message the claim named, and the
+  Ledger keeps it as a key of its own, naming the Message published for it.
+  A second Publication for the same claimed Message publishes nothing.
+  Message lineage is unchanged: the published Message keeps its own ID.
+- **A dropped name whose claimed name is past the file system's limit**
+  failed the whole listing. That file is left where it lies and audited
+  once while it lies there unchanged. The rest are received.
+
+A reply lost while the Publication still waits in the Ledger's queue can
+be answered *not published* before it lands. That interval is not closed.

@@ -105,6 +105,9 @@ function Write-XmipDeployLine {
     [timespan] $elapsed = $now - $Started
     [string] $state = $Result.InDesiredState ? 'in its desired state' :
     'not yet in its desired state'
+    if ($false -eq $Result['Checked']) {
+        $state = 'not checked'
+    }
     # The departure, expected and actual, is the command's start; the arrival
     # is estimated at the pace so far. A round of waiting has no estimate.
     [string] $departure = $Started.ToLocalTime().ToString('HH:mm')

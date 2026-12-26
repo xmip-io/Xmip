@@ -57,8 +57,9 @@ BeforeAll {
     [string] $script:Template =
     Join-Path -Path $script:Root -ChildPath 'deploy/dsc/msdsc/environment'
     foreach ($part in 'Program.ps1', 'NodeMachine.ps1', 'NodeFile.ps1', 'NodeOpening.ps1',
-        'NodeFirewalld.ps1', 'NodeAccess.ps1', 'NodePackage.ps1', 'NodeProgram.ps1',
-        'NodeService.ps1', 'NodeProxy.ps1', 'NodeProxySetting.ps1', 'EnvironmentSsh.ps1',
+        'NodeFirewalld.ps1', 'NodeAccess.ps1', 'NodeBuild.ps1', 'NodePackage.ps1',
+        'NodeProgram.ps1', 'NodeService.ps1', 'NodeProxy.ps1', 'NodeProxySetting.ps1',
+        'EnvironmentSsh.ps1',
         'EnvironmentMachine.ps1',
         'EnvironmentSlice.ps1', 'EnvironmentDomain.ps1') {
         . (Join-Path -Path $script:Template -ChildPath $part)

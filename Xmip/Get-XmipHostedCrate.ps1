@@ -11,16 +11,15 @@ function Get-XmipHostedCrate {
     if (-not (Test-Path -LiteralPath $path)) { return }
     $manifest = Get-XmipManifest -Path $path
     $mounted = Get-XmipMountedPath -Root $RepositoryRoot -Recurse
-    $groups = @(
-        $manifest.repositories | Where-Object repositoryRole -EQ 'crate-group' | ForEach-Object name
-    )
+    # Member access, never ForEach-Object: under -WhatIf that reads no name.
+    $groups = @($manifest.repositories.Where{ $_.repositoryRole -eq 'crate-group' }.name)
     foreach ($entry in $manifest.modules) {
         $owner = $entry.repositoryOwner
         if ($entry.name -eq $owner -or -not $mounted[$owner]) { continue }
         $folder = $mounted[$owner]
         $peer = $owner -in $groups
         $leaf = $peer ? ($entry.name -replace '^xmip-[^-]+-', '') :
-            $entry.name.Substring($owner.Length + 1)
+        $entry.name.Substring($owner.Length + 1)
         $relative = "$folder/$leaf"
         $cargo = Join-Path $RepositoryRoot "$relative/Cargo.toml"
         $git = Join-Path $RepositoryRoot "$relative/.git"

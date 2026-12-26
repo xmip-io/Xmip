@@ -1,5 +1,3 @@
-#requires -PSEdition Core
-
 function Export-XmipDirectorySnapshot {
     <#
         .SYNOPSIS
@@ -34,7 +32,7 @@ function Export-XmipDirectorySnapshot {
         .EXAMPLE
             Export-XmipDirectorySnapshot @site -Account $roster -OutputPath $candidate
     #>
-    [CmdletBinding(SupportsShouldProcess)]
+    [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'ActiveDirectory')]
     [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
@@ -147,11 +145,11 @@ function Export-XmipDirectorySnapshot {
         [IO.File]::Delete($stage)
     }
     [pscustomobject] @{
-        Path = $destination
-        SHA256 = $digest
-        Groups = $ids.Count
+        Path     = $destination
+        SHA256   = $digest
+        Groups   = $ids.Count
         Accounts = $people.Count
-        Expires = $Expires.ToLocalTime()
+        Expires  = $Expires.ToLocalTime()
     }
 }
 

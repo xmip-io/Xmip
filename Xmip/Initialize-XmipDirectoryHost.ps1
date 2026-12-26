@@ -1,5 +1,3 @@
-#requires -PSEdition Core
-
 function Initialize-XmipDirectoryHost {
     <#
         .SYNOPSIS
@@ -149,13 +147,13 @@ function Initialize-XmipDirectoryHost {
         throw 'REFUSED: installation could not confirm the approved membership.'
     }
     $access = @{
-        Root = $Root
-        State = $CheckpointRoot
-        Data = $data
-        Snapshot = $path
+        Root       = $Root
+        State      = $CheckpointRoot
+        Data       = $data
+        Snapshot   = $path
         Checkpoint = $anchor
-        Receiver = $receiver
-        Services = $services
+        Receiver   = $receiver
+        Services   = $services
     }
     Set-XmipDirectoryAccess @access
 

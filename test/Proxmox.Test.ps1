@@ -17,46 +17,46 @@ BeforeAll {
 
 Describe 'Proxmox template selection' {
     BeforeEach {
-        $site = @{
-            host = 'pve-site'
+        $script:site = @{
+            host      = 'pve-site'
             templates = @{ linux = 900 }
-            vmids = @{ inbound = 401; outbound = 402 }
+            vmids     = @{ inbound = 401; outbound = 402 }
         }
-        $machines = @(
+        $script:machines = @(
             @{ name = 'inbound'; family = 'Linux'; os = 'linux'; dynamic_memory = $null }
             @{ name = 'outbound'; family = 'Linux'; os = 'linux'; dynamic_memory = $null }
         )
     }
 
     It 'keeps the assigned VM ID when machines change order' {
-        [array]::Reverse($machines)
-        $plan = Read-TestPlan -Site $site -Machines $machines
+        [array]::Reverse($script:machines)
+        $plan = Read-TestPlan -Site $script:site -Machines $script:machines
         $plan.guests.inbound.vmid | Should-Be 401
         $plan.guests.outbound.vmid | Should-Be 402
         $plan.guests.outbound.template | Should-Be 900
     }
 
     It 'refuses a duplicate ID before provisioning' {
-        $site.vmids.outbound = 401
-        { Read-TestPlan -Site $site -Machines $machines } |
+        $script:site.vmids.outbound = 401
+        { Read-TestPlan -Site $script:site -Machines $script:machines } |
             Should-Throw -ExceptionMessage '*distinct VM ID*'
     }
 
     It 'reserves the source template ID' {
-        $site.vmids.inbound = 900
-        { Read-TestPlan -Site $site -Machines $machines } |
+        $script:site.vmids.inbound = 900
+        { Read-TestPlan -Site $script:site -Machines $script:machines } |
             Should-Throw -ExceptionMessage '*distinct VM ID*'
     }
 
     It 'requires approval for each image' {
-        $machines[1].os = 'unlisted'
-        { Read-TestPlan -Site $site -Machines $machines } |
+        $script:machines[1].os = 'unlisted'
+        { Read-TestPlan -Site $script:site -Machines $script:machines } |
             Should-Throw -ExceptionMessage '*templates.unlisted*'
     }
 
     It 'refuses a guest family the provider cannot configure' {
-        $machines[0].family = 'Other'
-        { Read-TestPlan -Site $site -Machines $machines } |
+        $script:machines[0].family = 'Other'
+        { Read-TestPlan -Site $script:site -Machines $script:machines } |
             Should-Throw -ExceptionMessage '*Linux or Windows template*'
     }
 
@@ -64,15 +64,15 @@ Describe 'Proxmox template selection' {
         $lab = New-XmipTestEnvironment -Folder "$TestDrive/lab" -Technology msdsc
         $lab.Hypervisor = 'hyperv'
         $reference = Read-XmipTestEnvironment -Environment $lab -Run $TestDrive
-        $site.templates = @{}
-        $site.vmids = @{}
+        $script:site.templates = @{}
+        $script:site.vmids = @{}
         foreach ($guest in $reference.Listed) {
-            if (-not $site.templates.Contains($guest.os)) {
-                $site.templates[$guest.os] = 9000 + $site.templates.Count
+            if (-not $script:site.templates.Contains($guest.os)) {
+                $script:site.templates[$guest.os] = 9000 + $script:site.templates.Count
             }
-            $site.vmids[$guest.name] = 100 + $site.vmids.Count
+            $script:site.vmids[$guest.name] = 100 + $script:site.vmids.Count
         }
-        $lab.Facts.Proxmox = Read-TestPlan -Site $site -Machines $reference.Listed
+        $lab.Facts.Proxmox = Read-TestPlan -Site $script:site -Machines $reference.Listed
         $lab.Hypervisor = 'proxmox'
         $lab.Technology = 'ansible'
         $actual = Read-XmipTestEnvironment -Environment $lab -Run $TestDrive

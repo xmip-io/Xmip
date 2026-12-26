@@ -7675,6 +7675,7 @@ dependencies = [
  "xmip-core-stream",
  "xmip-core-transform",
  "xmip-core-transport",
+ "xmip-core-transport-file",
  "xmip-core-transport-http",
  "xmip-core-transport-serial",
  "xmip-core-transport-sqlite",

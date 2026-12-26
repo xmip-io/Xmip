@@ -504,8 +504,8 @@ group applies only to its own cluster.
 
 Each role includes the preceding rights, starting with Observer. All may
 read Audit and Secret metadata. Only Administrator can replace a Party
-Secret. A directory Observer who also belongs to `xmip-CRE-admins` can
-administer CRE and observe other clusters in that directory.
+Secret. A directory Observer who also belongs to `xmip-<cluster>-admins` can
+administer that cluster and observe the others in that directory.
 
 ### Offline directory membership
 
@@ -581,18 +581,18 @@ Export-XmipDirectorySnapshot @site -Server $domainController
 Export-XmipDirectorySnapshot @site -Account $approvedRoster
 ```
 
-* On Windows install the ActiveDirectory PowerShell module. Pin security
+- On Windows install the ActiveDirectory PowerShell module. Pin security
   group SIDs. Recursive membership must resolve to users. Disabled and
   expired users are excluded. Shorten the requested lifetime if it would
   outlast a user's account. Check the returned domain-qualified names.
-* On Linux pin numeric GIDs. Supply canonical login names, including
+- On Linux pin numeric GIDs. Supply canonical login names, including
   directory-backed accounts. The exporter checks each login through
   `getent` and `id`, including primary and supplementary groups.
   Review the roster for account status and recycled IDs before each export.
-* Optionally use `-Certificate` with exact account names and independently
+- Optionally use `-Certificate` with exact account names and independently
   verified leaf SHA-256 fingerprints. Verify names and certificates against
   the identities reported by each target. Keep runtime accounts separate.
-* Inspect the TOML, approve the digest independently and retain the
+- Inspect the TOML, approve the digest independently and retain the
   approved bytes. Re-export and distribute before expiry and when access
   changes. An offline host can continue to grant the previous rights until
   its file expires or is replaced.

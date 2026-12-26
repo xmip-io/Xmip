@@ -343,7 +343,7 @@ function Write-XmipTestCluster {
     }
     if ($PSCmdlet.ShouldProcess($file, 'Write the run''s cluster file')) {
         $null = New-Item -ItemType Directory -Path $Path -Force
-        Copy-XmipTestClusterCompanions -Document $document -Source $reference -Destination $file
+        Copy-XmipTestClusterCompanion -Document $document -Source $reference -Destination $file
         Write-XmipConfiguration -Path $file -Value $document
     }
 

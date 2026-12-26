@@ -80,14 +80,14 @@ function Complete-XmipEstateRun {
     }
 
     [hashtable] $verdict = @{
-        State   = $passed ? 'OK' : 'FAILED'
-        Passed  = [int] ${Result}?.PassedCount
-        Failed  = [int] ${Result}?.FailedCount
-        Skipped = [int] ${Result}?.SkippedCount
-        Seconds = [double] ${Result}?.Duration?.TotalSeconds
-        Fault   = $Fault
+        State       = $passed ? 'OK' : 'FAILED'
+        Passed      = [int] ${Result}?.PassedCount
+        Failed      = [int] ${Result}?.FailedCount
+        Skipped     = [int] ${Result}?.SkippedCount
+        Seconds     = [double] ${Result}?.Duration?.TotalSeconds
+        Fault       = $Fault
         SkipReasons = @(Get-XmipEstateSkipReason -Result $Result)
-        Failure = @(Get-XmipEstateFailure -Result $Result)
+        Failure     = @(Get-XmipEstateFailure -Result $Result)
     }
     [hashtable] $run = @{ Record = $Record; Suite = $Suite; Path = $Path; Test = $Test; Log = $Log }
 
@@ -166,22 +166,22 @@ function Write-XmipRunVerdict {
     )
 
     $written = [ordered]@{
-        suite      = $Suite
-        kind       = $Kind
-        pid        = $PID
-        started    = (Get-Process -Id $PID).StartTime.ToUniversalTime().ToString('o')
-        path       = $Path
-        tests      = @($Test)
-        log        = $Log
-        finished   = [datetime]::UtcNow.ToString('o')
-        state      = $State
-        passed     = $Passed
-        failed     = $Failed
-        skipped    = $Skipped
+        suite        = $Suite
+        kind         = $Kind
+        pid          = $PID
+        started      = (Get-Process -Id $PID).StartTime.ToUniversalTime().ToString('o')
+        path         = $Path
+        tests        = @($Test)
+        log          = $Log
+        finished     = [datetime]::UtcNow.ToString('o')
+        state        = $State
+        passed       = $Passed
+        failed       = $Failed
+        skipped      = $Skipped
         skip_reasons = @($SkipReasons)
-        duration_s = [math]::Round($Seconds, 1)
-        fault      = $Fault
-        failures   = @($Failure)
+        duration_s   = [math]::Round($Seconds, 1)
+        fault        = $Fault
+        failures     = @($Failure)
     }
 
     foreach ($reason in $SkipReasons) {

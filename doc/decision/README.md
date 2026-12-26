@@ -783,8 +783,10 @@ the act to Xmip Storage, with who and when, asked of the node that owns
 what it acts on; that node's act watch judges the caller again by its own
 lists, takes it and decides it once, and the door answers *taken*,
 *refused* or *asked*, an act that waits, never expiring, for a node not
-running. Only a door declaring the operational role carries an act to
-another node, and a snapshot is never acted on (amendment 2026-11-13).
+running. An act whose answer is lost is *uncertain* and is never sent again
+(amendment 2026-12-25). Only a door declaring the operational role carries
+an act to another node, and a snapshot is never acted on (amendment
+2026-11-13).
 
 → [The operator surfaces, in full](ADR-0014-operator-surfaces.md)
 
@@ -1184,7 +1186,7 @@ You have a word. This gives you the decision that governs it.
 | ABI, C header, `xmip_module.h` | [The module boundary](ADR-0012-module-boundary.md) |
 | ABI, the interface into Xmip | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | ACME, Let's Encrypt | [Certificates on Receive and Send](ADR-0033-certificates-on-receive-and-send.md) |
-| act, an operator's: taken, refused or asked | [The operator surfaces](ADR-0014-operator-surfaces.md) |
+| act, an operator's: taken, refused, asked or uncertain | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | Action, of the type of an object | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | Actionable | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | Activity, recent items | [Recent activity](ADR-0032-recent-activity.md) |

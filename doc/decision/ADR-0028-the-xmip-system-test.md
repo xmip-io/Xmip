@@ -291,8 +291,9 @@ the transport under ADR-0051 and the cluster's node processes are decided
 here and described in `test/core/system-test/README.md`, where they moved on
 2026-09-12.
 
-The decisions, in one line each: **the level** is one axis, `calm`,
-`realistic`, `harsh`, `brutal`, read once, and every scenario takes its
+The decisions, in one line each: **the level** is one axis, `normal`,
+`brutal`, `chaos`, `panic` (ADR-0059, clause 9), read once, and
+every scenario takes its
 numbers from it; **a ceiling** is a fact about a protocol, written where it
 comes from, never set to make a test pass; **the suite** stays minutes, the
 brutal runs are what a roll is for; **the budget** is half of what is free of
@@ -2220,7 +2221,8 @@ the worker's drafting, for the owner to strike.
   it was sliced from, so its tooltip says no file. Shown by `xmip health`,
   `Get-XmipHealth` and the prompt; the status bar, the cluster chooser and
   the drill's crumbs of the Web and the Desktop, the phone among them; the
-  Desktop's Configure page; and the VS Code designer's title.
+  Desktop's Configure page (gone since 2026-12-16, ADR-0064); and the VS Code
+  designer's title.
 - **A document says the short name the file declares**, never the literal:
   the literal stands in the file alone, and a test reads it from the file.
 

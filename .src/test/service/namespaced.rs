@@ -90,7 +90,11 @@ fn made() {
         ip(&["link", "set", interface, "up"]);
     }
     for (near, far) in far_ends::kernel::ETHERNET {
-        ip(&["link", "add", near, "type", "veth", "peer", "name", far]);
+        let (here, there) = far_ends::kernel::ADDRESSES;
+        ip(&[
+            "link", "add", near, "address", here, "type", "veth", "peer", "name", far, "address",
+            there,
+        ]);
         ip(&["link", "set", near, "up"]);
         ip(&["link", "set", far, "up"]);
     }

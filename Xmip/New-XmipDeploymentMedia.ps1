@@ -195,7 +195,7 @@ function Copy-XmipMediaArtifact {
     else {
         $origin = $Row.Provenance
         [IO.File]::Copy($Row.Source, $path, $false)
-        if ($Row.Kind -eq 'Tool') { $origin = 'prerequisite.toml' }
+        if ($Row.Kind -eq 'Tool') { $origin = $script:XmipPrerequisiteName }
         if ($Row.Kind -eq 'Image') { $origin = 'environment.images' }
         if ($Row.Kind -eq 'Site') { $origin = $Row.Origin }
     }

@@ -751,11 +751,12 @@ scope the estate publishes carries either; and the scheme is read the one way
   be said twice. Nothing is added together — `measure` over four scopes is
   four lines, because a sum over several scopes is a figure at a scope that is
   not in the tree, and `health` is one banner each, because a rollup over
-  several would be the same invention (ADR-0041). `--json` carries the same
-  answer in structure: `pattern`, `matched`, and the per-scope document a
+  several would be the same invention (ADR-0041). `--json` (`--toml` since
+  2026-12-20, ADR-0014 clause 10) carries the same answer in structure:
+  `pattern`, `matched`, and the per-scope document a
   single read already emits. A pattern that names nothing is REFUSED, naming
   the pattern, what there is beneath the literal part of it and the source,
-  and exits 1 — with `--json`, the refusal is a document too. `validate`,
+  and exits 1 — in a document too where one was asked for. `validate`,
   `probe` and `status` name a thing rather than select one, and take no
   wildcard.
 - **The three views.** One filter box above the view's data (amendment
@@ -2471,7 +2472,8 @@ answered with what that node decided.
   through, `ListenerOperator`.
 - **Every face says it in words**, in the order of the surfaces: the
   command line prints `ASKED.` and the node's sentence and exits 0, and
-  `--json` says `outcome` beside `applied` (`ActOutcomes.Said`, one rule
+  `--json` (`--toml` since 2026-12-20, ADR-0014 clause 10) says `outcome`
+  beside `applied` (`ActOutcomes.Said`, one rule
   for `OK.`, `ASKED.` and `REFUSED:`); the PowerShell module's act cmdlets
   return the record, its `Outcome` `Asked`, with a warning carrying the
   sentence; the Web and the Desktop say the node's own sentence, *asked of*
@@ -2531,7 +2533,8 @@ cluster's view*).
   view says of itself — the cluster, gathered by which node, and how many of
   its nodes it reached — never composed in .NET. Every face that says a
   source says it: `xmip health`, `measure`, `list`, `show` and the listings,
-  in text and `--json`; each `Get-XmipHealth` record's `Source`; the status
+  in text and `--json` (`--toml` since 2026-12-20, ADR-0014 clause 10);
+  each `Get-XmipHealth` record's `Source`; the status
   bar of the Web and the Desktop (amendment 2026-11-25). `xmip status` says what a status code means
   and reads no surface.
 - **The prompt shows the cluster** where it follows a monitoring node, read
@@ -3991,6 +3994,12 @@ seven-tab order and the placement of administration inside Settings from
 | Reports | Report catalog, Audit |
 | Administration | View configuration, Edit cluster, Secrets, My certificate, Certificate authority |
 
+*Superseded 2026-12-16 for Edit cluster, here and in the amendment of
+2026-12-14 below: a cluster's configuration is edited outside Operations,
+which opens it read-only as Cluster configurations (ADR-0064, amendment
+2026-12-16). The editor at `/configure` is gone, and the certificates stand
+under Secrets.*
+
 - **Settings is personal.** Theme, Accent Color, Visualize Integration and
   navigation arrangement remain behind the cog. No administration tools
   are mixed with them.
@@ -4037,7 +4046,8 @@ additive*.
   There is no Report catalog submenu or extra navigation step. Reports
   remains active while a report, including Audit, is open.
 - Administration remains the additional disclosure menu with View
-  configuration, Edit cluster, Secrets, My certificate and Certificate
+  configuration, Edit cluster (superseded 2026-12-16, ADR-0064), Secrets, My
+  certificate and Certificate
   authority, under their existing role and platform gates. Settings
   continues to hold personal preferences only.
 - Arrange and drag reorder the direct links and Administration individually.
@@ -4588,3 +4598,20 @@ and external Stream counts remain separate.
 These are operating counters. A restart resets the consumer's counters.
 A lost commit reply or a crash between commit and counting can leave a
 gap in the measurements. The Ledger remains the record of delivery.
+
+## Amendment, 2026-12-25 — Every surface says an uncertain act
+
+The review of 2026-12-25 found that an act whose answer was lost was sent
+again or read as refused, and corrected it (ADR-0014 and ADR-0027, amendments
+of this date). `ActOutcome` gains `Uncertain`, and each surface says it, never
+as refused:
+
+- **The command line** prints `UNCERTAIN:` and the sentence on stderr and
+  exits 3. Where one command acts on several objects it exits 3 if any is
+  uncertain, else 1 if any was refused, else 0.
+- **The PowerShell module** returns the record with `Outcome` `Uncertain`
+  and writes the error `XmipActUncertain`.
+- **The Web and the Desktop** say that the act may have been done and that
+  its object's state is to be checked before it is repeated.
+- **The audit** records the act as `Execute` at Warning, its `outcome`
+  `uncertain`.

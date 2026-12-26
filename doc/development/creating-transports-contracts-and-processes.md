@@ -38,7 +38,9 @@ Adding a linked technology requires `Build-XmipService -Site <name>`.
 A separate native library must match the host OS, architecture and ABI.
 The remote endpoint's OS does not select the module.
 
-See [module loading](../architecture/estate-map.md#module-loading) and
+Module loading is
+[built, in the assembled service](../architecture/estate-map.md#module-loading).
+See also
 [run the Rust host with a C Contract](../../example/contract-c_cpp/README.md#run-the-c-demo).
 
 Each guide lives with the subject it describes (ADR-0020 clause 3) and says

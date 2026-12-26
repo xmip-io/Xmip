@@ -2,6 +2,8 @@
 
 BeforeAll {
     . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
+    # Read before a test stands in for the loading of the operator module.
+    $script:Cluster = Get-XmipTestCluster
     $script:configuration = Join-Path $PSScriptRoot 'core/system-test/configuration'
     $script:files = @(Get-ChildItem $script:configuration -Filter '*.xmip')
     $script:design = $script:files[0].FullName
@@ -160,8 +162,11 @@ sha256 = '$digest'
             $result.Files | Should-Be $items.Count
             Test-Path (Join-Path $folder 'container/image.tar') | Should-BeTrue
         }
-        Should-Invoke -ModuleName Xmip -CommandName Invoke-XmipContainerTool -Times 0 -Exactly `
-            -ParameterFilter { $Argument -contains 'pull' }
+        [hashtable] $pulled = @{
+            CommandName     = 'Invoke-XmipContainerTool'
+            ParameterFilter = { $Argument -contains 'pull' }
+        }
+        Should-Invoke -ModuleName Xmip @pulled -Times 0 -Exactly
     }
 
     It 'does not fall back to a registry when an image is missing' {
@@ -195,8 +200,8 @@ sha256 = '$digest'
         $path = Join-Path $case 'machine.xmip'
         Set-Content -LiteralPath $path -Value @"
 [service]
-cluster_name = 'fixture'
-[nodes.rx]
+cluster_name = '$($script:Cluster.Name)'
+[nodes.$($script:Cluster.Nodes[0])]
 roles = ['receive']
 [environment.machine]
 os = 'sample'

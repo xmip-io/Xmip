@@ -2707,3 +2707,23 @@ amendment of 2026-09-09) survived and the older one did not."""
 #     -> module/core/operation/observe/.src/topology/link.rs
 #   module/core/operation/observe/.src/topology/window.rs, Shape and Figure
 #     -> module/core/operation/observe/.src/topology/window/shape.rs
+
+# Code moved on 2026-12-20, twenty-two crates into the repository of the
+# capability that owns them, each with its history and its package name; a
+# source's, language's and guard's path is unchanged (ADR-0016, ADR-0046 and ADR-0048, amendments 2026-12-20).
+# The repositories they came from stay for earlier workspace revisions:
+#   xmip-core-route-{content,context,contract,header,metadata,party,regex}
+#     -> xmip-core-route, module/core/capability/route/{content,context,
+#     contract,header,metadata,party,regex}
+#   xmip-core-path-{dot,index,json-pointer,jsonpath,regex,xpath}
+#     -> xmip-core-path, module/core/capability/path/{dot,index,
+#     json-pointer,jsonpath,regex,xpath}; edi, fhirpath and hl7-v2 keep
+#     repositories of their own
+#   xmip-core-resilience-{bulkhead,circuit-breaker,fallback,rate-limit,
+#   retry,timeout}
+#     -> xmip-core-resilience, module/core/capability/resilience/{bulkhead,
+#     circuit-breaker,fallback,rate-limit,retry,timeout}
+#   xmip-core-assign, xmip-core-demote and xmip-core-promote, before at
+#   module/core/capability/{assign,demote,promote}
+#     -> xmip-core-context-operation, module/core/capability/
+#     context-operation/{assign,demote,promote}

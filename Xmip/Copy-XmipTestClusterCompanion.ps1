@@ -1,4 +1,4 @@
-function Copy-XmipTestClusterCompanions {
+function Copy-XmipTestClusterCompanion {
     <#
         .SYNOPSIS
             Keeps a run's environment companions beside its full cluster copy.

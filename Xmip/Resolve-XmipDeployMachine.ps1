@@ -89,20 +89,7 @@ function Resolve-XmipDeployMachine {
                 }
             }
         }
-        foreach ($name in $nodeNames) {
-            $declared = Get-TomlValue -Node $nodes -Name $name
-            [string] $said = Get-TomlValue -Node $declared -Name 'roles' -Default ''
-            [string[]] $roles = @($said -split '[,+]' | ForEach-Object { $_.Trim() } |
-                    Where-Object { $_ })
-            [string[]] $capabilities = @(
-                Get-TomlValue -Node $declared -Name 'capabilities' -Default @())
-            [string] $role = ($roles.Count -eq 0) ? 'Node' :
-            (Join-XmipDeployWord -Word $roles) + ' node'
-            @{
-                name = $name; kind = 'node'; roles = $roles; role = $role
-                online = 'online' -in $capabilities; storage = 'storage' -in $roles
-            }
-        }
+        Get-XmipDeployNode -Cluster $Cluster
     )
     [string] $controller = Get-TomlValue -Node $environment -Name 'domain_controller' -Default ''
     [string] $gateway = Get-TomlValue -Node $environment -Name 'gateway' -Default ''
@@ -235,6 +222,38 @@ function Join-XmipDeployWord {
     [string] $said = ($Word.Count -eq 1) ? $Word[0] :
     ($Word[0..($Word.Count - 2)] -join ', ') + ' and ' + $Word[-1]
     return $said.Substring(0, 1).ToUpperInvariant() + $said.Substring(1)
+}
+
+function Get-XmipDeployNode {
+    <#
+        .SYNOPSIS
+            Every node a cluster file declares, in the file's order: its name,
+            its roles, whether it keeps Xmip Storage and whether it reaches
+            past the network. Pure: a file with no [environment] is read too.
+    #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param(
+        [Parameter(Mandatory)]
+        [AllowNull()]
+        $Cluster
+    )
+
+    $nodes = Get-TomlValue -Node $Cluster -Name 'nodes' -Default $null
+    foreach ($name in @(Get-TomlKey -Node $nodes)) {
+        $declared = Get-TomlValue -Node $nodes -Name $name
+        [string] $said = Get-TomlValue -Node $declared -Name 'roles' -Default ''
+        [string[]] $roles = @($said -split '[,+]' | ForEach-Object { $_.Trim() } |
+                Where-Object { $_ })
+        [string[]] $capabilities = @(
+            Get-TomlValue -Node $declared -Name 'capabilities' -Default @())
+        [string] $role = ($roles.Count -eq 0) ? 'Node' :
+        (Join-XmipDeployWord -Word $roles) + ' node'
+        @{
+            name = $name; kind = 'node'; roles = $roles; role = $role
+            online = 'online' -in $capabilities; storage = 'storage' -in $roles
+        }
+    }
 }
 
 function Get-XmipDeployNodeOrder {

@@ -12,7 +12,9 @@ function Invoke-XmipDeployPlaybook {
             times, as Microsoft DSC's steps have them. A run that fails is
             refused with Ansible's last words; under -Check a host not
             reached, as a machine not made yet, is answered not in its
-            desired state instead. Each host -Named names that the recap
+            desired state instead, and so is one with a task named "Not
+            checked:", whose Checked is false: what it holds was not tested,
+            and nothing may be said of it. Each host -Named names that the recap
             lacks, one a play run a host at a time never came to, is
             answered unreached. -AskPass asks for the Windows machines'
             Administrator password, which no file holds.
@@ -56,13 +58,17 @@ function Invoke-XmipDeployPlaybook {
         Add-Content -LiteralPath $trace
     # The plays, counted in the playbook read whole: one match, no line objects.
     [int] $count = [regex]::Matches([IO.File]::ReadAllText($playbook), '(?m)^- name:').Count
-    [hashtable] $play = @{ Name = ''; Failed = $false; Begun = $started; Index = -1 }
+    [hashtable] $play = @{ Name = ''; Failed = $false; Begun = $started; Index = -1
+        Checked = $true; Skips = $false
+    }
+    [Collections.Generic.HashSet[string]] $unchecked = @()
     [scriptblock] $ended = {
         if ($play.Index -lt 0) {
             return
         }
         [hashtable] $result = @{
-            InDesiredState = -not $play.Failed
+            InDesiredState = -not $play.Failed -and $play.Checked
+            Checked        = $play.Checked
             Seconds        = [int] ([datetime]::UtcNow - $play.Begun).TotalSeconds
         }
         [hashtable] $at = @{ Index = $play.Index; Count = $count; Started = $started }
@@ -82,8 +88,16 @@ function Invoke-XmipDeployPlaybook {
                 & $ended
                 $play.Name = $Matches[1]
                 $play.Failed = $false
+                $play.Checked = $true
                 $play.Begun = [datetime]::UtcNow
                 $play.Index++
+            }
+            elseif ($line -match '^(?:TASK|RUNNING HANDLER) \[') {
+                $play.Skips = $line -match '^TASK \[(?:[^\]:]+ : )?Not checked: '
+            }
+            elseif ($play.Skips -and $line -match '^ok: \[([^\] ]+)') {
+                $play.Checked = $false
+                $null = $unchecked.Add($Matches[1])
             }
             elseif ($line -match '^(fatal|failed):' -or ($Check -and $line -match '^changed:')) {
                 # Under --check a change is what a run would make.
@@ -111,7 +125,9 @@ function Invoke-XmipDeployPlaybook {
                         Failed         = [int] $Matches[5]
                         # Under --check a change is what a run would make.
                         InDesiredState = $Matches[4] -eq '0' -and $Matches[5] -eq '0' -and (
-                            -not $Check -or $Matches[3] -eq '0')
+                            -not $Check -or $Matches[3] -eq '0') -and
+                        -not $unchecked.Contains($Matches[1])
+                        Checked        = -not $unchecked.Contains($Matches[1])
                     }
                 }
             }
@@ -122,7 +138,7 @@ function Invoke-XmipDeployPlaybook {
     $hosts = @($hosts) + @(
         foreach ($name in @($Named | Where-Object { $_ -notin $recapped })) {
             [pscustomobject] @{ Host = $name; Ok = 0; Changed = 0; Unreachable = 1
-                Failed = 0; InDesiredState = $false
+                Failed = 0; InDesiredState = $false; Checked = $false
             }
         }
     )

@@ -61,8 +61,8 @@ function Get-XmipMachineReadiness {
         foreach ($family in $packages.Packages.Keys) {
             $folderPath = $packages.Packages[$family]['modules']
             if ($folderPath) {
-                Get-XmipLibraryReadiness -Context $Context -Content $Content -Family $family -Folder (
-                    $folderPath)
+                [hashtable] $library = @{ Family = $family; Folder = $folderPath }
+                Get-XmipLibraryReadiness -Context $Context -Content $Content @library
             }
         }
         Get-XmipReadinessRow -Context $Context -Check 'Packages' -State Passed -Detail (

@@ -19,6 +19,59 @@ BeforeAll {
 
     [string] $script:AuditBefore = $env:XMIP_AUDIT_DIRECTORY
     $env:XMIP_AUDIT_DIRECTORY = Join-Path -Path $TestDrive -ChildPath 'audit'
+
+    function Invoke-TestSign {
+        <#
+            .SYNOPSIS
+                What signing a request answers in a process of the mode given,
+                its Signed and what it Said. A process of its own: the runtime
+                reads the mode it was started with, and only an explicitly
+                isolated test process signs without the directory's grant
+                (deployment-model.md).
+        #>
+        [CmdletBinding()]
+        [OutputType([PSCustomObject])]
+        param(
+            [Parameter(Mandatory)]
+            [string] $Configuration,
+
+            [Parameter(Mandatory)]
+            [string] $Request,
+
+            [Parameter()]
+            [string] $Mode = 'Test'
+        )
+
+        [string] $file = Join-Path -Path $TestDrive -ChildPath 'sign.ps1'
+        Set-Content -LiteralPath $file -Value @(
+            'param($Manifest, $Configuration, $Request)'
+            '$xmip = Import-Module -Name $Manifest -PassThru'
+            '& $xmip { Import-XmipOperatorModule }'
+            '[string] $chain = '''''
+            '[string] $refused = '''''
+            '$signed = [Xmip.Surface.RuntimeLibrary]::Rules.Certificates.TrySign($Configuration,'
+            '    [System.IO.File]::ReadAllText($Request), [ref] $chain, [ref] $refused)'
+            '''signed '' + (@{ Signed = $signed; Said = $refused } | ConvertTo-Json -Compress)'
+        )
+        [string] $manifest = Join-Path -Path $script:Root -ChildPath 'Xmip/Xmip.psd1'
+        [string] $before = $env:XMIP_INSTALLATION_MODE
+
+        try {
+            $env:XMIP_INSTALLATION_MODE = $Mode
+            [string[]] $said = @(
+                & pwsh -NoProfile -File $file $manifest $Configuration $Request 2>&1 |
+                    ForEach-Object { "$_" }
+            )
+        }
+        finally {
+            $env:XMIP_INSTALLATION_MODE = $before ? $before : $null
+        }
+
+        [string] $answer = $said | Where-Object { $_ -clike 'signed {*' } | Select-Object -Last 1
+        $answer | Should-NotBeEmptyString -Because ($said -join [Environment]::NewLine)
+
+        return $answer.Substring('signed '.Length) | ConvertFrom-Json
+    }
 }
 
 AfterAll {
@@ -32,9 +85,10 @@ Describe "The System Tests' authority" {
             Folder = (Join-Path -Path $area -ChildPath 'authority')
             Area   = $area
             Phone  = (Join-Path -Path $TestDrive -ChildPath 'phone')
+            Sign   = ${function:Invoke-TestSign}
         }
         InModuleScope Xmip -Parameters $given {
-            param($Folder, $Area, $Phone)
+            param($Folder, $Area, $Phone, $Sign)
 
             $first = Initialize-XmipSystemTestAuthority -Folder $Folder -Confirm:$false
             [string] $anchor = [System.IO.File]::ReadAllText($first.TrustAnchor)
@@ -69,18 +123,22 @@ Describe "The System Tests' authority" {
             $certificates = [Xmip.Surface.RuntimeLibrary]::Rules.Certificates
             [string] $key = ''
             [string] $request = ''
-            [string] $chain = ''
             [string] $refused = ''
             $certificates.TryRequest('alice@example.org', $Phone, [ref] $key, [ref] $request,
                 [ref] $refused) | Should-BeTrue -Because $refused
-            [string] $asked = [System.IO.File]::ReadAllText($request)
-            $certificates.TrySign($again.Configuration, $asked, [ref] $chain, [ref] $refused) |
-                Should-BeTrue -Because $refused
+            [hashtable] $asked = @{ Configuration = $again.Configuration; Request = $request }
+            $answer = & $Sign @asked
+            $answer.Signed | Should-BeTrue -Because $answer.Said
+
+            # An installed host's directory grants it, never the slice alone.
+            $answer = & $Sign @asked -Mode Installed
+            $answer.Signed | Should-BeFalse
+            $answer.Said | Should-BeLikeString '*Administrator required on this cluster*'
             Set-Content -LiteralPath $again.Configuration -NoNewline -Value $signing.Replace(
                 'authority = "authority"', "authority = `"authority`"`nlifetime = `"876000h`"")
-            $certificates.TrySign($again.Configuration, $asked, [ref] $chain, [ref] $refused) |
-                Should-BeFalse
-            $refused | Should-BeLikeString '*changed after it was signed*'
+            $answer = & $Sign @asked
+            $answer.Signed | Should-BeFalse
+            $answer.Said | Should-BeLikeString '*changed after it was signed*'
         }
     }
 

@@ -1,12 +1,18 @@
 #requires -PSEdition Core
 
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '',
+    Justification = 'A stand-in takes the parameters its cmdlet is given, used or not')]
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+    Justification = 'Get-Acl is asked on Windows alone')]
+param()
+
 BeforeAll {
     . (Join-Path $PSScriptRoot 'Initialize-XmipTest.ps1')
     $script:tool = $env:XMIP_DIRECTORY_TOOL
     if (-not $script:tool) {
         $target = $env:CARGO_TARGET_DIR ?? (Join-Path $script:Root 'target')
         $exe = $IsWindows ? 'xmip-directory.exe' : 'xmip-directory'
-        $script:tool = Join-Path $target 'debug' $exe
+        $script:tool = [IO.Path]::Combine($target, 'debug', $exe)
         if (-not (Test-Path $script:tool)) {
             cargo build --locked -p xmip-core-configure --bin xmip-directory
             if ($LASTEXITCODE) { throw 'Directory utility build failed' }
@@ -16,15 +22,16 @@ BeforeAll {
 
 Describe 'Installed directory provisioning' {
     BeforeEach {
+        $full = "$((Get-XmipTestCluster).Name) in full"
         $cluster = Join-Path $TestDrive 'Example.xmip'
         @"
 [service]
-cluster_name = "Full Name"
+cluster_name = "$full"
 short_name = "WH"
-[nodes.A]
+[nodes.$((Get-XmipTestCluster).Nodes[0])]
 "@ | Set-Content $cluster
         $candidate = Join-Path $TestDrive "$([guid]::NewGuid()).toml"
-        $site = @{
+        $script:site = @{
             Path        = $cluster
             DirectoryId = 'example'
             Expires     = [DateTimeOffset]::Now.AddHours(1)
@@ -34,9 +41,9 @@ short_name = "WH"
     }
 
     It 'uses the short name for group proposals and the full name for authorization' {
-        $row = Get-XmipDirectoryMap -Path $cluster | Where-Object Role -eq Developer
+        $row = Get-XmipDirectoryMap -Path $cluster | Where-Object Role -EQ Developer
         $row[1].ProposedGroup | Should-BeString -CaseSensitive 'xmip-WH-developers'
-        $row[1].Cluster | Should-BeString -CaseSensitive 'Full Name'
+        $row[1].Cluster | Should-BeString -CaseSensitive $full
     }
 
     It 'refuses a role identifier reused for a different scope' {
@@ -46,12 +53,15 @@ short_name = "WH"
     }
 
     It 'rejects a certificate without an enabled account and publishes no candidate' {
-        InModuleScope Xmip -Parameters @{ Site = $site } {
+        InModuleScope Xmip -Parameters @{ Site = $script:site } {
             param($Site)
             Mock Add-XmipActiveDirectoryMember {}
             $pin = @{ 'xmip-admins' = 'S-1-5-21-3' }
             $certs = @{ 'LAB\Pat' = 'a' * 64 }
-            { Export-XmipDirectorySnapshot @Site -GroupId $pin -Server fixture -Certificate $certs } |
+            [hashtable] $asked = @{
+                GroupId = $pin; Server = 'fixture'; Certificate = $certs
+            }
+            { Export-XmipDirectorySnapshot @Site @asked } |
                 Should-Throw -ExceptionMessage '*without a matching directory account*'
             Test-Path $Site.OutputPath | Should-BeFalse
         }
@@ -76,8 +86,8 @@ short_name = "WH"
                 $sid = [pscustomobject] @{ Value = $Identity }
                 $sid | Add-Member ScriptMethod Translate { [pscustomobject] @{ Value = 'LAB\Pat' } }
                 [pscustomobject] @{
-                    SID = $sid
-                    Enabled = $Identity -eq 'S-1-5-21-1'
+                    SID                   = $sid
+                    Enabled               = $Identity -eq 'S-1-5-21-1'
                     AccountExpirationDate = $null
                 }
             }
@@ -119,13 +129,13 @@ short_name = "WH"
             $receiver = id -un
             $service = 'nobody'
         }
-        @"
+        @'
 directory_id = "example"
 issued = 100
 expires = 4102444800
 bindings = []
 members = []
-"@ | Set-Content $candidate
+'@ | Set-Content $candidate
         $install = @{
             Approved        = $candidate
             DirectoryId     = 'example'
@@ -134,9 +144,10 @@ members = []
             ServiceAccount  = $service
             ReceiverAccount = $receiver
             PublicKey       = "$key.pub"
-            Tool            = $site.Tool
+            Tool            = $script:site.Tool
         }
-        { Initialize-XmipDirectoryHost @install -SHA256 ('0' * 64) } | Should-Throw -ExceptionMessage '*digest*'
+        { Initialize-XmipDirectoryHost @install -SHA256 ('0' * 64) } |
+            Should-Throw -ExceptionMessage '*digest*'
         Test-Path $install.Root | Should-BeFalse
         $hash = (Get-FileHash $candidate).Hash
         $install.ServiceAccount = '*'
@@ -151,12 +162,13 @@ members = []
         $result.SHA256 | Should-Be $hash
         Get-Content $result.AuthorizedKeys |
             Should-MatchString '^restrict,command=".* receive .*ssh-ed25519 '
-        { Initialize-XmipDirectoryHost @install -SHA256 $hash } | Should-Throw -ExceptionMessage '*new dedicated*'
+        { Initialize-XmipDirectoryHost @install -SHA256 $hash } |
+            Should-Throw -ExceptionMessage '*new dedicated*'
         $snapshot = $result.Environment.XMIP_DIRECTORY_SNAPSHOT
         $update = [IO.File]::ReadAllText($candidate).Replace('issued = 100', 'issued = 101')
         [IO.File]::WriteAllText($candidate, $update)
         $next = (Get-FileHash $candidate).Hash.ToLowerInvariant()
-        $start = [Diagnostics.ProcessStartInfo]::new($site.Tool)
+        $start = [Diagnostics.ProcessStartInfo]::new($script:site.Tool)
         $start.ArgumentList.Add('receive')
         $start.ArgumentList.Add($result.Settings)
         $start.UseShellExecute = $false
@@ -173,7 +185,7 @@ members = []
         (Get-FileHash $snapshot).Hash | Should-Be $next
         if ($IsWindows) {
             $rules = (Get-Acl $snapshot).GetAccessRules($true, $true,
-                [Security.Principal.SecurityIdentifier]) | Where-Object IdentityReference -eq $sid
+                [Security.Principal.SecurityIdentifier]) | Where-Object IdentityReference -EQ $sid
             ($rules.FileSystemRights -join ',') | Should-MatchString 'Read'
             ($rules.FileSystemRights -join ',') | Should-NotMatchString 'Write|Modify|FullControl'
         }

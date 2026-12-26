@@ -595,7 +595,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core-library-codec", "xmip-core"]
         specification = "IEEE 1815: link frames with CRC, transport segments, unconfirmed user data over TCP"
         [xmip.core.transport.dns]
-            dependency = ["xmip-core", "xmip-core-library-net"]
+            dependency = ["xmip-core", "xmip-core-library-codec", "xmip-core-library-net"]
             maturity = "scaffolded"
             specification = "IETF RFC 1035, dynamic update RFC 2136 carrying TXT payloads, EDNS RFC 6891"
         [xmip.core.transport.ethercat]
@@ -1101,7 +1101,7 @@ dependency = ["xmip-core-library-codec"]
         maturity = "scaffolded"
         description = "The xrust XSLT engine for the Stylesheet unit, XSLT 1.0: a stylesheet compiled once per thread, includes read from beside it and never over a network. Linked by nothing: its url can look a name up over the network (open problem 53). A xmip-core-transform technology."
         specification = "W3C XSLT 1.0, through xrust"
-        dependency = []
+        dependency = ["xmip-core-library-codec"]
 
     [xmip.core.unit]
     description = "The standard units: Xmip's built-in module xmip of compiled units at receive, process and send, each implemented in its capability and opened here with the technologies it chooses among."
@@ -2013,6 +2013,8 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-cluster",
         "xmip-core-configure",
         "xmip-core-context",
+        "xmip-core-contract",
+        "xmip-core-demote",
         "xmip-core-event",
         # A test's Subscription written as its filter's expression, behind
         # test-support alone (`fixture::subscription`).
@@ -2038,10 +2040,13 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-node",
         "xmip-core-observe",
         "xmip-core-party",
+        "xmip-core-path",
         "xmip-core-persist",
+        "xmip-core-prepare",
         # The Work Process step runs a unit's flow (ADR-0066, amendment
         # 2026-10-22): the capability, never a design format of it.
         "xmip-core-process",
+        "xmip-core-promote",
         # The proxy settings beside a cluster's file and each node's own, which
         # the Firewall & Proxy Report presents (`report::composed`; ADR-0079).
         "xmip-core-proxy",
@@ -2063,6 +2068,7 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-secret",
         "xmip-core-send",
         "xmip-core-stream",
+        "xmip-core-transform",
         "xmip-core-transport",
     ]
 
@@ -2074,6 +2080,7 @@ dependency = ["xmip-core-library-codec"]
     dependency = [
         "xmip-core",
         "xmip-core-library-codec",
+        "xmip-core-library-file",
         "xmip-core-library-net",
         "xmip-core-library-sql",
         "xmip-core-library-tls",
@@ -2108,7 +2115,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Platform"
     repositoryRole = "platform-service"
     maturity = "scaffolded"
-    dependency = ["xmip-core-abi", "xmip-core-route", "xmip-core", "xmip-core-library-net", "xmip-core-library-proxy", "xmip-core-node", "xmip-core-cluster", "xmip-core-context", "xmip-core-contract", "xmip-core-demote", "xmip-core-prepare", "xmip-core-process", "xmip-core-promote", "xmip-core-send", "xmip-core-transform"]
+    dependency = ["xmip-core-abi", "xmip-core-route", "xmip-core", "xmip-core-library-codec", "xmip-core-library-file", "xmip-core-library-net", "xmip-core-library-proxy", "xmip-core-node", "xmip-core-cluster", "xmip-core-context", "xmip-core-contract", "xmip-core-demote", "xmip-core-prepare", "xmip-core-process", "xmip-core-promote", "xmip-core-send", "xmip-core-transform"]
 
     # Platform since 2026-11-13 (ADR-0058, amendments of that date): it runs
     # the sync plane — the listener, the member links, the following — behind
@@ -2333,6 +2340,7 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-audit-file",
         "xmip-core-audit-syslog",
         "xmip-core-audit-windows-event-log",
+        "xmip-core-configure",
         "xmip-core-library-codec",
         # JSON-RPC 2.0 and its framing one message a line (net::rpc).
         "xmip-core-library-net",

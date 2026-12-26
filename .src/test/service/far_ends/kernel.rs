@@ -38,6 +38,11 @@ pub(crate) const ETHERNET: [(&str, &str); 3] = [
     ("xmip-pnet", "xmip-pnet-far"),
 ];
 
+/// The addresses of every pair's two interfaces, the node's end and the far
+/// end's: those the Send Locations below name, as a card's address is the
+/// one its Location names, for the link reads only what is sent to it.
+pub(crate) const ADDRESSES: (&str, &str) = ("02:00:00:00:00:01", "02:00:00:00:00:02");
+
 /// What a can-bus Send Location is sent: what one classical frame carries
 /// whole, eight bytes.
 const FRAME: &str = "CANprobe";

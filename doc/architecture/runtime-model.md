@@ -471,13 +471,18 @@ Equal bytes under distinct record identifiers remain separate inputs.
 
 - Kafka and Redpanda use partition offsets. Redis Streams, Kinesis and
   JetStream use stream entries or sequence numbers within their source.
-- SQS, Pub/Sub, Service Bus, ActiveMQ, MSMQ and IBM MQ use the source's record
-  identifier. AMQP and RabbitMQ require a stable, unique Message ID from
-  the producer. AS2, AS4, PEPPOL, SNS and Event Grid use the protocol
-  identifier within its sender, topic or event source.
-- IMAP needs a UID and UIDVALIDITY. POP3 needs UIDL. SQLite uses its
-  queue row ID. A SQL query needs a distinct, immutable first column
-  identifying the row, a separate payload column and an accept statement.
+- SQS and SNS use the message ID the service assigns, Pub/Sub the
+  server's, Service Bus the sequence number. AS2, AS4 and PEPPOL use the
+  protocol's identifier within its sender, the protocol's own rule for
+  duplicates.
+- AMQP, RabbitMQ, ActiveMQ, MSMQ, IBM MQ and Event Grid have no record
+  identifier. The sender chooses theirs or can repeat it, and a second
+  message under one was acknowledged and lost until 2026-12-25. Neither do
+  SQL and SQLite: a row can be set back to new, and its key used again.
+  These receive **at least once**: a node that dies after its Publication
+  and before its acknowledgement is sent the input again and publishes it
+  again. A consumer that cannot take one twice identifies it by content.
+- IMAP needs a UID and UIDVALIDITY. POP3 needs UIDL.
 - Object stores can provide a unique generation, as Google Cloud Storage
   does. A content tag alone cannot distinguish separate uploads.
 - File resumes its existing claim with the reserved Message ID (ADR-0024).
@@ -1119,7 +1124,10 @@ File Receive reserves a Message ID in the temporary claim (ADR-0024).
 After restart the Ledger's publication decision for that ID distinguishes
 an accepted input awaiting deletion from an input awaiting retry. For a
 streamed Debatch the parent seal decides, even if some children still
-await release. A failed lookup leaves the claim for another listing.
+await release. A failed lookup leaves the claim for another listing. The
+same question is asked before a claim whose cycle failed is given back,
+since a Publication whose reply was lost may be in the Ledger. The answer
+holds when a step published the claimed Message under an ID of its own.
 
 ```text
 External Stream
@@ -1711,7 +1719,8 @@ promotion extracts what it needs as far and as fast as needed, then stops.
 The language, its four segment kinds and three evaluation modes are
 `module/core/capability/context-operation/promote/doc/content-selector.md`.
 An Application may attach Promote and Demote at either receive level.
-The [remaining steps](estate-map.md#artifact-steps) include send attachments.
+The remaining steps, send attachments among them, are
+[decided, not built](estate-map.md#artifact-steps).
 
 ## 10. Send model
 
@@ -3060,7 +3069,9 @@ Without a conversion both receive Contracts must accept the same representation.
 A node refuses an unknown validator, conflicting
 Location declarations in the design and binding, `validate = false` where
 decoding alone is required, and whole-content validators in the large lane.
-See [remaining Contract work](estate-map.md#arrival-validation).
+Validation of bounded Messages on receive is
+[built, in the assembled service](estate-map.md#arrival-validation), whose
+entry names what still blocks startup.
 
 ```toml
 [[transformations]]                             # a call to a compiled unit
@@ -3282,7 +3293,7 @@ time out, complete, fail or cancel. **It does not receive external Streams
 directly and does not deliver to external targets directly** — those are
 Receive and Send concerns.
 
-Assignment belongs to a Process alone. Transformation may happen in a Receive
+Assignment belongs to a Work Process alone. Transformation may happen in a Receive
 Location or Port, a Process or a Send Port or Location. Section 10 states the same rule from the Send
 side.
 
@@ -3405,8 +3416,8 @@ day it is a compiled piece executed when called upon.*
 
   A separator can cross chunks. The last record can end at EOF or with a
   separator. Empty input, empty records and exceeded limits fail the batch.
-  Use this only when the delimiter cannot occur inside a record. In a Work
-  Process the same three settings belong to `xmip:debatch`.
+  Use this only when the delimiter cannot occur inside a record. In a
+  Work Process the same three settings belong to `xmip:debatch`.
   In persistent mode each child is a temporary Ledger Stream owned by the parent.
   Reading the input in chunks preserves the final count and source order
   without holding all payloads in memory. Whole-input preparation still
@@ -3506,8 +3517,12 @@ day it is a compiled piece executed when called upon.*
   input and failure. History retention never limits delivery.
 
   Debatch charges estimated metadata and inline payloads against a shared
-  allowance sized to the larger receive budget. An overrun fails the whole
-  operation without sending any child. Private writes refresh a parent lease.
+  allowance sized to the larger receive budget. An overrun ends the whole
+  operation without sending any child. Receive fails its cycle, and the
+  transport keeps or redelivers the input. A Work Process gives back its
+  claim, waits for the room its split needs and takes the Message again.
+  Only a split needing more than the whole allowance fails its Journey.
+  Private writes refresh a parent lease.
   During longer validation and routing the worker renews it at progress checks
   after a minute. After five minutes without activity, Storage reclaims expired
   children in passes of at most 64, at most once a second during writes.
@@ -3529,8 +3544,9 @@ day it is a compiled piece executed when called upon.*
 
   Upgrade Storage and its clients together before using tracked output.
 
-  Primary maintenance also drives passes when idle. Standalone embedded stores
-  resume on the next writer operation. A late publication missing any child
+  Primary maintenance also drives passes when idle, with a witness as
+  without one. Standalone embedded stores resume on the next writer
+  operation. A late publication missing any child
   fails. See problem 47 for remaining recovery and memory limits.
 
   Storage keeps ordinary requests in their original frame. For larger staged
@@ -3552,8 +3568,10 @@ day it is a compiled piece executed when called upon.*
   The writer then releases children in pages, committing queue entries and
   the release cursor together. Readers may see a prefix after sealing.
   A worker advances the queue in order through its own parent. A retry
-  after completion leaves later groups alone. Maintenance resumes an
-  interrupted release. Unsealed preparations expire after inactivity.
+  after completion leaves later groups alone. An interrupted release is
+  finished, to the last child of every sealed parent, as a standalone store
+  opens and as a Storage node is promoted, and each page wakes the queues it
+  filled. Unsealed preparations expire after inactivity.
   A Batch writer encodes each Section from the original slice. Its audit
   lists each distinct Stream once in first-use order.
 
