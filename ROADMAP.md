@@ -259,7 +259,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **702.** An SQS refusal without a redrive policy returns at once and forever
 - **704.** Storage's wire and schema versions do not follow their layouts
 - **706.** A forward clock jump locks a host out of its directory checkpoint
-- **709.** A panic in the middle of an act reads as refused
 
 ### D. What a buyer checks
 

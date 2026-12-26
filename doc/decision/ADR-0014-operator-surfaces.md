@@ -1833,6 +1833,9 @@ then done twice or answered as refused. Since this day:
   **uncertain**, a fourth outcome beside taken, refused and asked: the act
   may have been done, and the operator checks the state of its object
   before repeating it. No surface sends it again.
+- Added 2026-12-26: a call that panicked in the middle of an act
+  (`XMIP_E_PANIC`) says nothing of how far it came, so the act is uncertain
+  too, not refused.
 
 The wire and the numbers are ADR-0027's amendment of this date, and what each
 surface says ADR-0052's.

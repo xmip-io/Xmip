@@ -11097,23 +11097,6 @@ from their template.
 
 **Lean:** A, as the three hold routing and failover rules.
 
-## 709. A runtime panic in the middle of an act reads as refused
-
-**At GA:** required. An operator told that an act was refused does it again,
-and it may have been done.
-
-Found 2026-12-25 by the review. A panic inside a call across the operator
-boundary is answered `XMIP_E_PANIC`, and `ActOutcome::of_status` reads every
-status but three as refused
-(`module/core/operation/operate/src/surface/acted.rs`). An act whose answer is
-lost has been *uncertain* since the same day (ADR-0014); one that panicked is
-not.
-
-- **A. A panic in an act is uncertain**, in the one place the status is read.
-- **B. The door records how far the act came** and answers from that.
-
-**Lean:** A. It uses the outcome every surface already says.
-
 # Left as written by Format Document
 
 Recorded 2026-12-09 when every language of the estate was formatted as
@@ -11587,6 +11570,19 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 709. A runtime panic in the middle of an act reads as refused — **Resolved**
+
+Found 2026-12-25 by the review. A panic inside a call across the operator
+boundary is answered `XMIP_E_PANIC`, and every status but three read as
+refused. An operator told that an act was refused does it again, and it may
+have been done.
+
+Resolved 2026-12-26 by option A. `ActOutcome::of_status` reads
+`XMIP_E_PANIC` as uncertain, and so does the one way .NET makes a call that
+acts (`NativeOnce`), so an act, a pause, a resume and a secret set are told
+as what may have been done, on every surface (ADR-0014, amendment
+2026-12-25).
 
 ## 711. A node installed by hand as an account of its own does not start — **Resolved**
 
