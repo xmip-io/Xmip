@@ -258,7 +258,9 @@ every module pluggable, and no Message lost or held when a node stops.
   the default window waits for the owner
 - **702.** An SQS refusal without a redrive policy returns at once and forever
 - **704.** Storage's wire and schema versions do not follow their layouts
-- **706.** A forward clock jump locks a host out of its directory checkpoint
+- **712.** A name Windows reserves passes the check of what a send writes
+- **713.** A transport's login password is not wiped from memory
+- **715.** The Topology moves a Party when a node beside it restarts
 
 ### D. What a buyer checks
 

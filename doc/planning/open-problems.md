@@ -11043,26 +11043,6 @@ grant ends.
 
 **Lean:** A. The witness stays ignorant of who should follow.
 
-## 706. A forward clock jump locks a host out of its directory checkpoint
-
-**At GA:** required. One wrong time from a clock source refuses every
-directory login at a host after the clock is right again.
-
-Found 2026-12-25 by the review. The checkpoint keeps the latest time it saw
-and refuses an earlier one, so that a clock set back never revives an expired
-grant (`accept` in `module/platform/configure/src/directory/checkpoint.rs`). A
-clock that jumps ahead and is then corrected leaves a time in the future, and
-every reading is refused until that time comes or an administrator prepares
-the host again.
-
-- **A. An administrator's own act resets the checkpoint's time**, audited,
-  keeping the snapshot's own order.
-- **B. A new snapshot, issued later than the one kept**, sets the time to its
-  own.
-- **C. A jump beyond a bound is refused** and not recorded.
-
-**Lean:** A, and the refusal says that the clock was ahead and names the act.
-
 ## 707. The System Test's delivery drain has no total limit
 
 **At GA:** after GA. It is a test's own; a run that delivers a little at a time
@@ -11096,6 +11076,77 @@ from their template.
 - **C. None**, as ADR-0016 says, and this closed.
 
 **Lean:** A, as the three hold routing and failover rules.
+
+## 712. A name Windows reserves passes the check of what a send writes
+
+**At GA:** required. A Message received as `CON.xml` or `report.` is written
+on Windows to a device, or under another name than the one said.
+
+Found 2026-12-25 by a review of the transports, and checked in the code
+2026-12-26. `file_name` in `module/core/capability/transport/.src/file_name.rs`
+refuses an empty name, `.`, `..`, a separator and a colon. `CON`, `PRN`, `AUX`,
+`NUL`, `COM1` to `COM9` and `LPT1` to `LPT9`, bare or with any extension, pass,
+and so does a name ending in a dot or a space.
+
+- **A. Refuse them on every platform**, in the same function: a name written
+  on Linux may be read on Windows, over a share.
+- **B. Refuse them on Windows only.** A far end that is Windows is missed.
+
+**Lean:** A.
+
+## 713. A transport's login password is not wiped from memory
+
+**At GA:** required. The password a transport logs in with stays in freed
+memory after its Location is gone.
+
+Found 2026-12-25 by a review of the transports, and checked in the code
+2026-12-26. `Login.password` in `module/core/capability/transport/.src/login.rs`
+is a plain `String`. `Debug` does not print it, but nothing zeroes it, where
+the Secret store and the authenticators keep theirs in `Zeroizing`.
+
+- **A. `Zeroizing<String>` on the field**, and every transport that copies it
+  keeps the copy in one too.
+
+**Lean:** A.
+
+## 714. Routing copies text for every Subscription a Message is asked of
+
+**At GA:** after GA. The cost of a publication grows with the number of
+Subscriptions, matching or not, which tells only at hundreds of them.
+
+Found 2026-12-25 by a review of the hot paths, and checked in the code
+2026-12-26. `publish` in `module/core/capability/route/.src/routing.rs` clones
+the identifier and the destination of every Subscription for every Message,
+and writes a reason for each that declines. That every Subscription is asked
+is the design, for the declines are the diagnosis. The copies are not needed
+for it. `Promoted` also allocates every property's name per Message.
+
+- **A. Borrow or share** the identifier and the destination.
+- **B. Write a decline's reason only where it is kept**, as the expression
+  engine already can.
+- **C. Index the filters by the properties they name**, for hundreds of
+  Subscriptions.
+
+**Lean:** A, then measure 1, 50 and 500 Subscriptions before B or C.
+
+## 715. The Topology moves a Party when a node beside it restarts
+
+**At GA:** required. The map is said to stand still, and in a cluster where
+nodes stop and start its Parties jump up and down.
+
+Found 2026-12-26 by the owner in Operations Desktop, over a cluster at chaos.
+A Party stands at the mean height of the nodes its lines reach
+(`module/core/operation/observe/.src/topology/layout/grid/beside.rs`), and a
+line is drawn only while the stage it reaches is (`Drawing::link` in
+`topology/party.rs`). A node that stops loses its stage, so its Parties lose a
+line and move, and move back when it starts. In 90 seconds the lines of TX1 to
+two RX-Parties came and went.
+
+- **A. Place a Party by the nodes it is configured to face**, running or not.
+- **B. Keep the last place** a surface showed a Party at. Each surface would
+  then keep a layout of its own.
+
+**Lean:** A.
 
 # Left as written by Format Document
 
@@ -11570,6 +11621,23 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 706. A forward clock jump locks a host out of its directory checkpoint — **Resolved**
+
+Found 2026-12-25 by the review. The checkpoint keeps the latest time it saw
+and refuses an earlier one, so that a clock set back never revives an expired
+grant. A clock that jumped ahead and was then corrected left a time in the
+future, and every directory login at the host was refused until that time
+came.
+
+Resolved 2026-12-26 by option A. An administrator says the clock is right with
+`xmip-service --configuration <path> --membership <directory.toml>
+--clock-corrected`, which sets the recorded time back to the clock and is
+audited with how far ahead it was. The snapshot accepted and its order are
+kept, and a clock before that snapshot was issued is refused. The processes
+running on the host follow the correction at their next check. The refusal
+says that the clock was ahead and names the act, at the node, the CLI and
+`xmip-directory verify` (ADR-0009, amendment 2026-12-26).
 
 ## 709. A runtime panic in the middle of an act reads as refused — **Resolved**
 

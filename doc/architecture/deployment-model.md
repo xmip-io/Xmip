@@ -686,10 +686,7 @@ at step 4 after configuring SSH.
    support exclusive file locks and durable writes. Keep it available offline.
    Run `xmip-directory init` **once** on the host before granting access.
    It verifies the baseline and exclusively creates the checkpoint.
-   For an upgrade stop all previous readers and publishers, check UTC,
-   verify the latest approved version independently and move the intact
-   matching legacy `.state` record to the protected path with its permissions.
-   This retains the recorded time. Do not initialize over an existing record.
+   Do not initialize over an existing record.
    Grant the trusted service identity read and write on that state file alone.
    It needs read access to membership. Deny untrusted users the ability to write,
    replace or delete either file. Missing or damaged state denies access.
@@ -737,6 +734,23 @@ a lower bound during the process lifetime. After restart a clock behind the
 saved time denies access. Restore trustworthy UTC before retrying. An
 already dispatched action can finish. No live directory call or timer is
 required.
+
+A clock that jumped ahead leaves a saved time in the future, and every login
+at the host is refused after the clock is right again. The refusal says how
+far ahead the clock was. Make sure the clock is right, then run on the host,
+as an administrator:
+
+```text
+xmip-service --configuration /opt/xmip/config/node.xmip --membership /opt/xmip/membership/directory.toml --clock-corrected
+```
+
+It sets the saved time back to the clock and is audited. The accepted snapshot
+stays, and an older one is still refused. It is refused itself while the clock
+is before that snapshot was issued. Nothing restarts: the node and the other
+programs on the host follow it at their next check. It reads any host's
+settings file, so on a host prepared by `Initialize-XmipDirectoryHost` name
+the returned `Settings`. Judge first whether a grant may have expired: the
+saved time is what stops a clock set back from reviving it.
 
 After restoring a host disk, reconnect the original protected volume and
 verify the service settings and UTC before admitting users. Never run

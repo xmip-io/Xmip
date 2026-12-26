@@ -1270,5 +1270,14 @@ drafting, open to the owner's striking.
   [deployment model](../architecture/deployment-model.md#rollback-protection-and-recovery)
   says.
 
+- **A clock that was ahead.** The checkpoint refuses a clock behind the latest
+  time it recorded, so a clock that jumped ahead and was corrected locks
+  everyone out. Only an administrator's own act on the host sets the time
+  back, `xmip-service --membership <directory.toml> --clock-corrected`, and it
+  is audited. It keeps the snapshot accepted and its order. The record counts
+  its corrections, so a running process drops the time it kept itself rather
+  than writing it back. No snapshot and no bound does this by itself: either
+  would let a clock set back revive an expired grant (problem 706).
+
 `xmip-service --slice --operators` and `[operate] operators` written by a
 deployment (amendment 2026-11-07) are gone.

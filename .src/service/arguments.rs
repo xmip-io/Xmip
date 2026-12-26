@@ -17,7 +17,8 @@ pub(crate) const USAGE: &str = "usage: xmip-service --configuration <path> [--co
      xmip-service --configuration <path> --listening\n       \
      xmip-service --configuration <path> --activation\n       \
      xmip-service --configuration <path> --readiness [--within <seconds>]\n       \
-     xmip-service --configuration <path> --membership <directory.toml>\n       \
+     xmip-service --configuration <path> --membership <directory.toml> \
+     [--clock-corrected]\n       \
      xmip-service --configuration <path> --uninstall\n\
      example: xmip-service --configuration /opt/xmip/config/node.xmip --console\n\
      example: xmip-service --configuration /opt/xmip/config/cluster.xmip --node RX1 \
@@ -71,7 +72,10 @@ pub(crate) const USAGE: &str = "usage: xmip-service --configuration <path> [--co
      --membership puts the approved.toml beside the settings it names in place as \
      who holds which role on the node, and the node running reads it at the next call; \
      an older one, or one of another directory, is refused. --install puts the first \
-     in place, where a deployment placed membership/directory.toml beside bin.\n\
+     in place, where a deployment placed membership/directory.toml beside bin. With \
+     --clock-corrected it leaves the membership as it is and sets the latest time the \
+     host recorded back to its clock, for a host whose clock was ahead and is right now: \
+     every login is refused there until then.\n\
      --console runs in a terminal and stops on Ctrl+C, and with --purpose test also at \
      the end of its input, as the test that started it ends it; without it the \
      operating system's service manager runs it and stops it.";
@@ -141,6 +145,9 @@ pub(crate) struct Arguments {
     pub(crate) nodes: Vec<String>,
     /// The host's membership settings, with `--membership`.
     pub(crate) membership: Option<String>,
+    /// With `--membership`: the host's clock was ahead and is right now
+    /// (ADR-0009, amendment 2026-12-26).
+    pub(crate) clock_corrected: bool,
     /// The folder the cluster's authority is kept in, with `--slice`: the
     /// machine deploying the environment's, never a node's (ADR-0031,
     /// amendment 2026-11-06); this account's own where it names none
@@ -165,6 +172,7 @@ impl Arguments {
         let (mut node, mut cluster, mut account) = (None, None, None);
         let (mut bind, mut nodes, mut membership) = (Vec::new(), Vec::new(), None);
         let (mut authority, mut listen, mut within) = (None, false, None);
+        let mut clock_corrected = false;
         let mut purpose = Purpose::Runtime;
 
         while let Some(flag) = args.next() {
@@ -187,6 +195,7 @@ impl Arguments {
                     membership = Some(value()?);
                     switches.push(Mode::Membership);
                 }
+                "--clock-corrected" => clock_corrected = true,
                 "--within" => within = Some(seconds(&value()?)?),
                 "--console" => switches.push(Mode::Console),
                 "--definition" => switches.push(Mode::Definition),
@@ -228,6 +237,9 @@ impl Arguments {
         if within.is_some() && mode != Mode::Readiness {
             return Err("--within is how long --readiness waits for the node".into());
         }
+        if clock_corrected && mode != Mode::Membership {
+            return Err("--clock-corrected is said of the host --membership names".into());
+        }
         Ok(Self {
             configuration: configuration.ok_or("--configuration names no node configuration")?,
             mode,
@@ -239,6 +251,7 @@ impl Arguments {
             listen,
             nodes,
             membership,
+            clock_corrected,
             authority,
             within,
         })
@@ -333,6 +346,9 @@ mod tests {
             (given.mode, given.membership.as_deref()),
             (Mode::Membership, Some("d.toml"))
         );
+        assert!(!given.clock_corrected);
+        let corrected = "--membership d.toml --clock-corrected --configuration n.xmip";
+        assert!(parsed(corrected).expect("reads").clock_corrected);
 
         let install =
             parsed("--install --node n --cluster c --configuration cluster.xmip").expect("reads");
@@ -481,6 +497,10 @@ mod tests {
             (
                 "--configuration a --install --node n --cluster c --membership d",
                 "exclude each other",
+            ),
+            (
+                "--configuration a --install --node n --cluster c --clock-corrected",
+                "--clock-corrected is said of the host --membership names",
             ),
             ("--configuration a --purpose Test", "test"),
             (

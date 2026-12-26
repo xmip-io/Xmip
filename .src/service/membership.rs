@@ -9,7 +9,9 @@
 //! `--install` puts the first approved snapshot in place, makes both folders
 //! the administrators' to write, and tells the service where they are, in
 //! its environment. `--membership <directory.toml>` puts a later one in
-//! place while the node runs, which reads it at the next call. Where no
+//! place while the node runs, which reads it at the next call. With
+//! `--clock-corrected` it sets the time the checkpoint recorded back to the
+//! host's clock, which was ahead and is right now. Where no
 //! `directory.toml` is placed nothing is done, and the node grants no person
 //! a role until an administrator provisions it.
 
@@ -30,9 +32,13 @@ const FOLDER: &str = "membership";
 const SETTINGS: &str = "directory.toml";
 const APPROVED: &str = "approved.toml";
 
-/// `--membership`: put the approved snapshot beside the settings in place.
+/// `--membership`: put the approved snapshot beside the settings in place, or
+/// with `--clock-corrected` the checkpoint's time back.
 pub(crate) fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
     let settings = PathBuf::from(arguments.membership.as_deref().unwrap_or_default());
+    if arguments.clock_corrected {
+        return corrected(audit, &settings);
+    }
     match Host::read(&settings).and_then(|host| placed(&host, &settings)) {
         Ok(Provisioned { digest, changed }) => {
             let said = if changed { "installed" } else { "unchanged" };
@@ -43,6 +49,29 @@ pub(crate) fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
         }
         Err(problem) => {
             self_audit::fail(audit, "membership", &format!("xmip-service: {problem}"));
+            ExitCode::from(REFUSED)
+        }
+    }
+}
+
+/// An administrator's word that the host's clock is right again, recorded
+/// with how far ahead it was.
+fn corrected(audit: &ProgramAudit, settings: &Path) -> ExitCode {
+    const ACTION: &str = "membership clock";
+    match Host::read(settings).and_then(|host| host.correct_clock()) {
+        Ok(seconds) => {
+            if seconds == 0 {
+                println!("OK: the recorded time was not ahead of the clock, nothing changed");
+            } else {
+                println!("OK: the recorded time was {seconds} seconds ahead, set to the clock");
+            }
+            let seconds = seconds.to_string();
+            let what = [("seconds_ahead", seconds.as_str())];
+            self_audit::record(audit, ACTION, ExecutionPhase::Finished, &what);
+            ExitCode::SUCCESS
+        }
+        Err(problem) => {
+            self_audit::fail(audit, ACTION, &format!("xmip-service: {problem}"));
             ExitCode::from(REFUSED)
         }
     }
