@@ -778,7 +778,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 565135 lines of production
+Where each repository mounts and what it holds: 565237 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -943,7 +943,7 @@ hold no source to count.
 │   │   │   │       declared, not built 8
 │   │   │   │       handlebars  jolt  jq  jsonata  liquid  mustache  tera
 │   │   │   │       xquery
-│   │   │   ├── expression                      2161
+│   │   │   ├── expression                      2201
 │   │   │   ├── identify                        1670
 │   │   │   │   ├── saml                         410
 │   │   │   │   ├── ip                           259
@@ -964,7 +964,7 @@ hold no source to count.
 │   │   │   │   ├── mac                           89
 │   │   │   │   ├── contract                      68
 │   │   │   │   └── ssh-key                       66
-│   │   │   ├── route                           1524
+│   │   │   ├── route                           1605
 │   │   │   ├── secret                          1388
 │   │   │   │   ├── dpapi                        254
 │   │   │   │   ├── file                         119
@@ -1129,7 +1129,7 @@ hold no source to count.
 │   │   ├── stream                               503
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            78202
+│       ├── runtime                            78191
 │       ├── persist                            36867
 │       │   ├── rocksdb                          448
 │       │   ├── sqlite                           380
@@ -1139,7 +1139,7 @@ hold no source to count.
 │       └── cluster                             5686
 └── test/
     └── core/
-        ├── system-test                        26334
+        ├── system-test                        26326
         └── module                                83
 ```
 

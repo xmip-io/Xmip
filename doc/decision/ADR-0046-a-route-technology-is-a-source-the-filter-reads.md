@@ -450,3 +450,35 @@ Content, context, contract, header, metadata, party and regex now share
 one Git revision with Route. Each keeps its Cargo package, source directory
 and tests. The filter language, subscription matching and dispatch rules
 are unchanged. ADR-0016 describes how the workspace verifies these crates.
+
+## Amendment, 2026-12-26 — A decline's reason is written where it is kept
+
+Until now every publication copied each Subscription's identifier and
+destination and wrote a reason for each that declined, though the reasons are
+read only of a Message nothing matched (open problem 714).
+
+- **Every Subscription is still asked**, in order, by its filter alone
+  (`expression::Expression::holds`, the same decision with no words). What
+  matched is what is copied (`route::Matched`).
+- **Where nothing matched, each is asked again for its reason**, and
+  `Routing::declines` holds every one, as the Dead Message Queue keeps them.
+  Of a routed Message it is empty. A destination that cannot take the Message
+  is given to the publication (`route::publish_unless`, in place of
+  `Routing::declining`), so its words are among them.
+- **A property's name is shared**, not copied per Message, by the Gathering
+  that compiled it.
+
+| Subscriptions, one matching | before | after |
+|---|---|---|
+| 1 | 0.195 µs | 0.176 µs |
+| 50 | 24.7 µs | 3.1 µs |
+| 500 | 263 µs | 30 µs |
+
+Each is the median of one publication on one Linux computer, and the route
+crate's timing program holds 500 under 100 µs. A Message nothing matches
+costs what it did, 237 µs among 500, since its reasons are what it is kept
+with. **No index of filters by property**: at 30 µs among 500 it would save
+less than it costs to keep right.
+
+Provenance: the owner's instruction to fix problem 714, 2026-12-26; the
+drafting is the assistant's.

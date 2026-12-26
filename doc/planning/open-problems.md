@@ -11077,26 +11077,6 @@ from their template.
 
 **Lean:** A, as the three hold routing and failover rules.
 
-## 714. Routing copies text for every Subscription a Message is asked of
-
-**At GA:** after GA. The cost of a publication grows with the number of
-Subscriptions, matching or not, which tells only at hundreds of them.
-
-Found 2026-12-25 by a review of the hot paths, and checked in the code
-2026-12-26. `publish` in `module/core/capability/route/.src/routing.rs` clones
-the identifier and the destination of every Subscription for every Message,
-and writes a reason for each that declines. That every Subscription is asked
-is the design, for the declines are the diagnosis. The copies are not needed
-for it. `Promoted` also allocates every property's name per Message.
-
-- **A. Borrow or share** the identifier and the destination.
-- **B. Write a decline's reason only where it is kept**, as the expression
-  engine already can.
-- **C. Index the filters by the properties they name**, for hundreds of
-  Subscriptions.
-
-**Lean:** A, then measure 1, 50 and 500 Subscriptions before B or C.
-
 # Left as written by Format Document
 
 Recorded 2026-12-09 when every language of the estate was formatted as
@@ -11570,6 +11550,19 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 714. Routing copies text for every Subscription a Message is asked of — **Resolved**
+
+Found 2026-12-25 by a review of the hot paths. A publication copied the
+identifier and the destination of every Subscription, and wrote a reason for
+each that declined, though nobody reads the reasons of a Message something
+matched. Each promoted property's name was copied per Message as well.
+
+Resolved 2026-12-26 by options A and B (ADR-0046, amendment 2026-12-26). Only
+what matched is copied, and the reasons are written where nothing did. Among
+500 Subscriptions a publication takes 30 µs where it took 263, and among 50 it
+takes 3.1 µs where it took 24.7, so option C, an index of the filters, was not
+taken.
 
 ## 716. A File send with receipts fails on Windows while a program reads its stage — **Resolved**
 

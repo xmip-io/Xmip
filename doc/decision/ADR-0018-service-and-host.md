@@ -3520,7 +3520,7 @@ takes its Send Port's.
    Work Process. Every other match is declined in words, `70000000 bytes
    is over the 49336320 bytes the Send Port 'Billing' takes: it takes no
    large Messages (allow_large_message; [tuning] whole_chunks)`
-   (`sending::large_only`, `route::Routing::declining`), so a Message
+   (`sending::large_only`, `route::publish_unless`), so a Message
    nothing takes is a Dead Message saying why, never a send that fails
    halfway. The rule is placed once, at the lowest layer that knows both
    the Port and the Group (`configure::takes_large`), and arrival, a
