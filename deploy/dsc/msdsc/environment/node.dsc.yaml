@@ -29,8 +29,8 @@ parameters:
     type: string
     description: >-
       Where Xmip.Environment/Machine copied this folder and the files:
-      node.xmip, authority.pem, openings, node.pem, node.key, anchors.pem
-      and the package.
+      node.xmip, authority.pem, openings, node.pem, node.key, anchors.pem,
+      directory.toml, approved.toml and the package.
   family:
     type: string
     allowedValues: [Windows, Linux]
@@ -140,10 +140,21 @@ resources:
       dropIn: "[parameters('proxy').dropIn]"
       server: "[parameters('proxy').server]"
       bypass: "[parameters('proxy').bypass]"
+  # Before the package, whose install puts the first snapshot in place and
+  # starts the node told where it is (ADR-0009, amendment 2026-12-26).
+  - name: Membership
+    type: Xmip.Node/Membership
+    requireVersion: ^0.1
+    properties:
+      program: "[parameters('layout').program]"
+      configuration: "[parameters('layout').configuration]"
+      settings: "[path(parameters('staging'), 'files', 'directory.toml')]"
+      approved: "[path(parameters('staging'), 'files', 'approved.toml')]"
   - name: Package
     type: Xmip.Node/Package
     requireVersion: ^0.1
     dependsOn:
+      - "[resourceId('Xmip.Node/Membership', 'Membership')]"
       - "[resourceId('Xmip.Node/Slice', 'Slice')]"
       - "[resourceId('Xmip.Node/File', 'Key')]"
       - "[resourceId('Xmip.Node/File', 'Anchors')]"

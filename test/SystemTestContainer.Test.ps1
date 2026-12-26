@@ -124,6 +124,8 @@ Describe 'The containers a run makes and takes away' {
             }
             Mock -CommandName Initialize-XmipSystemTestAuthority
             Mock -CommandName Initialize-XmipDeployIdentity
+            Mock -CommandName Write-XmipDeployMembership
+            Mock -CommandName New-XmipContainerMembership -MockWith { 'the-directory' }
             Mock -CommandName Copy-XmipSystemTestImage
             Mock -CommandName New-XmipContainerFolder -MockWith {
                 Join-Path -Path $State -ChildPath "$Name/config"
@@ -170,8 +172,11 @@ Describe 'The containers a run makes and takes away' {
                     '-p 127\.0\.0\.1:\d+:7401 -p 127\.0\.0\.1:\d+:7401/udp ' +
                     'an image /xmip/bin/xmip-service ')
                 [string] $into = "xmip-system-test-$Cluster-node-${name}:/xmip"
-                @($script:Told | Where-Object { $_ -like "cp *${name}?config $into" }).Count |
-                    Should-Be 1
+                foreach ($leaf in 'config', 'membership', 'checkpoint') {
+                    @($script:Told | Where-Object { $_ -like "cp *${name}?$leaf $into" }).Count |
+                        Should-Be 1
+                }
+                $one | Should-BeLikeString '* XMIP_DIRECTORY_ID=the-directory *'
             }
 
             # Each node waited for in dependency order.

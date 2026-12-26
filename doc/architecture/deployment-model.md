@@ -597,6 +597,39 @@ Export-XmipDirectorySnapshot @site -Account $approvedRoster
   changes. An offline host can continue to grant the previous rights until
   its file expires or is replaced.
 
+### Membership a deployment gives
+
+`Deploy-XmipEnvironment` gives each node it makes a membership, so nothing
+below is done by hand for one of them. Where the deploying host has the three
+directory settings, the nodes are given that host's own snapshot. An isolated
+Development or Test host makes one, whose Administrator is the certificate the
+deployment issued for the current user. Deploy again to renew it before it
+expires or to change who is in it. A node running reads it at the next call.
+
+Both templates place two files beside the programs, and `xmip-service
+--install` does the rest: it puts the snapshot in place, starts the
+checkpoint, sets the permissions and tells the service the three settings.
+
+```text
+/opt/xmip/membership/directory.toml    directory_id, snapshot, checkpoint
+/opt/xmip/membership/approved.toml     the snapshot as approved
+/opt/xmip/membership/members.toml      the snapshot in place
+/opt/xmip/checkpoint/membership.state  the checkpoint
+```
+
+On Windows the root is `C:\Program Files\Xmip`. To replace a snapshot on one
+node, write `approved.toml` and run, as an administrator:
+
+```text
+xmip-service --configuration /opt/xmip/config/node.xmip --membership /opt/xmip/membership/directory.toml
+```
+
+The checkpoint starts on the machine's own disk. Where machines are restored
+from backup, move it to a volume the backup leaves out before the first
+restore, name that path in `directory.toml` and install the node again. The
+templates write `directory.toml` with the default path, so carry the change in
+the template too.
+
 ### Provision and distribute membership
 
 Install the native `xmip-directory` utility on the distribution computer and
@@ -1626,8 +1659,8 @@ and runs only a slice its cluster signed (ADR-0031, amendment 2026-11-06)
 — its certificate, key and anchors from that authority — issued into the
 private state by `New-XmipCertificate -Node`, `xmip_operate.h` section 22,
 since a node starts no provisioner yet, as is the operator certificate of
-the account deploying, whom every node lists among its operators (ADR-0015,
-amendment 2026-11-25) — the estate's package,
+the account deploying — who holds which role on it, the snapshot the
+deployment gives (ADR-0009, amendment 2026-12-26) — the estate's package,
 whose `xmip-service --install --account` registers and starts the service
 as the node's account, a firewall opening for exactly the ports
 `xmip-service --listening` says, restricted beside it to the openings

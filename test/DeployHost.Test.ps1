@@ -231,7 +231,7 @@ Describe 'What this host gives' {
                 State = (Join-Path -Path $Estate -ChildPath 'state')
             }
             [hashtable] $first = Get-XmipDeployHost @asked -Given @{
-                Uplink = 'two'; ImageFolder = $Images; Operator = @('CN=another')
+                Uplink = 'two'; ImageFolder = $Images; Operator = @('another')
             }
             Write-XmipDeployHost -Folder $Estate -Facts $first
             [hashtable] $kept = Read-XmipDeployHost -Folder $Estate
@@ -250,10 +250,10 @@ Describe 'What this host gives' {
         $taken.First.Network | Should-Be '10.77.1.0/24'
         $taken.First.Uplink | Should-Be 'two'
         $taken.First.Root | Should-Be (Join-Path -Path 'disks' -ChildPath 'Xmip-X')
-        $taken.First.Operators | Should-BeCollection @('CN=another')
+        $taken.First.Operators | Should-BeCollection @('another')
         $taken.First.Operator.Length | Should-Be 0
         foreach ($mode in 'Test', 'Development') {
-            $taken.Modes[$mode].Operators | Should-BeCollection @("CN=$([Environment]::UserName)")
+            $taken.Modes[$mode].Operators.Count | Should-Be 0
             $taken.Modes[$mode].Operator | Should-Be (Join-Path $estate 'state/operator')
         }
         $taken.Modes.Installed.Operators.Count | Should-Be 0
@@ -264,7 +264,7 @@ Describe 'What this host gives' {
         $taken.Second.Network | Should-Be '10.77.1.0/24'
         $taken.Second.Uplink | Should-Be 'two'
         $taken.Second.ImageFolder | Should-Be $images
-        $taken.Second.Operators | Should-ContainCollection 'CN=another'
+        $taken.Second.Operators | Should-ContainCollection 'another'
         $taken.Second.Root | Should-Be (Join-Path -Path 'elsewhere' -ChildPath 'Xmip-X')
     }
 

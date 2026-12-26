@@ -59,7 +59,7 @@ BeforeAll {
     foreach ($part in 'Program.ps1', 'NodeMachine.ps1', 'NodeFile.ps1', 'NodeOpening.ps1',
         'NodeFirewalld.ps1', 'NodeAccess.ps1', 'NodeBuild.ps1', 'NodePackage.ps1',
         'NodeProgram.ps1', 'NodeService.ps1', 'NodeProxy.ps1', 'NodeProxySetting.ps1',
-        'EnvironmentSsh.ps1',
+        'NodeMembership.ps1', 'EnvironmentSsh.ps1',
         'EnvironmentMachine.ps1',
         'EnvironmentSlice.ps1', 'EnvironmentDomain.ps1') {
         . (Join-Path -Path $script:Template -ChildPath $part)
@@ -239,6 +239,7 @@ Describe 'The documents' {
         @{ Type = 'Xmip.Node/Program'; Elevated = @('get', 'set', 'test') }
         @{ Type = 'Xmip.Node/Proxy'; Elevated = @('get', 'set', 'test') }
         @{ Type = 'Xmip.Node/ProxySetting'; Elevated = @('get', 'set', 'test') }
+        @{ Type = 'Xmip.Node/Membership'; Elevated = @('get', 'set', 'test') }
     ) {
         [string] $file = ($Type -replace '^Xmip\.', 'xmip-' -replace '/', '-').ToLowerInvariant()
         [hashtable] $manifest = Read-XmipTestYaml -Path (
@@ -273,7 +274,8 @@ Describe 'The documents' {
         $found | Should-BeCollection @('Xmip.Environment/Domain', 'Xmip.Environment/Gateway',
             'Xmip.Environment/Machine', 'Xmip.Environment/Name',
             'Xmip.Environment/Slice', 'Xmip.Environment/Started',
-            'Xmip.Node/Account', 'Xmip.Node/File', 'Xmip.Node/Opening', 'Xmip.Node/Package',
+            'Xmip.Node/Account', 'Xmip.Node/File', 'Xmip.Node/Membership',
+            'Xmip.Node/Opening', 'Xmip.Node/Package',
             'Xmip.Node/Program', 'Xmip.Node/Proxy', 'Xmip.Node/ProxySetting',
             'Xmip.Node/Service', 'Xmip.Node/Slice')
     }
@@ -326,6 +328,10 @@ Describe 'The System Tests'' cluster file' {
             # Its firewall's openings, as xmip-service --openings printed them
             # beside its slice (ADR-0028, amendment 2026-12-08).
             $machine.files.Keys | Should-ContainCollection 'openings'
+            # Who holds which role on it (ADR-0009, amendment 2026-12-26).
+            $machine.files['approved.toml'] | Should-BeLikeString '*membership*approved.toml'
+            [string] $family = $machine.parameters.family
+            $machine.files['directory.toml'] | Should-BeLikeString "*$family*directory.toml"
             $machine.files.Keys | Should-NotContainCollection 'cluster.xmip'
             $machine.files['node.xmip'] | Should-BeLikeString '**node.xmip'
             $machine.files['node.key'] | Should-BeLikeString "*$node*node.key"

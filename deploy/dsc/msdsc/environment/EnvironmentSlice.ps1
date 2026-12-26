@@ -66,10 +66,6 @@ function Get-EnvironmentSliced {
         '--configuration', $Instance.configuration, '--node', $Instance.node,
         '--cluster', $Instance.cluster, '--authority', $Instance.authority
         Get-EnvironmentBinding -Instance $Instance
-        # Who operates the nodes, listed among each slice's [operate] operators.
-        if ($Instance.Contains('operators') -and $Instance.operators) {
-            '--operators', $Instance.operators
-        }
         '--slice'
     )
 

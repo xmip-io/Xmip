@@ -119,6 +119,39 @@
   diff: false
   notify: Restart the Xmip node
 
+# Who holds which role on the node, before the package, whose install puts
+# the first snapshot in place, makes the folder the administrators' to write
+# and tells the service where it is; a later one is put in place by the
+# node's own program, and the node running reads it at the next call, never
+# restarted for it (ADR-0009, amendment 2026-12-26).
+- name: The folder of who holds which role on the node
+  ansible.windows.win_file:
+    path: "{{ xmip_membership }}"
+    state: directory
+  when: xmip_membership_source | length > 0
+
+- name: Who holds which role, as approved, and where the node keeps it
+  ansible.windows.win_copy:
+    src: "{{ xmip_membership_source }}/{{ item }}"
+    dest: "{{ xmip_membership }}\\{{ item | basename }}"
+  loop:
+    - Windows/directory.toml
+    - approved.toml
+  when: xmip_membership_source | length > 0
+
+- name: The approved snapshot in place on a node that has one
+  ansible.windows.win_command:
+    argv:
+      - "{{ xmip_program }}"
+      - --configuration
+      - "{{ xmip_configuration }}\\node.xmip"
+      - --membership
+      - "{{ xmip_membership }}\\directory.toml"
+    removes: "{{ xmip_membership }}\\members.toml"
+  register: xmip_member
+  changed_when: "' installed' in xmip_member.stdout | default('')"
+  when: xmip_membership_source | length > 0
+
 # The node's proxy settings as the infrastructure sets them, WinHTTP's
 # machine setting, before the package whose install starts it, so it starts
 # reaching as they say, and reset to reaching directly where it is given

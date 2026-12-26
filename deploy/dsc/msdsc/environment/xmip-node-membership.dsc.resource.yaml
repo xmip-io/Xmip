@@ -1,0 +1,83 @@
+$schema: https://aka.ms/dsc/schemas/v3/bundled/resource/manifest.json
+type: Xmip.Node/Membership
+version: "0.1.0"
+description: >-
+  Who holds which role on the node (ADR-0009, amendment 2026-12-26): the
+  approved snapshot and where the node keeps it, placed beside its programs,
+  and a later snapshot put in place by xmip-service --membership.
+tags:
+  - Xmip
+get:
+  executable: pwsh
+  args:
+    - -NoLogo
+    - -NonInteractive
+    - -NoProfile
+    - -File
+    - ./node.resource.ps1
+    - -Kind
+    - Membership
+    - -Operation
+    - get
+  input: stdin
+  requireSecurityContext: elevated
+test:
+  executable: pwsh
+  args:
+    - -NoLogo
+    - -NonInteractive
+    - -NoProfile
+    - -File
+    - ./node.resource.ps1
+    - -Kind
+    - Membership
+    - -Operation
+    - test
+  input: stdin
+  requireSecurityContext: elevated
+  return: state
+set:
+  executable: pwsh
+  args:
+    - -NoLogo
+    - -NonInteractive
+    - -NoProfile
+    - -File
+    - ./node.resource.ps1
+    - -Kind
+    - Membership
+    - -Operation
+    - set
+  input: stdin
+  requireSecurityContext: elevated
+  implementsPretest: true
+  return: state
+schema: !embedded
+  $schema: https://json-schema.org/draft/2020-12/schema
+  type: object
+  required:
+    - program
+    - configuration
+    - settings
+    - approved
+  properties:
+    program:
+      description: "The node's xmip-service, beside whose bin membership is."
+      type: string
+    configuration:
+      description: "The node's configuration folder."
+      type: string
+    settings:
+      description: >-
+        The settings shipped: the directory's identifier, and where the
+        node keeps its snapshot and its checkpoint.
+      type: string
+    approved:
+      description: "The snapshot shipped, as the administrators approved it."
+      type: string
+    _exist:
+      type: boolean
+      readOnly: true
+    _inDesiredState:
+      type: boolean
+      readOnly: true

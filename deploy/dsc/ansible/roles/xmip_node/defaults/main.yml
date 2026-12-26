@@ -44,11 +44,14 @@ xmip_listen: false
 xmip_bound: >-
   {{ (['--bind', xmip_far_end, '--nodes', xmip_placed]
   + (['--listen'] if xmip_listen | bool else [])) if xmip_far_end else [] }}
-# Who operates the nodes, comma separated, each a certificate's subject,
-# CN=<person>, or an account: listed among every slice's [operate] operators
-# by `xmip-service --slice --operators`. Left empty, no one operates them.
-xmip_operators: ""
-xmip_operated: "{{ ['--operators', xmip_operators] if xmip_operators else [] }}"
+# The folder on the controller of who holds which role on the nodes, as
+# Deploy-XmipEnvironment writes it: approved.toml, the administrators'
+# snapshot, and Linux/directory.toml and Windows/directory.toml, where a node
+# keeps it (ADR-0009, amendment 2026-12-26). Left empty, the node is given
+# none and grants no person a role until an administrator provisions it.
+xmip_membership_source: ""
+# Where the node is given it, beside its programs.
+xmip_membership: "{{ 'C:\\Program Files\\Xmip\\membership' if ansible_facts['os_family'] == 'Windows' else '/opt/xmip/membership' }}"
 # The estate's package on the controller (deploy/package): the MSI for a
 # Windows machine, the .rpm for an AlmaLinux one.
 xmip_package: ""

@@ -180,7 +180,7 @@ function Write-XmipDeployInventory {
             xmip_authority             = $Read.Node.authority
             xmip_far_end               = $Read.Node.farEnd
             xmip_listen                = $Read.Node.listen
-            xmip_operators             = $Read.Node.operators
+            xmip_membership_source     = $Read.Node.membership
             xmip_proxy_setting_script  = Join-Path -Path $Estate -ChildPath (
                 'deploy', 'dsc', 'msdsc', 'environment', 'NodeProxySetting.ps1')
         }

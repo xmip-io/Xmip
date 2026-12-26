@@ -21,9 +21,6 @@
 //! node (`placed::at_far_ends`; ADR-0028, amendments 2026-10-22, 2026-11-22
 //! and 2026-12-08; ADR-0056, amendment 2026-11-13), and the node's own
 //! placements are in its slice.
-//! With `--operators`, each name is listed among the node's `[operate]
-//! operators`: on machines of their own the environment names who operates
-//! its nodes (`observers::operated_by`).
 
 use std::process::ExitCode;
 
@@ -54,8 +51,7 @@ fn sliced(arguments: &Arguments) -> Result<String, String> {
         .node
         .as_deref()
         .ok_or("--slice needs --node, the node it slices for")?;
-    let (mut cluster, _) = bound(arguments)?;
-    cluster = configure::observers::operated_by(&cluster, &arguments.operators)?;
+    let (cluster, _) = bound(arguments)?;
     runtime::signed::sliced_signed(
         &cluster,
         node,

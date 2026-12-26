@@ -8,7 +8,7 @@ pub(crate) const USAGE: &str = "usage: xmip-service --configuration <path> [--co
      [--purpose test|runtime]\n       \
      xmip-service --configuration <path> --definition\n       \
      xmip-service --configuration <cluster cluster.xmip> --node <name> [--cluster <name>] \
-     [--bind <host[:port],...> [--listen] --nodes <name,...>] [--operators <name,...>] \
+     [--bind <host[:port],...> [--listen] --nodes <name,...>] \
      [--authority <folder>] --slice\n       \
      xmip-service --configuration <cluster cluster.xmip> --node <name> [--cluster <name>] \
      [--bind <host[:port],...> [--listen] --nodes <name,...>] --openings\n       \
@@ -17,6 +17,7 @@ pub(crate) const USAGE: &str = "usage: xmip-service --configuration <path> [--co
      xmip-service --configuration <path> --listening\n       \
      xmip-service --configuration <path> --activation\n       \
      xmip-service --configuration <path> --readiness [--within <seconds>]\n       \
+     xmip-service --configuration <path> --membership <directory.toml>\n       \
      xmip-service --configuration <path> --uninstall\n\
      example: xmip-service --configuration /opt/xmip/config/node.xmip --console\n\
      example: xmip-service --configuration /opt/xmip/config/cluster.xmip --node RX1 \
@@ -39,9 +40,7 @@ pub(crate) const USAGE: &str = "usage: xmip-service --configuration <path> [--co
      node satisfies, the Locations over SFTP on the Parties' far ends at each <host>, \
      each the next far end's in the order placed, port 7422 where it names none; \
      --listen has each Receive Location listen over HTTP on its own node instead, \
-     a port of its own from 7480, so any far end pushes to it; --operators lists \
-     each name, a certificate's subject CN=<person> or an account, among the node's \
-     [operate] operators; \
+     a port of its own from 7480, so any far end pushes to it; \
      what --slice prints is signed by the cluster's authority kept in --authority, \
      where it names none in authority/<cluster> of this account's own Xmip folder \
      (%LOCALAPPDATA%\\Xmip on Windows, ~/.local/state/xmip elsewhere), made there \
@@ -69,6 +68,10 @@ pub(crate) const USAGE: &str = "usage: xmip-service --configuration <path> [--co
      standby ready and following; it exits 0 only where it is, asking again each time \
      the node publishes until it is or --within seconds are spent, at once without it. \
      A deployment asks it after it restarts a node, before it restarts the next.\n\
+     --membership puts the approved.toml beside the settings it names in place as \
+     who holds which role on the node, and the node running reads it at the next call; \
+     an older one, or one of another directory, is refused. --install puts the first \
+     in place, where a deployment placed membership/directory.toml beside bin.\n\
      --console runs in a terminal and stops on Ctrl+C, and with --purpose test also at \
      the end of its input, as the test that started it ends it; without it the \
      operating system's service manager runs it and stops it.";
@@ -100,6 +103,9 @@ pub(crate) enum Mode {
     /// Say whether the node is ready, waiting for it within a bound where
     /// one is given (ADR-0056, amendment 2026-11-23).
     Readiness,
+    /// Put the approved membership in place (ADR-0009, amendment
+    /// 2026-12-26).
+    Membership,
     /// Stop and remove the node's service; nothing else.
     Uninstall,
 }
@@ -133,10 +139,8 @@ pub(crate) struct Arguments {
     pub(crate) listen: bool,
     /// The nodes the environment has, with `--bind`.
     pub(crate) nodes: Vec<String>,
-    /// Who operates the environment's nodes, with `--slice`: each listed
-    /// among the node's `[operate] operators` (ADR-0009, amendment
-    /// 2026-11-07).
-    pub(crate) operators: Vec<String>,
+    /// The host's membership settings, with `--membership`.
+    pub(crate) membership: Option<String>,
     /// The folder the cluster's authority is kept in, with `--slice`: the
     /// machine deploying the environment's, never a node's (ADR-0031,
     /// amendment 2026-11-06); this account's own where it names none
@@ -159,7 +163,7 @@ impl Arguments {
         let mut configuration = None;
         let mut switches = Vec::new();
         let (mut node, mut cluster, mut account) = (None, None, None);
-        let (mut bind, mut nodes, mut operators) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut bind, mut nodes, mut membership) = (Vec::new(), Vec::new(), None);
         let (mut authority, mut listen, mut within) = (None, false, None);
         let mut purpose = Purpose::Runtime;
 
@@ -179,7 +183,10 @@ impl Arguments {
                 "--listen" => listen = true,
                 "--authority" => authority = Some(value()?),
                 "--nodes" => nodes = listed(&value()?),
-                "--operators" => operators = listed(&value()?),
+                "--membership" => {
+                    membership = Some(value()?);
+                    switches.push(Mode::Membership);
+                }
                 "--within" => within = Some(seconds(&value()?)?),
                 "--console" => switches.push(Mode::Console),
                 "--definition" => switches.push(Mode::Definition),
@@ -200,7 +207,7 @@ impl Arguments {
             _ => {
                 return Err(
                     "--console, --definition, --slice, --install, --listening, --openings, \
-                     --activation, --readiness and --uninstall exclude each other"
+                     --activation, --readiness, --membership and --uninstall exclude each other"
                         .into(),
                 );
             }
@@ -218,9 +225,6 @@ impl Arguments {
                 "--authority is the folder --slice signs with the cluster's authority from".into(),
             );
         }
-        if !operators.is_empty() && mode != Mode::Slice {
-            return Err("--operators are listed in the node's configuration --slice prints".into());
-        }
         if within.is_some() && mode != Mode::Readiness {
             return Err("--within is how long --readiness waits for the node".into());
         }
@@ -234,7 +238,7 @@ impl Arguments {
             bind,
             listen,
             nodes,
-            operators,
+            membership,
             authority,
             within,
         })
@@ -324,9 +328,11 @@ mod tests {
             (slice.mode, slice.node.as_deref()),
             (Mode::Slice, Some("n"))
         );
-        let operated = parsed("--slice --node n --operators CN=a,,CN=b --configuration c.xmip")
-            .expect("reads");
-        assert_eq!(operated.operators, ["CN=a", "CN=b"]);
+        let given = parsed("--membership d.toml --configuration n.xmip").expect("reads");
+        assert_eq!(
+            (given.mode, given.membership.as_deref()),
+            (Mode::Membership, Some("d.toml"))
+        );
 
         let install =
             parsed("--install --node n --cluster c --configuration cluster.xmip").expect("reads");
@@ -473,8 +479,8 @@ mod tests {
                 "--authority is the folder --slice signs",
             ),
             (
-                "--configuration a --install --node n --cluster c --operators CN=o",
-                "--operators are listed in the node's configuration --slice prints",
+                "--configuration a --install --node n --cluster c --membership d",
+                "exclude each other",
             ),
             ("--configuration a --purpose Test", "test"),
             (

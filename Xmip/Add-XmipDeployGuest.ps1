@@ -62,12 +62,16 @@ function Add-XmipDeployGuest {
                     program = $Read.Node.slicer; configuration = $Read.File
                     cluster = $Read.Cluster; authority = $Read.Node.authority
                     bind = $Read.Bind; listen = $Read.Listen; nodes = $Read.Placed
-                    operators = $Read.Node.operators; node = $name; into = $into
+                    node = $name; into = $into
                 } -Confirm:$false
             }
             $files['node.xmip'] = Join-Path -Path $into -ChildPath 'node.xmip'
             $files['authority.pem'] = Join-Path -Path $into -ChildPath 'authority/authority.pem'
             $files['openings'] = Join-Path -Path $into -ChildPath 'openings'
+            $files['approved.toml'] = Join-Path -Path $Read.Node.membership -ChildPath (
+                'approved.toml')
+            $files['directory.toml'] = Join-Path -Path $Read.Node.membership -ChildPath (
+                $family, 'directory.toml')
             $files[$package.file] = $package.path
             $files['modules.zip'] = $package.archive
             $parameters = @{

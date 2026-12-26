@@ -34,6 +34,10 @@
     - ProxySetting: the node's proxy settings as the infrastructure sets
       them (ADR-0079): a systemd drop-in of its service on AlmaLinux,
       WinHTTP's machine setting on Windows; none where it is given none.
+    - Membership: who holds which role on the node (ADR-0009, amendment
+      2026-12-26): the snapshot the administrators approved, placed before
+      the package, whose install puts the first in place, and a later one
+      put in place while the node runs.
     - Proxy: on a proxy's machine, an AlmaLinux machine of the environment's
       own, its proxy installed, configured, opened and running (ADR-0079,
       clause 7).
@@ -48,7 +52,7 @@
 param(
     [Parameter(Mandatory)]
     [ValidateSet('Account', 'File', 'Package', 'Slice', 'Opening', 'Service', 'Program', 'Proxy',
-        'ProxySetting')]
+        'ProxySetting', 'Membership')]
     [string] $Kind,
 
     [Parameter(Mandatory)]
@@ -64,7 +68,8 @@ Set-StrictMode -Version 3.0
 
 [string[]] $parts = @('Program.ps1', 'NodeMachine.ps1', 'NodeFile.ps1', 'NodeOpening.ps1',
     'NodeFirewalld.ps1', 'NodeAccess.ps1', 'NodeBuild.ps1', 'NodePackage.ps1', 'NodeProgram.ps1',
-    'NodeService.ps1', 'NodeProxy.ps1', 'NodeProxySetting.ps1')
+    'NodeService.ps1', 'NodeProxy.ps1', 'NodeProxySetting.ps1',
+    'NodeMembership.ps1')
 
 foreach ($part in $parts) {
     . (Join-Path -Path $PSScriptRoot -ChildPath $part)

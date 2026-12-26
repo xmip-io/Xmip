@@ -11114,29 +11114,26 @@ not.
 
 **Lean:** A. It uses the outcome every surface already says.
 
-## 710. A node desired state installs grants no one a role
+## 711. A node installed by hand as an account of its own does not start on Linux
 
-**At GA:** required. An operator, and the System Test's rig, is refused by
-every node the environment templates create.
+**At GA:** required. A package installed by hand with `XMIP_ACCOUNT` leaves a
+node that refuses to start.
 
-Found 2026-12-26 by the service tests. An installed node takes its callers'
-roles from the administrators' directory snapshot alone, and ignores the
-`[operate]` lists of its slice (`Grants::for_node`,
-`module/platform/runtime/src/plane/grant.rs`). Both environment templates
-still list the operators in the slice (`xmip_operators` in
-`deploy/dsc/ansible/roles/xmip_node`, `EnvironmentSlice.ps1` in
-`deploy/dsc/msdsc/environment`), and neither puts a snapshot, its identifier
-or its checkpoint on the machine. The rig also sets each far end's password on
-its node (`test/core/system-test/src/real.rs`), which only an Administrator
-may do. Read from the code; no machine was deployed to see it.
+Found 2026-12-26 while problem 710 was tried on AlmaLinux 10. Where no slice is
+in place, `xmip-service --install` makes the cluster's authority in
+`config/authority` and signs the starter with it, so root alone may read that
+folder, which holds the authority's key. The service runs as `--account` and
+cannot read `authority.pem` in it: *no cluster authority's certificate at
+/opt/xmip/config/authority/authority.pem: Permission denied*. A node an
+environment template deploys is not met by it: its folder holds the
+certificate alone. A node installed as root is not either.
 
-- **A. The templates provision a snapshot**, made from the operators the
-  deployment names, with `Initialize-XmipDirectoryHost`, the rig's certificate
-  an Administrator of the test cluster.
-- **B. The administrator provisions each host by hand**, as
-  `doc/architecture/deployment-model.md` describes, before a node starts.
+- **A. The certificate is the account's to read, the key root's alone**, set
+  by `--install` with what else it gives the account (`.src/service/account.rs`).
+- **B. The authority is kept outside `config`**, and only its certificate
+  beside the configuration.
 
-**Lean:** A. An environment the templates create is then usable as it stands.
+**Lean:** A. The layout stays, and the key is read by nobody new.
 
 # Left as written by Format Document
 
@@ -11611,6 +11608,27 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 710. A node desired state installs grants no one a role — **Resolved**
+
+Found 2026-12-26 by the service tests. An installed node takes its callers'
+roles from the administrators' directory snapshot alone and ignores the
+`[operate]` lists of its slice. Both environment templates still listed the
+operators in the slice, and neither put a snapshot, its identifier or its
+checkpoint on the machine, so every node they made refused its operator and
+the System Test's rig.
+
+Resolved 2026-12-26 by option A, the templates provision a snapshot
+(ADR-0009, amendment 2026-12-26). `Write-XmipDeployMembership` writes it on
+the machine deploying: this host's own where it has a provisioned directory,
+else, for a Development or Test environment, one made from the certificate the
+deployment issued, an Administrator of the cluster, and each account
+`-Operator` names, an Operator. Microsoft DSC (`Xmip.Node/Membership`) and
+Ansible (`xmip_node`) place it before the package. `xmip-service --install`
+puts the first in place and tells the service where it is, and
+`xmip-service --membership` a later one, with no restart. A container of the
+System Tests is given the same. `xmip-service --slice --operators`, which
+listed names no installed node reads, is gone.
 
 ## 697. SMTP drops the final line ending from an external message — **Resolved**
 

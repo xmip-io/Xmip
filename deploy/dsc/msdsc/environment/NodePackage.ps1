@@ -56,6 +56,15 @@ function Test-NodePackage {
         return $false
     }
 
+    # A membership placed and never put in place: the install does the first.
+    if ($Instance['program']) {
+        [hashtable] $place = Get-NodeMembershipPlace -Instance $Instance
+        if ((Test-Path -LiteralPath $place.settings -PathType Leaf) -and
+            -not (Test-Path -LiteralPath $place.members -PathType Leaf)) {
+            return $false
+        }
+    }
+
     return Test-NodeBuildInstalled -Instance $Instance
 }
 

@@ -95,8 +95,9 @@ as its signature needs.
 ## Operate it
 
 `bin/xmip` reaches the node at its local endpoint, as the account you run it
-as; the node takes its calls from its operators, the account that ran
-`--install` among them. In the unpacked `xmip` folder:
+as. An installed node grants a person a role from its administrators' membership
+alone (`doc/architecture/deployment-model.md`, Membership a deployment gives):
+before it is given one, it refuses every caller. In the unpacked `xmip` folder:
 
 ```powershell
 bin/xmip --local xmip-<node> list

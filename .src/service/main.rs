@@ -12,6 +12,7 @@
 //! xmip-service --configuration <path> --listening
 //! xmip-service --configuration <path> --activation
 //! xmip-service --configuration <path> --readiness [--within <seconds>]
+//! xmip-service --configuration <path> --membership <directory.toml>
 //! xmip-service --configuration <path> --uninstall
 //! ```
 //!
@@ -70,6 +71,10 @@
 //! amendment 2026-12-08): what the node's Opening step restricts its rules
 //! by.
 //!
+//! `--membership` puts an approved membership in place, who holds which role
+//! on the node, as `--install` puts the first (`membership.rs`; ADR-0009,
+//! amendment 2026-12-26).
+//!
 //! Where `[provision.node]` names the cluster's authority and `serve`, it
 //! answers ACME there for the premises while the node runs, and publishes the
 //! authority's revocation list where `publish` says (`authority.rs`; ADR-0034,
@@ -124,6 +129,7 @@ mod control_manager;
 mod definition;
 mod install;
 mod listening;
+mod membership;
 mod opened;
 mod openings;
 mod publication;
@@ -179,6 +185,7 @@ fn main() -> ExitCode {
         Mode::Openings => openings::print(&audit, &arguments),
         Mode::Activation => activation::print(&audit, &arguments),
         Mode::Readiness => ready::print(&audit, &arguments),
+        Mode::Membership => membership::print(&audit, &arguments),
         Mode::Uninstall => install::uninstall(&audit, &arguments),
         Mode::Console => console::run(&program, &audit, &arguments),
         #[cfg(windows)]

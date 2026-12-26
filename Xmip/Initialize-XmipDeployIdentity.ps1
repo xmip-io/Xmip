@@ -6,10 +6,11 @@ function Initialize-XmipDeployIdentity {
             each node's and each far end's, node.pem, node.key and
             anchors.pem in identity/<name>; and the operator's, operator.pem,
             operator.key and anchors.pem in operator only for an explicit Development or Test
-            current-user grant, for this account's
-            person, whom every node lists among its operators, and whom
-            Start-XmipTest -VirtualMachine asks each node with. Nobody issues
-            one by hand (ADR-0015, amendment 2026-11-25).
+            current-user grant, for this account's person, which every node
+            is told is an Administrator of the cluster
+            (Write-XmipDeployMembership) and which Start-XmipTest
+            -VirtualMachine asks each node with. Nobody issues one by hand
+            (ADR-0015, amendment 2026-11-25).
 
         .DESCRIPTION
             The authority is the environment's, kept in the private state's
@@ -24,8 +25,8 @@ function Initialize-XmipDeployIdentity {
             The environment, as Get-XmipDeployEnvironment read it.
 
         .PARAMETER Facts
-            What the host gives, Get-XmipDeployHost's: Authority, Identity,
-            Operator and Operators.
+            What the host gives, Get-XmipDeployHost's: Authority, Identity
+            and Operator.
     #>
     [CmdletBinding()]
     [OutputType([void])]
@@ -62,8 +63,8 @@ function Initialize-XmipDeployIdentity {
     $null = New-Item -Path $operator -ItemType Directory -Force
     if (-not (Test-Path -LiteralPath (
                 Join-Path -Path $operator -ChildPath 'operator.key') -PathType Leaf)) {
-        [string] $person = ([string] $Facts.Operators[0]) -replace '^CN=', ''
-        $null = New-XmipCertificate -Operator $person -Path $operator -Confirm:$false
+        [hashtable] $person = @{ Operator = [Environment]::UserName; Path = $operator }
+        $null = New-XmipCertificate @person -Confirm:$false
     }
     [hashtable] $slicing = @{ File = $Read.File; Cluster = $Read.Cluster
         Authority = $Facts.Authority

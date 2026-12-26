@@ -167,7 +167,10 @@ of Xmip's, and no file is sent to its machine.
    by `netsh winhttp set proxy`, or `netsh winhttp reset proxy` where it is
    given none. Given before the package, so the node's first start reads
    them; a change to a node that runs is left to its Service step to
-   restart;
+   restart. Beside its programs, in `membership`, who holds which role on it
+   (`Xmip.Node/Membership`; ADR-0009, amendment 2026-12-26): the package's
+   install puts the first snapshot in place, and a later one is put in place
+   by `xmip-service --membership` with no restart;
 5. the estate's package, the portable archive (the Windows Installer
    package once it is built) or
    the `.rpm`, told the node, the cluster
@@ -234,6 +237,7 @@ alike. The Windows PowerShell adapter is used nowhere here.
 | the firewall | `Xmip.Node/Opening` |
 | the service | `Xmip.Node/Service` |
 | a node's proxy settings, a systemd drop-in or WinHTTP's machine setting | `Xmip.Node/ProxySetting` |
+| who holds which role on a node | `Xmip.Node/Membership` |
 | a far end's program, placed and registered as its service by its own `--install` | `Xmip.Node/Program` |
 | a proxy: its packages, configuration, SELinux boolean, firewall opening and service | `Xmip.Node/Proxy` |
 | the names | `Xmip.Environment/Name` |
@@ -283,8 +287,8 @@ document requires that release of DSC, and each resource `^0.1`.
 No document asks for elevation as a whole: each resource's manifest states
 `requireSecurityContext: elevated` on exactly the methods that need
 administrator rights — every method of `Xmip.Environment/Name`,
-`Xmip.Node/File`, `Xmip.Node/Opening`, `Xmip.Node/Slice`, `Xmip.Node/Proxy`
-and `Xmip.Node/ProxySetting`, which read what only an administrator may,
+`Xmip.Node/File`, `Xmip.Node/Opening`, `Xmip.Node/Slice`, `Xmip.Node/Proxy`,
+`Xmip.Node/ProxySetting` and `Xmip.Node/Membership`, which read what only an administrator may,
 and the set of `Xmip.Node/Account`,
 `Xmip.Node/Package` and `Xmip.Node/Service`; `Xmip.Environment/Machine`,
 `Xmip.Environment/Slice`, `Xmip.Environment/Domain`,
@@ -344,7 +348,7 @@ upgrade.
 | `far-end-program.dsc.yaml` | one far end, on its machine: its certificate, its program placed and registered, its firewall opening and its service |
 | `proxy.dsc.yaml` | one proxy, from the host: `proxy-software.dsc.yaml` applied on its machine |
 | `proxy-software.dsc.yaml` | one proxy, on its machine: what it runs, `Xmip.Node/Proxy` |
-| `node.resource.ps1`, `NodeMachine.ps1`, `NodeFile.ps1`, `NodeOpening.ps1`, `NodeFirewalld.ps1`, `NodeAccess.ps1`, `NodeBuild.ps1`, `NodePackage.ps1`, `NodeProgram.ps1`, `NodeService.ps1`, `NodeProxy.ps1`, `NodeProxySetting.ps1` | the `Xmip.Node` resources; `NodeProxySetting.ps1`'s WinHTTP functions are the ones Ansible's `xmip_node` role runs too |
+| `node.resource.ps1`, `NodeMachine.ps1`, `NodeFile.ps1`, `NodeOpening.ps1`, `NodeFirewalld.ps1`, `NodeAccess.ps1`, `NodeBuild.ps1`, `NodePackage.ps1`, `NodeProgram.ps1`, `NodeService.ps1`, `NodeProxy.ps1`, `NodeProxySetting.ps1`, `NodeMembership.ps1` | the `Xmip.Node` resources; `NodeProxySetting.ps1`'s WinHTTP functions are the ones Ansible's `xmip_node` role runs too |
 | `environment.resource.ps1`, `EnvironmentMachine.ps1`, `EnvironmentSsh.ps1`, `EnvironmentSlice.ps1`, `EnvironmentName.ps1`, `EnvironmentDomain.ps1`, `EnvironmentGateway.ps1`, `EnvironmentStarted.ps1` | the `Xmip.Environment` resources |
 | `*.dsc.resource.yaml` | their manifests, YAML as every configuration here: JSON is what the resources speak, never what a person writes (the owner, 2026-11-02); the embedded schema tagged `!embedded`, the form DSC's YAML reader takes |
 
@@ -403,9 +407,9 @@ which test how nodes interact, run against the machines, `Start-XmipTest
 -VirtualMachine` (ADR-0028, amendment 2026-11-25). The run is the file's
 every node, OP1 among it; it is handed every node's and far end's address
 and the operator certificate the deploy issued for your account,
-`CN=<account name>`, signed by the same authority, whom every node lists
-among its `[operate] operators` — for the Systems Tests their node list and
-operator certificate — resolves no name, and makes, starts and spawns
+`CN=<account name>`, signed by the same authority, an Administrator of the
+cluster in the membership every node is given — for the Systems Tests their
+node list and operator certificate — resolves no name, and makes, starts and spawns
 nothing. `-Container` runs the same file in containers the run makes,
 each node's slice written by this folder's `Set-EnvironmentSlice`, as here.
 Every node must answer as that node, or the run is REFUSED before it

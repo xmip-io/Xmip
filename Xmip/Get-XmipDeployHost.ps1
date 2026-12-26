@@ -198,6 +198,7 @@ function Get-XmipDeployHost {
         LinuxAccount = $script:XmipDeployLinuxAccount
         Authority    = Join-Path -Path $State -ChildPath 'authority'
         Identity     = Join-Path -Path $State -ChildPath 'identity'
+        Membership   = Join-Path -Path $State -ChildPath 'membership'
         Operator     = ''
         Secret       = Join-Path -Path $State -ChildPath 'secret.xml'
         WindowsHost  = [string] (& $fact 'WindowsHost')
@@ -261,8 +262,6 @@ function Get-XmipDeployHost {
     if ($Given['Mode'] -in 'Development', 'Test' -and
         @($Given['Operator'] | ForEach-Object { ([string] $_).Trim() }) -contains '*') {
         $facts.Operator = Join-Path -Path $State -ChildPath 'operator'
-        [string] $subject = "CN=$([Environment]::UserName)"
-        $facts.Operators = @($subject) + @($namedOperators | Where-Object { $_ -ne $subject })
     }
     if ($namedOperators.Count -gt 0) {
         $facts.Given['Operator'] = $namedOperators

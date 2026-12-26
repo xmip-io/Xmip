@@ -98,7 +98,6 @@ function Start-XmipSystemTestContainer {
         Authority = Join-Path -Path $Area -ChildPath 'authority'
         Identity  = Join-Path -Path $state -ChildPath 'identity'
         Operator  = Join-Path -Path $state -ChildPath 'operator'
-        Operators = @("CN=$([Environment]::UserName)")
     }
     $null = Initialize-XmipSystemTestAuthority -Folder $facts.Authority -File $File -Confirm:$false
     [hashtable] $read = @{
@@ -108,6 +107,11 @@ function Start-XmipSystemTestContainer {
         FarEnds = @($farEnds | ForEach-Object { @{ name = $_.name } })
     }
     Initialize-XmipDeployIdentity -Read $read -Facts $facts
+    # Who holds which role: the roll's certificate, an Administrator, on every
+    # node, as a deployed test environment's (ADR-0009, amendment 2026-12-26).
+    [string] $membership = Join-Path -Path $state -ChildPath 'membership'
+    [hashtable] $granted = @{ Cluster = $Cluster; Folder = $membership; Isolated = $true }
+    Write-XmipDeployMembership @granted -Certificate $facts.Operator
 
     # One copy of the programs for every container, mounted read-only, so a
     # later build never changes what a running container runs; emptied
@@ -134,7 +138,6 @@ function Start-XmipSystemTestContainer {
         bind          = $plan.Bind
         listen        = $plan.Listen
         nodes         = $plan.Placed
-        operators     = $facts.Operators -join ','
     }
     Initialize-XmipAudit
     Initialize-XmipRuntimeDirectory
@@ -159,13 +162,17 @@ function Start-XmipSystemTestContainer {
             [hashtable] $sliced = $slicing + @{ node = $node.name; into = $config }
             $null = Set-EnvironmentSlice -Instance $sliced -Confirm:$false
             [string] $slice = Join-Path -Path $config -ChildPath 'node.xmip'
+            [string] $own = Split-Path -Path $config -Parent
+            [hashtable] $member = @{ Root = $own; Source = $membership; Program = $Slicer }
             @{
-                name      = $node.name
-                kind      = 'node'
-                config    = $config
-                container = "$named-node-$($node.name)"
-                ports     = @(Get-XmipListeningPort -Program $Slicer -Configuration $slice)
-                command   = @("/xmip/bin/$(Split-Path -Path $built.Service -Leaf)",
+                name       = $node.name
+                kind       = 'node'
+                membership = $own
+                directory  = New-XmipContainerMembership @member
+                config     = $config
+                container  = "$named-node-$($node.name)"
+                ports      = @(Get-XmipListeningPort -Program $Slicer -Configuration $slice)
+                command    = @("/xmip/bin/$(Split-Path -Path $built.Service -Leaf)",
                     '--configuration', '/xmip/config/node.xmip', '--console')
             }
         }

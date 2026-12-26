@@ -21,12 +21,15 @@
 //!    amendment 2026-10-21);
 //! 3. makes the layout's `modules` and `logs` beside `config`, the node's
 //!    data directory and the audit directory under it (ADR-0015 clause 10);
-//! 4. registers the node's Xmip Service — `definition.rs`'s, which
+//! 4. puts the node's first membership in place, where a deployment placed
+//!    one beside the programs (`membership.rs`; ADR-0009, amendment
+//!    2026-12-26);
+//! 5. registers the node's Xmip Service — `definition.rs`'s, which
 //!    `--definition` prints — through the runtime's one registration of a
 //!    service (`registration::apply`) to start with the machine, as the account
 //!    `--account` names where it is given, which is given what the node
 //!    reads and writes (`account.rs`), and starts it;
-//! 5. writes the command line's `cli.toml` beside the programs, where there
+//! 6. writes the command line's `cli.toml` beside the programs, where there
 //!    is none, stating that node at its local endpoint (`command_line.rs`).
 //!
 //! A configuration already there is the operator's and is never written
@@ -50,6 +53,7 @@ use crate::account::{self, Given};
 use crate::arguments::Arguments;
 use crate::command_line;
 use crate::definition::{self, text};
+use crate::membership;
 use crate::self_audit;
 use crate::starter::starter;
 
@@ -131,6 +135,14 @@ fn installed(audit: &ProgramAudit, arguments: &Arguments) -> Result<String, Stri
     if let Some(account) = &arguments.account {
         service = service.running_as(account);
         given = account::given(&node_file)?;
+    }
+    let root = definition::installed_root(
+        &std::env::current_exe()
+            .map_err(|error| format!("cannot say where this executable is: {error}"))?,
+    );
+    if let Some(host) = membership::host(&root)? {
+        membership::first(&host, &root)?;
+        given.extend(membership::given(&host));
     }
     for (name, value) in &service.environment {
         if name == DIRECTORY_VARIABLE {

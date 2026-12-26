@@ -34,7 +34,8 @@ function New-XmipSystemTestContainer {
 
         .PARAMETER Made
             The node or far end: name, container, config, ports and command,
-            each port as --listening says it, <port>/tcp or <port>/udp.
+            each port as --listening says it, <port>/tcp or <port>/udp; and a
+            node's membership, the folder New-XmipContainerMembership made.
 
         .PARAMETER Port
             A free port on this computer for each of its ports, in order.
@@ -72,6 +73,13 @@ function New-XmipSystemTestContainer {
         '--network-alias', $Made.name, '--hostname', $Made.name, '--stop-signal', 'SIGINT',
         '-v', "${Program}:/xmip/bin:ro", '-e', 'XMIP_AUDIT_DIRECTORY=/xmip/config/audit',
         '-e', 'XMIP_RUNTIME_DIRECTORY=/run')
+    if ($Made['membership']) {
+        # Where the container has what is copied below, as an installed node's
+        # service is told by xmip-service --install.
+        $argument += @('-e', "XMIP_DIRECTORY_ID=$($Made.directory)",
+            '-e', 'XMIP_DIRECTORY_SNAPSHOT=/xmip/membership/members.toml',
+            '-e', 'XMIP_DIRECTORY_CHECKPOINT=/xmip/checkpoint/membership.state')
+    }
     [Collections.Specialized.OrderedDictionary] $published = [ordered] @{}
     [string[]] $publish = @(
         for ([int] $at = 0; $at -lt @($Made.ports).Count; $at++) {
@@ -98,6 +106,11 @@ function New-XmipSystemTestContainer {
     # mounted.
     $null = Invoke-XmipContainerTool -Tool $Tool -Argument @(
         'cp', $Made.config, "$($Made.container):/xmip")
+    foreach ($leaf in @('membership', 'checkpoint' | Where-Object { $Made['membership'] })) {
+        [string] $folder = Join-Path -Path $Made.membership -ChildPath $leaf
+        $null = Invoke-XmipContainerTool -Tool $Tool -Argument @(
+            'cp', $folder, "$($Made.container):/xmip")
+    }
     $null = Invoke-XmipContainerTool -Tool $Tool -Argument @('start', $Made.container)
     return $published
 }
@@ -161,6 +174,53 @@ function New-XmipContainerFolder {
         Get-ChildItem -LiteralPath $Modules -File | Copy-Item -Destination $config
     }
     return $config
+}
+
+function New-XmipContainerMembership {
+    <#
+        .SYNOPSIS
+            Who holds which role on a container's node, put in place on this
+            computer by xmip-service --membership as an installed node's is
+            on its own: membership and checkpoint made anew under -Root, and
+            the directory's identifier, which the container is told.
+
+        .PARAMETER Root
+            The node's own folder, which its configuration is copied from too.
+
+        .PARAMETER Source
+            The folder Write-XmipDeployMembership wrote approved.toml into.
+
+        .PARAMETER Program
+            This host's xmip-service.
+    #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Runs in the detached build that Start-XmipTest''s ShouldProcess allowed.')]
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Root,
+
+        [Parameter(Mandatory)]
+        [string] $Source,
+
+        [Parameter(Mandatory)]
+        [string] $Program
+    )
+
+    [string] $folder = Join-Path -Path $Root -ChildPath 'membership'
+    [string] $checkpoint = Join-Path -Path $Root -ChildPath 'checkpoint'
+    $null = New-Item -ItemType Directory -Path $folder, $checkpoint -Force
+    [string] $approved = Join-Path -Path $folder -ChildPath 'approved.toml'
+    Copy-Item -LiteralPath (Join-Path -Path $Source -ChildPath 'approved.toml') -Destination (
+        $approved)
+    [string] $directory = Get-TomlValue -Node (Read-XmipToml -Path $approved) -Name 'directory_id'
+    [string] $settings = Join-Path -Path $folder -ChildPath 'directory.toml'
+    Write-XmipMembershipSetting -Path $settings -Directory $directory -Root $Root
+    [string] $configuration = Join-Path -Path $Root -ChildPath 'config/node.xmip'
+    $null = & $Program --configuration $configuration --membership $settings
+    return $directory
 }
 
 function Get-XmipListeningPort {

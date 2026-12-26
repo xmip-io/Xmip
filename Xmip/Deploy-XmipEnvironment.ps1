@@ -88,9 +88,11 @@ function Deploy-XmipEnvironment {
             Xmip itself choose Development or Test for the current-user shortcut.
 
         .PARAMETER Operator
-            Who operates the nodes. Give a certificate subject, CN=<person>,
-            or an account. In Development and Test only, '*' requests an
-            Operator certificate and grant for the current user.
+            In Development and Test only: each account given is an Operator
+            of the cluster on every node, and '*' requests a certificate for
+            the current user, an Administrator of it. In Installed the nodes
+            are given this host's own directory snapshot, which alone says
+            who holds a role.
 
         .EXAMPLE
             $folder = './test/core/system-test/configuration'
@@ -195,6 +197,8 @@ function Deploy-XmipEnvironment {
         [hashtable] $state = Initialize-XmipDeployState @initial -Record:$apply
         Assert-XmipDeploymentAccess -Cluster $Cluster -Mode $Mode
         Initialize-XmipDeployIdentity -Read $read -Facts $facts
+        [hashtable] $granted = @{ Cluster = $Cluster; Folder = $facts.Membership }
+        Write-XmipDeployMembership @granted -Certificate $facts.Operator -Account $facts.Operators
         $state['Operator'] = $facts.Operator
         if ($Technology -eq 'ansible') {
             [hashtable] $listed = @{ Read = $read; State = $state; Estate = $estate; Run = $log }

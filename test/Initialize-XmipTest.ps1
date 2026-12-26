@@ -276,7 +276,8 @@ function New-XmipTestEnvironment {
         Root         = Join-Path -Path $Folder -ChildPath 'disks'
         Uplink       = 'Uplink'
         WindowsHost  = '127.0.0.1'
-        Operators    = @('CN=tester')
+        Operators    = @('tester')
+        Membership   = Join-Path -Path $Folder -ChildPath 'state/membership'
         LinuxAccount = 'account'
         Authority    = Join-Path -Path $Folder -ChildPath 'state/authority'
         Identity     = Join-Path -Path $Folder -ChildPath 'state/identity'

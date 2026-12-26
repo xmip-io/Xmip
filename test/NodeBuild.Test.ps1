@@ -14,6 +14,7 @@ Describe 'The one rule for an installed build' {
         $resources = Join-Path $script:Root 'deploy/dsc/msdsc/environment'
         . (Join-Path $resources 'NodeBuild.ps1')
         . (Join-Path $resources 'NodePackage.ps1')
+        . (Join-Path $resources 'NodeMembership.ps1')
         . (Join-Path $resources 'NodeMachine.ps1')
         $script:programs = 'xmip-service.exe', 'xmip.exe', 'xmip_core_operate.dll'
 

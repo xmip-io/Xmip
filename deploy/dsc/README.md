@@ -349,7 +349,7 @@ amendment 2026-11-25):
 | `-DiskFolder` | where the machines' disks are, `Xmip-<cluster>` in it | the one the state keeps, else Hyper-V's virtual hard disk path, or `/var/lib/libvirt/images` |
 | `-Uplink` | where `gateway` is named: the switch or bridge its second adapter is on | the one the state keeps, else the host's one external switch on Hyper-V, or its one bridge on Linux; refused where there is none or several, naming the switches found |
 | `-WindowsHost` | for Ansible on Hyper-V: the Windows host as the controller reaches it over Windows Remote Management | the one the state keeps |
-| `-Operator` | who else operates the nodes, each a certificate's subject, `CN=<person>`, as `New-XmipCertificate -Operator` names it, or an account: listed among every node's `[operate] operators` (`xmip-service --slice --operators`) beside this account's person, whose certificate the command makes (below) | the ones the state keeps; with none, this account's person alone, since a node's operate listener grants no one by default (ADR-0009) |
+| `-Operator` | with `-Mode Development` or `Test` alone: each account given is an Operator of the cluster on every node, and `'*'` has the command make a certificate for this account's person, an Administrator of it (below). A certificate's subject, `CN=<person>`, is refused | the accounts the state keeps, which `'*'` clears. A host with a provisioned directory gives the nodes its own snapshot, and `-Operator` is refused there (ADR-0009, amendment 2026-12-26) |
 
 What it takes with no parameter:
 
@@ -372,9 +372,12 @@ What it takes with no parameter:
   (`Initialize-XmipDeployIdentity`): each node's and far end's in
   `identity/<name>`, issued by `New-XmipCertificate -Node`; and the
   operator's in `operator/`, `operator.pem`, `operator.key` and
-  `anchors.pem`, for this account's person, `CN=<account name>`, whom every
-  node lists among its `[operate] operators`, with each `-Operator` given,
-  and with which `Start-XmipTest -VirtualMachine` asks the nodes;
+  `anchors.pem`, for this account's person, `CN=<account name>`, with which
+  `Start-XmipTest -VirtualMachine` asks the nodes;
+- who holds which role on the nodes, in `membership/`
+  (`Write-XmipDeployMembership`): `approved.toml`, the snapshot every node is
+  given, and each family's `directory.toml`, where a node keeps it. It is valid
+  365 days and renewed by a deployment in its last 60;
 - the Windows machines' Administrator secret, generated once into the
   state, `Export-Clixml`, which encrypts it with Windows' Data Protection
   API for the account that deploys. Off Windows `Export-Clixml` keeps a

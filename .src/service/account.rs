@@ -22,11 +22,13 @@ pub(crate) enum Access {
     /// Read what is there and nobody but the administrators besides: the
     /// folder of its private key.
     Keeps,
+    /// Read a folder the administrators alone write, which nobody else reads.
+    Consults,
     /// Read and write.
     Writes,
 }
 
-/// A folder the account is given, and what it may do there.
+/// A folder the account is given, or one file, and what it may do there.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Given {
     pub(crate) folder: PathBuf,
@@ -82,13 +84,15 @@ pub(crate) fn give(account: &str, given: &[Given]) -> Result<(), String> {
         }
         let folder = one.folder.display().to_string();
         if cfg!(windows) {
-            let right = if one.access == Access::Writes {
-                "M"
-            } else {
-                "RX"
+            let right = match one.access {
+                Access::Writes if one.folder.is_file() => "(R,W)",
+                Access::Writes => "(OI)(CI)M",
+                _ => "(OI)(CI)RX",
             };
-            let rule = format!("{account}:(OI)(CI){right}");
+            let rule = format!("{account}:{right}");
             command("icacls.exe", &[folder, "/grant".to_string(), rule], &[])?;
+        } else if one.access == Access::Consults {
+            consults(account, &folder)?;
         } else if one.access != Access::Reads {
             command(
                 "chown",
@@ -98,6 +102,20 @@ pub(crate) fn give(account: &str, given: &[Given]) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// `folder` root's to write and the account's group's to read: whatever is
+/// made in it later is that group's too, as a membership replaced must be.
+fn consults(account: &str, folder: &str) -> Result<(), String> {
+    let run = |program: &str, first: &[&str]| {
+        let mut arguments: Vec<String> = first.iter().map(ToString::to_string).collect();
+        arguments.push(folder.to_string());
+        command(program, &arguments, &[])
+    };
+    // The account's own group, which a name ended by a colon stands for.
+    run("chown", &["-R", &format!("{account}:")])?;
+    run("chown", &["-R", "root"])?;
+    run("chmod", &["2750"])
 }
 
 #[cfg(test)]

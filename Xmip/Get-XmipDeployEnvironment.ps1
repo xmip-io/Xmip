@@ -205,7 +205,7 @@ function Get-XmipDeployNodeValue {
             What every node of the environment is given: the cluster's file,
             this host's xmip-service that slices and signs it, the authority
             that signs and the folder of each node's certificate, the far
-            ends its Send Ports put on, who operates it, and the package for
+            ends its Send Ports put on, who holds which role, and the package for
             each family a node runs on.
     #>
     [CmdletBinding()]
@@ -231,9 +231,8 @@ function Get-XmipDeployNodeValue {
         identity      = $Facts.Identity
         farEnd        = $Read.Bind
         listen        = $Read.Listen
-        # Who operates the nodes, each listed among every slice's [operate]
-        # operators (xmip-service --slice --operators).
-        operators     = @($Facts.Operators | Where-Object { $_ }) -join ','
+        # Who holds which role on the nodes (Write-XmipDeployMembership).
+        membership    = $Facts.Membership
         slices        = Join-Path -Path $Run -ChildPath 'slice'
     }
     [hashtable] $packages = @{ Linux = @{}; Windows = @{} }

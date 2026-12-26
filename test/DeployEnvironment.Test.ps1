@@ -129,6 +129,7 @@ BeforeAll {
                 Mock Initialize-XmipDeployState {
                     @{ Folder = [string] $TestDrive; Key = 'k'; KnownHosts = 'h'; HostKey = @{} } }
                 Mock Initialize-XmipDeployIdentity { }
+                Mock Write-XmipDeployMembership { }
                 Mock Start-Sleep { }
                 Mock Write-XmipDeployLine { }
                 Mock Invoke-XmipDeployStep {
@@ -239,6 +240,7 @@ Describe 'The cluster file''s environment' {
                 Mock Initialize-XmipDeployState {
                     @{ Folder = [string] $TestDrive; Key = 'k'; KnownHosts = 'h'; HostKey = @{} } }
                 Mock Initialize-XmipDeployIdentity { }
+                Mock Write-XmipDeployMembership { }
                 Mock Write-XmipDeployLine { }
                 Mock Invoke-XmipDeployStep {
                     $script:Called.Add($Step.Name)

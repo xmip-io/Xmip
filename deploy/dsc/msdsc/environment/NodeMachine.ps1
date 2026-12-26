@@ -7,8 +7,8 @@
     and by test/MsdscEnvironment.Test.ps1. The files, the openings, the
     package and the node's service are NodeFile.ps1's, NodeOpening.ps1's
     (on Linux NodeFirewalld.ps1's), NodePackage.ps1's and NodeService.ps1's;
-    a proxy's machine NodeProxy.ps1's, and a node's proxy settings
-    NodeProxySetting.ps1's.
+    a proxy's machine NodeProxy.ps1's, a node's proxy settings
+    NodeProxySetting.ps1's, and who holds which role NodeMembership.ps1's.
 
     Style: doc/governance/powershell-style.md
 #>
@@ -79,6 +79,9 @@ function Get-NodeMachineState {
         'ProxySetting' {
             $state = Get-NodeProxySettingState -Instance $Instance
         }
+        'Membership' {
+            $state = Get-NodeMembershipState -Instance $Instance
+        }
     }
 
     return $state
@@ -146,6 +149,9 @@ function Set-NodeMachineState {
         }
         'ProxySetting' {
             Set-NodeProxySetting -Instance $Instance
+        }
+        'Membership' {
+            Set-NodeMembership -Instance $Instance
         }
     }
 }

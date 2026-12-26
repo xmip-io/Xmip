@@ -1239,3 +1239,36 @@ Developer or Administrator may publish configuration and binaries within
 scope. Recheck the verified identity against the current membership on use.
 An explicit request for a cluster whose grant was revoked must never select
 another cluster as a fallback.
+
+## Amendment 2026-12-26 — A deployment gives each node its membership
+
+An installed node grants a person a role from its administrators' snapshot
+alone (amendment 2026-12-25), so a deployment gives it one. The owner,
+2026-12-26: *fix problem 710 next*. Option A of that problem, the templates
+provision the snapshot, is what was built. The rest is the assistant's
+drafting, open to the owner's striking.
+
+- **Whose it is.** A host with a provisioned directory gives its nodes its own
+  snapshot, byte for byte. `-Operator` is refused there, for the directory
+  alone says who holds a role. On an isolated Development or Test host the
+  deployment makes one: the certificate it issued for the current user is an
+  Administrator of that cluster, and each account named is an Operator of it.
+- **A certificate's subject grants nothing.** `-Operator CN=<person>` is
+  refused: any certificate may carry the subject. A certificate is granted by
+  its SHA-256.
+- **Its life.** A snapshot the deployment makes is valid 365 days. A later
+  deployment keeps it while it says the same and has more than 60 days left,
+  and otherwise writes a later one of the same directory. It is issued an hour
+  back, since a machine just installed may be behind.
+- **On the node.** `membership` and `checkpoint` lie beside `bin`, written by
+  the administrators alone. The service reads the first, and of the second it
+  writes the checkpoint file only. `xmip-service --install` starts the record
+  once and never again. A snapshot without its checkpoint, or the reverse, is
+  refused and left for an administrator to recover. The templates put the
+  checkpoint on the machine's own disk. A site that restores machines from
+  backup moves it to a volume the backup leaves out, as the
+  [deployment model](../architecture/deployment-model.md#rollback-protection-and-recovery)
+  says.
+
+`xmip-service --slice --operators` and `[operate] operators` written by a
+deployment (amendment 2026-11-07) are gone.

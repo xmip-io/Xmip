@@ -9,13 +9,14 @@ use std::process::ExitCode;
 
 use audit::audit_store::DIRECTORY_VARIABLE;
 use audit::program_audit::ProgramAudit;
+use configure::directory::host::Host;
 use runtime::registration::{
     REFUSED, ServiceDefinition, ServiceManager, launchd_plist, local_endpoint, systemd_unit,
     windows_service_arguments, windows_service_settings,
 };
 
 use crate::arguments::Arguments;
-use crate::self_audit;
+use crate::{membership, self_audit};
 
 /// The directory under the node's data directory its audit is written in,
 /// which the service is told through `XMIP_AUDIT_DIRECTORY` (ADR-0062).
@@ -40,7 +41,8 @@ pub(crate) fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
 /// The node configured at `configuration` and its Xmip Service, run by this
 /// executable, its audit in the node's data directory, binding the local
 /// endpoint its configuration names, whose folder the service manager makes
-/// (ADR-0014, amendment 2026-11-15). The configuration is read as it is at
+/// (ADR-0014, amendment 2026-11-15), and told where its membership is where
+/// a deployment placed one (`membership.rs`). The configuration is read as it is at
 /// install: an `[operate] local` changed after it is the unit's once the
 /// node is installed again.
 ///
@@ -59,14 +61,18 @@ pub(crate) fn node_service(configuration: &Path) -> Result<(String, ServiceDefin
         .operate
         .as_ref()
         .and_then(|operate| operate.local.as_deref());
-    let service = ServiceDefinition::for_node(
+    let root = installed_root(&executable);
+    let mut service = ServiceDefinition::for_node(
         (&cluster, &node),
         &text(&executable),
         &text(&configuration),
-        &text(&installed_root(&executable)),
+        &text(&root),
     )
     .with_variable(DIRECTORY_VARIABLE, &text(&audit))
     .serving_at(&local_endpoint(&node, configured));
+    for (name, value) in membership::host(&root)?.iter().flat_map(Host::variables) {
+        service = service.with_variable(name, &value);
+    }
     Ok((node, service))
 }
 
@@ -108,7 +114,7 @@ fn render(manager: ServiceManager, service: &ServiceDefinition) -> Result<String
 /// The installed layout's root, which the executable's `bin` sits in
 /// (ADR-0015 clause 10); the executable's own directory where it sits in no
 /// `bin`.
-fn installed_root(executable: &Path) -> PathBuf {
+pub(crate) fn installed_root(executable: &Path) -> PathBuf {
     let directory = executable.parent().unwrap_or(executable);
     if directory.file_name().is_some_and(|name| name == "bin") {
         directory.parent().unwrap_or(directory).to_path_buf()

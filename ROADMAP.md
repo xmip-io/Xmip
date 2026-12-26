@@ -260,7 +260,8 @@ every module pluggable, and no Message lost or held when a node stops.
 - **704.** Storage's wire and schema versions do not follow their layouts
 - **706.** A forward clock jump locks a host out of its directory checkpoint
 - **709.** A panic in the middle of an act reads as refused
-- **710.** A node desired state installs grants no one a role
+- **711.** A node installed by hand as an account of its own does not start on
+  Linux
 
 ### D. What a buyer checks
 

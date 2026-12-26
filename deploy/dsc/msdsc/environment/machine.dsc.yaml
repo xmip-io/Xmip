@@ -22,8 +22,9 @@ parameters:
       node), identity (a folder per node of what New-XmipCertificate -Node
       wrote), secretPath, keyPath, knownHosts, linuxAccount, farEnd (the
       Parties' far ends, comma separated), listen (whether each Receive
-      Location listens on its node for the far ends' push), operators (who
-      operates the nodes, comma separated) and names (every node by its name
+      Location listens on its node for the far ends' push), membership (the
+      folder of who holds which role on the nodes, approved.toml, and per
+      family directory.toml) and names (every node by its name
       at its machine's address, a line each).
   packages:
     type: object
@@ -90,7 +91,6 @@ resources:
       bind: "[parameters('common').farEnd]"
       listen: "[parameters('common').listen]"
       nodes: "[parameters('placed')]"
-      operators: "[parameters('common').operators]"
   - name: Node machine
     type: Xmip.Environment/Machine
     requireVersion: ^0.1
@@ -112,6 +112,9 @@ resources:
         'authority.pem',
         path(parameters('common').slices, parameters('node'), 'authority', 'authority.pem'),
         'openings', path(parameters('common').slices, parameters('node'), 'openings'),
+        'approved.toml', path(parameters('common').membership, 'approved.toml'),
+        'directory.toml',
+        path(parameters('common').membership, parameters('machine').family, 'directory.toml'),
         'node.pem', path(parameters('common').identity, parameters('node'), 'node.pem'),
         'node.key', path(parameters('common').identity, parameters('node'), 'node.key'),
         'anchors.pem', path(parameters('common').identity, parameters('node'), 'anchors.pem'),
