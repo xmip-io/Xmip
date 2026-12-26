@@ -778,7 +778,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 564999 lines of production
+Where each repository mounts and what it holds: 565135 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -808,9 +808,9 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      14379
+│   │   │   ├── transport                      14397
 │   │   │   │   ├── kafka                       3742
-│   │   │   │   ├── amqp                        3290
+│   │   │   │   ├── amqp                        3299
 │   │   │   │   ├── ibm-mq                      3201
 │   │   │   │   ├── http                        2954
 │   │   │   │   ├── bluetooth                   2778
@@ -820,28 +820,28 @@ hold no source to count.
 │   │   │   │   ├── sftp                        2614
 │   │   │   │   ├── nfs                         2558
 │   │   │   │   ├── smb                         2491
-│   │   │   │   ├── ftp                         2164
+│   │   │   │   ├── ftp                         2169
 │   │   │   │   ├── serial                      2048
-│   │   │   │   ├── mssql                       1776
+│   │   │   │   ├── mssql                       1778
+│   │   │   │   ├── file                        1571
 │   │   │   │   ├── snmp                        1553
 │   │   │   │   ├── as4                         1538
 │   │   │   │   ├── wireless-m-bus              1507
-│   │   │   │   ├── file                        1477
 │   │   │   │   ├── nats-jetstream              1453
 │   │   │   │   ├── oracle                      1448
 │   │   │   │   ├── dicom                       1433
 │   │   │   │   ├── dns                         1401
 │   │   │   │   ├── activemq                    1378
 │   │   │   │   ├── s7comm                      1372
-│   │   │   │   ├── imap                        1314
+│   │   │   │   ├── imap                        1317
 │   │   │   │   ├── webdav                      1308
 │   │   │   │   ├── secs-gem                    1305
 │   │   │   │   ├── aws-sns                     1302
-│   │   │   │   ├── mqtt                        1265
+│   │   │   │   ├── mqtt                        1268
 │   │   │   │   ├── canopen                     1254
 │   │   │   │   ├── peppol                      1252
 │   │   │   │   ├── iec-61850                   1205
-│   │   │   │   ├── pop3                        1193
+│   │   │   │   ├── pop3                        1182
 │   │   │   │   ├── azure-blob                  1141
 │   │   │   │   ├── smtp                        1129
 │   │   │   │   ├── nats                        1119
@@ -1139,7 +1139,7 @@ hold no source to count.
 │       └── cluster                             5686
 └── test/
     └── core/
-        ├── system-test                        26321
+        ├── system-test                        26334
         └── module                                83
 ```
 

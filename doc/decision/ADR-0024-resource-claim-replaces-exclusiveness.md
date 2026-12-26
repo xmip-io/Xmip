@@ -1651,3 +1651,24 @@ ending in a dot or a space. It is refused on every platform and by every
 technology that names what it writes, since Windows may be what serves the far
 end. Until then such a Message went to a device, or lay under another name
 than the one said, and was told as delivered (problem 712).
+
+## Amendment, 2026-12-26 — A File Send receipt is decided by a link, not a folder
+
+This replaces the staging directory and its rename in the amendment of
+2026-12-23. Windows refuses to rename a folder while any program reads a file
+in it, so a Message failed for good because a virus scanner looked at it
+(problem 716).
+
+The sender stages the Stream and its proof as two files in `.xmip-receipts`,
+each named by the SHA-256 of the Journey key and the sender. The proof holds
+the digest and the staged Stream's name. Both are synced, then the proof is
+linked under the Journey's name. A link is made only where the name is free,
+so one Stream is elected. The handoff is still the rename of that Stream to
+the target, and the proof still remains. A retry after a refused handoff
+renames the same Stream and stages nothing again.
+
+A staged file is removed, by its sender or as its node starts again, only
+where the proof does not name it. Where that cannot be told, it stays. The
+destination's file system must make hard links. Where it does not, the Send
+fails and says so. A receipt made before this amendment is no proof: a retry
+of its Journey is refused, never delivered twice.

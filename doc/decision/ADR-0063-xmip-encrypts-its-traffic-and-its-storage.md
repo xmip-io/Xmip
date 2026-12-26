@@ -338,3 +338,16 @@ not answer refused at phase 3 naming the others, the keychain's own
 tests run over ssh on a macOS 15 test computer, where it said it was
 locked, and the configuration's test that every Unix takes the file where
 `[store]` names none and the keychain where it is named.
+
+## Amendment, 2026-12-26 — A login's password is wiped as it is dropped
+
+The password a transport logs in with is held in memory that is overwritten
+when dropped (`transport::Zeroizing`), as a key handed to a node is. So is each
+copy a technology makes to present or compare it, and the line it writes a
+login in (`transport::login_line`), whose room is taken from the start so that
+growing leaves no piece behind. A client that keeps its buffer between lines
+takes a new one once the login has gone out (problem 713).
+
+Not wiped: the encoded login message of a binary protocol once it is written
+to the connection (AMQP, MQTT, DB2, SQL Server), what a far end read from the
+wire, and the operating system's own buffers.

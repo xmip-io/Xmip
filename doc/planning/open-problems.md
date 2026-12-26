@@ -11077,21 +11077,6 @@ from their template.
 
 **Lean:** A, as the three hold routing and failover rules.
 
-## 713. A transport's login password is not wiped from memory
-
-**At GA:** required. The password a transport logs in with stays in freed
-memory after its Location is gone.
-
-Found 2026-12-25 by a review of the transports, and checked in the code
-2026-12-26. `Login.password` in `module/core/capability/transport/.src/login.rs`
-is a plain `String`. `Debug` does not print it, but nothing zeroes it, where
-the Secret store and the authenticators keep theirs in `Zeroizing`.
-
-- **A. `Zeroizing<String>` on the field**, and every transport that copies it
-  keeps the copy in one too.
-
-**Lean:** A.
-
 ## 714. Routing copies text for every Subscription a Message is asked of
 
 **At GA:** after GA. The cost of a publication grows with the number of
@@ -11111,37 +11096,6 @@ for it. `Promoted` also allocates every property's name per Message.
   Subscriptions.
 
 **Lean:** A, then measure 1, 50 and 500 Subscriptions before B or C.
-
-## 716. A File send with receipts fails on Windows while a program reads its stage
-
-**At GA:** required. A Message that could be sent fails for good, and its
-Send Port stays Done until an operator resumes it.
-
-Found 2026-12-26 on the running Common Recommended Environment, after the
-owner saw red dashed lines on the Topology. Eight Messages had failed at seven
-Send Ports in three and a half hours, each with `File delivery receipt: Access
-is denied. (os error 5)`.
-
-`install` in `module/core/capability/transport/file/src/receipts.rs` writes
-`stream` and `proof` into a folder of its own and renames the folder. Windows
-refuses to rename a folder while any program has a file in it open, even one
-that shares reading, writing and deleting. This was confirmed 2026-12-26 with
-a reader held open: the folder's rename was refused with error 5, a file's own
-rename was not, and the folder's succeeded once the reader closed. Which
-program read the files is not known; a virus scanner is likely. Every retry
-writes new files, which can be read again.
-
-The roll reported none of the eight. The delivery records said `1 lost` and
-Done, and the roll still said HOLDING.
-
-- **A. Elect the Journey by a file's rename or link**, which a reader does not
-  refuse, in place of the folder's, with the same proof and recovery.
-- **B. Ask again for a moment** when the folder's rename is refused. It leaves
-  the send at the mercy of the reader.
-- **With either:** a delivery record that is Done fails the System Test, and a
-  test on Windows sends while a reader holds the staged file.
-
-**Lean:** A.
 
 # Left as written by Format Document
 
@@ -11616,6 +11570,35 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 716. A File send with receipts fails on Windows while a program reads its stage — **Resolved**
+
+Found 2026-12-26 on the running Common Recommended Environment, after the
+owner saw red dashed lines on the Topology. Eight Messages had failed at seven
+Send Ports in three and a half hours, each with `File delivery receipt: Access
+is denied. (os error 5)`. Windows refuses to rename a folder while any program
+has a file in it open, and the receipt was decided by renaming one. Which
+program read the files is not known; a virus scanner is likely.
+
+Resolved 2026-12-26 by option A (ADR-0024, amendment 2026-12-26). A Journey is
+decided by a link to its proof, a file, and only files are renamed. A test
+sends while a reader holds the staged Stream and its proof open.
+
+A running roll hid the eight: its round named the first leaf that is not fine,
+which was a chaos leaf that only held. A round now names each leaf that is
+Done on a line of its own. A roll that ends failed on an undelivered file
+already.
+
+## 713. A transport's login password is not wiped from memory — **Resolved**
+
+Found 2026-12-25 by a review of the transports. `Login.password` was a plain
+`String`, freed as it stood.
+
+Resolved 2026-12-26 by option A (ADR-0063, amendment 2026-12-26). The password
+of a login, and each copy a technology keeps or encodes of it, is wiped as it
+is dropped. ActiveMQ's and FTP's clients also kept the line that logged in,
+for the life of the connection: they emptied its buffer, which leaves the
+bytes. That buffer is now wiped once the login has gone out.
 
 ## 715. The Topology moves a Party when a node beside it restarts — **Resolved**
 
