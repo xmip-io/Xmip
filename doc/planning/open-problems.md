@@ -10896,30 +10896,6 @@ that name, so a node under its own virtual account is refused as an
 
 **Lean:** A. It adds one setting and no second registration.
 
-## 701. An Event Grid batch with one failed event delivers the others twice
-
-**At GA:** after GA. Event Grid itself delivers at least once, and a receiver
-of it must already accept a repeat.
-
-Found 2026-12-25 by the review. Event Grid takes one status for a whole batch.
-Where any event failed the batch is answered with a failure (`status` in
-`module/core/capability/transport/azure-event-grid/src/batch.rs`), so Event
-Grid sends all of it again, and the events already published open a second
-Journey.
-
-- **A. The whole batch in one Publication**, taken or failed together.
-- **B. Each event's identifier as its record**, so only the failed one runs.
-  The publisher chooses that identifier and can repeat it, and a second event
-  under one was acknowledged and lost until 2026-12-25 (runtime model, *The
-  Ledger*), so it needs the content compared as well.
-- **C. Batches of one**, asked of the subscription's settings.
-
-**Lean:** A. It trusts no identifier Xmip did not choose.
-
-Waits, 2026-12-27: a Publication holds one Stream today, so A needs one that
-holds several, in the runtime and in the Ledger, before the transport can use
-it.
-
 ## 719. Audit records pile up in the runtime database, since no node runs the audit keeper
 
 **At GA:** required. Every Publication, Replay and pass of a send leaves a
@@ -10938,26 +10914,6 @@ outside tests (`estate-map.md`, `audit-through-storage`).
   and records wait for its next run.
 
 **Lean:** A. Reading them on every surface follows it.
-
-## 718. Under load, the first send after a Storage takeover waits 10 to 13 seconds
-
-**At GA:** required. Nothing is lost or sent twice, but a takeover that takes
-a few seconds is followed by a wait several times as long.
-
-Found 2026-12-27 running the runtime's Ledger tests six at a time.
-`children_sealed_before_the_writer_and_the_receiver_died_are_delivered_once`
-kills a witnessed pair's primary and lets a new node send what is waiting. The
-children are in the queue within 20 ms of its start, yet the first reaches the
-far end after 9.9 to 13.4 seconds, and the other 65 within the next 8. Without
-a takeover the same children start after 0.1 seconds under the same load. The
-test passes on its own. The build before that day's work fails it the same
-way, so it is older.
-
-No scan and no wait on the queue went unanswered meanwhile. What the first
-claim waits for is not known.
-
-Needed: the first claim after a takeover timed step by step, on the node and
-on both Storage nodes, and then the wait removed.
 
 # Left as written by Format Document
 
@@ -11350,6 +11306,31 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 701. An Event Grid batch with one failed event delivers the others twice — **Resolved**
+
+Found 2026-12-25 by the review. Event Grid takes one status for a whole batch
+and sends all of it again where any event failed, so the events already
+published opened a second Journey.
+
+Resolved 2026-12-27 by option A (ADR-0018, amendment 2026-12-27). A batch is
+published in one write or not at all. An event that is refused holds no other
+back, and one that fails leaves every event new for when the batch returns.
+
+## 718. The first of a page on a Sequential Send Port waits until the whole page is claimed — **Resolved**
+
+Found 2026-12-27 running the runtime's Ledger tests six at a time, and first
+taken for a wait after a Storage takeover: a new node sent the first of 66
+waiting children 9.9 to 13.4 seconds after it started. Timed step by step, the
+takeover had no part in it. A Sequential Send Port's queue is claimed in its
+order, one Message after another, and a scan handed over what it claimed only
+once it had read its page of 64. Beside a witness each claim is a sync here
+and a receipt from the standby, 60 to 200 ms each on that busy disk, so the
+first Message waited for the last claim.
+
+Resolved 2026-12-27 (ADR-0018, amendment 2026-12-27, *a scan tells each
+Message as it finds it*). Each Message goes to its send the moment it is
+claimed. The claims of such a queue are still taken one at a time.
 
 ## 717. A Storage node whose planned stop overruns its limit is left dead by the chaos test — **Resolved**
 

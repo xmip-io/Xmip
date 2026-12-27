@@ -248,8 +248,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
 - **698.** Identified Receives refuse every new input at 1,000,000 receipts;
   the default window waits for the owner
-- **718.** Under load, the first send after a Storage takeover waits 10 to 13
-  seconds
 - **719.** Audit records pile up in the runtime database, since no node runs
   the audit keeper
 
@@ -456,8 +454,7 @@ asked for a second factor. By the redo of the VS Code extension's
 TypeScript, 2026-12-09: 657, the extension is loaded as many small files,
 not one bundle; 660, some of the extension's requests answer an expected
 refusal as an error. By the review of 2026-12-25: 699, a renamed local
-endpoint is refused by local Operations on Windows; 701, an Event Grid
-batch with one failed event delivers the others twice.
+endpoint is refused by local Operations on Windows.
 
 ## 5. Vision
 

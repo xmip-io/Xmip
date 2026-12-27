@@ -3907,3 +3907,44 @@ is written: at least once, as before.
 
 Provenance: the owner's approval of the sweep, 2026-12-27; the drafting is the
 assistant's.
+
+## Amendment, 2026-12-27: a batch its far end sends again whole is published whole
+
+Azure Event Grid posts many events and takes one status for them all. Each
+event was published as it was carried, so where one failed Event Grid sent the
+batch again and the others were published a second time, each opening a second
+Journey (open problem 701).
+
+- **A transport says that its arrivals are one batch** (`Arrived::batched`).
+  It is for a protocol that hears one answer for all of them and assigns them
+  no record. An arrival with a record is known when it returns.
+- **One thread carries the batch**, and every event arrives before any is
+  published. Storage then writes every Publication in one write
+  (`XmipStorage::publish_inputs`) or none of them.
+- **One that fails fails them all.** Nothing is kept, and each event is new
+  when the batch returns.
+- **One refused is refused alone.** It would be refused again however often it
+  is sent, so it holds no other back.
+- **A Debatch on such a Receive Location publishes with its batch**, held in
+  memory within the node's batch allowance.
+
+A node that dies after the write and before its answer is still sent the batch
+again and publishes it again: at least once, as before.
+
+Provenance: the owner's instruction to fix problem 701, 2026-12-27; the
+drafting is the assistant's.
+
+## Amendment, 2026-12-27: a scan tells each Message as it finds it
+
+A scan of a queue gave back everything it found once its read had ended. On a
+Sequential Send Port it claims each Message itself, in the queue's order, so
+the first of a page of 64 waited for the last claim: seconds beside a witness
+on a busy disk (open problem 718).
+
+- **Each Message is told the moment it is found**, and handed to a send
+  thread then, claimed or to be claimed there as before.
+- **The order is unchanged.** The claims are taken in the queue's order, and a
+  Message is sent only once its Stream heads its sequences.
+
+Provenance: the owner's "fix problem 718 next", 2026-12-27; the drafting is
+the assistant's.

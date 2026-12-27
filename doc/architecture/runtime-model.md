@@ -482,6 +482,9 @@ Equal bytes under distinct record identifiers remain separate inputs.
   These receive **at least once**: a node that dies after its Publication
   and before its acknowledgement is sent the input again and publishes it
   again. A consumer that cannot take one twice identifies it by content.
+  An Event Grid batch has one answer for all its events and is sent again
+  whole, so its events are published in one write or not at all: one that
+  fails publishes none of them (ADR-0018, amendment 2026-12-27).
 - IMAP needs a UID and UIDVALIDITY. POP3 needs UIDL.
 - Object stores can provide a unique generation, as Google Cloud Storage
   does. A content tag alone cannot distinguish separate uploads.
