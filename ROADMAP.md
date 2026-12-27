@@ -246,8 +246,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **672.** Operations regression checks are out of step with accepted behaviour
 - **692.** Investigate Web Monitor response time during Chaos
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
-- **698.** Identified Receives refuse every new input at 1,000,000 receipts;
-  the default window waits for the owner
 - **719.** Audit records pile up in the runtime database, since no node runs
   the audit keeper
 

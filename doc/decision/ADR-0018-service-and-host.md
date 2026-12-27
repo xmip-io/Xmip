@@ -3948,3 +3948,34 @@ on a busy disk (open problem 718).
 
 Provenance: the owner's "fix problem 718 next", 2026-12-27; the drafting is
 the assistant's.
+
+## Amendment, 2026-12-27: a Receive Location takes so much a second, and keeps its receipts for a time
+
+A Ledger kept one million receipts of identified records, for ever, and
+refused every new one when it was full (open problem 698). The owner,
+2026-12-27: *restricted by default values for number of messages per time
+unit, size per time unit. Like .NET WCF but we have to do a streaming version
+of it*.
+
+- **Each Receive Location has three limits** (`receive_locations.limits`):
+  1,000 Messages a second, 100 MB a second, and receipts kept for 24 hours.
+  Each is changed alone, and a Send Location that gives one is refused.
+- **A limit slows and refuses nothing.** WCF refuses a Message above its
+  size. Xmip counts bytes as they pass and reads no further while the second
+  is used up, so the sender is held back by its own connection and no Message
+  is held whole.
+- **A limit that holds a Location back is said in health**, with the setting
+  that raises it.
+- **Receipts end by their time, never by their number.** Each length of time
+  has a queue of its own, so its first receipt is always the next to go. A
+  Publication retires more than it adds, and nothing is scanned or timed.
+- **One arithmetic counts every limit** (`xcore::rate`): these and the
+  rate-limit guard's.
+- `[tuning] storage_receipt_limit` and `storage_replay_window` are gone.
+
+A wait for the next second is a wait for time, which the runtime otherwise
+does not make (the owner, 2026-12-27: events, not timers). A limit per second
+cannot be held any other way. It ends at once when the node stops.
+
+Provenance: the owner's design and approval of the three defaults, 2026-12-27;
+the drafting is the assistant's.

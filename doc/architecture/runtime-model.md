@@ -498,22 +498,48 @@ Location. Receipts prevent duplicate Publication. A retry can still read
 and stage the Stream again. Broker checkpoints, Send acknowledgement and
 destination recovery are separate.
 
-**Receive receipt capacity.** Each Ledger admits up to
-`[tuning] storage_receipt_limit` indexed receipts (default 1,000,000).
-Its writer reserves the slot with the Publication. A failed Publication
-uses no slot. At capacity a known retry can still complete. A new
-identified input fails its Receive cycle for retry without opening a
-Journey. The transport must retain or redeliver the input. Anonymous
-Streams and existing Journeys continue. Raising the limit allows more
-records. Lowering it never evicts protected entries.
+**What a Receive Location takes in a second.** Each Receive Location has two
+limits, and both hold: Messages a second and bytes a second. A Location that
+says nothing has the defaults, and each key is changed alone:
 
-Where transport authentication settles the Party, Storage checks capacity
-on the first chunk. At capacity, a new key costs at most that chunk and
-one chunk of lookahead in the Ledger writer's input reader. Storage keeps
-neither. A Message identifier can change the Party, so those Locations
-defer the decision until Message authentication and authorization finish.
-Publication always checks capacity again. Concurrent arrivals can compete
-for the last slot. The listener remains available for retries.
+```toml
+[receive_locations.limits]
+messages_per_second = 1000
+bytes_per_second    = 100000000   # 100 MB
+receipts_kept       = "24h"
+```
+
+A limit slows and refuses nothing. The Location asks its transport for no
+more while the second has no room, and what it does not take stays at its far
+end: a connection not yet accepted, a file in its directory, a record on its
+broker. Bytes are counted as they are read. A Stream of any length passes: once
+the second is used up its next read waits, and the sender is held back by its
+own connection, so no Message is held whole to be counted. One second's worth
+unused is kept for a burst. The waits end at once as the node stops, and what
+arrived before it is carried to its end.
+
+A Location at a limit says so in its node's health, at
+`<node>/pressure/receive-messages/<Location>` or
+`<node>/pressure/receive-bytes/<Location>`: Working from the first wait, and
+Stressed once it has been there for the pressure window, naming the setting
+that raises it. A limit is the Location's on each node that runs it.
+
+**Receive receipts.** A receipt makes a record its source sends again known,
+so it opens no second Journey. It is kept for `receipts_kept` at least, 24
+hours by default, measured from the first Publication on the Storage clock. A
+repeat does not extend it. The writer keeps the receipt in the Publication's
+own write, and a failed Publication leaves none. No number of receipts stops a
+Location from receiving.
+
+Storage retires receipts oldest first. Each Publication retires up to two
+whose time has passed, more than it adds, and Storage maintenance retires a
+page of every queue. A repeat that arrives after its receipt is retired is a
+new input and opens another Journey. Set `receipts_kept` longer than the
+longest time the source may send a record again, with outages, backlogs,
+manual rewinds and clock differences at promotion counted in. At the default
+limits a Location that takes 1,000 identified records a second all day keeps
+86.4 million receipts, some 8 GB before keys, database overhead and
+replication.
 
 **Ownership of Receive Streams.** The node stages the original Stream
 from its first chunk, even when the transport supplies no record key.
@@ -536,17 +562,6 @@ abandoned copies after five minutes without progress. A late worker whose
 private Stream has expired must retry. No cleanup request can remove an
 original released by Publication or refusal retention.
 
-Expiry is disabled unless `storage_replay_window` is set. This positive
-duration is the minimum time from first Publication, measured on the
-Storage clock. Retries do not extend it. Each identified first chunk, Publication
-attempt or Storage maintenance event can retire one eligible receipt,
-oldest first. A late replay after retirement can open another Journey.
-Keep the window longer than every possible replay, including outages,
-backlogs, manual rewinds and clock differences at promotion. Leave it
-unset if replay has no known bound.
-
-The limit covers indexed Receive receipts only. Receipts written before
-the index have no creation time and remain protected outside the count.
 Message, Journey, Stream and destination records have separate lifetimes.
 
 **Work moves by claim.** A node takes a Message on one way of its travel by

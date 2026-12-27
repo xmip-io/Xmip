@@ -1632,23 +1632,19 @@ against 64 held 4 to 11% less at the peak and cost 100 KB files 8 to 16%
 more processor time; a block cache of 8 MiB against 32 changed nothing
 through a burst (open problem 334).
 
-**Sizing Receive receipts.** Set the same policy for all Storage nodes
-that can serve a Ledger. For a source with a documented replay horizon,
-allow for peak distinct inputs over the whole window plus bursts. If
-replay is unbounded, plan increases before the limit is reached. The
-default holds one million indexed receipts with no automatic expiry.
-The two values per receipt use 88 bytes before keys, database overhead,
-replication and encryption. This is a record limit, not a disk quota.
+**Sizing Receive receipts.** A Receive Location keeps the receipt of each
+identified record for its `receipts_kept`, 24 hours by default. Set it longer
+than the source's replay horizon. Allow for the distinct records of the whole
+window: the two values of a receipt use 88 bytes before keys, database
+overhead, replication and encryption.
 
 ```toml
-[tuning]
-storage_receipt_limit = 1000000
-# Enable only if every source sharing this Ledger has a shorter replay horizon.
-# storage_replay_window = "168h"
+[receive_locations.limits]
+receipts_kept = "168h"
 ```
 
-See “Receive receipt capacity” in [the runtime model](runtime-model.md)
-for admission, expiry and recovery.
+See “Receive receipts” in [the runtime model](runtime-model.md) for expiry
+and recovery.
 
 **Desired state configuration does not replace Xmip TOML.** It orchestrates
 installation and places the configuration; the TOML remains the node and runtime

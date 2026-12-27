@@ -778,7 +778,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 567438 lines of production
+Where each repository mounts and what it holds: 567893 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -992,7 +992,7 @@ hold no source to count.
 │   │   │   │   ├── asyncapi                     284
 │   │   │   │   ├── csv                          263
 │   │   │   │   └── regex                        235
-│   │   │   ├── resilience                       767
+│   │   │   ├── resilience                       718
 │   │   │   ├── unit                             679
 │   │   │   ├── authorize                        651
 │   │   │   │   ├── location                     425
@@ -1036,7 +1036,7 @@ hold no source to count.
 │   │   │   ├── asn1                             724
 │   │   │   └── file                             613
 │   │   └── operation/
-│   │       ├── operate                        63157  C# 39813 · Rust 23344
+│   │       ├── operate                        63158  C# 39813 · Rust 23345
 │   │       ├── gui                            22201
 │   │       │   └── vscode                      4020
 │   │       ├── cli                            15687
@@ -1105,7 +1105,7 @@ hold no source to count.
 │   │       └── diagnose                           9
 │   ├── foundation/
 │   │   ├── abi                                10409  C# 5629 · Rust 4385 · PowerShell 395
-│   │   ├── core                                5524
+│   │   ├── core                                5617
 │   │   ├── message                             2196
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
@@ -1129,13 +1129,13 @@ hold no source to count.
 │   │   ├── stream                               503
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            79237
-│       ├── persist                            37428
+│       ├── runtime                            79518
+│       ├── persist                            37430
 │       │   ├── rocksdb                          448
 │       │   ├── sqlite                           380
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                          12056
+│       ├── configure                          12183
 │       └── cluster                             5686
 └── test/
     └── core/

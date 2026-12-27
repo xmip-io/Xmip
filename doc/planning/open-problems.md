@@ -10852,29 +10852,6 @@ and a lost acknowledgement after the API accepts the request. Define the
 missing-input policy and the API's support for idempotent retries when
 designing the scenario.
 
-## 698. Identified Receives refuse every new input once a Ledger holds 1,000,000 receipts
-
-**At GA:** required. With no replay window by default, a Ledger that has taken
-its 1,000,000th identified input receives nothing more from any transport that
-names its records, until an administrator raises a limit.
-
-Found 2026-12-25 by the review. `ReceiptPolicy::DEFAULT`
-(`module/platform/persist/.src/storage/source.rs`) keeps 1,000,000 receipts
-and no window, so a receipt never expires. At capacity a new identified input
-fails its Receive cycle and stays at its source (runtime model, *Receive
-receipt capacity*). `[tuning] storage_receipt_limit` and
-`storage_replay_window` change both, and only a configuration that sets the
-window ever frees a place.
-
-- **A. A default window**, which retires the oldest receipts once they are
-  past it. A replay later than the window opens a second Journey.
-- **B. A higher default limit.** It moves the day and costs storage and
-  memory for every receipt.
-- **C. The default as it is, said early:** health Stressed as the limit comes
-  near, naming both settings.
-
-**Lean:** A with C. The default window is open: the owner is deciding it.
-
 ## 699. A node whose local endpoint is renamed is refused by local Operations on Windows
 
 **At GA:** after GA. A node keeping its default endpoint is reached; a renamed
@@ -15461,3 +15438,16 @@ The arrival tests cover pushed, detected and scheduled input, both Contract
 levels, and a bad child in a batch. Refusal precedes Routing, so no Journey
 or DMQ entry is created. The authorized original may remain as evidence
 under ADR-0013. Transport acknowledgements retain their own guarantees.
+
+## 698. Identified Receives refuse every new input once a Ledger holds 1,000,000 receipts — **Resolved**
+
+Found 2026-12-25 by the review. A Ledger kept 1,000,000 receipts and no
+window, so once it was full no transport that names its records could deliver
+anything new.
+
+Resolved 2026-12-27 by the owner's design: *restricted by default values for
+number of messages per time unit, size per time unit. Like .NET WCF but we have
+to do a streaming version of it* (ADR-0018, amendment 2026-12-27). A Receive
+Location takes 1,000 Messages and 100 MB a second and keeps its receipts for
+24 hours, each changed alone. Receipts are no longer counted, so their number
+stops nothing.
