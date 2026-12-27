@@ -77,6 +77,7 @@ fn hand_on(number: u64, claim: persist::storage::Claim) -> HandOn {
         waits: None,
         kept_for_nanos: None,
         hop: None,
+        audit: None,
     }
 }
 

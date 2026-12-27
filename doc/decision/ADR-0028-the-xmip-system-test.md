@@ -2910,3 +2910,22 @@ run is evidence about it.
 
 Provenance: the owner's approval of the sweep, 2026-12-27; the drafting is the
 assistant's.
+
+## Amendment, 2026-12-27: Panic passes when everything is audited
+
+The owner, 2026-12-27: *Panic might need human interaction, that is fine. The
+tests with stress level Panic has to pass. The requirement for passing stress
+level Panic is that things still get Audited.*
+
+- **At Panic the audit decides.** A Message still under way, one that failed
+  or a node left for a person to start again is said and audited by the run,
+  and does not fail it. At every other level it does, as before.
+- **At every level a run's audit is held to what happened**, once each node
+  has stopped, from the databases its Storage nodes left
+  (`xmip_core_test_system_test::audited`). Each Message a Receive Location
+  received has the audit record of its Publication. Each Journey a Send Port
+  sent or tried has one of a send (ADR-0070, amendment of this date). And at
+  least as many deliveries are audited as files arrived at the Parties, a
+  count the far ends keep and no node writes.
+- **Not held yet:** the refusals and failures a node writes to its own
+  `audit.toml`, and the acts of an operator, which are written there too.

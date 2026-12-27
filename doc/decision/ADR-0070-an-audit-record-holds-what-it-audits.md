@@ -318,3 +318,34 @@ verifies, a deleted, changed or reordered record is found where it is, a
 writer started again goes on from its last record, two writers' chains
 are each their own, and an interrupted record is sealed apart and the
 chain goes on from the last whole one.
+
+## Amendment, 2026-12-27: a delivery is audited, and names its Message
+
+`runtime-model.md` section 16 lists *Send Port*, *Send Location*, *Automatic
+Retry result*, *Success* and *Failure* among what is audited by default, and
+no send wrote an audit record: a delivery was on its Journey alone. The
+owner, 2026-12-27, of the stress level Panic: *The requirement for passing
+stress level Panic is that things still get Audited*, and then: *yes, build
+the delivery audit record before 701 lands.*
+
+- **Each pass of a send writes one audit record**, `send`: *Finished* where
+  it was sent, *Execute* and a warning where it is tried again, *Failure*
+  where it failed. It names the Journey, the Message, its Stream and its
+  length, the Send Port, the Send Location it stands at, the tries, and
+  says in words what came of it (`runtime::ledger::delivered`).
+- **It is written in the hand-on's one write** (`HandOn::audit`): the
+  result and its record are kept together or not at all. A hand-on asked
+  again because its answer was lost audits nothing twice, and one whose
+  claim is another's audits nothing.
+- **It carries neither the Message nor its Stream**, an exception to clauses
+  1 and 2. The owner's words were *no references, if not needed*. Here one
+  is: a Message is never changed, and the record of its Publication holds it
+  and its Stream in full under the same identifiers, so spelling them out
+  again would keep every Stream once more for each delivery and each try.
+  The owner left the choice to the assistant: *Do as you see fit*.
+- **It costs a send about 35 microseconds** of the processor's time, 546 to
+  582 in a backlog of 2,000 sent side by side, the same in three rounds, and
+  no disk sync more.
+
+Not changed: nothing runs the audit keeper in a node yet, so these records
+wait in the runtime database beside a Publication's (open problem 719).

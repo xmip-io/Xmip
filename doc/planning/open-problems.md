@@ -10920,6 +10920,25 @@ Waits, 2026-12-27: a Publication holds one Stream today, so A needs one that
 holds several, in the runtime and in the Ledger, before the transport can use
 it.
 
+## 719. Audit records pile up in the runtime database, since no node runs the audit keeper
+
+**At GA:** required. Every Publication, Replay and pass of a send leaves a
+record there that nothing moves or removes, so the runtime database grows with
+every Message, and no surface can show the records.
+
+Found 2026-12-27 building the audit record of a delivery (ADR-0070, amendment
+of that date). `keep_audit` moves a record from the runtime database to the
+audit database, forms its writer's chain and is tested, and nothing calls it
+outside tests (`estate-map.md`, `audit-through-storage`).
+
+- **A. The Storage primary keeps them as they are written:** a Publication or
+  a hand-on that leaves a record tells the keeper, which moves what waits and
+  rests until it is told again. No timer.
+- **B. A deployment's own task runs the keeper.** One more thing to install,
+  and records wait for its next run.
+
+**Lean:** A. Reading them on every surface follows it.
+
 ## 718. Under load, the first send after a Storage takeover waits 10 to 13 seconds
 
 **At GA:** required. Nothing is lost or sent twice, but a takeover that takes

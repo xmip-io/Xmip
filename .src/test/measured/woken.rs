@@ -105,6 +105,7 @@ fn handed_on(writing: &StorageClient, holder: &str, number: u64) {
         waits: None,
         kept_for_nanos: None,
         hop: None,
+        audit: None,
     };
     assert!(writing.hand_on(hand_on).expect("handed on").0);
 }

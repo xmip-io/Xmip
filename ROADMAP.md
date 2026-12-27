@@ -250,6 +250,8 @@ every module pluggable, and no Message lost or held when a node stops.
   the default window waits for the owner
 - **718.** Under load, the first send after a Storage takeover waits 10 to 13
   seconds
+- **719.** Audit records pile up in the runtime database, since no node runs
+  the audit keeper
 
 ### D. What a buyer checks
 

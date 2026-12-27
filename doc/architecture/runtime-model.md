@@ -2686,6 +2686,11 @@ Operator Resume     Replay                Dismissal
 Success             Failure
 ```
 
+**Each pass of a send is audited in its hand-on's one write**: sent, tried
+again or failed, naming its Journey, its Message, its Send Port and its Send
+Location. A delivery written without its audit record cannot happen (ADR-0070,
+amendment 2026-12-27).
+
 **Entry and outcome are audited; execution internals are not.** Custom code and
 Extensions may emit additional audit events at any meaningful stage.
 
