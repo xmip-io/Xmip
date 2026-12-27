@@ -1850,7 +1850,10 @@ first), and every Message no live claim holds is claimed (`[tuning]
 send_lease`) and sent — one a dead node
 left, one whose send was cut short, one no node sending its Port held;
 claims of work in flight are renewed, and a stop gives back the claims of
-what waits. A Send Port naming a Correlation has one Message of each
+what waits. Where a Storage primary stops or dies before it answers, a claim
+and a hand-on are asked again of its successor as they were, the moment it serves and for
+one lease at most, so neither waits for a claim to lapse (corrected 2026-12-27; ADR-0018,
+amendment 2026-12-27). A Send Port naming a Correlation has one Message of each
 key in flight at a time, the oldest first, and no Message is sent until its
 Stream heads the sequences it holds end to end (section 3, *Sequences*): a
 pass that finds it does not gives its claim back, tries nothing, and is taken

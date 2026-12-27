@@ -3501,20 +3501,6 @@ a new connection to the successor, the successor reads its primary's
 `Stopped` frame 3.1 to 3.4 ms late, where it reads it in 9 µs otherwise.
 Not diagnosed.
 
-## 121. A Message whose hand-on was refused at a primary's stop waits for its claim to lapse
-
-**At GA:** required. A send refused as its Storage primary stops, a planned
-switchover routine for patching, waits 30 s for its claim to lapse and arrives
-twice at the far end.
-
-Found 2026-11-23 building problem 92, and older than it: a send whose
-hand-on Xmip Storage refused as its primary stopped is sent again only
-once its claim lapses, `send_lease`, 30 s by default, and arrives twice at
-the far end, though its claim, the same token and fence, is still valid at
-the successor. The service's failover test sets `send_lease = "5s"` in its
-cluster so that its files in flight arrive within the test; the lease
-stands in until the claim is carried on.
-
 ## 122. On Windows a timing test of a whole copy exceeds its bound before any change
 
 **At GA:** after GA. On Windows a timing test of a whole copy runs a
@@ -10171,21 +10157,6 @@ it stands, and the three persist files are split by it.
 
 Size: small, hours, with the splits.
 
-## 534. A length written as a u32 count caps without saying so
-
-**At GA:** required. A list longer than a `u32` can count would be read
-back with a wrong count, taken as whole; no record is that large today, but
-a reader must never take a wrong count as true.
-
-Found 2026-12-09 by the platform worker's final pass: ten sites in persist
-and codec's `form.rs:106` write a collection's length as `u32` with a cast
-that saturates or truncates past `u32::MAX`.
-
-Needed: `u32::try_from(len)` and a refusal, in codec's one writer every
-site calls.
-
-Size: small, hours.
-
 ## 657. The VS Code extension is loaded as many small files, not one bundle
 
 **At GA:** after GA. A user meets the same extension; it activates a little
@@ -10925,26 +10896,6 @@ that name, so a node under its own virtual account is refused as an
 
 **Lean:** A. It adds one setting and no second registration.
 
-## 700. A send claimed as the primary dies blocks its ordered queue until the lease lapses
-
-**At GA:** after GA. The Messages wait, in order, and none is lost; the wait
-is `[tuning] send_lease`, 30 s by default.
-
-Found 2026-12-25 by the review. A Send Step asks for its claim with a new
-token at every try (`module/platform/runtime/src/send_step/claimed.rs`). Where
-the primary wrote the claim and died before it answered, the successor holds a
-claim no sender knows. The sender's next try, under another token, is passed
-over, and an ordered queue gives out nothing behind it until the lease lapses.
-Problem 121 is the same wait after an orderly stop.
-
-- **A. A claim is asked again under the same token** until it is answered, so
-  the successor returns the claim it already holds.
-- **B. A successor releases** the claims of a node that asks it anew.
-- **C. A shorter default lease.** It shortens the wait and sends twice where
-  a far end is slower than the lease.
-
-**Lean:** A, together with problem 121.
-
 ## 701. An Event Grid batch with one failed event delivers the others twice
 
 **At GA:** after GA. Event Grid itself delivers at least once, and a receiver
@@ -10965,117 +10916,29 @@ Journey.
 
 **Lean:** A. It trusts no identifier Xmip did not choose.
 
-## 702. An SQS refusal without a redrive policy returns at once and forever
+Waits, 2026-12-27: a Publication holds one Stream today, so A needs one that
+holds several, in the runtime and in the Ledger, before the transport can use
+it.
 
-**At GA:** required. One Message a Receive Location refuses is received,
-refused and audited again without pause until the queue's retention ends, and
-each round is paid for.
+## 718. Under load, the first send after a Storage takeover waits 10 to 13 seconds
 
-Found 2026-12-25 by the review. A refused Message is released with a
-visibility timeout of zero, as a failed one is
-(`module/core/capability/transport/aws-sqs/src/lib.rs`). With a redrive policy
-SQS moves it to the dead-letter queue after the count the policy sets. Without
-one it is visible again at once.
+**At GA:** required. Nothing is lost or sent twice, but a takeover that takes
+a few seconds is followed by a wait several times as long.
 
-- **A. A refused Message keeps its visibility timeout**, with a growing wait
-  at each further receive, and its refusal is retained as others are
-  (ADR-0013).
-- **B. A refused Message is deleted** once its original is retained in
-  Storage.
-- **C. A queue without a redrive policy is refused at start**, naming the
-  policy it lacks.
+Found 2026-12-27 running the runtime's Ledger tests six at a time.
+`children_sealed_before_the_writer_and_the_receiver_died_are_delivered_once`
+kills a witnessed pair's primary and lets a new node send what is waiting. The
+children are in the queue within 20 ms of its start, yet the first reaches the
+far end after 9.9 to 13.4 seconds, and the other 65 within the next 8. Without
+a takeover the same children start after 0.1 seconds under the same load. The
+test passes on its own. The build before that day's work fails it the same
+way, so it is older.
 
-**Lean:** A. It deletes nothing the owner of the queue did not ask to have
-deleted, and needs no further permission on the queue.
+No scan and no wait on the queue went unanswered meanwhile. What the first
+claim waits for is not known.
 
-## 703. A Xmip SSH server fails when its client starts a rekey
-
-**At GA:** after GA. No node serves SSH; the server is the far end the System
-Tests stand (problem 291).
-
-Found 2026-12-25 by the review. A key exchange started by the peer is handled
-only on the client's side (`module/core/library/ssh/src/packet.rs`: a
-`KEXINIT` where `client_exchange` is set). The server hands it on as a packet
-it does not know and the session fails. RFC 4253, section 9, lets either side
-start one.
-
-- **A. The server answers a rekey** through the exchange it opened the
-  session with.
-- **B. The server says it does not rekey** and ends the session in words.
-
-**Lean:** A.
-
-## 704. Storage's wire and schema versions were not raised when their layouts changed
-
-**At GA:** required. From the first release two builds that differ in a layout
-must refuse each other in words, and today they read each other's bytes as
-their own.
-
-Found 2026-12-25 by the review. The wire a node and Storage speak is still
-`xmip-storage/1` (`ALPN` in `module/platform/persist/.src/storage/server.rs`)
-and the schema still version 1 (`VERSION` in its `schema/version.rs`), though
-the layouts of both changed in December. The code says why for the schema:
-until the first release it is version 1 and changes in place. Nothing says it
-for the wire, and nothing would notice a change after the release.
-
-- **A. A number for both, raised with each change from the first release**,
-  and a test holding the recorded layout to the number.
-- **B. The number raised from now on**, before the release too.
-- **C. A digest of the layout in the handshake and the database**, so no one
-  has to remember to raise it.
-
-**Lean:** A. Until then Storage and its clients are upgraded together.
-
-## 705. An orderly stop waits out the witness lease
-
-**At GA:** after GA. A planned stop costs the takeover a crash costs, and
-nothing is lost.
-
-Found 2026-12-25 by the review. A primary that stops forgets its grant itself
-(`fence` in `module/platform/persist/.src/storage/standby/witness.rs`) and
-tells the witness nothing. The successor's claim is answered busy until the
-grant ends.
-
-- **A. The primary gives its claim back** as the last act of an orderly stop,
-  once its writes are fenced and its standby holds them.
-- **B. The primary names its successor** to the witness, which grants it at
-  once.
-
-**Lean:** A. The witness stays ignorant of who should follow.
-
-## 707. The System Test's delivery drain has no total limit
-
-**At GA:** after GA. It is a test's own; a run that delivers a little at a time
-ends late and never says so.
-
-Found 2026-12-25 by the review. Once the producers stop, the drain waits for
-the rest with an idle budget that every verified delivery renews
-(`test/core/system-test/src/carried/drain.rs`). A cluster delivering one
-Message just inside each budget is waited for as long as it goes on.
-
-- **A. A total limit beside the idle one**, from what was left at the start
-  and the rate measured before it, failing with the count that remains.
-- **B. A fixed total** for each level.
-
-**Lean:** A.
-
-## 708. Path, Route and Resilience have no CI workflow of their own
-
-**At GA:** after GA. The estate's own workflow builds the workspace they are
-part of.
-
-Found 2026-12-25 by the review. The repositories of
-`module/core/capability/path`, `route` and `resilience` hold no workflow, so a
-change pushed to one alone is checked by nothing until the estate pins it.
-They are not alone in it: ADR-0016 records that the Rust repositories without
-a workflow are given none, and `Sync-XmipEstate -Workflow` writes the others
-from their template.
-
-- **A. A workflow for these three**, from that template.
-- **B. A workflow for every repository that has none**, and ADR-0016 amended.
-- **C. None**, as ADR-0016 says, and this closed.
-
-**Lean:** A, as the three hold routing and failover rules.
+Needed: the first claim after a takeover timed step by step, on the node and
+on both Storage nodes, and then the wait removed.
 
 # Left as written by Format Document
 
@@ -11148,46 +11011,6 @@ What the redo of every line under `module/core/capability` (transport
 aside) and `module/core/library` found on 2026-12-09 and did not fix: a fix
 that changes behavior or a signature others call, or that is not one line.
 What it fixed is in its commits.
-
-## 560. A Unix named pipe's timed-out open can wait forever
-
-**At GA:** required. A Location over a named pipe on Linux or macOS whose
-path is removed while it waits for its peer hangs a thread for good, where
-a BizTalk or MuleSoft user expects a timeout.
-
-Found in `module/core/library/net/src/pipe/unix.rs:146`. A FIFO's open
-blocks until its other end opens, so the open runs on an opener thread and
-the caller waits `within` for it. On a timeout the caller opens the other
-end itself, so that the opener's open returns, and joins the opener. That
-releasing open's result is dropped: where it fails, because the path was
-removed or its mode changed, nothing meets the opener's open, and the join
-waits forever.
-
-Options: (a) where the releasing open fails, the timeout is answered and
-the opener left to end when a peer comes or the process does; (b) the FIFO
-opened without blocking and its peer awaited another way. Lean: (a), which
-changes one arm.
-
-Size: small, with a test that removes the path during the wait.
-
-## 561. A named pipe's server thread keeps its client's identity when the revert fails
-
-**At GA:** required. On Windows a node that impersonated a pipe's client to
-learn its account goes on as that client where reverting fails, with that
-account's rights instead of its own.
-
-Found in `module/core/library/net/src/system/pipe/instance.rs:172`. The
-instance impersonates with `ImpersonateNamedPipeClient`, runs what it was
-given and calls `RevertToSelf`, whose result is ignored. An impersonation
-lasts until the thread exits or reverts (Microsoft's documentation of
-`ImpersonateLoggedOnUser`), so a failed revert leaves the thread as the
-client for whatever it runs next.
-
-Options: (a) a failed revert ends the process, said in the audit; (b) the
-impersonation runs on a thread made for it, which ends either way. Lean:
-(a), one line and an audit record.
-
-Size: small. Windows only, built on Windows.
 
 ## 562. Accepting a connection polls every 200 microseconds
 
@@ -11327,33 +11150,6 @@ notation's own name for the type and the layout's kind included, so
 
 Size: small, with the technologies' tests that read the message.
 
-## 570. An XML Schema's unreadable minOccurs or maxOccurs is taken as 1
-
-**At GA:** required. A schema whose `minOccurs` or `maxOccurs` does not read
-loads, and validates against one occurrence, admitting or refusing
-Messages its author did not mean to; BizTalk refuses such a schema when it
-is deployed.
-
-Found in
-`module/core/capability/contract/xml-schema/src/schema.rs:233`: `occurs`
-answers `text.parse().unwrap_or(1)`. Wanted: the schema refused at load,
-naming the attribute and its text.
-
-Size: small.
-
-## 571. An HL7 v2 acknowledgement breaks on a separator in its text
-
-**At GA:** required. An `ACK` whose reason holds a `|` or a `^` splits MSA-3,
-and the Party reads a malformed acknowledgement.
-
-Found in `module/core/capability/contract/hl7-v2/src/lib.rs:212` and
-`:220`: `acknowledge` writes `text` into MSA-3 unescaped, with the
-original's encoding characters and with the default ones where the
-original does not parse. Wanted: MSA-3 escaped by the encoding characters
-the `ACK` itself declares, through er7's escape.
-
-Size: small.
-
 ## 572. A COBOL copybook's OCCURS has no ceiling
 
 **At GA:** after GA. A copybook is a developer's, not a Party's, and a
@@ -11365,21 +11161,6 @@ each occurrence of an `OCCURS n TIMES` item is a field of its own, so a
 large `n`, whose offsets this round checks for overflow, still makes `n`
 fields. Wanted: a ceiling on occurrences, said where the copybook is
 bound.
-
-Size: small.
-
-## 573. zstd compression panics on a Stream that fails
-
-**At GA:** required. A Preparation Step compressing with zstd over a Stream
-that fails to read or write panics, where every other path answers a
-refusal the node records.
-
-Found in `module/core/capability/prepare/.src/compression.rs:156`:
-ruzstd 0.9's `compress`, the version prepare takes, unwraps every read and
-`write_all` it makes. Options: (a) the Stream read whole first and
-compressed from memory into memory, so no input or output happens inside
-the compressor; (b) a report upstream, signed Xmip, and the release that
-answers it. Lean: both, (a) at once.
 
 Size: small.
 
@@ -11550,6 +11331,147 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 717. A Storage node whose planned stop overruns its limit is left dead by the chaos test — **Resolved**
+
+Found 2026-12-27 in the log of a Common Recommended Environment that ran
+through the night. A planned handover of one Storage node took more than the
+30 seconds the test allows, on a computer that was stalling. The test recorded
+the failure and never started the node again, so for four hours the other
+Storage node refused every write for want of a confirmed standby.
+
+Resolved 2026-12-27 (ADR-0028, amendment 2026-12-27). A node that does not
+stop in order within its limit is killed and brought back like any other the
+test stops, and the run still fails at its end, naming the node.
+
+## 121. A Message whose hand-on was refused at a primary's stop waits for its claim to lapse — **Resolved**
+
+Found 2026-11-23 building problem 92. A send whose hand-on Storage refused as
+its primary stopped was sent again once its claim lapsed, 30 seconds by
+default, and arrived twice at the far end.
+
+Resolved 2026-12-27 together with problem 700 (ADR-0018, amendment
+2026-12-27). The hand-on is asked again, under the same claim, of the node
+that took over.
+
+## 700. A send claimed as the primary dies blocks its ordered queue until the lease lapses — **Resolved**
+
+Found 2026-12-25 by the review. Each try for a claim used a new token, so a
+claim the dying primary had written was one no sender knew, and an ordered
+queue gave out nothing behind it for 30 seconds.
+
+Resolved 2026-12-27 by option A (ADR-0018, amendment 2026-12-27). A claim is
+asked again under its own token, and the successor answers with the claim it
+holds. When to ask is told and never timed: the standby holds the send's wait
+and answers it as it is promoted.
+
+## 534. A length written as a u32 count caps without saying so — **Resolved**
+
+Found 2026-12-09. Ten places wrote a collection's length with a cast that
+capped or truncated past what a `u32` holds.
+
+Resolved 2026-12-27. Codec has one writer and one reader of a count
+(`ByteWriter::how_many`, `Cursor::how_many`), and every place uses them. A
+length too large is written as a mark no reader accepts, so the record is
+refused when it is read and never taken with a wrong count.
+
+## 560. A Unix named pipe's timed-out open can wait forever — **Resolved**
+
+Found in the redo of the libraries. Where the path was removed during the
+wait, the open that should have released the waiting thread failed, and the
+caller waited for that thread forever.
+
+Resolved 2026-12-27 by option (a). The timeout is answered, and the thread is
+left to end when a peer comes or the process does. A test removes the path
+during the wait.
+
+## 561. A named pipe's server thread keeps its client's identity when the revert fails — **Resolved**
+
+Found in the redo of the libraries. The result of `RevertToSelf` was ignored,
+so a thread could go on with its client's rights.
+
+Resolved 2026-12-27 by option (a). A revert that fails ends the process at
+once. It says why on standard error, not in the audit: the audit would be
+written with the client's identity.
+
+## 570. An XML Schema's unreadable minOccurs or maxOccurs is taken as 1 — **Resolved**
+
+Found in the redo of the capabilities. Such a schema loaded, and admitted or
+refused Messages its author did not mean it to.
+
+Resolved 2026-12-27. The schema is refused as it loads, naming the element,
+the attribute and its text.
+
+## 571. An HL7 v2 acknowledgement breaks on a separator in its text — **Resolved**
+
+Found in the redo of the capabilities. A reason holding a `|` or a `^` split
+MSA-3.
+
+Resolved 2026-12-27. The reason is escaped by the encoding characters the
+acknowledgement itself declares, and a line break in it becomes a space.
+
+## 573. zstd compression panics on a Stream that fails — **Resolved**
+
+Found in the redo of the capabilities. The compressor Xmip takes, ruzstd 0.9,
+panics where a read or a write fails.
+
+Resolved 2026-12-27. The compressor is never shown a failure: what it reads
+from and writes to keeps the first one, and the step answers it once the
+compressor returns. No report has been made to ruzstd.
+
+## 702. An SQS refusal without a redrive policy returns at once and forever — **Resolved**
+
+Found 2026-12-25 by the review. A refused Message was visible again at once,
+so it was received, refused and paid for without pause.
+
+Resolved 2026-12-27 by option A (ADR-0013, amendment 2026-12-27). A refused
+Message returns after 30 seconds the first time, and after twice as long each
+further time, up to an hour. Nothing is deleted, and a redrive policy works as
+it did.
+
+## 703. A Xmip SSH server fails when its client starts a rekey — **Resolved**
+
+Found 2026-12-25 by the review. Only the client's side answered a key exchange
+its peer started.
+
+Resolved 2026-12-27 by option A. Either side answers one, with the exchange
+the session was opened with.
+
+## 704. Storage's wire and schema versions were not raised when their layouts changed — **Resolved**
+
+Found 2026-12-25 by the review. Nothing would have noticed a layout that
+changed under an unchanged number.
+
+Resolved 2026-12-27 by option A. A test holds the wire's number to a digest of
+its records as they are written, and fails when they change, saying what to
+do: record the new digest before the first release, raise the number too after
+it. The schema was already held that way by its list of releases. The digest
+covers each kind of record the two ends hand each other, not every request, so
+a new request alone does not change it.
+
+## 705. An orderly stop waits out the witness lease — **Resolved**
+
+Found 2026-12-25 by the review. A primary that stopped told its witness
+nothing, so its successor was answered busy until the grant ended.
+
+Resolved 2026-12-27 by option A (ADR-0056, amendment 2026-12-27). The primary
+gives its claim back once its successor holds every write.
+
+## 707. The System Test's delivery drain has no total limit — **Resolved**
+
+Found 2026-12-25 by the review. Every delivery renewed the wait, so a cluster
+delivering a little at a time was waited for without end.
+
+Resolved 2026-12-27 by option A (ADR-0028, amendment 2026-12-27). The drain
+also has a total limit, from what is left and the pace of the run before it.
+
+## 708. Path, Route and Resilience have no CI workflow of their own — **Resolved**
+
+Found 2026-12-25 by the review. A change pushed to one of the three alone was
+checked by nothing until the estate pinned it.
+
+Resolved 2026-12-27 by option A (ADR-0016, amendment 2026-12-27). Each holds
+the Rust template's workflow, started by hand as every module's is.
 
 ## 714. Routing copies text for every Subscription a Message is asked of — **Resolved**
 

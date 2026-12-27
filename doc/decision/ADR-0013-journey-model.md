@@ -956,3 +956,16 @@ validated", they stand as written, as history; the order that governs is
 this amendment's. The living documents (`README.md`,
 `runtime-model.md` sections 5 and 11) are corrected in place with this
 amendment.
+
+## Amendment, 2026-12-27: a refused Message returns to its queue after a wait
+
+A queue Xmip does not own keeps a Message Xmip refuses, and the queue's owner
+decides what becomes of it. On Amazon SQS a refused Message was visible again
+at once, so without a redrive policy it was received and refused without
+pause (open problem 702). It is now visible again after 30 seconds, and after
+twice as long at each further receive, up to an hour, by the count SQS itself
+keeps. **A failed receive cycle** still makes its Message visible at once.
+Nothing is deleted, and a redrive policy counts as it did.
+
+Provenance: the owner's approval of the sweep, 2026-12-27; the drafting is the
+assistant's.

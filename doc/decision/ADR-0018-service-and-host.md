@@ -3877,3 +3877,33 @@ limit with the encrypted Ledger in memory. Keep the fastest of five for
 each path. Repeat both deliveries through RocksDB and report their full
 times separately. Both backends must deliver every Message and return
 the due work with the wake. Production durability rules are unchanged.
+
+## Amendment, 2026-12-27: a send asks Storage again as it first asked
+
+A Storage primary may write what a send asked and stop, in order or not,
+before it says so. Until now the send asked for its claim again under a new
+token, so the successor held a claim no sender knew and an ordered queue
+waited for it to lapse. A hand-on refused at a stop was not asked again at
+all, so its Message was sent twice (open problems 700 and 121).
+
+- **A claim, a hand-on and a claim given back are each asked again as they
+  were**, the same token and the same fence, where no Storage node answers or
+  the one that does is no primary. What the first asking wrote is answered as
+  it stands, and is written once.
+- **For one `[tuning] send_lease` at most** from the first asking. Past that
+  another node may hold the Message.
+- **A send step that closes asks no more**, so a stop never waits for
+  Storage.
+
+- **When to ask is told, never timed** (the owner, 2026-12-27: *timers is not
+  a solution, events are*). Every Storage node listed is asked to hold a wait
+  that names nothing (`XmipStorage::serving`), and answers it as it serves, or
+  as it begins to follow one that does. Where none can be reached to hold it,
+  the send step's own watch hears Storage first and tells the sends.
+
+A far end still
+receives a Message twice where the node that sent it dies before its hand-on
+is written: at least once, as before.
+
+Provenance: the owner's approval of the sweep, 2026-12-27; the drafting is the
+assistant's.

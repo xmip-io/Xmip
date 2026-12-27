@@ -2665,3 +2665,18 @@ arbitrates. CRE and MRE use a separate witness node. SRE uses local ownership.
 A witness that also performs message work must reach the application Ledger
 as a client. Its local grant store must remain usable during a data outage.
 Larger sets are not an implied extension of this two-copy protocol.
+
+## Amendment, 2026-12-27 — A planned stop gives the witness its claim back
+
+A primary that stopped in order told its witness nothing, and its successor
+waited until the grant ended (open problem 705). It now gives the claim back
+as the last act of the stop: once the successor holds every write and has
+kept the next epoch, and once its own writer is fenced. A claim given back is
+never renewed, also where a renewal was being asked as it was given.
+
+Where the witness does not take it, the grant ends as a lost primary's does.
+A primary that crashes gives nothing back, and its takeover is unchanged. The
+witness still knows nothing of who follows.
+
+Provenance: the owner's approval of the sweep, 2026-12-27; the drafting is the
+assistant's.

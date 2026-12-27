@@ -2893,3 +2893,20 @@ All Operations clients read the selected cluster's publication. Historical
 records retain their original names. The payload size is independent of
 the stress level. The transport integrity check runs with simulated nodes.
 A run with only served nodes exercises configured routes instead.
+
+## Amendment, 2026-12-27 — A drain and a planned stop both have an end
+
+**The drain has a total limit beside its idle one** (open problem 707). It is
+the idle budget and four times what is left at the pace of the run before it,
+so a cluster that delivers one Message just inside each budget is no longer
+waited for without end. The run fails with what remains, saying which limit
+was passed.
+
+**A node that does not stop in order within its limit is killed and brought
+back** (open problem 717). Until now it was left as it was, and a Storage pair
+without one of its nodes refuses every write. The run still fails at its end,
+naming the node: a planned stop that overruns is a defect, and the rest of the
+run is evidence about it.
+
+Provenance: the owner's approval of the sweep, 2026-12-27; the drafting is the
+assistant's.

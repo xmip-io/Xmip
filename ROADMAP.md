@@ -156,7 +156,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **93.** A backlog behind a sequence drains one Message a pass
 - **101.** The send step reads its queue whole
 - **107.** A cluster one standby short called fine
-- **121.** A refused hand-on waits for its claim to lapse
 - **123.** A standby not named races the named successor
 - **144.** A Storage handover leaves no record
 - **150.** A node opens no Promote unit a module holds
@@ -242,13 +241,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **530.** Text compares differently on each database server
 - **531.** The administration database keeps five kinds of data in one table
 - **532.** Drops that still wait on a thread
-- **534.** A length written as a u32 count caps without saying so
-- **560.** A Unix named pipe's timed-out open can wait forever
-- **561.** A named pipe's server thread keeps its client's identity when the
-  revert fails
-- **570.** An XML Schema's unreadable minOccurs or maxOccurs is taken as 1
-- **571.** An HL7 v2 acknowledgement breaks on a separator in its text
-- **573.** zstd compression panics on a Stream that fails
 - **590.** The MAUI heads have not been built since the .NET redo
 - **664.** A MySQL-family login under TLS timed out its handshake under load
 - **672.** Operations regression checks are out of step with accepted behaviour
@@ -256,8 +248,8 @@ every module pluggable, and no Message lost or held when a node stops.
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
 - **698.** Identified Receives refuse every new input at 1,000,000 receipts;
   the default window waits for the owner
-- **702.** An SQS refusal without a redrive policy returns at once and forever
-- **704.** Storage's wire and schema versions do not follow their layouts
+- **718.** Under load, the first send after a Storage takeover waits 10 to 13
+  seconds
 
 ### D. What a buyer checks
 
@@ -462,12 +454,8 @@ asked for a second factor. By the redo of the VS Code extension's
 TypeScript, 2026-12-09: 657, the extension is loaded as many small files,
 not one bundle; 660, some of the extension's requests answer an expected
 refusal as an error. By the review of 2026-12-25: 699, a renamed local
-endpoint is refused by local Operations on Windows; 700, a send claimed as
-the primary dies blocks its ordered queue until the lease lapses; 701, an
-Event Grid batch with one failed event delivers the others twice; 703, the
-SSH server fails when its client starts a rekey; 705, an orderly stop waits
-out the witness lease; 707, the System Test's delivery drain has no total
-limit; 708, Path, Route and Resilience have no CI workflow of their own.
+endpoint is refused by local Operations on Windows; 701, an Event Grid
+batch with one failed event delivers the others twice.
 
 ## 5. Vision
 

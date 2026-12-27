@@ -778,7 +778,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 565237 lines of production
+Where each repository mounts and what it holds: 566191 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -852,6 +852,7 @@ hold no source to count.
 │   │   │   │   ├── m-bus                       1077
 │   │   │   │   ├── google-cloud-storage        1070
 │   │   │   │   ├── hart                        1054
+│   │   │   │   ├── aws-sqs                     1041
 │   │   │   │   ├── j1939                       1024
 │   │   │   │   ├── google-pub-sub              1021
 │   │   │   │   ├── azure-event-grid            1016
@@ -859,7 +860,6 @@ hold no source to count.
 │   │   │   │   ├── ethernet-ip                 1011
 │   │   │   │   ├── redis-streams                981
 │   │   │   │   ├── uds                          979
-│   │   │   │   ├── aws-sqs                      977
 │   │   │   │   ├── profinet                     976
 │   │   │   │   ├── wireless-hart                961
 │   │   │   │   ├── cotp                         932
@@ -929,15 +929,15 @@ hold no source to count.
 │   │   │   │       platform
 │   │   │   ├── process                         3347
 │   │   │   │   └── bpmn                        2903
-│   │   │   ├── path                            2602
-│   │   │   │   ├── fhirpath                     678
-│   │   │   │   ├── edi                          354
-│   │   │   │   └── hl7-v2                       319
-│   │   │   ├── prepare                         2589
+│   │   │   ├── prepare                         2659
 │   │   │   │   ├── rpgp                         286
 │   │   │   │       declared, not built 9
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
 │   │   │   │        hash  quoted-printable  tar
+│   │   │   ├── path                            2602
+│   │   │   │   ├── fhirpath                     678
+│   │   │   │   ├── edi                          354
+│   │   │   │   └── hl7-v2                       319
 │   │   │   ├── transform                       2400
 │   │   │   │   ├── xrust                        223
 │   │   │   │       declared, not built 8
@@ -975,14 +975,14 @@ hold no source to count.
 │   │   │   │   ├── json-schema                 1161
 │   │   │   │   ├── avro                         958
 │   │   │   │   ├── graphql-schema               935
-│   │   │   │   ├── xml-schema                   886
+│   │   │   │   ├── xml-schema                   897
 │   │   │   │   ├── protobuf                     845
 │   │   │   │   ├── toon                         811
 │   │   │   │   ├── edi-edifact                  712
 │   │   │   │   ├── edi-x12                      699
 │   │   │   │   ├── sql                          678
 │   │   │   │   ├── fixed-width                  612
-│   │   │   │   ├── hl7-v2                       579
+│   │   │   │   ├── hl7-v2                       600
 │   │   │   │   ├── yaml                         569
 │   │   │   │   ├── schematron                   486
 │   │   │   │   ├── wsdl                         463
@@ -1023,10 +1023,10 @@ hold no source to count.
 │   │   │   │       aws-s3  azure-blob  file  google-cloud-storage  sql
 │   │   │   └── migrate                            8
 │   │   ├── library/
-│   │   │   ├── net                            11424
-│   │   │   ├── codec                           7502
+│   │   │   ├── net                            11455
+│   │   │   ├── codec                           7528
 │   │   │   ├── tls                             5175
-│   │   │   ├── ssh                             3107
+│   │   │   ├── ssh                             3151
 │   │   │   ├── proxy                           2726
 │   │   │   ├── mariadb                         2069
 │   │   │   ├── sql                             1377
@@ -1129,8 +1129,8 @@ hold no source to count.
 │   │   ├── stream                               503
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            78191
-│       ├── persist                            36867
+│       ├── runtime                            78476
+│       ├── persist                            37167
 │       │   ├── rocksdb                          448
 │       │   ├── sqlite                           380
 │       │       declared, not built 1
@@ -1139,7 +1139,7 @@ hold no source to count.
 │       └── cluster                             5686
 └── test/
     └── core/
-        ├── system-test                        26326
+        ├── system-test                        26428
         └── module                                83
 ```
 

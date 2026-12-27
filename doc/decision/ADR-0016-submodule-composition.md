@@ -959,3 +959,14 @@ and builds each peer directly. A skipped peer blocks publication.
 Context stays in Foundation. Work Process and Transform consume capabilities
 and keep separate repositories. Direct Receive to Send routing continues
 to work without requiring a Work Process.
+
+## Amendment, 2026-12-27 — Path, Route and Resilience verify themselves
+
+The amendment of 2026-11-27 gives a Rust repository without a workflow none.
+Path, Route and Resilience hold the rules of routing and failover, and are now
+given the Rust template's workflow (open problem 708). `test/Workflow.Test.ps1`
+holds the three identical to it like the others. The other repositories
+without one stay without.
+
+Provenance: the owner's approval of the sweep, 2026-12-27; the drafting is the
+assistant's.
