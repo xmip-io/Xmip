@@ -160,6 +160,24 @@ and the Topology draws each stage where it begins. Not built: a scope that
 leaves the node out, and a reading showing the Party involved. Records:
 ADR-0027 (amendments 2026-10-06, 2026-12-09).
 
+#### `audit-keeper`
+
+**The Ledger's audit records kept in the audit database a page at a time.**
+The records of a Publication, a Replay and each pass of a send are written to
+the runtime database with what they audit, and the primary Storage node — a
+lone one the same — moves them to the audit database a page of 256 at a time,
+woken by the write that fills the page and by no timer, in one synced write;
+fewer wait in the runtime database, durable (`persist::storage`,
+`embedded::keeping`, `embedded::keeper`; ADR-0070, amendment 2026-12-27). The
+record's body is kept in chunks of the runtime's Stream chunk and every Stream
+it carries beside it, each with its SHA-256 digest and length, verified when
+read, and each record is chained in its writer's audit chain as it is kept
+(ADR-0070 clauses 1, 2, 4 and 5, amendments 2026-10-10). A System Test run
+holds the audit, kept and waiting, to every Message received and delivered.
+The runtime's `ledger::verify_audit_chain` walks a writer's chain; no surface
+reads a kept record or calls it. Records: ADR-0062, ADR-0070,
+deployment-model.md section 7.
+
 #### `certificate-usage`
 
 **Presenting and verifying certificates an operator supplies.**
@@ -651,18 +669,11 @@ history for intermediate generations remain open. Records: ADR-0031 (amendment
 
 #### `audit-through-storage`
 
-**Audit written through Xmip Storage and kept by the audit keeper.** Xmip
-Storage's `keep_audit` exists and is tested, and nothing calls it outside
-tests; only publication and replay records reach the Ledger, each carrying its
-Message in full, and the keeper keeps them in the audit database, a data
-domain of its own (amendment 2026-10-10), the record's body in chunks of the
-runtime's Stream chunk and every Stream's bytes beside the record, each with
-its SHA-256 digest and length, verified when read, and chains each record in
-its writer's audit chain as it keeps it (ADR-0070 clauses 1, 2, 4 and 5,
-amendments 2026-10-10); the runtime's `ledger::verify_audit_chain` walks a
-writer's chain, and no surface reads a kept record or calls it. The file sink
-is what every program writes. Records: ADR-0062, ADR-0070, deployment-model.md
-section 7.
+**Every program's audit written through Xmip Storage.** The Ledger's own
+records go through Xmip Storage (`audit-keeper`). What a program itself
+records — its start, its stop, an act taken through it, a failure — goes to
+its `audit.toml` through the file sink, a node's and a tool's alike. Records:
+ADR-0062, ADR-0070, deployment-model.md section 7.
 
 #### `bounded-audit-channel`
 
@@ -778,7 +789,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 567893 lines of production
+Where each repository mounts and what it holds: 569090 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1129,17 +1140,17 @@ hold no source to count.
 │   │   ├── stream                               503
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            79518
-│       ├── persist                            37430
+│       ├── runtime                            79526
+│       ├── persist                            38275
+│       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
-│       │   ├── sqlite                           380
 │       │       declared, not built 1
 │       │       postgresql
 │       ├── configure                          12183
 │       └── cluster                             5686
 └── test/
     └── core/
-        ├── system-test                        26633
+        ├── system-test                        26634
         └── module                                83
 ```
 

@@ -10873,24 +10873,19 @@ that name, so a node under its own virtual account is refused as an
 
 **Lean:** A. It adds one setting and no second registration.
 
-## 719. Audit records pile up in the runtime database, since no node runs the audit keeper
+## 720. A System Test does not start where another program takes a port it picked
 
-**At GA:** required. Every Publication, Replay and pass of a send leaves a
-record there that nothing moves or removes, so the runtime database grows with
-every Message, and no surface can show the records.
+**At GA:** after GA. A run that does not start is started again.
 
-Found 2026-12-27 building the audit record of a delivery (ADR-0070, amendment
-of that date). `keep_audit` moves a record from the runtime database to the
-audit database, forms its writer's chain and is tested, and nothing calls it
-outside tests (`estate-map.md`, `audit-through-storage`).
+Found 2026-12-28 running Chaos again and again: one run of 55 refused to begin.
+The test picks a free port for each node's `[operate] listen` and lets go of it,
+and the node binds it a second or two later. Another program had taken it by
+then, so node RX1 answered *Address already in use* and stopped, and the run
+said only that RX1 *never said it accepts work*. The reason stood in the audit
+alone.
 
-- **A. The Storage primary keeps them as they are written:** a Publication or
-  a hand-on that leaves a record tells the keeper, which moves what waits and
-  rests until it is told again. No timer.
-- **B. A deployment's own task runs the keeper.** One more thing to install,
-  and records wait for its next run.
-
-**Lean:** A. Reading them on every surface follows it.
+To be fixed: a port no other program is handed meanwhile, and the node's own
+reason in what the run says. No Message is involved.
 
 # Left as written by Format Document
 
@@ -11283,6 +11278,18 @@ Size: small, two hours.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 719. Audit records pile up in the runtime database, since no node runs the audit keeper — **Resolved**
+
+Found 2026-12-27 building the audit record of a delivery. Every Publication,
+Replay and pass of a send left a record in the runtime database that nothing
+moved, so it grew with every Message.
+
+**Resolved 2026-12-27.** The primary Storage node moves the records to the
+audit database 256 at a time, woken by the write that fills the page and by no
+timer; fewer wait where they were written (ADR-0070, amendment 2026-12-27). Reading the
+kept records on a surface is still to be built (`estate-map.md`,
+`audit-keeper`).
 
 ## 701. An Event Grid batch with one failed event delivers the others twice — **Resolved**
 

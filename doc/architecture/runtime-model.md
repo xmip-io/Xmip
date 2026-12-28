@@ -2713,15 +2713,30 @@ amendment 2026-12-27).
 Extensions may emit additional audit events at any meaningful stage.
 
 **An audit record is written through Xmip Storage** (section 3), to the
-runtime database first, and the audit keeper moves it to the administration
+runtime database first, and the audit keeper moves it to the audit
 database, where it is kept over time — on every backend (the owner,
 2026-10-01: *RocksDB is the first storage for audit records, then transferred
 to SQLite, RocksDB for speed, SQLite for persistence over time*). The
 operating system's log stays the fallback when it cannot be written
-(ADR-0062, amendment 2026-10-01;
-[decided, not built](estate-map.md#audit-through-storage)). Every program writes its
-records to its `audit.toml` today
-([built, in the assembled service](estate-map.md#program-audit)).
+(ADR-0062, amendment 2026-10-01). The records of a Publication, a Replay and
+each pass of a send go that way
+([built, in the assembled service](estate-map.md#audit-keeper)); what a program itself
+records goes to its `audit.toml` today
+([built, in the assembled service](estate-map.md#program-audit)), and through Xmip
+Storage later ([decided, not built](estate-map.md#audit-through-storage)).
+
+**The write that fills a page wakes the keeper**, and no timer does. The
+primary Storage node runs it, a lone one the same, beside the operations it
+serves. Once 256 records wait and are durable, it keeps them in one synced
+write of the audit database, and they leave the runtime database with the next
+write made there. Fewer wait in the runtime database, durable, until others
+fill the page, so who reads the audit reads both: kept one by one, each cost
+the storage a sync that the Messages under way waited behind. A crash between
+the two writes leaves records in both, and the next page finds each by its
+identifier. A record it cannot keep
+is never passed over: it stays, with those after it, the Storage node says why,
+and the next record written has it tried again (ADR-0070, amendment
+2026-12-27).
 
 **Retention** (`xmip-core-retain`) holds Messages, Streams or durable Stream
 references, lineage, Journey execution positions, artifact and Handler
@@ -2754,10 +2769,9 @@ Stream once — the `audit_stream_chunk` table, by the
 record's identifier, the Stream's and their number — and writes, with the
 record, each Stream's row of the `audit_stream` table: its length, its chunks,
 its digest and when it was written, in the clear, found by the Stream. A read of a copy is held to both, and one that does not match is refused in
-words (`persist::storage::ChunkReader::audited`). It is part of the audit
-through Xmip Storage above,
-[decided, not built](estate-map.md#audit-through-storage): nothing runs the
-keeper outside tests, and no surface reads a kept record. The record's body —
+words (`persist::storage::ChunkReader::audited`). It is [built, in the
+assembled service](estate-map.md#audit-keeper); no surface reads a kept record
+yet. The record's body —
 its record and the Message in full — is kept as a Stream is, in chunks of
 the runtime's chunk in the `audit_body_chunk` table beside its row, its
 length, chunks and digest in the row, read back a chunk at a time and held to

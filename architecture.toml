@@ -178,10 +178,16 @@ state = "assembled"
 note = "`xmip-service`, `xmip`, both PowerShell modules, the web host, the language server and the System Tests record through `xmip-core-audit`'s `ProgramAudit` into `audit.toml`, each program handing it `xmip-core-audit-file`'s sink as it starts, synchronously: a record is appended before `record` returns, chained in its writer's audit chain under `audit.lock` (ADR-0070 clause 5), the operating system's log the program hands in — the Windows Event Log or syslog — the fallback; the next append seals a record whose write was interrupted, kept as written and in no chain; `xmip audit --verify`, `Get-XmipAudit -Verify` and the Audit view's verify walk the chains and say each such fragment apart from them."
 record = ["ADR-0062", "ADR-0070"]
 
+[implementation.audit-keeper]
+name = "The Ledger's audit records kept in the audit database a page at a time"
+state = "assembled"
+note = "The records of a Publication, a Replay and each pass of a send are written to the runtime database with what they audit, and the primary Storage node — a lone one the same — moves them to the audit database a page of 256 at a time, woken by the write that fills the page and by no timer, in one synced write; fewer wait in the runtime database, durable (`persist::storage`, `embedded::keeping`, `embedded::keeper`; ADR-0070, amendment 2026-12-27). The record's body is kept in chunks of the runtime's Stream chunk and every Stream it carries beside it, each with its SHA-256 digest and length, verified when read, and each record is chained in its writer's audit chain as it is kept (ADR-0070 clauses 1, 2, 4 and 5, amendments 2026-10-10). A System Test run holds the audit, kept and waiting, to every Message received and delivered. The runtime's `ledger::verify_audit_chain` walks a writer's chain; no surface reads a kept record or calls it."
+record = ["ADR-0062", "ADR-0070", "deployment-model.md section 7"]
+
 [implementation.audit-through-storage]
-name = "Audit written through Xmip Storage and kept by the audit keeper"
+name = "Every program's audit written through Xmip Storage"
 state = "decided"
-note = "Xmip Storage's `keep_audit` exists and is tested, and nothing calls it outside tests; only publication and replay records reach the Ledger, each carrying its Message in full, and the keeper keeps them in the audit database, a data domain of its own (amendment 2026-10-10), the record's body in chunks of the runtime's Stream chunk and every Stream's bytes beside the record, each with its SHA-256 digest and length, verified when read, and chains each record in its writer's audit chain as it keeps it (ADR-0070 clauses 1, 2, 4 and 5, amendments 2026-10-10); the runtime's `ledger::verify_audit_chain` walks a writer's chain, and no surface reads a kept record or calls it. The file sink is what every program writes."
+note = "The Ledger's own records go through Xmip Storage (`audit-keeper`). What a program itself records — its start, its stop, an act taken through it, a failure — goes to its `audit.toml` through the file sink, a node's and a tool's alike."
 record = ["ADR-0062", "ADR-0070", "deployment-model.md section 7"]
 
 [implementation.bounded-audit-channel]

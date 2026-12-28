@@ -545,7 +545,7 @@ cluster membership, operator state, and the Subscriptions each Host Service
 writes from its TOML as it starts, shared across the cluster
 ([decided, not built](architecture/estate-map.md#shared-subscriptions)); and
 the **audit database** — audit kept over time, moved there by the audit
-keeper ([decided, not built](architecture/estate-map.md#audit-through-storage)),
+keeper ([built, in the assembled service](architecture/estate-map.md#audit-keeper)),
 a database of its own so it may be on other storage (ADR-0070, amendment
 2026-10-10). The rest of a node's configuration
 it reads from its TOML as it starts and holds as its execution tree in

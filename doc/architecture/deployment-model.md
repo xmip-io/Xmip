@@ -1080,7 +1080,10 @@ time:**
   `audit.toml` file sink is to be replaced by this, for the
   tools outside a node as well — the cmdlets, the operation web and
   `xmip` writing to the cluster's Storage nodes (ADR-0062, amendment
-  2026-10-01; [decided, not built](estate-map.md#audit-through-storage)); until then
+  2026-10-01; [decided, not built](estate-map.md#audit-through-storage)); the records
+  of a Publication, a Replay and a send are moved so today, by the primary,
+  256 at a time ([built, in the assembled service](estate-map.md#audit-keeper);
+  ADR-0070, amendment 2026-12-27), and until the rest is built
   every program appends to its `audit.toml`
   ([built, in the assembled service](estate-map.md#program-audit)), and the operating
   system's log stays the fallback (ADR-0062 clause 3).

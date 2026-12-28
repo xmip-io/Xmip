@@ -57,6 +57,7 @@ pub(super) fn storage_node(
         kept: KEPT,
         unwaited: UNWAITED,
         writer_kept: WRITER_KEPT,
+        chunk: 40 * 1024,
     };
     let node = StorageNode::new(
         [runtime, administration, audit],

@@ -100,6 +100,7 @@ fn deployed(
         kept: KEPT,
         unwaited: UNWAITED,
         writer_kept: WRITER_KEPT,
+        chunk: 40 * 1024,
     };
     let engines = [runtime, administration, audit];
     let node = StorageNode::new(engines, kept, listed, identity, timings).expect("a Storage node");

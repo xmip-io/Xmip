@@ -76,9 +76,9 @@ that for now.*
   record, one at a time and a shared Stream once, into the
   `audit_stream_chunk` table, and writes each Stream's row of the
   `audit_stream` table — its length, chunks, digest and when it was written,
-  in clear columns — in the record's own write; a read is held to both (`persist::storage::ChunkReader::audited`). Nothing runs the
-  keeper outside tests and no surface reads a kept record
-  (`estate-map.md`, `audit-through-storage`).
+  in clear columns — in the record's own write; a read is held to both (`persist::storage::ChunkReader::audited`). A node runs the
+  keeper since 2026-12-27 (amendment below), and no surface reads a kept
+  record (`estate-map.md`, `audit-keeper`).
 - Built, 2026-10-10: clause 5 as amended, one chain per writer, and the body
   in chunks (amendment below). The writer is `Origin::writer` in
   `xmip-core-audit`: the location a process declared where it is a node's,
@@ -349,3 +349,65 @@ the delivery audit record before 701 lands.*
 
 Not changed: nothing runs the audit keeper in a node yet, so these records
 wait in the runtime database beside a Publication's (open problem 719).
+
+## Amendment, 2026-12-27: the primary keeps the audit, a page at a time
+
+`keep_audit` moved a record from the runtime database to the audit database
+and no node called it, so every Publication, Replay and pass of a send left a
+record in the runtime database for good (open problem 719). The owner,
+2026-12-27: *fix problem 719 next*, and, of the runtime: *timers is not a
+solution, events are.*
+
+- **The write that fills a page wakes the keeper.** The Storage node's writer
+  says where the audit sequence stands and when that is durable, and the
+  keeper waits on that alone, until 256 records wait. It copies no record
+  before the record's own write is durable, so the audit never holds what a
+  crash took back.
+- **The primary runs it**, on a thread of its own for as long as it is the
+  primary, and a lone Storage node for as long as it is open. The audit
+  database is copied to the standbys as the other two are, so the one that
+  takes over goes on from the last page. A page under way is an operation a
+  stop waits for; what waits after it is kept by the next primary.
+- **A page costs one sync.** Up to 256 records, or 4 MiB of bodies and
+  Streams, go in one synced write of the audit database, and they leave the
+  runtime database in the batch its writer commits next for someone else.
+- **Fewer than a page wait where they were written**, durable there. Kept as
+  each was written, a file through a node took 49 ms at the median where it
+  took 40, on a computer whose storage syncs in 10 ms: its own writes waited
+  behind the keeper's syncs. A page at a time it takes 40 again, and Xmip's
+  own share stays 0.5 ms; one file in about a hundred waits behind a page's
+  sync. So a quiet node's latest records are in the runtime database, and who
+  reads the audit reads both.
+- **SQLite's log is moved into its file by no write.** The audit database is
+  SQLite, which left to itself moves its log into the file, with two syncs,
+  inside the commit that finds a thousand pages there; a page of audit records
+  is that many. The standby took 100 ms for each page, and every Message
+  waiting for its confirmation waited behind it. The engine now moves the log on a thread and a connection of its
+  own, woken by the write that fills it, and its `sync` is one synced commit
+  where it was a checkpoint of the whole log.
+- **Shipping to a standby waits for no page.** A write holds its database's
+  lock until it is synced, and handing the runtime database's writes on looked
+  into the audit database under that lock. Where each database stands is now
+  read without it (`Copies::standing`).
+- **What it still costs.** At the stress level Chaos, on one computer whose
+  storage all twelve nodes share, five minutes carried 27,900 files with the
+  keeper and 30,800 without, 9 % fewer; 25,600 before the two changes above.
+  With the audit database in RocksDB instead it was 27,300, so the engine is
+  not what costs. Each record is written a second time, on both Storage nodes.
+- **Exactly once, as before.** A crash between the two writes leaves a page
+  in both databases, and each record is found by its identifier.
+- **Nothing is passed over.** A record that cannot be kept — its Stream gone —
+  stays where it is, with those after it; the Storage node says why, and the
+  next record written has it tried again. Skipping it would leave a hole that
+  only a check of the whole audit finds.
+- **The System Test reads both**, what is kept and what waits
+  (`Embedded::written_audit`), so a run is judged by every record written.
+
+Not changed: a program's own records go to its `audit.toml`; no surface reads a
+kept record; and no window ends one, as no node reads a retention window (open
+problem 463).
+
+Provenance: the owner asked for the problem to be fixed, with the lean of its
+record, the primary, and gave the rule of events over timers; the page, its
+bounds, what a failure does and how SQLite's log is moved are the
+assistant's, 2026-12-27.

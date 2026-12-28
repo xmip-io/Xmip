@@ -155,8 +155,11 @@ exhausted and which conditions are never suppressible — is
 `module/core/operation/audit/doc/audit-record.md`, *Performance*.
 That design is [decided, not built](estate-map.md#bounded-audit-channel): a program
 records synchronously into its `audit.toml` today
-([built, in the assembled service](estate-map.md#program-audit)), and writing audit
-through Xmip Storage is [decided, not built](estate-map.md#audit-through-storage).
+([built, in the assembled service](estate-map.md#program-audit)), and writing that
+through Xmip Storage is [decided, not built](estate-map.md#audit-through-storage). The
+Ledger's own audit is written there with what it audits, and moved to the audit
+database beside the path
+([built, in the assembled service](estate-map.md#audit-keeper)).
 
 ### Comparing development builds and installations (proposed)
 
