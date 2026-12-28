@@ -6512,6 +6512,7 @@ dependencies = [
  "xmip-core-library-asn1",
  "xmip-core-library-codec",
  "xmip-core-library-file",
+ "xmip-core-library-net",
  "zeroize",
 ]
 

@@ -1365,3 +1365,10 @@ ADR-0078's; reading the five places against the code — both templates
 slice on the deploying machine, and a node given its slice gets no
 cluster's file beside it (`.src/service/install.rs`) — is the worker's,
 for the owner to strike.
+
+## Amendment, 2026-12-28: a stop ends a handshake at once
+
+A handshake in progress ended at its next look, every 50 ms (points 2 and 3 of
+the amendment of 2026-12-02). Its reads are ended by the stop itself now
+(ADR-0018, amendment of this date). The deadline each handshake is held to is
+unchanged.

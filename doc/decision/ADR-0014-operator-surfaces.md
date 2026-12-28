@@ -1848,5 +1848,33 @@ refused by local Operations. The account Windows' own registration states for
 the service named as the endpoint, `xmip-<node>`, is taken too. Only an
 administrator registers a service, so no other program can take the name. Any
 other owner is refused as an *untrusted Operations pipe owner*. An endpoint
-`[operate] local` names otherwise has no service to be known by (open
+`[operate] local` names otherwise is known since 2026-12-28 (the amendment of
+that date).
+
+## Amendment, 2026-12-28: a node's service states the local endpoint it serves
+
+A surface on Windows knew a node's pipe by the service named as the endpoint
+is, `xmip-<node>` (amendment 2026-12-25), so a node whose `[operate] local`
+names its endpoint otherwise was refused under its own virtual account (open
 problem 699).
+
+- **The registration states it.** Installing a node writes the endpoint it
+  serves in its own service's registration, the value `LocalEndpoint` beside
+  its environment (`registration::windows_service_settings`). Installing it
+  again writes it again, and removing the service removes it. Only an
+  administrator writes there. On Linux and macOS the registration already
+  named the endpoint's folder.
+- **The surface reads it.** Where no service is named as the endpoint is,
+  Windows says which process serves the pipe and which service runs in it.
+  The owner is trusted where that service's registration states the endpoint
+  reached and the account it runs under is the owner's. The process only says
+  which registration to read, so one that has been replaced proves nothing.
+- **Nothing is set on a surface.** The problem leaned to telling every surface
+  the service's name beside the endpoint's: a setting more in the ABI, the
+  command line, PowerShell and the GUI, for a name its user need not know.
+- An `[operate] local` changed after a node was installed is known to a
+  surface once the node is installed again, as its folder is on Linux. Until
+  then it is refused, and the refusal says so.
+
+Provenance: the owner, 2026-12-28: *fix problem 699 next*. The registration
+in place of the setting is the assistant's.

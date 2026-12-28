@@ -2481,7 +2481,7 @@ dependency = ["xmip-core-library-codec"]
         architecturalDomain = "Library"
         repositoryRole = "common-architecture"
         maturity = "scaffolded"
-        dependency = ["xmip-core-library-codec", "xmip-core-library-asn1"]
+        dependency = ["xmip-core-library-codec", "xmip-core-library-asn1", "xmip-core-library-net"]
         mount = "module/core/library/tls"
 
     # What shows a developer how a module is built on Xmip in another language:

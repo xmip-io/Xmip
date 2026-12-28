@@ -911,3 +911,12 @@ try to avoid them*.
 
 Provenance: the owner's words, quoted; the wording and the choices are the
 assistant's.
+
+## Amendment, 2026-12-28: `sync_watch` is gone
+
+A link of the sync plane is ended by its node's stop and by nothing that looks
+(ADR-0018, amendment of this date), so the key that set how often it looked,
+`[tuning] sync_watch`, is deleted. The other keys of the link are as the
+amendment of 2026-11-13 lists them, there and in ADR-0067.
+
+Provenance: the drafting is the assistant's.

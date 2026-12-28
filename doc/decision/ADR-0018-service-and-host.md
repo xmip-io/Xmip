@@ -3979,3 +3979,43 @@ cannot be held any other way. It ends at once when the node stops.
 
 Provenance: the owner's design and approval of the three defaults, 2026-12-27;
 the drafting is the assistant's.
+
+## Amendment, 2026-12-28: a stop ends the reads that wait
+
+A connection that waited for its peer looked every 50 ms whether its side was
+stopping, so a stop came up to 50 ms late, on Windows for a standby as well
+(open problems 342 and 100), and an idle connection woke twenty times a second
+for nothing. Nothing looks now.
+
+- **A stop ends a connection's reads** (`net::reads`). Whoever stops a
+  connection holds its `Cut`. A read that waits ends at once, and each later
+  one before it begins, on every operating system. Windows leaves a read
+  waiting on a socket whose reading side was shut, so there it is cancelled.
+- **A connection that is answering finishes its answer.** Only a read that
+  waits is ended. The connection finds the end at its next read.
+- **One way, for every part.** The operate listener and its clients, a web
+  host's secure listener, Xmip Storage's server and standby, the sync plane, a
+  TLS handshake under way, the ACME challenge listener and the cluster's
+  authority stop through it.
+- **A peer's silence is the socket's own read timeout** and is counted on the
+  Clock the caller hands in, as before. No periodic look is left, so
+  `[tuning] sync_watch` is gone. A configuration that names it is refused as
+  any unknown key is.
+- **A listener's accept tells its end** (`net::accepting::started`). Its stop
+  waits for that, where it looked every 200 µs.
+- **A stop shuts the listener's door** (`net::accepting::Door` and `Shuts`).
+  Windows ends the accept itself, since a connection made only to wake it took
+  0.7 to 1.3 ms there; elsewhere the stop connects to its own listener, in some
+  50 µs.
+- **A node leaving the sync plane** stops its listener while its links end, not
+  after them.
+- **The work held back** sleeps until work is held, resumed or the node stops.
+
+The stops are held under a millisecond by the timing program of each module, on
+Linux and on Windows. This supersedes the looks of 50 ms in ADR-0031 (amendment
+2026-12-02), ADR-0056 (amendment 2026-11-12) and ADR-0065 (amendment
+2026-11-13).
+
+Provenance: the owner's rule, 2026-12-27, that events and not timers are the
+solution, and the owner's word to fix problems 342 and 721, 2026-12-28; the
+design and the drafting are the assistant's.

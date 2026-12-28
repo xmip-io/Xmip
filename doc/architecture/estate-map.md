@@ -789,7 +789,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 569090 lines of production
+Where each repository mounts and what it holds: 570694 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -810,7 +810,7 @@ nowhere — work not begun, not work unmounted. There are 44 of them and they
 hold no source to count.
 
 ```text
-├── sdk                                          411
+├── sdk                                          412
 ├── example/
 │   ├── contract-c_cpp/
 │   ├── contract-go/
@@ -823,8 +823,8 @@ hold no source to count.
 │   │   │   │   ├── kafka                       3742
 │   │   │   │   ├── amqp                        3299
 │   │   │   │   ├── ibm-mq                      3201
+│   │   │   │   ├── bluetooth                   3094
 │   │   │   │   ├── http                        2954
-│   │   │   │   ├── bluetooth                   2778
 │   │   │   │   ├── db2                         2675
 │   │   │   │   ├── lorawan                     2670
 │   │   │   │   ├── opc-ua                      2660
@@ -934,7 +934,7 @@ hold no source to count.
 │   │   │   │   └── mutual-tls                   130
 │   │   │   ├── provision                       3782
 │   │   │   │   ├── internal-ca                 2499
-│   │   │   │   ├── acme                        1406
+│   │   │   │   ├── acme                        1393
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
@@ -1034,7 +1034,7 @@ hold no source to count.
 │   │   │   │       aws-s3  azure-blob  file  google-cloud-storage  sql
 │   │   │   └── migrate                            8
 │   │   ├── library/
-│   │   │   ├── net                            11455
+│   │   │   ├── net                            12172
 │   │   │   ├── codec                           7528
 │   │   │   ├── tls                             5175
 │   │   │   ├── ssh                             3151
@@ -1047,13 +1047,13 @@ hold no source to count.
 │   │   │   ├── asn1                             724
 │   │   │   └── file                             613
 │   │   └── operation/
-│   │       ├── operate                        63158  C# 39813 · Rust 23345
+│   │       ├── operate                        63458  C# 39948 · Rust 23510
 │   │       ├── gui                            22201
 │   │       │   └── vscode                      4020
 │   │       ├── cli                            15687
 │   │       ├── observe                        11851
 │   │       │   ├── otlp                         634
-│   │       │   └── prometheus                   351
+│   │       │   └── prometheus                   334
 │   │       ├── powershell                      5130  C# 4733 · PowerShell 397
 │   │       ├── audit                           4320
 │   │       │   ├── file                         998
@@ -1115,8 +1115,8 @@ hold no source to count.
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                10409  C# 5629 · Rust 4385 · PowerShell 395
-│   │   ├── core                                5617
+│   │   ├── abi                                10418  C# 5632 · Rust 4391 · PowerShell 395
+│   │   ├── core                                5589
 │   │   ├── message                             2196
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
@@ -1140,17 +1140,17 @@ hold no source to count.
 │   │   ├── stream                               503
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            79526
-│       ├── persist                            38275
+│       ├── runtime                            79711
+│       ├── persist                            38298
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1
 │       │       postgresql
 │       ├── configure                          12183
-│       └── cluster                             5686
+│       └── cluster                             5775
 └── test/
     └── core/
-        ├── system-test                        26634
+        ├── system-test                        26656
         └── module                                83
 ```
 

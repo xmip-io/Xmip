@@ -196,7 +196,6 @@ every module pluggable, and no Message lost or held when a node stops.
   `standard_conforming_strings`
 - **340.** An IPv4 address carried in IPv6 escapes rules written for IPv4
 - **341.** Locks held across a read, a write or a wait on another thread
-- **342.** A node and its surfaces poll where a signal belongs
 - **344.** Memory or work taken on a sender's word before its bytes
 - **345.** Frames and lines gathered without a bound
 - **346.** Fragments put together without checking the Message is whole
@@ -449,8 +448,7 @@ what crosses it; 463, a node reads no retention window; 464, no operator is
 asked for a second factor. By the redo of the VS Code extension's
 TypeScript, 2026-12-09: 657, the extension is loaded as many small files,
 not one bundle; 660, some of the extension's requests answer an expected
-refusal as an error. By the review of 2026-12-25: 699, a renamed local
-endpoint is refused by local Operations on Windows.
+refusal as an error.
 
 ## 5. Vision
 
@@ -495,6 +493,22 @@ not. Like a real debugger.*; *It should be language, OS and IDE agnostic. In
 the end there has to be visualization and interaction. That is fine. But any
 OS or IDE should be able to jack in to the Xmip Debugger.*
 
+And on 2026-12-28: *A live debugger is needed. Not like BizTalk, it only has
+an Orchestration debugger. Xmip needs a debugger from Receive Location to
+Send Location via a potential Work Process, through all the Subscriptions,
+like a thread-enabled debugger, following Journeys.* *The debugger has to
+have visualizers. Streams are hard to read for a human.* *The debugger should
+be able to let the user view Message and Journey contexts, properties and
+values.* *Use VS Code to visualize Xmip debugging. But debugging to its core
+is C ABI, CLI and PowerShell.* *Xmip is not building code, so the debugger has
+to be activated or deactivated. We do not want the debugger activated for
+production or any environment unless a developer or operator activates it.*
+*The debugger is activated for a cluster. Breakpoints are set, and the user
+follows the Stream, the Message, the Work Process and the Streams through
+Xmip.* *The Forgiving Floating Predictive Design and the Work Process (BPMN)
+designers are closely tied to it, to get a good debugging experience.* Its
+repository is to be named `xmip-core-debugger`.
+
 A developer follows one Stream as it is received, becomes Messages, is
 routed, runs through Work Processes and is sent, with what a real debugger
 gives:
@@ -505,8 +519,17 @@ gives:
   out to the Journey; continue; or let the Message go.
 - **The call stack**: where the Journey stands and how it got there.
 - **Variables**: the Message's Context values and promoted properties, the
+  Journey's own Context, its properties and their values, the
   Stream's content in its representation, and a Work Process Instance's
   values.
+- **Threads**: each Journey is one. A Message that several Subscriptions take
+  becomes a Journey for each, so the debugger lists them side by side, each
+  with its own call stack and its own step, continue and stop, and follows
+  every one to its Send Location. The Debug Adapter Protocol has threads, so
+  every editor shows them in its own view.
+- **Visualizers**: a stopped Stream or Message is shown as a person reads
+  it, by its format, such as an XML document as a tree or an EDI interchange
+  by its segments, and as its bytes on demand.
 - **Watch** Expressions, evaluated at every stop, and a console that
   evaluates one on demand.
 - **Set a value** in the Context or the Instance before continuing.
@@ -517,7 +540,9 @@ their developers much of this.
 What it reuses, so that little is new (the owner, 2026-12-05: *Reuse is
 good, when one can*):
 
-- **The node and the C ABI.** The debugger is the node's: attaching, a
+- **The node and the C ABI.** Every act of debugging works from the CLI and
+  PowerShell alone, with no editor; VS Code draws it and adds none of its
+  own. The debugger is the node's: attaching, a
   breakpoint, a stop, a step and a value are acts of the C ABI, so the CLI,
   PowerShell and the GUI reach them as they reach every other act, on every
   OS a node runs on.
@@ -554,6 +579,18 @@ good, when one can*):
   session of the caller's own type. Roslyn, asked about the same day, has no part: it compiles C#, it
   neither stops nor inspects a program, and Xmip's Expressions are not C#.
 
+**It is off until a person turns it on.** Xmip has no debug build to tell from
+a release build, so the debugger is activated and deactivated on a running
+installation, by a developer or an operator and in no other way. It is
+activated for a cluster, so a breakpoint holds wherever the Journey is, and
+the user follows it from node to node as one. The activation and the
+breakpoints belong to the cluster, not to a node (the owner, 2026-12-28:
+*yes, the breakpoints belong to the cluster*): a node that joins, or comes
+back, has them before it takes its first Message, and one that was away as
+the debugger was deactivated comes back with it off. In every
+environment, production first, it is deactivated unless one of them activated
+it, and while it is, nobody attaches and no breakpoint holds a Journey.
+
 It debugs in three modes (the owner, 2026-12-05: *I guess we should have
 three debugger modes*):
 
@@ -572,6 +609,9 @@ node, and Flow alone for a node others use.
 
 The design answers:
 
+- Where a visualizer comes from: the Module that already reads the format,
+  so that a new format brings its own and every editor and Xmip's own GUI
+  show the same.
 - Where a breakpoint may stand: a Receive Location, a Subscription, a step of
   a Work Process, a Send Port.
 - What a breakpoint stops: one Journey while every other passes, so a node
@@ -581,8 +621,17 @@ The design answers:
 - The ABI's debugging acts, which the adapter and every surface share, and
   how each editor's visualization and interaction, VS Code's beside the
   designers first, and Xmip's own GUI show a stopped Journey.
+- Whether activating lasts past a restart of the whole cluster, and that it is
+  audited, as deactivating is; what becomes of a Journey held as the debugger
+  is deactivated; and that it costs a Message nothing while deactivated.
 - Who may attach to which node, under which role, since a stopped Message
   holds a Party's data, and how a value set by hand is audited.
+
+### The Operations tools together
+
+The owner, 2026-12-28: *The Operations tools should interact and use each
+other's strengths*; *and also use their strengths regarding debugging* (*The
+Xmip Debugger*, above).
 
 ### The graphical cluster designer
 

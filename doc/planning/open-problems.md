@@ -3259,20 +3259,6 @@ Investigate browser possession verification separately. Its median
 fastest-of-five was 1.964 ms on Windows and 0.328 ms under WSL on the
 same machine. Keep certificate validation and the 1 ms checks intact.
 
-## 100. On Windows a standby Storage node's stop waits for its read's 50 ms watch
-
-**At GA:** after GA. On Windows a standby's stop takes up to 50 ms longer than
-on Linux; no Message is lost or delayed.
-
-Found 2026-11-22 by the round's workers, building problem 94: a stop ends a
-standby's following by shutting the socket it reads its primary on, at
-once on Linux and macOS. Windows leaves a receive blocked on a socket
-waiting, so there the read looks at the stop each 50 ms (`server::WATCH`,
-as the Storage server's connections do; `standby::follow`), and a
-standby's stop ends within the watch, not at once. By the millisecond rule
-that wait is a defect. Needed: a receive in the net library that a stop
-can cancel on Windows too.
-
 ## 101. The send step claims again what waits behind a Send Port's or a Group's sequence
 
 **At GA:** required. After a Party's outage a Send Port's backlog kept in
@@ -6755,9 +6741,9 @@ Size: small to medium, a day.
 **At GA:** after GA. Left idle, the getting-started node spends 3.5 to 3.7 ms
 of processor time a second, its threads put on a processor some 28 times
 a second (2026-12-06, one Linux laptop, `/proc/<pid>/task/*/schedstat`
-over thirty seconds). Two threads are most of it, and no `[tuning]` key
-paces either: the held work's loop (`runtime/src/held_work.rs`) wakes
-every 50 ms to look whether the node is stopping, 20 times a second at
+over thirty seconds). Two threads were most of it, and no `[tuning]` key
+paced either: the held work's loop (`runtime/src/held_work.rs`) woke
+every 50 ms to look whether the node was stopping, 20 times a second at
 some 88 µs each, 1.8 ms a second; and the service publishes its snapshot
 every 250 ms whether anything changed or not (`.src/service/publication.rs`,
 `EVERY`), 4 times a second at some 370 µs each, 1.5 ms a second. The keys
@@ -6765,9 +6751,12 @@ that pace the rest do little: `receive_sweep` and `send_scan` at 10
 seconds take 1 and 3 of the 28 off, and every scan and beat set long
 together 7% of the processor time.
 
-Needed: the held work woken by the node's stop as it is by a resume,
-never looking every 50 ms; and the snapshot published when what it says
-changed, or at a pace a `[tuning]` key sets and `favor` may move.
+*In part, 2026-12-28:* the held work sleeps until it is woken (problem 342),
+so its 1.8 ms a second is no longer spent. The idle node is not measured
+again since.
+
+Needed: the snapshot published when what it says changed, or at
+a pace a `[tuning]` key sets and `favor` may move.
 
 Size: small, half a day.
 
@@ -6959,58 +6948,6 @@ Needed: each lock let go before the I/O or the wait and taken again after,
 as the lost and untried branches already do; what is written under it
 prepared under it and written after; and a test of each that a slow far
 end stalls nothing else.
-
-Size: medium, two to three days.
-
-## 342. A node and its surfaces poll where a signal belongs
-
-**At GA:** required. Each poll stands in for a wake: an operator closing a
-view waits up to some 300 ms, a node's stop and its listeners' ends wait
-out a sleep, and part of what an idle node spends (problem 335) is these.
-
-Found 2026-12-06 by the estate code review:
-
-- Four joins sleep 200 µs at a time until a thread `is_finished`, bounded
-  at a second: `module/platform/runtime/src/plane/monitoring.rs`, lines
-  137 to 140; `plane/workers.rs`, lines 111 to 114; `plane/remote.rs`,
-  lines 320 to 327; `plane/listener/accepting.rs`, line 71.
-- Every operate connection reads with a 50 ms timeout to see its listener
-  stop (`runtime/src/plane/call.rs`, line 15, `WATCH`; `plane/served.rs`,
-  lines 80 and 108; `plane/line.rs`, lines 169 and 259); problem 100
-  records the same watch for a standby Storage node alone.
-- The held work's loop looks every 50 ms whether the node stops
-  (`runtime/src/held_work.rs`, lines 37 and 46 to 48), which problem 335
-  records with its cost.
-- Closing a surface waits on its follow: the .NET `HeldSurface` waits on
-  the runtime in turns of 200 ms
-  (`module/core/operation/operate/dotnet/Xmip.Surface/HeldSurface.cs`,
-  lines 26 and 258), section 28.2 of the operate header exports no wake
-  for it, and `SurfaceNode` spins until that call returns before it frees
-  the surface (`dotnet/Xmip.Operate/SurfaceNode.cs`, lines 311 to 323). On
-  the Rust side the follow sleeps 100 ms between looks
-  (`operate/src/surface/listener/follow.rs`, lines 22 and 34) and the
-  snapshot watch waits in turns of 100 ms
-  (`src/surface/snapshot_watch.rs`, lines 17 and 93). Disposing a listener
-  when a GUI circuit ends or a view changes blocks up to some 300 ms.
-- A snapshot that cannot be read notifies itself again every 25 ms for as
-  long as it cannot (`snapshot_watch.rs`, lines 20 and 60 to 66).
-- The Prometheus endpoint accepts on a loop of its own, sleeping 10 ms
-  after a failed accept, and is woken to close by a connection of its own
-  bounded at a second
-  (`module/core/operation/observe/prometheus/src/scrape.rs`, lines 96 to
-  119 and 130 to 141), beside `net::accepting`, which the other listeners
-  use.
-- The SDK's simulators: a serial bus's `receive(timeout)` answers `None`
-  at once when nothing is queued, whatever the timeout, so its caller
-  polls (`sdk/src/serial.rs`, lines 167 to 187); a broadcast node's
-  `receive` sleeps 1 ms between looks (`sdk/src/broadcast.rs`, lines 28
-  and 130 to 139).
-
-Needed: each wait woken by what it waits for — a join by the thread's own
-end, a listener's stop by shutting its sockets as problem 100 proposes for
-the standby, a surface's close by a wake in section 28 of the operate
-header, the endpoint through `net::accepting`, the simulators by a
-condition variable — each timed by a test held to the millisecond rule.
 
 Size: medium, two to three days.
 
@@ -10852,41 +10789,6 @@ and a lost acknowledgement after the API accepts the request. Define the
 missing-input policy and the API's support for idempotent retries when
 designing the scenario.
 
-## 699. A node whose local endpoint is renamed is refused by local Operations on Windows
-
-**At GA:** after GA. A node keeping its default endpoint is reached; a renamed
-one is reached at its operate address until this is built.
-
-Found 2026-12-25 by the review. A surface takes the owner of the node's pipe
-where it is the caller, SYSTEM, Administrators or the account of the Windows
-service named as the endpoint is, `xmip-<node>` (ADR-0014, amendment
-2026-12-25). `[operate] local` may name the endpoint otherwise. No service has
-that name, so a node under its own virtual account is refused as an
-*untrusted Operations pipe owner*.
-
-- **A. The surface is told the service's name** beside the endpoint's, and
-  asks Windows about that one.
-- **B. The endpoint's name stays `xmip-<node>` on Windows**, and a
-  configuration naming another is refused as it is validated.
-- **C. The node's service registers an endpoint's name** where only an
-  administrator writes, and the surface reads it there.
-
-**Lean:** A. It adds one setting and no second registration.
-
-## 720. A System Test does not start where another program takes a port it picked
-
-**At GA:** after GA. A run that does not start is started again.
-
-Found 2026-12-28 running Chaos again and again: one run of 55 refused to begin.
-The test picks a free port for each node's `[operate] listen` and lets go of it,
-and the node binds it a second or two later. Another program had taken it by
-then, so node RX1 answered *Address already in use* and stopped, and the run
-said only that RX1 *never said it accepts work*. The reason stood in the audit
-alone.
-
-To be fixed: a port no other program is handed meanwhile, and the node's own
-reason in what the run says. No Message is involved.
-
 # Left as written by Format Document
 
 Recorded 2026-12-09 when every language of the estate was formatted as
@@ -12732,8 +12634,8 @@ served or simulated, starts off Windows.
 ## 94. A standby Storage node does not stop when its service manager asks — **Resolved**
 
 *Resolved 2026-11-22:* a Storage node stopped ends at once — a standby's
-stop shuts the socket it follows on (on Windows its read looks at the stop
-each 50 ms, open problem 100) and its whole copy's wipe looks at the stop
+stop shuts the socket it follows on (on Windows its read looked at the stop
+each 50 ms until problem 100 was resolved) and its whole copy's wipe looks at the stop
 between pages, each on from the last key removed where each page scanned
 again from the first, walking every RocksDB tombstone; a primary's stop
 wakes its shipping and cuts a whole copy it hands on short, its standby
@@ -15458,3 +15360,125 @@ to do a streaming version of it* (ADR-0018, amendment 2026-12-27). A Receive
 Location takes 1,000 Messages and 100 MB a second and keeps its receipts for
 24 hours, each changed alone. Receipts are no longer counted, so their number
 stops nothing.
+
+## 342. A node and its surfaces poll where a signal belongs — **Resolved**
+
+Found 2026-12-06 by the estate code review. A stop, a view closed and work
+held were found by looks every 50, 100 or 200 ms, so each came that much late
+and an idle node woke for nothing.
+
+**Resolved 2026-12-28.** Each is woken by what it waits for:
+
+- **A connection's stop ends its reads** (`net::reads`; ADR-0018, amendment
+  2026-12-28): the operate listener and its clients, a web host's secure
+  listener, Xmip Storage's server and standby, the sync plane, a TLS handshake
+  under way, the ACME challenge listener and the cluster's authority. One that
+  is answering finishes its answer. `[tuning] sync_watch` is gone.
+- **The held work** sleeps until work is held, resumed or the node stops.
+- **A surface's close** wakes its wait on the runtime
+  (`xmip_surface_wake_v1`, section 28.2 of `xmip_operate.h`; ADR-0052,
+  amendment 2026-12-28), and Ctrl+C in `xmip --follow` ends a follow at once.
+- **The Prometheus endpoint** accepts through `net::accepting`, and the SDK's
+  simulated serial bus waits for what it receives.
+
+Measured on Linux, the fastest of five, before and after: a listener with an
+idle connection over TLS stops in 0.19 ms where it took 47.5, on the local
+endpoint in 0.21 ms where it took 49.9; a Storage server in 0.15 ms and a node
+leaving the sync plane in 0.68 ms, where each took 50.7. Each is held under a
+millisecond by its module's timing program. Windows is problem 721's.
+
+## 100. On Windows a standby Storage node's stop waits for its read's 50 ms watch — **Resolved**
+
+Found 2026-11-22 building problem 94: a stop shut the socket a standby reads
+its primary on, which ends the read on Linux and macOS and not on Windows, so
+there the read looked at the stop every 50 ms.
+
+**Resolved 2026-12-28** with problem 342: Windows cancels the read that waits
+once its socket is shut (`net::reads`; ADR-0018, amendment 2026-12-28), and
+nothing looks.
+
+## 721. A snapshot that cannot be read is read again every 25 ms, and a stop on Windows takes more than a millisecond — **Resolved**
+
+Left 2026-12-28 as problem 342 was resolved.
+
+**Resolved 2026-12-28:**
+
+- **A stop on Windows** shuts the listener's door (`net::accepting::Door`,
+  `Shuts`): Windows ends the accept itself, where the stop connected to its own
+  listener to wake it, 0.7 to 1.3 ms (ADR-0018, amendment 2026-12-28).
+- **A node leaving the sync plane** stops its listener while its links end. Its
+  timing test waited for a link at the end that made it alone, and so timed the
+  other end verifying a certificate too; it waits for an Event across each now.
+- **Measured on anyverse**, the median of 25 stops: a Storage node's server
+  0.38 ms, the operate listener 0.48 ms over the network and 0.47 ms on the
+  local endpoint, a standby 0.28 ms, and a node leaving the sync plane
+  0.91 ms, its worst 1.64 ms. Before, the server and the operate listener
+  took 1.6 ms and the sync plane 10 ms.
+- **A snapshot that cannot be read** is read again as the operating system
+  tells of its next change (ADR-0052, amendment 2026-12-28). One look is left,
+  each 100 ms and on Windows alone, while another program holds the file for
+  itself, since Windows tells nobody as it is let go.
+
+## 722. A Stream sent over Bluetooth may arrive short and is accepted — **Resolved**
+
+Found 2026-12-28 as the test
+`a_stream_crosses_the_kernels_l2cap_between_two_controllers` failed a run of
+Xmip.Internal on pluto. Of 65,543 bytes sent, 65,035 arrived in one failure and
+51,573 in another. The sender was told its Stream was taken, and the receiver
+took it as whole.
+
+**Resolved 2026-12-28:**
+
+- **Cause.** Each RFCOMM frame is one L2CAP packet in basic mode, which has no
+  flow control: the kernel drops a packet that finds the receiving socket's
+  buffer full, and neither end was told. The drop itself was not seen in the
+  kernel; that flow control ends the loss is measured, below.
+- **RFCOMM's credit-based flow control**
+  (`module/core/capability/transport/bluetooth/src/flow.rs`): the two ends
+  agree on it before the data link opens, and a sender writes as many frames
+  as the receiver granted and no more, at most 40 not yet taken. A peer
+  without it is refused, on either end.
+- **Measured on pluto**, the test run again and again, four at a time: the code
+  before lost part of the Stream in 33 of 2,100 runs, and the code after in
+  none of 1,460.
+- **A channel that never came.** In 10 of the same 2,100 runs the sender's
+  channel opened and the far end was handed none within its 20 s. The sender
+  was told so and could send again, so nothing was lost. The old session did
+  it over the new socket too, 5 of 800 runs, and the new one in none of the
+  same 1,460. Why the kernel did it was not found.
+
+## 720. A System Test does not start where another program takes a port it picked — **Resolved**
+
+Found 2026-12-28 running Chaos again and again: one run of 55 refused to begin.
+The test picked a free port for each node's `[operate] listen` and let go of it,
+and the node bound it a second or two later. Another program had taken it by
+then, so node RX1 answered *Address already in use* and stopped, and the run
+said only that RX1 *never said it accepts work*. The reason stood in the audit
+alone.
+
+**Resolved 2026-12-28:**
+
+- **The ports** of every node a run starts, for its operate listener and for
+  Xmip Storage, come from `net::fixture::unheld`, as every other test's do: a
+  block the run holds for as long as it runs, below the range an operating
+  system hands out by itself. A node that Chaos holds down keeps its port the
+  same way.
+- **The node's own reason**, the last line of its error output, stands in what
+  the run says of a node that did not start, and of one that did not come back
+  under Chaos (`test/core/system-test/src/served/reason.rs`).
+
+## 699. A node whose local endpoint is renamed is refused by local Operations on Windows — **Resolved**
+
+Found 2026-12-25 by the review. A surface took the owner of the node's pipe
+where it was the caller, SYSTEM, Administrators or the account of the Windows
+service named as the endpoint is, `xmip-<node>`. `[operate] local` may name the
+endpoint otherwise, so a node under its own virtual account was refused as an
+*untrusted Operations pipe owner*.
+
+**Resolved 2026-12-28** (ADR-0014, amendment of that date): the node's own
+service states the endpoint it serves in its registration, which only an
+administrator writes, and a surface trusts the pipe of the service that states
+it. Nothing is set on a surface, which the lean, telling each the service's
+name, would have asked of every one. A node whose endpoint is renamed after it
+was installed is installed again. Trying it on a node installed under its own
+account takes an administrator, and has not been done.

@@ -2680,3 +2680,17 @@ witness still knows nothing of who follows.
 
 Provenance: the owner's approval of the sweep, 2026-12-27; the drafting is the
 assistant's.
+
+## Amendment, 2026-12-28: a Storage node's stop looks at nothing
+
+A connection looked before every read, and each 50 ms while it waited, whether
+its server was stopping (the amendment of 2026-11-12). The stop ends the read
+itself now (ADR-0018, amendment of this date), on Windows as elsewhere, and a
+question in hand is still answered.
+
+A primary that stops lets the receipt of its last writes arrive, for at most
+the silence that would declare its standby lost, where the stop could cut it off
+and lose the hand-over. The wait for a whole copy is cut short at once, as
+before.
+
+Provenance: the drafting is the assistant's.

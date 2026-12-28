@@ -4633,3 +4633,30 @@ and a Party stands beside what its lines reach.
 - **What it measured of others is left out**, for that is theirs to say.
 - **A node taken out of the cluster is forgotten**, and so is every node when
   the gatherer itself starts anew.
+
+## Amendment, 2026-12-28: a surface that closes wakes its wait
+
+A .NET surface waited on the runtime's follow in turns of 200 ms, since nothing
+could end the wait, so the last watch leaving and a view closed waited up to a
+turn.
+
+- **`xmip_surface_wake_v1`** (`xmip_operate.h`, section 28.2) ends one wait on
+  a surface's follow with nothing told: the one under way, or the next where
+  none is, so a wait just beginning is not missed. It is an addition, so the
+  version of the header is as it was.
+- **A surface wakes its wait** as its last watch leaves and as it is disposed
+  (`SurfaceNode.Wake`, `HeldSurface`). The wait has no turn.
+- **A listener's follow in Rust waits on its stop**, so Ctrl+C ends
+  `xmip --follow` at once, where it was heard up to a second late.
+
+- **A snapshot that cannot be read is read again as the operating system tells
+  of its next change**, where it was read again every 25 ms.
+
+Two looks are left, each 100 ms, and each finds the data, never the stop: where
+the operating system watches nothing, and on Windows where another program
+holds the file for itself. Windows tells nobody as such a file is let go
+(measured 2026-12-28), so without that look a surface would show the last
+reading until the next publication.
+
+Provenance: the owner's word to fix problems 342 and 721, 2026-12-28; the
+drafting is the assistant's.

@@ -1615,12 +1615,14 @@ can answer the reservation request as well as ordinary claims.
 An idle node costs some 3.5 ms of processor time a second, its threads put
 on a processor some 28 times a second. The keys that pace it do little:
 `receive_sweep` and `send_scan` at 10 seconds take 1 and 3 of those times
-off, all of `receive_sweep`, `send_scan`, `work_scan`, `storage_beat`,
-`sync_watch` and `sync_beat` set long together 4 of them and 7% of the
-processor time, and `work_scan`, `storage_beat`, `sync_watch`, `sync_beat` and
+off, all of `receive_sweep`, `send_scan`, `work_scan`, `storage_beat`
+and `sync_beat` set long together 4 of them and 7% of the
+processor time, and `work_scan`, `storage_beat`, `sync_beat` and
 `operate_act` alone none on a node without a Work Process, a standby or a
-cluster link; the rest is two threads that no key paces (open problem
-335).
+cluster link. The rest was two threads that no key paces. One of them, the
+held work's, has slept until it is woken since 2026-12-28; the other
+publishes the node's snapshot (open problem 335). The figures are from
+before that day.
 
 Not measured, and why: `work_threads_per_hardware_thread`, as the Send
 pool's kind, on a node with a Work Process; `large_threads` and
