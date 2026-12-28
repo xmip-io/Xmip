@@ -1752,3 +1752,26 @@ refusals part of the diagnostic intent alongside firewall and proxy blocks; it
 does not turn an undeclared opening, a historic refusal or an unrun probe into a
 proven current denial. Additional Service User and Group authorization work follows
 the Party model the owner identified on the same day.
+
+## Amendment, 2026-12-28: what is kept is read from `[retention]`
+
+Problem 463 is resolved for the audit (ADR-0040, amendment of the same day),
+and the requirements asking how long it is kept read the window:
+
+| Requirement | What the probe finds now |
+| --- | --- |
+| Logs kept (NIS2) | Evidence with any window: the period is set in advance. |
+| Access information kept (EHDS) | Evidence from 1,096 days, three years with a leap day. |
+| Logs kept at least six months (AI Act) | Evidence from 184 days, for what Xmip's audit records; the system's own logs are the deployer's to keep. |
+| Access checked systematically and repeatedly (PDL) | A gap still, for the checks are the care provider's; from 1,827 days, five years with two leap days, its action on the window falls away. |
+| Kept seven years (Bokföringslagen) | A duty outside Xmip, whatever the window: Xmip's audit is no accounting archive. |
+| Storage limitation (GDPR) | A gap still: `[retention]` limits the audit, and nothing limits the Messages (problem 723). |
+
+A shorter window, or none, is a gap whose action is a change to the node's
+configuration, `retention.audit`. A node whose audit the Storage nodes it
+lists keep is a gap saying that theirs says it.
+
+Provenance: that a window at least as long as asked is evidence and a shorter
+one or none a gap is the problem's own record, which the owner asked to be
+fixed on 2026-12-28; the days, and leaving Bokföringslagen a duty, are the
+assistant's.

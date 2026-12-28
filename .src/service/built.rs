@@ -56,7 +56,9 @@ mod authenticate;
 use audit::program_audit::ProgramAudit;
 #[cfg(feature = "identify")]
 use identify::TransportIdentifier;
-use runtime::linked::{Linked, LinkedEngine, LinkedKeyStore, LinkedTransport, LocationPolicy};
+use runtime::linked::{
+    Linked, LinkedArchive, LinkedEngine, LinkedKeyStore, LinkedTransport, LocationPolicy,
+};
 
 /// What this build carries, and the audit an operator's act on a
 /// Subscription is recorded in.
@@ -73,6 +75,7 @@ pub(crate) fn linked(audit: &ProgramAudit) -> Linked {
         engine: engine(),
         administration: administration(),
         key_stores: key_stores(),
+        archives: archives(),
         #[cfg(feature = "identify")]
         transport_identifiers: transport_identifiers(),
         location_policies: location_policies(),
@@ -195,6 +198,17 @@ pub(crate) fn key_stores() -> Vec<LinkedKeyStore> {
         #[cfg(all(feature = "secret", target_os = "macos"))]
         LinkedKeyStore::new("xmip-core-secret-keychain", |_| {
             Box::new(secret::Held::new(secret_keychain::Keychain::new("Xmip")))
+        }),
+    ]
+}
+
+/// The archives this build carries: what a Storage node's `[retention]`
+/// names (ADR-0040, amendment 2026-12-28).
+pub(crate) fn archives() -> Vec<LinkedArchive> {
+    vec![
+        #[cfg(feature = "archive-file")]
+        LinkedArchive::new(configure::retention::DEFAULT_ARCHIVE, |place| {
+            Box::new(archive_file::FileArchive::new(place))
         }),
     ]
 }

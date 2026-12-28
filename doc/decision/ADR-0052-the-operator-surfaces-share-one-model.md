@@ -4660,3 +4660,27 @@ reading until the next publication.
 
 Provenance: the owner's word to fix problems 342 and 721, 2026-12-28; the
 drafting is the assistant's.
+
+## Amendment, 2026-12-28: Pause and Resume, no Stop or Start; and Debug
+
+The owner: *Stop = Pause, Start = Resume. Lets consolidate that to Pause and
+Resume. We can't stop anything. We need a new Action, Debug.*
+
+1. **Pause and Resume are the only two.** Nothing in Xmip is stopped or started
+   by an action: what is held keeps what it holds, and nothing is lost. The
+   declared types have had these two alone; the runtime model's Start, Continue
+   and Stop, never built, are gone from it. Traffic is held by a
+   Pause while the Xmip Service runs on (the owner: *We can stop a service, we
+   do not want that, we want to stop the incoming traffic to be processed*):
+   of a Receive Location, of a node's receive stage or of the node whole.
+   Starting and stopping the service is the operating system's, and no surface
+   offers it as a way to hold traffic.
+2. **Debug is a new action**, declared on its type as every other is, so every
+   surface has it from one declaration. Asked of a Journey, it follows that
+   Journey; asked of a Receive Location, a Subscription, a Work Process or a
+   Send Port, it follows every Journey that reaches it.
+3. **A Journey the debugger holds is paused**, and Resume lets it go on. The
+   debugger has no word of its own for either.
+4. **Refused, in words, while the cluster's debugger is not active.**
+
+Not built: the action comes with the Xmip Debugger (ROADMAP).

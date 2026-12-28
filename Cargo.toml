@@ -559,6 +559,7 @@ required-features = ["process"]
 default = []
 
 archive = ["dep:archive"]
+archive-file = ["archive", "dep:archive_file"]
 assign = ["dep:assign"]
 # What a program hands its audit as it starts (ADR-0062): the file sink, and
 # the operating system's log for when audit cannot persist. Each log's crate
@@ -909,6 +910,7 @@ secret = ["dep:secret", "dep:secret-dpapi", "dep:secret-file", "dep:secret-keych
 [dependencies]
 abi = { workspace = true }
 archive = { workspace = true, optional = true }
+archive_file = { workspace = true, optional = true }
 assign = { workspace = true, optional = true }
 audit = { workspace = true, optional = true }
 audit-file = { workspace = true, optional = true }

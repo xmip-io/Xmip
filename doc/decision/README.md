@@ -409,7 +409,7 @@ are granted its use. A change is an ITIL change: a Developer proposes it, a
 change authority other than its proposer authorizes it, the deploy makes it
 and Quests verify it.**
 
-→ [Clusters refer to a Xmip domain, in full](ADR-0077-clusters-refer-to-a-xmip-domain.md) — **still Proposed**
+→ [Clusters refer to a Xmip domain, in full](ADR-0077-clusters-refer-to-a-xmip-domain.md)
 
 ---
 
@@ -1612,6 +1612,6 @@ is nowhere else.
 | [0074](ADR-0074-the-runtime-stays-in-rust.md) | The runtime stays in Rust | |
 | [0075](ADR-0075-packages-for-developers.md) | Packages for developers | |
 | [0076](ADR-0076-capacity-is-explained-and-requested-never-taken.md) | Capacity is explained and requested, never taken | |
-| [0077](ADR-0077-clusters-refer-to-a-xmip-domain.md) | Clusters refer to a Xmip domain | **Proposed** |
+| [0077](ADR-0077-clusters-refer-to-a-xmip-domain.md) | Clusters refer to a Xmip domain | |
 | [0078](ADR-0078-from-nothing-to-a-xmip-cluster.md) | From nothing to a Xmip cluster | |
 | [0079](ADR-0079-xmip-reaches-within-the-proxy-settings.md) | Xmip reaches within the proxy settings, and accepts through the proxies it trusts | **Proposed** |

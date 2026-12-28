@@ -404,8 +404,8 @@ solution, events are.*
   (`Embedded::written_audit`), so a run is judged by every record written.
 
 Not changed: a program's own records go to its `audit.toml`; no surface reads a
-kept record; and no window ends one, as no node reads a retention window (open
-problem 463).
+kept record. No window ended one then; since 2026-12-28 `[retention] audit`
+does, by archiving it (ADR-0040).
 
 Provenance: the owner asked for the problem to be fixed, with the lean of its
 record, the primary, and gave the rule of events over timers; the page, its

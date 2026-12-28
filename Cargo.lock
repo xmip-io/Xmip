@@ -4895,6 +4895,7 @@ dependencies = [
  "xmip-core-abi",
  "xmip-core-action",
  "xmip-core-archive",
+ "xmip-core-archive-file",
  "xmip-core-assign",
  "xmip-core-audit",
  "xmip-core-audit-file",
@@ -5159,6 +5160,7 @@ dependencies = [
  "arrow",
  "parquet",
  "xmip-core-archive",
+ "xmip-core-library-codec",
  "xmip-core-library-file",
 ]
 
@@ -6190,6 +6192,7 @@ dependencies = [
  "xmip-core-library-ntlm",
  "xmip-core-message",
  "xmip-core-stream",
+ "zeroize",
 ]
 
 [[package]]
@@ -6401,9 +6404,9 @@ version = "0.1.0"
 dependencies = [
  "encoding_rs",
  "getrandom 0.4.4",
- "hmac",
  "quick-xml",
  "sha2",
+ "zeroize",
 ]
 
 [[package]]
@@ -7619,6 +7622,7 @@ dependencies = [
  "xmip-core",
  "xmip-core-abi",
  "xmip-core-action",
+ "xmip-core-archive",
  "xmip-core-assign",
  "xmip-core-audit",
  "xmip-core-audit-file",
@@ -7986,7 +7990,6 @@ name = "xmip-core-transport-activemq"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
- "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-transport",
 ]
@@ -8270,6 +8273,7 @@ version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-library-codec",
+ "xmip-core-library-net",
  "xmip-core-transport",
 ]
 

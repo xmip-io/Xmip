@@ -136,7 +136,6 @@ Everything Xmip says or does lives in one place, so a fix lands once.
 
 - **25.** One thing in several places: row v, the OpenTelemetry and
   Prometheus exporters linked into the service
-- **356.** Logins checked beside `net::login::Check`
 - **374.** The authorize modules read evidence each its own way
 
 ### C. A node runs
@@ -194,10 +193,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **338.** Items a receive leaves in place are received again at every poll
 - **339.** A PostgreSQL literal is safe only under
   `standard_conforming_strings`
-- **340.** An IPv4 address carried in IPv6 escapes rules written for IPv4
-- **341.** Locks held across a read, a write or a wait on another thread
-- **344.** Memory or work taken on a sender's word before its bytes
-- **345.** Frames and lines gathered without a bound
 - **346.** Fragments put together without checking the Message is whole
 - **347.** A send counted delivered before the far end keeps it
 - **348.** A name or payload a sender chose reaches a protocol's commands
@@ -207,7 +202,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **355.** FTP and object store receives keep no file name
 - **357.** A pooled receive waits for most of its room, or for good
 - **359.** One MQTT client identifier shared by every connection
-- **360.** A panic on a number or byte a peer or a file chooses
 - **365.** The ACME service's own certificate is never renewed
 - **366.** The Prometheus listener serves one connection at a time
 - **367.** A waiting transport's receive rests not at all after a failure
@@ -216,18 +210,10 @@ every module pluggable, and no Message lost or held when a node stops.
 - **370.** A read-only SQL contract passes a statement that writes
 - **371.** A Cedar policy that errors is skipped on Allow
 - **375.** The cluster's own ACME and provisioning slip at their edges
-- **378.** net's HTTP reads a cut message as whole, keeps a closed
-  connection
-- **380.** Work that grows with the square of its input
-- **381.** A secret quoted in an error, a record or a Debug form
 - **384.** The web host relays a browser's certificate unchecked for
   revocation
-- **392.** A signed configuration's signature can be split anew
-- **393.** A configuration Xmip should refuse is taken
 - **395.** The web host's secure connection bridge ends on one bad
   connection
-- **396.** An error dropped where it should be said
-- **397.** A file written whole without its directory synced
 - **400.** Pausing a paused scope saves its placeholder over the kept record
 - **402.** The SQL script archive loses or refuses what it kept
 - **403.** The archive's metadata does not escape its own separators
@@ -271,7 +257,6 @@ from BizTalk.
 - **324.** Enforce scoped authorization on every administrative path
 - **325.** Nothing stands above a cluster
 - **326.** DSC creates no VMware machines
-- **376.** Conversions write what is not well-formed
 - **405.** VS Code's executable and library settings are not machine-scoped
 - **406.** OTLP exports a window's figure as a cumulative sum
 - **407.** The Audit page queries and verifies the whole file each
@@ -298,8 +283,9 @@ from BizTalk.
 - **457.** No node is removed: out of the cluster's file, uninstalled and
   archived
 - **465.** An inbound attempt the machine's firewall drops is counted nowhere
-- **566.** Secrets lie unwiped in memory in eight places
-- **567.** Authorization by transport tells an address by a mechanism's name
+- **566.** An HTTP request's headers lie unwiped in memory
+- **726.** The delivery of a routing's audit rests on a timer after a failure
+- **729.** A Receive Location does not check what arrives against its Contract
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an
@@ -444,11 +430,12 @@ output; 452, no Stream says the personal or patient data it carries. By the
 formatting round of 2026-12-09: 459, Razor is not formatted; 460, SQL is
 not formatted; 461, XML project files are not formatted. By the regulations
 round of 2026-12-09: 462, no Location says that it signs, seals or validates
-what crosses it; 463, a node reads no retention window; 464, no operator is
+what crosses it; 464, no operator is
 asked for a second factor. By the redo of the VS Code extension's
 TypeScript, 2026-12-09: 657, the extension is loaded as many small files,
 not one bundle; 660, some of the extension's requests answer an expected
-refusal as an error.
+refusal as an error. By the fix of 463, 2026-12-28: 723, nothing
+limits how long Messages are kept.
 
 ## 5. Vision
 

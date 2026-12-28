@@ -1372,3 +1372,24 @@ A handshake in progress ended at its next look, every 50 ms (points 2 and 3 of
 the amendment of 2026-12-02). Its reads are ended by the stop itself now
 (ADR-0018, amendment of this date). The deadline each handshake is held to is
 unchanged.
+
+## Amendment, 2026-12-28: each part a slice's signature covers is framed
+
+The authority signed a slice's text and then its save, node, serial and time,
+each after a bare newline, so a slice could be cut and its signature read over
+the same bytes (open problem 392).
+
+1. **Each part is framed by its length.** No part reads as another, whatever it
+   holds, and a slice cut anywhere is refused.
+2. **A slice is signed as it is written**, whether or not its text ends in a
+   newline.
+3. **A slice signed before is refused.** Saving the cluster once signs every
+   node's slice anew. There is no reading of the earlier form (before GA,
+   nothing is kept for compatibility).
+4. **A table a node's document does not know is refused**, named, as a key a
+   table does not know is already. So are two Xmip Applications of one name, and
+   two Locations whose names fold alike, since both would share one folder, one
+   far end user and one secret (open problem 393).
+5. **A file is replaced whole by one writer**, `file::whole`, which syncs the
+   file and its directory; a surface in .NET calls it through
+   `xmip_document_keep_v1` (`xmip_operate.h` section 27; open problem 397).

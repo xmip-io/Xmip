@@ -457,3 +457,53 @@ module/core/operation/archive/file     test result: ok. 16 passed; 0 failed
 module/core/operation/archive/parquet  test result: ok. 9 passed; 0 failed
 module/core/operation/archive/sql      test result: ok. 15 passed; 0 failed
 ```
+
+## Amendment, 2026-12-28: a Storage node archives its audit by a window
+
+**Provenance.** Open problem 463, which the owner asked to be fixed on
+2026-12-28. The setting's shape follows clause 2a and the configuration
+decided on 2026-10-01 (`runtime-model.md`, *Where the runtime's settings are
+configured*); the page, what sets it going and the archive's form are the
+assistant's.
+
+What was found: retention and archiving were built, and no node did either.
+The audit, which grows with every Message, was kept without end, and no
+regulation's question on how long could be answered.
+
+What stands now:
+
+1. **`[retention] audit` is the least the audit is kept**, on each node with
+   the Storage role: `audit = "1827d"`. `archive` names the archive, the file
+   archive by default, and `location` its place, `<data>/archive` by default.
+   Without a window everything is kept, as before. A configured duration may
+   be written in days, `d`.
+2. **A page of one writer's chain is archived at a time**, in its order: 256
+   records, or fewer that reach 4 MB. A page is therefore the same whenever it
+   is taken, and one offered again after a crash is the item the archive holds
+   already. A writer's last records, fewer than a page, stay until others fill
+   it, so a record may be kept longer than its window and never shorter.
+3. **The archive has it before the audit database lets it go.** The page, with
+   everything kept beside it, leaves in one synced write that also keeps how
+   far that chain is archived. What the archive refuses stays, the Storage
+   node says why, and it is offered again.
+4. **The page just kept sets it going**, on the audit keeper's thread, and no
+   timer does. At most four pages are archived for each page kept, so a
+   backlog is caught up with and keeping never waits on it for long. A standby
+   copies the primary's writes, and archives only once it is the primary. Each
+   Storage node writes to its own `location`; where the archive is to be in
+   one place, every Storage node names that place.
+5. **What is archived proves itself.** An item is JSON: each record in words,
+   and the exact bytes its digest was taken over, so its chain is verified
+   with nothing of the node left (`runtime::storage::whole_page`). A Stream
+   over 256 KiB is items of its own, its bytes as received, ahead of its page.
+   What is left in the database is verified on from the last record archived
+   (`XmipStorage::archived_audit`, operation 89: upgrade Storage nodes first).
+6. **Archiving is audited** by the program, as `audit.archive`: whose records,
+   which numbers, and where they are.
+
+An archive holds its records in the clear, as its owner reads them: who may
+read its place is the archive owner's to say, as clause 3 of the decision has
+it.
+
+Not built, and problem 723: a window for the runtime database's Messages and
+Journeys, and the archives other than the file archive in the service.

@@ -6399,7 +6399,8 @@ person in each one apart, shares nothing between them and has no change
 authorized by another than its maker, where a MuleSoft user governs
 business groups and environments from one organization.
 
-Found 2026-12-05 designing the Xmip domain (ADR-0077, proposed). The cluster
+Found 2026-12-05 designing the Xmip domain (ADR-0077, accepted 2026-12-28 with two limits: one Xmip
+subdomain for each cluster, and step 5 after GA). The cluster
 is the top in about 1,150 tracked files: the scope root `xmip:///<cluster>`
 (`module/foundation/node/src/scope.rs`), each cluster's authority with no
 parent (`module/core/capability/provision/internal-ca`), the cluster file
@@ -6418,7 +6419,7 @@ order, each landing on its own after the demo:
 4. **Configuration**: the Xmip domain's file, each role's rights, who
    holds it and for which Xmip subdomain, the subdomains, the change authority; a cluster's file names the Xmip
    domain it refers to. 2 days.
-5. **Sharing**: a resource's owning Xmip domain and the use it grants. 1 to
+5. **Sharing**, after GA: a resource's owning Xmip domain and the use it grants. 1 to
    2 days.
 6. **Surfaces**: ABI, CLI, PowerShell, Desktop, web, phone and VS Code show
    the Xmip domain before the cluster. 2 days.
@@ -6869,88 +6870,6 @@ it off.
 
 Size: small, half a day.
 
-## 340. An IPv4 address carried in IPv6 escapes rules written for IPv4
-
-**At GA:** required. A Location listening on both families sees an IPv4
-caller as `::ffff:10.1.2.3`, so a rule denying `10.0.0.0/8` or a trusted
-proxy named by its IPv4 address never matches it: the network rules an
-administrator moving from BizTalk or MuleSoft writes in IPv4 are passed
-over without a word.
-
-Found 2026-12-06 by the estate code review: `Network::contains` answers
-false for an address of the other family
-(`module/core/library/net/src/network.rs`, lines 51 to 76), a test holds
-it so (line 104), and `net::address::parse` keeps the mapped form. So the
-transport authorization's network rules
-(`module/core/capability/authorize/transport/src/lib.rs`, lines 112 to
-117) and the ip identifier's trusted proxies
-(`module/core/capability/identify/ip/src/lib.rs`, lines 87 to 91) miss a
-mapped caller on a dual-stack `[::]` listener. And the rule reads the
-address by the mechanism's name: the identity's value where the mechanism
-is named `"ip"`, else its `peer.address` evidence
-(`authorize/transport/src/lib.rs`, lines 128 to 142). An identity proved
-by mutual TLS or a JWT that carries no such evidence makes a network rule
-not apply at all, so a rule denying a network admits it.
-
-Needed: an IPv4-mapped address compared as the IPv4 address it carries,
-once in `net`; every identity a transport admits carrying its peer
-address as evidence, read for what it is, never by a mechanism's name;
-and a rule naming a network that cannot read an address refusing rather
-than passing.
-
-Size: small to medium, a day.
-
-## 341. Locks held across a read, a write or a wait on another thread
-
-**At GA:** required. A slow far end, a Storage read or an audit write
-holds a lock others need: a far end down at a Message's last retry stalls
-every receive's hand-on, one slow node holds every surface's reading, and
-a node's stop can wait on it.
-
-Found 2026-12-06 by the estate code review:
-
-- The send step writes a failed Message's audit record, settled and
-  written to its sink at once, while it holds the step's state lock
-  (`module/platform/runtime/src/send_step/dispatch.rs`, lines 287 to 303,
-  `failed` at lines 331 to 335;
-  `module/core/operation/audit/src/keeper.rs`).
-  Every hand-on, the dispatcher, the claims' renewal and `holds()` wait on
-  that lock meanwhile; the branches for a lost and an untried Message let
-  it go first, these two do not.
-- A shared Stream read keeps its source's lock while it reads the next
-  chunk from Xmip Storage (`runtime/src/stream_share/one_read.rs`, lines
-  144 and 169), and a departure joining a read holds the list of reads
-  while it takes each source's lock in turn
-  (`runtime/src/stream_share.rs`, lines 161 to 186), so a join waits out
-  another read's Storage round trip.
-- Pausing or resuming a Subscription writes its standing to Xmip Storage
-  under the pickup's state lock (`runtime/src/pickup.rs`, lines 257 to
-  293).
-- Operate's publication listener holds its reading lock across the
-  network fetch of a node's publication
-  (`module/core/operation/operate/src/surface/listener.rs`, lines 168 to
-  180). **GUI impact mitigated 2026-12-15:** the .NET hosts adopt complete
-  readings off the renderer through `WatchReadingsAsync`; rendering uses the
-  existing held model while adoption is pending. The native fetch gate and
-  the other locks in this problem remain open.
-- The sync plane removes a member that left while it holds the upstreams'
-  lock, and the removal joins the link's thread
-  (`module/platform/cluster/src/sync/plane.rs`, lines 190 to 199;
-  `sync/upstream.rs`, lines 145 to 152): a link whose handshake dribbles
-  bytes blocks `members()`, `follow()` and the stop for each read's bound.
-- TLS's duplex holds the session's lock while it writes to the socket
-  (`module/core/library/tls/src/duplex.rs`, lines 157 to 167 and 195 to
-  205), so a peer that stops reading keeps this side's reader from
-  decrypting what already arrived; the sync plane and the secure listener
-  read and write through it.
-
-Needed: each lock let go before the I/O or the wait and taken again after,
-as the lost and untried branches already do; what is written under it
-prepared under it and written after; and a test of each that a slow far
-end stalls nothing else.
-
-Size: medium, two to three days.
-
 ## 343. The System Tests wait by polling for what they could be told
 
 **At GA:** after GA. A moving user runs neither the System Tests nor their
@@ -6973,83 +6892,6 @@ which nothing changed costs 2 s.
 Needed: a node told to stop through what it already reads, its console
 input or a signal, and a publication waited on through the directory
 watch the operate surfaces use, never a sleep.
-
-Size: small to medium, a day.
-
-## 344. Memory or work taken on a sender's word before its bytes
-
-**At GA:** required. A few bytes from a client, a received file or a
-server Xmip logs into make a node hold gigabytes or a thread spin for an
-hour, where BizTalk's and MuleSoft's adapters bound what they take.
-
-Found 2026-12-06 by the estate code review:
-
-- An HTTP chunked body grows its buffer to the size line's claim before a
-  byte of the chunk arrives (`module/core/library/net/src/http/body.rs`,
-  lines 137 to 140): a size line claiming 64 MiB and some fifty bytes
-  cost 64 MiB of zeroed memory a connection. `net::read::exact`
-  (`net/src/read.rs`, lines 151 to 174) reads as the bytes arrive and is
-  unused beside it; the syslog octet count was moved onto it in this
-  landing.
-- The `rpgp` Preparation Step decompresses an OpenPGP message with no
-  ceiling and no ratio
-  (`module/core/capability/prepare/rpgp/src/lib.rs`, lines 157 to 161),
-  though the prepare capability holds every other decompression to both
-  (`prepare/.src/limit.rs`): a compressed kilobyte inflates to what memory
-  allows.
-- An Avro object container's block count is the sender's and is walked as
-  given (`module/core/capability/contract/avro/src/container.rs`, lines
-  114 to 128): under a `"null"` schema each datum is zero bytes, so a
-  count of `i64::MAX` holds the validating thread for good; `start + size`
-  is added unchecked beside it (line 120).
-- A SCRAM client hashes its password with whatever iteration count the
-  server names above the floor, up to `u32::MAX`
-  (`module/core/capability/authenticate/scram/src/client.rs`, lines 96 to
-  105): a hostile or mistaken server pins a send's thread for about an
-  hour.
-
-Needed: each count bounded before it is trusted: the chunk read through
-`read::exact`, the OpenPGP output through the prepare capability's limit,
-the container's count by the bytes left, the iteration count by a ceiling
-the Location may raise; and a test of each hostile input.
-
-Size: small to medium, a day.
-
-## 345. Frames and lines gathered without a bound
-
-**At GA:** required. A peer that never sends a message's last segment,
-its delimiter or the end of a listing has a node gather what it sends
-until memory runs out: one misbehaving device or server takes a node down.
-
-Found 2026-12-06 by the estate code review: a multi-frame message is
-appended to for the whole turn with no `ceiling::within`: a DNP3 fragment
-(`module/core/capability/transport/dnp3/src/outstation.rs`, line 95), a
-COTP message (`cotp/src/connection.rs`, line 238), a DICOM command
-(`dicom/src/data_set.rs`, line 96), a KNX tunnel's telegrams from any UDP
-peer (`knx/src/interface.rs`, lines 108 to 115) and PROFINET's cycles,
-whose deadline is looked at only while none arrives
-(`profinet/src/lib.rs`, lines 212 to 234). A serial line's delimited and
-SLIP frames are read with `read_until`, which gathers to the delimiter or
-the line's end before `MAX_FRAME` is looked at
-(`serial/src/framing.rs`, lines 124 to 139 and 148 to 165). FTP reads its
-`MLSD` and `NLST` listings with `BufReader::lines`, a line without a
-bound (`ftp/src/client.rs`, lines 203 to 205 and 234 to 236), where
-`net::read::line` replaced it elsewhere. And a Work Process unit's answer
-room grows to whatever length the module says it wrote, with no ceiling
-(`module/platform/runtime/src/ffi/loaded_work_process.rs`, lines 143 to
-171).
-
-*Narrowed 2026-12-09* (the transport redo, problems 651 and 654): DICOM's
-command set is gathered within `net::MAX_BODY` (`dicom/src/data_set.rs`,
-line 97), and PROFINET's wait for cycles ends at its deadline on a busy
-link (`profinet/src/lib.rs`,
-`a_busy_link_ends_identify_and_a_wait_for_cycles_at_the_deadline`), its
-cycles gathered without a ceiling until then.
-
-Needed: every gathering bounded as it grows, by `net::MAX_BODY` or the
-technology's own ceiling, through `ceiling::within`; the serial reads and
-the FTP listing through `net::read`'s bounded reads; a unit's answer
-bounded by the node's ceiling.
 
 Size: small to medium, a day.
 
@@ -7349,32 +7191,6 @@ stores in `listed::claims`, with a relay test of each.
 
 Size: small, half a day.
 
-## 356. Logins checked beside `net::login::Check`
-
-**At GA:** required. A login Xmip checks tells an attacker which user names
-exist, or compares a password its own way, where problem 59 made one
-check for SSH and FTP.
-
-Found 2026-12-06 by the estate code review: DB2's far end compares the
-password with `!=` and answers an unknown user, code `0x13`, apart from a
-wrong password, `0x0F`
-(`module/core/capability/transport/db2/src/admission.rs`, lines 53 to
-73), and ActiveMQ's STOMP far end checks the user and password itself
-(`activemq/src/session.rs`, lines 86 to 101), both beside the one check
-a server is handed (`module/core/library/net/src/login.rs`, lines 1 to
-15 and 59). And SCRAM's server answers an unknown user with the store's
-iteration count, 600,000 by default
-(`module/core/capability/authenticate/.src/store.rs`, lines 40 and 219),
-and a known user with its verifier's own
-(`authenticate/scram/src/server.rs`, lines 145 to 153): a user imported
-with 4,096 iterations, as Kafka and PostgreSQL keep them, is told from an
-unknown one by the count alone.
-
-Needed: every login Xmip checks through `net::login::Check`; the decoy's
-count drawn from the counts the store holds.
-
-Size: small, half a day.
-
 ## 357. A pooled receive waits for most of its room, or for good
 
 **At GA:** required. An MQTT, NATS or RabbitMQ Location configured as its
@@ -7447,51 +7263,6 @@ nodes on one topic through MQTT 5's shared subscriptions
 (`$share/<group>/<topic>`).
 
 Size: small to medium, a day.
-
-## 360. A panic on a number or byte a peer or a file chooses
-
-**At GA:** required. A value a peer, a file or a far end chooses ends a
-node's thread in a panic, an abort where the build checks overflow, as the
-`measured` build the System Tests and the demo run does: a moving user's
-node must turn such input away in words.
-
-Found 2026-12-06 by the estate code review:
-
-- A certificate time of `1é010100000Z`, thirteen bytes, is sliced inside
-  the `é` (`module/core/library/tls/src/certificate/part.rs`, lines 110 to
-  116); it is read where a certificate's possession is proved and where
-  provisioning imports one.
-- The Parquet archive panics on an item over 2 GiB, more than its
-  `BinaryArray`'s offsets hold
-  (`module/core/operation/archive/parquet/src/lib.rs`, line 160), and
-  indexes a restored file's columns and first row unchecked (lines 168 to
-  195), so a foreign or an empty file panics.
-- The cluster's Event delivery adds a peer's missed count to its own
-  unchecked (`module/platform/cluster/src/delivery/queue.rs`, lines 77 to
-  79, from `sync/link/carriers.rs`, lines 169 to 174): a count near
-  `u64::MAX` panics the reading thread, the link stays made, and Events
-  stop without a word.
-- Storage standbys sum a peer's write numbers unchecked
-  (`module/platform/persist/.src/storage/standby/shipped.rs`, lines 43 to
-  45; `standby/followers.rs`, lines 154 to 157) and take one from each
-  (`standby/served.rs`, line 160); a listed Storage node's certificate is
-  needed to send them.
-- SECS/GEM answers function 255 with function `255 + 1`
-  (`module/core/capability/transport/secs-gem/src/hsms.rs`, line 122).
-- A watched file's time in nanoseconds is multiplied unchecked
-  (`module/platform/runtime/src/directory_watch.rs`, lines 85 and 86),
-  which overflows for a time past the year 2554, as a file's time may be
-  set.
-
-*Narrowed 2026-12-09* (the transport redo, problem 647): SECS/GEM refuses
-in words to reply to function 255, which has no function above it
-(`secs-gem/src/hsms.rs`, line 126).
-
-Needed: checked or saturating arithmetic and a refusal in words for each,
-`get` for every slice and index; a time's text refused where it is not
-ASCII; and a test of each input.
-
-Size: small, a day.
 
 ## 361. A claimed file whose turn could not be dropped is stranded
 
@@ -7863,44 +7634,6 @@ leaving its place empty, as said. A test of each.
 
 Size: medium, one to two days.
 
-## 376. Conversions write what is not well-formed
-
-**At GA:** required. A moving user's conversions between JSON, XML and CSV
-yield documents the next system refuses, XML with an attribute given twice
-or a control character and JSON with a member given twice, and an XML
-Schema passes a value its type cannot hold.
-
-Found 2026-12-06 by the estate code review:
-
-- JSON to XML writes each `@` member as an attribute with no check that one
-  of that name was written already
-  (`module/core/capability/transform/.src/json_xml.rs`, lines 187 to 203),
-  so `{"a": {"@x": 1, "@x": 2}}` becomes `<a x="1" x="2">`; and it escapes
-  text by `codec::xml::escape`, which passes every character but the
-  markup ones (`module/core/library/codec/src/xml.rs`, lines 51 to 63), so
-  a JSON string holding U+0001 becomes XML no reader takes (XML 1.0
-  section 2.2).
-- CSV to JSON names each field by its header, a header naming one field
-  twice included (`transform/.src/csv_json.rs`, lines 98 to 122), so a
-  record becomes an object with a member given twice, which RFC 8259
-  leaves to each reader.
-- XML Schema checks `xs:int`, `xs:short` and `xs:byte` as 64-bit integers
-  (`module/core/capability/contract/xml-schema/src/check.rs`, line 261), so
-  `300` passes as an `xs:byte`.
-- The CSV contract records an issue for every record of the wrong field
-  count, with no cap (`contract/csv/src/lib.rs`, lines 136 to 143), so a
-  file of a million short records carries a million issues.
-- TOON trims the whitespace before each delimited value, a tab included
-  (`contract/toon/src/token.rs`, line 151), so in a tab-delimited row an
-  empty field is read as no field.
-
-Needed: each conversion writing only what is well-formed, and refusing in
-words what it cannot write; the schema's integer types held to their
-ranges; a contract's issues capped, the count of the rest said; TOON's
-empty tab-delimited fields kept.
-
-Size: small to medium, a day.
-
 ## 377. SOAP, gRPC and an exported Work Process read their answers short
 
 **At GA:** after GA. No Location calls a Logic technology yet (problem 319),
@@ -7927,130 +7660,6 @@ on it; a reply without a status a failure, and a compressed frame
 decompressed or refused; the export saying why a call failed.
 
 Size: small, half a day.
-
-## 378. net's HTTP reads a cut message as whole and keeps a connection it was told to close
-
-**At GA:** required. A request or an answer cut by the network is taken as
-complete, so a sender retries what Xmip took or Xmip records an empty
-Message; and a connection kept after its far end closes it fails the next
-request.
-
-Found 2026-12-06 by the estate code review:
-
-- `read_head` ends a head at the connection's end as at a blank line
-  (`module/core/library/net/src/head.rs`, lines 24 to 50), so a head cut
-  before its blank line reads as whole: a POST cut before its
-  `Content-Length` arrived reads as a complete request with an empty body,
-  and an answer cut after its status line as a `200` with none.
-- A kept connection is let go only where the answer's `Connection` is the
-  one word `close` (`net/src/http.rs`, lines 87 to 99), so
-  `Connection: keep-alive, close` is kept; and an HTTP/1.0 answer,
-  persistent only where it says `keep-alive`, is kept as an HTTP/1.1 one
-  is, its version read and dropped (`status_line`, lines 218 to 230).
-- HTTP/2 gives back the connection's window only as a whole body is taken
-  off its stream (`net/src/http2/flow.rs`, lines 1 to 10 and 25 to 35;
-  `net/src/http2/server.rs`, lines 108 to 110), so two uploads sent side
-  by side, each larger than half the connection's window, hold all of it
-  between them, and both stall until they time out.
-
-Needed: a head that ends without its blank line refused as cut;
-`Connection` read as a list of tokens, and an HTTP/1.0 answer kept only
-where it says `keep-alive`; the connection's window given back as a body
-is held, bounded by what a connection holds (`Limits::buffered`); a test
-of each.
-
-Size: small to medium, a day.
-
-## 380. Work that grows with the square of its input
-
-**At GA:** required. One large document stalls the thread that checks it
-for minutes, and a large cluster's configuration is checked at every start
-in time that grows with its square, where the millisecond rule calls
-anything past a millisecond beyond the load a defect.
-
-Found 2026-12-06 by the estate code review:
-
-- XML's rule that an attribute is given once compares each attribute with
-  every one before it (`module/core/library/codec/src/xml/namespaces.rs`,
-  lines 86 to 104, called by `xml/well_formed.rs` and `xml/tree/build.rs`),
-  with no cap on how many an element holds, so one element of 100,000
-  attributes costs some 10^10 comparisons.
-- The streamed record walk looks for the last whole record from the start
-  of what it holds at every 64 KiB piece
-  (`module/foundation/message/.src/record/streamed.rs`, lines 33 to 52 and
-  79 to 83). Where no line break outside quotes arrives, a quote never
-  closed or a file whose lines end in CR alone, what it holds grows and
-  each piece reads all of it again; problem 50's table says CSV holds a
-  piece and the record that straddles it, which this input breaks.
-- Schematron places each issue by a path from the document's root, and
-  each step of the path collects every sibling of the same name
-  (`module/core/capability/path/xpath/src/expression.rs`, lines 199 to
-  221, from `contract/schematron/src/rules.rs`, line 159): 100,000 failing
-  siblings cost some 10^10 steps.
-- XML to JSON checks each child's name against every child before it
-  (`module/core/capability/transform/.src/xml_json.rs`, line 231).
-- The configuration's check of correlation sets taken in crossing order
-  builds every path from each Receive Location, through each Work Process
-  or none, to each Send Port, each with a name formatted
-  (`module/platform/configure/src/correlation/crossing.rs`, lines 75 to
-  93): 200 Locations, 50 Work Processes and 200 Send Ports make some two
-  million, at every validation and every start.
-- The Topology draws each Party's line to each node by walking every drawn
-  node (`module/core/operation/observe/.src/topology/party.rs`, lines 208
-  to 232), and each endpoint's worst record is the first of its records
-  sorted (`topology/draw.rs`, lines 91 to 93), four times a second;
-  estimated, not measured, at millions of checks a drawing for 1,000 edge
-  nodes.
-
-Needed: each made linear or bounded: the attributes' names in a set; the
-walk resuming where it stopped; a sibling's ordinal counted once per
-parent; the children's names in a set; the crossing check over pairs of
-sets rather than every path; the Topology's nodes found by stage. A test
-of each at a size that would show the square.
-
-Size: medium, two days.
-
-## 381. A secret quoted in an error, a record or a Debug form
-
-**At GA:** required. A password, a key or a token written into a log, an
-Event or a Journey is read by whoever reads those, which a moving user's
-security review refuses and GDPR and NIS2 weigh against.
-
-Found 2026-12-06 by the estate code review:
-
-- A Storage database's connection string that is refused is quoted whole
-  (`module/platform/persist/.src/storage/database.rs`, line 154), a
-  `Password=` in it included, though the reader takes no password.
-- Base 64 that is refused is quoted where it is 80 characters or fewer
-  (`module/core/library/codec/src/base64.rs`, lines 114 to 123), and PEM
-  passes that on (`codec/src/pem.rs`, lines 74 to 78): an Ed25519 private
-  key's body is 64 characters, so a key with one bad character is written
-  whole into the error.
-- A target address that is refused is quoted whole
-  (`module/core/library/net/src/target.rs`, lines 67, 172 and 208), a
-  password in its user information included.
-- An `Authorization` header of a scheme the header identifier does not
-  know is recorded whole as the identity's value
-  (`module/core/capability/identify/header/src/authorization.rs`, line
-  30), so a Shared Access Signature lands in the Journey; and the endpoint
-  and Party identifiers record the source address whole
-  (`identify/endpoint/src/lib.rs`, line 92;
-  `identify/party/src/lib.rs`, line 98), an API key carried in its query
-  included.
-- The credential store and its verifiers derive `Debug`
-  (`module/core/capability/authenticate/.src/store.rs`, lines 91 and 189),
-  which prints Digest's stored hash, enough to log in as its user, and
-  SCRAM's stored and server keys; and the SQL archives' server derives
-  `Debug` over its plain password
-  (`module/core/operation/archive/.src/sql.rs`, lines 44 to 52).
-
-Needed: every refusal naming what is wrong without quoting a value that
-may hold a secret: a connection string by its keys, base 64 by its length,
-an address without its user information; the identifiers recording a
-scheme and a redacted form; `Debug` written by hand wherever a type holds
-a secret, as `Secret`'s is; a test of each.
-
-Size: small to medium, a day.
 
 ## 382. A distinguished name's text does not survive a round trip
 
@@ -8262,65 +7871,6 @@ files and not with their writes.
 
 Size: small, half a day.
 
-## 392. A signed configuration's signature can be split anew
-
-**At GA:** required. A node runs only the slice its cluster signed
-(ADR-0031); whoever can write a node's slice could cut tables out of it,
-its Storage nodes or its Work Processes, and the node would run the rest
-as signed, where a BizTalk or MuleSoft user expects a signed configuration
-to be taken whole or refused.
-
-Found 2026-12-06 by the estate code review: the cluster's authority signs
-a slice's text and then its save, node, serial and time, each after a bare
-newline (`module/platform/configure/src/signed.rs`, `message`, lines 142
-to 155), and a slice is taken apart at the first line that opens
-`[signature]`, nothing checking that the save its `cluster` names is
-`sha256:` and 64 hexadecimal digits (`split`, lines 123 to 140). So a slice
-cut at a blank line after its `[service]` table, its `cluster` value made
-the text cut away, a newline and the save it named, as one TOML string, is
-signed over the same bytes and verifies: the node runs without its
-`[storage]` nodes or its Work Processes. And a slice whose text does not
-end in a newline never verifies, since `joined` adds one the signature was
-not made over (lines 157 to 164). Needed: each part the signature covers
-framed by its length, or each value of the table held to its form before
-the signature is checked; and the text signed as it is written.
-
-Size: small, half a day.
-
-## 393. A configuration Xmip should refuse is taken
-
-**At GA:** required. A misspelled table in a node's configuration is passed
-over in silence, and two Xmip Applications of one name, or two Locations
-whose names fold alike, share what should be apart: a BizTalk user whose
-binding file misspells a section is told so, never given a node that runs
-without it.
-
-Found 2026-12-06 by the estate code review:
-
-- A node's document refuses no table it does not know:
-  `XmipConfigurationDocument` takes no `deny_unknown_fields`
-  (`module/platform/configure/src/lib.rs`, lines 101 to 206), so
-  `[storge]`, `[tunning]` or `[[send_location]]` reads as nothing and the
-  node runs with its defaults, no Send Location and no Storage nodes. The
-  tables inside it refuse a key they do not know, as `[service]` has since
-  problem 131 was resolved. The cluster's file is read with the same
-  struct first, its `[nodes]` among its keys, which a refusal allows for.
-- Two `[[xmip_applications]]` of one name are refused nowhere: a binding
-  binds the first of its name (`binding.rs`, `section`, lines 154 to 164,
-  and `bind`, line 227), so the second's Subscriptions and Send Port
-  Groups never run, and nothing says so.
-- A placement's folder and far end user are its name folded, lower case
-  and every other character a dash (`placed.rs`, `Placement::folded`,
-  lines 102 to 117), so a Receive Location named `Orders In` and another
-  named `orders-in` share one folder, one far end user and one secret.
-
-Needed: the document refusing a table it does not know, in words naming
-it, the cluster file's own tables allowed where that file is read; two
-Applications of one name refused; and two placements whose names fold
-alike refused or folded apart.
-
-Size: small, a day.
-
 ## 394. A turn asked again after its answer was lost is refused
 
 **At GA:** after GA. A Work Process turn whose answer from Xmip Storage was
@@ -8373,71 +7923,6 @@ what the bridge does after one. Needed: each pump catching what its pipe
 throws and closing its own connection; the certificate read whole, however
 long; and a connection that cannot be made refused alone, its session
 disposed and the accept going on.
-
-Size: small, a day.
-
-## 396. An error dropped where it should be said
-
-**At GA:** required. An operator looking at a node whose publication does
-not read is shown an empty, connected node and no reason, and a document
-cut short is read as whole; a BizTalk or MuleSoft user expects a reason in
-words wherever something could not be read.
-
-Found 2026-12-06 by the estate code review:
-
-- A publication the reader refuses, malformed or of a newer form, is read
-  as nothing published
-  (`module/core/operation/operate/src/surface/publication_reading.rs`,
-  `of`, lines 60 to 67): every surface shows the node connected and empty,
-  and nothing says why.
-- The publisher writes an empty file where its document does not serialize
-  (`module/core/operation/observe/.src/publication.rs`, line 170,
-  `toml::to_string(&document).unwrap_or_default()`), and the write is
-  answered as done.
-- The XML scan that finds a document's elements stops at its first error
-  as if the document had ended
-  (`module/core/library/codec/src/xml/scan.rs`, lines 99 and 123,
-  `read_event().ok()?`): a document cut short or broken gives the elements
-  before the break, and whoever asked reads them as all there are.
-
-Needed: each reason kept and said: a publication that does not read shown
-as unreadable, with its reason; a document that does not serialize not
-written; and the scan's error handed to its caller.
-
-Size: small, a day.
-
-## 397. A file written whole without its directory synced
-
-**At GA:** required. On Linux a cluster file, a node's slice or a
-publication written just before a power cut can come back as the old file
-or as none, though it was reported written; a BizTalk or MuleSoft user
-expects a saved configuration to stay saved.
-
-Found 2026-12-06 by the estate code review: two writers replace a file
-whole and sync no directory after the rename, so the rename itself may not
-survive a crash.
-
-- The operator surfaces' `WholeFile.Replace`
-  (`module/core/operation/operate/dotnet/Xmip.Surface/WholeFile.cs`, lines
-  14 to 32) flushes the file and moves it over its target, and nothing
-  syncs the directory. The cluster file the designer saves
-  (`ClusterConfiguration.cs`, line 170), a node's slice and its
-  authority's certificate (`SliceDelivery.cs`, lines 144 and 145) go
-  through it. It is a second writer beside `provision::operator::keep`
-  (`module/core/capability/provision/.src/operator.rs`, lines 156 to 184),
-  which syncs.
-- The publisher's `write_atomic`
-  (`module/core/operation/observe/.src/publication.rs`, lines 291 to 318)
-  syncs the file, renames it and syncs no directory, and leaves its
-  `.xmip.writing-<pid>` file behind where the write or the rename fails.
-
-`file::synced::directory` (`module/core/library/file/src/synced.rs`, line
-42) syncs a directory, and `secret::private_file::replace_readable`
-(`module/core/capability/secret/.src/private_file.rs`, lines 97 and 312 to
-322) replaces a file whole and syncs its directory with a copy of its own.
-Needed: one writer of a file replaced whole, in the lowest layer, that
-each of these calls, the .NET surfaces across the C ABI, and its temporary
-file removed on failure.
 
 Size: small, a day.
 
@@ -9357,30 +8842,6 @@ certificate on a qualified device stands behind it — so the two eIDAS
 requirements are evidence or a gap by what the installation configures.
 
 Size: medium, a day or two across AS2, AS4 and Peppol.
-
-## 463. A node reads no retention window
-
-**At GA:** after GA. Every regulation asking how long something is kept
-shows a gap, and the installation keeps its audit and archive as asked
-outside Xmip meanwhile.
-
-Found 2026-12-09 adding NIS2, EHDS and Bokföringslagen to the Regulation
-Quest (ADR-0072, amendment 2026-12-09); PDL (five years, 4 kap. 9 b §
-HSLF-FS 2016:40) and the AI Act (six months, Article 26(6)) showed the
-same gap on 2026-12-08. Retention and archiving are built (ADR-0040), and
-not in the node: a node's configuration says nothing of how long what it
-keeps is kept, so the Quest cannot read it. NIS2 asks logs kept for a
-period set in advance (4 kap. 21 § MCFFS 2026:11; Implementing Regulation
-(EU) 2024/2690, Annex, point 3.2), EHDS the information on each access at
-least three years (Article 9(2)), and Bokföringslagen accounting records
-through the seventh year (7 kap. 2 §).
-
-Needed: a retention window per data domain in the node's configuration,
-the audit's among them, which the node keeps to (ADR-0040's retain, then
-archive) and the requirements read: a window at least as long as a
-regulation asks evidence, a shorter one or none a gap.
-
-Size: medium, a day or two with the archive's wiring.
 
 ## 464. No operator is asked for a second factor
 
@@ -10925,56 +10386,25 @@ net's frame and HTTP/2 encoders do since this round.
 
 Size: small each; the signatures change for their callers.
 
-## 566. Secrets lie unwiped in memory in eight places
+## 566. An HTTP request's headers lie unwiped in memory
 
 **At GA:** required. A node's memory, dumped or swapped, holds passwords and
 keys after their use; a buyer's security review looks for exactly this.
 
 The round wiped those in authenticate and its technologies, each through
 `authenticate::zeroed` (`module/core/capability/authenticate/.src/zeroed.rs`,
-one zeroed buffer of the length needed). Left:
+one zeroed buffer of the length needed). Those in the codec library were
+wiped 2026-12-28: an HMAC over `sha2` whose pads are wiped, and base 64
+written in one buffer. Left:
 
-- `module/core/capability/authenticate/scram/src/client.rs:27`: the
-  client's password is a plain `String`.
-- `module/core/capability/identify/.src/authorization.rs:47`: `basic`
-  answers the password as a plain `String`, and `Presented` keeps its
-  proofs as plain `String`s.
-- `module/core/library/net/src/http/request.rs:43`: a request's headers,
-  `Authorization` among them, are plain `String`s.
-- `module/core/library/codec/src/digest.rs`: `HmacSha256`'s pads, derived
-  from its key, are not wiped.
-- `module/core/library/codec/src/base64.rs:45`: `encode` may reallocate
-  while it pads, leaving a copy of what it encodes.
-- `module/core/capability/authenticate/ldap/src/bind.rs:98`: the password
-  goes into asn1 buffers that grow by reallocation.
-- `module/core/capability/authenticate/ntlm/src/binding.rs:243`: RC4's
-  output is not wiped.
-- `module/core/capability/authenticate/kerberos/src/crypto.rs:127`:
-  `n_fold`'s blocks on the stack are not wiped.
+- `module/core/library/net/src/http/request.rs`: a request's headers,
+  `Authorization` among them, are plain `String`s. Wiping them as the request is
+  dropped reaches seven transports that build one from another.
 
-Lean: each through `authenticate::zeroed`, or codec's own wiping for the
-libraries beneath it; the pads through an HMAC that wipes, the crate's own
-where it offers one.
+Those in SCRAM, the identify capability, LDAP, NTLM and Kerberos were wiped the
+same day.
 
-Size: medium.
-
-## 567. Authorization by transport tells an address by a mechanism's name
-
-**At GA:** required. Xmip reads no meaning from a name: a mechanism other than
-`ip` that carries a client's address is judged to carry none, and a
-transport policy refuses or admits by the name alone.
-
-Found in `module/core/capability/authorize/transport/src/lib.rs:131`:
-`address_of` asks `identity.mechanism.name() == "ip"`. `xcore::Mechanism`
-records its class, layer and assurance, and ip, mac and dns share all
-three, so no declared fact says that a value is an address.
-
-Options: (a) a mechanism declares that its value is a network address, and
-identify's ip technology declares it; (b) the ip technology records the
-address under an evidence name the policy reads, which changes its claim.
-Lean: (a).
-
-Size: small: xcore, identify's ip and authorize's transport.
+Size: small.
 
 ## 568. internal-ca's renewal tells a revoked certificate by its refusal's words
 
@@ -11175,6 +10605,100 @@ a follow over a listener at once; a test timing it.
 Size: small, two hours.
 
 ---
+
+## 723. Nothing limits how long Messages are kept
+
+**At GA:** after GA. The audit is archived by its window; the installation
+keeps an eye on the size of the runtime database meanwhile.
+
+Found 2026-12-28 building problem 463. A completed Journey, its Messages and
+its Streams stay in the runtime database without end, so it grows with all the
+node ever carried, and GDPR's storage limitation, Article 5(1)(e), stays a gap.
+A Stream is shared by the Journeys and Messages made of it, so what may leave
+is what no open Journey, held or dead Message, sequence or replay still needs:
+that is to be known without reading everything. The window is a node default
+overridable per Port (`runtime-model.md` section 16).
+
+The service links the file archive alone. Those in Parquet and SQLite need
+only a place; those in a server or an object store need an identity first
+(problem 286).
+
+Size: large, by the first half; each archive is small.
+
+## 725. XML's edges that the readers and writers do not yet hold to
+
+**At GA:** after GA. Each is an input no moving user's system is known to send.
+
+Found 2026-12-28 building problems 376 and 380, in `codec` and the conversions:
+
+- a namespace prefix is looked for through every namespace in scope, so very
+  many `xmlns:` declarations with very many prefixed names cost the square;
+- a prefix declared twice in one tag, and `&#1;`, are accepted;
+- JSON to XML takes some letters and digits a name in XML may not have, such
+  as `ª` and `²`, and writes a carriage return raw, which reads back as a line
+  feed;
+- the Schematron and XML Schema contracts name every issue, with no most.
+
+Size: small.
+
+## 726. The delivery of a routing's audit rests on a timer after a failure
+
+**At GA:** required. The runtime waits on events, never on a timer (the owner,
+2026-12-27).
+
+Found 2026-12-28 building problem 724. Where Xmip Storage or the audit's sink
+refuses a routing's record, the delivery sleeps 5 s on a thread of its own and
+tries again (`module/platform/runtime/src/pickup/delivery.rs`). What it waits
+for tells: Storage answering again and the sink writing again.
+
+Size: small.
+
+## 727. A Receive Location or Send Port has no node that takes over for it
+
+**At GA:** after GA. The owner, 2026-12-28: *BizTalk does not have it, Xmip
+needs it*, and then: *Leave it for later*. A cluster has several nodes for each
+capability today, and Storage fails over by the databases' own means.
+
+A Receive Location that listens on one node's address, or a Send Port that one
+node alone can reach its far end from, stands still while that node is down.
+Needed: a node named to take each over, and the takeover told by an event.
+
+Size: medium, designed first.
+
+## 728. One HTTP/2 body larger than the window waits out its turn unanswered
+
+**At GA:** after GA. HTTP/1.1 refuses the same body with a `400`, and nothing
+is lost either way: the sender is not told its Message was received.
+
+Found 2026-12-28 building problem 378. An HTTP/2 connection holds up to
+`Limits::buffered` octets of bodies not yet taken. Where several bodies fill
+it, the newest is refused with `REFUSED_STREAM`
+(`module/core/library/net/src/http2/flow.rs`, `make_room`). One body alone
+that is larger has filled it and is let be, since its end may take no window,
+so the sender waits until its turn's bound ends the connection, and is told no
+reason.
+
+Needed: a body whose `Content-Length` is over the window refused at its
+headers with a `413`, and one that states no length and goes on past the
+window the same.
+
+Size: small.
+
+## 729. A Receive Location does not check what arrives against its Contract
+
+**At GA:** required. The owner, 2026-12-28: *Unless the traffic is malformed,
+then it should be stopped, with a failure.* BizTalk validates in its receive
+pipeline.
+
+Decided and never built (ADR-0031, amendment 2026-10-05: a Receive Port or
+Location that names a Contract validates unless it says `validate = false`). A
+node refuses to start a Location that names one, so a Message that reads and
+breaks its Contract is caught by a Work Process's Validate step alone.
+
+Needed: the Contract asked as the Message is created, before Publication; the
+Message refused with the Contract's issues, its original kept, the refusal
+audited and the sender told, as any refusal is; the Location goes on with what
+is behind it.
 
 # Resolved
 
@@ -15482,3 +15006,227 @@ it. Nothing is set on a surface, which the lean, telling each the service's
 name, would have asked of every one. A node whose endpoint is renamed after it
 was installed is installed again. Trying it on a node installed under its own
 account takes an administrator, and has not been done.
+
+## 463. A node reads no retention window — **Resolved**
+
+Found 2026-12-09 adding NIS2, EHDS and Bokföringslagen to the Regulation Quest.
+Retention and archiving were built (ADR-0040) and no node did either, so every
+requirement asking how long something is kept was a gap, and the audit database
+grew without end.
+
+**Resolved 2026-12-28** for the audit, which is what those requirements ask of
+(ADR-0040 and ADR-0072, amendments of that date): `[retention] audit` says how
+long a Storage node keeps it at least, and the node then hands it to the
+archive, a page of a writer's chain at a time, and takes it out once the
+archive has it. The Quest reads the window. What it does not cover is problem
+723.
+
+## 724. A node that crashed over a routing's audit reads the whole audit file as it starts — **Resolved**
+
+Found 2026-12-28 under Panic on pluto: the node WP1 took 30 to 70 s to start
+again beside an audit file of 1.2 GB, where every other node took one or two,
+and the System Test, whose bound for a start is a minute, disrupted nothing more
+in that run. It had done so before: 53 s on 2026-12-28 with problem 719's code.
+
+A Work Process node hands the audit of each routing from Xmip Storage to its
+sink. One that stopped between the write and its confirmation asks, as it
+starts, whether the record was kept, and the file sink answered by parsing the
+whole file, while everything else the node audits waited behind it.
+
+**Resolved 2026-12-28:** a sink answers whether it keeps one record
+(`AuditSink::kept`), and the file is read back from its end a window at a time,
+searched for that record's first lines and no further back than a day before the
+record was made (`module/core/operation/audit/file/src/kept.rs`).
+
+A delivery that fails still rests 5 s before it is tried again
+(`module/platform/runtime/src/pickup/delivery.rs`), a timer where an event
+belongs: problem 726.
+
+## 340. An IPv4 address carried in IPv6 escapes rules written for IPv4 — **Resolved**
+
+Found 2026-12-06 by the estate code review. A Location listening on both
+families saw an IPv4 caller as `::ffff:10.1.2.3`, which no rule or trusted
+proxy written in IPv4 matched, and a network rule that found no address did
+not apply, so one denying a network admitted the caller.
+
+**Resolved 2026-12-28:**
+
+- **An IPv4 address carried in IPv6** is read as the IPv4 address it is, in
+  `net::address::parse` and `net`'s `Network`, a rule's and a caller's alike.
+  So `::/0` no longer matches an IPv4 caller.
+- **Every identity a transport admits** carries the address observed as its
+  `peer.address` evidence, added by the runtime as a Message arrives.
+- **A rule that names a network** and can read no address refuses, one that
+  allows included.
+
+Behind a proxy that writes the caller into a header, an identity proved by
+mutual TLS or a JWT carries the proxy's address and not the caller's.
+
+## 341. Locks held across a read, a write or a wait on another thread — **Resolved**
+
+Found 2026-12-06 by the estate code review. A lock was held while Xmip read,
+wrote or waited, so one slow far end, node or disk held up others.
+
+**Resolved 2026-12-28:** each lock is let go before the I/O and taken again
+after it, each held by a test in which the far end is slow:
+
+- **The send step** writes a failed Message's audit record holding nothing.
+- **A shared Stream's reader** holds nothing while it reads from Xmip Storage.
+- **Pausing or resuming a Subscription** writes its standing while the node
+  routes and lists.
+- **The publication listener** answers from what it holds while a node is asked;
+  who waits for the same node shares one asking.
+- **The sync plane** ends a member's link without its members waiting.
+- **TLS** queues its sealed records in order and sends them in turns, so a peer
+  that stops reading keeps nothing already arrived from being read.
+
+## 344. Memory or work taken on a sender's word before its bytes — **Resolved**
+
+Found 2026-12-06 by the estate code review. A few bytes from a client, a file or
+a server made a node hold gigabytes or a thread spin for an hour.
+
+**Resolved 2026-12-28:**
+
+- **An HTTP chunk** is held as it arrives, never to the length it claims.
+- **An OpenPGP message** is decompressed within the Preparation Step's limit,
+  and **an Avro container's** block count is bounded by the bytes left; both
+  were so since the record was written, and each now has its test.
+- **A SCRAM client** refuses more than 1,000,000 iterations, which
+  `scram_iterations` on a Kafka or Redpanda Location raises.
+
+## 345. Frames and lines gathered without a bound — **Resolved**
+
+Found 2026-12-06 by the estate code review. A peer that never ended a message
+had a node gather what it sent until memory ran out.
+
+**Resolved 2026-12-28:** every gathering is bounded as it grows, through
+`ceiling::within` and `net::read`: DNP3, COTP and KNX messages, PROFINET's
+cycles, a serial line's frames and FTP's listings. A Work Process unit's answer
+is refused above the node's ceiling (`[tuning] whole_chunks`), and no room is
+made for it.
+
+## 356. Logins checked beside `net::login::Check` — **Resolved**
+
+Found 2026-12-06 by the estate code review. DB2's and ActiveMQ's far ends each
+compared a login their own way, and SCRAM's server told an unknown user from a
+known one by the iteration count it answered.
+
+**Resolved 2026-12-28:** both far ends ask `net::login::Check`, and DB2 answers
+an unknown user as a wrong password. The answer to an unknown name takes its
+iteration count and its salt's length from what the store holds, the same one
+each time for a name (`CredentialStore::decoy`). The salt itself is drawn anew
+as a process starts, so one asked before and after a restart is told apart.
+
+## 360. A panic on a number or byte a peer or a file chooses — **Resolved**
+
+Found 2026-12-06 by the estate code review. A certificate's time, a Parquet
+file, a peer's count, a write number or a file's time could end a node's thread
+in a panic.
+
+**Resolved 2026-12-28:** each is refused in words, or counted to the most its
+number holds, with a test of each input. A watched file's time past the year
+2554 is still told from the next.
+
+## 376. Conversions write what is not well-formed — **Resolved**
+
+Found 2026-12-06 by the estate code review. Conversions between JSON, XML and
+CSV wrote documents the next system refuses, and an XML Schema passed a value
+its type cannot hold.
+
+**Resolved 2026-12-28:**
+
+- **JSON to XML** refuses an attribute given twice and a character XML cannot
+  carry; **CSV to JSON** a header that names a field twice; **XML to JSON** an
+  attribute given twice.
+- **XML Schema** holds every bounded integer type to its range, and takes an
+  `xs:integer` of any length.
+- **The CSV contract** names the first 100 records of the wrong field count and
+  says how many more there are.
+- **TOON** keeps an empty value between tabs wherever it stands.
+
+## 378. net's HTTP reads a cut message as whole and keeps a connection it was told to close — **Resolved**
+
+Found 2026-12-06 by the estate code review. A request or an answer the network
+cut was taken as whole, and a connection its far end closes was kept.
+
+**Resolved 2026-12-28:**
+
+- **A head without its blank line** is refused as cut, a trailer cut inside its
+  fields too, and nothing is answered on the connection that failed.
+- **`Connection`** is read as a list of tokens over every field of the name,
+  and an HTTP/1.0 answer is kept only where it says `keep-alive`.
+- **HTTP/2:** where uploads side by side hold the whole connection's window and
+  none can end, the newest is refused with `REFUSED_STREAM`, which its sender
+  may send again, and its room goes to the others. The window comes back as
+  bodies are taken, as before, and at once where it is shut.
+
+## 380. Work that grows with the square of its input — **Resolved**
+
+Found 2026-12-06 by the estate code review. Six checks took time that grew with
+the square of their input.
+
+**Resolved 2026-12-28:** each is linear or goes over pairs of sets: an XML
+element's attributes, the streamed record walk, Schematron's paths, XML to JSON's
+children, the configuration's check of correlation sets and the Topology's lines
+to a Party. A test of each at a size that shows the square.
+
+## 381. A secret quoted in an error, a record or a Debug form — **Resolved**
+
+Found 2026-12-06 by the estate code review. A refusal, a record or a `Debug`
+form could hold a password, a key or a token.
+
+**Resolved 2026-12-28:** a refusal names what is wrong and never the value: a
+connection string by its keys, base 64 by its length, an address without its user
+information or query. An `Authorization` header of a scheme Xmip does not know is
+recorded as its scheme alone. The credential store, its verifiers and the SQL
+archives' server write their `Debug` by hand. A test of each.
+
+## 392. A signed configuration's signature can be split anew — **Resolved**
+
+Found 2026-12-06 by the estate code review. A signed slice could be cut so that
+its signature still verified, and the node ran the rest.
+
+**Resolved 2026-12-28:** each part the signature covers is framed by its length,
+so no part reads as another, and a slice is signed as it is written, whether or
+not it ends in a newline (ADR-0031, amendment 2026-12-28). A slice signed before
+is refused: each cluster is saved once more, which signs its nodes' slices anew.
+
+## 393. A configuration Xmip should refuse is taken — **Resolved**
+
+Found 2026-12-06 by the estate code review. A misspelled table was read as
+nothing, and two Applications or Locations could share what should be apart.
+
+**Resolved 2026-12-28:** a node's document refuses a table it does not know,
+naming it, and the cluster file's own tables are known where that file is read.
+Two Xmip Applications of one name are refused, and so are two Locations whose
+names fold alike, naming both.
+
+## 396. An error dropped where it should be said — **Resolved**
+
+Found 2026-12-06 by the estate code review. An error was dropped where an
+operator or a caller should have been told.
+
+**Resolved 2026-12-28:** a publication that does not read is shown on every
+surface as unreadable, with its reason, until one reads. A publication that does
+not serialize is not written, and says why. An XML scan cut short or broken hands
+its error to its caller.
+
+## 397. A file written whole without its directory synced — **Resolved**
+
+Found 2026-12-06 by the estate code review. Two writers replaced a file whole
+and synced no directory, so a power cut on Linux could bring the old file back.
+
+**Resolved 2026-12-28:** one writer replaces a file whole, `file::whole`: it
+writes beside the file, syncs, renames, syncs the directory, and leaves nothing
+behind where a step fails. A publication, a private file and what a surface saves
+go through it, .NET by `xmip_document_keep_v1` (`xmip_operate.h` section 27).
+
+## 567. Authorization by transport tells an address by a mechanism's name — **Resolved**
+
+Found building problem 340: the transport policy asked whether an identity's
+mechanism was named `ip` to know that its value is an address, and Xmip reads
+no meaning from a name.
+
+**Resolved 2026-12-28** by the first option: a mechanism declares that its
+value is a network address (`Mechanism::naming_a_network_address`), identify's
+ip technology declares it, and the policy asks for the declaration.

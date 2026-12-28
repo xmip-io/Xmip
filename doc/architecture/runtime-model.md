@@ -100,9 +100,9 @@ than once.*
 
 **Every Stream and Message is durably queued, with its Journeys, until it
 completes or retention applies, and is archived before either**
-(archiving by retention window:
-[built, not in the assembled service](estate-map.md#retention-archiving)). Xmip is queue-driven end to
-end. Arrival enqueues; it does not execute. **A Message rushes through,
+(the audit is archived by its retention window:
+[built, in the assembled service](estate-map.md#retention-archiving); a Message
+is kept). Xmip is queue-driven end to end. Arrival enqueues; it does not execute. **A Message rushes through,
 unless it encounters a Work Process** (ADR-0013, amendment 2026-10-29).
 
 The reason is stated best plainly: **you never know when the hardware has time.**
@@ -2454,7 +2454,7 @@ recovered. A timeout alone cannot establish permanent loss.
 Commands on a Message's travel to one Subscription, found by its Journey:
 
 ```text
-Start   Pause   Continue   Resume   Stop   Dismiss
+Pause   Resume   Debug   Dismiss
 ```
 
 **Resume** resumes the Message from the failed audited stage its Journey
@@ -2466,8 +2466,13 @@ Retry until 2026-12-09, when the two were found one act and Retry was
 deleted as an operator's act (ADR-0052, amendment 2026-12-09); a Send
 Port's retry guard, the automatic retry, keeps its name.
 
-**Stop** prevents further execution. The resulting state depends on reason and
-policy.
+**Pause** holds: nothing further is done until a Resume, and nothing is lost.
+There is no Stop and no Start, which are Pause and Resume (the owner,
+2026-12-28; ADR-0052, amendment of that date).
+
+**Debug** follows the travel in the Xmip Debugger: it is paused where the one
+who debugs says, its values read and set, and goes on by Resume or a step at a
+time.
 
 **Dismiss** intentionally ends a Message's travel without deleting its
 Journey's history, its Messages, Streams, retention or audit.
@@ -2498,8 +2503,7 @@ it holds on Xmip Storage, judges the caller again by its own lists, takes
 the act by the same one apply, and decides it once; the door answers that
 decision, or *asked* where it did not come within `[tuning] operate_act`,
 and an act asked of a node that is not running is taken as it starts,
-never expiring. Start, Pause, Continue and Stop on one Message's travel
-are not built. Since 2026-12-09 Resume and Dismiss are the Journey's
+never expiring. Pause and Debug on one Message's travel are not built. Since 2026-12-09 Resume and Dismiss are the Journey's
 actions, declared once on its type (`xmip-core-action`, ADR-0052, amendment
 2026-12-09; [built, in the assembled service](estate-map.md#object-actions)):
 a surface asks them of every Journey selected in one call per node, each
@@ -2747,9 +2751,14 @@ category, using time, size, count, state or hold rules.
 
 **Archiving** (`xmip-core-archive`) moves, represents, stores and restores
 retained history. Targets may include CSV, SQL, JSON, Parquet, XML, Avro, file
-systems, object stores and custom providers. Both are
-[built, not in the assembled service](estate-map.md#retention-archiving): the
-System Tests drive them, a node does not. An archived item is never written
+systems, object stores and custom providers. A Storage node archives its
+audit by its retention window:
+[built, in the assembled service](estate-map.md#retention-archiving). As the
+audit keeper keeps a page, it hands the archive each earlier page of one
+writer's chain that has been kept its window, and takes it out of the audit
+database once the archive has it, so what is left is chained to what was
+archived (ADR-0040, amendment 2026-12-28). Nothing limits yet how long Messages
+and Journeys are kept in the runtime database. An archived item is never written
 over: a store keyed by name creates an item's metadata first, as its claim,
 then its bytes, each only where the name is free, and gives the receipt only
 after both, so an identifier archived again with the same bytes answers the
@@ -3061,7 +3070,9 @@ identities = [                    # ADR-0019, amendment 2026-10-20
 party = ["Supplier"]
 
 [retention]
-default = "30d"                   # overridable per Port
+audit    = "1827d"                # kept at least so long, then archived
+archive  = "xmip-core-archive-file"                  # the default
+location = "archive"              # <data>/archive by default
 
 [audit]
 default = "..."                   # overridable per Port and per Location
@@ -3078,7 +3089,10 @@ default = "..."                   # overridable per Port and per Location
   `from_party`. A Receive Location may override it. This label never supplies
   a credential, changes a receipt's accountable Party or grants access.
   See [Receive source names](deployment-model.md#receive-source-names).
-- **Retention** has a node default, overridable per Port (section 16).
+- **Retention** is said per data domain, the audit's today, by each node with
+  the Storage role (`configure::retention`; ADR-0040, amendment 2026-12-28).
+  Without a window the audit is kept. A node default for Messages, overridable
+  per Port (section 16), is decided and not built.
 - **Audit policy follows retention**: a node default, overridable per
   Receive or Send Port and per Location (section 16). The policy's words are
   the audit capability's.

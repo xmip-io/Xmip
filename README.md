@@ -265,9 +265,9 @@ or a Send Port Group.
   window passes. It never deletes. What becomes of an archive is the archive
   owner's decision, not Xmip's
   ([ADR-0040](doc/decision/ADR-0040-xmip-retains-and-archives-it-does-not-delete.md);
-  archiving by retention window is
-  [built, not in the assembled service](doc/architecture/estate-map.md#retention-archiving): the
-  System Tests run it, a node does not).
+  archiving the audit by its retention window is
+  [built, in the assembled service](doc/architecture/estate-map.md#retention-archiving);
+  Messages are kept).
 - **Status.** Every leaf has a mood: Fine, Paused, Working, Stressed,
   Exhausted or Done. A scope above a leaf is Holding when a leaf beneath it
   needs attention, and it carries that leaf and its evidence, so the worst

@@ -1,6 +1,6 @@
 # ADR-0077: Clusters refer to a Xmip domain
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-05
 - Related: ADR-0007 (the Communication Domain), ADR-0008 (a cluster is an
   Actor inside a larger domain), ADR-0009 (security roles; amendment
@@ -404,3 +404,14 @@ through authenticated SSH. The receiver controls the directory identifier
 and destination file. Keep the latest accepted version and time across
 process restarts. See the [deployment model](../architecture/deployment-model.md#rollback-protection-and-recovery)
 for provisioning, revocation and failure handling.
+
+## Amendment 2026-12-28 — Accepted, with two limits
+
+The owner, 2026-12-28, shown the design: *Agreed*. It is built before GA
+(open problem 325) within two limits:
+
+- **One Xmip subdomain for each cluster.** A cluster names the one it is
+  marked with, and no cluster stands in two.
+- **Sharing between Xmip domains comes after GA.** A resource is used within
+  the Xmip domain that owns it; the grant of its use to another is step 5 of
+  open problem 325.

@@ -258,8 +258,8 @@ record = ["ADR-0048 (amendments 2026-10-06)"]
 
 [implementation.retention-archiving]
 name = "Archiving by retention window"
-state = "built"
-note = "`xmip-core-retain` and `xmip-core-archive` are driven by the System Tests on a simulated clock; a node has no retention or archive step and reads no `[retention]` table."
+state = "assembled"
+note = "A Storage node keeps its audit the window `[retention] audit` says and then hands it, a page at a time, to `xmip-core-archive-file`. No window limits the runtime database's Messages and Journeys, and no other archive technology is linked in the service (problem 723)."
 record = ["ADR-0040"]
 
 [implementation.regulation-quest]
@@ -545,7 +545,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.transport.activemq]
         maturity = "scaffolded"
         specification = "STOMP 1.2, the protocol ActiveMQ Classic and Artemis both listen on"
-        dependency = ["xmip-core-library-net", "xmip-core-library-codec", "xmip-core"]
+        dependency = ["xmip-core-library-net", "xmip-core"]
         [xmip.core.transport.aws]
         maturity = "scaffolded"
         description = "What every AWS technology speaks over HTTP: what Signature Version 4 asks of a request, which its mechanism's module signs and checks, the Query API and the JSON 1.1 protocol, both sides of each. Not a transport of its own: aws-s3, aws-sqs, aws-sns and aws-kinesis ride on it. A xmip-core-transport technology."
@@ -598,7 +598,7 @@ dependency = ["xmip-core-library-codec"]
             specification = "NEMA PS3, DIMSE upper layer over TCP"
         [xmip.core.transport.dnp3]
         maturity = "scaffolded"
-        dependency = ["xmip-core-library-codec", "xmip-core"]
+        dependency = ["xmip-core-library-codec", "xmip-core-library-net", "xmip-core"]
         specification = "IEEE 1815: link frames with CRC, transport segments, unconfirmed user data over TCP"
         [xmip.core.transport.dns]
             dependency = ["xmip-core", "xmip-core-library-codec", "xmip-core-library-net"]
@@ -843,9 +843,6 @@ dependency = ["xmip-core-library-codec"]
             maturity = "scaffolded"
             specification = "Redis Streams over RESP2: XADD, XRANGE, XREAD"
         [xmip.core.transport.serial]
-            # xmip-core-library-net on Windows alone: its one overlapped wait
-            # (`net::system::overlapped`); the manifest has no way to say a
-            # platform, so it is declared plainly (ADR-0064, amendment 2026-11-15).
             dependency = ["xmip-core", "xmip-core-library-net"]
             maturity = "scaffolded"
             specification = "TIA-232 and TIA-485 lines, delimited or fixed-length framing"
@@ -1523,7 +1520,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Operation"
     repositoryRole = "operational-capability"
     maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-action", "xmip-core-node", "xmip-core-library-codec"]
+    dependency = ["xmip-core", "xmip-core-action", "xmip-core-node", "xmip-core-library-codec", "xmip-core-library-file"]
         # Each exporter reads the figures observe names (.src/figure.rs) and
         # writes them in its own format; neither keeps a list of its own.
         [xmip.core.observe.otlp]
@@ -1849,6 +1846,7 @@ dependency = ["xmip-core-library-codec"]
         specification = "T-SQL over TDS 7.4, through the mssql transport client"
         [xmip.core.archive.parquet]
         description = "Parquet archive target: one item is one Apache Parquet file under a directory, created whole and never written over, its receipt the file archive's file URI and SHA-256. The default archive technology (owner, 2026-09-07). A xmip-core-archive technology."
+        dependency = ["xmip-core-library-codec"]
         maturity = "scaffolded"
         [xmip.core.archive.postgresql]
         description = "PostgreSQL archive target: one item is one row of an archive table. A xmip-core-archive technology."
@@ -1927,7 +1925,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
     maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-library-codec"]
+    dependency = ["xmip-core", "xmip-core-library-codec", "xmip-core-library-file"]
         [xmip.core.secret.dpapi]
         description = "Windows DPAPI: a key-encryption key in a file sealed by CryptProtectData under the Service Identity, readable by that identity on that machine alone. A xmip-core-secret technology."
         maturity = "scaffolded"
@@ -2004,6 +2002,7 @@ dependency = ["xmip-core-library-codec"]
     repositoryRole = "platform-service"
     maturity = "scaffolded"
     dependency = [
+        "xmip-core-archive",
         "xmip-core",
         "xmip-core-abi",
         # The one act asked of a node and the type that declares it, which
@@ -2149,13 +2148,14 @@ dependency = ["xmip-core-library-codec"]
     # What each Cargo feature carries (ADR-0014, amendment 2026-10-14: the
     # phone follows nodes remotely and runs none).
     features = [
-        "node (default): every export of xmip_operate.h — sections 1, 5, 6 and 10 to 16, section 17's serve exports, section 19's signing, sections 21 to 26, a module library probed through the runtime's loader among them — over the runtime's node build, and the designer (design), and every technology's declaration xmip-core-declaration gathers, carried into the runtime's catalogue before sections 6 and 12 read it (catalogue), and Xmip's own Reports, the Security, Resilience and Dependency Reports among them, carried into the runtime's list before section 25 reads it (reports); includes remote",
+        "node (default): every export of xmip_operate.h — sections 1, 5, 6 and 10 to 16, section 17's serve exports, section 19's signing, sections 21 to 27, a module library probed through the runtime's loader among them — over the runtime's node build, and the designer (design), and every technology's declaration xmip-core-declaration gathers, carried into the runtime's catalogue before sections 6 and 12 read it (catalogue), and Xmip's own Reports, the Security, Resilience and Dependency Reports among them, carried into the runtime's list before section 25 reads it (reports); includes remote",
         "remote: the phone's build (--no-default-features --features remote) over the runtime's plane::remote — sections 7, 8, 9 and the four publication lists of sections 11, 14, 15 and 16, section 18, section 17's client exports, section 19's request and section 27, a configuration document read by configure",
     ]
     architecturalDomain = "Operation"
     repositoryRole = "common-architecture"
     maturity = "scaffolded"
     dependency = [
+        "xmip-core-library-file",
         "xmip-core",
         "xmip-core-abi",
         "xmip-core-action",
@@ -2397,7 +2397,7 @@ dependency = ["xmip-core-library-codec"]
         mount = "module/core/library/asn1"
 
         [xmip.core.library.codec]
-        description = "Encoding primitives every layer shares, one copy of each: the one XML reader (over quick-xml: in memory, streamed, a tree, a flat scan), XML and TOML quoting, MIME, the character reader, byte cursor and writer, varint, hex, base64, PEM, text encodings, the CRC, SHA-1, SHA-256, SHA-512, HMAC and PBKDF2 (over sha2 and hmac), the civil calendar."
+        description = "Encoding primitives every layer shares, one copy of each: the one XML reader (over quick-xml: in memory, streamed, a tree, a flat scan), XML and TOML quoting, MIME, the character reader, byte cursor and writer, varint, hex, base64, PEM, text encodings, the CRC, SHA-1, SHA-256, SHA-512, HMAC and PBKDF2 (over sha2), the civil calendar."
         architecturalDomain = "Library"
         repositoryRole = "common-architecture"
         maturity = "scaffolded"
