@@ -1376,3 +1376,14 @@ without sharing the binary.
 **Verified later** makes no judgment about validity. The language server (LSP)
 reports configuration errors separately at the affected field. Runtime
 health and infrastructure access retain their own indicators.
+
+## Amendment, 2026-12-28: settings groups 2 and 3 of the GA work added
+
+New on a Location: `leave_in_place` (IMAP, POP3, NFS, SMB) in place of three
+names; `receive_backoff`; `query_consumes` (SQL); `persistent` (AMQP 0-9-1,
+RabbitMQ, ActiveMQ, IBM MQ); `replicas` and `synced` (Redis Streams);
+`backout_queue` (IBM MQ); `group` and `idempotent` (Kafka, Redpanda);
+`admin_tls` and `admin_login` (Redpanda); `shared` (MQTT); `consumer_group`
+(Event Hubs); `resolver` and `smp_anchor` (Peppol); `client_folder` (Oracle);
+`tls` and `tls_name` (AMQP 0-9-1, RabbitMQ, MQTT, NATS, NATS JetStream, Redis
+Streams, IMAP, POP3). An old name is refused.

@@ -2497,35 +2497,24 @@ Landed 2026-11-01 (ADR-0019, amendment 2026-11-01):
 
 ## 60. What each transport does with what it refuses, and where it resumes
 
-**At GA:** required. A Mule user's Kafka listener resumes at its committed
-offset, while Xmip's Kafka and Kinesis Locations read again after a restart,
-and a refused IBM MQ message never reaches its backout queue.
+**At GA:** required. A refused mail or Service Bus message that stays where it
+was comes again; the other points below may wait until after GA.
 
-Follow-ups queued while transports were built in October, written down on
-2026-11-05 from working notes that never reached a record. None is the
-owner's ruling; each is a gap in a built transport.
+Follow-ups written down 2026-11-05 while transports were built. Done since: a
+Kafka Location keeps its place through the Ledger or in a consumer group, a
+refused IBM MQ message goes to `backout_queue`, and an OPC UA value read with a
+status that recovers no longer stops its Location (2026-12-28).
 
-- **Where a reader resumes:** Kafka's and Kinesis's cursors kept through Xmip
-  Storage; a lease for SQLite; a polled read remembering the last value it
-  refused.
-- **What a refused Message becomes at its source:** IBM MQ's to the queue's
-  backout queue (`BOQNAME`); Service Bus's dead-letter over AMQP; IMAP's
-  moved to a folder.
-- **The wire:** library-net streaming bodies rather than holding them; an SSH
-  channel of Xmip's own; a 401 answered with the challenge of the
-  Location's authenticator.
-- **To check:** the clause numbers cited for DNP3, Zigbee, LoRaWAN, J1939
-  and BACnet.
-
-Updated 2026-12-24. The runtime now counts and audits rejected datagrams
-through the shared transport receive boundary and continues on the same
-Location. Ethernet, HART and Bluetooth report consumed frame decode failures
-through that boundary too. Listener setup and I/O failures remain separate.
-
-Still open from the 2026-12-06 review: an OPC
-UA Receive Location stops on a value read with any status but Good
-(`opc-ua/src/lib.rs`, lines 199 to 201), where Uncertain, or a Bad its
-device clears, is what a server says while a sensor recovers.
+- **IMAP:** a refused mail moved to a folder the Location names.
+- **Azure Service Bus:** a refused message dead-lettered over AMQP too.
+- **A polled read** remembering the last value it refused.
+- **IBM MQ:** the queue's own `BOQNAME` read where `backout_queue` is not set.
+- **Kinesis:** every shard of a stream, not one.
+- **The wire:** an HTTP answer's body as it streams, not held; a 401 answered
+  with the challenge of the Location's authenticator.
+- **SQLite:** a lease, where several nodes read one file.
+- **To check:** the clause numbers cited for DNP3, Zigbee, LoRaWAN, J1939 and
+  BACnet.
 
 ## 61. No test holds an FTPS data connection to resuming its login's session
 
@@ -3991,17 +3980,6 @@ Found 2026-11-25 resolving 188: `wslc` makes, fills and starts one
 container in about 12 s, so seventeen take some 3.5 minutes before the roll
 starts. Needed: made side by side.
 
-## 213. A Google Location's bearer token expires within the hour
-
-**At GA:** required. A Google Location stops working within the hour as its
-bearer token expires, until an operator sets the secret again by hand.
-
-Found 2026-11-25 linking google-cloud-storage and google-pub-sub: they
-present the bearer token the Location's secret holds, and a token Google
-issues lives an hour at most, so an operator sets it again before then.
-Needed: a service account's key exchanged for a token as the Location
-connects (a signed JWT, RFC 7523).
-
 ## 215. A test computer's copy fails the Offline test until fetched
 
 **At GA:** after GA. A test computer's offline check needs one fetch first; the
@@ -5054,21 +5032,6 @@ content, read whole, which a large Message never is. Needed: the three as
 rolling-run flows, the route model told which destinations take large
 Messages and reading a large Message's routing as the node does.
 
-## 267. A Receive Location's transport does not say whether it takes a Message whole
-
-**At GA:** required. A user who switches large Messages on at an HTTP, AS2 or
-queue Receive Location still has each held whole in memory, HTTP's up to 64
-MiB, unwarned at start.
-
-Found 2026-12-03 building problem 256: a send says whether its transport
-gathers a Message (`transport::Sending::gathered`), and a node refuses to
-start a Send Location that does under a Port that takes large Messages; a
-receive says nothing of the kind. A technology that takes a message or frame
-whole by its protocol — a datagram, a queue's message, a request read before
-it is handed over — at a Location that takes large Messages is found only by
-the memory it holds. Needed: a receive-side declaration beside `gathered`,
-and the start refusal reading it.
-
 ## 268. A message identifier does not say whether it reads a Message whole
 
 **At GA:** after GA. A large EDI interchange at a switched Location is refused
@@ -5208,62 +5171,6 @@ helps, the capacity advice in `xmip-core-diagnose` and its form on each
 surface, shown to the owner first, and the capacity request's Event —
 and whether a node reads its machine's memory left.
 
-## 277. A Kafka Location speaks no consumer groups, compression or idempotent producer
-
-**At GA:** required. A Mule user's Kafka connector joins a consumer group,
-reads a compressed batch and produces idempotently, where Xmip's Kafka
-Location does none of that; its SASL and TLS are problem 278's.
-
-Found 2026-12-03 marking the register for GA, and checked in the code. The
-Kafka transport speaks Metadata v1, Produce v3 acknowledged by every
-in-sync replica and Fetch v4, on the one partition a Location names
-(`kafka://broker/orders/0`), and says so: *Consumer groups, SASL, TLS,
-compression and idempotent producers are the next layers*
-(`transport/kafka/src/lib.rs`). What that leaves:
-
-- **no consumer group**: no broker shares a topic's partitions among nodes
-  or keeps a committed offset for them; where a reader resumes, kept through
-  Xmip Storage, is problem 60's (what each transport does with what it
-  refuses, and where it resumes);
-- **no SASL and no TLS**: moved to problem 278 on 2026-12-03, which holds
-  every transport's wire and what it presents, Kafka's and Redpanda's
-  among them;
-- **no compression**: a batch is read as uncompressed (`records.rs`,
-  `decode_batches`), so one a producer compressed with gzip, Snappy, LZ4 or
-  zstd is not read; what Xmip writes is uncompressed, which every broker
-  takes;
-- **no idempotent producer**: a produce retried after a lost answer can
-  append twice.
-
-| option | effect |
-|---|---|
-| **A. Each layer written, after problem 278's TLS and SASL** | each proved on a broker |
-| **B. A Kafka client library behind the transport** | every layer at once; a third party |
-
-B puts a third party in the message path and brings an asynchronous runtime
-the estate does not bring in (problem 30's QUIC was written by hand for
-that reason).
-
-**Lean: A, decompression first**, since a batch a producer compressed is
-not read without it; TLS and SASL come before all of it, as problem 278
-orders them. Whether partitions are shared by Kafka's group protocol or by
-Xmip's own claims, with problem 60's offsets in Xmip Storage, is the
-owner's.
-
-Found 2026-12-06 by the estate code review: a fetch also fails on what a
-broker sends as it should. A Fetch asks for at most 1 MiB
-(`kafka/src/client.rs`, lines 241 and 248), and a broker may cut the
-last batch of its answer at that size, which a client is to leave for
-its next fetch; Xmip reads the cut batch as one that breaks off and
-fails the receive for good (`kafka/src/records.rs`, `decode_batches`,
-line 127), so once more than 1 MiB waits past the Location's offset it
-stops. And a batch's attributes are skipped unread (line 138): a
-transaction's control batch is handed up as Messages, and an aborted
-transaction's records with it. Needed besides: a cut last batch left for
-the next fetch; a batch's attributes read, a control batch skipped and
-an aborted transaction's records left out, as a consumer reading what
-was committed does.
-
 ## 278. Which transports protect their wire and present who they are
 
 **At GA:** required. A user moving to Xmip meets far ends that demand what
@@ -5341,7 +5248,7 @@ own too, and classical (below).
 | transport | receive | send | presents | not spoken yet |
 |---|---|---|---|---|
 | activemq | clear | clear | a user's password | STOMP over TLS |
-| amqp | clear | clear | a user's password | TLS |
+| amqp | Xmip TLS where `tls` is on | Xmip TLS where `tls` is on | a user's password | a client certificate |
 | as2 | clear | Xmip TLS | nothing | TLS on receive (68); S/MIME (52) |
 | as4 | clear | Xmip TLS | nothing | TLS on receive (68); WS-Security |
 | aws-kinesis | Xmip TLS | Xmip TLS | secret access key | — |
@@ -5350,7 +5257,7 @@ own too, and classical (below).
 | aws-sqs | Xmip TLS | Xmip TLS | secret access key | — |
 | azure-blob | Xmip TLS | Xmip TLS | account key | — |
 | azure-event-grid | clear | Xmip TLS | topic key | an HTTPS webhook, as Event Grid requires |
-| azure-event-hubs | — | Xmip TLS | policy key, `key_name` | Microsoft Entra ID tokens |
+| azure-event-hubs | Xmip TLS | Xmip TLS | policy key, `key_name` | Microsoft Entra ID tokens |
 | azure-service-bus | Xmip TLS | Xmip TLS | policy key, `key_name` | Microsoft Entra ID tokens |
 | bacnet | clear | clear | nothing | BACnet Secure Connect |
 | bluetooth | unpaired | unpaired | nothing | pairing and link encryption |
@@ -5369,14 +5276,14 @@ own too, and classical (below).
 | ethernet-ip | clear | clear | nothing | CIP Security |
 | file | host | host | nothing | none in its standard |
 | ftp | Xmip TLS | Xmip TLS | a user's password, a certificate | — |
-| google-cloud-storage | Xmip TLS | Xmip TLS | bearer token | — |
-| google-pub-sub | Xmip TLS | Xmip TLS | bearer token | — |
+| google-cloud-storage | Xmip TLS | Xmip TLS | a service account's key, or a bearer token | — |
+| google-pub-sub | Xmip TLS | Xmip TLS | a service account's key, or a bearer token | — |
 | hart | host | host | nothing | none in its standard |
 | http | clear | Xmip TLS | a user's password, Basic | TLS on receive (68) |
 | ibm-mq | Xmip TLS | Xmip TLS | a certificate, the channel name as SNI; a user's password (MQCSP) | SSLPEER; AMS (52); channel exits |
 | iec-60870-5-104 | clear | clear | nothing | IEC 62351 |
 | iec-61850 | clear | clear | nothing | IEC 62351 |
-| imap | clear | clear | a user's password | TLS, implicit or STARTTLS; SASL logins (`AUTHENTICATE`) |
+| imap | Xmip TLS where `tls` is on | Xmip TLS where `tls` is on | a user's password | STARTTLS; SASL logins (`AUTHENTICATE`) |
 | io-link | host | host | nothing | none in its standard |
 | iso-tp | host | host | nothing | none in its standard |
 | j1939 | host | host | nothing | none in J1939-21 |
@@ -5388,29 +5295,29 @@ own too, and classical (below).
 | mdns | clear | clear | nothing | none in its standard |
 | mllp | clear | clear | nothing | none in its standard |
 | modbus | clear | clear | nothing | Modbus/TCP Security |
-| mqtt | clear | clear | a user's password | TLS |
+| mqtt | Xmip TLS where `tls` is on | Xmip TLS where `tls` is on | a user's password | a client certificate |
 | msmq | clear | Xmip TLS | nothing | TLS on receive (68) |
 | mssql | clear | clear | nothing: a password login is refused until its TLS is built | TLS, refused where required; Windows login |
 | mysql | Xmip TLS | Xmip TLS | a user's password (caching_sha2 or native), a certificate | its other login plugins |
 | named-pipe | host | host | nothing | none in its standard |
-| nats | clear | clear | nothing | TLS; a token, a user's password or an NKey |
-| nats-jetstream | clear | clear | nothing | TLS; a token, a user's password or an NKey |
+| nats | Xmip TLS where `tls` is on | Xmip TLS where `tls` is on | a user's password | a token; an NKey; a client certificate |
+| nats-jetstream | Xmip TLS where `tls` is on | Xmip TLS where `tls` is on | a user's password | a token; an NKey; a client certificate |
 | nfs | clear | clear | `AUTH_UNIX` ids, no secret | RPCSEC_GSS |
 | obd-ii | host | host | nothing | none in its standard |
 | opc-ua | clear | clear | anonymous | Sign, SignAndEncrypt; a user's token |
-| oracle | clear | clear | a user's password | Oracle Net itself; TCPS |
+| oracle | TCPS by Oracle's client where `tls` is on | the same | a user's password, a wallet | — |
 | peppol | clear | Xmip TLS | nothing | TLS on receive (68); WS-Security |
-| pop3 | clear | — | a user's password | TLS, implicit or STLS; SASL logins (`AUTH`, RFC 5034) |
+| pop3 | Xmip TLS where `tls` is on | — | a user's password | STLS; SASL logins (`AUTH`, RFC 5034) |
 | postgresql | clear | clear | nothing: a password login is refused until its TLS is built | TLS; SCRAM-SHA-256 |
 | profinet | host | host | nothing | PROFINET's Security Classes |
-| rabbitmq | clear | clear | a user's password | TLS |
-| redis-streams | clear | clear | nothing | TLS; AUTH |
+| rabbitmq | Xmip TLS where `tls` is on | Xmip TLS where `tls` is on | a user's password | a client certificate |
+| redis-streams | Xmip TLS where `tls` is on | Xmip TLS where `tls` is on | a user's password | a client certificate |
 | redpanda | Xmip TLS | Xmip TLS | a certificate; SASL PLAIN, SCRAM-SHA-256 and SCRAM-SHA-512 | SASL GSSAPI (Kerberos); OAUTHBEARER, waiting for the owner |
 | s7comm | clear | clear | nothing | none in its standard |
 | secs-gem | clear | clear | nothing | none in its standard |
 | serial | host | host | nothing | none in its standard |
 | sftp | Xmip SSH | Xmip SSH | a user's password; a key, Ed25519, ECDSA P-256 or RSA | hybrid key exchange; a second cipher; host keys other than Ed25519; the unsigned key query (291) |
-| smb | clear | clear | NTLMv2 of a user's password, its MIC where the server says its time | signing; SMB 3 encryption; Kerberos; the target name and channel binding (292) |
+| smb | signed where a user is named | the same | NTLMv2 of a user's password, its MIC where the server says its time | SMB 3 encryption; Kerberos; the target name and channel binding (292) |
 | smtp | clear | clear | nothing | STARTTLS; AUTH |
 | snmp | clear | clear | a community its address names, no secret | USM authentication and privacy |
 | sqlite | host | host | nothing | none in its standard |
@@ -6051,110 +5958,24 @@ declined. Needed: the act reaches the process whose hub holds the Event
 subscription, or the record says where an operator takes it, with a test
 over a live node.
 
-## 305. A Kafka send goes to its address's broker, and a receive to partition 0's leader
-
-**At GA:** required. A MuleSoft Kafka connector, as every Kafka client,
-sends each record to its partition's leader; on a cluster where the
-address's broker does not lead the Location's partition, every Xmip send is
-refused, and a receive from any partition but 0 asks a broker that does not
-lead it.
-
-Found 2026-12-05 revising the kafka README: a Send Location produces on a
-connection to the broker its address names and asks no leader
-(`kafka/src/lib.rs`, `produce`), and the one leader lookup, which a Receive
-Location connects by and redpanda shares, keeps the leader of partition 0
-whatever partition the Location names (`kafka/src/client.rs`, `metadata`,
-`to_leader`). A broker that does not lead a partition answers
-`NOT_LEADER_OR_FOLLOWER`. Needed: both sides connect to the leader of the
-Location's partition, and ask again when a broker says it no longer leads
-it, with a test over a far end of two brokers.
-
-Found 2026-12-06 by the estate code review: Redpanda's send is a copy
-of Kafka's and does the same, producing on a connection to the broker
-its address names (`redpanda/src/lib.rs`, `produce`, lines 272 to 283),
-and its receive connects by the same lookup. A Redpanda broker being
-drained hands its leadership away (the crate's account, lines 12 to
-14), so on a cluster of Redpanda brokers a send fails while its broker
-drains, even where that broker led the partition before.
-
-## 306. A WebSocket message its client sends in fragments arrives as several Streams
-
-**At GA:** required. A MuleSoft WebSocket connector hands on one message
-however its client frames it; Xmip takes each fragment of one document as a
-Message of its own, and the document is split without a word.
-
-Found 2026-12-05 revising the websocket README: a frame is read without its
-FIN bit, and a continuation frame, opcode 0, is read as data as a binary or
-text frame is (`websocket/src/frame.rs`, `read`), each handed up as a Stream
-of its own (`websocket/src/caller.rs`, `Caller::turn`). RFC 6455 section
-5.4 makes one message of a first frame and its continuations up to the one
-with FIN set. Needed: the frames of one message read as one Stream, and a
-continuation with no first frame refused, with a test of a message in three
-fragments.
-
-Found 2026-12-06 by the estate code review: a frame is also taken
-whether or not it is masked (`websocket/src/frame.rs`, `read`, lines 144
-to 172), where RFC 6455 section 5.1 has a server close the connection on
-a client's unmasked frame, and a client on a server's masked one.
-Needed besides: the mask required of what a client sends and refused in
-what a server sends, each with a test.
-
-## 307. Rotate the trusted SNS delivery signing key
-
-**At GA:** required. Since 2026-12-24 the SNS Receive Location requires its
-topic ARN and a vetted signing public key. It checks the signature and topic
-before accepting a notification or confirming a subscription. Confirmation
-uses the configured endpoint and the signed token. No incoming URL is fetched.
-This addresses the unsigned delivery and arbitrary outbound request found
-on 2026-12-05 and 2026-12-06.
-
-Rotation is manual. Provide a way to stage vetted replacement keys through
-the site's trust configuration, including offline sites. Verify overlap,
-expiry and removal without trusting certificates supplied by a delivery.
-
 ## 308. The oracle transport reaches no real Oracle Database
 
-**At GA:** required. A BizTalk user reaches Oracle through the WCF-based
-Oracle Database adapter and a MuleSoft user through the Database connector;
-Xmip's oracle transport speaks only to the far end it carries, and a real
-listener refuses it.
+**At GA:** required. A BizTalk user reaches Oracle through the WCF-based Oracle
+Database adapter and a MuleSoft user through the Database connector.
 
-Found 2026-12-05 revising the oracle README: a session follows Oracle Net's
-order, a TNS connect and accept and then the two-task layer's steps, but its
-bodies are not Oracle's: no TTC function codes, no capability negotiation
-and no O5LOGON with the 11g or 12c verifier (`oracle/src/lib.rs`, `ttc.rs`,
-`tns.rs`); `architecture.toml` keeps it `scaffolded`. Problem 278 holds its
-login alone. Needed: Oracle Net's own bodies, negotiation and O5LOGON,
-proven against a real listener, TCPS with them (problem 278).
+Found 2026-12-05. The transport spoke a protocol of its own and a real listener
+refused it. The owner, 2026-12-28: Oracle's drivers may be used, *just to be used
+by Locations, never by the core*, and no Oracle Database is ever part of Xmip.
 
-## 309. No Location receives from Azure Event Hubs
+Built 2026-12-28: an Oracle Location speaks through Oracle's own client library,
+found on the machine as the node starts, or in `client_folder`; without it, or
+below version 19, the Location is refused and names Oracle Instant Client. A node
+with no Oracle Location never looks. `tls` is TCPS.
 
-**At GA:** required. BizTalk's Event Hubs adapter and MuleSoft's Event Hubs
-connector both receive from a hub; a user moving to Xmip can send to one and
-read none.
-
-Found 2026-12-05 revising the azure-event-hubs README: a Receive Location is
-refused, *reading an Event Hub is AMQP 1.0, which the REST API does not
-speak; this transport sends, and the amqp technology reads*
-(`azure-event-hubs/src/lib.rs`, `receive_up_to`), and the amqp technology
-speaks AMQP 0-9-1 without TLS, so nothing in the estate reads a hub.
-Needed: AMQP 1.0 over Xmip's TLS with the hub's Shared Access Signature, so
-a Location receives from a partition by its consumer group, and the
-refusal's words true meanwhile.
-
-## 310. Redpanda's Admin API is asked in the clear and with no login
-
-**At GA:** required. A Redpanda cluster that secures its Admin API, with TLS
-or `admin_api_require_auth`, refuses every receive of a Location naming
-`admin`; a MuleSoft Kafka connector user takes no such step, and a user
-moving to Xmip expects every wire it opens secured.
-
-Found 2026-12-05 revising the redpanda README: a Receive Location naming
-`admin` asks the Admin API over `http://` and presents nothing
-(`redpanda/src/admin.rs`, `Admin::new`); problem 278's row for redpanda is
-its Kafka connections alone. Needed: the Admin API asked over Xmip's TLS
-where the Location says so, presenting the Location's identity, with a test
-of a secured far end.
+Needed: one run against a real Oracle Database, which the owner provides:
+`transport/oracle/tests/database.rs`. It alone shows a value over 32,767 bytes
+sent whole, the time-out before the login, the server's name checked in TCPS and
+the wallet's login.
 
 ## 311. A CAN or WirelessHART Receive Location takes frames not meant for it
 
@@ -6348,25 +6169,6 @@ and the Reference Environment given an operator's machine on Linux and one
 on macOS, the Mac itself as the deck has it for a developer on macOS.
 
 Size: large.
-
-## 323. A MySQL-family login under TLS once waited ten seconds for the far end's handshake
-
-**At GA:** required. A MySQL or MariaDB send whose TLS handshake stalls
-fails after ten seconds where it takes milliseconds, and until its cause is
-known it counts as Xmip's.
-
-Found 2026-12-05 in a Xmip.Internal gate run on a Linux test computer
-(persist, runtime and system-test, every feature built): `system-test`'s
-`login::mysql_family::a_full_login_under_tls_sends_the_password_inside_it`
-failed when the far end's read of the TLS handshake waited its full ten
-seconds and ended with `os error 11`, the read's timeout, on an idle
-machine, so not load. It did not recur in 50 runs of the login tests alone
-or in five runs of the whole binary. The test builds its own presenters, so
-it is not the presenter links (problem 304), and it touches no standby
-code. Needed: when it recurs, the handshake's two sides traced, which side
-waits for which record, and the cause fixed, never the wait lengthened.
-
-Size: unknown until it is caught.
 
 ## 324. Enforce scoped authorization on every administrative path
 
@@ -6791,52 +6593,6 @@ the baseline checksums in the processor where it can.
 Size: medium, a day, and the patch carried at each RocksDB release until
 upstream takes it.
 
-## 338. Items a receive leaves in place are received again at every poll
-
-**At GA:** required. A BizTalk POP3 or file adapter set to leave what it
-read remembers it read it; a Xmip Location set so hands the same mail,
-file or row to its Subscriptions again at every poll, for good.
-
-Found 2026-12-06 by the estate code review: a Location told to leave what
-it accepted consumes nothing and remembers nothing it accepted, since
-only a refusal is remembered (`transport::Refused`), and that in the node
-process alone. IMAP with `delete_after_fetch = false` fetches with
-`BODY.PEEK[]`, which leaves a message unseen, and its next
-`UID SEARCH UNDELETED` finds it again
-(`module/core/capability/transport/imap/src/connection.rs`, lines 77 to
-79; `imap/src/client.rs`, line 100). NFS and POP3 with
-`delete_after_retrieve = false` and SMB with `leave_files`
-(`nfs/src/connection.rs`, lines 65 to 78; `pop3/src/maildrop.rs`, lines
-97 to 99; `smb/src/connection.rs`, lines 64 to 67) list the same file or
-message again, unchanged. A SQL Receive Location with no `accept`
-statement consumes nothing from its first poll
-(`module/core/capability/transport/.src/sql/accept.rs`, lines 56 to 58),
-and its setting's meaning says only that the query decides. The setting
-has three names in two senses across four technologies.
-
-Extended 2026-12-25 by the review: SMB now names a file it leaves in place by
-its path, last write time and length, and the Ledger keeps that as its
-receipt, so it is not received again after a restart. That is all the file is
-known by (`smb/src/connection.rs`). A file rewritten with another content of
-the same length and time is either left out of the listing or, after a
-restart, refused as a conflict with the receipt, never received.
-
-- **A. The server's own file identifier and change time in the key**, where
-  the share gives them.
-- **B. A digest of the content**, which reads every file left in place again.
-- **C. As it is**, and the setting's meaning says that a left file is known by
-  its path, time and length.
-
-**Lean:** A, with C where a share gives no identifier.
-
-Needed: an item accepted and left remembered as a refused one is, by its
-name and stamp, written once in the transport capability and kept where a
-restart and another node find it, in Xmip Storage; one setting, one name,
-one sense; and a SQL Receive Location with no `accept` refused unless its
-configuration says its query consumes what it reads.
-
-Size: medium, two days.
-
 ## 339. A PostgreSQL literal is safe only under `standard_conforming_strings`
 
 **At GA:** required. A PostgreSQL server run with
@@ -6894,221 +6650,6 @@ input or a signal, and a publication waited on through the directory
 watch the operate surfaces use, never a sleep.
 
 Size: small to medium, a day.
-
-## 346. Fragments put together without checking the Message is whole
-
-**At GA:** required. A Stream that arrives in fragments may reach its
-Subscriptions with another sender's pieces in it, a hole of zeros or its
-middle missing, and is processed as whole: a corrupted reading or order
-delivered as a good one.
-
-Found 2026-12-06 by the estate code review:
-
-- DDS keeps one reassembly a read, keyed by the sample's sequence number
-  alone and counting bytes, never which fragments came
-  (`module/core/capability/transport/dds/src/lib.rs`, line 169;
-  `dds/src/rtps.rs`, lines 334 to 354): two writers' samples of one
-  sequence number merge, and a duplicated UDP fragment completes a sample
-  with a hole of zeros.
-- LoRaWAN, KNX and HART put a Stream together from fragments flagged first
-  and last, with no sequence number and no total length
-  (`lorawan/src/fragment.rs`, lines 74 to 82; `knx/src/interface.rs`,
-  lines 108 to 117; `hart/src/device.rs`, lines 186 to 190): a lost
-  middle fragment yields a shorter Stream taken as whole.
-- Wireless M-Bus hands on what it gathered as a whole Stream when the air
-  goes quiet before the last telegram (`wireless-m-bus/src/lib.rs`, lines
-  194 to 205), and takes each telegram's address as the sender's, so two
-  meters' telegrams can join.
-
-*Narrowed 2026-12-09* (the transport redo, problem 652): DDS counts the
-fragments that came, so a repeated one counts once, and refuses a
-fragment numbered 0 (`dds/src/rtps.rs`,
-`a_sample_is_whole_only_when_each_fragment_arrived`); its reassembly is
-still keyed by the sequence number alone. Found the same day: Thread
-counts bytes as DDS did
-(`module/core/capability/transport/thread/src/datagram.rs`,
-`Reassembly::place`, lines 251 to 268), so a repeated or overlapping
-fragment completes a datagram with a hole, which its checksum then
-refuses: a retry, never a wrong delivery.
-
-Needed: each fragment's index and the total carried, in the protocol's
-own field where it has one (DDS's fragment number and sample size), and
-the reassembly keyed by its sender, refusing a gap or a repeat; a Stream
-cut by a timeout failed, never taken; the first-and-last chunking written
-once in the transport capability for the technologies that use it.
-
-Size: medium, two days.
-
-## 347. A send counted delivered before the far end keeps it
-
-**At GA:** required. BizTalk counts a message sent when the broker or the
-database holds it durably; Xmip counts it so when a broker holds it in
-memory or a row is not committed, so a broker's restart or a session's end
-loses Messages Xmip reported delivered.
-
-Found 2026-12-06 by the estate code review:
-
-- AMQP publishes a Message transient, delivery mode 1
-  (`module/core/capability/transport/amqp/src/lib.rs`, line 267): the
-  broker's confirm says it took it, not that it is on disk, though Xmip's
-  own Events go persistent (`amqp/src/event_wire.rs`, line 178).
-- ActiveMQ's STOMP `SEND` carries no `persistent:true` header
-  (`activemq/src/client.rs`, lines 104 to 115), so the receipt is for a
-  message the broker keeps in memory.
-- IBM MQ's message descriptor asks for the queue's default persistence
-  (`ibm-mq/src/descriptor.rs`, line 144), and a queue's default is not
-  persistent unless its owner made it so.
-- MariaDB and MySQL run an insert and neither commit nor ask whether the
-  session is in autocommit (`mariadb/src/lib.rs`, lines 234 to 237;
-  `mysql/src/lib.rs`, line 221): a server or user set to `autocommit=0`
-  rolls the row back when the session ends, and an `accept` statement run
-  so is never committed, so its row is received again.
-- Redis Streams counts an `XADD` sent on its answer
-  (`redis-streams/src/client.rs`, lines 79 to 86), before the server has
-  it in its append-only file or on a replica.
-
-Needed: persistence asked for on every broker send, with a setting that
-turns it off by name; every SQL send and `accept` committed, or the
-session's autocommit confirmed at login; Redis's durability a Location's
-choice (`WAIT` for replicas); each held by a test of the far end
-restarted.
-
-Size: small to medium, a day.
-
-## 348. A name or payload a sender chose reaches a protocol's commands
-
-**At GA:** required. Text that arrives with a Message, a file name another
-system chose, a value in a URL template, the body of a mail, is written
-into a protocol's command or path unchecked, so whoever chooses it can
-make Xmip delete a file, send another mail or call another resource on
-its own logged-in session.
-
-Found 2026-12-06 by the estate code review:
-
-- FTP writes a file name into `RNTO`, `DELE` and the others as
-  `{command}\r\n` (`module/core/capability/transport/ftp/src/placing.rs`,
-  lines 62 to 70; `ftp/src/client.rs`, lines 130 to 133), and the
-  capability's name check refuses only `/`, `\` and `:`
-  (`module/core/capability/transport/.src/file_name.rs`, lines 141 to
-  147). A name received from a file system that allows CR and LF, or from
-  an SFTP server's listing, such as `a\r\nDELE orders.edi`, deletes
-  `orders.edi` on the target. Problem 287 fixed the same for HTTP's
-  writer alone.
-- SMTP's dot-stuffing doubles a period only after CR LF
-  (`.src/stuffed.rs`, lines 79 to 89, as `smtp/src/client.rs`, line 163,
-  writes the DATA): a body holding a bare LF, then `.` and CR LF and
-  `MAIL FROM:…`, ends the message early at a server that takes a bare LF
-  for a line's end (RFC 5321 section 4.5.2), and the rest is read as
-  commands on Xmip's authenticated session.
-- The HTTP API Logic technology fills a path template with query values
-  as they are (`module/core/capability/logic/http-api/src/lib.rs`, lines
-  123 to 129): a value `../../admin` changes the resource called.
-- An object store archive keeps an item's identifier as its key, `..`
-  segments and all (`module/core/operation/archive/.src/named.rs`, lines
-  69 to 75).
-- MSMQ composes every message under one fixed MIME boundary
-  (`msmq/src/lib.rs`, line 96), which a payload may hold.
-
-Needed: one rule in the transport capability that refuses CR, LF and NUL
-in anything written into a line protocol's command, the file name check
-holding it for the whole file family; stuffing that takes a bare LF for a
-line's end, or SMTP refusing a bare LF in DATA; a template's values
-percent-encoded as path segments; `..` segments refused in a key; and a
-boundary drawn anew for each message.
-
-Size: small to medium, a day.
-
-## 349. A receive's listing read in part, or a folder taken for a file
-
-**At GA:** required. A drop location with more files than one listing
-answer, a subfolder in it or a file with an unusual name stops a Receive
-Location, or leaves files never received and never said: what a BizTalk
-file or FTP adapter user expects to work.
-
-Found 2026-12-06 by the estate code review:
-
-- The object store receives read a listing's first page alone, with no
-  continuation token: S3
-  (`module/core/capability/transport/aws-s3/src/client.rs`, lines 95 to
-  100), Azure Blob (`azure-blob/src/client.rs`, line 89) and Cloud
-  Storage (`google-cloud-storage/src/client.rs`, line 83). Objects refused
-  and left, and claim objects, fill the page, so newer objects past it
-  are never received.
-- NFS refuses a directory longer than one `READDIR` reply
-  (`nfs/src/procedure.rs`, lines 377 to 395), so the Location fails for
-  good once its directory grows past one. SMB asks for one
-  `QUERY_DIRECTORY` answer of 64 KiB (`smb/src/client.rs`, lines 249 to
-  262; `smb/src/directory.rs`, line 80) and never for the rest.
-- FTP stops its listing at the first name that is not UTF-8
-  (`ftp/src/client.rs`, lines 203 to 205 and 234 to 236, `map_while`):
-  every name after it is never received, and nothing says so. SFTP fails
-  the whole listing on one such name (`sftp/src/subsystem.rs`, lines 335
-  to 345 and 392 to 395).
-- SMB and SFTP take a subdirectory for a file: SMB reads no entry's
-  attributes (`smb/src/directory.rs`, lines 133 to 156) and may delete an
-  empty subdirectory as a file accepted; SFTP reads past the permissions
-  that say directory (`sftp/src/subsystem.rs`, line 361), so its claim
-  renames the folder back and forth (`sftp/src/site.rs`, line 147).
-
-Needed: each listing followed to its end, continuation tokens and further
-`READDIR` and `QUERY_DIRECTORY` calls; a name that is not UTF-8 passed
-over and said, never ending the listing; directories left out by their
-attributes; each held by a test of a listing longer than one answer, a
-subfolder and such a name.
-
-Size: medium, two days.
-
-## 350. SMB, NFS and POP3 receive without a claim or a stability check
-
-**At GA:** required. Two nodes polling one share both take the same file,
-and a file still being written is taken half and deleted: BizTalk users
-run several hosts on one share and expect each file once, and whole.
-
-Found 2026-12-06 by the estate code review: the file family's claim and
-stability check (ADR-0024, amendments 2026-09-26 and 2026-10-13) are
-built for file, FTP, FTPS and SFTP. SMB and NFS list and hand on every
-file as it lies, with no claim
-(`module/core/capability/transport/smb/src/lib.rs`, lines 298 to 319;
-`nfs/src/lib.rs`, lines 243 to 280), so a file a producer is still
-writing is read as far as it got and removed on `Accepted`, and two
-nodes each read and remove it. POP3 holds the server's maildrop lock for
-one session and nothing beyond it (`pop3/src/lib.rs`, lines 63 to 121):
-a session cut after its Messages were written to the Ledger and before
-`QUIT` commits no delete, so the next session, on any node, takes them
-again. ADR-0024's amendment of 2026-10-13 records each as the next step,
-and no problem held it.
-
-Needed: SMB and NFS onto the file family's claim through `ClaimSite`, as
-SFTP is; POP3's accepted messages remembered through Xmip Storage until
-their delete is committed.
-
-Size: medium, two to three days.
-
-## 351. SMB and NFS are proven only against Xmip's own far ends
-
-**At GA:** required. Against a Windows file server or a NAS, an SMB or
-NFS Location may fail where Xmip's own far end succeeds, and a BizTalk
-user's shares are Windows servers and NAS appliances.
-
-Found 2026-12-06 by the estate code review: the SMB client discards the
-negotiate answer (`module/core/capability/transport/smb/src/client.rs`,
-lines 89 to 93) and reads and writes 1 MiB a request (line 31) whatever
-the server's `MaxReadSize` and `MaxWriteSize`, asking no credits for it;
-and it takes the first answer to a request as final (lines 295 to 314),
-where a server answers a slow operation first with an interim
-`STATUS_PENDING`. NFS creates a file `UNCHECKED` with no size set
-(`nfs/src/procedure.rs`, lines 115 to 124), so writing over a file that
-is there keeps its old tail past what was written; and it asks the mount
-protocol on the NFS port alone, never the portmapper
-(`nfs/src/client.rs`, lines 1 to 8 and 202), where most servers run
-`mountd` on a port of its own. Each was proven against Xmip's own far
-end, which does as Xmip asks.
-
-Needed: the negotiated sizes and credits kept, an interim answer waited
-past; a `GUARDED` creation, or the size set to zero; the portmapper
-asked; and a System Test against Samba and a Linux NFS server.
-
-Size: medium, two to three days.
 
 ## 352. ISO-TP keeps its own pace and takes a first frame of any length
 
@@ -7168,53 +6709,6 @@ fraction of its length, as the runtime renews a Journey's claim.
 
 Size: small to medium, a day.
 
-## 355. FTP and object store receives keep no file name
-
-**At GA:** required. A file received over FTP, or an object from S3, Blob
-Storage or Cloud Storage, relayed to a file Send Location is named by its
-Message's identifier rather than the name it arrived under, which
-BizTalk's `%SourceFileName%` keeps; a system downstream that reads the
-name finds another.
-
-Found 2026-12-06 by the estate code review: the file transport and SFTP
-observe a received file's name as `file.name`
-(`module/core/capability/transport/file/src/lib.rs`, line 154;
-`sftp/src/connection.rs`, line 161), which every file family Send
-Location names what it writes by
-(`module/core/capability/transport/.src/file_name.rs`, lines 123 to
-140). FTP's arrival (`ftp/src/control.rs`, lines 87 to 101) and the
-object stores' (`.src/listed/claims.rs`, lines 166 to 180) observe none,
-so the send falls back to its `name` pattern or the identifier.
-
-Needed: each arrival observing its name as listed, once for the object
-stores in `listed::claims`, with a relay test of each.
-
-Size: small, half a day.
-
-## 357. A pooled receive waits for most of its room, or for good
-
-**At GA:** required. An MQTT, NATS or RabbitMQ Location configured as its
-README shows holds a lone message until another arrives or the broker
-closes, and a node's stop waits on it: a BizTalk user expects a message on
-a quiet topic to be processed at once.
-
-Found 2026-12-06 by the estate code review: a kept subscription's receive
-reads delivery after delivery until it has as many as the room the
-runtime offers, or nothing comes within the session's timeout
-(`module/core/capability/transport/.src/pool.rs`, lines 239 to 272,
-`delivered`; NATS JetStream's fetch the same), and the runtime offers the
-whole room it has (`module/platform/runtime/src/receiving.rs`, lines 184
-to 192). MQTT's, NATS's and RabbitMQ's `timeout` is unset by default
-(`mqtt/src/declaration.rs`, lines 45 to 49), so the read after the last
-message waits for good; with a timeout set, every receive that finds
-fewer than its room costs the whole timeout.
-
-Needed: what has arrived handed on once the next read would wait, through
-a read that does not block or a wait the millisecond rule allows, and a
-stop that ends the wait.
-
-Size: small to medium, a day.
-
 ## 358. LoRaWAN frame counters live in memory
 
 **At GA:** after GA. LoRaWAN is new ground for BizTalk and MuleSoft
@@ -7241,28 +6735,6 @@ after a restart.
 **Lean:** A, and B where a write for each frame costs too much.
 
 Size: small, half a day.
-
-## 359. One MQTT client identifier shared by every connection
-
-**At GA:** required. Two nodes running one MQTT Receive Location, or one
-node opening a second connection for it, present one client identifier,
-and the broker drops the earlier connection each time the other connects:
-the Location connects and is dropped in turn while messages wait.
-
-Found 2026-12-06 by the estate code review: where `client_id` is not set,
-the identifier is derived from the broker address and the topic alone,
-the same on every node and across restarts by design
-(`module/core/capability/transport/mqtt/src/client_id.rs`, lines 11 to
-19 and 39 to 50), and every connection the pool opens for the Location
-presents it. A broker closes the connection holding an identifier when
-another presents it (MQTT 3.1.1 section 3.1.4).
-
-Needed: an identifier for each connection, the session kept for a
-Receive Location's subscription held by one node at a time, or several
-nodes on one topic through MQTT 5's shared subscriptions
-(`$share/<group>/<topic>`).
-
-Size: small to medium, a day.
 
 ## 361. A claimed file whose turn could not be dropped is stranded
 
@@ -7402,30 +6874,6 @@ check off the listener's thread.
 
 Size: medium, one to two days.
 
-## 367. A waiting transport's receive rests not at all after a failure it may mend
-
-**At GA:** required. With its broker down, a Receive Location on any
-transport whose receive waits by itself reconnects in a tight loop and
-spends a whole processor core until the broker is back, where BizTalk and
-MuleSoft back off.
-
-Found 2026-12-06 by the estate code review: the rest before a Location's
-next receive is zero for a transport whose receive waits by itself,
-whatever ended the last receive, a failure included
-(`module/core/capability/schedule/src/pace.rs`, lines 92 to 106,
-`(_, Asking::Waits) => return Duration::ZERO`), and the runtime takes that
-rest after every receive (`module/platform/runtime/src/receiving.rs`, lines
-203 to 219). The reasoning holds for a wait that ran out, which such a
-transport tells as a failure asking again may mend; but a refused
-connection is one too (`module/core/capability/transport/.src/error.rs`,
-line 65), so a broker refusing connections is asked again at once, without
-end, and the Location's backoff (`RECEIVE_BACKOFF`) is never taken.
-Needed: a waiting receive's wait that ran out told apart from a failure,
-and the backoff taken after a failure, doubling to its most; a test that a
-refused connection rests its backoff.
-
-Size: small, half a day.
-
 ## 368. A Work Process flow's turn that never finishes
 
 **At GA:** required. A designed Work Process whose catch-all error boundary
@@ -7452,35 +6900,6 @@ leading into its own scope refused as the program is compiled; every flow
 at a timer woken by it; a test of each shape.
 
 Size: small to medium, a day.
-
-## 369. A token, password or key presented over a channel in the clear
-
-**At GA:** required. A Send Location addressed `http://` sends a Party's
-bearer token, password or API key where anyone on the path can read it,
-which a moving user's security review refuses, and RFC 6750 forbids for a
-bearer token.
-
-Found 2026-12-06 by the estate code review: the bearer, basic and API key
-presenters are handed the channel the transport speaks and never read it
-(`module/core/capability/authenticate/bearer/src/present.rs`, lines 31 to
-42; `authenticate/basic/src/present.rs` and
-`authenticate/api-key/src/present.rs`, line 35, `_channel`), so a token, a
-password or a key goes out over plain HTTP as it would over TLS; Azure's
-Shared Access Signature presenter makes its token whatever protects the
-channel too (`authenticate/azure-sas/src/present.rs`, lines 9 to 11 and
-40). The password presenter refuses a clear channel
-(`authenticate/password/src/present.rs`, lines 53 and 54,
-`clear_refused`), the rule the others lack (RFC 6750 section 5.3). The
-Google Cloud Storage archive takes its authorization already said and
-sends it to whatever endpoint it is given, `http://` included, with no
-channel asked at all
-(`module/core/operation/archive/google-cloud-storage/src/lib.rs`, lines 47
-to 65 and 83 to 94; its token's lifetime is problem 213, its identity
-problem 286). Needed: each presenter whose secret travels as it is held
-refusing a clear channel by `clear_refused`, as the password presenter
-does, and the archive's endpoint judged as a channel; a test of each.
-
-Size: small, half a day.
 
 ## 370. A read-only SQL contract passes a statement that writes
 
@@ -9279,15 +8698,6 @@ including managed service accounts, directory-backed NSS, the restricted
 SSH login, remote identity mapping and backup isolation during recovery.
 Runtime authorization stays offline.
 
-## 434. A Peppol Send Location finds an access point only in its own directory, never through the SML and SMP
-
-**At GA:** required. A user sending e-invoices reaches only the receivers
-typed in by hand.
-
-From the order of 2026-09-05, item 2, held by no problem until 2026-12-06:
-peppol's SMP lookup. `xmip-core-transport-peppol` says the SMP lookup is
-not written (`src/lib.rs`).
-
 ## 435. A channel binding is checked only as `tls-server-end-point`
 
 **At GA:** after GA. The peers a BizTalk or MuleSoft user meets bind to
@@ -9630,22 +9040,6 @@ followed when the extension moves. Recommendation: (a), the amendment's
 reason: a file is formatted by the editor.
 
 Size: small, an hour, with ADR-0021's two amendments made one.
-
-## 664. A MySQL-family login under TLS timed out its handshake under load
-
-**At GA:** required. Over a millisecond beyond load is a defect, never a
-longer timeout.
-
-Found 2026-12-10 integrating the redo with main: in the second Xmip.Internal
-run on the Linux test computer, `login::mysql_family::a_full_login_under_tls_sends_the_password_inside_it`
-failed once with *the tls handshake: Resource temporarily unavailable (os
-error 11)*: its 10-second read timeout ran out while the computer was loaded.
-Run alone it passed 30 times in 30, and it passed in the final run.
-
-Needed: where the handshake waits, and why under load it waits seconds, not
-milliseconds; the test kept at its bound.
-
-Size: small, a day.
 
 ## 672. Recent Operations changes leave the broader regression checks out of step
 
@@ -10699,6 +10093,26 @@ Needed: the Contract asked as the Message is created, before Publication; the
 Message refused with the Contract's issues, its original kept, the refusal
 audited and the sender told, as any refusal is; the Location goes on with what
 is behind it.
+
+## 730. An MQTT Receive Location on several nodes receives each Message once a node
+
+**At GA:** required. A cluster is there so that a node may stop; one Message must
+still become one.
+
+Found 2026-12-28 merging problem 359. A broker sends each subscriber what is
+published, so every node of a cluster that runs the Location receives its own copy.
+`shared` puts the nodes in one shared subscription (`$share/<group>/<topic>`) and
+is off unless set: a broker that does not know shared subscriptions may take the
+topic as a plain name and deliver nothing, without a word, and a shared
+subscription is sent no retained message.
+
+- **A. `shared` on by default where more than one node runs the Location**, and
+  the Location refused where the broker says it has no shared subscriptions
+  (MQTT 5 says so in CONNACK; 3.1.1 does not).
+- **B. One node of the cluster holds the subscription**, claimed through Xmip
+  Storage and taken over when that node goes, as MuleSoft's primary node does.
+
+**Lean:** A for a broker that speaks MQTT 5, B for the rest.
 
 # Resolved
 
@@ -15230,3 +14644,228 @@ no meaning from a name.
 **Resolved 2026-12-28** by the first option: a mechanism declares that its
 value is a network address (`Mechanism::naming_a_network_address`), identify's
 ip technology declares it, and the policy asks for the declaration.
+
+## 213. A Google Location's bearer token expires within the hour — **Resolved**
+
+Found 2026-11-25. The bearer token a Google Location's secret held lives an
+hour at most, so an operator set it again before then.
+
+**Resolved 2026-12-28:** the secret may be a service account's JSON key file.
+Its key is exchanged for a token (RFC 7523) as the Location connects, and again
+a minute before the token ends or once on a 401. Its `token_uri` is asked over
+HTTPS only. Tested against Xmip's own far end, never against Google.
+
+## 267. A Receive Location's transport does not say whether it takes a Message whole — **Resolved**
+
+Found 2026-12-03 building problem 256. A technology that takes a Message whole
+by its protocol was found, at a Location taking large Messages, only by the
+memory it held.
+
+**Resolved 2026-12-28:** every transport says whether it receives a Message
+whole or as it streams (`Transport::taking`), and a node refuses to start a
+Receive Location that takes one whole under `allow_large_message`.
+
+## 305. A Kafka send goes to its address's broker, and a receive to partition 0's leader — **Resolved**
+
+Found 2026-12-05. A Kafka or Redpanda send went to the broker its address named
+and a receive to the leader of partition 0.
+
+**Resolved 2026-12-28:** a send, a receive and an Event all go to the broker that
+leads the Location's partition, and it is asked for again where a broker says it
+leads the partition no longer.
+
+## 306. A WebSocket message its client sends in fragments arrives as several Streams — **Resolved**
+
+Found 2026-12-05. Each fragment of a WebSocket message became a Stream of its
+own, and a frame was taken whether or not it was masked.
+
+**Resolved 2026-12-28:** the frames of one message are one Stream, with control
+frames between them. Refused: a continuation with no first frame, a frame out of
+order, a wrong mask or reserved bit, a long control frame, and a message over 64
+MiB.
+
+## 307. Rotate the trusted SNS delivery signing key — **Resolved**
+
+Found 2026-12-05. An SNS Receive Location trusted one signing key, changed by
+hand at the moment Amazon changed it.
+
+**Resolved 2026-12-28:** `signing_public_key` takes several keys, each with
+`until` and a time where it is to end. An ended key's delivery is refused. No
+certificate a delivery names is fetched or trusted.
+
+## 309. No Location receives from Azure Event Hubs — **Resolved**
+
+Found 2026-12-05. A Location could send to an Event Hub and receive from none.
+
+**Resolved 2026-12-28:** a Receive Location reads one partition of a hub by its
+`consumer_group` over AMQP 1.0, in TLS, with the hub's Shared Access Signature.
+With no place kept it starts at the oldest event; an event refused for good moves
+the place on. Tested against Xmip's own far end, never against Azure.
+
+## 323. A MySQL-family login under TLS once waited ten seconds for the far end's handshake — **Resolved**
+
+Found 2026-12-05. A MySQL-family login in TLS once waited its ten seconds out
+for the far end's handshake.
+
+**Resolved 2026-12-28** with problem 664, whose cause it was.
+
+## 338. Items a receive leaves in place are received again at every poll — **Resolved**
+
+Found 2026-12-06 by the estate code review. What a receive was told to leave was
+received again at every poll, and the setting had three names in two senses.
+
+**Resolved 2026-12-28:** one setting, `leave_in_place`, for IMAP, POP3, NFS and
+SMB. An item left is received once while it is unchanged: the Ledger keeps its
+receipt, on every node and across a restart, by the server's file identifier and
+change time where it gives them. That receipt has no end. The old names are
+refused. A SQL Receive Location with no `accept` is refused unless
+`query_consumes` says its query consumes what it reads.
+
+## 346. Fragments put together without checking the Message is whole — **Resolved**
+
+Found 2026-12-06 by the estate code review. Fragments were put together without
+checking that the Message was whole.
+
+**Resolved 2026-12-28:** a Stream in fragments arrives whole or is an error. KNX,
+HART, WirelessHART and LoRaWAN carry one header, with the Stream's length, its
+checksum and each fragment's number, so both ends need this version. DDS, Thread
+and Zigbee check their own. Wireless M-Bus reads the fragment numbers of EN
+13757-7 and refuses a telegram that says more follow and has none. A wired M-Bus
+read cut off is begun again from its start. No field device has been tried.
+
+## 347. A send counted delivered before the far end keeps it — **Resolved**
+
+Found 2026-12-06 by the estate code review. A send was counted delivered before
+the far end had kept it.
+
+**Resolved 2026-12-28:** messages to AMQP 0-9-1, RabbitMQ, ActiveMQ and IBM MQ
+are `persistent` unless configured otherwise; a MariaDB or MySQL session that
+does not commit by itself is committed; and `redis-streams` waits, where asked,
+for `replicas` or, from Redis 7.2, for the record to be `synced`.
+
+## 348. A name or payload a sender chose reaches a protocol's commands — **Resolved**
+
+Found 2026-12-06 by the estate code review. A name or payload a sender chose
+reached a protocol's commands.
+
+**Resolved 2026-12-28:** a name with a line end or a NUL is refused, once for
+every line protocol; the periods of a mail's body are doubled; a value put in an
+HTTP address is encoded, and decoded on arrival; an archive's key is never `.` or
+`..`; and MSMQ draws a new boundary for each message.
+
+## 349. A receive's listing read in part, or a folder taken for a file — **Resolved**
+
+Found 2026-12-06 by the estate code review. A listing was read in part, or a
+folder was taken for a file.
+
+**Resolved 2026-12-28:** S3, Azure Blob, Google Cloud Storage, NFS, SMB and SFTP
+are listed to their end, folders left out. A file whose name is not Unicode stays
+where it is and is reported once.
+
+## 350. SMB, NFS and POP3 receive without a claim or a stability check — **Resolved**
+
+Found 2026-12-06 by the estate code review. Two nodes could receive the same file
+or mail, or one still being written.
+
+**Resolved 2026-12-28:** SMB and NFS claim a file as the file family does, by its
+turn and a rename, once two listings find it unchanged. POP3 knows a mail by its
+unique identifier. The share's user needs the right to create, rename and delete,
+unless `leave_in_place` is set.
+
+## 351. SMB and NFS are proven only against Xmip's own far ends — **Resolved**
+
+Found 2026-12-06 by the estate code review. SMB and NFS were proven only against
+Xmip's own far ends, which forgave what a server does not.
+
+**Resolved 2026-12-28:** both check what a server checks, and SMB signs. A file
+is sent, received and removed on real servers: SMB on Windows Server 2025 and on
+Samba 4.24, each refusing what is unsigned, and NFS on Linux's own server. The two
+tries stand as `.src/test/smb.rs` and `transport/nfs/tests/server.rs`, for whoever
+names a server.
+
+## 355. FTP and object store receives keep no file name — **Resolved**
+
+Found 2026-12-06 by the estate code review. A file received by FTP or from an
+object store kept no name.
+
+**Resolved 2026-12-28:** each is received with its `file.name`, as from a
+directory, and a Send Location can use it.
+
+## 357. A pooled receive waits for most of its room, or for good — **Resolved**
+
+Found 2026-12-06 by the estate code review. A pooled receive waited for most of
+its room, or for good.
+
+**Resolved 2026-12-28:** a receive hands on what has come, and a stop ends the
+wait of one still waiting (`Transport::stop_waiting`).
+
+## 359. One MQTT client identifier shared by every connection — **Resolved**
+
+Found 2026-12-06 by the estate code review. One MQTT client identifier was shared
+by every connection, and a broker lets go of the one before it.
+
+**Resolved 2026-12-28:** each Receive Location of each node presents its own, the
+same across restarts. Sessions a broker kept under the old identifiers stay there
+until they expire. `shared` has the nodes of a cluster share one subscription, so
+each Message is received once; what is so without it is problem 730.
+
+## 367. A waiting transport's receive rests not at all after a failure it may mend — **Resolved**
+
+Found 2026-12-06 by the estate code review. A receive that waits on its far end
+asked again at once after a failure, for as long as it lasted.
+
+**Resolved 2026-12-28:** it is asked again after `receive_backoff`, five seconds
+unless configured.
+
+## 369. A token, password or key presented over a channel in the clear — **Resolved**
+
+Found 2026-12-06 by the estate code review. A token, password or key was presented
+over a channel in the clear.
+
+**Resolved 2026-12-28:** a secret presented as it is held goes over TLS, or to
+this machine at a loopback address and through no proxy. Anywhere else the
+Location is refused and says so. One rule, `Channel::keeps_a_secret`, for bearer tokens,
+Basic, API keys, Azure's signatures and SASL PLAIN. A login inside a protocol of
+its own, as FTP's or MQTT's, is problem 278's.
+
+## 434. A Peppol Send Location finds an access point only in its own directory, never through the SML and SMP — **Resolved**
+
+Found 2026-12-06, from the order of 2026-09-05. A Peppol Send Location reached
+only the receivers typed in by hand.
+
+**Resolved 2026-12-28:** `resolver` and `smp_anchor`, set together, have it find
+the receiver's access point: the SML by DNS, the SMP by what the SML names, and
+the SMP's signed metadata checked against the anchor. Tested against Xmip's own
+far ends, never on the Peppol network. Whether the SMP's certificate has been
+revoked is not checked.
+
+## 664. A MySQL-family login under TLS timed out its handshake under load — **Resolved**
+
+Found 2026-12-10. A MySQL-family login in TLS timed out its handshake under load.
+
+**Resolved 2026-12-28:** no load was needed. Xmip's far end read the request for
+TLS through a buffer, which at times took the start of the handshake with it, so
+each side waited for the other. What is read before TLS is now read off the
+socket itself and nothing beyond it.
+
+## 277. A Kafka Location speaks no consumer groups, compression or idempotent producer — **Resolved**
+
+Found 2026-12-03. A Kafka Location spoke no consumer groups, compression or
+idempotent producer, and read a transaction's control records as Messages.
+
+**Resolved 2026-12-28:** a Receive Location naming a `group` shares the topic with
+the group's other members. Batches in gzip, Snappy, LZ4 and zstd are read; what
+Xmip sends is uncompressed. A record tried again is appended once (`idempotent`).
+An aborted transaction's records are left out. With no place kept a Location
+starts at the oldest record there is, and where retention has deleted records it
+had yet to read it says which and goes on. Tried on Kafka 4.4 and Redpanda 26.3:
+with one node stopped and one killed, 2,500 records were each received once.
+Groups need Kafka 2.2, the rest 2.1.
+
+## 310. Redpanda's Admin API is asked in the clear and with no login — **Resolved**
+
+Found 2026-12-05. Redpanda's Admin API was asked in the clear and with no login.
+
+**Resolved 2026-12-28:** `admin_tls` asks it over Xmip's TLS and `admin_login`
+presents the Location's user and secret, which in the clear goes to this machine
+alone. Tried on Redpanda 26.3.

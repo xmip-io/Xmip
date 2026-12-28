@@ -25,6 +25,8 @@
 - Amended: 2026-12-05 — on Linux a file heard finished is taken at once,
   and a listing asks a file's stamp only as it needs it
 - Amended: 2026-12-06 — a listing serves the takes after it
+- Amended: 2026-12-28 — SMB and NFS claim as the file family does; one setting
+  for what is left in place
 - Related: ADR-0010 (contract and transport boundaries), ADR-0012 (the module boundary),
   ADR-0018 (amendment 2026-10-01: a Host Service claims Journeys through the
   Xmip Storage), ADR-0056 (amendment 2026-10-01: the Storage role)
@@ -107,7 +109,7 @@ storage rather than Xmip's, and it is already there:
 | family | native claim |
 | --- | --- |
 | local file, FTP, FTPS, SFTP | the file's turn, then a rename to a name that says which node took it (amendments 2026-09-26 and 2026-10-13) |
-| SMB | the turn and the rename, decided and not built (amendment 2026-10-13): SMB claims nothing, `NoNativeClaim` |
+| SMB, NFS | the turn and the rename (amendment 2026-12-28) |
 | Azure Blob | a claim object beside the blob, `Put Blob` with `If-None-Match: *`; no lease (amendment 2026-11-20) |
 | S3 | a claim object beside the object, `PutObject` with `If-None-Match: *` (amendment 2026-11-20) |
 | Google Cloud Storage | a claim object beside the object, an upload with `ifGenerationMatch=0` (amendment 2026-11-20) |
@@ -1672,3 +1674,20 @@ where the proof does not name it. Where that cannot be told, it stays. The
 destination's file system must make hard links. Where it does not, the Send
 fails and says so. A receipt made before this amendment is no proof: a retry
 of its Journey is refused, never delivered twice.
+
+## Amendment, 2026-12-28 — SMB and NFS claim as the file family does; what is left in place has one setting
+
+SMB and NFS take a file as a directory, FTP and SFTP do: its turn, then a rename
+to a name that says which node took it, once two listings find the file unchanged.
+`NoNativeClaim` is no longer SMB's. The share's user needs the right to create,
+rename and delete (problem 350).
+
+`leave_in_place` replaces `delete_after_fetch`, `delete_after_retrieve` and
+`leave_files`. A Location so set claims nothing and changes nothing at its source.
+The Ledger keeps the receipt of each item it accepted, by the item's own identity
+at the source, so no node receives it again while it is unchanged. That receipt
+has no end: an item may lie there for years. A SQL Receive Location with no
+`accept` is refused unless `query_consumes` says its query consumes what it reads
+(problem 338).
+
+A file whose name is no Unicode is left where it is and reported once.

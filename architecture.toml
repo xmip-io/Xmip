@@ -511,7 +511,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.transport.http]
         maturity = "scaffolded"
         description = "HTTP transport: one request body is one Stream, with a reply channel. HTTP/2 or HTTP/1.1 per connection, agreed by ALPN over TLS or known beforehand (h2c) where configured; a Receive Location serves either. HTTPS behind the tls feature. The event capability's wire event webhook and the event binding. A xmip-core-transport technology."
-        dependency = ["xmip-core-library-tls", "xmip-core-library-net", "xmip-core-library-codec", "xmip-core-event", "xmip-core-context", "xmip-core"]
+        dependency = ["xmip-core-library-tls", "xmip-core-library-net", "xmip-core-library-codec", "xmip-core-event", "xmip-core-context", "xmip-core", "xmip-core-library-jose"]
         specification = "IETF RFC 9110; HTTP/1.1 (RFC 9112) and HTTP/2 (RFC 9113, HPACK RFC 7541) built, HTTP/3 (RFC 9114) open problem 30"
         [xmip.core.transport.imap]
             dependency = ["xmip-core-library-net", "xmip-core"]
@@ -672,7 +672,7 @@ dependency = ["xmip-core-library-codec"]
         specification = "ISO 15031 and ISO 15765, emissions diagnostics over CAN"
         [xmip.core.transport.peppol]
         maturity = "scaffolded"
-        dependency = ["xmip-core-transport-as4", "xmip-core-library-codec", "xmip-core-library-net", "xmip-core"]
+        dependency = ["xmip-core-transport-as4", "xmip-core-library-codec", "xmip-core-library-net", "xmip-core", "xmip-core-transport-dns", "xmip-core-transport-http", "xmip-core-library-tls"]
         specification = "OpenPeppol transport infrastructure, SMP and SML lookup"
         [xmip.core.transport.profinet]
         maturity = "scaffolded"
@@ -755,7 +755,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.transport.azure-event-hubs]
         maturity = "scaffolded"
         description = "Azure Event Hubs transport: a Shared Access Signature over the REST API — send a Stream as one event to a hub or one of its partitions; reading is AMQP, and this transport says so — a hub is a Location. A xmip-core-transport technology."
-        dependency = ["xmip-core-transport-http", "xmip-core-transport-azure", "xmip-core-library-net", "xmip-core"]
+        dependency = ["xmip-core-transport-http", "xmip-core-transport-azure", "xmip-core-library-net", "xmip-core", "xmip-core-library-codec"]
         [xmip.core.transport.azure-service-bus]
         maturity = "scaffolded"
         description = "Azure Service Bus transport: a Shared Access Signature over the REST API — send a Stream as a message, receive with peek-lock and complete each message once it is a Stream — a queue is a Location. A xmip-core-transport technology."
@@ -783,7 +783,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.transport.kafka]
         maturity = "scaffolded"
         dependency = ["xmip-core-library-codec", "xmip-core-event", "xmip-core-library-net", "xmip-core-library-tls", "xmip-core"]
-        specification = "Apache Kafka protocol: Metadata v1, Produce v3, Fetch v4, record batches with CRC-32C and record headers, SaslHandshake v1 and SaslAuthenticate v1 with re-authentication (KIP-43, KIP-152, KIP-368), the security protocols PLAINTEXT, SSL, SASL_PLAINTEXT and SASL_SSL; SASL PLAIN (RFC 4616), SCRAM-SHA-256 and SCRAM-SHA-512 (RFC 5802, RFC 7677); the event capability's wire events and the event binding, the Kafka binding's rules (ce_ record headers)"
+        specification = "Apache Kafka protocol: Metadata v1, Produce v3, Fetch v10, consumer groups by JoinGroup v4, record batches with CRC-32C and record headers, SaslHandshake v1 and SaslAuthenticate v1 with re-authentication (KIP-43, KIP-152, KIP-368), the security protocols PLAINTEXT, SSL, SASL_PLAINTEXT and SASL_SSL; SASL PLAIN (RFC 4616), SCRAM-SHA-256 and SCRAM-SHA-512 (RFC 5802, RFC 7677); the event capability's wire events and the event binding, the Kafka binding's rules (ce_ record headers)"
         [xmip.core.transport.mariadb]
         maturity = "scaffolded"
         description = "MariaDB transport: one row of a query is one Stream, a send is one INSERT; the client/server protocol of xmip-core-library-mariadb, its login a plugin's presenter and its far end's check an Admit handed in, over the estate's TLS where asked. A xmip-core-transport technology."
@@ -829,7 +829,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.transport.oracle]
         maturity = "scaffolded"
         dependency = ["xmip-core-library-codec", "xmip-core-library-sql", "xmip-core-library-net", "xmip-core"]
-        description = "Oracle Database transport: one row of a query is one Stream, a send is one INSERT; TNS and the two-task layer's order against a listener — the bodies and O5LOGON not yet Oracle's, so only its own far end answers — in the Oracle dialect of xmip-core-library-sql. A transport only: Oracle is never a Storage server. A xmip-core-transport technology."
+        description = "Oracle Database transport: one row of a query is one Stream, a send is one INSERT; through Oracle's own client library, found on the machine as the node starts, in the Oracle dialect of xmip-core-library-sql. A transport only: Oracle is never a Storage server. A xmip-core-transport technology."
         [xmip.core.transport.postgresql]
         maturity = "scaffolded"
         specification = "PostgreSQL frontend/backend protocol 3.0, simple query flow, through the xmip-core-library-postgresql client"
@@ -976,7 +976,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core-contract", "xmip-core-library-net", "xmip-core-stream"]
         [xmip.core.logic.http-api]
         maturity = "scaffolded"
-        dependency = ["xmip-core-contract", "xmip-core-contract-openapi", "xmip-core-stream"]
+        dependency = ["xmip-core-contract", "xmip-core-contract-openapi", "xmip-core-stream", "xmip-core-library-codec"]
         [xmip.core.logic.matter]
         maturity = "scaffolded"
         dependency = ["xmip-core-stream", "xmip-core-library-codec"]
@@ -2707,7 +2707,6 @@ dependency = ["xmip-core-library-codec"]
             "xmip-core-transport-nfs",
             "xmip-core-transport-obd-ii",
             "xmip-core-transport-opc-ua",
-            "xmip-core-transport-oracle",
             "xmip-core-transport-peppol",
             "xmip-core-transport-pop3",
             "xmip-core-transport-postgresql",

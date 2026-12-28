@@ -924,7 +924,8 @@ ceiling is lifted: the Stream is kept a chunk at a time whatever its
 length, a step that must hold it whole still holds it only to the
 ceiling, and routing reads of it only what it carries beside its content
 (section 9). A Location or Port that says so is refused at start where a
-step it configures holds a Message whole: its Correlation keying on a
+step it configures holds a Message whole: its Receive Location's
+transport taking a Message whole, its Correlation keying on a
 path into the content, its Send Location's transport gathering. **A lane
 of its own**: every Message of such a Location or Port, small ones too,
 is carried and sent within a byte budget and a share of the pools of its
@@ -1275,11 +1276,11 @@ until quiet, a long poll — or looks and returns at once — a directory, an
 object store or a maildrop listed, a query run, a register read
 (`xmip-core-transport`'s `Waiting`, no default, its reason in words). A
 waiting one is asked again the moment its receive returns, so an arrival
-is taken as it lands; its own wait running out is told as a failure asking
-again may mend, and is asked again at once too. A polled one that found
-nothing rests `[tuning] receive_poll` (a second by default) before it is
-asked again, and one that failed in a way asking again may mend rests
-`[tuning] receive_backoff` (five seconds), each measured from when that
+is taken as it lands, and so is one whose own wait ran out with nothing
+(`transport::turned`). A polled one that found nothing rests `[tuning]
+receive_poll` (a second by default) before it is asked again; and either,
+where it failed in a way asking again may mend — a broker that refuses
+connections — rests `[tuning] receive_backoff` (five seconds), each measured from when that
 receive began, set per cluster and per node as every `[tuning]` value is
 (ADR-0031, amendment 2026-10-03). How long a rest is, and the four
 defaults, `xmip-core-schedule` decides (`schedule::pace`; ADR-0058,

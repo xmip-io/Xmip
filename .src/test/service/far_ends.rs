@@ -293,9 +293,6 @@ pub(crate) fn every(
     standing! {all, "transport-opc-ua", "opc-ua",
     stood(transport_opc_ua::OpcUaTransport::loopback()),
     "opc.tcp://{far}/xmip#ns=2;s=Probe", [], false}
-    standing! {all, "transport-oracle", "oracle",
-    stood(transport_oracle::OracleTransport::loopback()),
-    "oracle://{far}/XMIP/inbox/payload", ["service" = "XMIP", "user" = "xmip"], false}
     standing! {all, "transport-peppol", "peppol",
     stood(transport_peppol::PeppolTransport::loopback()),
     "peppol://{far}/as4",

@@ -533,6 +533,13 @@ name = "database"
 path = ".src/test/database.rs"
 required-features = ["persist"]
 
+# The SMB transport logging on through ntlm's own presenter: against its own
+# far end, and against a real server XMIP_SMB names, ignored where none is.
+[[test]]
+name = "smb"
+path = ".src/test/smb.rs"
+required-features = ["transport-smb"]
+
 # The System Tests' Work Process unit *Order approval*, built here too from
 # their one source, which xmip-service's test `approved.rs` opens beside a
 # node's configuration (ADR-0066, amendment 2026-11-24). Its own name, so a
@@ -824,8 +831,8 @@ transport-mysql = [
     "authenticate-mysql-native-password",
 ]
 transport-named-pipe = ["dep:transport-named-pipe"]
-transport-nats = ["dep:transport-nats"]
-transport-nats-jetstream = ["dep:transport-nats-jetstream"]
+transport-nats = ["dep:transport-nats", "authenticate-password"]
+transport-nats-jetstream = ["dep:transport-nats-jetstream", "authenticate-password"]
 transport-nfs = ["dep:transport-nfs"]
 transport-obd-ii = ["dep:transport-obd-ii", "transport-can-bus/socketcan"]
 transport-opc-ua = ["dep:transport-opc-ua"]
@@ -835,10 +842,11 @@ transport-pop3 = ["dep:transport-pop3", "authenticate-password"]
 transport-postgresql = ["dep:transport-postgresql", "authenticate-password"]
 transport-profinet = ["dep:transport-profinet", "transport-ethernet/packet"]
 transport-rabbitmq = ["dep:transport-rabbitmq", "authenticate-password"]
-transport-redis-streams = ["dep:transport-redis-streams"]
+transport-redis-streams = ["dep:transport-redis-streams", "authenticate-password"]
 transport-redpanda = [
     "dep:transport-redpanda",
     "transport-redpanda/tls",
+    "authenticate-basic",
     "authenticate-mutual-tls",
     "authenticate-password",
     "authenticate-scram",
@@ -1565,7 +1573,6 @@ transport_nats_jetstream = { package = "xmip-core-transport-nats-jetstream", pat
 transport_nfs = { package = "xmip-core-transport-nfs", path = "module/core/capability/transport/nfs" }
 transport_obd_ii = { package = "xmip-core-transport-obd-ii", path = "module/core/capability/transport/obd-ii" }
 transport_opc_ua = { package = "xmip-core-transport-opc-ua", path = "module/core/capability/transport/opc-ua" }
-transport_oracle = { package = "xmip-core-transport-oracle", path = "module/core/capability/transport/oracle" }
 transport_peppol = { package = "xmip-core-transport-peppol", path = "module/core/capability/transport/peppol" }
 transport_pop3 = { package = "xmip-core-transport-pop3", path = "module/core/capability/transport/pop3" }
 transport_postgresql = { package = "xmip-core-transport-postgresql", path = "module/core/capability/transport/postgresql" }

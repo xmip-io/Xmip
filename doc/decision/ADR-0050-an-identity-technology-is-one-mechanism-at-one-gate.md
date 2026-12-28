@@ -756,3 +756,12 @@ checks a presented claim inward, and its `Presenter`
 the five implements both. A mechanism is declared by the module that
 implements it (`Mechanism::declare`), no longer in one list in `xcore`.
 Written 2026-12-05 in the revision of the estate's Markdown.
+
+## Amendment, 2026-12-28: the Oracle transport calls Oracle's own client library
+
+The owner, 2026-12-28: *You may download Oracle drivers, just to be used by
+Locations, never by the core*. The library is C, opened on the machine as a node
+with an Oracle Location starts, so its calls need `unsafe`. They lie in one
+folder, `transport/oracle/src/ffi/`, each block saying why it is sound, and
+`test/Unsafe.Test.ps1` holds the folder. Nothing of Oracle's is linked, shipped or
+built with Xmip, and no Oracle Database is part of it.

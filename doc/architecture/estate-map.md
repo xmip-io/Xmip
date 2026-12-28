@@ -791,7 +791,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 574436 lines of production
+Where each repository mounts and what it holds: 589280 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -821,117 +821,117 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      14417
-│   │   │   │   ├── kafka                       3775
-│   │   │   │   ├── amqp                        3299
-│   │   │   │   ├── ibm-mq                      3201
-│   │   │   │   ├── bluetooth                   3094
-│   │   │   │   ├── http                        2949
-│   │   │   │   ├── db2                         2686
-│   │   │   │   ├── lorawan                     2670
-│   │   │   │   ├── opc-ua                      2660
-│   │   │   │   ├── sftp                        2614
-│   │   │   │   ├── nfs                         2558
-│   │   │   │   ├── smb                         2491
-│   │   │   │   ├── ftp                         2188
-│   │   │   │   ├── serial                      2046
-│   │   │   │   ├── mssql                       1778
-│   │   │   │   ├── file                        1571
-│   │   │   │   ├── snmp                        1553
-│   │   │   │   ├── as4                         1540
-│   │   │   │   ├── wireless-m-bus              1507
-│   │   │   │   ├── nats-jetstream              1453
-│   │   │   │   ├── oracle                      1448
-│   │   │   │   ├── dicom                       1433
-│   │   │   │   ├── dns                         1401
-│   │   │   │   ├── activemq                    1375
-│   │   │   │   ├── s7comm                      1372
-│   │   │   │   ├── imap                        1317
-│   │   │   │   ├── webdav                      1309
-│   │   │   │   ├── secs-gem                    1305
-│   │   │   │   ├── aws-sns                     1302
-│   │   │   │   ├── mqtt                        1268
-│   │   │   │   ├── canopen                     1254
-│   │   │   │   ├── peppol                      1252
-│   │   │   │   ├── iec-61850                   1205
-│   │   │   │   ├── pop3                        1182
-│   │   │   │   ├── azure-blob                  1141
-│   │   │   │   ├── smtp                        1129
-│   │   │   │   ├── nats                        1119
-│   │   │   │   ├── as2                         1117
-│   │   │   │   ├── aws-kinesis                 1113
-│   │   │   │   ├── aws-s3                      1100
-│   │   │   │   ├── ethercat                    1092
-│   │   │   │   ├── m-bus                       1077
-│   │   │   │   ├── google-cloud-storage        1070
-│   │   │   │   ├── hart                        1054
-│   │   │   │   ├── aws-sqs                     1041
-│   │   │   │   ├── j1939                       1024
-│   │   │   │   ├── google-pub-sub              1021
-│   │   │   │   ├── azure-event-grid            1016
-│   │   │   │   ├── azure-service-bus           1011
-│   │   │   │   ├── ethernet-ip                 1011
-│   │   │   │   ├── profinet                     998
-│   │   │   │   ├── redis-streams                981
-│   │   │   │   ├── uds                          979
-│   │   │   │   ├── wireless-hart                961
-│   │   │   │   ├── cotp                         933
-│   │   │   │   ├── dds                          930
-│   │   │   │   ├── dhcp                         922
-│   │   │   │   ├── zigbee                       913
-│   │   │   │   ├── msmq                         908
-│   │   │   │   ├── iso-tp                       897
-│   │   │   │   ├── syslog                       892
+│   │   │   ├── transport                      15597
+│   │   │   │   ├── kafka                       6932
+│   │   │   │   ├── http                        3641
+│   │   │   │   ├── smb                         3584
+│   │   │   │   ├── amqp                        3371
+│   │   │   │   ├── ibm-mq                      3369
+│   │   │   │   ├── nfs                         3343
+│   │   │   │   ├── bluetooth                   3100
+│   │   │   │   ├── oracle                      2993
+│   │   │   │   ├── azure-event-hubs            2713
+│   │   │   │   ├── opc-ua                      2695
+│   │   │   │   ├── db2                         2687
+│   │   │   │   ├── sftp                        2660
+│   │   │   │   ├── lorawan                     2636
+│   │   │   │   ├── peppol                      2429
+│   │   │   │   ├── ftp                         2215
+│   │   │   │   ├── serial                      2050
+│   │   │   │   ├── mssql                       1787
+│   │   │   │   ├── wireless-m-bus              1739
+│   │   │   │   ├── file                        1621
+│   │   │   │   ├── nats-jetstream              1598
+│   │   │   │   ├── snmp                        1557
+│   │   │   │   ├── as4                         1544
+│   │   │   │   ├── dns                         1541
+│   │   │   │   ├── mqtt                        1462
+│   │   │   │   ├── activemq                    1457
+│   │   │   │   ├── dicom                       1437
+│   │   │   │   ├── aws-sns                     1402
+│   │   │   │   ├── nats                        1388
+│   │   │   │   ├── s7comm                      1376
+│   │   │   │   ├── imap                        1337
+│   │   │   │   ├── webdav                      1313
+│   │   │   │   ├── secs-gem                    1309
+│   │   │   │   ├── canopen                     1258
+│   │   │   │   ├── pop3                        1211
+│   │   │   │   ├── iec-61850                   1209
+│   │   │   │   ├── redis-streams               1191
+│   │   │   │   ├── azure-blob                  1172
+│   │   │   │   ├── smtp                        1142
+│   │   │   │   ├── aws-s3                      1124
+│   │   │   │   ├── as2                         1123
+│   │   │   │   ├── google-cloud-storage        1118
+│   │   │   │   ├── aws-kinesis                 1117
+│   │   │   │   ├── m-bus                       1100
+│   │   │   │   ├── ethercat                    1096
+│   │   │   │   ├── aws-sqs                     1045
+│   │   │   │   ├── google-pub-sub              1042
+│   │   │   │   ├── hart                        1033
+│   │   │   │   ├── j1939                       1030
+│   │   │   │   ├── azure-event-grid            1023
+│   │   │   │   ├── azure-service-bus           1015
+│   │   │   │   ├── ethernet-ip                 1015
+│   │   │   │   ├── profinet                    1002
+│   │   │   │   ├── dds                          991
+│   │   │   │   ├── uds                          983
+│   │   │   │   ├── wireless-hart                957
+│   │   │   │   ├── cotp                         939
+│   │   │   │   ├── dhcp                         926
+│   │   │   │   ├── zigbee                       919
+│   │   │   │   ├── msmq                         911
+│   │   │   │   ├── iso-tp                       903
+│   │   │   │   ├── syslog                       896
 │   │   │   │   ├── io-link                      889
-│   │   │   │   ├── thread                       853
-│   │   │   │   ├── knx                          822
-│   │   │   │   ├── iec-60870-5-104              798
-│   │   │   │   ├── ethernet                     785
-│   │   │   │   ├── websocket                    764
-│   │   │   │   ├── mdns                         753
-│   │   │   │   ├── dnp3                         721
+│   │   │   │   ├── websocket                    874
+│   │   │   │   ├── thread                       864
+│   │   │   │   ├── iec-60870-5-104              802
+│   │   │   │   ├── redpanda                     790
+│   │   │   │   ├── ethernet                     789
+│   │   │   │   ├── knx                          789
+│   │   │   │   ├── mdns                         757
+│   │   │   │   ├── dnp3                         725
 │   │   │   │   ├── aws                          715
-│   │   │   │   ├── modbus                       700
-│   │   │   │   ├── obd-ii                       682
-│   │   │   │   ├── ssdp                         682
-│   │   │   │   ├── coap                         664
-│   │   │   │   ├── azure-event-hubs             649
-│   │   │   │   ├── sqlite                       601
-│   │   │   │   ├── can-bus                      559
-│   │   │   │   ├── redpanda                     549
-│   │   │   │   ├── bacnet                       507
-│   │   │   │   ├── mllp                         490
-│   │   │   │   ├── unix-socket                  429
-│   │   │   │   ├── rabbitmq                     395
+│   │   │   │   ├── modbus                       704
+│   │   │   │   ├── obd-ii                       686
+│   │   │   │   ├── ssdp                         686
+│   │   │   │   ├── coap                         668
+│   │   │   │   ├── sqlite                       605
+│   │   │   │   ├── can-bus                      563
+│   │   │   │   ├── bacnet                       511
+│   │   │   │   ├── mllp                         494
+│   │   │   │   ├── unix-socket                  433
+│   │   │   │   ├── rabbitmq                     403
 │   │   │   │   ├── azure                        362
-│   │   │   │   ├── named-pipe                   352
-│   │   │   │   ├── tcp                          304
-│   │   │   │   ├── udp                          246
-│   │   │   │   ├── mariadb                      216
-│   │   │   │   ├── postgresql                   213
-│   │   │   │   └── mysql                        113
-│   │   │   ├── authenticate                    4752
+│   │   │   │   ├── named-pipe                   356
+│   │   │   │   ├── tcp                          308
+│   │   │   │   ├── udp                          250
+│   │   │   │   ├── postgresql                   222
+│   │   │   │   ├── mariadb                      217
+│   │   │   │   └── mysql                        114
+│   │   │   ├── authenticate                    4792
 │   │   │   │   ├── scram                       1316
 │   │   │   │   ├── saml                        1044
-│   │   │   │   ├── ntlm                        1016
+│   │   │   │   ├── ntlm                        1004
 │   │   │   │   ├── aws-sigv4                    887
-│   │   │   │   ├── ldap                         855
 │   │   │   │   ├── kerberos                     849
+│   │   │   │   ├── ldap                         847
 │   │   │   │   ├── caching-sha2-password        805
 │   │   │   │   ├── ssh-key                      641
+│   │   │   │   ├── azure-sas                    622
 │   │   │   │   ├── oauth2                       617
 │   │   │   │   ├── azure-shared-key             611
-│   │   │   │   ├── azure-sas                    606
 │   │   │   │   ├── digest                       501
 │   │   │   │   ├── windows                      412
 │   │   │   │   ├── pam                          380
 │   │   │   │   ├── mysql-native-password        334
-│   │   │   │   ├── password                     319
+│   │   │   │   ├── password                     317
 │   │   │   │   ├── oidc                         244
 │   │   │   │   ├── jwt                          207
-│   │   │   │   ├── bearer                       166
-│   │   │   │   ├── basic                        160
-│   │   │   │   ├── api-key                      159
+│   │   │   │   ├── bearer                       170
+│   │   │   │   ├── api-key                      168
+│   │   │   │   ├── basic                        164
 │   │   │   │   ├── certificate                  152
 │   │   │   │   └── mutual-tls                   130
 │   │   │   ├── provision                       3782
@@ -1023,12 +1023,12 @@ hold no source to count.
 │   │   │   │   ├── acl                          148
 │   │   │   │   └── party                        129
 │   │   │   ├── context-operation                391
-│   │   │   ├── schedule                         264
+│   │   │   ├── schedule                         265
 │   │   │   ├── receive                          179
 │   │   │   ├── logic                            165
 │   │   │   │   ├── matter                      1239
+│   │   │   │   ├── http-api                     278
 │   │   │   │   ├── soap                         274
-│   │   │   │   ├── http-api                     266
 │   │   │   │   └── grpc                         179
 │   │   │   ├── send                             108
 │   │   │   ├── retain                            40
@@ -1036,16 +1036,16 @@ hold no source to count.
 │   │   │   │       aws-s3  azure-blob  file  google-cloud-storage  sql
 │   │   │   └── migrate                            8
 │   │   ├── library/
-│   │   │   ├── net                            12392
-│   │   │   ├── codec                           7655
+│   │   │   ├── net                            12418
+│   │   │   ├── codec                           7727
 │   │   │   ├── tls                             5272
 │   │   │   ├── ssh                             3151
 │   │   │   ├── proxy                           2726
-│   │   │   ├── mariadb                         2069
+│   │   │   ├── mariadb                         2106
 │   │   │   ├── sql                             1377
 │   │   │   ├── postgresql                      1167
-│   │   │   ├── ntlm                            1032
-│   │   │   ├── jose                             920
+│   │   │   ├── ntlm                            1082
+│   │   │   ├── jose                            1037
 │   │   │   ├── file                             833
 │   │   │   └── asn1                             724
 │   │   └── operation/
@@ -1100,11 +1100,11 @@ hold no source to count.
 │   │       │   ├── cloud-act                     87
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
-│   │       ├── archive                         1550
+│   │       ├── archive                         1558
 │   │       │   ├── sql                          327
 │   │       │   ├── parquet                      250
 │   │       │   ├── aws-s3                       174
-│   │       │   ├── google-cloud-storage         165
+│   │       │   ├── google-cloud-storage         166
 │   │       │   ├── azure-blob                   152
 │   │       │   ├── sqlite                       126
 │   │       │   ├── file                         107
@@ -1142,8 +1142,8 @@ hold no source to count.
 │   │   ├── stream                               503
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            80329
-│       ├── persist                            38944
+│       ├── runtime                            80575
+│       ├── persist                            38953
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1

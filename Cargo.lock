@@ -5442,7 +5442,6 @@ name = "xmip-core-authenticate-ntlm"
 version = "0.1.0"
 dependencies = [
  "md-5",
- "rc4",
  "xmip-core",
  "xmip-core-authenticate",
  "xmip-core-context",
@@ -6402,6 +6401,8 @@ version = "0.1.0"
 name = "xmip-core-library-codec"
 version = "0.1.0"
 dependencies = [
+ "aes",
+ "cmac",
  "encoding_rs",
  "getrandom 0.4.4",
  "quick-xml",
@@ -6458,6 +6459,7 @@ version = "0.1.0"
 dependencies = [
  "md-5",
  "md4",
+ "rc4",
  "xmip-core-library-codec",
 ]
 
@@ -6547,6 +6549,7 @@ dependencies = [
  "xmip-core",
  "xmip-core-contract",
  "xmip-core-contract-openapi",
+ "xmip-core-library-codec",
  "xmip-core-logic",
  "xmip-core-stream",
 ]
@@ -7911,7 +7914,6 @@ dependencies = [
  "xmip-core-transport-nfs",
  "xmip-core-transport-obd-ii",
  "xmip-core-transport-opc-ua",
- "xmip-core-transport-oracle",
  "xmip-core-transport-peppol",
  "xmip-core-transport-pop3",
  "xmip-core-transport-postgresql",
@@ -8141,6 +8143,7 @@ name = "xmip-core-transport-azure-event-hubs"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-transport",
  "xmip-core-transport-azure",
@@ -8386,6 +8389,7 @@ dependencies = [
 name = "xmip-core-transport-http"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "xmip-core",
  "xmip-core-audit",
  "xmip-core-audit-file",
@@ -8395,6 +8399,7 @@ dependencies = [
  "xmip-core-context",
  "xmip-core-event",
  "xmip-core-library-codec",
+ "xmip-core-library-jose",
  "xmip-core-library-net",
  "xmip-core-library-tls",
  "xmip-core-node",
@@ -8483,6 +8488,10 @@ dependencies = [
 name = "xmip-core-transport-kafka"
 version = "0.1.0"
 dependencies = [
+ "flate2",
+ "lz4_flex",
+ "ruzstd",
+ "snap",
  "xmip-core",
  "xmip-core-audit",
  "xmip-core-audit-file",
@@ -8514,7 +8523,6 @@ name = "xmip-core-transport-lorawan"
 version = "0.1.0"
 dependencies = [
  "aes",
- "cmac",
  "serde_json",
  "xmip-core",
  "xmip-core-library-codec",
@@ -8683,6 +8691,7 @@ dependencies = [
 name = "xmip-core-transport-oracle"
 version = "0.1.0"
 dependencies = [
+ "libloading 0.9.1",
  "xmip-core",
  "xmip-core-library-codec",
  "xmip-core-library-net",
@@ -8694,11 +8703,17 @@ dependencies = [
 name = "xmip-core-transport-peppol"
 version = "0.1.0"
 dependencies = [
+ "aws-lc-rs",
  "xmip-core",
+ "xmip-core-library-asn1",
  "xmip-core-library-codec",
+ "xmip-core-library-file",
  "xmip-core-library-net",
+ "xmip-core-library-tls",
  "xmip-core-transport",
  "xmip-core-transport-as4",
+ "xmip-core-transport-dns",
+ "xmip-core-transport-http",
 ]
 
 [[package]]
@@ -8758,6 +8773,7 @@ dependencies = [
  "serde_json",
  "xmip-core",
  "xmip-core-library-net",
+ "xmip-core-library-tls",
  "xmip-core-transport",
  "xmip-core-transport-http",
  "xmip-core-transport-kafka",

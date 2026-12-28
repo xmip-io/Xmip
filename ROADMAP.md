@@ -161,52 +161,26 @@ every module pluggable, and no Message lost or held when a node stops.
 - **151.** Only Promote and Work Process cross the module boundary
 - **196.** No network Stream without TLS is received
 - **202.** Published Instances current only for a node's own turns
-- **213.** A Google Location's bearer token expires within the hour
 - **254.** A web host's secure listener takes every connection
-- **267.** A Receive Location's transport does not say it holds a Message
-  whole
-- **277.** A Kafka Location speaks no consumer groups, compression or
-  idempotent producer
 - **278.** Which transports protect their wire and present who they are: 57
   of 86 lack some of their standard's
 - **286.** An archive presents no identity a node hands it
 - **292.** An NTLM logon names no workstation, no target service and no
   channel binding
-- **305.** A Kafka send goes to its address's broker, and a receive to
-  partition 0's leader
-- **306.** A WebSocket message its client sends in fragments arrives as
-  several Streams
-- **307.** An SNS Receive Location takes a delivery nobody signed
 - **308.** The oracle transport reaches no real Oracle Database
-- **309.** No Location receives from Azure Event Hubs
-- **310.** Redpanda's Admin API is asked in the clear and with no login
 - **317.** The pam and windows authenticate modules ask no host, so every
   logon is refused
 - **319.** No Location calls a Logic technology
-- **323.** A MySQL-family login under TLS once waited ten seconds for the
-  far end's handshake
 - **330.** No profile of a Message's processor time; its payload copied
   along its path
 - **332.** A Message kept in its sequence asks Xmip Storage more than one
   side by side
 - **333.** A wake on the membership table costs nearly its millisecond
-- **338.** Items a receive leaves in place are received again at every poll
 - **339.** A PostgreSQL literal is safe only under
   `standard_conforming_strings`
-- **346.** Fragments put together without checking the Message is whole
-- **347.** A send counted delivered before the far end keeps it
-- **348.** A name or payload a sender chose reaches a protocol's commands
-- **349.** A receive's listing read in part, or a folder taken for a file
-- **350.** SMB, NFS and POP3 receive without a claim or a stability check
-- **351.** SMB and NFS are proven only against Xmip's own far ends
-- **355.** FTP and object store receives keep no file name
-- **357.** A pooled receive waits for most of its room, or for good
-- **359.** One MQTT client identifier shared by every connection
 - **365.** The ACME service's own certificate is never renewed
 - **366.** The Prometheus listener serves one connection at a time
-- **367.** A waiting transport's receive rests not at all after a failure
 - **368.** A Work Process flow's turn that never finishes
-- **369.** A token, password or key presented over a channel in the clear
 - **370.** A read-only SQL contract passes a statement that writes
 - **371.** A Cedar policy that errors is skipped on Allow
 - **375.** The cluster's own ACME and provisioning slip at their edges
@@ -217,8 +191,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **400.** Pausing a paused scope saves its placeholder over the kept record
 - **402.** The SQL script archive loses or refuses what it kept
 - **403.** The archive's metadata does not escape its own separators
-- **434.** A Peppol Send Location finds an access point only in its own
-  directory
 - **477.** Reaches outside the transports dial directly
 - **479.** The root's service and measured tests do not compile with every
   feature
@@ -227,7 +199,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **531.** The administration database keeps five kinds of data in one table
 - **532.** Drops that still wait on a thread
 - **590.** The MAUI heads have not been built since the .NET redo
-- **664.** A MySQL-family login under TLS timed out its handshake under load
 - **672.** Operations regression checks are out of step with accepted behaviour
 - **692.** Investigate Web Monitor response time during Chaos
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
@@ -286,6 +257,8 @@ from BizTalk.
 - **566.** An HTTP request's headers lie unwiped in memory
 - **726.** The delivery of a routing's audit rests on a timer after a failure
 - **729.** A Receive Location does not check what arrives against its Contract
+- **730.** An MQTT Receive Location on several nodes receives each Message once
+  a node
 
 Phase D of 2026-09-23 named two things no problem recorded until
 2026-12-03: EDI acknowledgements and Party agreements (problem 279), and an

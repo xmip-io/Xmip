@@ -35,11 +35,14 @@ BeforeAll {
     # 2026-11-14), and the one overlapped wait they and a serial port take
     # (ADR-0064, amendment 2026-11-15); and Linux's IEEE 802.15.4 socket,
     # the one radio Thread, Zigbee and WirelessHART reach (ADR-0050,
-    # amendment 2026-11-27).
+    # amendment 2026-11-27); and the Oracle transport's calls into Oracle's
+    # client library, opened as a Location that uses it starts (open
+    # problem 308).
     [string[]] $script:Folders = @(
         'module/platform/runtime/src/ffi/'
         'module/core/operation/operate/src/ffi/'
         'module/core/library/net/src/system/'
+        'module/core/capability/transport/oracle/src/ffi/'
     )
 
     # Every other crate: exactly one file, and why it crosses a C interface.
