@@ -25,6 +25,13 @@ BeforeAll {
     # The owner's three, 2026-10-22: Receive, Process and Send Preparation.
     [string] $prepared = '(?! Preparation| and Send Preparation)'
 
+    # The four a program, a protocol or a broker also has (the owner,
+    # 2026-12-29: Stream is Xmip Stream, Message is Xmip Message, Journey is
+    # Xmip Journey, Subscription is Xmip Subscription). Another system's own
+    # name for one, and a term that already says which, are not bare.
+    [string] $own = '(?<!\b(Xmip|Redis|Data|Kinesis|Dead|Large|Event)\s)'
+    [string] $named = '(?! (Queue|Queuing))'
+
     [pscustomobject[]] $script:Watchwords = @(
         [pscustomobject]@{
             Word    = 'Process'
@@ -33,6 +40,27 @@ BeforeAll {
             # fall, never rise. Qualify a new one (Work Process / Host Subprocess /
             # System Process / Process Definition); do not raise this number.
             Ceiling = 81
+        }
+        # Frozen 2026-12-29. Write Xmip in front of a new one; do not raise these.
+        [pscustomobject]@{
+            Word    = 'Stream'
+            Pattern = [regex]($mtn + $own + '\bStreams?\b' + $mtnAfter)
+            Ceiling = 682
+        }
+        [pscustomobject]@{
+            Word    = 'Message'
+            Pattern = [regex]($mtn + $own + '\bMessages?\b' + $mtnAfter + $named)
+            Ceiling = 1719
+        }
+        [pscustomobject]@{
+            Word    = 'Journey'
+            Pattern = [regex]($mtn + $own + '\bJourneys?\b' + $mtnAfter)
+            Ceiling = 858
+        }
+        [pscustomobject]@{
+            Word    = 'Subscription'
+            Pattern = [regex]($mtn + $own + '\bSubscriptions?\b' + $mtnAfter)
+            Ceiling = 484
         }
     )
 

@@ -22,7 +22,7 @@ know what to do.
 
 Xmip runtime flow is stream-first, security-aware, transformable, promotable, auditable, and interchange-tracked.
 
-Transformation and promotion happen before subscription or orchestration decisions when required by the incoming stream.
+Transformation and promotion happen before subscription or orchestration decisions when required by the incoming Xmip Stream.
 
 Orchestration and subscription need metadata and promoted properties to know what to do.
 
@@ -63,15 +63,15 @@ conflict 5).
 
 ## Interchange lifecycle
 
-The interchange starts when a stream enters Xmip.
+The interchange starts when a Xmip Stream enters Xmip.
 
-The interchange remains until every related message and stream has left Xmip or reached a configured terminal state.
+The interchange remains until every related Xmip Message and Xmip Stream has left Xmip or reached a configured terminal state.
 
 The interchange carries history, audit references, and promoted properties according to configuration.
 
 ## Promotion
 
-Promoted properties may be created from received streams, transformed messages, assigned messages, or send-side preparation.
+Promoted properties may be created from received Xmip Streams, transformed Xmip Messages, assigned Xmip Messages, or send-side preparation.
 
 Promoted properties may travel from old messages to new messages through the generation link.
 
@@ -120,3 +120,42 @@ Runtime code must not route or orchestrate before required promotion has occurre
 Transform and promotion are first-class runtime concepts, not optional marketing terms.
 
 The project must represent this flow in architecture diagrams, code contracts, and future marketing images.
+
+## Amendment, 2026-12-29 — a Xmip Stream keeps the context properties of the incoming stream
+
+The owner, 2026-12-29: *any type of incoming stream becomes a Xmip Stream, the
+context properties of the incoming Stream get propagated to the Xmip Stream*.
+
+- **A Xmip Stream has context properties of its own**, given to it as it is
+  made and never changed: every header the protocol delivered, everything the
+  transport observed, and where it came from. Its media type and the encoding of
+  its text are two of them, each with a reader of its own.
+- **Every property is propagated unless it is a secret or only a gate's.** One
+  list says which are not (`context::property::withheld`): the `Authorization`,
+  `Proxy-Authorization`, `Cookie`, `Set-Cookie` and `X-API-Key` headers of any
+  protocol, a bearer token in a query, a SAML response, a signature and what it
+  covers, the first legs of an NTLM exchange, the certificate chain, and any
+  name opening with `xmip.` that is not the payload's type. A value a gate took
+  as the proof of a claim is left out whatever its name. A query is left out of
+  a request's address, since each parameter is a property of its own.
+- **The Party goes with it.** The owner, the same day: *do not forget to
+  propagate the party that the incoming stream was identified, authenticated and
+  authorized with, to the Xmip Stream*. The transport's claim, its mechanism,
+  how it was established and verified, and the Party it resolved to are the
+  Xmip Stream's (`xmip.transport.*`, `xmip.party`), and so are those its content
+  proposed (`xmip.message.*`), written once every gate has passed it. The Xmip
+  Message is made after that and passes no gate: it keeps what the Xmip Stream
+  has.
+- **The transports say more of where content came from:** a file's folder
+  (`file.folder`) beside its name, and a row's server, database and name
+  (`sql.server`, `sql.database`, `sql.row`). The address itself is `source.uri`.
+- **The Ledger keeps them with the Xmip Stream**, in the Section of the Xmip
+  Message's record that refers to it, each as where it stands in the Message's
+  Context where that has it already, so no value is written twice.
+
+Until this amendment the code gave a Xmip Stream no context properties. The
+headers went straight into the Message Context, an `Authorization` header whole
+and into the Ledger with it, and all but a file's name of what a transport
+observed was dropped. This replaces `context::property::KEPT` (ADR-0024,
+amendment 2026-10-20) and is where the headers of ADR-0046, amendment
+2026-09-25, go first.

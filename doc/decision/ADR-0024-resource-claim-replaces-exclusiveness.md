@@ -512,7 +512,8 @@ Keep the atomic write and the node-named temporary file** (the amendment of
   (`context::property::FILE_NAME`), and the runtime writes it into the
   Message Context beside the headers, once, at arrival
   (`context::property::KEPT`, the one list of what a transport says that
-  the Message keeps). Departure hands the transport the Message's context
+  the Message keeps; since 2026-12-29 it keeps everything but a secret,
+  ADR-0003). Departure hands the transport the Message's context
   with its body (`transport::Outgoing::carrying`), and the file transport
   writes the file under that name in the directory the address names.
 - **Refused in words, never guessed.** A name naming a path rather than a

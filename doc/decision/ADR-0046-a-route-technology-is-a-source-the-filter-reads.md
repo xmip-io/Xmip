@@ -191,7 +191,9 @@ it received with the arrival — `transport::Arrived` carries them as
 properties beside the origin and the bytes — and the runtime writes them into
 the Message Context once, as `<protocol>.header.<name>` through
 `context::property::header`, case folded where the protocol folds it. No
-transport writes into a context. Chosen from two: the runtime at arrival, or
+transport writes into a context. (Since 2026-12-29 by way of the Xmip Stream,
+whose context properties the Xmip Message keeps, and never a header that
+carries a secret: ADR-0003.) Chosen from two: the runtime at arrival, or
 each transport. Built 2026-10-08 (problem 25, row r).
 
 *Confirmed by the owner, 2026-09-26:* a Message whose Subscription filter

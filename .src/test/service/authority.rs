@@ -105,7 +105,7 @@ fn the_service_answers_acme_for_the_premises_and_publishes_its_list() {
     let tcp = transport::socket::connect_tcp(&publish.to_string(), Some(Duration::from_secs(5)))
         .expect("the publication");
     let mut writer = tcp.try_clone().expect("clone");
-    let request = net::http::Request::new("GET", "/crl").header("Host", "localhost");
+    let request = net::http::Request::new("GET", "/crl").header(codec::header::HOST, "localhost");
     net::http::write_request(&mut writer, &request).expect("asked");
     writer.flush().expect("flushed");
     let listed = net::http::read_response(&mut Reading::new(tcp)).expect("answered");

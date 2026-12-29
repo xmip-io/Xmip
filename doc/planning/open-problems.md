@@ -9189,11 +9189,7 @@ Subscription, a policy or an operator's page that reads it finds nothing.
 The owner, 2026-12-29: *Why are strings not constants and shared?* Counted that
 day in the production Rust, 2755 files: 801 one-word texts stand in three files
 or more. Many are the same letters with another meaning in another protocol
-(`name`, `user`), and stay apart. These are one thing each and have no one home:
-
-- the media types, `application/xml` twenty-two times, `application/json`
-  nineteen, `application/octet-stream` twenty-two;
-- the header `Content-Type`, 67 times in 49 files, and `content-type` 16.
+(`name`, `user`), and stay apart.
 
 **In the runtime it is time and memory for every Message** (the owner, the same
 day: *for tests it is bad, for runtime it is murder*).
@@ -9207,11 +9203,15 @@ from 30 allocations and 470 nanoseconds to one and 127; a Message read back from
 its record from 35 and 1220 to 21 and 1110; a whole arrival from 306 allocations
 to 263. `runtime/tests/ledger/allocated.rs` holds the first two counts.
 
-Needed: the media types and the header names each a constant in the lowest module
-that knows it, named by all who use it, tests included, and refused elsewhere by
-the same test; a Stream's media type an `xcore::Word`, since it is copied each
-time a Message is read back; what the transport observed handed to the identifiers
-without being copied; and the arrival's 263 allocations looked at one by one.
+**The media types and the header fields are done, 2026-12-29.** Each that two
+modules or more name is a constant of `codec::mime` or `codec::header`, named by
+all who use it, tests included, and the same test refuses it written out anywhere
+else. A Stream's media type is an `xcore::Word`: what is made of a Stream carries
+it on without a copy, and a Message read back from its record refers to the
+program's own text where the type is one named here.
+
+Needed: what the transport observed handed to the identifiers without being
+copied; and the arrival's 263 allocations looked at one by one.
 
 ## 740. A node that validates carries every format there is
 
@@ -9232,6 +9232,39 @@ Needed: a site that names the contracts, paths, transformations and preparations
 it uses, as it names its transports; the units linking those alone; a design that
 names one the node was not built with refused in words, as now; and the size of
 a node held by a test, so that what a change adds is seen in the change.
+
+## 741. A Xmip Stream loses its context properties as it becomes a Xmip Message
+
+**At GA:** required. What Xmip knew of where content came from is gone when a
+Xmip Subscription, a Send Location or an operator asks.
+
+The owner, 2026-12-29: *A stream can come to Xmip in many ways, HTTP, FILE, SQL
+or what not. The circumstances make stream context properties. Like folder name,
+file name. Content-Type, Media-Type*; *Any type of incoming stream becomes a
+Xmip Stream, the context properties of the incoming Stream get propagated to the
+Xmip Stream. The Xmip Stream goes through the motions and becomes a Xmip
+Message, the Xmip Message will have additional context properties, like
+Promotion.* Found that day reading the code against it:
+
+- **Done 2026-12-29:** a Xmip Stream had no context properties. It has those of
+  the incoming stream, the Ledger keeps them with it, and no secret is among
+  them, where an `Authorization` header was kept whole (ADR-0003, amendment
+  2026-12-29). Its media type is said on every arrival that says one.
+- A Xmip Journey has no context properties, so what a Xmip Subscription would
+  add has no place.
+- A batch, several Xmip Messages made one, keeps the context of the first alone
+  (`work_step/acts/combine.rs`).
+- The logic technologies, gRPC, SOAP, HTTP API and Matter, hold the body of a
+  request and of an answer, the HTTP stream's own, as a Xmip Stream, and
+  give it the identity of the Xmip Stream whose content is inside it: one
+  identity, two contents, where a Xmip Stream is immutable. No node uses them
+  yet.
+
+Needed: the context properties kept by the Xmip Message beside its own and
+through its Xmip Journey, with those a Xmip Subscription adds; the logic
+technologies holding bytes for a body and a Xmip Stream for content
+alone; what a batch keeps of each Xmip Stream, for the owner to say; and a test
+that follows the properties from arrival to send.
 
 # Resolved
 

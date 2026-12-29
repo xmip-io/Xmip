@@ -5,6 +5,39 @@ diagnostics.
 
 This is the only vocabulary: if a term is not here, it is not defined.
 
+## Xmip's words, and the same words elsewhere
+
+A program, a protocol and a broker have streams, messages and subscriptions of
+their own. Xmip's are written with Xmip in front (the owner, 2026-12-29: *Stream
+is Xmip Stream, Message is Xmip Message, Journey is Xmip Journey. Subscription
+is Xmip Subscription, Work Process is Xmip Work Process*, and *A program stream
+is not an Xmip Stream*).
+
+| Term | Meaning | Not |
+| --- | --- | --- |
+| **Incoming stream** | Any type of stream that comes to Xmip: HTTP, FILE, SQL and others. It has context properties of its own, by how it comes: a folder name and a file name, a Content-Type, a media type. | a **Xmip Stream**, which it becomes |
+| **Xmip Stream** | What any incoming stream becomes. The incoming stream's context properties are propagated to it. Immutable. | the incoming stream; a program's stream, as .NET's `Stream` and Rust's `Read`; an HTTP/2 or QUIC stream; a stream a broker keeps, as Redis, Kinesis and JetStream do; PowerShell's output streams |
+| **Xmip Message** | What a Xmip Stream becomes when it has gone through the receive order. It has the Xmip Stream's context properties and additional ones, as those of Promotion. Immutable. *Message and Section* below says the rest. | an HTTP, SOAP or gRPC message; a message in a broker's queue; EDIFACT's and HL7's message type; the text of an error |
+| **Xmip Journey** | The record of a Xmip Message's travel to one Xmip Subscription. The Xmip Message keeps its context properties on it, and the Xmip Subscription adds context properties to it. It ends when the Xmip Message is sent as a stream. Immutable. | |
+| **Xmip Subscription** | What picks a published Xmip Message up by its context and takes it to a Xmip Work Process, a Send Port or a Send Port Group. It adds context properties to the Xmip Message's Xmip Journey. *Process terminology* below says the rest. | a broker's subscription; an **Event subscription** |
+| **Xmip Work Process** | Work a designer, developer or end user has defined, which Xmip runs. *Process terminology* below says the rest. | a **System Process** |
+
+The owner, 2026-12-29: *Any type of incoming stream becomes a Xmip Stream, the
+context properties of the incoming Stream get propagated to the Xmip Stream. The
+Xmip Stream goes through the motions and becomes a Xmip Message, the Xmip
+Message will have additional context properties, like Promotion*; *and then the
+Xmip Subscriptions that will add context properties to the Xmip Message's
+Journey.*
+
+**Content-Type and media type** are both valid. Content-Type is the header HTTP
+and MIME carry; a media type is what it says, `application/xml`. A file has
+neither.
+
+What the owner said is quoted as it was said, and another system's words are its
+own. Older text still says Stream, Message, Journey and Subscription alone and
+means Xmip's; it is corrected as it is edited, and `test/Terminology.Test.ps1`
+holds that no new one is written. A name in code keeps its name.
+
 ## Process terminology
 
 The bare word **Process** is ambiguous in Xmip and should not be used alone
@@ -309,8 +342,8 @@ owner, 2026-09-29: *Partner is the wrong word. It is Party, plural Parties.*
 
 | Term | Meaning |
 | --- | --- |
-| **Transport identity** | Who opened the connection. Read before Message creation. Mandatory. |
-| **Message identity** | On whose behalf the content was produced. Requires the Message to exist. Optional, and absent for most representations. |
+| **Transport identity** | Who opened the connection. Read of the arriving stream, without its content. Mandatory. |
+| **Message identity** | On whose behalf the content was produced. Read of the arriving stream, from its content, before a Xmip Message is made. Optional, and absent for most representations. |
 | **Implied identity** | An identity nothing presented, evidenced by circumstance — path, permissions, source address. Still authenticated, against that evidence. A drop folder's circumstance is the whole path of each file dropped, never the folder (the owner, 2026-10-21; ADR-0019). |
 | **Alignment** | Whether the two identities must resolve to the same Party. `none`, `relaxed` or `strict`, per Receive Location. |
 
@@ -402,12 +435,12 @@ How a Stream arrived is separate from how its identity was established — see
 
 ## Message and Section
 
-A **Message** is a processing unit over immutable content. It has a message id, metadata,
-and one or more Sections.
+A **Xmip Message** is a processing unit over immutable content. It has a message
+id, context and one or more Sections.
 
-A **Section** is a stream contained within a Message, with a section id,
-metadata and a stream reference. Sections may reuse stream references when the
-content is unchanged.
+A **Section** is a Xmip Stream contained within a Xmip Message, with a section
+id, metadata and a reference to the Xmip Stream. Sections may refer to the same
+Xmip Stream when the content is unchanged.
 
 A **large Message** is one over its node's ceiling (`[tuning]
 whole_chunks`, the most of one Message a step may hold whole). Only a
@@ -470,8 +503,8 @@ Audit policy may add successful actions beyond these. It may not remove them.
 
 **Failure Persistence** is mandatory and is part of auditability. When a failure
 occurs, Xmip persists the Message in its failure-time state: message id,
-message metadata, section metadata, stream references or stored streams as
-policy requires, Instance context, failure reason, failure classification, time
+its context, section metadata, references to its Xmip Streams or the stored
+Xmip Streams as policy requires, Instance context, failure reason, failure classification, time
 of failure, and the runtime place where the failure occurred.
 
 It exists so Xmip can inspect, report, recover, retry, move to the Dead Message
@@ -779,7 +812,7 @@ Publication              one event, one identity, immutable
 Interchange History also carried retention semantics nothing else does: the
 history is persisted until every Message sprung from the incoming Message has
 left Xmip or reached a terminal outcome, at a detail level set in TOML —
-metadata only, stream references, selected Sections, full message states or
+metadata only, references to Xmip Streams, selected Sections, full message states or
 full payloads — and must be recoverable and viewable under retention and
 security policy while it is active. That is a real requirement with no current
 home.

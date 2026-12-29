@@ -175,6 +175,7 @@ every module pluggable, and no Message lost or held when a node stops.
 - **738.** A Journey is stored over itself as it advances
 - **739.** A word with one meaning is written out where it is used
 - **740.** A node that validates carries every format there is
+- **741.** A Xmip Stream loses its context properties as it becomes a Xmip Message
 
 ### D. What a buyer checks
 

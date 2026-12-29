@@ -795,7 +795,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 618058 lines of production
+Where each repository mounts and what it holds: 618578 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -825,53 +825,53 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      16190
+│   │   │   ├── transport                      16228
 │   │   │   │   ├── kafka                       6932
-│   │   │   │   ├── http                        3758
+│   │   │   │   ├── http                        3764
 │   │   │   │   ├── smb                         3592
 │   │   │   │   ├── amqp                        3371
 │   │   │   │   ├── ibm-mq                      3369
 │   │   │   │   ├── nfs                         3343
 │   │   │   │   ├── bluetooth                   3100
 │   │   │   │   ├── oracle                      2993
-│   │   │   │   ├── azure-event-hubs            2713
+│   │   │   │   ├── azure-event-hubs            2715
 │   │   │   │   ├── opc-ua                      2695
 │   │   │   │   ├── db2                         2687
-│   │   │   │   ├── sftp                        2660
+│   │   │   │   ├── sftp                        2659
 │   │   │   │   ├── lorawan                     2636
-│   │   │   │   ├── peppol                      2455
+│   │   │   │   ├── peppol                      2456
 │   │   │   │   ├── ftp                         2215
 │   │   │   │   ├── serial                      2050
 │   │   │   │   ├── mssql                       1787
 │   │   │   │   ├── wireless-m-bus              1739
-│   │   │   │   ├── file                        1621
+│   │   │   │   ├── file                        1618
 │   │   │   │   ├── nats-jetstream              1598
-│   │   │   │   ├── as4                         1558
+│   │   │   │   ├── as4                         1562
 │   │   │   │   ├── snmp                        1557
 │   │   │   │   ├── dns                         1541
 │   │   │   │   ├── mqtt                        1462
 │   │   │   │   ├── activemq                    1457
 │   │   │   │   ├── dicom                       1437
-│   │   │   │   ├── aws-sns                     1402
+│   │   │   │   ├── aws-sns                     1404
 │   │   │   │   ├── nats                        1388
 │   │   │   │   ├── s7comm                      1376
 │   │   │   │   ├── imap                        1337
-│   │   │   │   ├── webdav                      1313
+│   │   │   │   ├── webdav                      1320
 │   │   │   │   ├── secs-gem                    1309
 │   │   │   │   ├── canopen                     1258
 │   │   │   │   ├── pop3                        1211
 │   │   │   │   ├── iec-61850                   1209
 │   │   │   │   ├── redis-streams               1191
-│   │   │   │   ├── azure-blob                  1172
+│   │   │   │   ├── azure-blob                  1173
 │   │   │   │   ├── smtp                        1142
 │   │   │   │   ├── as2                         1133
-│   │   │   │   ├── aws-s3                      1124
-│   │   │   │   ├── google-cloud-storage        1118
+│   │   │   │   ├── aws-s3                      1125
+│   │   │   │   ├── google-cloud-storage        1121
 │   │   │   │   ├── aws-kinesis                 1117
 │   │   │   │   ├── m-bus                       1100
 │   │   │   │   ├── ethercat                    1096
 │   │   │   │   ├── aws-sqs                     1045
-│   │   │   │   ├── google-pub-sub              1042
+│   │   │   │   ├── google-pub-sub              1045
 │   │   │   │   ├── hart                        1033
 │   │   │   │   ├── j1939                       1030
 │   │   │   │   ├── azure-event-grid            1023
@@ -883,7 +883,7 @@ hold no source to count.
 │   │   │   │   ├── wireless-hart                957
 │   │   │   │   ├── cotp                         939
 │   │   │   │   ├── dhcp                         926
-│   │   │   │   ├── msmq                         921
+│   │   │   │   ├── msmq                         925
 │   │   │   │   ├── zigbee                       919
 │   │   │   │   ├── iso-tp                       903
 │   │   │   │   ├── syslog                       896
@@ -901,13 +901,13 @@ hold no source to count.
 │   │   │   │   ├── obd-ii                       686
 │   │   │   │   ├── ssdp                         686
 │   │   │   │   ├── coap                         668
-│   │   │   │   ├── sqlite                       605
+│   │   │   │   ├── sqlite                       610
 │   │   │   │   ├── can-bus                      563
 │   │   │   │   ├── bacnet                       511
 │   │   │   │   ├── mllp                         494
 │   │   │   │   ├── unix-socket                  433
 │   │   │   │   ├── rabbitmq                     403
-│   │   │   │   ├── azure                        362
+│   │   │   │   ├── azure                        367
 │   │   │   │   ├── named-pipe                   356
 │   │   │   │   ├── tcp                          331
 │   │   │   │   ├── udp                          250
@@ -925,7 +925,7 @@ hold no source to count.
 │   │   │   │   ├── pam                          728
 │   │   │   │   ├── ssh-key                      641
 │   │   │   │   ├── azure-sas                    622
-│   │   │   │   ├── oauth2                       617
+│   │   │   │   ├── oauth2                       620
 │   │   │   │   ├── azure-shared-key             611
 │   │   │   │   ├── windows                      545
 │   │   │   │   ├── digest                       523
@@ -941,12 +941,12 @@ hold no source to count.
 │   │   │   ├── process                         3834
 │   │   │   │   └── bpmn                        3736
 │   │   │   ├── provision                       3782
-│   │   │   │   ├── internal-ca                 2499
+│   │   │   │   ├── internal-ca                 2514
 │   │   │   │   ├── acme                        1393
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── path                            2728
+│   │   │   ├── path                            2727
 │   │   │   │   ├── fhirpath                     678
 │   │   │   │   ├── edi                          354
 │   │   │   │   └── hl7-v2                       319
@@ -961,14 +961,14 @@ hold no source to count.
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
 │   │   │   │        hash  quoted-printable  tar
 │   │   │   ├── expression                      2325
-│   │   │   ├── identify                        1712
-│   │   │   │   ├── saml                         410
+│   │   │   ├── identify                        1756
+│   │   │   │   ├── saml                         407
 │   │   │   │   ├── ip                           260
 │   │   │   │   ├── api-key                      237
 │   │   │   │   ├── dns                          217
 │   │   │   │   ├── header                       177
 │   │   │   │   ├── username                     172
-│   │   │   │   ├── jwt                          169
+│   │   │   │   ├── jwt                          166
 │   │   │   │   ├── ntlm                         157
 │   │   │   │   ├── cookie                       141
 │   │   │   │   ├── certificate                  130
@@ -977,11 +977,11 @@ hold no source to count.
 │   │   │   │   ├── kerberos                     118
 │   │   │   │   ├── party                        102
 │   │   │   │   ├── endpoint                      97
-│   │   │   │   ├── message                       96
+│   │   │   │   ├── message                       95
 │   │   │   │   ├── mac                           89
 │   │   │   │   ├── contract                      68
 │   │   │   │   └── ssh-key                       66
-│   │   │   ├── route                           1605
+│   │   │   ├── route                           1604
 │   │   │   ├── secret                          1266
 │   │   │   │   ├── dpapi                        254
 │   │   │   │   ├── file                         119
@@ -1010,7 +1010,7 @@ hold no source to count.
 │   │   │   │   ├── asyncapi                     284
 │   │   │   │   └── regex                        235
 │   │   │   ├── resilience                       718
-│   │   │   ├── unit                             688
+│   │   │   ├── unit                             698
 │   │   │   ├── authorize                        656
 │   │   │   │   ├── location                     432
 │   │   │   │   ├── abac                         378
@@ -1031,9 +1031,9 @@ hold no source to count.
 │   │   │   ├── receive                          178
 │   │   │   ├── logic                            165
 │   │   │   │   ├── matter                      1239
+│   │   │   │   ├── soap                         280
 │   │   │   │   ├── http-api                     278
-│   │   │   │   ├── soap                         274
-│   │   │   │   └── grpc                         179
+│   │   │   │   └── grpc                         175
 │   │   │   ├── send                             108
 │   │   │   ├── retain                            40
 │   │   │   │       declared, not built 5
@@ -1041,7 +1041,7 @@ hold no source to count.
 │   │   │   └── migrate                            8
 │   │   ├── library/
 │   │   │   ├── net                            12418
-│   │   │   ├── codec                           8732
+│   │   │   ├── codec                           8843
 │   │   │   ├── tls                             5292
 │   │   │   ├── ssh                             3151
 │   │   │   ├── proxy                           2726
@@ -1124,12 +1124,12 @@ hold no source to count.
 │   ├── foundation/
 │   │   ├── abi                                11834  C# 6341 · Rust 5098 · PowerShell 395
 │   │   ├── core                                5799
-│   │   ├── message                             2245
+│   │   ├── message                             2302
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
 │   │   │   ├── xml                              178
 │   │   │   ├── protobuf                         173
-│   │   │   ├── csv                              148
+│   │   │   ├── csv                              152
 │   │   │   ├── hl7-er7                          122
 │   │   │   ├── fixed-width                      112
 │   │   │   ├── edi-edifact                      107
@@ -1141,13 +1141,13 @@ hold no source to count.
 │   │   │   ├── edi-tradacoms                     56
 │   │   │   └── binary                            38
 │   │   ├── node                                2044
+│   │   ├── context                             1498
 │   │   ├── event                               1423
-│   │   ├── context                             1370
 │   │   ├── journey                              769
-│   │   ├── stream                               644
+│   │   ├── stream                               703
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            87003
+│       ├── runtime                            87021
 │       ├── persist                            40718
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448

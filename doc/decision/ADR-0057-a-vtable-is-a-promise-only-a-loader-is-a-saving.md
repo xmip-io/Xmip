@@ -212,8 +212,8 @@ yet landed when this was written, so a committed tree may still read 18.
 | `prepare` | 0 | `PrepareStep` 2 | `Stream` in, `Stream` out |
 | `retain` | 0 | `RetentionPolicy` 1 | plain data — and no technology |
 | `demote` | 0 | `ArtifactTarget` 1 | `&mut dyn StructureWriter` at its call site |
-| `assign` | 0 | none | free functions over `MessageContext` |
-| `promote` | 0 | none | free functions over `MessageContext` |
+| `assign` | 0 | none | free functions over `Context` |
+| `promote` | 0 | none | free functions over `Context` |
 | `migrate` | 0 | none | a six-line stub |
 
 **The hard ones, and why.** `identify`, `route`, `process` and `transform`

@@ -409,7 +409,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Foundation"
     repositoryRole = "common-architecture"
     maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-library-codec"]
+    dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec"]
 
     [xmip.core.message]
     description = "Immutable Message, section and Message-instance model."
@@ -423,14 +423,14 @@ dependency = ["xmip-core-library-codec"]
         description = "Avro shape: an object container file as its schema and its numbered blocks, the schema's record name as the announced type. A xmip-core-message technology."
         [xmip.core.message.binary]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream"]
+        dependency = ["xmip-core-stream", "xmip-core-library-codec"]
         [xmip.core.message.csv]
         maturity = "scaffolded"
         dependency = ["xmip-core-stream", "xmip-core-library-codec"]
         description = "CSV shape: RFC 4180 records as numbered parts with the header row named when there is one, no announced type. A xmip-core-message technology."
         [xmip.core.message.edi-edifact]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream"]
+        dependency = ["xmip-core-stream", "xmip-core-library-codec"]
         standard = "UN/EDIFACT"
         description = "UN/EDIFACT shape: an interchange as segments named by their tag, the first UNH message type as the announced type; the one reader of the UNA, which the EDIFACT contract reads an interchange's head by. A xmip-core-message technology."
         [xmip.core.message.edi-tradacoms]
@@ -440,12 +440,12 @@ dependency = ["xmip-core-library-codec"]
         specification = "GS1 UK TRADACOMS"
         [xmip.core.message.edi-x12]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream"]
+        dependency = ["xmip-core-stream", "xmip-core-library-codec"]
         standard = "ASC X12"
         description = "ASC X12 shape: an ISA interchange as segments named by their tag, the first ST01 as the announced type; the one reader of the ISA, which the X12 contract reads an interchange's head by. A xmip-core-message technology."
         [xmip.core.message.fixed-width]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream"]
+        dependency = ["xmip-core-stream", "xmip-core-library-codec"]
         description = "Fixed-width shape: lines as numbered parts, or each line cut into the positions the caller names, no announced type. A xmip-core-message technology."
         [xmip.core.message.form-urlencoded]
         maturity = "scaffolded"
@@ -463,16 +463,16 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core-stream", "xmip-core-library-codec"]
         [xmip.core.message.protobuf]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream"]
+        dependency = ["xmip-core-stream", "xmip-core-library-codec"]
         description = "Protobuf shape: a wire-format message as one part per top-level field named by its number with the wire type as the media type suffix, or a length-delimited stream as one part per message; the type_url of an Any-shaped first field as the announced type. A xmip-core-message technology."
         [xmip.core.message.text]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream"]
+        dependency = ["xmip-core-stream", "xmip-core-library-codec"]
         [xmip.core.message.ubl]
         maturity = "scaffolded"
         # UBL is XML with a schema: it rides on the xml technology as its carrier
         # (ADR-0044 clause 1, repository-model section 4).
-        dependency = ["xmip-core-message-xml", "xmip-core-stream"]
+        dependency = ["xmip-core-message-xml", "xmip-core-stream", "xmip-core-library-codec"]
         specification = "OASIS Universal Business Language"
         [xmip.core.message.xml]
         maturity = "scaffolded"
@@ -545,7 +545,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.transport.activemq]
         maturity = "scaffolded"
         specification = "STOMP 1.2, the protocol ActiveMQ Classic and Artemis both listen on"
-        dependency = ["xmip-core-library-net", "xmip-core"]
+        dependency = ["xmip-core-library-net", "xmip-core", "xmip-core-library-codec"]
         [xmip.core.transport.aws]
         maturity = "scaffolded"
         description = "What every AWS technology speaks over HTTP: what Signature Version 4 asks of a request, which its mechanism's module signs and checks, the Query API and the JSON 1.1 protocol, both sides of each. Not a transport of its own: aws-s3, aws-sqs, aws-sns and aws-kinesis ride on it. A xmip-core-transport technology."
@@ -704,7 +704,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core-transport-m-bus", "xmip-core-transport-serial", "xmip-core-library-codec", "xmip-core-context", "xmip-core"]
         [xmip.core.transport.redpanda]
         maturity = "scaffolded"
-        dependency = ["xmip-core-transport-kafka", "xmip-core-transport-http", "xmip-core-library-net", "xmip-core"]
+        dependency = ["xmip-core-transport-kafka", "xmip-core-transport-http", "xmip-core-library-net", "xmip-core", "xmip-core-library-codec"]
         specification = "Apache Kafka wire protocol, with Redpanda admin extensions"
         [xmip.core.transport.snmp]
         maturity = "scaffolded"
@@ -759,7 +759,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.transport.azure-service-bus]
         maturity = "scaffolded"
         description = "Azure Service Bus transport: a Shared Access Signature over the REST API — send a Stream as a message, receive with peek-lock and complete each message once it is a Stream — a queue is a Location. A xmip-core-transport technology."
-        dependency = ["xmip-core-transport-http", "xmip-core-transport-azure", "xmip-core-library-net", "xmip-core"]
+        dependency = ["xmip-core-transport-http", "xmip-core-transport-azure", "xmip-core-library-net", "xmip-core", "xmip-core-library-codec"]
         [xmip.core.transport.can-bus]
         maturity = "scaffolded"
         specification = "ISO 11898, classical CAN frames; SocketCAN on Linux, an in-process loopback bus everywhere"
@@ -898,7 +898,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core-stream", "xmip-core-message", "xmip-core-message-hl7-er7", "xmip-core"]
         [xmip.core.contract.asyncapi]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream", "xmip-core"]
+        dependency = ["xmip-core-stream", "xmip-core", "xmip-core-library-codec"]
         specification = "AsyncAPI 2.x and 3.x in JSON; YAML is the next layer"
         [xmip.core.contract.avro]
         maturity = "scaffolded"
@@ -909,10 +909,10 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core-stream", "xmip-core-message", "xmip-core-library-codec", "xmip-core"]
         [xmip.core.contract.fhir]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream", "xmip-core"]
+        dependency = ["xmip-core-stream", "xmip-core", "xmip-core-library-codec"]
         [xmip.core.contract.fixed-width]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream", "xmip-core"]
+        dependency = ["xmip-core-stream", "xmip-core", "xmip-core-library-codec"]
         [xmip.core.contract.graphql-schema]
         maturity = "scaffolded"
         dependency = ["xmip-core-stream", "xmip-core-library-codec", "xmip-core"]
@@ -922,7 +922,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core-stream", "xmip-core-library-codec", "xmip-core"]
         [xmip.core.contract.openapi]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream", "xmip-core"]
+        dependency = ["xmip-core-stream", "xmip-core", "xmip-core-library-codec"]
         specification = "OpenAPI 3.x and Swagger 2.0 in JSON; YAML is the next layer"
         [xmip.core.contract.protobuf]
         maturity = "scaffolded"
@@ -930,7 +930,7 @@ dependency = ["xmip-core-library-codec"]
         specification = "Protocol Buffers wire format and the proto3 language, imports not followed"
         [xmip.core.contract.regex]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream", "xmip-core"]
+        dependency = ["xmip-core-stream", "xmip-core", "xmip-core-library-codec"]
         [xmip.core.contract.schematron]
         description = "Schematron content contract: business rules over XML, the way Peppol, UBL, ISO 20022 and HL7 CDA state them, whole, the rules in XPath 1.0, 2.0 or 3.1 as they name it, over a document the estate's one XML reader read. A xmip-core-contract technology."
         maturity = "scaffolded"
@@ -951,7 +951,7 @@ dependency = ["xmip-core-library-codec"]
         # needs of them is a contract (ADR-0047, owner 2026-09-10).
         [xmip.core.contract.toml]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream", "xmip-core"]
+        dependency = ["xmip-core-stream", "xmip-core", "xmip-core-library-codec"]
         description = "TOML contract: a document is well-formed TOML always, and conforms to a named layout — the tables and keys it must carry, with their types — when one is named. The contract a node configuration is checked against before configure reads it. A xmip-core-contract technology."
         specification = "TOML v1.0.0"
         [xmip.core.contract.yaml]
@@ -973,7 +973,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.logic.grpc]
         maturity = "scaffolded"
         description = "gRPC logic technology: a /package.Service/Method path and a length-prefixed message become a named operation with protobuf arguments, and a result or status becomes a frame and grpc-status trailers again, on a stream of an HTTP/2 connection. A xmip-core-logic technology."
-        dependency = ["xmip-core-contract", "xmip-core-library-net", "xmip-core-stream"]
+        dependency = ["xmip-core-contract", "xmip-core-library-net", "xmip-core-stream", "xmip-core-library-codec"]
         [xmip.core.logic.http-api]
         maturity = "scaffolded"
         dependency = ["xmip-core-contract", "xmip-core-contract-openapi", "xmip-core-stream", "xmip-core-library-codec"]
@@ -1000,7 +1000,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.path.edi]
         maturity = "scaffolded"
         description = "EDI path: a segment, element and component of an EDIFACT or X12 interchange; a read walks the whole text by the one segment walk in xmip-core-message, through the contract technologies' syntax, and cuts only its segment, never building the tree; a write edits the whole interchange. A xmip-core-path technology."
-        dependency = ["xmip-core", "xmip-core-contract", "xmip-core-contract-edi-edifact", "xmip-core-contract-edi-x12"]
+        dependency = ["xmip-core", "xmip-core-contract", "xmip-core-contract-edi-edifact", "xmip-core-contract-edi-x12", "xmip-core-library-codec"]
         specification = "UN/EDIFACT (ISO 9735) and ASC X12 segment, element and component positions"
         [xmip.core.path.fhirpath]
         maturity = "scaffolded"
@@ -1155,6 +1155,7 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-path-hl7-v2",
         "xmip-core-path-regex",
         "xmip-core-path-fhirpath",
+        "xmip-core-library-codec",
     ]
 
     [xmip.core.context-operation]
@@ -1194,7 +1195,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
     maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-stream", "xmip-core-message", "xmip-core-context", "xmip-core-library-asn1", "xmip-core-library-codec", "xmip-core-library-jose", "xmip-core-library-net", "xmip-core-library-ntlm"]
+    dependency = ["xmip-core", "xmip-core-stream", "xmip-core-context", "xmip-core-library-asn1", "xmip-core-library-codec", "xmip-core-library-jose", "xmip-core-library-net", "xmip-core-library-ntlm"]
         [xmip.core.identify.api-key]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-library-codec", "xmip-core-context"]
@@ -1203,7 +1204,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core", "xmip-core-context"]
         [xmip.core.identify.contract]
         maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-message"]
+        dependency = ["xmip-core", "xmip-core-stream"]
         [xmip.core.identify.cookie]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
@@ -1221,7 +1222,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
         [xmip.core.identify.jwt]
         maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-message", "xmip-core-context", "xmip-core-library-jose"]
+        dependency = ["xmip-core", "xmip-core-stream", "xmip-core-context", "xmip-core-library-jose"]
         [xmip.core.identify.kerberos]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context"]
@@ -1230,7 +1231,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
         [xmip.core.identify.message]
         maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-message"]
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-stream"]
         [xmip.core.identify.ntlm]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-library-ntlm", "xmip-core-context"]
@@ -1242,7 +1243,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core"]
         [xmip.core.identify.saml]
         maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-message", "xmip-core-library-codec", "xmip-core-context"]
+        dependency = ["xmip-core", "xmip-core-stream", "xmip-core-library-codec", "xmip-core-context"]
         [xmip.core.identify.ssh-key]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-ssh"]
@@ -1358,7 +1359,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec"]
         [xmip.core.authorize.opa]
         maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-net"]
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-net", "xmip-core-library-codec"]
         [xmip.core.authorize.party]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context"]
@@ -1541,7 +1542,7 @@ dependency = ["xmip-core-library-codec"]
         specification = "OpenTelemetry Protocol 1.x: OTLP/HTTP, binary protobuf, opentelemetry-proto metrics v1"
         [xmip.core.observe.prometheus]
         maturity = "scaffolded"
-        dependency = ["xmip-core-library-net", "xmip-core-transport", "xmip-core-transport-http", "xmip-core"]
+        dependency = ["xmip-core-library-net", "xmip-core-transport", "xmip-core-transport-http", "xmip-core", "xmip-core-library-codec"]
         description = "Prometheus scrape endpoint: the figures the OTLP exporter sends, per scope, in the text exposition format 0.0.4 at /metrics, rendered at each scrape from the last snapshot the node published and served by xmip-core-transport-http on a thread of its own. A xmip-core-observe technology."
         specification = "Prometheus text-based exposition format 0.0.4"
 
@@ -2764,4 +2765,4 @@ dependency = ["xmip-core-library-codec"]
         # and its tests load the library it builds.
         mount = "test/core/module"
         primaryLanguage = "rust"
-        dependency = ["xmip-core-contract", "xmip-core-stream", "xmip-core"]
+        dependency = ["xmip-core-contract", "xmip-core-stream", "xmip-core", "xmip-core-library-codec"]

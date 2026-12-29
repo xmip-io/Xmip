@@ -28,17 +28,44 @@ Xmip is:
 
 ## 2. Stream, Message, Section, Journey
 
-**Stream** — immutable data received by, or produced within, Xmip.
+The words are `terminology.md`'s, *Xmip's words, and the same words elsewhere*.
+In this document Stream, Message, Journey and Subscription alone are Xmip's.
 
-**Message** — a processing unit over immutable content, with a message id,
-accumulating metadata, and one or more Sections. An XML, JSON, CSV, EDI, HL7 or FHIR instance, or text or
+**Xmip Stream** — immutable data received by, or produced within, Xmip, with
+its context properties. The owner, 2026-12-29: *A stream can come to Xmip in
+many ways, HTTP, FILE, SQL or what not. The circumstances make stream context
+properties. Like folder name, file name. Content-Type, Media-Type.*
+
+```text
+incoming stream    HTTP, FILE, SQL or any other, with its context properties
+  becomes
+Xmip Stream        the same context properties, propagated
+  goes through the receive order (section 5) and becomes
+Xmip Message       the same context properties, and additional ones, as Promotion's
+  is matched by a Xmip Subscription and goes on a
+Xmip Journey       the context properties the Xmip Subscription adds
+```
+
+The owner, the same day: *Any type of incoming stream becomes a Xmip Stream, the
+context properties of the incoming Stream get propagated to the Xmip Stream. The
+Xmip Stream goes through the motions and becomes a Xmip Message, the Xmip
+Message will have additional context properties, like Promotion*; *and then the
+Xmip Subscriptions that will add context properties to the Xmip Message's
+Journey.* And: *The
+Message is on a journey and keeps its context properties.* Today a Message is given the headers, the file
+name, the content type of its payload and the encoding, and the rest of what a
+transport knows is lost: [open problem 741](../planning/open-problems.md).
+
+**Xmip Message** — a processing unit over immutable content, with a message id,
+its context, and one or more Sections. An XML, JSON, CSV, EDI, HL7 or FHIR instance, or text or
 binary payload, may be *represented* by a Message. **A representation is not a
 Contract.**
 
-**Section** — a stream within a Message, with a section id, metadata and a
-stream reference. Sections reuse stream references when content is unchanged.
+**Section** — a Xmip Stream within a Xmip Message, with a section id, metadata
+and a reference to the Xmip Stream. Sections refer to the same one when content
+is unchanged.
 
-**Journey** — metadata on a Message: the history, audit events and lineage
+**Xmip Journey** — metadata on a Message: the history, audit events and lineage
 of its travel to one Subscription. A Subscription matches a Message by its
 context values — its Receive Location, its Receive Port, its promoted
 properties and its other Message values; the Stream, wrapped in its Message,
@@ -1166,8 +1193,8 @@ Stream goes through eight steps, in this order:
 
 1. **Check in**: the Receive Location and Receive Port it came through,
    recorded with it (`journey::Received`).
-2. **Identify**: the identity it proposes, read at the transport and again in
-   the Message (ADR-0019).
+2. **Identify**: the identity it proposes, read of the arriving stream, from
+   its connection and then from its content (ADR-0019).
 3. **Authenticate**: that identity proved.
 4. **Authorize**: what it may do, decided by policy.
 5. **Prepare, Message creation, Contract and validation.**
@@ -1193,12 +1220,14 @@ Incoming Stream
     -> transport identification
     -> transport authentication
     -> transport authorization
+    -> the Xmip Stream, with the stream's context properties
+    -> optional identification by its content
+    -> optional authentication
+    -> optional authorization
+    -> the sender and the Party, on the Xmip Stream
     -> Message creation
     -> default promotion
     -> configuration may inspect Stream and Message Context
-    -> optional message identification
-    -> optional message authentication
-    -> optional message authorization
     -> Contract implication
     -> optional deserialization
     -> Validation
@@ -1206,9 +1235,11 @@ Incoming Stream
 ```
 
 Transport security is mandatory and precedes Message creation, so **Xmip never
-parses content from an unauthorized sender**. Message-level security is
-separate and optional and follows Message creation, so configuration can
-inspect the Stream and Context before deciding whether it applies. Identity,
+parses content from an unauthorized sender**. What the content says of its
+sender, a signature or an envelope's sender, is asked of the arriving stream
+as well, where a mechanism for it is linked, and before Message creation too.
+**A Xmip Message is already in Xmip and passes no gate of its own** (the owner,
+2026-12-29). Identity,
 Parties and the two layers are ADR-0019's; what Xmip *retains* at each refusal
 is ADR-0013's.
 
@@ -1225,9 +1256,10 @@ transport identification, authentication, authorization
 -> the Stream into the Ledger, in chunks, through Xmip Storage
 -> Preparation Steps     the Location's, then the Port's;
                          a prepared Stream is a new Stream
+-> optional identification, authentication, authorization by the content
+                         refused: the Xmip Stream is kept
 -> Message creation and default promotion
                          configuration may inspect Stream and Context
--> optional message identification, authentication, authorization
 -> the Location's        Contract implication, optional deserialization,
                          Validation, promotion, Transformation
 -> the Port's            the same, in the Port's one format
@@ -1247,7 +1279,7 @@ failing artifact in the refusal. No Journey has started at that point.
 **A step that must hold the Message whole holds it only up to the
 Location's ceiling** (built 2026-12-02; section 3, *Nothing above the
 ceiling is held whole*). Routing reading a property through a path into
-the content is such a step today, and so is message identification reading
+the content is such a step today, and so is identification by the content, reading
 an envelope where a program links it; so will be a Contract with a schema
 bound and a Transformation, once they run at a Location. The Stream kept in the Ledger is read whole to
 the Location's ceiling and no further: the first such step asking for more
@@ -3179,7 +3211,7 @@ in order. Each configured preparation reads from the preceding Stream
 and writes chunks to the Ledger. Only successful completion writes the
 final chunk with the Stream record. The output ceiling still applies.
 Supported standard units are Compression, CharacterEncoding,
-TransferEncoding and TextNormalization. After Message identity checks,
+TransferEncoding and TextNormalization. After Message creation,
 each level runs its optional Contract, Promote, Convert and Demote in that
 order. A promoted property cannot overwrite the reserved `xmip.` namespace.
 Subscription filters and sequence keys read the final content and context.

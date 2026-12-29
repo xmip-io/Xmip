@@ -21,7 +21,7 @@ technology without one stays where it is.
 
 ## Slice 1 — the 13 contracts: no hardware excuses
 
-A contract judges a stream against a standard; every one is testable on any
+A contract judges a Xmip Stream against a standard; every one is testable on any
 machine with fixture files. csv, avro, protobuf, openapi, asyncapi, wsdl,
 schematron, regex, sql, fhir, toml, yaml, toon. Each needs: valid fixtures
 accepted, broken fixtures refused with a diagnostic naming where, implies()

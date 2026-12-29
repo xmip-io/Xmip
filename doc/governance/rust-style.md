@@ -538,8 +538,9 @@ From the Rust API Guidelines (rust-lang.github.io/api-guidelines):
   tests it is bad, for runtime it is murder*). What a Message carries for its
   whole life is an `xcore::Word`, which refers to a constant and allocates
   nothing; `.to_string()` on a fixed word makes a copy for every Message. The
-  names Xmip writes into a Message Context are held by
-  `test/PropertyName.Test.ps1`.
+  names Xmip writes into a Message Context, and the media types
+  (`codec::mime`) and header fields (`codec::header`) two modules or more
+  name, are held by `test/PropertyName.Test.ps1`.
 - Every public type implements `Debug`, never empty (C-DEBUG,
   C-DEBUG-NONEMPTY; `missing_debug_implementations`); a secret's is written
   by hand, without its value.

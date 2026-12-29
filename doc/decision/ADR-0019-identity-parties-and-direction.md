@@ -183,8 +183,8 @@ a circumstance. Message security often has nothing.
 **The line between them**, derived from the gate order and needing no new
 concept:
 
-> Anything Xmip can read before Message creation is **transport** identity.
-> Anything that requires the Message to exist is **message** identity.
+> Anything Xmip can read without the content is **transport** identity.
+> Anything read from the content is **message** identity.
 
 So an HTTP `Authorization` header is transport, even though it is not TLS — it
 is in the request envelope, readable before deserialization. A WS-Security
@@ -246,7 +246,7 @@ onMisalignment = "accept"    # accept | quarantine | reject
 | --- | --- |
 | `accept` | proceed, misalignment recorded in Message Context and audited |
 | `quarantine` | to the Xmip DMQ with both identities and the alignment result, per ADR-0013 |
-| `reject` | refused at message authorization |
+| `reject` | refused at authorization by the content |
 
 **The default is `none`.** A default of `strict` would refuse every relayed
 integration on the first day, and the failure would present as a routing bug
@@ -1483,3 +1483,12 @@ connection's address or Secret. Once a Party defines connections in a given
 direction, select one explicitly when using that Party in that direction.
 An inherited Send Port or Group Party cannot select an endpoint implicitly.
 Legacy Parties without connections retain the original presentation rules.
+
+## Amendment, 2026-12-29: a message identity is read of the arriving stream
+
+Section 5 drew the line at Message creation. The owner: *The Xmip Message is
+already in Xmip. The stream that arrives on a receive location does identity,
+authentication and authorization.* Both identities are the arriving stream's,
+one read from its connection and one from its content, and both are settled
+before a Xmip Message is made (ADR-0013, amendment of the same day). The line is
+the content. The names of the two identities stay.

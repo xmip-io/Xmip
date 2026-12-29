@@ -4983,6 +4983,7 @@ name = "xmip-core-archive-google-cloud-storage"
 version = "0.1.0"
 dependencies = [
  "xmip-core-archive",
+ "xmip-core-library-codec",
  "xmip-core-transport-google-cloud-storage",
  "xmip-core-transport-http",
 ]
@@ -5492,6 +5493,7 @@ dependencies = [
  "xmip-core",
  "xmip-core-authorize",
  "xmip-core-context",
+ "xmip-core-library-codec",
  "xmip-core-library-net",
 ]
 
@@ -5662,6 +5664,7 @@ dependencies = [
  "serde_json",
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-stream",
 ]
 
@@ -5716,6 +5719,7 @@ dependencies = [
  "serde_json",
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-stream",
 ]
 
@@ -5725,6 +5729,7 @@ version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-library-file",
  "xmip-core-stream",
 ]
@@ -5772,6 +5777,7 @@ dependencies = [
  "serde_json",
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-stream",
 ]
 
@@ -5794,6 +5800,7 @@ dependencies = [
  "regex",
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-stream",
 ]
 
@@ -5827,6 +5834,7 @@ dependencies = [
  "toml",
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-library-file",
  "xmip-core-stream",
 ]
@@ -6064,7 +6072,6 @@ dependencies = [
  "xmip-core-library-jose",
  "xmip-core-library-net",
  "xmip-core-library-ntlm",
- "xmip-core-message",
  "xmip-core-stream",
  "zeroize",
 ]
@@ -6093,9 +6100,7 @@ name = "xmip-core-identify-contract"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
- "xmip-core-context",
  "xmip-core-identify",
- "xmip-core-message",
  "xmip-core-stream",
 ]
 
@@ -6134,6 +6139,7 @@ dependencies = [
  "xmip-core",
  "xmip-core-context",
  "xmip-core-identify",
+ "xmip-core-library-codec",
 ]
 
 [[package]]
@@ -6155,7 +6161,6 @@ dependencies = [
  "xmip-core-identify",
  "xmip-core-library-codec",
  "xmip-core-library-jose",
- "xmip-core-message",
  "xmip-core-stream",
 ]
 
@@ -6186,7 +6191,6 @@ dependencies = [
  "xmip-core",
  "xmip-core-context",
  "xmip-core-identify",
- "xmip-core-message",
  "xmip-core-stream",
 ]
 
@@ -6228,7 +6232,6 @@ dependencies = [
  "xmip-core-context",
  "xmip-core-identify",
  "xmip-core-library-codec",
- "xmip-core-message",
  "xmip-core-stream",
 ]
 
@@ -6412,6 +6415,7 @@ version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-logic",
  "xmip-core-stream",
@@ -6477,6 +6481,7 @@ name = "xmip-core-message-binary"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-message",
  "xmip-core-stream",
 ]
@@ -6496,6 +6501,7 @@ name = "xmip-core-message-edi-edifact"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-message",
  "xmip-core-stream",
 ]
@@ -6514,6 +6520,7 @@ name = "xmip-core-message-edi-x12"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-message",
  "xmip-core-stream",
 ]
@@ -6523,6 +6530,7 @@ name = "xmip-core-message-fixed-width"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-message",
  "xmip-core-stream",
 ]
@@ -6571,6 +6579,7 @@ name = "xmip-core-message-protobuf"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-message",
  "xmip-core-stream",
 ]
@@ -6580,6 +6589,7 @@ name = "xmip-core-message-text"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-message",
  "xmip-core-stream",
 ]
@@ -6589,6 +6599,7 @@ name = "xmip-core-message-ubl"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-message",
  "xmip-core-message-xml",
  "xmip-core-stream",
@@ -6651,6 +6662,7 @@ version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-configure",
+ "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-observe",
  "xmip-core-transport",
@@ -6751,6 +6763,7 @@ dependencies = [
  "serde_json",
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-path",
 ]
 
@@ -6762,6 +6775,7 @@ dependencies = [
  "xmip-core-contract",
  "xmip-core-contract-edi-edifact",
  "xmip-core-contract-edi-x12",
+ "xmip-core-library-codec",
  "xmip-core-path",
 ]
 
@@ -6803,6 +6817,7 @@ dependencies = [
  "serde_json",
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-path",
 ]
 
@@ -6824,6 +6839,7 @@ dependencies = [
  "regex",
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-path",
  "xmip-core-stream",
 ]
@@ -7015,6 +7031,7 @@ dependencies = [
  "xmip-core",
  "xmip-core-context",
  "xmip-core-identify",
+ "xmip-core-library-codec",
 ]
 
 [[package]]
@@ -7406,6 +7423,7 @@ dependencies = [
  "xmip-core-context",
  "xmip-core-contract",
  "xmip-core-expression",
+ "xmip-core-library-codec",
  "xmip-core-message",
  "xmip-core-path",
  "xmip-core-path-dot",
@@ -7447,6 +7465,7 @@ dependencies = [
  "xmip-core",
  "xmip-core-context",
  "xmip-core-expression",
+ "xmip-core-library-codec",
  "xmip-core-message",
  "xmip-core-path",
  "xmip-core-route",
@@ -7634,6 +7653,7 @@ name = "xmip-core-stream"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-context",
  "xmip-core-library-codec",
 ]
 
@@ -7643,6 +7663,7 @@ version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-stream",
 ]
 
@@ -7885,6 +7906,7 @@ name = "xmip-core-transport-activemq"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-transport",
 ]
@@ -8049,6 +8071,7 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-transport",
  "xmip-core-transport-azure",
@@ -8665,6 +8688,7 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "xmip-core",
+ "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-library-tls",
  "xmip-core-transport",
@@ -8918,6 +8942,7 @@ dependencies = [
  "xmip-core-contract-xml-schema",
  "xmip-core-contract-yaml",
  "xmip-core-demote",
+ "xmip-core-library-codec",
  "xmip-core-library-file",
  "xmip-core-message",
  "xmip-core-node",

@@ -54,28 +54,28 @@ return. The boundary had already committed to a shape.
 
 ## The lifecycle
 
-From v1.2 section 2, unchanged:
+From v1.2 section 2, in the order the owner corrected on 2026-12-29:
 
 ```text
 Incoming Stream
     -> Transport identification
     -> Transport authentication
     -> Transport authorization
+    -> Optional identification by its content
+    -> Optional authentication
+    -> Optional authorization
     -> Message creation
     -> Default promotion
     -> Configuration may inspect Stream and Message Context
-    -> Optional message identification
-    -> Optional message authentication
-    -> Optional message authorization
     -> Contract implication
     -> Optional deserialization
     -> Validation
     -> Journey creation
 ```
 
-Transport security is mandatory and happens **before** Message creation. Message-level
-security is separate and optional, and happens **after** Message creation and default
-promotion, so configuration can inspect the Stream and Context to decide whether it applies.
+Transport security is mandatory and happens **before** Message creation. What the
+content says of its sender is separate and optional, and is settled of the arriving stream too,
+**before** Message creation (amendment, 2026-12-29).
 
 Because Message creation follows transport authorization, Xmip never parses content from an
 unauthorized sender. The ordering is what makes that true.
@@ -331,8 +331,8 @@ terminal, it is persisted, and it knows its last checkpoint.
 A Journey accumulates a story: execution history, audit events, lineage, the
 Subscription Instance chain, checkpoints, state transitions, retry history. A
 Message accumulates one too: envelope and receive context, promoted properties,
-validation results, Contract metadata, section metadata, stream references, and
-its generation lineage.
+validation results, Contract metadata, section metadata, references to its Xmip
+Streams, and its generation lineage.
 
 **Neither story is sufficient alone.** Because Messages are immutable and
 Transformation and Assignment create new ones, a Journey's execution position
@@ -969,3 +969,17 @@ Nothing is deleted, and a redrive policy counts as it did.
 
 Provenance: the owner's approval of the sweep, 2026-12-27; the drafting is the
 assistant's.
+
+## Amendment, 2026-12-29: every gate is the arriving stream's
+
+The owner: *The Xmip Message is already in Xmip. The stream that arrives on a
+receive location does identity, authentication and authorization.*
+
+v1.2 put a second pass after Message creation. It now comes before it: the
+content of the Xmip Stream is asked who sent it, that is authenticated and
+authorized, and only then is the Xmip Message made, once. Who sent it and the
+Party are context properties of the Xmip Stream, and the Xmip Message has them
+because it keeps every one of the Xmip Stream's.
+
+What is kept at a refusal is unchanged: nothing where the connection is refused,
+and the Xmip Stream where its content is.

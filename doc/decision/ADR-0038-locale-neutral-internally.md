@@ -82,7 +82,8 @@ is a decision for then; nothing here builds toward it, and nothing should.
 The owner, 2026-09-26: *UTF in its versions is the base, UTF-8 as base*, and
 then: *streams are streams, do not enforce UTF unless asked for.*
 
-- **A payload is bytes.** A stream or Message body is carried as it arrived.
+- **A payload is bytes.** The content of a Xmip Stream or Xmip
+  Message is carried as it arrived.
   Nothing on the message path decodes, validates or transcodes it as text
   unless a Contract, a transform or a technology's settings ask for text.
 - **Text Xmip reads or writes is Unicode**, in any of its encoding forms —
@@ -110,7 +111,7 @@ stores, for nothing a target cannot be given on the way out.
   Preparation, from the encoding its Location or Contract declares; and
   once on its way out, in Send Preparation, to the encoding its target
   declares. Both follow from the declaration; no step names them.
-- **A stream is still bytes.** Binary — an archive, an image, a signed
+- **A Xmip Stream's content is still bytes.** Binary — an archive, an image, a signed
   envelope before it is verified — is never translated (the amendment of
   2026-09-26 stands). A signature or an encryption is undone before the
   text is translated, since it covers the bytes as sent; what is stored
