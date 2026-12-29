@@ -791,7 +791,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 613715 lines of production
+Where each repository mounts and what it holds: 616137 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -952,7 +952,7 @@ hold no source to count.
 │   │   │   │   ├── edi                          354
 │   │   │   │   └── hl7-v2                       319
 │   │   │   ├── transform                       2467
-│   │   │   │   ├── xrust                        715
+│   │   │   │   ├── xrust                        646
 │   │   │   │       declared, not built 8
 │   │   │   │       handlebars  jolt  jq  jsonata  liquid  mustache  tera
 │   │   │   │       xquery
@@ -985,7 +985,7 @@ hold no source to count.
 │   │   │   │       declared, not built 5
 │   │   │   │       aws-kms  azure-key-vault  keyring  pkcs11  vault
 │   │   │   ├── contract                        1168
-│   │   │   │   ├── json-schema                 1161
+│   │   │   │   ├── json-schema                 3401
 │   │   │   │   ├── avro                         958
 │   │   │   │   ├── graphql-schema               935
 │   │   │   │   ├── xml-schema                   929
@@ -1037,7 +1037,7 @@ hold no source to count.
 │   │   │   └── migrate                            8
 │   │   ├── library/
 │   │   │   ├── net                            12418
-│   │   │   ├── codec                           7727
+│   │   │   ├── codec                           7978
 │   │   │   ├── tls                             5292
 │   │   │   ├── ssh                             3151
 │   │   │   ├── proxy                           2726

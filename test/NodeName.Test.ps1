@@ -191,6 +191,12 @@ BeforeAll {
         "$operation/powershell/src/Xmip.PowerShell/powershell.toml"
     )
 
+    # Another organization's test suite, held as they publish it, whose
+    # words are theirs: each folder carries their license.
+    [string[]] $script:Foreign = @(
+        'module/core/capability/contract/json-schema/tests/official/suite'
+    )
+
     [string[]] $script:Extension = @(
         '.rs', '.cs', '.ps1', '.psm1', '.psd1', '.razor', '.xmip', '.toml', '.md', '.json'
     )
@@ -295,7 +301,8 @@ BeforeAll {
             # A package manager's lock file is written by the tool, and its
             # hashes spell anything.
             if ($one.Extension -in $script:Extension -and $one.Name -ne 'packages.lock.json' -and
-                -not $path.StartsWith('doc/decision/')) {
+                -not $path.StartsWith('doc/decision/') -and
+                -not ($script:Foreign | Where-Object { $path.StartsWith("$_/") })) {
                 $path
             }
         }
@@ -768,6 +775,14 @@ Describe 'No cluster or node is named in code or tests' {
             Should-BeGreaterThan 0 -Because 'no cluster names that file: its folder is no place'
         @(Find-StruckName -Path $walled -Line 'to = "R1"').Count |
             Should-BeGreaterThan 0 -Because 'the owner''s designations hold there too'
+    }
+
+    It 'leaves out only another organization''s suite, which carries its license' {
+        foreach ($folder in $script:Foreign) {
+            [string] $license = Join-Path -Path $script:Root -ChildPath "$folder/LICENSE"
+            Test-Path -LiteralPath $license -PathType Leaf |
+                Should-BeTrue -Because "$folder is theirs by its license"
+        }
     }
 
     It 'lists only value files that exist and still hold such a token' {

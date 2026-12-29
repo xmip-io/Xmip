@@ -9112,6 +9112,48 @@ anew, checked whole and drawn whole for one part moved.
 it, the check asked of what the edit touches, and the canvas sent the part that
 changed. Measured first, on Windows and on Linux.
 
+## 732. Text is not translated to and from UTF-8 by itself at a node's edge
+
+**At GA:** required. Parties send ISO-8859-1, Windows-1252 and UTF-16, and
+what Xmip replaces reads them unasked.
+
+The owner, 2026-12-29: *Ever thought about encoding, it is a fact, it needs to
+be taken into account.* ADR-0038 (amendment 2026-11-05) decided it: work is
+UTF-8, and a text Stream in another encoding is translated once as it arrives,
+and once on its way out, from what its Location or Contract declares, no step
+naming it. Built is only the step a user puts in, Character Encoding. Without
+it a Stream in another encoding is refused by the first step that reads text,
+never misread. With it, an XML document keeps the declaration it came with:
+translated to UTF-8 it still says ISO-8859-1, and sent on so, the receiver
+reads it wrong.
+
+Needed: the translation in Receive and Send Preparation, from the encoding
+declared, a byte order mark, an XML declaration or a `charset` the transport
+carried; an XML declaration that names the encoding the bytes are in, on
+both sides; a signed or encrypted Stream left alone until it is opened.
+
+## 733. JSON Schema compares a number past 64 bits as a binary fraction
+
+**At GA:** after GA. A whole number past 64 bits, or a fraction of more than 17
+digits, is rare in a Message, and it is judged, only less exactly.
+
+Found 2026-12-29 holding `json-schema` to the official test suite: `serde_json`
+reads such a number as a 64-bit binary fraction, so `enum`, `const`,
+`uniqueItems` and the bounds compare what is left of it. The cases are named in
+`contract/json-schema/tests/official/main.rs`. The parser can keep a number's
+digits (`arbitrary_precision`), a choice for the whole build that costs every
+reader of JSON an allocation a number: measure first.
+
+## 734. A JSON Schema that refers to another file is refused
+
+**At GA:** after GA. A schema of several files can be bundled in one by its
+`$defs`, which the standard defines and the tools write.
+
+Found 2026-12-29: a `$ref` to another document is refused as the schema is
+bound, by name, where XML Schema reads the files beside its own. Needed: the
+files below the schema's own folder, by a relative reference, and never an
+address (ADR-0045).
+
 # Resolved
 
 Kept because a problem and its answer are one document. Each says what resolved

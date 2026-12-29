@@ -258,3 +258,49 @@ before: a conforming order validated: the fastest of five 3µs; median 3.4µs, p
 after:  a conforming order validated: the fastest of five 3.1µs; median 3.4µs, p99 7.3µs
 Linux:  a conforming order validated: the fastest of five 2.9µs; median 3.3µs, p99 9.5µs
 ```
+
+## Amendment, 2026-12-29: a bound JSON Schema is held whole, as the newest standard has it
+
+The owner: *bring all XML, XPath, XSLT and JSON standards up to date*, and *the
+same goes for validation*. JSON Schema is the first. Until now `json-schema`
+read some 25 keywords and passed over the rest in silence, `contains`,
+`uniqueItems`, `if` and `patternProperties` among them: a Location named a
+schema, and a Stream that departed from it was let through. That broke this
+record's own rule, that anything not held is refused by name.
+
+What stands now, in `module/core/capability/contract/json-schema`:
+
+- **The whole of JSON Schema 2020-12**, the newest release, and of 2019-09,
+  draft-07, draft-06 and draft-04, each as the schema's `$schema` names it; none
+  named is 2020-12. A release not among them is refused.
+- **A schema is held to its own meta-schema when it is bound**, from copies built
+  in (ADR-0045), so a keyword of the wrong form, a reference that lands nowhere
+  and a pattern that cannot be run are refused at bind. Two of them were
+  reported at each Message before.
+- **A pattern is ECMA-262's**, translated for the estate's automata. A
+  look-ahead, a look-behind and a back-reference are refused by name, since only
+  an engine that a Stream can stall runs them.
+- **A number is compared as the decimal it is written as**, so 19.99 is a
+  multiple of 0.01, up to what the JSON parser holds: 64 bits, or 17 digits.
+- **`format` asserts**, every format the releases define. The content keywords
+  annotate, as the specification has them.
+- **The official test suite is the proof**: `tests/official` runs the JSON Schema
+  organization's 9152 tests over the five releases. What is answered otherwise
+  is listed there with the reason: numbers past what the parser holds, and the
+  content keywords.
+- `toon` holds its documents to the same compiled schema and gains the same.
+- Reading a URI reference is `codec::uri`, one implementation, which the XSLT
+  engine's `url` crate now uses in place of its own.
+
+Considered: linking the `jsonschema` or the `boon` crate. The first is some
+122,000 lines with parts that fetch over HTTP, the second has a parser and a
+pattern engine of its own; mending what the estate had, already bounded against
+a hostile schema, is less to keep and adds no third party.
+
+A schema already bound that departs from its own release, or that a Stream
+departed from unseen, is refused from this landing on. A `$ref` to another
+document is still refused: no file beside a schema is read yet.
+
+Evidence, 2026-12-29, Linux: 35 tests of the crate and the official suite pass,
+in an unoptimized build too; a conforming order is validated in 0.9 µs in the
+median, against the 500 µs the timing program allows.
