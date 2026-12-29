@@ -1,6 +1,6 @@
 # The Xmip estate
 
-357 repositories are declared and 313 of them are
+358 repositories are declared and 314 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -33,21 +33,21 @@ the estate tree, and are counted nowhere below.
 | Foundation | 9 | 9 | 0 |
 | Library | 1 | 0 | 1 |
 | Capability | 23 | 23 | 0 |
-| Operation | 14 | 13 | 1 |
+| Operation | 15 | 14 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
 | Technology | 302 | 260 | 42 |
-| **Total** | 357 | 313 | 44 |
+| **Total** | 358 | 314 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 313 | 313 | 0 |
+| scaffolded | 314 | 314 | 0 |
 
 ## Modules sharing a repository
 
-378 modules are declared across 357 repositories.
+379 modules are declared across 358 repositories.
 Each module below has its own Cargo package and shares its repository history.
 
 ### xmip-core-context-operation
@@ -791,7 +791,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 597698 lines of production
+Where each repository mounts and what it holds: 613715 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -934,14 +934,14 @@ hold no source to count.
 │   │   │   │   ├── api-key                      163
 │   │   │   │   ├── certificate                  152
 │   │   │   │   └── mutual-tls                   130
+│   │   │   ├── process                         3834
+│   │   │   │   └── bpmn                        3736
 │   │   │   ├── provision                       3782
 │   │   │   │   ├── internal-ca                 2499
 │   │   │   │   ├── acme                        1393
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── process                         3508
-│   │   │   │   └── bpmn                        2903
 │   │   │   ├── prepare                         2659
 │   │   │   │   ├── rpgp                         286
 │   │   │   │       declared, not built 9
@@ -952,7 +952,7 @@ hold no source to count.
 │   │   │   │   ├── edi                          354
 │   │   │   │   └── hl7-v2                       319
 │   │   │   ├── transform                       2467
-│   │   │   │   ├── xrust                        557
+│   │   │   │   ├── xrust                        715
 │   │   │   │       declared, not built 8
 │   │   │   │       handlebars  jolt  jq  jsonata  liquid  mustache  tera
 │   │   │   │       xquery
@@ -1049,15 +1049,15 @@ hold no source to count.
 │   │   │   ├── file                             833
 │   │   │   └── asn1                             724
 │   │   └── operation/
-│   │       ├── operate                        63936  C# 40200 · Rust 23736
-│   │       ├── gui                            22236
-│   │       │   └── vscode                      4020
-│   │       ├── cli                            15687
-│   │       ├── observe                        12098
+│   │       ├── operate                        66482  C# 40808 · Rust 25674
+│   │       ├── gui                            22015
+│   │       │   └── vscode                      9629
+│   │       ├── cli                            17117
+│   │       ├── observe                        12484
 │   │       │   ├── otlp                         643
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      5130  C# 4733 · PowerShell 397
-│   │       ├── audit                           4414
+│   │       ├── powershell                      5623  C# 5226 · PowerShell 397
+│   │       ├── audit                           4416
 │   │       │   ├── file                        1112
 │   │       │   ├── windows-event-log            188
 │   │       │   ├── syslog                        72
@@ -1111,13 +1111,14 @@ hold no source to count.
 │   │       │   ├── mariadb                      100
 │   │       │   ├── postgresql                    73
 │   │       │   └── mssql                         66
-│   │       ├── action                          1095
+│   │       ├── action                          1206
 │   │       ├── proxy                            917
+│   │       ├── debugger                         749
 │   │       ├── firewall                         701
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                11689  C# 6306 · Rust 4988 · PowerShell 395
+│   │   ├── abi                                11834  C# 6341 · Rust 5098 · PowerShell 395
 │   │   ├── core                                5623
 │   │   ├── message                             2230
 │   │   │   ├── avro                             305
@@ -1142,13 +1143,13 @@ hold no source to count.
 │   │   ├── stream                               503
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            83525
-│       ├── persist                            39844
+│       ├── runtime                            85989
+│       ├── persist                            40718
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                          12652
+│       ├── configure                          12764
 │       └── cluster                             5928
 └── test/
     └── core/
@@ -1351,6 +1352,7 @@ Running and governing Xmip.
 | `xmip-core-archive` | scaffolded | `module/core/operation/archive` | 10 |
 | `xmip-core-audit` | scaffolded | `module/core/operation/audit` | 10 |
 | `xmip-core-cli` | scaffolded | `module/core/operation/cli` | — |
+| `xmip-core-debugger` | scaffolded | `module/core/operation/debugger` | — |
 | `xmip-core-declaration` | scaffolded | `module/core/operation/declaration` | — |
 | `xmip-core-diagnose` | scaffolded | `module/core/operation/diagnose` | — |
 | `xmip-core-firewall` | scaffolded | `module/core/operation/firewall` | — |

@@ -119,6 +119,62 @@ GO
 CREATE INDEX [membership_written] ON xmip.[membership] ([written]);
 GO
 
+-- whether the debugger is active for the cluster, one row: who activated or deactivated it last and when, how many times anything of the debugger changed, and the place up to which every paused Journey is resumed.
+CREATE TABLE xmip.[debugger] (
+    [debugger] binary(16) NOT NULL,
+    [active] bit NOT NULL,
+    [changed_by] nvarchar(400) NOT NULL,
+    [since_at] datetime2(7) NOT NULL,
+    [revision] bigint NOT NULL,
+    [resumed_through] bigint NOT NULL,
+    CONSTRAINT [debugger_key] PRIMARY KEY ([debugger])
+);
+GO
+
+-- each breakpoint set: the scope it stands on, the Expression a Message's properties must hold, the hit it pauses from, whether it pauses every Journey that reaches it, the one Journey it is for, who set it and when, and how many Journeys reached it.
+CREATE TABLE xmip.[breakpoint] (
+    [breakpoint] binary(16) NOT NULL,
+    [scope] nvarchar(max) NOT NULL,
+    [expression] nvarchar(max) NULL,
+    [from_hit] bigint NOT NULL,
+    [every] bit NOT NULL,
+    [journey] binary(16) NULL,
+    [set_by] nvarchar(400) NOT NULL,
+    [set_at] datetime2(7) NOT NULL,
+    [hits] bigint NOT NULL,
+    CONSTRAINT [breakpoint_key] PRIMARY KEY ([breakpoint])
+);
+GO
+
+CREATE INDEX [breakpoint_set] ON xmip.[breakpoint] ([set_at]);
+GO
+
+-- each Journey paused at a breakpoint, until a node has moved it on: the breakpoint, its Message, the node it paused on, its Subscription, its place among the paused, when it paused, who resumed it, and what its queue keeps beside its Message.
+CREATE TABLE xmip.[paused_journey] (
+    [journey] binary(16) NOT NULL,
+    [breakpoint] binary(16) NOT NULL,
+    [message] binary(16) NOT NULL,
+    [node] nvarchar(400) NOT NULL,
+    [subscription] nvarchar(400) NOT NULL,
+    [place] bigint NOT NULL,
+    [paused_at] datetime2(7) NOT NULL,
+    [resumed_by] nvarchar(400) NULL,
+    [kept] varbinary(max) NOT NULL,
+    [waiting] bit NOT NULL,
+    [resumed] bit NOT NULL,
+    CONSTRAINT [paused_journey_key] PRIMARY KEY ([journey])
+);
+GO
+
+CREATE INDEX [paused_journey_waiting] ON xmip.[paused_journey] ([place]) WHERE [waiting] = 1;
+GO
+
+CREATE INDEX [paused_journey_breakpoint] ON xmip.[paused_journey] ([breakpoint], [place]) WHERE [waiting] = 1;
+GO
+
+CREATE INDEX [paused_journey_resumed] ON xmip.[paused_journey] ([place]) WHERE [resumed] = 1;
+GO
+
 -- The schema version it holds now.
 INSERT INTO xmip.[schema_version] ([version], [recorded_at]) VALUES (1, SYSUTCDATETIME());
 GO

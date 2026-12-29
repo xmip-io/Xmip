@@ -427,7 +427,9 @@ production or any environment unless a developer or operator activates it.*
 follows the Stream, the Message, the Work Process and the Streams through
 Xmip.* *The Forgiving Floating Predictive Design and the Work Process (BPMN)
 designers are closely tied to it, to get a good debugging experience.* Its
-repository is to be named `xmip-core-debugger`.
+repository is named `xmip-core-debugger`. ADR-0080 decides what it is, and says
+what is built: since 2026-12-28 a breakpoint on a Subscription, through the C
+ABI, the CLI and PowerShell.
 
 A developer follows one Stream as it is received, becomes Messages, is
 routed, runs through Work Processes and is sent, with what a real debugger

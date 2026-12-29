@@ -1387,3 +1387,51 @@ RabbitMQ, ActiveMQ, IBM MQ); `replicas` and `synced` (Redis Streams);
 (Event Hubs); `resolver` and `smp_anchor` (Peppol); `client_folder` (Oracle);
 `tls` and `tls_name` (AMQP 0-9-1, RabbitMQ, MQTT, NATS, NATS JetStream, Redis
 Streams, IMAP, POP3). An old name is refused.
+
+## Amendment, 2026-12-28: the canvas is forgiving, and only a valid design is published
+
+The owner: *Consider IDE, BizTalk, MuleSoft but floating and forgiving design.
+One can fill in the rest later. But it has to be valid before publication.*
+
+1. **Anything may be placed, in any order, unnamed and unconnected**, from the
+   toolbox beside the canvas. What is open is marked on the part and shown as
+   Information in Problems.
+2. **One check**, the runtime's own (`xmip_cluster_check_v1`, `xmip_operate.h`
+   section 10), feeds the canvas and Problems, so what passes also starts.
+3. **Publish writes the signed slice of every node, or of none.** It is refused
+   in words while a problem is left, in an untrusted workspace, for anyone not
+   a Developer, when the cluster's authority is not where it should be, and
+   without `xmip.slice.directory`, the full path the slices are written to. That
+   setting is this computer's alone and is empty until it is set.
+4. **Two views of one design**: the flow, and the nodes with what each runs. A
+   thing dragged from one node to another is bound there; the first such drag
+   writes a binding for all work.
+5. **A Work Process opens in place** by a double-click, with the way back at the
+   top. Its edits are saved at once; a move on the canvas marks the design
+   unsaved. Where things stand is kept beside the design, in
+   `<name>.canvas.toml`, a Work Process's `drawings` included.
+6. **One rule draws a line**, in Rust, asked by the canvas and by Operations'
+   Topology (`xmip_drawn_lines_v1`, section 32). The copy in C# is deleted.
+
+A drop on the Common Recommended Environment takes about 70 milliseconds, which
+is longer than the estate's rule allows (open problem 731).
+
+## Amendment, 2026-12-29: the Toolbox and the Properties are docked views
+
+The owner: *There is a design flaw in both cluster and Work Process designers.
+The actual designer canvas has the tool boxes, properties in the same canvas.
+They should be in their own canvas area. The user should be able to hide or
+show them, place them. Like big brother VS.*
+
+1. **The canvas has the whole editor.** The Toolbox and the Properties are
+   views VS Code itself docks, so the developer hides, shows and places them
+   as any other. The Toolbox begins in the primary side bar and the Properties
+   in the secondary one.
+2. **One of each serves both designers.** They follow the designer in front,
+   and a Work Process opened in place on a cluster's canvas is what they show
+   while it is open.
+3. **They hold no rule and no state of the design.** The canvas tells them what
+   they show; a change made in them is sent at the revision the canvas shows
+   and is refused where the text is newer, as the canvas's own is.
+4. **They are brought out by themselves once**, the first time a designer opens
+   in a workspace. After that the developer's choice stands.

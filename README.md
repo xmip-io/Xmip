@@ -1440,7 +1440,8 @@ Xmip/                 the estate's PowerShell module
 module/               the modules: foundation/ and platform/ start a node, the rest
                       at module/<provider>/<domain>/<leaf>
 test/                 the estate's Pester suite; test/core/system-test is the System Tests
-sdk/                  the simulators and emulators a module is proved on
+sdk/                  the home for developers: the simulators and emulators a
+                      module is proved on
 deploy/               the sites and profiles a build is made from (site/, profile/),
                       the packages (package/), the database servers' scripts
                       (database/), and desired state per technology under dsc/:

@@ -1949,3 +1949,65 @@ This narrow model does not resolve general historical/cohort forecasting.
    thrown past it, and every flow waiting at one timer or batch is woken by it.
 8. **XSLT 1.0 maps are applied**, by `xrust` with Xmip's own `url` in place of the
    registry's (ADR-0045, amendment 2026-12-28).
+
+## Amendment, 2026-12-29: a design without a diagram is arranged
+
+A design written by hand holds no BPMN DI, and was drawn as one row with its
+flows running through its steps. The design format arranges it, since the layout
+is its own (ADR-0064, clause 5).
+
+1. **From top to bottom.** The owner, 2026-12-29: *I prefer the BizTalk
+   Orchestration Designer layout.* A step stands beneath the last that leads to
+   it. The longest way goes straight down the first lane, what branches off in
+   lanes to its right, a boundary's way beside its activity, and a subprocess is
+   as large as what it holds.
+2. **No flow runs through a step.** One that passes steps has a lane of its own,
+   turns only between steps, and one that leads back goes to the right of them
+   all.
+3. **What the diagram places is never moved.** Steps it does not place are
+   arranged beneath it.
+4. **Opening writes nothing.** The first edit that changes the drawing (a step
+   added, moved, connected or removed) writes the whole arrangement as BPMN DI,
+   so the rest stays where it was seen and other tools show the same.
+5. **One look.** The Work Process designer is drawn in the Operations' tokens in
+   an editor of its own as on the cluster's canvas.
+
+## Amendment, 2026-12-29: a Work Process's ports are containers of Subscriptions
+
+The owner: *Ports are subscriptions in a Work Process. It is a container for
+subscriptions. Either the port creates subscriptions by selecting Receive or
+Send Port or you design it later. Like BizTalk but in a Xmip way.*
+
+1. **Two areas.** Left of the drawing stand the ports the Work Process receives
+   by, the Subscriptions that lead to it from a Receive Port or another
+   Work Process; right of it those it publishes by, the Subscriptions that take
+   what it publishes to a Send Port, a Send Port Group or another Work Process.
+2. **A port is derived, never stored.** It is read from the Subscriptions of
+   `cluster.xmip` and the sources in `<name>.canvas.toml`, one port for each
+   part at the other end. A Subscription between two Work Processes is one,
+   seen on the right of the first and the left of the second.
+3. **Choosing an end creates the Subscription.** It takes every Message and is
+   marked open until its filter is set. The source limits nothing; the filter
+   alone does.
+4. **A port left for later is a Subscription not finished**, without the filter
+   or the destination the runtime requires, so it cannot be published.
+5. **An unfinished Subscription hides no other.** The runtime's view of the
+   routes reads an integration whose only fault is such a Subscription, and
+   draws it with what it holds.
+6. **No publisher is guessed.** Subscriptions the design names none for stand
+   on the right under *Not assigned*, until one is said to take what this
+   Work Process publishes.
+
+## Amendment, 2026-12-29: a stylesheet's output of text is written as text
+
+The owner: *XML can go to text as well*, and of an engine: *If the engine
+chosen does not follow standards, fork it or do a Pull Request*.
+
+1. **`xsl:output method="text"` is honored.** The result is the characters
+   of its text nodes, unescaped, so a stylesheet writes CSV or any other
+   text. Until now the xrust engine wrote XML whatever the stylesheet said.
+2. **An `xsl:text` is kept as written**, white space alone included, and
+   escaped once. `xrust` drops the first and escapes twice; the technology
+   gives it an equal `xsl:value-of` until `xrust` itself is right.
+3. **An engine is held to its standard.** Where it departs, the fault is
+   mended in the engine, by a pull request or a fork, not left to the user.

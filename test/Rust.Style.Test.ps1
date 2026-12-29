@@ -164,7 +164,7 @@ Describe 'Rust style, sections 5e and 5f: the wall clock and a test''s folder ea
             'module/platform/runtime/src/declared.rs'
             # The language server's copies of the runtime it loads, their sweep,
             # and the test that plants one where the sweep looks.
-            'module/core/operation/gui/vscode/.src/runtime.rs'
+            'module/core/operation/gui/vscode/.src/copy.rs'
             # Names the shared place a test must not write its configuration
             # in; it makes nothing there.
             'module/platform/runtime/src/fixture/signed.rs'

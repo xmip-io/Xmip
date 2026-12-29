@@ -436,7 +436,7 @@ that the operating system removes even if the process exits without
 unwinding. Other uses include a named endpoint's path on
 Unix (`net/src/pipe.rs`); the runtime's default folder for declarations,
 `<temp>/xmip/process` (`runtime/src/declared.rs`); the language server's
-copies of the runtime it loads (`gui/vscode/.src/runtime.rs`); the runtime
+copies of the runtime it loads (`gui/vscode/.src/copy.rs`); the runtime
 fixture that names the shared place a test must not write in
 (`runtime/src/fixture/signed.rs`); a Unix socket's far end, whose address is
 its path as a network transport's is a port (ADR-0051,

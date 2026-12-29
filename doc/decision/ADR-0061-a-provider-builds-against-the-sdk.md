@@ -10,6 +10,7 @@
 - Amended: 2026-11-24 — the packages a developer installs, and their
   registries, are ADR-0075's; what a module compiles into itself, the
   module boundary, is Apache-2.0
+- Amended: 2026-12-29 — `sdk/` is the home for developers
 - Amended: 2026-12-05 — no local ACME server is in the SDK; the cluster's
   own authority answers ACME
 - Related: ADR-0012 (the module boundary and the C ABI), ADR-0016 (submodule
@@ -280,3 +281,18 @@ installed (ADR-0034, amendment 2026-10-13). The SDK holds its simulated
 media alone, `sdk::serial` and `sdk::broadcast` (`sdk/README.md`). Whether
 it should still hold an ACME server is the owner's to say. Written
 2026-12-05 in the revision of the estate's Markdown.
+
+## Amendment, 2026-12-29: `sdk/` is the developers' home
+
+The owner, asked whether the debugger should mount there: *Yes, keep it under
+operation and land it there, but we need a home for developers. That home is
+sdk. Use it.*
+
+1. **What a developer builds, tests and tries a module with lives in `sdk/`.**
+   The simulators and emulators are the first of it, and what is made for
+   developers from now on goes there.
+2. **What operates a running cluster does not move there.** The debugger
+   pauses Journeys in a running cluster, and the runtime and Xmip Storage
+   depend on it, so `xmip-core-debugger` is an Operation and mounts at
+   `module/core/operation/debugger` (ADR-0080).
+3. **The traits stay in their capabilities**, as this decision has it.

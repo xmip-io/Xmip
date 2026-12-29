@@ -1,6 +1,6 @@
 # What Xmip has decided
 
-Seventy-six decisions, read as one document.
+Seventy-seven decisions, read as one document.
 
 **Generated from the records by `New-XmipDecisionIndex`.** Every summary
 below is the `## In brief` section of the record it links to, so the two
@@ -280,6 +280,18 @@ trusted proxy or not; and, for a crossing opened in full, probes the proxy,
 the tunnel and the certificate the far end shows through it.**
 
 → [Xmip reaches within the proxy settings, and accepts through the proxies it trusts, in full](ADR-0079-xmip-reaches-within-the-proxy-settings.md) — **still Proposed**
+
+### How a person follows one Journey through a running cluster without holding up the others
+
+**The Xmip Debugger is activated for a cluster by a person and is off until
+then. A breakpoint stands on a scope, may name an Expression, a hit count and
+one Journey, and pauses one Journey at a time while the others pass. A paused
+Journey is a record in Xmip Storage, never a waiting thread: its claim is
+released, its place in its sequence is kept, and any node may take it on as it
+is resumed. The rule is `xmip-core-debugger`, which holds no I/O; every
+surface reaches it through the C ABI.**
+
+→ [The debugger pauses a Journey, and a pause is a record, in full](ADR-0080-the-debugger-pauses-a-journey.md) — **still Proposed**
 
 ---
 
@@ -1189,6 +1201,7 @@ You have a word. This gives you the decision that governs it.
 | act, an operator's: taken, refused, asked or uncertain | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | Action, of the type of an object | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | Actionable | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
+| activation | [The debugger pauses a Journey, and a pause is a record](ADR-0080-the-debugger-pauses-a-journey.md) |
 | Activity, recent items | [Recent activity](ADR-0032-recent-activity.md) |
 | Actor | [The Communication Domain model](ADR-0007-communication-domain-model.md), [Entities as Actors](ADR-0008-xmip-entities-as-actors.md) |
 | adding a node, existing machine | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
@@ -1213,6 +1226,7 @@ You have a word. This gives you the decision that governs it.
 | binding | [Developers design in VS Code](ADR-0064-developers-design-in-vs-code.md) |
 | Blazor, .NET, the GUI | [The operator surfaces](ADR-0014-operator-surfaces.md) |
 | Bokföringslagen | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
+| breakpoint | [The debugger pauses a Journey, and a pause is a record](ADR-0080-the-debugger-pauses-a-journey.md) |
 | Budget, what a node holds beside its pools | [The Service and the Host Services](ADR-0018-service-and-host.md) |
 | build time | [The runtime stays in Rust](ADR-0074-the-runtime-stays-in-rust.md) |
 | bypass | [Xmip reaches within the proxy settings, and accepts through the proxies it trusts](ADR-0079-xmip-reaches-within-the-proxy-settings.md) |
@@ -1242,6 +1256,7 @@ You have a word. This gives you the decision that governs it.
 | copied files | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
 | Dead Message | [A Journey whose circumstances changed is a Dead Message](ADR-0069-a-journey-whose-circumstances-changed-is-dead.md) |
 | Dead Message Queue | [The Journey model](ADR-0013-journey-model.md) |
+| debugger | [The debugger pauses a Journey, and a pause is a record](ADR-0080-the-debugger-pauses-a-journey.md) |
 | decision | [A resilience technology is a guard on the attempt](ADR-0048-a-resilience-technology-is-a-guard-on-the-attempt.md) |
 | declared maturity | [The estate map is generated](ADR-0060-the-estate-map-is-generated.md) |
 | declared repository | [The estate map is generated](ADR-0060-the-estate-map-is-generated.md) |
@@ -1298,6 +1313,7 @@ You have a word. This gives you the decision that governs it.
 | Health as a mood | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
 | Health, worst active state | [The operator boundary](ADR-0027-the-operator-boundary.md) |
 | History, an observation series | [Observation has history](ADR-0029-observation-has-history.md) |
+| hit count | [The debugger pauses a Journey, and a pause is a record](ADR-0080-the-debugger-pauses-a-journey.md) |
 | Holding says why | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | Holding the rollup | [Health is a mood and does not propagate](ADR-0041-health-is-a-mood-and-does-not-propagate.md) |
 | Host crate | [A crate that hosts technologies keeps its source in `.src`](ADR-0049-a-crate-that-hosts-technologies-keeps-its-source-in-dot-src.md) |
@@ -1370,6 +1386,7 @@ You have a word. This gives you the decision that governs it.
 | part | [A message technology is the shape of content](ADR-0047-a-message-technology-is-the-shape-of-content.md) |
 | Parties' far end, placing Locations on nodes | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | Party | [Identity, Parties and direction](ADR-0019-identity-parties-and-direction.md) |
+| paused Journey | [The debugger pauses a Journey, and a pause is a record](ADR-0080-the-debugger-pauses-a-journey.md) |
 | PDL | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | Pester, PowerShell, .NET, Rust versions | [Current platforms only](ADR-0021-current-platforms-only.md) |
 | Phone app, APK | [The operator surfaces](ADR-0014-operator-surfaces.md) |
@@ -1615,3 +1632,4 @@ is nowhere else.
 | [0077](ADR-0077-clusters-refer-to-a-xmip-domain.md) | Clusters refer to a Xmip domain | |
 | [0078](ADR-0078-from-nothing-to-a-xmip-cluster.md) | From nothing to a Xmip cluster | |
 | [0079](ADR-0079-xmip-reaches-within-the-proxy-settings.md) | Xmip reaches within the proxy settings, and accepts through the proxies it trusts | **Proposed** |
+| [0080](ADR-0080-the-debugger-pauses-a-journey.md) | The debugger pauses a Journey, and a pause is a record | **Proposed** |

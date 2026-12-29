@@ -9099,6 +9099,19 @@ subscription is sent no retained message.
 
 **Lean:** A for a broker that speaks MQTT 5, B for the rest.
 
+## 731. A drop on the canvas takes longer than a millisecond
+
+**At GA:** after GA. A person hardly sees it, and no Message waits for it.
+
+Measured 2026-12-28 on the Common Recommended Environment, the largest design
+kept here: a drop about 70 ms, where it was 164; a repeated view 9, where it was
+34; the check 10 to 16, where it was 54. What is left is mostly the design read
+anew, checked whole and drawn whole for one part moved.
+
+**Lean:** the design's parsed form kept between two gestures and the edit made in
+it, the check asked of what the edit touches, and the canvas sent the part that
+changed. Measured first, on Windows and on Linux.
+
 # Resolved
 
 Kept because a problem and its answer are one document. Each says what resolved

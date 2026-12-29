@@ -498,7 +498,8 @@ purpose (the owner, 2026-09-23):
 
 ```text
 Xmip/
-├── sdk/                      simulators and emulators a module is tested on
+├── sdk/                      the home for developers: what a module is built, tested
+│                             and tried with, simulators and emulators first
 │                             (ADR-0061)
 ├── example/                  what shows a module built on Xmip, no part of it
 │   └── contract-c_cpp   contract-go   contract-java   contract-python

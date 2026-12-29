@@ -159,7 +159,8 @@ function Invoke-XmipExtensionCompile {
     <#
         .SYNOPSIS
             Compiles the shell and its webview with TypeScript's native
-            compiler; REFUSED, naming how to get it, where it is absent.
+            compiler, and copies the Operations' stylesheet beside it;
+            REFUSED, naming how to get the compiler, where it is absent.
 
         .PARAMETER Root
             The estate root.
@@ -197,6 +198,11 @@ function Invoke-XmipExtensionCompile {
                 "FAILED: tsc -p $project exited $LASTEXITCODE.")
         }
     }
+
+    # The cluster designer is drawn by the Operations' own stylesheet, beside its script.
+    $style = 'module/core/operation/gui/src/Xmip.Gui/wwwroot/xmip.css'
+    $beside = Join-Path -Path $Extension -ChildPath 'out/webview'
+    Copy-Item -LiteralPath (Join-Path -Path $Root -ChildPath $style) -Destination $beside
 }
 
 
@@ -351,50 +357,4 @@ function Get-XmipExtensionManifest {
   </Assets>
 </PackageManifest>
 "@
-}
-
-
-function Get-XmipExtensionContentType {
-    <#
-        .SYNOPSIS
-            [Content_Types].xml: the media type of each file extension the
-            VSIX holds, as the Open Packaging Conventions ask of a zip.
-
-        .PARAMETER Extension
-            The file extensions present, with their dot.
-
-        .PARAMETER Part
-            The files that have none, by their path in the zip: each is
-            given its type by name.
-    #>
-    [CmdletBinding()]
-    [OutputType([string])]
-    param(
-        [Parameter(Mandatory)]
-        [string[]] $Extension,
-
-        [Parameter()]
-        [AllowEmptyCollection()]
-        [string[]] $Part = @()
-    )
-
-    [hashtable] $type = @{
-        '.json' = 'application/json'; '.js' = 'application/javascript'
-        '.md' = 'text/markdown'; '.txt' = 'text/plain'; '.css' = 'text/css'
-        '.vsixmanifest' = 'text/xml'; '.xml' = 'text/xml'; '.svg' = 'image/svg+xml'
-        '.png' = 'image/png'; '.ts' = 'text/plain'
-    }
-    [string[]] $named = foreach ($bare in $Part) {
-        [string] $escaped = [System.Security.SecurityElement]::Escape($bare)
-        "  <Override PartName=`"$escaped`" ContentType=`"application/octet-stream`" />"
-    }
-    [string[]] $lines = foreach ($kind in $Extension) {
-        [string] $said = $type[$kind] ?? 'application/octet-stream'
-        "  <Default Extension=`"$kind`" ContentType=`"$said`" />"
-    }
-
-    return (@(
-            '<?xml version="1.0" encoding="utf-8"?>'
-            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-        ) + $lines + $named + '</Types>') -join "`n"
 }

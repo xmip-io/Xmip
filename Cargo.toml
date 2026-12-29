@@ -261,6 +261,7 @@ members = [
     "module/core/operation/audit/syslog",
     "module/core/operation/audit/windows-event-log",
     "module/core/operation/cli",
+    "module/core/operation/debugger",
     "module/core/operation/declaration",
     "module/core/operation/diagnose",
     "module/core/operation/firewall",
@@ -1300,6 +1301,7 @@ contract_wsdl = { package = "xmip-core-contract-wsdl", path = "module/core/capab
 contract_xml_schema = { package = "xmip-core-contract-xml-schema", path = "module/core/capability/contract/xml-schema" }
 cotp = { package = "xmip-core-transport-cotp", path = "module/core/capability/transport/cotp" }
 csv = { package = "xmip-core-contract-csv", path = "module/core/capability/contract/csv" }
+debugger = { package = "xmip-core-debugger", path = "module/core/operation/debugger" }
 declaration = { package = "xmip-core-declaration", path = "module/core/operation/declaration" }
 demote = { package = "xmip-core-demote", path = "module/core/capability/context-operation/demote" }
 dns = { package = "xmip-core-transport-dns", path = "module/core/capability/transport/dns" }

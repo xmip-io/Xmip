@@ -274,3 +274,7 @@
 	path = module/core/operation/action
 	url = https://github.com/xmip-io/xmip-core-action.git
 	ignore = dirty
+[submodule "module/core/operation/debugger"]
+	path = module/core/operation/debugger
+	url = https://github.com/xmip-io/xmip-core-debugger.git
+	ignore = dirty

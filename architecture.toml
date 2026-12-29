@@ -1512,6 +1512,13 @@ dependency = ["xmip-core-library-codec"]
     maturity = "scaffolded"
     dependency = []
 
+    [xmip.core.debugger]
+    description = "What a breakpoint and a paused Journey are, and the rule that decides whether a Journey pauses; no I/O (ADR-0080)."
+    architecturalDomain = "Operation"
+    repositoryRole = "operational-capability"
+    maturity = "scaffolded"
+    dependency = ["xmip-core-expression", "xmip-core-library-codec", "xmip-core-node"]
+
     [xmip.core.observe]
     description = "Near-real-time operational observation functionality."
     architecturalDomain = "Operation"
@@ -2016,6 +2023,9 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-configure",
         "xmip-core-context",
         "xmip-core-contract",
+        # Which Journeys pause at a breakpoint, asked where a Journey reaches
+        # its Subscription (ADR-0080).
+        "xmip-core-debugger",
         "xmip-core-demote",
         "xmip-core-event",
         # A test's Subscription written as its filter's expression, behind
@@ -2091,6 +2101,9 @@ dependency = ["xmip-core-library-codec"]
         # The one Rotation its Storage client turns on, from the cluster's
         # pure part (ADR-0056, amendment 2026-11-13).
         "xmip-core-cluster",
+        # The records of the debugger, decided under Storage's one writer
+        # (ADR-0080).
+        "xmip-core-debugger",
     ]
         # The engines, each a technology under persist (ADR-0015, amendment
         # 2026-09-25), so a device build can leave RocksDB out. The embedded
@@ -2350,6 +2363,8 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-node",
         "xmip-core-observe",
         "xmip-core-operate",
+        "xmip-core-process",
+        "xmip-core-process-bpmn",
         "xmip-core-provision",
         "xmip-core-runtime",
     ]
@@ -2373,7 +2388,7 @@ dependency = ["xmip-core-library-codec"]
         description = "The VS Code extension: a TypeScript shell around a Rust language server that validates a node configuration or a Xmip Application through the ABI, draws an Application's routes, and designs, edits and compiles Work Processes through the design formats it carries (ADR-0014, ADR-0064, ADR-0066). A xmip-core-gui technology."
         maturity = "scaffolded"
         primaryLanguage = "rust"
-        dependency = ["xmip-core", "xmip-core-abi", "xmip-core-audit", "xmip-core-audit-file", "xmip-core-audit-syslog", "xmip-core-audit-windows-event-log", "xmip-core-library-net", "xmip-core-process", "xmip-core-process-bpmn"]
+        dependency = ["xmip-core", "xmip-core-abi", "xmip-core-audit", "xmip-core-audit-file", "xmip-core-audit-syslog", "xmip-core-audit-windows-event-log", "xmip-core-library-net", "xmip-core-observe", "xmip-core-process", "xmip-core-process-bpmn"]
 
     # What capabilities are built out of, and what a third party may replace like
     # anything else (the owner, 2026-09-23). The root is reserved: there is no

@@ -4683,4 +4683,6 @@ Resume. We can't stop anything. We need a new Action, Debug.*
    debugger has no word of its own for either.
 4. **Refused, in words, while the cluster's debugger is not active.**
 
-Not built: the action comes with the Xmip Debugger (ROADMAP).
+Built 2026-12-28 on a Subscription, with Resume of the Journey it pauses
+(ADR-0080). On a Journey, a Receive Location, a Work Process and a Send Port it
+is not built.

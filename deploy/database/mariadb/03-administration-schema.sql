@@ -101,6 +101,53 @@ CREATE INDEX `membership_latest` ON `membership` (`latest`, `node`);
 
 CREATE INDEX `membership_written` ON `membership` (`written`);
 
+-- whether the debugger is active for the cluster, one row: who activated or deactivated it last and when, how many times anything of the debugger changed, and the place up to which every paused Journey is resumed.
+CREATE TABLE `debugger` (
+    `debugger` binary(16) NOT NULL,
+    `active` boolean NOT NULL,
+    `changed_by` varchar(400) NOT NULL,
+    `since_at` datetime(6) NOT NULL,
+    `revision` bigint NOT NULL,
+    `resumed_through` bigint NOT NULL,
+    CONSTRAINT `debugger_key` PRIMARY KEY (`debugger`)
+) ENGINE=InnoDB;
+
+-- each breakpoint set: the scope it stands on, the Expression a Message's properties must hold, the hit it pauses from, whether it pauses every Journey that reaches it, the one Journey it is for, who set it and when, and how many Journeys reached it.
+CREATE TABLE `breakpoint` (
+    `breakpoint` binary(16) NOT NULL,
+    `scope` longtext NOT NULL,
+    `expression` longtext NULL,
+    `from_hit` bigint NOT NULL,
+    `every` boolean NOT NULL,
+    `journey` binary(16) NULL,
+    `set_by` varchar(400) NOT NULL,
+    `set_at` datetime(6) NOT NULL,
+    `hits` bigint NOT NULL,
+    CONSTRAINT `breakpoint_key` PRIMARY KEY (`breakpoint`)
+) ENGINE=InnoDB;
+
+CREATE INDEX `breakpoint_set` ON `breakpoint` (`set_at`);
+
+-- each Journey paused at a breakpoint, until a node has moved it on: the breakpoint, its Message, the node it paused on, its Subscription, its place among the paused, when it paused, who resumed it, and what its queue keeps beside its Message.
+CREATE TABLE `paused_journey` (
+    `journey` binary(16) NOT NULL,
+    `breakpoint` binary(16) NOT NULL,
+    `message` binary(16) NOT NULL,
+    `node` varchar(400) NOT NULL,
+    `subscription` varchar(400) NOT NULL,
+    `place` bigint NOT NULL,
+    `paused_at` datetime(6) NOT NULL,
+    `resumed_by` varchar(400) NULL,
+    `kept` longblob NOT NULL,
+    `waiting` boolean NOT NULL,
+    `resumed` boolean NOT NULL,
+    CONSTRAINT `paused_journey_key` PRIMARY KEY (`journey`)
+) ENGINE=InnoDB;
+
+CREATE INDEX `paused_journey_waiting` ON `paused_journey` (`place`);
+
+CREATE INDEX `paused_journey_breakpoint` ON `paused_journey` (`breakpoint`, `place`);
+
 -- The schema version it holds now.
 INSERT INTO `schema_version` (`version`, `recorded_at`) VALUES (1, UTC_TIMESTAMP(6));
 

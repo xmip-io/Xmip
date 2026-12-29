@@ -2473,7 +2473,9 @@ There is no Stop and no Start, which are Pause and Resume (the owner,
 
 **Debug** follows the travel in the Xmip Debugger: it is paused where the one
 who debugs says, its values read and set, and goes on by Resume or a step at a
-time.
+time. Built 2026-12-28 for a breakpoint on a Subscription: the Journey is paused
+before its destination, its Context, properties and content are read, and Resume
+lets it go on (ADR-0080). A step, and a value set, are not built.
 
 **Dismiss** intentionally ends a Message's travel without deleting its
 Journey's history, its Messages, Streams, retention or audit.
@@ -2504,7 +2506,7 @@ it holds on Xmip Storage, judges the caller again by its own lists, takes
 the act by the same one apply, and decides it once; the door answers that
 decision, or *asked* where it did not come within `[tuning] operate_act`,
 and an act asked of a node that is not running is taken as it starts,
-never expiring. Pause and Debug on one Message's travel are not built. Since 2026-12-09 Resume and Dismiss are the Journey's
+never expiring. Pause on one Message's travel is not built. Since 2026-12-09 Resume and Dismiss are the Journey's
 actions, declared once on its type (`xmip-core-action`, ADR-0052, amendment
 2026-12-09; [built, in the assembled service](estate-map.md#object-actions)):
 a surface asks them of every Journey selected in one call per node, each

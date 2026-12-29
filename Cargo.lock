@@ -5535,6 +5535,8 @@ dependencies = [
  "xmip-core-node",
  "xmip-core-observe",
  "xmip-core-operate",
+ "xmip-core-process",
+ "xmip-core-process-bpmn",
  "xmip-core-provision",
  "xmip-core-runtime",
 ]
@@ -5836,6 +5838,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "xmip-core-debugger"
+version = "0.1.0"
+dependencies = [
+ "xmip-core-configure",
+ "xmip-core-expression",
+ "xmip-core-library-codec",
+ "xmip-core-node",
+]
+
+[[package]]
 name = "xmip-core-declaration"
 version = "0.1.0"
 dependencies = [
@@ -5984,6 +5996,7 @@ dependencies = [
  "libloading 0.9.1",
  "serde",
  "serde_json",
+ "toml",
  "xmip-core",
  "xmip-core-abi",
  "xmip-core-audit",
@@ -5994,6 +6007,7 @@ dependencies = [
  "xmip-core-library-file",
  "xmip-core-library-net",
  "xmip-core-node",
+ "xmip-core-observe",
  "xmip-core-process",
  "xmip-core-process-bpmn",
 ]
@@ -6630,6 +6644,8 @@ dependencies = [
  "xmip-core-observe",
  "xmip-core-party",
  "xmip-core-persist",
+ "xmip-core-process",
+ "xmip-core-process-bpmn",
  "xmip-core-provision",
  "xmip-core-report",
  "xmip-core-report-accounting-act",
@@ -6791,6 +6807,7 @@ dependencies = [
  "xmip-core-authorize",
  "xmip-core-cluster",
  "xmip-core-configure",
+ "xmip-core-debugger",
  "xmip-core-library-codec",
  "xmip-core-library-file",
  "xmip-core-library-net",
@@ -7456,6 +7473,7 @@ dependencies = [
  "xmip-core-context",
  "xmip-core-contract",
  "xmip-core-contract-regex",
+ "xmip-core-debugger",
  "xmip-core-demote",
  "xmip-core-event",
  "xmip-core-expression",
@@ -7783,6 +7801,7 @@ dependencies = [
 name = "xmip-core-transform-xrust"
 version = "0.1.0"
 dependencies = [
+ "qualname",
  "url",
  "xmip-core-library-codec",
  "xmip-core-library-file",

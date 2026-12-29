@@ -104,6 +104,55 @@ CREATE INDEX membership_latest ON xmip.membership (latest, node) WHERE latest;
 
 CREATE INDEX membership_written ON xmip.membership (written);
 
+-- whether the debugger is active for the cluster, one row: who activated or deactivated it last and when, how many times anything of the debugger changed, and the place up to which every paused Journey is resumed.
+CREATE TABLE xmip.debugger (
+    debugger uuid NOT NULL,
+    active boolean NOT NULL,
+    changed_by text NOT NULL,
+    since_at timestamptz NOT NULL,
+    revision bigint NOT NULL,
+    resumed_through bigint NOT NULL,
+    CONSTRAINT debugger_key PRIMARY KEY (debugger)
+);
+
+-- each breakpoint set: the scope it stands on, the Expression a Message's properties must hold, the hit it pauses from, whether it pauses every Journey that reaches it, the one Journey it is for, who set it and when, and how many Journeys reached it.
+CREATE TABLE xmip.breakpoint (
+    breakpoint uuid NOT NULL,
+    scope text NOT NULL,
+    expression text NULL,
+    from_hit bigint NOT NULL,
+    every boolean NOT NULL,
+    journey uuid NULL,
+    set_by text NOT NULL,
+    set_at timestamptz NOT NULL,
+    hits bigint NOT NULL,
+    CONSTRAINT breakpoint_key PRIMARY KEY (breakpoint)
+);
+
+CREATE INDEX breakpoint_set ON xmip.breakpoint (set_at);
+
+-- each Journey paused at a breakpoint, until a node has moved it on: the breakpoint, its Message, the node it paused on, its Subscription, its place among the paused, when it paused, who resumed it, and what its queue keeps beside its Message.
+CREATE TABLE xmip.paused_journey (
+    journey uuid NOT NULL,
+    breakpoint uuid NOT NULL,
+    message uuid NOT NULL,
+    node text NOT NULL,
+    subscription text NOT NULL,
+    place bigint NOT NULL,
+    paused_at timestamptz NOT NULL,
+    resumed_by text NULL,
+    kept bytea NOT NULL,
+    waiting boolean NOT NULL,
+    resumed boolean NOT NULL,
+    CONSTRAINT paused_journey_key PRIMARY KEY (journey)
+);
+
+CREATE INDEX paused_journey_waiting ON xmip.paused_journey (place) WHERE waiting;
+
+CREATE INDEX paused_journey_breakpoint ON xmip.paused_journey (breakpoint, place) WHERE waiting;
+
+CREATE INDEX paused_journey_resumed ON xmip.paused_journey (place) WHERE resumed;
+
 -- The schema version it holds now.
 INSERT INTO xmip.schema_version (version, recorded_at) VALUES (1, now());
 

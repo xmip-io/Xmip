@@ -117,6 +117,9 @@ pub(crate) fn serve(
         authority::said(program, audit, serving);
     }
     let snapshot = publication::place(&running).display().to_string();
+    // Published before anything says where the node answers: whoever reads
+    // that address and asks at once is given a publication, never an empty one.
+    publisher.publish(&running);
 
     // What this process says of itself while it runs (ADR-0053): which node
     // of which cluster, in words, as its service is named and, in the System
@@ -164,7 +167,6 @@ pub(crate) fn serve(
         &snapshot,
         listening.as_deref(),
     );
-    publisher.publish(&running);
     println!("{program}: {location} accepts work");
     ready();
 
